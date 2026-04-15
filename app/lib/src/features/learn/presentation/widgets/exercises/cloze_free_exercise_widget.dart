@@ -314,6 +314,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     }
     return RichText(
       text: TextSpan(children: spans),
+      textAlign: TextAlign.center,
     );
   }
 
@@ -554,10 +555,14 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                                           .onSurface
                                           .withValues(alpha: 0.7),
                                     ),
+                                textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 4),
-                              _buildColoredUserLine(
-                                  _inputController.text.trim()),
+                              SizedBox(
+                                width: double.infinity,
+                                child: _buildColoredUserLine(
+                                    _inputController.text.trim()),
+                              ),
                               const SizedBox(height: 12),
                               Text(
                                 'Correct:',
@@ -570,44 +575,75 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                                           .onSurface
                                           .withValues(alpha: 0.7),
                                     ),
+                                textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                _originalPhrase,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyLarge
-                                    ?.copyWith(
-                                      color: Colors.green,
-                                      fontWeight: FontWeight.w500,
-                                    ),
+                              SizedBox(
+                                width: double.infinity,
+                                child: Text(
+                                  _originalPhrase,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyLarge
+                                      ?.copyWith(
+                                        color: Colors.green,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                  textAlign: TextAlign.center,
+                                ),
                               ),
                               const SizedBox(height: 16),
-                              CheckboxListTile(
-                                value: _userOverruleCorrect,
-                                onChanged: (value) {
-                                  setState(() {
-                                    _userOverruleCorrect = value ?? false;
-                                  });
-                                },
-                                title: Text(
-                                  'My answer was correct',
-                                  style: Theme.of(context).textTheme.bodyMedium,
+                              Center(
+                                child: InkWell(
+                                  onTap: () {
+                                    setState(() {
+                                      _userOverruleCorrect =
+                                          !_userOverruleCorrect;
+                                    });
+                                  },
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 2,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Checkbox(
+                                          value: _userOverruleCorrect,
+                                          onChanged: (value) {
+                                            setState(() {
+                                              _userOverruleCorrect =
+                                                  value ?? false;
+                                            });
+                                          },
+                                        ),
+                                        Text(
+                                          'My answer was correct',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
-                                controlAffinity:
-                                    ListTileControlAffinity.leading,
-                                contentPadding: EdgeInsets.zero,
                               ),
                             ] else ...[
-                              Text(
-                                _originalPhrase,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyLarge
-                                    ?.copyWith(
-                                      color: Colors.green,
-                                      fontWeight: FontWeight.w500,
-                                    ),
+                              SizedBox(
+                                width: double.infinity,
+                                child: Text(
+                                  _originalPhrase,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyLarge
+                                      ?.copyWith(
+                                        color: Colors.green,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                  textAlign: TextAlign.center,
+                                ),
                               ),
                             ],
                           ],

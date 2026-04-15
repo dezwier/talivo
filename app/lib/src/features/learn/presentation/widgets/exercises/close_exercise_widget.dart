@@ -646,8 +646,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final focusedOutline = canEdit && isCurrentBlank && !isFullyTyped;
 
     return Container(
-      constraints: BoxConstraints(minWidth: innerMin + 16),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      constraints: BoxConstraints(minWidth: innerMin + 8),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(6),
@@ -813,6 +813,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final phraseHorizontalPadding = screenWidth < 380 ? 16.0 : 24.0;
+
     // Get the exercise concept
     final exerciseConcept = widget.exercise.concept;
     final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
@@ -1005,7 +1008,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
                     // Learning language phrase: blanks while answering, or "You wrote" / "Correct" block when done (same as cloze free)
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 48.0),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: phraseHorizontalPadding),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
@@ -1015,6 +1019,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                               spacing: 7,
                               runSpacing: 6,
                               alignment: WrapAlignment.center,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children:
                                   List.generate(_allWords.length, (index) {
                                 final isBlank = _blankIndices.contains(index);
