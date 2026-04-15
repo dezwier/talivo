@@ -21,8 +21,10 @@ class ExerciseCalendarCard extends StatefulWidget {
   final int dailyGoal; // Daily training goal in minutes
   final int? maxMonthsPerRow; // Optional limit on months per row
   final double? horizontalMargin; // Horizontal margin for the card
-  final bool usePublicEndpoint; // Whether to use public endpoint (for viewing other users' data)
-  final bool showDailyGoalSelector; // Whether to show the daily goal dropdown selector
+  final bool
+      usePublicEndpoint; // Whether to use public endpoint (for viewing other users' data)
+  final bool
+      showDailyGoalSelector; // Whether to show the daily goal dropdown selector
   /// When non-null, use this data instead of fetching (avoids duplicate API call).
   final PracticeDaily? practiceDaily;
 
@@ -35,8 +37,10 @@ class ExerciseCalendarCard extends StatefulWidget {
     required this.dailyGoal,
     this.maxMonthsPerRow,
     this.horizontalMargin,
-    this.usePublicEndpoint = false, // Default to false (use authenticated endpoint)
-    this.showDailyGoalSelector = true, // Default to true (show dropdown in profile screen)
+    this.usePublicEndpoint =
+        false, // Default to false (use authenticated endpoint)
+    this.showDailyGoalSelector =
+        true, // Default to true (show dropdown in profile screen)
     this.practiceDaily,
   });
 
@@ -45,6 +49,8 @@ class ExerciseCalendarCard extends StatefulWidget {
 }
 
 class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
+  static const _gold = Color.fromARGB(255, 223, 175, 17);
+
   late int _selectedYear;
   Map<String, int> _dailyMinutes = {}; // date (YYYY-MM-DD) -> total minutes
   bool _isLoading = false;
@@ -141,7 +147,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   Future<void> _loadCalendarData() async {
     // Only show loading spinner if we don't have any data yet
     final isInitialLoad = _dailyMinutes.isEmpty;
-    
+
     if (isInitialLoad) {
       setState(() {
         _isLoading = true;
@@ -158,20 +164,22 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
       // Always show everything (no filters, use defaults) in profile page
       final practiceDailyResult = await StatisticsService.getPracticeDaily(
         userId: widget.userId,
-        usePublicEndpoint: widget.usePublicEndpoint, // Use public endpoint if viewing other user's data
+        usePublicEndpoint: widget
+            .usePublicEndpoint, // Use public endpoint if viewing other user's data
         metricType: 'time',
       );
 
       if (practiceDailyResult['success'] == true) {
         final practiceDaily = practiceDailyResult['data'] as PracticeDaily;
-        
+
         // Aggregate minutes across all languages for each date.
         // Include selected year ± 1 so full-week (gold) works for boundary weeks (e.g. Dec 29–Jan 4).
         final dailyMinutes = <String, int>{};
         for (final langData in practiceDaily.languageData) {
           for (final dailyData in langData.dailyData) {
             final date = dailyData.date;
-            final minutes = dailyData.count; // count is minutes when metricType is 'time'
+            final minutes =
+                dailyData.count; // count is minutes when metricType is 'time'
             try {
               final dateTime = DateTime.parse(date);
               final y = dateTime.year;
@@ -191,7 +199,8 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
       } else {
         if (mounted) {
           setState(() {
-            _error = practiceDailyResult['message'] as String? ?? 'Failed to load calendar data';
+            _error = practiceDailyResult['message'] as String? ??
+                'Failed to load calendar data';
             _isLoading = false;
           });
         }
@@ -222,13 +231,16 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     }
   }
 
-  /// Day color by minutes: no time = transparent, <10 min = gold at 50%, >=10 min = full gold.
-  static const _gold = Color.fromARGB(255, 223, 175, 17);
+  double _getDailyMinutesRatio(int minutes, bool isFuture) {
+    if (isFuture || minutes <= 0) return 0;
+    final safeDailyGoal = widget.dailyGoal > 0 ? widget.dailyGoal : 10;
+    return (minutes / safeDailyGoal).clamp(0.0, 1.0);
+  }
 
-  Color _getColorForDay(int minutes, bool isFuture) {
-    if (isFuture || minutes == 0) return Colors.transparent;
-    if (minutes >= 10) return _gold;
-    return _gold.withValues(alpha: 0.5);
+  Color _getColorForDay(BuildContext context, int minutes, bool isFuture) {
+    final ratio = _getDailyMinutesRatio(minutes, isFuture);
+    if (ratio == 0) return Colors.transparent;
+    return _gold.withValues(alpha: ratio);
   }
 
   bool _isFutureDate(DateTime date) {
@@ -250,11 +262,13 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     TapDownDetails tapDetails,
   ) {
     final locale = Localizations.localeOf(context);
-    final localeString = locale.countryCode != null && locale.countryCode!.isNotEmpty
-        ? '${locale.languageCode}_${locale.countryCode}'
-        : locale.languageCode;
+    final localeString =
+        locale.countryCode != null && locale.countryCode!.isNotEmpty
+            ? '${locale.languageCode}_${locale.countryCode}'
+            : locale.languageCode;
     final formattedDate = DateFormat.yMMMMd(localeString).format(date);
-    final localizedMinutes = AppLocalizations.of(context)!.commonMinutesShort(minutes.toString());
+    final localizedMinutes =
+        AppLocalizations.of(context)!.commonMinutesShort(minutes.toString());
     final overlay = Overlay.of(context, rootOverlay: true);
     final tapPosition = tapDetails.globalPosition;
 
@@ -276,7 +290,8 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
               child: Text(
                 '$formattedDate · $localizedMinutes',
                 style: Theme.of(overlayContext).textTheme.labelSmall?.copyWith(
-                      color: Theme.of(overlayContext).colorScheme.onInverseSurface,
+                      color:
+                          Theme.of(overlayContext).colorScheme.onInverseSurface,
                     ),
               ),
             ),
@@ -371,19 +386,19 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   }
 
   Widget _buildDailyGoalSelector() {
-    // 10 min is the default for all users; not shown as a selectable option
-    const dailyGoalOptions = [5, 15, 20, 30, 45, 60];
+    final dailyGoalOptions = List<int>.generate(12, (index) => 5 + (index * 5));
+    if (!dailyGoalOptions.contains(widget.dailyGoal)) {
+      dailyGoalOptions.add(widget.dailyGoal);
+      dailyGoalOptions.sort();
+    }
 
     return DropdownButton<int>(
-      value: widget.dailyGoal == 10 ? null : widget.dailyGoal,
-      hint: Text(
-        AppLocalizations.of(context)!.commonMinutesShort('10'),
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
+      value: widget.dailyGoal,
       items: dailyGoalOptions.map((goal) {
         return DropdownMenuItem<int>(
           value: goal,
-          child: Text(AppLocalizations.of(context)!.commonMinutesShort(goal.toString())),
+          child: Text(AppLocalizations.of(context)!
+              .commonMinutesShort(goal.toString())),
         );
       }).toList(),
       onChanged: (int? newGoal) {
@@ -400,7 +415,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   Future<void> _onDailyGoalChanged(int newGoal) async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final result = await authProvider.updateDailyGoal(newGoal);
-    
+
     if (result['success'] == true) {
       // Calendar will automatically update via didUpdateWidget when dailyGoal changes
       // But we need to reload the calendar data to reflect the new scaling
@@ -408,14 +423,15 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     } else {
       // Show error if update failed
       if (mounted) {
-        AppSnackbar.showError(context, result['message'] as String? ?? 'Failed to update daily goal');
+        AppSnackbar.showError(context,
+            result['message'] as String? ?? 'Failed to update daily goal');
       }
     }
   }
 
   Widget _buildYearSelector() {
     final currentYear = DateTime.now().year;
-    
+
     // Determine start year from user creation date
     int startYear = currentYear - 4; // Default: last 5 years
     if (widget.userCreatedAt != null && widget.userCreatedAt!.isNotEmpty) {
@@ -426,18 +442,18 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         // If parsing fails, use default
       }
     }
-    
+
     // Generate list of years from start year to current year
     final years = <int>[];
     for (int year = startYear; year <= currentYear; year++) {
       years.add(year);
     }
-    
+
     // Ensure selected year is within valid range, adjust if needed
     if (!years.contains(_selectedYear)) {
       _selectedYear = currentYear >= startYear ? currentYear : startYear;
     }
-    
+
     return DropdownButton<int>(
       value: _selectedYear,
       items: years.map((year) {
@@ -461,7 +477,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final screenWidth = constraints.maxWidth;
-        
+
         // Determine months per row based on screen width
         int monthsPerRow;
         if (screenWidth < 400) {
@@ -477,29 +493,29 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
           // Large screens (1024px and above): 12 months per row
           monthsPerRow = 6;
         }
-        
+
         // Apply maxMonthsPerRow limit if specified
-        if (widget.maxMonthsPerRow != null && monthsPerRow > widget.maxMonthsPerRow!) {
+        if (widget.maxMonthsPerRow != null &&
+            monthsPerRow > widget.maxMonthsPerRow!) {
           monthsPerRow = widget.maxMonthsPerRow!;
         }
-        
+
         // Generate 12 months, arranged in rows
         final months = List.generate(12, (index) => index + 1);
         final rows = <Widget>[];
         final numRows = (12 / monthsPerRow).ceil();
-        
+
         for (int row = 0; row < numRows; row++) {
           final startIndex = row * monthsPerRow;
-          final endIndex = (startIndex + monthsPerRow < 12) 
-              ? startIndex + monthsPerRow 
-              : 12;
+          final endIndex =
+              (startIndex + monthsPerRow < 12) ? startIndex + monthsPerRow : 12;
           final rowMonths = months.sublist(startIndex, endIndex);
           rows.add(_buildMonthRow(rowMonths));
           if (row < numRows - 1) {
             rows.add(const SizedBox(height: 6));
           }
         }
-        
+
         return Column(
           children: rows,
         );
@@ -530,14 +546,15 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     final lastDay = DateTime(year, month + 1, 0);
     final firstDayOfWeek = firstDay.weekday; // 1 = Monday, 7 = Sunday
     final daysInMonth = lastDay.day;
-    
+
     final dayWidgets = <Widget>[];
-    
+
     // Add month header (full month name in title case, app locale)
     final locale = Localizations.localeOf(context);
-    final localeString = locale.countryCode != null && locale.countryCode!.isNotEmpty
-        ? '${locale.languageCode}_${locale.countryCode}'
-        : locale.languageCode;
+    final localeString =
+        locale.countryCode != null && locale.countryCode!.isNotEmpty
+            ? '${locale.languageCode}_${locale.countryCode}'
+            : locale.languageCode;
     final monthStr = DateFormat('MMMM', localeString).format(firstDay);
     final monthTitleCase = monthStr.isNotEmpty
         ? '${monthStr[0].toUpperCase()}${monthStr.substring(1).toLowerCase()}'
@@ -554,7 +571,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         ),
       ),
     );
-    
+
     // Add weekday headers (optional, but helpful)
     final weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     dayWidgets.add(
@@ -567,7 +584,10 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
                 label,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontSize: AppTypography.scaleFontSize(8),
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.5),
                     ),
               ),
             ),
@@ -575,27 +595,27 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         }).toList(),
       ),
     );
-    
+
     dayWidgets.add(const SizedBox(height: 4));
-    
+
     // Build grid of days (7 columns, multiple rows)
     final weekRows = <Widget>[];
     final currentWeek = <Widget>[];
-    
+
     // Add empty cells for days before the first day of the month
     for (int i = 0; i < firstDayOfWeek - 1; i++) {
       currentWeek.add(_buildEmptyDay());
     }
-    
+
     // Add days of the month
     for (int day = 1; day <= daysInMonth; day++) {
       final date = DateTime(year, month, day);
       final dateStr = DateFormat('yyyy-MM-dd').format(date);
       final minutes = _dailyMinutes[dateStr] ?? 0;
       final isFuture = _isFutureDate(date);
-      
+
       currentWeek.add(_buildDay(day, minutes, isFuture, date));
-      
+
       // Start new row every 7 days
       if (currentWeek.length == 7) {
         weekRows.add(
@@ -607,7 +627,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         currentWeek.clear();
       }
     }
-    
+
     // Fill remaining cells to complete the last week
     final remainingCells = 7 - currentWeek.length;
     for (int i = 0; i < remainingCells; i++) {
@@ -621,7 +641,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         ),
       );
     }
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -634,21 +654,21 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   Widget _buildDay(int dayNumber, int minutes, bool isFuture, DateTime date) {
     final color = isFuture
         ? Colors.transparent
-        : _getColorForDay(minutes, isFuture);
+        : _getColorForDay(context, minutes, isFuture);
     final opacity = isFuture ? 0.3 : 1.0;
     final isInteractive = !isFuture && minutes > 0;
     final dayKey = ValueKey<String>(
       'exercise-calendar-day-${DateFormat('yyyy-MM-dd').format(date)}',
     );
 
-    // Determine text color based on background (white on gold for contrast)
+    // Keep one consistent white text color across all day cells.
     Color textColor;
     if (isFuture) {
-      textColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3 * opacity);
+      textColor = Colors.white.withValues(alpha: 0.45 * opacity);
     } else if (minutes > 0) {
       textColor = Colors.white.withValues(alpha: 0.9);
     } else {
-      textColor = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5 * opacity);
+      textColor = Colors.white.withValues(alpha: 0.65 * opacity);
     }
 
     return Expanded(
@@ -665,7 +685,10 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
             border: Border.all(
               color: isFuture
                   ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.2)
-                  : Theme.of(context).colorScheme.outline.withValues(alpha: 0.1),
+                  : Theme.of(context)
+                      .colorScheme
+                      .outline
+                      .withValues(alpha: 0.1),
               width: 0.5,
             ),
             borderRadius: BorderRadius.circular(2),
@@ -694,4 +717,3 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     );
   }
 }
-

@@ -97,7 +97,7 @@ class UpdateLeitnerConfigRequest(BaseModel):
 
 class UpdateDailyGoalRequest(BaseModel):
     """Update daily goal request schema."""
-    daily_goal: int = Field(..., description="Daily training goal in minutes (5, 10, 15, 20, 30, 45, or 60)")
+    daily_goal: int = Field(..., description="Daily training goal in minutes (5-60, in 5-minute increments)")
 
 
 class UpdateProfileRequest(BaseModel):

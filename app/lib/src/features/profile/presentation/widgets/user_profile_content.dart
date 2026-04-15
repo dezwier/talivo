@@ -90,12 +90,14 @@ class UserProfileContent extends StatelessWidget {
           onAddFriendDisabledTap:
               user.id == currentUser.id ? null : onAddFriendDisabledTap,
           onReportUserTap: user.id == currentUser.id ? null : onReportUserTap,
-          isAddFriendDisabled: user.id == currentUser.id ? false : isAddFriendDisabled,
+          isAddFriendDisabled:
+              user.id == currentUser.id ? false : isAddFriendDisabled,
           addFriendIcon: addFriendIcon,
         ),
         const SizedBox(height: 16),
         ExerciseCalendarCard(
-          key: ValueKey('calendar-${user.id}-${practiceDaily?.languageData.length ?? 0}'),
+          key: ValueKey(
+              'calendar-${user.id}-${practiceDaily?.languageData.length ?? 0}'),
           userId: user.id,
           usePublicEndpoint: usePublicEndpoint,
           filterState: filterState,
@@ -104,7 +106,7 @@ class UserProfileContent extends StatelessWidget {
           dailyGoal: user.dailyGoal,
           maxMonthsPerRow: 6,
           horizontalMargin: horizontalMargin ?? 0,
-          showDailyGoalSelector: false,
+          showDailyGoalSelector: !isReadOnly && user.id == currentUser.id,
           practiceDaily: practiceDaily,
         ),
       ],

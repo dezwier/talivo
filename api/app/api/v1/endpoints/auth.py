@@ -983,7 +983,7 @@ async def update_daily_goal(
     user = current_user
     
     # Validate daily_goal is one of the allowed values
-    allowed_values = [5, 10, 15, 20, 30, 45, 60]
+    allowed_values = list(range(5, 61, 5))
     if update_data.daily_goal not in allowed_values:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
