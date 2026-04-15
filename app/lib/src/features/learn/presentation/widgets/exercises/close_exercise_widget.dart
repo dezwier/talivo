@@ -71,6 +71,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     return concept['id'] ?? concept['concept_id'];
   }
 
+  dynamic _getLearningScriptIdentity(Map<String, dynamic> concept) {
+    final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
+    if (learningLemma == null) return null;
+    return learningLemma['script_id'] ?? learningLemma['id'];
+  }
+
   @override
   void initState() {
     super.initState();
@@ -84,8 +90,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // Reset state when exercise changes (check both ID and concept ID)
     final oldConceptId = _getConceptId(oldWidget.exercise.concept);
     final newConceptId = _getConceptId(widget.exercise.concept);
+    final oldScriptIdentity =
+        _getLearningScriptIdentity(oldWidget.exercise.concept);
+    final newScriptIdentity =
+        _getLearningScriptIdentity(widget.exercise.concept);
     if (oldWidget.exercise.id != widget.exercise.id ||
-        oldConceptId != newConceptId) {
+        oldConceptId != newConceptId ||
+        oldScriptIdentity != newScriptIdentity) {
       _resetState();
       _startTracking();
     }
