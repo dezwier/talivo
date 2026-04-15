@@ -379,6 +379,7 @@ def test_create_or_update_lemma_writes_lemma_script_default_text(test_user):
             ).all()
         }
         assert script_texts["kanji"] == "犬は元気です。"
+        assert script_texts["latin_translit"] == "Inu wa genki desu"
 
 
 def test_create_or_update_lemma_strips_leading_article_from_word_text(test_user):
@@ -422,7 +423,7 @@ def test_create_or_update_lemma_strips_leading_article_from_word_text(test_user)
             updated_by_user_id=user.id,
         )
 
-        assert get_default_script_text_for_lemma(session, lemma.id) == "huis"
+        assert get_default_script_text_for_lemma(session, lemma.id) == "Huis"
         lemma_word = session.get(LemmaWord, lemma.id)
         assert lemma_word is not None
         assert lemma_word.article == "het"

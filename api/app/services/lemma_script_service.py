@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 from sqlalchemy import func
 
 from app.models.models import LanguageScript, Lemma, LemmaScript, Script
+from app.utils.text_utils import ensure_capitalized
 
 
 def get_language_scripts(session: Session, language_code: str) -> list[tuple[LanguageScript, Script]]:
@@ -84,7 +85,7 @@ def validate_and_collect_script_texts(
 
     script_texts = extract_script_texts(llm_data)
     normalized = {
-        code: text
+        code: ensure_capitalized(text)
         for code, text in script_texts.items()
         if code in allowed_codes and text.strip()
     }
