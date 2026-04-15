@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_state_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_filter_controller.dart';
@@ -110,6 +111,10 @@ class LearnController extends ChangeNotifier implements FilterState {
   String get cardMode => _stateController.cardMode;
   bool get includeNewCards => _stateController.includeNewCards;
   bool get includeLearnedCards => _stateController.includeLearnedCards;
+  LessonScenario get activeLessonScenario => _stateController.activeLessonScenario;
+  String get activeLessonScenarioLabel =>
+      LessonScenarioRegistry.configFor(_stateController.activeLessonScenario)
+          .displayName;
   
   // Performance tracking getters
   List<ExercisePerformance> get exercisePerformances => _lessonController.exercisePerformances;
@@ -436,6 +441,12 @@ class LearnController extends ChangeNotifier implements FilterState {
           conceptsWithoutCardsCount: result['concepts_without_cards_count'] as int? ?? 0,
           dueCardsCount: result['due_cards_count'] as int? ?? 0,
         );
+
+        final resolvedScenario = _resolveScenarioFromLoadedResult(
+          cardMode: effectiveMode,
+          dueCardsCount: result['due_cards_count'] as int? ?? 0,
+        );
+        _stateController.setActiveLessonScenario(resolvedScenario);
         
         // Get due concept IDs from the response (if available) for exercise generation
         final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
@@ -529,6 +540,8 @@ class LearnController extends ChangeNotifier implements FilterState {
     required int cardsToLearn,
     required String cardMode,
   }) async {
+    final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
+    _stateController.setActiveLessonScenario(requestedScenario);
     _stateController.setCardsToLearn(cardsToLearn);
     // For 'auto' mode, we'll determine the actual mode in loadNewCards
     // For explicit modes, set it here
@@ -539,6 +552,33 @@ class LearnController extends ChangeNotifier implements FilterState {
       isRefresh: true, // Use refresh mode to avoid showing big spinner
       cardMode: cardMode,
     );
+  }
+
+  LessonScenario _resolveScenarioFromRequestedMode(String cardMode) {
+    if (cardMode == 'new') {
+      return LessonScenario.newCards;
+    }
+    if (cardMode == 'learned') {
+      return _stateController.dueCardsCount > 0
+          ? LessonScenario.reviewCards
+          : LessonScenario.practiceCards;
+    }
+    return LessonScenario.reviewCards;
+  }
+
+  LessonScenario _resolveScenarioFromLoadedResult({
+    required String cardMode,
+    required int dueCardsCount,
+  }) {
+    if (cardMode == 'new') {
+      return LessonScenario.newCards;
+    }
+    if (cardMode == 'learned') {
+      return dueCardsCount > 0
+          ? LessonScenario.reviewCards
+          : LessonScenario.practiceCards;
+    }
+    return LessonScenario.reviewCards;
   }
 
   /// Generates a lesson for exactly one concept from concept drawer.

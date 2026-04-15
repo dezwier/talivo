@@ -892,6 +892,8 @@ class _LearnScreenState extends State<LearnScreen> {
               currentIndex: _controller.currentLessonIndex,
               nativeLanguage: _controller.nativeLanguage,
               learningLanguage: _controller.learningLanguage,
+              lessonScenario: _controller.activeLessonScenario,
+              lessonScenarioLabel: _controller.activeLessonScenarioLabel,
               onPrevious: _controller.previousCard,
               onNext: _controller.nextCard,
               onFinish: _handleFinishLesson,

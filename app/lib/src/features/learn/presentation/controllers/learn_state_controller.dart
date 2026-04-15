@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 
 /// Controller for managing learn state: concepts, exercises, loading, counts, and lesson state.
 class LearnStateController extends ChangeNotifier {
@@ -24,6 +25,7 @@ class LearnStateController extends ChangeNotifier {
   int _cardsToLearn = 10; // Number of cards to learn (fixed at 10)
   bool _showReportCard = false;
   String _cardMode = 'auto'; // 'auto', 'new', or 'learned' - auto picks due cards first, then new
+  LessonScenario _activeLessonScenario = LessonScenario.reviewCards;
   
   // Getters
   List<Map<String, dynamic>> get concepts => _concepts;
@@ -49,6 +51,7 @@ class LearnStateController extends ChangeNotifier {
   String get cardMode => _cardMode;
   bool get includeNewCards => _cardMode == 'new';
   bool get includeLearnedCards => _cardMode == 'learned';
+  LessonScenario get activeLessonScenario => _activeLessonScenario;
   
   // Setters
   void setLoading(bool loading) {
@@ -160,6 +163,13 @@ class LearnStateController extends ChangeNotifier {
   void setCardMode(String mode) {
     if (_cardMode != mode) {
       _cardMode = mode;
+      notifyListeners();
+    }
+  }
+
+  void setActiveLessonScenario(LessonScenario scenario) {
+    if (_activeLessonScenario != scenario) {
+      _activeLessonScenario = scenario;
       notifyListeners();
     }
   }

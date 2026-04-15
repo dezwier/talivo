@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
+import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -18,7 +19,7 @@ class LessonStartWidget extends StatefulWidget {
   final int conceptsWithoutCardsCount;
   final int dueCardsCount;
   final int cardsToLearn;
-  final String cardMode; // 'new' or 'learned'
+  final String cardMode; // 'new', 'learned', or 'auto'
   /// When true, shows the "Ready to learn" heading + info icon above the Leitner chart.
   final bool showReadyToLearnHeader;
   /// Monotonic run id used to trigger the tutorial overlay from outside.
@@ -135,13 +136,25 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
   Widget _buildFilterAndStartRow(BuildContext context, {required bool isWideScreen}) {
     const buttonHeight = 48.0;
-    // When due cards exist: review (auto = due first). When none: lesson of new cards only.
-    final effectiveCardMode = widget.dueCardsCount > 0 ? 'auto' : 'new';
+    final newCardsCount = widget.leitnerDistribution?.newConceptsCount ?? 0;
+    final learningCardsCount =
+        LessonCountsSummary.learningCount(widget.leitnerDistribution);
+    final activeScenario = LessonScenarioRegistry.resolveForStart(
+      dueCardsCount: widget.dueCardsCount,
+      newCardsCount: newCardsCount,
+      learningCardsCount: learningCardsCount,
+    );
+    final activeScenarioConfig =
+        LessonScenarioRegistry.configFor(activeScenario);
+    final effectiveCardMode = activeScenarioConfig.startCardMode;
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final onStart = (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
         ? () async {
-            await widget.onGenerateAndStartLesson!(10, effectiveCardMode);
+            await widget.onGenerateAndStartLesson!(
+              activeScenarioConfig.cardsToLearn,
+              effectiveCardMode,
+            );
           }
         : null;
     final labelStyle = TextStyle(
@@ -175,7 +188,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         isDark ? colorScheme.primary : colorScheme.primaryContainer;
     final learnForeground =
         isDark ? colorScheme.onPrimary : colorScheme.onSurface;
-    final learnButtonLabel = widget.dueCardsCount > 0
+    final learnButtonLabel = activeScenario == LessonScenario.reviewCards
         ? AppLocalizations.of(context)!.learnStartReview
         : AppLocalizations.of(context)!.learnStartLesson;
 
