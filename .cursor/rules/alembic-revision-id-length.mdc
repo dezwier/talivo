@@ -1,0 +1,20 @@
+---
+description: Keep Alembic revision IDs within Postgres alembic_version limit
+globs: "api/alembic/versions/*.py"
+alwaysApply: false
+---
+
+# Alembic revision ID length
+
+- `alembic_version.version_num` is `varchar(32)`, so each migration `revision` value must be **32 chars or fewer**.
+- Use short, stable IDs like `<seq>_<short_slug>` (example: `116_jp_script_order`), not long descriptive phrases.
+- Keep `down_revision` pointing to a valid existing revision string; do not rename prior revision values.
+- The migration filename can be descriptive, but the Python `revision = "..."` must respect the 32-char limit.
+
+```python
+# ❌ BAD: too long for alembic_version.version_num (varchar(32))
+revision = "116_jp_language_script_learning_order"
+
+# ✅ GOOD: short revision ID, same meaning
+revision = "116_jp_script_order"
+```
