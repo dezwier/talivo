@@ -18,7 +18,7 @@ class FilterConfig(BaseModel):
     has_images: Optional[int] = None  # 1 = include only concepts with images, 0 = include only concepts without images, null = include all
     has_audio: Optional[int] = None  # 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all
     is_complete: Optional[int] = None  # 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
-    search: Optional[str] = None  # Optional search query for concept.term and lemma.term
+    search: Optional[str] = None  # Optional search query for concept.term and default lemma_script.text
     leitner_bins: Optional[str] = None  # Comma-separated list of bin numbers (e.g., "0,1,2,3"), or null if all bins selected
     learning_status: Optional[str] = None  # Comma-separated list (e.g., "new,due,learned"), or null if all statuses selected
     learning_script_codes: Optional[List[str]] = None  # Optional script-code list for lesson/script-level filters

@@ -30,6 +30,10 @@ from app.services.filter_service import (
     apply_user_id_filter,
 )
 from app.services.image_service import get_concept_image_url
+from app.services.lemma_script_service import (
+    build_default_script_text_subquery,
+    get_default_script_texts_for_lemmas,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -206,13 +210,15 @@ def generate_lesson_concepts(
         )
     
     # Get lemmas for these concepts in both native and learning languages
+    default_text_subquery = build_default_script_text_subquery(
+        [native_language_code, learning_language_code]
+    )
     lemmas_query = (
         select(Lemma)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
         .where(
             Lemma.concept_id.in_(concept_ids),  # type: ignore[attr-defined]
             Lemma.language_code.in_([native_language_code, learning_language_code]),
-            Lemma.term.isnot(None),
-            Lemma.term != ""
         )
     )
     all_lemmas = session.exec(lemmas_query).all()
@@ -436,19 +442,23 @@ def generate_lesson_concepts(
     eligible_concept_ids = list({unit["lemma"].concept_id for unit in learning_units})
 
     # Get native language lemmas for the selected concepts
+    native_default_text_subquery = build_default_script_text_subquery([native_language_code])
     native_lemmas_query = (
         select(Lemma)
+        .join(native_default_text_subquery, native_default_text_subquery.c.lemma_id == Lemma.id)
         .where(
             Lemma.concept_id.in_(eligible_concept_ids),  # type: ignore[attr-defined]
             Lemma.language_code == native_language_code,
-            Lemma.term.isnot(None),
-            Lemma.term != ""
         )
     )
     native_lemmas = session.exec(native_lemmas_query).all()
     
     # Create maps for quick lookup
     native_lemma_map = {lemma.concept_id: lemma for lemma in native_lemmas}
+    native_default_text_by_lemma_id = get_default_script_texts_for_lemmas(
+        session,
+        [lemma.id for lemma in native_lemmas if lemma.id is not None],
+    )
     selected_concept_ids = set(eligible_concept_ids)
     concept_map = {
         concept.id: concept
@@ -484,11 +494,12 @@ def generate_lesson_concepts(
         native_lemma = native_lemma_map.get(learning_lemma.concept_id)
         native_lemma_response = None
         if native_lemma:
+            native_translation = native_default_text_by_lemma_id.get(native_lemma.id, "")
             native_lemma_response = LemmaResponse(
                 id=native_lemma.id,
                 concept_id=native_lemma.concept_id,
                 language_code=native_lemma.language_code,
-                translation=ensure_capitalized(native_lemma.term),
+                translation=ensure_capitalized(native_translation),
                 description=native_lemma.description,
                 ipa=native_lemma.ipa,
                 notes=native_lemma.notes

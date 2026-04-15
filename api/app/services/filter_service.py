@@ -13,6 +13,7 @@ from app.models.enums import TopicShareStatus
 from app.schemas.filter import FilterConfig
 from app.services.image_service import get_concept_ids_with_images
 from app.services.audio_service import get_lemma_ids_with_audio
+from app.services.lemma_script_service import build_default_script_text_subquery
 
 
 # ============================================================================
@@ -311,15 +312,20 @@ def apply_has_audio_filter(query, has_audio: Optional[int], visible_language_cod
 
 def build_incomplete_lemma_subquery(visible_language_codes: Optional[List[str]]):
     """Build subquery to find concepts with incomplete lemmas."""
-    base_query = select(Lemma.concept_id).where(
+    default_text_subquery = build_default_script_text_subquery()
+    base_query = (
+        select(Lemma.concept_id)
+        .select_from(Lemma)
+        .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+        .where(
         or_(
-            Lemma.term.is_(None),
-            Lemma.term == "",
+            default_text_subquery.c.default_text.is_(None),
             Lemma.ipa.is_(None),
             Lemma.ipa == "",
             Lemma.description.is_(None),
             Lemma.description == ""
         )
+    )
     )
     
     if visible_language_codes:
@@ -330,12 +336,12 @@ def build_incomplete_lemma_subquery(visible_language_codes: Optional[List[str]])
 
 def build_complete_lemma_subquery(visible_language_codes: List[str]):
     """Build subquery to find concepts with complete lemmas for all visible languages."""
+    default_text_subquery = build_default_script_text_subquery(visible_language_codes)
     return (
         select(Lemma.concept_id)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
         .where(
             Lemma.language_code.in_(visible_language_codes),
-            Lemma.term.isnot(None),
-            Lemma.term != "",
             Lemma.ipa.isnot(None),
             Lemma.ipa != "",
             Lemma.description.isnot(None),
@@ -376,10 +382,13 @@ def apply_is_complete_filter(query, is_complete: Optional[int], visible_language
 
 def build_lemma_search_subquery(search_term: str, visible_language_codes: Optional[List[str]]):
     """Build subquery to find concept_ids that match search in lemmas."""
-    query = select(Lemma.concept_id).where(func.lower(Lemma.term).like(search_term))
+    default_text_subquery = build_default_script_text_subquery(visible_language_codes)
+    query = select(default_text_subquery.c.concept_id).where(
+        func.lower(default_text_subquery.c.default_text).like(search_term)
+    )
     
     if visible_language_codes:
-        query = query.where(Lemma.language_code.in_(visible_language_codes))
+        query = query.where(default_text_subquery.c.language_code.in_(visible_language_codes))
     
     return query.distinct()
 
@@ -407,13 +416,14 @@ def _new_concepts_subquery(user_id: int, visible_language_codes: Optional[List[s
     for lemmas in the visible language.
     Returns a subquery usable in Concept.id.in_(...).
     """
-    # Concepts that have at least one lemma in visible language (with valid term)
-    with_visible_lemma = select(Lemma.concept_id).where(
-        Lemma.term.isnot(None),
-        Lemma.term != ""
-    ).distinct()
+    default_text_subquery = build_default_script_text_subquery(visible_language_codes)
+
+    # Concepts that have at least one lemma in visible language (with valid default script text)
+    with_visible_lemma = select(default_text_subquery.c.concept_id).distinct()
     if visible_language_codes:
-        with_visible_lemma = with_visible_lemma.where(Lemma.language_code.in_(visible_language_codes))
+        with_visible_lemma = with_visible_lemma.where(
+            default_text_subquery.c.language_code.in_(visible_language_codes)
+        )
     # Concepts that have any user_lemma_script for this user (in visible language)
     has_user_lemma = (
         select(Lemma.concept_id)
@@ -424,7 +434,7 @@ def _new_concepts_subquery(user_id: int, visible_language_codes: Optional[List[s
                 UserLemmaScript.user_id == user_id,
             ),
         )
-        .where(Lemma.term.isnot(None), Lemma.term != "")
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
         .distinct()
     )
     if visible_language_codes:
@@ -461,6 +471,7 @@ def apply_leitner_bins_filter(query, leitner_bin_list: Optional[List[int]], user
         return query.where(Concept.id.in_(_new_concepts_subquery(user_id, visible_language_codes)))
     if include_new and bins_without_zero:
         # New + other bins: new concepts OR concepts with user_lemma_script in those bins
+        default_text_subquery = build_default_script_text_subquery(visible_language_codes)
         user_lemma_subquery = (
             select(Lemma.concept_id)
             .join(
@@ -471,7 +482,10 @@ def apply_leitner_bins_filter(query, leitner_bin_list: Optional[List[int]], user
                     UserLemmaScript.leitner_bin.in_(bins_without_zero)
                 )
             )
-            .where(Lemma.term.isnot(None), Lemma.term != "")
+            .join(
+                default_text_subquery,
+                default_text_subquery.c.lemma_id == Lemma.id,
+            )
             .distinct()
         )
         if visible_language_codes:
@@ -483,6 +497,7 @@ def apply_leitner_bins_filter(query, leitner_bin_list: Optional[List[int]], user
             )
         )
     # Only explicit bins (no bin 0)
+    default_text_subquery = build_default_script_text_subquery(visible_language_codes)
     user_lemma_subquery = (
         select(Lemma.concept_id)
         .join(
@@ -493,7 +508,10 @@ def apply_leitner_bins_filter(query, leitner_bin_list: Optional[List[int]], user
                 UserLemmaScript.leitner_bin.in_(bins_without_zero)
             )
         )
-        .where(Lemma.term.isnot(None), Lemma.term != "")
+        .join(
+            default_text_subquery,
+            default_text_subquery.c.lemma_id == Lemma.id,
+        )
         .distinct()
     )
     if visible_language_codes:
@@ -532,6 +550,7 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
     
     if 'due' in learning_status_list:
         # Concepts with lemmas that have user_lemma_script with next_review_at < current_time
+        default_text_subquery = build_default_script_text_subquery(visible_language_codes)
         due_subquery = (
             select(Lemma.concept_id)
             .join(
@@ -543,9 +562,9 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
                     UserLemmaScript.next_review_at <= current_time
                 )
             )
-            .where(
-                Lemma.term.isnot(None),
-                Lemma.term != ""
+            .join(
+                default_text_subquery,
+                default_text_subquery.c.lemma_id == Lemma.id,
             )
             .distinct()
         )
@@ -556,6 +575,7 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
     
     if 'practiced' in learning_status_list:
         # Concepts with lemmas that have user_lemma_script with leitner_bin 1-9
+        default_text_subquery = build_default_script_text_subquery(visible_language_codes)
         practiced_subquery = (
             select(Lemma.concept_id)
             .join(
@@ -567,9 +587,9 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
                     UserLemmaScript.leitner_bin < 10
                 )
             )
-            .where(
-                Lemma.term.isnot(None),
-                Lemma.term != ""
+            .join(
+                default_text_subquery,
+                default_text_subquery.c.lemma_id == Lemma.id,
             )
             .distinct()
         )
@@ -580,6 +600,7 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
     
     if 'graduated' in learning_status_list:
         # Concepts with lemmas that have user_lemma_script with leitner_bin >= 10
+        default_text_subquery = build_default_script_text_subquery(visible_language_codes)
         graduated_subquery = (
             select(Lemma.concept_id)
             .join(
@@ -590,9 +611,9 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
                     UserLemmaScript.leitner_bin >= 10
                 )
             )
-            .where(
-                Lemma.term.isnot(None),
-                Lemma.term != ""
+            .join(
+                default_text_subquery,
+                default_text_subquery.c.lemma_id == Lemma.id,
             )
             .distinct()
         )

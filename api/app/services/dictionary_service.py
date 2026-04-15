@@ -3,7 +3,6 @@ Dictionary service for querying and filtering concepts and lemmas.
 """
 from fastapi import HTTPException, status
 from sqlmodel import select, func
-from sqlalchemy.orm import aliased
 from typing import Optional, List
 from app.models.models import Concept, Lemma, Topic
 from app.models.concept_topic import ConceptTopic
@@ -16,6 +15,7 @@ from app.utils.text_utils import ensure_capitalized
 from app.services.filter_service import build_filtered_query
 from app.schemas.filter import FilterConfig
 from app.services.image_service import get_concept_image_url
+from app.services.lemma_script_service import build_default_script_text_subquery
 
 
 # ============================================================================
@@ -63,16 +63,16 @@ def apply_recent_sorting(query, visible_language_codes: Optional[List[str]], asc
     concept_activity = func.greatest(Concept.created_at, Concept.updated_at)
 
     if visible_language_codes:
+        default_text_subquery = build_default_script_text_subquery(visible_language_codes)
         lemma_activity = func.greatest(Lemma.created_at, Lemma.updated_at)
         lemma_time_subquery = (
             select(
                 Lemma.concept_id,
                 func.max(lemma_activity).label('max_lemma_time'),
             )
+            .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
             .where(
                 Lemma.language_code.in_(visible_language_codes),
-                Lemma.term.isnot(None),
-                Lemma.term != "",
             )
             .group_by(Lemma.concept_id)
             .subquery()
@@ -125,32 +125,29 @@ def apply_alphabetical_sorting(
     """
     if visible_language_codes and len(visible_language_codes) > 0:
         first_lang = _resolve_lemma_language_for_sort(visible_language_codes, sort_language_code)
+        default_text_subquery = build_default_script_text_subquery([first_lang])
         lemma_sort_subquery = (
             select(
-                Lemma.concept_id,
-                func.min(Lemma.id).label('min_lemma_id')
+                default_text_subquery.c.concept_id,
+                func.min(default_text_subquery.c.lemma_id).label('min_lemma_id')
             )
             .where(
-                Lemma.language_code == first_lang,
-                Lemma.term.isnot(None),
-                Lemma.term != ""
+                default_text_subquery.c.language_code == first_lang,
             )
-            .group_by(Lemma.concept_id)
+            .group_by(default_text_subquery.c.concept_id)
             .subquery()
         )
-        
-        # Join with the subquery to get the lemma ID, then join with Lemma to get the term
-        lemma_alias = aliased(Lemma)
+        lemma_default_text_alias = default_text_subquery.alias("lemma_default_text_alias")
         order_col = func.coalesce(
-            func.lower(lemma_alias.term),
+            func.lower(lemma_default_text_alias.c.default_text),
             func.lower(Concept.term)
         )
         return (
             query
             .outerjoin(lemma_sort_subquery, Concept.id == lemma_sort_subquery.c.concept_id)
             .outerjoin(
-                lemma_alias,
-                (lemma_alias.id == lemma_sort_subquery.c.min_lemma_id)
+                lemma_default_text_alias,
+                (lemma_default_text_alias.c.lemma_id == lemma_sort_subquery.c.min_lemma_id)
             )
             .order_by(
                 order_col.asc() if ascending else order_col.desc(),
@@ -191,28 +188,27 @@ def apply_topic_sorting(
 
     if visible_language_codes and len(visible_language_codes) > 0:
         first_lang = _resolve_lemma_language_for_sort(visible_language_codes, sort_language_code)
+        default_text_subquery = build_default_script_text_subquery([first_lang])
         lemma_sort_subquery = (
             select(
-                Lemma.concept_id,
-                func.min(Lemma.id).label("min_lemma_id"),
+                default_text_subquery.c.concept_id,
+                func.min(default_text_subquery.c.lemma_id).label("min_lemma_id"),
             )
             .where(
-                Lemma.language_code == first_lang,
-                Lemma.term.isnot(None),
-                Lemma.term != "",
+                default_text_subquery.c.language_code == first_lang,
             )
-            .group_by(Lemma.concept_id)
+            .group_by(default_text_subquery.c.concept_id)
             .subquery()
         )
-        lemma_alias = aliased(Lemma)
+        lemma_default_text_alias = default_text_subquery.alias("lemma_default_text_alias")
         query = query.outerjoin(
             lemma_sort_subquery, Concept.id == lemma_sort_subquery.c.concept_id
         ).outerjoin(
-            lemma_alias,
-            lemma_alias.id == lemma_sort_subquery.c.min_lemma_id,
+            lemma_default_text_alias,
+            lemma_default_text_alias.c.lemma_id == lemma_sort_subquery.c.min_lemma_id,
         )
         order_lemma = func.coalesce(
-            func.lower(lemma_alias.term), func.lower(Concept.term)
+            func.lower(lemma_default_text_alias.c.default_text), func.lower(Concept.term)
         )
     else:
         order_lemma = func.lower(Concept.term)
@@ -316,32 +312,32 @@ def build_visible_lemmas_list(
     if visible_language_codes:
         for lang_code in visible_language_codes:
             lemma = lang_lemmas.get(lang_code)
-            if lemma and lemma.term and lemma.term.strip():
-                visible_lemmas_list.append(
-                    build_lemma_response(
-                        lemma,
-                        grammar_tags_by_lemma_id.get(lemma.id, [])
-                        if grammar_tags_by_lemma_id
-                        else [],
-                        lemma_script_payloads_by_lemma_id.get(lemma.id, [])
-                        if lemma_script_payloads_by_lemma_id
-                        else [],
-                    )
-                )
+            if not lemma:
+                continue
+            response = build_lemma_response(
+                lemma,
+                grammar_tags_by_lemma_id.get(lemma.id, [])
+                if grammar_tags_by_lemma_id
+                else [],
+                lemma_script_payloads_by_lemma_id.get(lemma.id, [])
+                if lemma_script_payloads_by_lemma_id
+                else [],
+            )
+            if response.translation and response.translation.strip():
+                visible_lemmas_list.append(response)
     else:
         for lemma in lang_lemmas.values():
-            if lemma.term and lemma.term.strip():
-                visible_lemmas_list.append(
-                    build_lemma_response(
-                        lemma,
-                        grammar_tags_by_lemma_id.get(lemma.id, [])
-                        if grammar_tags_by_lemma_id
-                        else [],
-                        lemma_script_payloads_by_lemma_id.get(lemma.id, [])
-                        if lemma_script_payloads_by_lemma_id
-                        else [],
-                    )
-                )
+            response = build_lemma_response(
+                lemma,
+                grammar_tags_by_lemma_id.get(lemma.id, [])
+                if grammar_tags_by_lemma_id
+                else [],
+                lemma_script_payloads_by_lemma_id.get(lemma.id, [])
+                if lemma_script_payloads_by_lemma_id
+                else [],
+            )
+            if response.translation and response.translation.strip():
+                visible_lemmas_list.append(response)
     
     return visible_lemmas_list
 
@@ -607,16 +603,15 @@ def calculate_concepts_with_all_visible_languages(
     filtered_concept_ids_subquery = filtered_concept_query.subquery()
     
     # Find concepts that have lemmas for all visible languages
+    default_text_subquery = build_default_script_text_subquery(visible_language_codes)
     lemma_count_subquery = (
-        select(Lemma.concept_id)
+        select(default_text_subquery.c.concept_id)
         .where(
-            Lemma.concept_id.in_(select(filtered_concept_ids_subquery.c.id)),
-            Lemma.language_code.in_(visible_language_codes),
-            Lemma.term.isnot(None),
-            Lemma.term != ""
+            default_text_subquery.c.concept_id.in_(select(filtered_concept_ids_subquery.c.id)),
+            default_text_subquery.c.language_code.in_(visible_language_codes),
         )
-        .group_by(Lemma.concept_id)
-        .having(func.count(func.distinct(Lemma.language_code)) == len(visible_language_codes))
+        .group_by(default_text_subquery.c.concept_id)
+        .having(func.count(func.distinct(default_text_subquery.c.language_code)) == len(visible_language_codes))
         .subquery()
     )
     

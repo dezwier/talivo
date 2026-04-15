@@ -28,6 +28,7 @@ from app.services.dictionary_service import (
     preload_grammar_tags_for_lemmas,
 )
 from app.services.lemma_script_service import build_lemma_script_payloads
+from app.services.lemma_script_service import build_default_script_text_subquery
 from app.services.filter_service import (
     build_filtered_query,
     count_concepts_without_topic,
@@ -182,12 +183,12 @@ async def get_dictionary(
     
     # Calculate total_concepts_with_term (concepts with term or at least one lemma with term)
     # This is independent of search/pagination
+    default_text_subquery = build_default_script_text_subquery()
     total_concepts_with_term_query = select(func.count(Concept.id)).where(
         or_(
             Concept.term.isnot(None),
             Concept.id.in_(
-                select(Lemma.concept_id)
-                .where(Lemma.term.isnot(None) & (Lemma.term != ""))
+                select(default_text_subquery.c.concept_id)
                 .distinct()
             )
         )
@@ -196,22 +197,22 @@ async def get_dictionary(
     
     # Fetch lemmas for these concepts (only visible languages)
     if visible_language_codes:
+        visible_default_text_subquery = build_default_script_text_subquery(visible_language_codes)
         lemmas_query = (
             select(Lemma)
+            .join(visible_default_text_subquery, visible_default_text_subquery.c.lemma_id == Lemma.id)
             .where(
                 Lemma.concept_id.in_(concept_ids),
                 Lemma.language_code.in_(visible_language_codes),
-                Lemma.term.isnot(None),
-                Lemma.term != ""
             )
         )
     else:
+        any_default_text_subquery = build_default_script_text_subquery()
         lemmas_query = (
             select(Lemma)
+            .join(any_default_text_subquery, any_default_text_subquery.c.lemma_id == Lemma.id)
             .where(
                 Lemma.concept_id.in_(concept_ids),
-                Lemma.term.isnot(None),
-                Lemma.term != ""
             )
         )
     

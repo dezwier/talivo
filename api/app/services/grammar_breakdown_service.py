@@ -7,6 +7,7 @@ import logging
 from sqlmodel import Session, select
 
 from app.models.models import Lemma, GrammarBreakdown, Language
+from app.services.lemma_script_service import get_default_script_text_for_lemma
 from app.services.prompt_service import generate_grammar_breakdown_prompt, LANGUAGE_CODE_TO_NAME
 from app.services.llm_service import call_gemini_api
 
@@ -117,7 +118,8 @@ def get_or_create_breakdown(
     lemma = session.get(Lemma, lemma_id)
     if not lemma:
         raise ValueError(f"Lemma with ID {lemma_id} not found")
-    if not lemma.term or not lemma.term.strip():
+    phrase = get_default_script_text_for_lemma(session, lemma_id)
+    if not phrase or not phrase.strip():
         raise ValueError("Lemma has no term to break down")
 
     lang = session.get(Language, explanation_language_code)
@@ -129,7 +131,7 @@ def get_or_create_breakdown(
 
     # 3. Call Gemini
     prompt = generate_grammar_breakdown_prompt(
-        phrase=lemma.term.strip(),
+        phrase=phrase.strip(),
         phrase_language_code=lemma.language_code,
         explanation_language_code=explanation_language_code,
     )

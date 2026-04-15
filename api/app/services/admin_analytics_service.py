@@ -18,6 +18,7 @@ from app.models.models import Concept, Lemma
 from app.models.user import User
 from app.models.user_grammar import UserGrammar
 from app.models.user_lemma_script import UserLemmaScript
+from app.services.lemma_script_service import build_default_script_text_subquery
 
 
 def _parse_range(
@@ -213,14 +214,14 @@ def get_grammar_lemma_dimensions(session: Session) -> Tuple[List[Tuple[str, str,
     (language_code, name, distinct_tagged_lemma_count) per learning language in grammar_catalog,
     ordered by lemma count descending then code. Plus sorted cefr levels and category keys.
     """
+    default_text_subquery = build_default_script_text_subquery()
     tag_on = and_(
         GrammarCatalogLemma.grammar_catalog_id == GrammarCatalog.id,
     )
     lemma_on = and_(
         Lemma.id == GrammarCatalogLemma.lemma_id,
         Lemma.language_code == GrammarCatalog.language_code,
-        Lemma.term.isnot(None),
-        func.length(func.trim(Lemma.term)) > 0,
+        Lemma.id.in_(select(default_text_subquery.c.lemma_id)),
     )
     lemma_cnt = func.count(func.distinct(Lemma.id)).label("lemma_count")
     stmt_langs = (
@@ -295,6 +296,7 @@ def get_grammar_feature_lemma_counts(
             )
         )
 
+    default_text_subquery = build_default_script_text_subquery()
     tag_on = and_(
         GrammarCatalogLemma.grammar_catalog_id == GrammarCatalog.id,
     )
@@ -304,8 +306,7 @@ def get_grammar_feature_lemma_counts(
     lemma_on = and_(
         Lemma.id == GrammarCatalogLemma.lemma_id,
         Lemma.language_code == GrammarCatalog.language_code,
-        Lemma.term.isnot(None),
-        func.length(func.trim(Lemma.term)) > 0,
+        Lemma.id.in_(select(default_text_subquery.c.lemma_id)),
     )
 
     cnt = func.count(func.distinct(Lemma.id)).label("lemma_count")

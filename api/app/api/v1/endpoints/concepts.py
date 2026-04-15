@@ -23,6 +23,7 @@ from app.services.filter_service import (
 )
 from app.core.config import settings
 from app.services.subscription_service import is_user_subscriber
+from app.services.lemma_script_service import get_default_script_texts_for_lemmas
 from app.services.concept_service import (
     delete_concept_and_associated_resources,
     create_concept_with_topics,
@@ -389,6 +390,16 @@ async def get_concepts_with_missing_languages(
     )
     
     # Find concepts with missing or incomplete lemmas
+    all_lemmas = [
+        lemma
+        for language_map in concept_lemmas_map.values()
+        for lemma in language_map.values()
+        if lemma is not None and lemma.id is not None
+    ]
+    default_text_by_lemma_id = get_default_script_texts_for_lemmas(
+        session,
+        [lemma.id for lemma in all_lemmas if lemma.id is not None],
+    )
     result_concepts = []
     for concept in all_concepts:
         # Get lemmas for this concept (if any)
@@ -409,7 +420,7 @@ async def get_concepts_with_missing_languages(
                 
                 # Check if lemma is missing term, ipa, or description
                 has_missing_data = (
-                    is_missing(lemma.term) or
+                    is_missing(default_text_by_lemma_id.get(lemma.id, "") if lemma.id is not None else "") or
                     is_missing(lemma.ipa) or
                     is_missing(lemma.description)
                 )

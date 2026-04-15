@@ -7,6 +7,7 @@ Lemma CRUD endpoints.
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlmodel import Session, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func
 from datetime import datetime
 from typing import List, Optional
 import logging
@@ -40,7 +41,9 @@ from app.services.lemma_service import (
 )
 from app.services.lemma_script_service import upsert_default_script_text_for_language
 from app.services.lemma_script_service import (
+    build_default_script_text_subquery,
     build_lemma_script_payloads,
+    get_default_script_text_for_lemma,
     normalize_script_text_request,
     validate_and_collect_script_texts,
     upsert_lemma_scripts,
@@ -692,10 +695,16 @@ async def update_lemma(
 
     normalized_script_texts: dict[str, str] | None = None
     default_script_code: str | None = None
+    new_term: str | None = None
     if request.script_texts is not None:
         request_script_texts = normalize_script_text_request(request.script_texts)
+        current_default_text = (
+            get_default_script_text_for_lemma(session, lemma.id)
+            if lemma.id is not None
+            else None
+        )
         payload = {
-            "term": request.translation or lemma.term,
+            "term": request.translation or current_default_text,
             "scripts": request_script_texts,
         }
         normalized_script_texts, default_script_code = validate_and_collect_script_texts(
@@ -710,12 +719,15 @@ async def update_lemma(
         new_term = ensure_capitalized(new_term)
         
         # Check if another lemma with same concept_id, language_code, and term already exists
+        default_text_subquery = build_default_script_text_subquery([lemma.language_code])
         existing_lemma = session.exec(
-            select(Lemma).where(
+            select(Lemma)
+            .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+            .where(
                 Lemma.concept_id == lemma.concept_id,
                 Lemma.language_code == lemma.language_code,
-                Lemma.term == new_term,
-                Lemma.id != lemma_id  # Exclude the current lemma
+                func.lower(func.trim(default_text_subquery.c.default_text)) == new_term.lower(),
+                Lemma.id != lemma_id,  # Exclude the current lemma
             )
         ).first()
         
@@ -754,7 +766,7 @@ async def update_lemma(
                 session=session,
                 lemma_id=lemma.id,
                 language_code=lemma.language_code,
-                text=lemma.term,
+                text=new_term or "",
             )
         session.commit()
         session.refresh(lemma)

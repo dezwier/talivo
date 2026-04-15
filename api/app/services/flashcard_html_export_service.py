@@ -14,7 +14,10 @@ from jinja2 import Environment, FileSystemLoader
 from sqlmodel import Session
 
 from app.models.models import Concept, Lemma
-from app.services.lemma_script_service import build_lemma_script_payloads
+from app.services.lemma_script_service import (
+    build_lemma_script_payloads,
+    get_default_script_text_for_lemma,
+)
 from app.services.flashcard_service import (
     decode_html_entities,
     download_image,
@@ -194,9 +197,19 @@ def build_sides(
                 if script_phrase:
                     phrase = script_phrase
                 else:
-                    phrase = decode_html_entities(lemma.term or "")
+                    default_text = (
+                        get_default_script_text_for_lemma(session, lemma.id)
+                        if lemma.id is not None
+                        else None
+                    )
+                    phrase = decode_html_entities(default_text or "")
             else:
-                phrase = decode_html_entities(lemma.term or "")
+                default_text = (
+                    get_default_script_text_for_lemma(session, lemma.id)
+                    if lemma.id is not None
+                    else None
+                )
+                phrase = decode_html_entities(default_text or "")
             if should_use_unicode_font(lang_code, phrase):
                 phrase = process_arabic_text(phrase)
             ipa_raw = (lemma.ipa or "").strip()

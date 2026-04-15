@@ -14,6 +14,7 @@ from app.services.audio_service import (
     generate_and_store_lemma_audio,
     get_audio_file_path,
 )
+from app.services.lemma_script_service import get_default_script_text_for_lemma
 
 logger = logging.getLogger(__name__)
 
@@ -49,12 +50,17 @@ async def generate_lemma_audio(
             detail=f"Lemma with ID {request.lemma_id} not found"
         )
     
-    # Use provided term or fall back to lemma.term
-    term = request.term if request.term else (lemma.term or "")
+    # Use provided term or fall back to default script text.
+    default_term = (
+        get_default_script_text_for_lemma(session, lemma.id)
+        if lemma.id is not None
+        else None
+    )
+    term = request.term if request.term else (default_term or "")
     if not term:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Term is required (either in request or lemma)"
+            detail="Term is required (either in request or default script text)"
         )
     
     # Get language code from request or fall back to lemma
@@ -94,7 +100,12 @@ async def generate_audio_for_concept(
     generated = 0
     errors = []
     for lemma in lemmas:
-        if not lemma.term or not lemma.language_code:
+        default_term = (
+            get_default_script_text_for_lemma(session, lemma.id)
+            if lemma.id is not None
+            else None
+        )
+        if not default_term or not lemma.language_code:
             continue
         try:
             generate_and_store_lemma_audio(session, lemma)
@@ -126,10 +137,15 @@ async def get_lemma_audio(
             detail=f"Lemma with ID {lemma_id} not found"
         )
 
-    if not lemma.term or not lemma.language_code:
+    default_term = (
+        get_default_script_text_for_lemma(session, lemma.id)
+        if lemma.id is not None
+        else None
+    )
+    if not default_term or not lemma.language_code:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Lemma has no term or language code"
+            detail="Lemma has no default script text or language code"
         )
 
     audio_path = get_audio_file_path(lemma_id)

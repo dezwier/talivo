@@ -29,6 +29,10 @@ NOT_GIVEN: Any = object()
 from app.models.concept_topic import ConceptTopic
 from app.services.image_service import get_concept_image_path
 from app.services.filter_service import apply_user_id_filter, build_filtered_query
+from app.services.lemma_script_service import (
+    build_default_script_text_subquery,
+    get_default_script_texts_for_lemmas,
+)
 from app.schemas.concept import ConceptResponse
 from app.schemas.filter import FilterConfig
 
@@ -770,12 +774,13 @@ def get_concept_count_with_lemmas_for_languages(
     Returns:
         Count of concepts that have lemmas with terms for all specified languages
     """
-    # Get all lemmas with terms, filtered by the specified languages
+    # Get all lemmas with default script text, filtered by the specified languages.
+    default_text_subquery = build_default_script_text_subquery(language_codes)
     all_lemmas = session.exec(
-        select(Lemma).where(
+        select(Lemma)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+        .where(
             Lemma.language_code.in_(language_codes),
-            Lemma.term.isnot(None),
-            Lemma.term != ""
         )
     ).all()
     
@@ -793,10 +798,6 @@ def get_concept_count_with_lemmas_for_languages(
         has_all_lemmas = True
         for lang_code in language_codes:
             if lang_code not in lang_lemmas:
-                has_all_lemmas = False
-                break
-            lemma = lang_lemmas[lang_code]
-            if not lemma.term or not lemma.term.strip():
                 has_all_lemmas = False
                 break
         if has_all_lemmas:
@@ -843,11 +844,11 @@ def get_concepts_with_missing_languages_data(
     return all_concepts, concept_lemmas_map
 
 
-def _is_lemma_incomplete(term: Optional[str], ipa: Optional[str], description: Optional[str]) -> bool:
-    """True if lemma is considered incomplete (missing term, ipa, or description)."""
+def _is_lemma_incomplete(default_text: Optional[str], ipa: Optional[str], description: Optional[str]) -> bool:
+    """True if lemma is considered incomplete (missing default script text, ipa, or description)."""
     def empty(s: Optional[str]) -> bool:
         return s is None or (isinstance(s, str) and not s.strip())
-    return empty(term) or empty(ipa) or empty(description)
+    return empty(default_text) or empty(ipa) or empty(description)
 
 
 def get_generate_preview_counts(
@@ -880,6 +881,10 @@ def get_generate_preview_counts(
             Lemma.language_code.in_(lang_lower),
         )
     ).all()
+    default_text_by_lemma_id = get_default_script_texts_for_lemmas(
+        session,
+        [lemma.id for lemma in lemmas if lemma.id is not None],
+    )
 
     # (concept_id, language_code) -> lemma (for completeness check)
     lemma_map: dict[Tuple[int, str], Lemma] = {}
@@ -897,7 +902,11 @@ def get_generate_preview_counts(
             if lem is None:
                 missing_per_lang[lang].add(cid)
                 affected_concept_ids.add(cid)
-            elif _is_lemma_incomplete(lem.term, lem.ipa, lem.description):
+            elif _is_lemma_incomplete(
+                default_text_by_lemma_id.get(lem.id, "") if lem.id is not None else "",
+                lem.ipa,
+                lem.description,
+            ):
                 missing_per_lang[lang].add(cid)
                 affected_concept_ids.add(cid)
 

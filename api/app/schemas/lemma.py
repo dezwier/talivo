@@ -89,7 +89,7 @@ class UpdateLemmaRequest(BaseModel):
 class GenerateAudioRequest(BaseModel):
     """Request schema for generating lemma audio."""
     lemma_id: int = Field(..., description="The lemma ID")
-    term: Optional[str] = Field(None, description="The term to generate audio for (will use lemma.term if not provided)")
+    term: Optional[str] = Field(None, description="The term to generate audio for (will use default lemma_script.text if not provided)")
     description: Optional[str] = Field(None, description="Optional description for context (may help with pronunciation)")
     language_code: Optional[str] = Field(None, description="The language code for TTS (will use lemma.language_code if not provided)")
 

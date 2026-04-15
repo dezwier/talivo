@@ -39,6 +39,7 @@ from app.services.user_grammar_service import (
     user_grammar_map_for_articles,
 )
 from app.services.lemma_service import validate_language_codes
+from app.services.lemma_script_service import build_default_script_text_subquery
 
 router = APIRouter(prefix="/grammar-catalog", tags=["grammar-catalog"])
 
@@ -123,6 +124,7 @@ async def get_grammar_catalog_features(
     lemma_count_by_catalog_id: dict[int, int] = {}
     user_id = int(current_user.id) if current_user is not None and current_user.id is not None else None
     if feature_ids and user_id is not None:
+        default_text_subquery = build_default_script_text_subquery([code])
         # Build a concept visibility predicate consistent with Dictionary:
         # own concepts + subscribed/shared topic concepts (see apply_user_id_filter).
         visible_concepts_query = apply_user_id_filter(select(Concept), user_id)
@@ -139,11 +141,10 @@ async def get_grammar_catalog_features(
             )
             .select_from(GrammarCatalogLemma)
             .join(Lemma, Lemma.id == GrammarCatalogLemma.lemma_id)
+            .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
             .join(visible_concepts_subquery, visible_concepts_subquery.c.id == Lemma.concept_id)
             .where(GrammarCatalogLemma.grammar_catalog_id.in_(feature_ids))
             .where(Lemma.language_code == code)
-            .where(Lemma.term.isnot(None))
-            .where(func.length(func.trim(Lemma.term)) > 0)
             .group_by(GrammarCatalogLemma.grammar_catalog_id)
         ).all()
         lemma_count_by_catalog_id = {
@@ -397,23 +398,23 @@ async def get_tagged_lemmas_for_grammar_feature(
     user_id = int(current_user.id)
     visible_concepts_query = apply_user_id_filter(select(Concept), user_id)
     visible_concepts_subquery = visible_concepts_query.subquery()
+    default_text_subquery = build_default_script_text_subquery([learning_code])
 
     rows = session.exec(
         select(
             Lemma.id.label("lemma_id"),
             Lemma.concept_id.label("concept_id"),
-            Lemma.term.label("term"),
+            default_text_subquery.c.default_text.label("term"),
             Lemma.language_code.label("language_code"),
             GrammarCatalogLemma.confidence_score.label("confidence_score"),
             GrammarCatalogLemma.is_primary.label("is_primary"),
         )
         .select_from(GrammarCatalogLemma)
         .join(Lemma, Lemma.id == GrammarCatalogLemma.lemma_id)
+        .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
         .join(visible_concepts_subquery, visible_concepts_subquery.c.id == Lemma.concept_id)
         .where(GrammarCatalogLemma.grammar_catalog_id == grammar_catalog_id)
         .where(Lemma.language_code == learning_code)
-        .where(Lemma.term.isnot(None))
-        .where(func.length(func.trim(Lemma.term)) > 0)
     ).all()
 
     def _row_key(r: object) -> tuple[int, float, int]:
