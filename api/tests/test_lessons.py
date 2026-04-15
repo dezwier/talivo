@@ -243,6 +243,7 @@ def _create_concept_unit(
     with_user_lemma_script: bool,
     next_review_at: datetime | None = None,
     leitner_bin: int = 1,
+    script_id: int = 1,
 ) -> tuple[int, int]:
     concept = Concept(user_id=user_id, term=term)
     session.add(concept)
@@ -261,7 +262,7 @@ def _create_concept_unit(
     session.commit()
     session.refresh(lemma)
 
-    lemma_script = LemmaScript(lemma_id=lemma.id, script_id=1, text=term)
+    lemma_script = LemmaScript(lemma_id=lemma.id, script_id=script_id, text=term)
     session.add(lemma_script)
     session.commit()
 
@@ -279,6 +280,41 @@ def _create_concept_unit(
     assert concept.id is not None
     assert lemma.id is not None
     return concept.id, lemma.id
+
+
+def _ensure_script_for_language(
+    session: Session,
+    *,
+    language_code: str,
+    script_id: int,
+    script_code: str,
+    script_name: str,
+    learning_order: int,
+    is_default: bool = False,
+) -> None:
+    if session.get(Language, language_code) is None:
+        session.add(Language(code=language_code, name=language_code.upper()))
+        session.commit()
+
+    if session.get(Script, script_id) is None:
+        session.add(Script(id=script_id, code=script_code, name=script_name, type="alphabet"))
+        session.commit()
+
+    language_script = session.get(LanguageScript, (language_code, script_id))
+    if language_script is None:
+        session.add(
+            LanguageScript(
+                language_code=language_code,
+                script_id=script_id,
+                is_default=is_default,
+                learning_order=learning_order,
+            )
+        )
+    else:
+        language_script.learning_order = learning_order
+        language_script.is_default = is_default
+        session.add(language_script)
+    session.commit()
 
 
 def test_lesson_generate_auto_prioritizes_review_cards(client: TestClient, auth_headers: dict, test_user):
@@ -478,3 +514,124 @@ def test_complete_lesson_learned_not_due_does_not_mutate_srs(
             select(Lesson).where(Lesson.user_id == user.id)
         ).all()
         assert len(lesson_rows) >= 1
+
+
+def test_lesson_generate_new_prioritizes_lower_script_learning_order(
+    client: TestClient,
+    auth_headers: dict,
+    test_user,
+):
+    user, _ = test_user
+    filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
+
+    with Session(engine) as session:
+        _ensure_learning_language_and_script(session, user.id)
+        _ensure_script_for_language(
+            session,
+            language_code="en",
+            script_id=1,
+            script_code="latin",
+            script_name="Latin",
+            learning_order=1,
+            is_default=True,
+        )
+        _ensure_script_for_language(
+            session,
+            language_code="en",
+            script_id=2,
+            script_code="latin_alt",
+            script_name="Latin Alt",
+            learning_order=2,
+        )
+
+        for idx in range(2):
+            _create_concept_unit(
+                session,
+                user.id,
+                term=f"LowOrder{idx}",
+                with_user_lemma_script=False,
+                script_id=1,
+            )
+        for idx in range(3):
+            _create_concept_unit(
+                session,
+                user.id,
+                term=f"HighOrder{idx}",
+                with_user_lemma_script=False,
+                script_id=2,
+            )
+
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": filter_config,
+            "language": "en",
+            "native_language": "en",
+            "max_n": 2,
+            "card_mode": "new",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    concepts = data.get("concepts", [])
+    assert len(concepts) == 2
+    returned_script_ids = {concept["learning_lemma"]["script_id"] for concept in concepts}
+    assert returned_script_ids == {1}
+
+
+def test_lesson_generate_new_shuffles_within_same_learning_order_group(
+    client: TestClient,
+    auth_headers: dict,
+    test_user,
+    monkeypatch,
+):
+    user, _ = test_user
+    filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
+    shuffled_group_sizes: list[int] = []
+
+    def _fake_shuffle(items: list) -> None:
+        shuffled_group_sizes.append(len(items))
+        items.reverse()
+
+    monkeypatch.setattr("app.services.lesson_generation_service.random.shuffle", _fake_shuffle)
+
+    with Session(engine) as session:
+        _ensure_learning_language_and_script(session, user.id)
+        _ensure_script_for_language(
+            session,
+            language_code="en",
+            script_id=1,
+            script_code="latin",
+            script_name="Latin",
+            learning_order=1,
+            is_default=True,
+        )
+
+        for idx in range(3):
+            _create_concept_unit(
+                session,
+                user.id,
+                term=f"TieOrder{idx}",
+                with_user_lemma_script=False,
+                script_id=1,
+            )
+
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": filter_config,
+            "language": "en",
+            "native_language": "en",
+            "max_n": 2,
+            "card_mode": "new",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    concepts = data.get("concepts", [])
+    assert len(concepts) == 2
+    returned_terms = {concept["learning_lemma"]["translation"] for concept in concepts}
+    assert returned_terms.issubset({"TieOrder0", "TieOrder1", "TieOrder2"})
+    assert any(size >= 3 for size in shuffled_group_sizes)
