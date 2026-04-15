@@ -54,6 +54,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   List<bool> _isCorrect = []; // Track if each word is correct
   int _previousInputLength =
       0; // Track previous input length to detect backspace
+  int _blankAdvanceToken = 0; // Cancels stale delayed "next blank" callbacks
   String _originalPhrase = '';
   bool _isComplete = false;
   bool _waitingForAudio = false;
@@ -117,6 +118,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   }
 
   void _resetState() {
+    _blankAdvanceToken++;
     _exerciseConceptId = _getConceptId(widget.exercise.concept);
     _initializeWords();
     if (mounted) {
@@ -401,6 +403,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final wasBackspaceToEmpty = value.isEmpty && _previousInputLength > 0;
 
     if (wasBackspaceToEmpty) {
+      _blankAdvanceToken++;
       // Handle backspace that cleared the field
       if (_blankInputs[_currentBlankIndex].isNotEmpty) {
         setState(() {
@@ -422,6 +425,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     }
 
     if (isBackspace) {
+      _blankAdvanceToken++;
       // Handle backspace (partial deletion)
       if (_blankInputs[_currentBlankIndex].isNotEmpty) {
         setState(() {
@@ -459,9 +463,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // If word is complete, move to next blank (but don't evaluate correctness yet)
     if (isWordComplete) {
       if (_currentBlankIndex < _blankIndices.length - 1) {
+        final advanceToken = ++_blankAdvanceToken;
         // Move to next blank
         Future.delayed(const Duration(milliseconds: 50), () {
-          if (mounted && !_hasAnswered && !_waitingForAudio) {
+          if (mounted &&
+              !_hasAnswered &&
+              !_waitingForAudio &&
+              advanceToken == _blankAdvanceToken) {
             _inputController?.clear();
             _previousInputLength = 0;
             setState(() {
@@ -476,6 +484,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   }
 
   void _handleComplete() {
+    _blankAdvanceToken++;
     if (_hasAnswered || _waitingForAudio) return;
 
     setState(() {
@@ -533,6 +542,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   void _handleBlankTap(int blankIndex) {
     if (_hasAnswered || _waitingForAudio || blankIndex >= _blankIndices.length)
       return;
+    _blankAdvanceToken++;
 
     // Reset the word when tapping on it
     setState(() {
