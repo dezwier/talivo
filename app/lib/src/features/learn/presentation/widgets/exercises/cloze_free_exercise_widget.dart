@@ -59,6 +59,12 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     return concept['id'] ?? concept['concept_id'];
   }
 
+  dynamic _getLearningScriptIdentity(Map<String, dynamic> concept) {
+    final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
+    if (learningLemma == null) return null;
+    return learningLemma['script_id'] ?? learningLemma['id'];
+  }
+
   @override
   void initState() {
     super.initState();
@@ -73,8 +79,13 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     super.didUpdateWidget(oldWidget);
     final oldConceptId = _getConceptId(oldWidget.exercise.concept);
     final newConceptId = _getConceptId(widget.exercise.concept);
+    final oldScriptIdentity =
+        _getLearningScriptIdentity(oldWidget.exercise.concept);
+    final newScriptIdentity =
+        _getLearningScriptIdentity(widget.exercise.concept);
     if (oldWidget.exercise.id != widget.exercise.id ||
-        oldConceptId != newConceptId) {
+        oldConceptId != newConceptId ||
+        oldScriptIdentity != newScriptIdentity) {
       _resetState();
       _startTracking();
     }
