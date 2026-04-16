@@ -17,7 +17,11 @@ from app.models.models import (
     Topic,
 )
 from app.services.lemma_service import create_or_update_lemma_from_llm_data, validate_llm_lemma_data
-from app.services.lemma_script_service import get_default_script_text_for_lemma
+from app.services import audio_service
+from app.services.lemma_script_service import (
+    get_default_script_text_for_lemma,
+    get_pronunciation_script_text_for_lemma,
+)
 from app.services.prompt_service import generate_lemma_user_prompt
 
 
@@ -434,3 +438,154 @@ def test_create_or_update_lemma_strips_leading_article_from_word_text(test_user)
         lemma_word = session.get(LemmaWord, lemma.id)
         assert lemma_word is not None
         assert lemma_word.article == "het"
+
+
+def test_get_pronunciation_script_text_for_lemma_uses_marked_script(test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        if session.get(Language, "jp") is None:
+            session.add(Language(code="jp", name="Japanese"))
+            session.commit()
+
+        if session.get(Script, 12) is None:
+            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
+        if session.get(Script, 10) is None:
+            session.add(Script(id=10, code="hiragana", name="Hiragana", type="syllabary"))
+        session.commit()
+
+        if session.get(LanguageScript, ("jp", 12)) is None:
+            session.add(
+                LanguageScript(
+                    language_code="jp",
+                    script_id=12,
+                    is_default=True,
+                    is_pronunciation=False,
+                    learning_order=1,
+                )
+            )
+        if session.get(LanguageScript, ("jp", 10)) is None:
+            session.add(
+                LanguageScript(
+                    language_code="jp",
+                    script_id=10,
+                    is_default=False,
+                    is_pronunciation=True,
+                    learning_order=2,
+                )
+            )
+        session.commit()
+
+        concept = Concept(user_id=user.id, term="Rain")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="jp",
+            entry_kind="word",
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.flush()
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=12, text="雨"))
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=10, text="あめ"))
+        session.commit()
+
+        assert get_default_script_text_for_lemma(session, lemma.id) == "雨"
+        assert get_pronunciation_script_text_for_lemma(session, lemma.id) == "あめ"
+
+
+def test_generate_and_store_lemma_audio_prefers_pronunciation_and_fallbacks(
+    test_user,
+    monkeypatch,
+    tmp_path,
+):
+    user, _ = test_user
+    spoken_inputs: list[str] = []
+
+    def _mock_generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
+        _ = language_code
+        spoken_inputs.append(text)
+        return b"fake-mp3"
+
+    def _mock_get_audio_file_path(lemma_id: int):
+        return tmp_path / f"{lemma_id}.mp3"
+
+    monkeypatch.setattr(audio_service, "generate_audio_with_google_tts", _mock_generate_audio_with_google_tts)
+    monkeypatch.setattr(audio_service, "get_audio_file_path", _mock_get_audio_file_path)
+
+    with Session(engine) as session:
+        if session.get(Language, "jp") is None:
+            session.add(Language(code="jp", name="Japanese"))
+            session.commit()
+
+        if session.get(Script, 12) is None:
+            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
+        if session.get(Script, 10) is None:
+            session.add(Script(id=10, code="hiragana", name="Hiragana", type="syllabary"))
+        session.commit()
+
+        if session.get(LanguageScript, ("jp", 12)) is None:
+            session.add(
+                LanguageScript(
+                    language_code="jp",
+                    script_id=12,
+                    is_default=True,
+                    is_pronunciation=False,
+                    learning_order=1,
+                )
+            )
+        if session.get(LanguageScript, ("jp", 10)) is None:
+            session.add(
+                LanguageScript(
+                    language_code="jp",
+                    script_id=10,
+                    is_default=False,
+                    is_pronunciation=True,
+                    learning_order=2,
+                )
+            )
+        session.commit()
+
+        concept = Concept(user_id=user.id, term="Weather")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        lemma_with_pron = Lemma(
+            concept_id=concept.id,
+            language_code="jp",
+            entry_kind="word",
+            status="active",
+            source="test",
+        )
+        session.add(lemma_with_pron)
+        session.flush()
+        session.add(LemmaScript(lemma_id=lemma_with_pron.id, script_id=12, text="雨"))
+        session.add(LemmaScript(lemma_id=lemma_with_pron.id, script_id=10, text="あめ"))
+
+        lemma_default_only = Lemma(
+            concept_id=concept.id,
+            language_code="jp",
+            entry_kind="word",
+            status="active",
+            source="test",
+        )
+        session.add(lemma_default_only)
+        session.flush()
+        session.add(LemmaScript(lemma_id=lemma_default_only.id, script_id=12, text="雪"))
+        session.commit()
+
+        audio_service.generate_and_store_lemma_audio(session, lemma_with_pron)
+        audio_service.generate_and_store_lemma_audio(session, lemma_default_only)
+        audio_service.generate_and_store_lemma_audio(
+            session,
+            lemma_with_pron,
+            term_override="override reading",
+        )
+
+    assert spoken_inputs[0] == "あめ"
+    assert spoken_inputs[1] == "雪"
+    assert spoken_inputs[2] == "override reading"
