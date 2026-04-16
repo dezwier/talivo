@@ -1,6 +1,7 @@
 """
 Endpoint for generating audio recordings for lemmas.
 """
+import base64
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -71,15 +72,17 @@ async def generate_lemma_audio(
             detail="Language code is required (either in request or lemma)"
         )
     
-    generate_and_store_lemma_audio(session, lemma, term_override=request.term)
+    tts_input_text = generate_and_store_lemma_audio(session, lemma, term_override=request.term)
     audio_path = get_audio_file_path(request.lemma_id)
     audio_filename = audio_path.name
+    tts_input_header = base64.b64encode(tts_input_text.encode("utf-8")).decode("ascii")
     
     # Return the audio file
     return FileResponse(
         path=str(audio_path),
         media_type="audio/mpeg",
-        filename=audio_filename
+        filename=audio_filename,
+        headers={"X-TTS-Input-Text-Base64": tts_input_header},
     )
 
 

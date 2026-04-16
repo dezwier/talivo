@@ -387,7 +387,7 @@ def generate_and_store_lemma_audio(
     session: Session,
     lemma: Lemma,
     term_override: Optional[str] = None,
-) -> None:
+) -> str:
     """
     Generate TTS audio for a lemma and store it, updating the lemma's audio_url.
     Uses pronunciation-script lemma text when available, with fallback to default
@@ -450,6 +450,7 @@ def generate_and_store_lemma_audio(
             detail=f"Failed to save audio file: {str(e)}",
         )
     # Path is lemma_id.mp3; no DB URL stored
+    return text_to_speak
 
 
 def generate_and_store_lemma_audio_by_id(lemma_id: int) -> None:

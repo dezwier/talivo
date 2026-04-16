@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
@@ -50,13 +52,17 @@ class LemmaAudioService {
     String? term,
     String? description,
     String? languageCode,
+    bool useTermOverride = false,
   }) async {
     try {
+      final normalizedTerm = term?.trim();
+      final shouldSendTermOverride =
+          useTermOverride && normalizedTerm != null && normalizedTerm.isNotEmpty;
       final body = <String, dynamic>{
         'lemma_id': lemmaId,
       };
-      if (term != null) {
-        body['term'] = term;
+      if (shouldSendTermOverride) {
+        body['term'] = normalizedTerm;
       }
       if (description != null) {
         body['description'] = description;
@@ -65,17 +71,25 @@ class LemmaAudioService {
         body['language_code'] = languageCode;
       }
 
-      // The endpoint returns a FileResponse (binary), not JSON
-      // ApiClient now returns null for non-JSON responses, which is expected for binary files
-      await ApiClient().post('/lemma-audio/generate', body: body);
-      // Response will be null for binary FileResponse, which indicates success
-      // The endpoint returns a FileResponse, but we need to extract the audio_url
-      // from the lemma. We'll need to fetch the lemma again to get the updated audio_url
-      // For now, we'll construct the expected URL based on the lemma_id
+      final response = await ApiClient().postBytesWithHeaders(
+        '/lemma-audio/generate',
+        body: body,
+      );
+      final ttsInputBase64 = response.headers['x-tts-input-text-base64'];
+      String? ttsInputText;
+      if (ttsInputBase64 != null && ttsInputBase64.isNotEmpty) {
+        try {
+          ttsInputText = utf8.decode(base64Decode(ttsInputBase64));
+        } catch (_) {
+          ttsInputText = null;
+        }
+      }
       final audioUrl = '/assets/audio/$lemmaId.mp3';
       return {
         'success': true,
         'audioUrl': audioUrl,
+        'ttsInputText': ttsInputText,
+        'termOverrideSent': shouldSendTermOverride ? normalizedTerm : null,
       };
     } on ApiException catch (e) {
       return {
