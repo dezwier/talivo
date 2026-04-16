@@ -109,8 +109,10 @@ class MissingLemmaRow extends StatelessWidget {
 class LanguageLemmaWidget extends StatefulWidget {
   final DictionaryCard card;
   final String languageCode;
+
   /// When set and equals [languageCode], [enabledLearningScriptCodes] filters [card.scriptTexts].
   final String? targetLanguageCodeForScriptFilter;
+
   /// Non-null: only these script codes are shown for the learning language (see Cards filter).
   final List<String>? enabledLearningScriptCodes;
   final bool showDescription;
@@ -128,7 +130,8 @@ class LanguageLemmaWidget extends StatefulWidget {
   final VoidCallback? onTranslationChanged;
   final void Function(String audioUrl)? onAudioUrlUpdated;
   final List<GrammarBreakdownItem>? initialExpandedGrammarItems;
-  final ValueChanged<List<GrammarBreakdownItem>?>? onGrammarExpandedItemsChanged;
+  final ValueChanged<List<GrammarBreakdownItem>?>?
+      onGrammarExpandedItemsChanged;
 
   const LanguageLemmaWidget({
     super.key,
@@ -464,6 +467,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.card.id != 0 &&
         widget.card.grammarTags.isNotEmpty;
     final isWordLemma = !isPlaceholder && widget.card.entryKind == 'word';
+    final isPhraseOrSentence = !isPlaceholder &&
+        (widget.card.entryKind == 'phrase' ||
+            widget.card.entryKind == 'sentence');
     final showGrammarBreakdown = widget.showAudio && !isWordLemma;
     final wordMetadataLine = isWordLemma
         ? _buildWordMetadataLine(
@@ -472,15 +478,13 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             showArticle: widget.showArticle,
           )
         : null;
-    final displayPrimaryText = isPlaceholder
-        ? primaryScriptText
-        : _toSentenceCase(primaryScriptText);
+    final displayPrimaryText =
+        isPlaceholder ? primaryScriptText : _toSentenceCase(primaryScriptText);
     final displaySecondaryScriptTexts = isPlaceholder
         ? secondaryScriptTexts
         : secondaryScriptTexts.map(_toSentenceCase).toList(growable: false);
-    final rawExamplePhrase = isWordLemma
-        ? widget.card.lemmaWord?.exampleSentence
-        : null;
+    final rawExamplePhrase =
+        isWordLemma ? widget.card.lemmaWord?.exampleSentence : null;
     final hasExamplePhrase = rawExamplePhrase != null &&
         rawExamplePhrase.trim().isNotEmpty &&
         widget.showDescription &&
@@ -488,8 +492,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final examplePhrase = hasExamplePhrase ? rawExamplePhrase : '';
 
     final lemmaColumn = Column(
-      crossAxisAlignment:
-          isCenteredLayout ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      crossAxisAlignment: isCenteredLayout
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
         widget.isEditing && widget.translationController != null
             ? TextField(
@@ -545,11 +550,11 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                   ? transcribeToTengwar(displayPrimaryText)
                                   : displayPrimaryText,
                               style: displayTitleStyle?.copyWith(
-                                fontFamily: widget.languageCode.toLowerCase() ==
-                                            'ev' &&
-                                        !isPlaceholder
-                                    ? 'TengwarAnnatar'
-                                    : null,
+                                fontFamily:
+                                    widget.languageCode.toLowerCase() == 'ev' &&
+                                            !isPlaceholder
+                                        ? 'TengwarAnnatar'
+                                        : null,
                               ),
                             ),
                             if (!isPlaceholder &&
@@ -557,15 +562,18 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                               for (int i = 0;
                                   i < displaySecondaryScriptTexts.length;
                                   i++) ...[
-                                TextSpan(
-                                  text: '  ·  ',
-                                  style: displayTitleStyle?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.36),
+                                if (!isPhraseOrSentence)
+                                  TextSpan(
+                                    text: '  ·  ',
+                                    style: displayTitleStyle?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.36),
+                                    ),
                                   ),
-                                ),
+                                if (isPhraseOrSentence)
+                                  const TextSpan(text: '\n'),
                                 TextSpan(
                                   text: displaySecondaryScriptTexts[i],
                                   style: displayTitleStyle?.copyWith(
@@ -573,7 +581,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                         .colorScheme
                                         .onSurface
                                         .withValues(
-                                          alpha: (0.58 - (i * 0.10)).clamp(0.28, 0.58),
+                                          alpha: (0.58 - (i * 0.10))
+                                              .clamp(0.28, 0.58),
                                         ),
                                   ),
                                 ),
@@ -598,8 +607,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                             ],
                           ],
                         ),
-                        textAlign:
-                            isCenteredLayout ? TextAlign.center : TextAlign.start,
+                        textAlign: isCenteredLayout
+                            ? TextAlign.center
+                            : TextAlign.start,
                       ),
               ),
         if (!widget.isEditing &&
@@ -650,9 +660,10 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                 .onSurface
                                 .withValues(alpha: 0.8),
                             height: 1.4,
-                            fontFamily: widget.languageCode.toLowerCase() == 'ev'
-                                ? 'TengwarAnnatar'
-                                : null,
+                            fontFamily:
+                                widget.languageCode.toLowerCase() == 'ev'
+                                    ? 'TengwarAnnatar'
+                                    : null,
                           ),
                     ),
                   if (widget.card.id != 0 && showGrammarBreakdown)
@@ -732,8 +743,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     );
 
     return Column(
-      crossAxisAlignment:
-          isCenteredLayout ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      crossAxisAlignment: isCenteredLayout
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
         lemmaColumn,
         if (showGrammarTags) ...[
