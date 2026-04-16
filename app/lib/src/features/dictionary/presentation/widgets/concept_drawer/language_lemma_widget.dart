@@ -323,7 +323,22 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
   String _toSentenceCase(String value) {
     final trimmed = value.trim();
     if (trimmed.isEmpty) return trimmed;
-    return '${trimmed[0].toUpperCase()}${trimmed.substring(1)}';
+    final chars = trimmed.split('');
+    for (var index = 0; index < chars.length; index++) {
+      final char = chars[index];
+      final upper = char.toUpperCase();
+      final lower = char.toLowerCase();
+      final isCasedLetter = upper != lower;
+      if (!isCasedLetter) {
+        continue;
+      }
+      if (char != upper) {
+        chars[index] = upper;
+        return chars.join();
+      }
+      return trimmed;
+    }
+    return trimmed;
   }
 
   String? _shortGenderAbbreviation(String? genderRaw) {
@@ -452,9 +467,12 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             showArticle: widget.showArticle,
           )
         : null;
-    final displayPrimaryText = isWordLemma
-        ? _toSentenceCase(primaryScriptText)
-        : primaryScriptText;
+    final displayPrimaryText = isPlaceholder
+        ? primaryScriptText
+        : _toSentenceCase(primaryScriptText);
+    final displaySecondaryScriptTexts = isPlaceholder
+        ? secondaryScriptTexts
+        : secondaryScriptTexts.map(_toSentenceCase).toList(growable: false);
     final rawExamplePhrase = isWordLemma
         ? widget.card.lemmaWord?.exampleSentence
         : null;
@@ -490,9 +508,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                 },
                 onLongPress: () {
                   final position = _longPressGlobalPosition;
-                  final clipboardText = secondaryScriptTexts.isNotEmpty
-                      ? '$primaryScriptText | ${secondaryScriptTexts.join(' | ')}'
-                      : primaryScriptText;
+                  final clipboardText = displaySecondaryScriptTexts.isNotEmpty
+                      ? '$displayPrimaryText | ${displaySecondaryScriptTexts.join(' | ')}'
+                      : displayPrimaryText;
                   Clipboard.setData(ClipboardData(text: clipboardText));
                   if (position != null && context.mounted) {
                     _showCopiedBadgeAt(context, position);
@@ -529,8 +547,11 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                     : null,
                               ),
                             ),
-                            if (!isPlaceholder && secondaryScriptTexts.isNotEmpty)
-                              for (int i = 0; i < secondaryScriptTexts.length; i++) ...[
+                            if (!isPlaceholder &&
+                                displaySecondaryScriptTexts.isNotEmpty)
+                              for (int i = 0;
+                                  i < displaySecondaryScriptTexts.length;
+                                  i++) ...[
                                 TextSpan(
                                   text: '  ·  ',
                                   style: displayTitleStyle?.copyWith(
@@ -541,7 +562,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                   ),
                                 ),
                                 TextSpan(
-                                  text: secondaryScriptTexts[i],
+                                  text: displaySecondaryScriptTexts[i],
                                   style: displayTitleStyle?.copyWith(
                                     color: Theme.of(context)
                                         .colorScheme

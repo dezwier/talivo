@@ -73,5 +73,50 @@ void main() {
       final exampleTop = tester.getTopLeft(exampleTextFinder).dy;
       expect(exampleTop, greaterThan(descriptionTop));
     });
+
+    testWidgets('sentence-cases every displayed script line', (tester) async {
+      final card = DictionaryCard(
+        id: 2,
+        conceptId: 3,
+        languageCode: 'ja',
+        translation: 'neko',
+        scriptTexts: [
+          DictionaryCardScriptText(
+            scriptCode: 'jpan',
+            scriptName: 'Japanese',
+            scriptType: 'native',
+            isDefault: true,
+            learningOrder: 1,
+            text: 'ねこ',
+          ),
+          DictionaryCardScriptText(
+            scriptCode: 'latn',
+            scriptName: 'Latin',
+            scriptType: 'romanization',
+            isDefault: false,
+            learningOrder: 2,
+            text: 'neko',
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LanguageLemmaWidget(
+              card: card,
+              languageCode: 'ja',
+              showAudio: false,
+              showGrammarTags: false,
+              showDescription: false,
+              showExtraInfo: false,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.textContaining('ねこ  ·  Neko'), findsOneWidget);
+      expect(find.textContaining('·  neko'), findsNothing);
+    });
   });
 }
