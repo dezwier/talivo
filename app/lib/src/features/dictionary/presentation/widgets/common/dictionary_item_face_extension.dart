@@ -336,38 +336,38 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
   }
 
   String? _resolveFaceLanguageCode({required bool isFront}) {
-    final fromVisibility = widget.languagesToShow
-        .where((code) => code.trim().isNotEmpty)
-        .map((code) => code.trim().toLowerCase())
-        .toList(growable: false);
-    final fromCards = widget.item.cards
+    // Front/back must follow visibility selection order exactly.
+    // Selection order convention:
+    // - first selected language -> back
+    // - second selected language -> front
+    //
+    // This keeps the default startup behavior (native first, learning second)
+    // as native-on-back and learning-on-front, while allowing any two chosen
+    // languages to drive face rendering without native/learning overrides.
+    final orderedVisibleCodes = <String>[];
+    for (final rawCode in widget.languagesToShow) {
+      final normalized = rawCode.trim().toLowerCase();
+      if (normalized.isEmpty || orderedVisibleCodes.contains(normalized)) {
+        continue;
+      }
+      orderedVisibleCodes.add(normalized);
+    }
+
+    if (orderedVisibleCodes.isNotEmpty) {
+      if (orderedVisibleCodes.length == 1) {
+        return orderedVisibleCodes.first;
+      }
+      return isFront ? orderedVisibleCodes[1] : orderedVisibleCodes.first;
+    }
+
+    // Defensive fallback for unexpected states (e.g. empty visibility list).
+    final cardCodes = widget.item.cards
         .map((card) => card.languageCode.trim().toLowerCase())
         .where((code) => code.isNotEmpty)
+        .toSet()
         .toList(growable: false);
-    final allCodes =
-        [...fromVisibility, ...fromCards].toSet().toList(growable: false);
-    if (allCodes.isEmpty) return null;
-
-    final source = widget.sourceLanguageCode?.trim().toLowerCase();
-    final target = widget.targetLanguageCode?.trim().toLowerCase();
-
-    if (isFront) {
-      if (target != null && allCodes.contains(target)) return target;
-      if (source != null) {
-        for (final code in allCodes) {
-          if (code != source) return code;
-        }
-      }
-      return allCodes.first;
-    }
-
-    if (source != null && allCodes.contains(source)) return source;
-    if (target != null) {
-      for (final code in allCodes) {
-        if (code != target) return code;
-      }
-    }
-    return allCodes.first;
+    if (cardCodes.isEmpty) return null;
+    return cardCodes.first;
   }
 
   Widget _buildCardFace(
