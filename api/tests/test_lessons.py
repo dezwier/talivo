@@ -268,7 +268,7 @@ def _create_concept_unit(
             UserLemmaScript(
                 user_id=user_id,
                 lemma_id=lemma.id,
-                script_id=1,
+                script_id=script_id,
                 leitner_bin=leitner_bin,
                 next_review_at=next_review_at,
             )
@@ -632,3 +632,130 @@ def test_lesson_generate_new_shuffles_within_same_learning_order_group(
     returned_terms = {concept["learning_lemma"]["translation"] for concept in concepts}
     assert returned_terms.issubset({"TieOrder0", "TieOrder1", "TieOrder2"})
     assert any(size >= 3 for size in shuffled_group_sizes)
+
+
+def test_lesson_generate_review_prioritizes_lower_script_learning_order(
+    client: TestClient,
+    auth_headers: dict,
+    test_user,
+):
+    user, _ = test_user
+    now = datetime.utcnow()
+    filter_config = {
+        **FILTER_CONFIG,
+        "only_own_concepts": True,
+        "learning_status": "due",
+    }
+
+    with Session(engine) as session:
+        _ensure_learning_language_and_script(session, user.id)
+        _ensure_script_for_language(
+            session,
+            language_code="en",
+            script_id=1,
+            script_code="latin",
+            script_name="Latin",
+            learning_order=1,
+            is_default=True,
+        )
+        _ensure_script_for_language(
+            session,
+            language_code="en",
+            script_id=2,
+            script_code="latin_alt",
+            script_name="Latin Alt",
+            learning_order=2,
+        )
+
+        for idx in range(2):
+            _create_concept_unit(
+                session,
+                user.id,
+                term=f"ReviewLow{idx}",
+                with_user_lemma_script=True,
+                next_review_at=now - timedelta(hours=1),
+                leitner_bin=1,
+                script_id=1,
+            )
+        for idx in range(3):
+            _create_concept_unit(
+                session,
+                user.id,
+                term=f"ReviewHigh{idx}",
+                with_user_lemma_script=True,
+                next_review_at=now - timedelta(hours=1),
+                leitner_bin=5,
+                script_id=2,
+            )
+
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": filter_config,
+            "language": "en",
+            "native_language": "en",
+            "max_n": 2,
+            "card_mode": "learned",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    concepts = data.get("concepts", [])
+    assert len(concepts) == 2
+    returned_script_ids = {concept["learning_lemma"]["script_id"] for concept in concepts}
+    assert returned_script_ids == {1}
+
+
+def test_lesson_generate_practice_samples_full_pool_when_some_cards_are_due(
+    client: TestClient,
+    auth_headers: dict,
+    test_user,
+):
+    """Practice status must not collapse to overdue-only selection."""
+    user, _ = test_user
+    now = datetime.utcnow()
+    filter_config = {
+        **FILTER_CONFIG,
+        "only_own_concepts": True,
+        "learning_status": "practiced,graduated",
+    }
+
+    with Session(engine) as session:
+        _ensure_learning_language_and_script(session, user.id)
+        for idx in range(2):
+            _create_concept_unit(
+                session,
+                user.id,
+                term=f"PracticeDue{idx}",
+                with_user_lemma_script=True,
+                next_review_at=now - timedelta(hours=1),
+                leitner_bin=2,
+            )
+        for idx in range(12):
+            _create_concept_unit(
+                session,
+                user.id,
+                term=f"PracticeNotDue{idx}",
+                with_user_lemma_script=True,
+                next_review_at=now + timedelta(hours=6 + idx),
+                leitner_bin=2,
+            )
+
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": filter_config,
+            "language": "en",
+            "native_language": "en",
+            "max_n": 10,
+            "card_mode": "learned",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    concepts = data.get("concepts", [])
+    assert len(concepts) == 10
+    terms = {c["learning_lemma"]["translation"] for c in concepts}
+    assert any(t.startswith("PracticeNotDue") for t in terms)
