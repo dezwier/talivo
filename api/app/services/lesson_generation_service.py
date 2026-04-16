@@ -38,13 +38,13 @@ from app.services.lemma_script_service import (
 logger = logging.getLogger(__name__)
 
 
-def _prioritize_new_learning_units_by_script_order(
+def _prioritize_learning_units_by_script_order(
     learning_units: list[dict],
     max_n: int,
     script_learning_order_by_id: dict[int, int],
 ) -> list[dict]:
     """
-    Prioritize new-card units by script learning order.
+    Prioritize lemma-script units by script learning order (per language).
 
     Lower learning_order buckets are selected first, while preserving randomness
     within each bucket to avoid always picking the same cards.
@@ -420,10 +420,22 @@ def generate_lesson_concepts(
             if next_review_at is not None and next_review_at < current_time:
                 due_units.append((unit, user_lemma_script.leitner_bin or 0))
 
-        if due_units:
-            due_units.sort(key=lambda row: row[1], reverse=True)
+        # Review / open learned queries: when "due" applies, cap selection to overdue rows only.
+        # Practice (practiced, graduated without due): keep the full pool so sampling ignores bins
+        # and script order, matching the practice scenario.
+        restrict_to_due_only = due_units and (
+            selected_learning_statuses is None or "due" in selected_learning_statuses
+        )
+
+        if restrict_to_due_only:
             due_cards_count = len(due_units)
-            selected_units = [row[0] for row in (due_units[:max_n] if max_n is not None else due_units)]
+            due_unit_dicts = [row[0] for row in due_units]
+            cap = max_n if max_n is not None else len(due_unit_dicts)
+            selected_units = _prioritize_learning_units_by_script_order(
+                learning_units=due_unit_dicts,
+                max_n=cap,
+                script_learning_order_by_id=script_learning_order_by_id,
+            )
             final_due_concept_ids = list({unit["lemma"].concept_id for unit in selected_units})
             learning_units = selected_units
         else:
@@ -431,7 +443,7 @@ def generate_lesson_concepts(
                 learning_units = random.sample(learning_units, max_n)
     elif max_n is not None and len(learning_units) > max_n:
         if all(unit["user_lemma_script"] is None for unit in learning_units):
-            learning_units = _prioritize_new_learning_units_by_script_order(
+            learning_units = _prioritize_learning_units_by_script_order(
                 learning_units=learning_units,
                 max_n=max_n,
                 script_learning_order_by_id=script_learning_order_by_id,
