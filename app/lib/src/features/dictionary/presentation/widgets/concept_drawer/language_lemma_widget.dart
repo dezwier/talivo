@@ -409,8 +409,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
 
   @override
   Widget build(BuildContext context) {
-    final isAdminUser =
-        context.select<AuthProvider, bool>((auth) => auth.currentUser?.isAdmin ?? false);
+    final isAdminUser = context.select<AuthProvider?, bool>(
+      (auth) => auth?.currentUser?.isAdmin ?? false,
+    );
     final isPlaceholder = widget.card.id == 0;
     final titleText = isPlaceholder
         ? MissingLemmaRow.placeholderText

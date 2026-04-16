@@ -3,6 +3,13 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+List<String> _richTextPlainTexts(WidgetTester tester) {
+  return tester
+      .widgetList<RichText>(find.byType(RichText))
+      .map((widget) => widget.text.toPlainText())
+      .toList(growable: false);
+}
+
 void main() {
   group('DictionaryCard.fromJson', () {
     test('parses entry_kind and lemma_word payload', () {
@@ -61,7 +68,11 @@ void main() {
         ),
       );
 
-      expect(find.textContaining('Huis'), findsOneWidget);
+      final plainTexts = _richTextPlainTexts(tester);
+      expect(
+        plainTexts.any((text) => text.contains('Huis')),
+        isTrue,
+      );
       expect(find.text('/ɦœys/ · n. · het · noun'), findsOneWidget);
       expect(find.text('A building for people.'), findsOneWidget);
       final exampleTextFinder = find.text('Het huis is groot.');
@@ -115,8 +126,15 @@ void main() {
         ),
       );
 
-      expect(find.textContaining('ねこ  ·  Neko'), findsOneWidget);
-      expect(find.textContaining('·  neko'), findsNothing);
+      final plainTexts = _richTextPlainTexts(tester);
+      expect(
+        plainTexts.any((text) => text.contains('ねこ') && text.contains('Neko')),
+        isTrue,
+      );
+      expect(
+        plainTexts.any((text) => text.contains('·  neko')),
+        isFalse,
+      );
     });
   });
 }

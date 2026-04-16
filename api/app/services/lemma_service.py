@@ -221,10 +221,11 @@ def validate_llm_lemma_data(
                 gender = gender.lower()
                 if gender not in ALLOWED_GENDERS:
                     raise ValueError(f"lemma_word.gender must be one of {sorted(ALLOWED_GENDERS)}{lang_suffix}")
-        article = None
-        if has_multiple_articles is not False:
-            article = _normalize_optional_string(lemma_word_payload.get("article"), "lemma_word.article")
-            article = article.lower() if article else None
+        # Keep article normalization even when language capability flags are missing
+        # or stale, so downstream headword sanitization can still strip prefixes
+        # such as "het/de/le/la" from script text.
+        article = _normalize_optional_string(lemma_word_payload.get("article"), "lemma_word.article")
+        article = article.lower() if article else None
         example_sentence = _normalize_optional_string(
             lemma_word_payload.get("example_sentence"),
             "lemma_word.example_sentence",
