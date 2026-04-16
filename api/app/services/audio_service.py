@@ -15,7 +15,10 @@ from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.models import Lemma
-from app.services.lemma_script_service import get_default_script_text_for_lemma
+from app.services.lemma_script_service import (
+    get_default_script_text_for_lemma,
+    get_pronunciation_script_text_for_lemma,
+)
 from app.utils.assets_utils import ensure_assets_directory
 from app.utils.text_utils import strip_emojis
 
@@ -387,15 +390,27 @@ def generate_and_store_lemma_audio(
 ) -> None:
     """
     Generate TTS audio for a lemma and store it, updating the lemma's audio_url.
-    Uses default lemma_script.text and lemma.language_code (or term_override for TTS text when provided).
+    Uses pronunciation-script lemma text when available, with fallback to default
+    script text (or term_override for explicit TTS text when provided).
     Safe to call after lemma is committed.
     """
+    pronunciation_term = (
+        get_pronunciation_script_text_for_lemma(session, lemma.id)
+        if lemma.id is not None
+        else None
+    )
     default_term = (
         get_default_script_text_for_lemma(session, lemma.id)
         if lemma.id is not None
         else None
     )
-    term = (term_override if term_override is not None else (default_term or "")).strip()
+    # Explicit override remains highest priority for forced refresh/admin flows.
+    source_term = (
+        term_override
+        if term_override is not None
+        else (pronunciation_term or default_term or "")
+    )
+    term = source_term.strip()
     if not term:
         logger.warning("Skipping audio for lemma %s: no term", lemma.id)
         raise HTTPException(

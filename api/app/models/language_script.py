@@ -17,6 +17,7 @@ class LanguageScript(SQLModel, table=True):
     language_code: str = Field(foreign_key="languages.code", primary_key=True, max_length=2)
     script_id: int = Field(foreign_key="script.id", primary_key=True)
     is_default: bool = Field(default=False)
+    is_pronunciation: bool = Field(default=False)
     learning_order: int = Field(default=1, ge=1)
 
     language: "Language" = Relationship(back_populates="script_links")
