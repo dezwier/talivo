@@ -7,6 +7,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 ///
 /// Handles the flow:
 /// - **Tap**: If audio exists in storage → play it; if first time (no audio) → generate via API, then play.
+/// - **Long press** (opt-in): Force refresh from API, then play refreshed audio.
 class LemmaAudioPlayer extends StatefulWidget {
   /// The lemma ID
   final int lemmaId;
@@ -44,6 +45,9 @@ class LemmaAudioPlayer extends StatefulWidget {
   /// When true, always show volume icon (Icons.volume_up) even when audio not yet retrieved
   final bool alwaysShowVolumeIcon;
 
+  /// When true, long press bypasses existing audio and forces API regeneration.
+  final bool enableForceRefreshOnLongPress;
+
   const LemmaAudioPlayer({
     super.key,
     required this.lemmaId,
@@ -58,6 +62,7 @@ class LemmaAudioPlayer extends StatefulWidget {
     this.showLoadingIndicator = true,
     this.autoPlay = false,
     this.alwaysShowVolumeIcon = false,
+    this.enableForceRefreshOnLongPress = false,
   });
 
   @override
@@ -70,6 +75,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   bool _isGeneratingAudio = false;
   String? _generatedAudioPath; // Track generated audio path internally
   bool _hasAutoPlayed = false; // Track if we've already autoplayed for this widget instance
+  OverlayEntry? _refreshTooltipEntry;
 
   void _stopAndRelease() {
     _audioPlayer.stop();
@@ -121,6 +127,8 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
 
   @override
   void dispose() {
+    _refreshTooltipEntry?.remove();
+    _refreshTooltipEntry = null;
     LemmaAudioService.unregisterStopCallback(widget.lemmaId);
     if (_isPlayingAudio) LemmaAudioService.releasePlay(widget.lemmaId);
     _audioPlayer.dispose();
@@ -141,6 +149,71 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
       // No audio, generate it first
       await _generateAndPlayAudio();
     }
+  }
+
+  Future<void> _forceRefreshAudio() async {
+    final refreshed = await _generateAndPlayAudio();
+    if (!mounted || !refreshed) return;
+    _showApiRefreshedTooltip();
+  }
+
+  void _showApiRefreshedTooltip() {
+    final overlay = Overlay.of(context);
+    final renderObject = context.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.attached) return;
+
+    _refreshTooltipEntry?.remove();
+    final globalOffset = renderObject.localToGlobal(Offset.zero);
+    final size = renderObject.size;
+    const badgeWidth = 150.0;
+    _refreshTooltipEntry = OverlayEntry(
+      builder: (ctx) {
+        final screenWidth = MediaQuery.of(ctx).size.width;
+        final rawLeft = globalOffset.dx + (size.width / 2) - (badgeWidth / 2);
+        final left = rawLeft.clamp(8.0, screenWidth - badgeWidth - 8.0).toDouble();
+        return Positioned(
+          left: left,
+          top: globalOffset.dy - 34,
+          child: IgnorePointer(
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                width: badgeWidth,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Theme.of(ctx).colorScheme.inverseSurface,
+                  borderRadius: BorderRadius.circular(6),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Text(
+                  'Refreshed with API',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
+                        color: Theme.of(ctx).colorScheme.onInverseSurface,
+                        fontSize: 11,
+                      ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    final entry = _refreshTooltipEntry!;
+    overlay.insert(entry);
+    Future.delayed(const Duration(milliseconds: 1200), () {
+      if (!mounted) return;
+      if (_refreshTooltipEntry == entry) {
+        entry.remove();
+        _refreshTooltipEntry = null;
+      }
+    });
   }
 
   Future<void> _playExistingAudio() async {
@@ -175,8 +248,8 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     }
   }
 
-  Future<void> _generateAndPlayAudio() async {
-    if (!mounted) return;
+  Future<bool> _generateAndPlayAudio() async {
+    if (!mounted) return false;
     setState(() {
       _isGeneratingAudio = true;
     });
@@ -189,13 +262,13 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         languageCode: widget.languageCode,
       );
 
-      if (!mounted) return;
+      if (!mounted) return false;
       if (!result['success']) {
         setState(() {
           _isGeneratingAudio = false;
         });
         AppSnackbar.showError(context, result['message'] ?? 'Failed to generate audio');
-        return;
+        return false;
       }
 
       final audioUrl = result['audioUrl'] as String?;
@@ -204,7 +277,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
           _isGeneratingAudio = false;
         });
         AppSnackbar.showError(context, 'Failed to generate audio');
-        return;
+        return false;
       }
 
       setState(() {
@@ -216,11 +289,11 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
 
       if (!LemmaAudioService.tryAcquirePlay(widget.lemmaId)) {
         if (mounted) setState(() => _isPlayingAudio = false);
-        return;
+        return true;
       }
       final playbackUrl = _getPlaybackUrl();
       await _audioPlayer.play(UrlSource(playbackUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
-      if (!mounted) return;
+      if (!mounted) return false;
       widget.onPlayStart?.call();
       _audioPlayer.onPlayerComplete.listen((_) {
         LemmaAudioService.releasePlay(widget.lemmaId);
@@ -231,6 +304,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
           widget.onPlaybackComplete?.call();
         }
       });
+      return true;
     } catch (e) {
       LemmaAudioService.releasePlay(widget.lemmaId);
       if (mounted) {
@@ -239,6 +313,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         });
         AppSnackbar.showError(context, 'Error generating audio: $e');
       }
+      return false;
     }
   }
 
@@ -254,11 +329,16 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     final showVolumeIcon = hasAudio || widget.alwaysShowVolumeIcon;
 
     return Tooltip(
-      message: hasAudio ? 'Play audio' : 'Generate and play audio',
+      message: widget.enableForceRefreshOnLongPress
+          ? '${hasAudio ? 'Play audio' : 'Generate and play audio'}\nLong press to refresh from API'
+          : (hasAudio ? 'Play audio' : 'Generate and play audio'),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: isDisabled ? null : _playAudio,
+          onLongPress: (isDisabled || !widget.enableForceRefreshOnLongPress)
+              ? null
+              : _forceRefreshAudio,
           borderRadius: BorderRadius.circular(4),
           child: Padding(
             padding: const EdgeInsets.all(4),

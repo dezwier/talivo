@@ -10,7 +10,9 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
+import 'package:provider/provider.dart';
 
 class MissingLemmaRow extends StatelessWidget {
   static const String placeholderText = 'Lemma to be retrieved';
@@ -407,6 +409,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
 
   @override
   Widget build(BuildContext context) {
+    final isAdminUser =
+        context.select<AuthProvider, bool>((auth) => auth.currentUser?.isAdmin ?? false);
     final isPlaceholder = widget.card.id == 0;
     final titleText = isPlaceholder
         ? MissingLemmaRow.placeholderText
@@ -587,6 +591,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                   iconSize: 16.0,
                                   showLoadingIndicator: true,
                                   alwaysShowVolumeIcon: true,
+                                  enableForceRefreshOnLongPress: isAdminUser,
                                 ),
                               ),
                             ],
