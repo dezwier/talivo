@@ -64,8 +64,13 @@ async def run_lemma_generation(
                 if topic and topic.description and topic.description.strip():
                     topic_description = topic.description.strip()
     try:
+        has_gender = False
+        has_multiple_articles = False
         with Session(engine) as session:
-            validate_language_codes(session, [target_language_code])
+            languages = validate_language_codes(session, [target_language_code])
+            language = languages[0]
+            has_gender = language.has_gender
+            has_multiple_articles = language.has_multiple_articles
             script_prompt_metadata = build_script_prompt_metadata(session, target_language_code)
         # Always call LLM and overwrite; same behaviour for missing or existing lemma (replace_existing=True below)
         system_instruction = generate_lemma_system_instruction(
@@ -73,10 +78,14 @@ async def run_lemma_generation(
             description=description,
             attribution=attribution,
             topic_description=topic_description,
+            has_gender=has_gender,
+            has_multiple_articles=has_multiple_articles,
         )
         user_prompt = generate_lemma_user_prompt(
             target_language=target_language_code,
             scripts=script_prompt_metadata,
+            has_gender=has_gender,
+            has_multiple_articles=has_multiple_articles,
         )
 
         loop = asyncio.get_event_loop()
@@ -93,7 +102,12 @@ async def run_lemma_generation(
                 f"Lemma generation timed out: Gemini did not respond within {LEMMA_GENERATION_TIMEOUT_SECONDS} seconds"
             ) from None
 
-        validate_llm_lemma_data(llm_data, target_language_code)
+        validate_llm_lemma_data(
+            llm_data,
+            target_language_code,
+            has_gender=has_gender,
+            has_multiple_articles=has_multiple_articles,
+        )
         with Session(engine) as session:
             script_texts, default_script_code = validate_and_collect_script_texts(
                 session=session,

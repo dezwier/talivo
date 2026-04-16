@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 from sqlalchemy import func
 from app.core.config import settings
 from app.core.database import get_session, engine
-from app.models.models import Concept, Lemma, User
+from app.models.models import Concept, Lemma, User, Language
 from app.models.concept_topic import ConceptTopic
 from app.models.topic import Topic
 from app.services.subscription_service import is_user_subscriber
@@ -295,12 +295,6 @@ def _run_batch_lemma_generation_sync(
                 if topic and topic.description and topic.description.strip():
                     topic_description = topic.description.strip()
 
-    system_instruction = generate_lemma_system_instruction(
-        term=term,
-        description=description,
-        attribution=attribution,
-        topic_description=topic_description,
-    )
     generated_lemmas = []
     total_prompt_tokens = 0
     total_output_tokens = 0
@@ -309,10 +303,23 @@ def _run_batch_lemma_generation_sync(
     for target_language_code in target_language_codes:
         try:
             with Session(engine) as session:
+                language = session.get(Language, target_language_code)
+                if language is None:
+                    raise ValueError(f"Invalid language code: {target_language_code}")
                 script_prompt_metadata = build_script_prompt_metadata(session, target_language_code)
+            system_instruction = generate_lemma_system_instruction(
+                term=term,
+                description=description,
+                attribution=attribution,
+                topic_description=topic_description,
+                has_gender=language.has_gender,
+                has_multiple_articles=language.has_multiple_articles,
+            )
             user_prompt = generate_lemma_user_prompt(
                 target_language=target_language_code,
                 scripts=script_prompt_metadata,
+                has_gender=language.has_gender,
+                has_multiple_articles=language.has_multiple_articles,
             )
             llm_data, token_usage = call_gemini_api(
                 prompt=user_prompt,
@@ -324,7 +331,12 @@ def _run_batch_lemma_generation_sync(
             if model_name is None:
                 model_name = token_usage.get('model_name', settings.gemini_model)
             try:
-                validate_llm_lemma_data(llm_data, target_language_code)
+                validate_llm_lemma_data(
+                    llm_data,
+                    target_language_code,
+                    has_gender=language.has_gender,
+                    has_multiple_articles=language.has_multiple_articles,
+                )
             except ValueError as e:
                 logger.error(f"Validation error for {target_language_code}: {str(e)}")
                 continue

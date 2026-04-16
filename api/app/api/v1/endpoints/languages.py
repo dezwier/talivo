@@ -19,7 +19,15 @@ async def get_languages(
     """Get all available languages."""
     languages = session.exec(select(Language)).all()
     return LanguagesResponse(
-        languages=[LanguageResponse(code=lang.code, name=lang.name) for lang in languages]
+        languages=[
+            LanguageResponse(
+                code=lang.code,
+                name=lang.name,
+                has_gender=lang.has_gender,
+                has_multiple_articles=lang.has_multiple_articles,
+            )
+            for lang in languages
+        ]
     )
 
 
@@ -33,7 +41,7 @@ async def get_language_scripts(
         select(LanguageScript, Script)
         .join(Script, Script.id == LanguageScript.script_id)
         .where(LanguageScript.language_code == language_code.lower())
-        .order_by(LanguageScript.learning_order.asc())
+        .order_by(LanguageScript.learning_order)
     ).all()
     return LanguageScriptsResponse(
         scripts=[

@@ -146,9 +146,24 @@ class SettingsAppTab extends StatelessWidget {
                   appLocale.locale?.languageCode ??
                   'en';
               final appLanguages = [
-                Language(code: 'en', name: l10n.settingsAppLanguageEnglish),
-                Language(code: 'nl', name: l10n.settingsAppLanguageDutch),
-                Language(code: 'lt', name: l10n.settingsAppLanguageLithuanian),
+                Language(
+                  code: 'en',
+                  name: l10n.settingsAppLanguageEnglish,
+                  hasGender: false,
+                  hasMultipleArticles: false,
+                ),
+                Language(
+                  code: 'nl',
+                  name: l10n.settingsAppLanguageDutch,
+                  hasGender: false,
+                  hasMultipleArticles: false,
+                ),
+                Language(
+                  code: 'lt',
+                  name: l10n.settingsAppLanguageLithuanian,
+                  hasGender: false,
+                  hasMultipleArticles: false,
+                ),
               ]..sort((a, b) => a.name.compareTo(b.name));
               return DropdownButtonFormField<String>(
                 value: currentCode,

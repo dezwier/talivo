@@ -24,6 +24,8 @@ class DictionaryItemWidget extends StatefulWidget {
   final String? targetLanguageCode;
   /// When non-null, restricts which script lines show for [targetLanguageCode] lemmas only.
   final List<String>? enabledLearningScriptCodes;
+  final Set<String> languagesWithGender;
+  final Set<String> languagesWithMultipleArticles;
   final Map<String, bool> languageVisibility;
   final List<String> languagesToShow;
   final bool showDescription;
@@ -62,6 +64,8 @@ class DictionaryItemWidget extends StatefulWidget {
     this.sourceLanguageCode,
     this.targetLanguageCode,
     this.enabledLearningScriptCodes,
+    this.languagesWithGender = const {},
+    this.languagesWithMultipleArticles = const {},
     required this.languageVisibility,
     required this.languagesToShow,
     this.showDescription = true,
