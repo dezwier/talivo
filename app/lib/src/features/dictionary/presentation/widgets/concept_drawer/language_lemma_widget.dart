@@ -631,64 +631,70 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                 widget.showDescription) ||
             (widget.card.id != 0 && showGrammarBreakdown)) ...[
           const SizedBox(height: 6),
-          Text.rich(
-            TextSpan(
-              children: [
-                if (widget.card.description != null &&
-                    widget.card.description!.isNotEmpty &&
-                    widget.showDescription &&
-                    !widget.isEditing)
-                  TextSpan(
-                    text: widget.languageCode.toLowerCase() == 'ev'
-                        ? transcribeToTengwar(widget.card.description!)
-                        : HtmlEntityDecoder.decode(widget.card.description!),
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.8),
-                          height: 1.4,
-                          fontFamily: widget.languageCode.toLowerCase() == 'ev'
-                              ? 'TengwarAnnatar'
-                              : null,
+          SizedBox(
+            width: isCenteredLayout ? double.infinity : null,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  if (widget.card.description != null &&
+                      widget.card.description!.isNotEmpty &&
+                      widget.showDescription &&
+                      !widget.isEditing)
+                    TextSpan(
+                      text: widget.languageCode.toLowerCase() == 'ev'
+                          ? transcribeToTengwar(widget.card.description!)
+                          : HtmlEntityDecoder.decode(widget.card.description!),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.8),
+                            height: 1.4,
+                            fontFamily: widget.languageCode.toLowerCase() == 'ev'
+                                ? 'TengwarAnnatar'
+                                : null,
+                          ),
+                    ),
+                  if (widget.card.id != 0 && showGrammarBreakdown)
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 4.0),
+                        child: GrammarBreakdownButton(
+                          lemmaId: widget.card.id,
+                          iconSize: 16.0,
+                          isExpanded: _grammarExpanded,
+                          onToggleExpand: _onGrammarToggle,
                         ),
-                  ),
-                if (widget.card.id != 0 && showGrammarBreakdown)
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: const EdgeInsets.only(left: 4.0),
-                      child: GrammarBreakdownButton(
-                        lemmaId: widget.card.id,
-                        iconSize: 16.0,
-                        isExpanded: _grammarExpanded,
-                        onToggleExpand: _onGrammarToggle,
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
+              textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
             ),
-            textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
           ),
         ],
         if (hasExamplePhrase) ...[
           const SizedBox(height: 6),
-          Text(
-            widget.languageCode.toLowerCase() == 'ev'
-                ? transcribeToTengwar(examplePhrase)
-                : HtmlEntityDecoder.decode(examplePhrase),
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.78),
-                  fontStyle: FontStyle.italic,
-                  height: 1.4,
-                  fontFamily: widget.languageCode.toLowerCase() == 'ev'
-                      ? 'TengwarAnnatar'
-                      : null,
-                ),
-            textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
+          SizedBox(
+            width: isCenteredLayout ? double.infinity : null,
+            child: Text(
+              widget.languageCode.toLowerCase() == 'ev'
+                  ? transcribeToTengwar(examplePhrase)
+                  : HtmlEntityDecoder.decode(examplePhrase),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.78),
+                    fontStyle: FontStyle.italic,
+                    height: 1.4,
+                    fontFamily: widget.languageCode.toLowerCase() == 'ev'
+                        ? 'TengwarAnnatar'
+                        : null,
+                  ),
+              textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
+            ),
           ),
         ],
         AnimatedSize(

@@ -88,7 +88,9 @@ def generate_lemma_system_instruction(
     return f"""You are a language learning assistant. For the given phrase, you will be asked for a target language. Return only:
 1. **Translation** – the phrase in the target language (literal but natural).
 2. **IPA** – pronunciation in standard IPA symbols
-3. **Description** – in the target language: one or two full sentences (about 25 words max) for language learners. Do not describe the meaning of the phrase. Instead, point out an interesting grammatical feature of the translated phrase (e.g. case, aspect, word order, particle), or give a short grammatical explanation of the translated phrase as a whole. Write in full, easy to understandsentences.
+3. **Description** – in the target language:
+   - if `entry_kind` is `word`: write a professional but clear dictionary-like definition of the translated headword for language learners.
+   - if `entry_kind` is `phrase` or `sentence`: write one or two full sentences (about 25 words max total) for language learners that explain grammar (e.g. case, aspect, word order, particles, agreement), not lexical meaning only.
 
 {context}
 
@@ -176,7 +178,7 @@ def generate_lemma_user_prompt(
 {script_lines_str}
   ],
   "ipa": "{ipa_instruction}",
-  "description": "in {name}, one or two full sentences (about 25 words max) for language learners: point out an interesting grammatical feature of the translated phrase (e.g. case, aspect, word order, particle) or give a short grammatical explanation of the translated phrase",
+  "description": "in {name}: if entry_kind=word, a professional but clear dictionary-like definition of the headword; if entry_kind=phrase or sentence, one or two short learner-facing sentences (about 25 words max total) explaining a grammatical feature of the phrase",
   "entry_kind": "word | phrase | sentence",
   "lemma_word": {{
 {lemma_word_lines_str}
@@ -194,7 +196,9 @@ Rules:
 - Use `sentence` for full predications (including questions/commands).
 - When `entry_kind` is `word`, return a non-null `lemma_word` object.
 - For `entry_kind = word`, keep each `scripts[].text` as the bare headword only (no leading articles/determiners).
+- For `entry_kind = word`, `description` must be a learner-friendly dictionary definition of the headword in {name} (professional and clear, about the same length as non-word descriptions).
 - When `entry_kind` is `phrase` or `sentence`, return `"lemma_word": null`.
+- For `entry_kind = phrase` or `sentence`, `description` must stay grammar-focused (do not define lexical meaning only).
 {capability_rules_str}
 - Keep `lemma_word.pos` in English lowercase. Preferred values: noun, proper noun, pronoun, verb, adjective, adverb, adposition, determiner, article, numeral, conjunction, particle, interjection, auxiliary, modal verb, classifier, other.
 """
