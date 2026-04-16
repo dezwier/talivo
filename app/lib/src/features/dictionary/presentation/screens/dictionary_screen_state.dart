@@ -803,12 +803,22 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final learnEnabled = learnAvail == LearnCardAvailability.available;
     final reportEnabled =
         showLongPress && _dictionaryItemCanReport(item);
+    final languagesWithGender = _allLanguages
+        .where((language) => language.hasGender)
+        .map((language) => language.code.toLowerCase())
+        .toSet();
+    final languagesWithMultipleArticles = _allLanguages
+        .where((language) => language.hasMultipleArticles)
+        .map((language) => language.code.toLowerCase())
+        .toSet();
     return DictionaryItemWidget(
       item: item,
       sourceLanguageCode: _controller.sourceLanguageCode,
       targetLanguageCode: _controller.targetLanguageCode,
       enabledLearningScriptCodes:
           _controller.getEffectiveLearningScriptCodes(),
+      languagesWithGender: languagesWithGender,
+      languagesWithMultipleArticles: languagesWithMultipleArticles,
       languageVisibility: isDummyItem
           ? <String, bool>{} // Dummy: show both EN and IT, no visibility filter
           : _languageVisibilityManager.languageVisibility,

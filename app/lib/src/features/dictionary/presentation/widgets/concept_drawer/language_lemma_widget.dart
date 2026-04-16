@@ -113,6 +113,8 @@ class LanguageLemmaWidget extends StatefulWidget {
   final List<String>? enabledLearningScriptCodes;
   final bool showDescription;
   final bool showExtraInfo;
+  final bool showGender;
+  final bool showArticle;
   final bool mutedTitle;
   final bool showGrammarTags;
 
@@ -134,6 +136,8 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.enabledLearningScriptCodes,
     this.showDescription = true,
     this.showExtraInfo = true,
+    this.showGender = true,
+    this.showArticle = true,
     this.mutedTitle = false,
     this.showGrammarTags = true,
     this.showAudio = true,
@@ -359,16 +363,24 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     }
   }
 
-  String? _buildWordMetadataLine(DictionaryCardLemmaWord? lemmaWord) {
+  String? _buildWordMetadataLine(
+    DictionaryCardLemmaWord? lemmaWord, {
+    required bool showGender,
+    required bool showArticle,
+  }) {
     if (lemmaWord == null) return null;
     final metaSegments = <String>[];
-    final genderAbbrev = _shortGenderAbbreviation(lemmaWord.gender);
-    if (genderAbbrev != null) {
-      metaSegments.add(genderAbbrev);
+    if (showGender) {
+      final genderAbbrev = _shortGenderAbbreviation(lemmaWord.gender);
+      if (genderAbbrev != null) {
+        metaSegments.add(genderAbbrev);
+      }
     }
-    final article = lemmaWord.article?.trim();
-    if (article != null && article.isNotEmpty) {
-      metaSegments.add(article);
+    if (showArticle) {
+      final article = lemmaWord.article?.trim();
+      if (article != null && article.isNotEmpty) {
+        metaSegments.add(article);
+      }
     }
     final pos = lemmaWord.pos?.trim();
     if (pos != null && pos.isNotEmpty) {
@@ -434,7 +446,11 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final isWordLemma = !isPlaceholder && widget.card.entryKind == 'word';
     final showGrammarBreakdown = widget.showAudio && !isWordLemma;
     final wordMetadataLine = isWordLemma
-        ? _buildWordMetadataLine(widget.card.lemmaWord)
+        ? _buildWordMetadataLine(
+            widget.card.lemmaWord,
+            showGender: widget.showGender,
+            showArticle: widget.showArticle,
+          )
         : null;
     final displayPrimaryText = isWordLemma
         ? _toSentenceCase(primaryScriptText)

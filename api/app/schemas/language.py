@@ -6,6 +6,8 @@ class LanguageResponse(BaseModel):
     """Language response schema."""
     code: str
     name: str
+    has_gender: bool
+    has_multiple_articles: bool
 
     class Config:
         from_attributes = True

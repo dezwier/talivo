@@ -84,7 +84,15 @@ class TrophyDetailDrawer extends StatelessWidget {
     final periodType = first.periodType;
     final langCode = first.languageCode;
     final langLabel = langCode != null && langCode.isNotEmpty
-        ? getLanguageDisplayName(context, Language(code: langCode, name: langCode))
+        ? getLanguageDisplayName(
+            context,
+            Language(
+              code: langCode,
+              name: langCode,
+              hasGender: false,
+              hasMultipleArticles: false,
+            ),
+          )
         : 'All';
     final count = group.length;
     final sortedByDate = List<Trophy>.from(group)

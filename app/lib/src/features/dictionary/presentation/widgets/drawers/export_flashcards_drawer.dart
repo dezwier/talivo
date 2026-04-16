@@ -126,7 +126,12 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
         return l;
       }
     }
-    return Language(code: code, name: code);
+    return Language(
+      code: code,
+      name: code,
+      hasGender: false,
+      hasMultipleArticles: false,
+    );
   }
 
   Widget _languageSide({

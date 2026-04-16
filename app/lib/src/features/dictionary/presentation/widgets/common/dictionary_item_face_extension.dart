@@ -538,6 +538,11 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     required bool includeTutorialWrappers,
     bool forceMutedTitle = false,
   }) {
+    final normalizedLanguageCode = languageCode.trim().toLowerCase();
+    final showGender =
+        widget.languagesWithGender.contains(normalizedLanguageCode);
+    final showArticle =
+        widget.languagesWithMultipleArticles.contains(normalizedLanguageCode);
     final grammarStateKey = _faceGrammarStateKey(
       faceIdentity: faceIdentity,
       languageCode: languageCode,
@@ -556,6 +561,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
           showDescription: widget.showDescription,
           showExtraInfo: widget.showExtraInfo,
+          showGender: showGender,
+          showArticle: showArticle,
           centeredLayout: true,
           mutedTitle: forceMutedTitle,
           showGrammarTags: false,

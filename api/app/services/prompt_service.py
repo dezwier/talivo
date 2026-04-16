@@ -40,6 +40,8 @@ def generate_lemma_system_instruction(
     description: Optional[str] = None,
     attribution: Optional[str] = None,
     topic_description: Optional[str] = None,
+    has_gender: bool = False,
+    has_multiple_articles: bool = False,
 ) -> str:
     """
     Generate the system instruction for lemma generation.
@@ -67,6 +69,22 @@ def generate_lemma_system_instruction(
     if topic_description and topic_description.strip():
         context += f"\nTopic context (use only to disambiguate or align style): {topic_description.strip()}"
 
+    word_field_lines = [
+        "- `pos`: canonical part-of-speech name in English, lowercase",
+    ]
+    if has_gender:
+        word_field_lines.append(
+            "- `gender`: one of [masculine, feminine, neuter, common, uter, animate, inanimate, personal, impersonal, virile, nonvirile, human, nonhuman, other], or null when not applicable"
+        )
+    if has_multiple_articles:
+        word_field_lines.append(
+            "- `article`: canonical definite article for the word, lowercase, or null when not applicable"
+        )
+    word_field_lines.append(
+        "- `example_sentence`: short and clear sentence in the target language showing usage"
+    )
+    word_field_lines_str = "\n".join(word_field_lines)
+
     return f"""You are a language learning assistant. For the given phrase, you will be asked for a target language. Return only:
 1. **Translation** – the phrase in the target language (literal but natural).
 2. **IPA** – pronunciation in standard IPA symbols
@@ -80,18 +98,20 @@ Additionally classify the translated lemma with `entry_kind`:
 - `sentence`: full predication (statement, question, command, exclamation)
 
 When `entry_kind` is `word`, also return `lemma_word` with:
-- `pos`: canonical part-of-speech name in English, lowercase
-- `gender`: one of [masculine, feminine, neuter, common, uter, animate, inanimate, personal, impersonal, virile, nonvirile, human, nonhuman, other], or null when not applicable
-- `article`: canonical definite article for the word, lowercase, or null when not applicable
-- `example_sentence`: short and clear sentence in the target language showing usage
-- IMPORTANT: for `word`, `scripts[].text` must be the bare dictionary headword only. Never include any article/determiner in `scripts[].text`; put it only in `lemma_word.article`.
+{word_field_lines_str}
+- IMPORTANT: for `word`, `scripts[].text` must be the bare dictionary headword only. Never include any article/determiner in `scripts[].text`.
 
 When `entry_kind` is not `word`, return `lemma_word` as null.
 
 Return only valid JSON as in the user message. No markdown, no explanations."""
 
 
-def generate_lemma_user_prompt(target_language: str, scripts: list[dict[str, object]]) -> str:
+def generate_lemma_user_prompt(
+    target_language: str,
+    scripts: list[dict[str, object]],
+    has_gender: bool = False,
+    has_multiple_articles: bool = False,
+) -> str:
     """
     Generate the user prompt for a specific target language.
     Asks for all requested scripts, plus IPA and description.
@@ -124,6 +144,31 @@ def generate_lemma_user_prompt(target_language: str, scripts: list[dict[str, obj
             f'    {{"script_code": "{script_code}", "text": "translation in {script_name}"}}'
         )
     script_lines_str = ",\n".join(script_lines)
+    lemma_word_lines = [
+        '    "pos": "canonical part-of-speech name in English, lowercase"',
+    ]
+    if has_gender:
+        lemma_word_lines.append(
+            '    "gender": "masculine | feminine | neuter | common | uter | animate | inanimate | personal | impersonal | virile | nonvirile | human | nonhuman | other | null"'
+        )
+    if has_multiple_articles:
+        lemma_word_lines.append(
+            '    "article": "canonical definite article in lowercase, or null"'
+        )
+    lemma_word_lines.append(
+        f'    "example_sentence": "short and clear usage sentence in {name}"'
+    )
+    lemma_word_lines_str = ",\n".join(lemma_word_lines)
+    capability_rules = []
+    if has_gender:
+        capability_rules.append(
+            "- For `lemma_word.gender`, use only the listed allowed values or null."
+        )
+    if has_multiple_articles:
+        capability_rules.append(
+            "- Keep `lemma_word.article` lowercase and definite; use null where not applicable."
+        )
+    capability_rules_str = "\n".join(capability_rules)
 
     return f"""Translate to {language_spec} and return ONLY valid JSON (no markdown, no explanations):
 {{
@@ -134,10 +179,7 @@ def generate_lemma_user_prompt(target_language: str, scripts: list[dict[str, obj
   "description": "in {name}, one or two full sentences (about 25 words max) for language learners: point out an interesting grammatical feature of the translated phrase (e.g. case, aspect, word order, particle) or give a short grammatical explanation of the translated phrase",
   "entry_kind": "word | phrase | sentence",
   "lemma_word": {{
-    "pos": "canonical part-of-speech name in English, lowercase",
-    "gender": "masculine | feminine | neuter | common | uter | animate | inanimate | personal | impersonal | virile | nonvirile | human | nonhuman | other | null",
-    "article": "canonical definite article in lowercase, or null",
-    "example_sentence": "short and clear usage sentence in {name}"
+{lemma_word_lines_str}
   }}
 }}
 
@@ -151,10 +193,9 @@ Rules:
 - Use `phrase` for non-sentence multi-word expressions.
 - Use `sentence` for full predications (including questions/commands).
 - When `entry_kind` is `word`, return a non-null `lemma_word` object.
-- For `entry_kind = word`, keep each `scripts[].text` as the bare headword only (no leading articles/determiners like "de", "het", "der", "le", "el", "the").
+- For `entry_kind = word`, keep each `scripts[].text` as the bare headword only (no leading articles/determiners).
 - When `entry_kind` is `phrase` or `sentence`, return `"lemma_word": null`.
-- For `lemma_word.gender`, use only the listed allowed values or null.
-- Keep `lemma_word.article` lowercase and definite; use null where not applicable.
+{capability_rules_str}
 - Keep `lemma_word.pos` in English lowercase. Preferred values: noun, proper noun, pronoun, verb, adjective, adverb, adposition, determiner, article, numeral, conjunction, particle, interjection, auxiliary, modal verb, classifier, other.
 """
 

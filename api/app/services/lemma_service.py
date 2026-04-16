@@ -58,6 +58,17 @@ POS_ALIAS_TO_ENGLISH = {
 }
 
 
+def get_language_capabilities(session: Session, language_code: str) -> tuple[bool, bool]:
+    """Return language capability flags for gender and multiple definite articles."""
+    language = session.get(Language, language_code.lower())
+    if language is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid language code: {language_code}",
+        )
+    return (language.has_gender, language.has_multiple_articles)
+
+
 def _normalize_entry_kind(value: Any) -> str:
     if not isinstance(value, str) or not value.strip():
         raise ValueError("entry_kind must be a non-empty string")
@@ -161,7 +172,12 @@ def _sync_lemma_word(
     session.add(existing_word)
 
 
-def validate_llm_lemma_data(llm_data: Any, language_code: Optional[str] = None) -> Dict[str, Any]:
+def validate_llm_lemma_data(
+    llm_data: Any,
+    language_code: Optional[str] = None,
+    has_gender: Optional[bool] = None,
+    has_multiple_articles: Optional[bool] = None,
+) -> Dict[str, Any]:
     """
     Validate LLM output for lemma generation.
     
@@ -198,13 +214,17 @@ def validate_llm_lemma_data(llm_data: Any, language_code: Optional[str] = None) 
         if not isinstance(lemma_word_payload, dict):
             raise ValueError(f"Missing lemma_word object for word entry_kind{lang_suffix}")
         pos = _normalize_pos_english(lemma_word_payload.get("pos"), lang_suffix=lang_suffix)
-        gender = _normalize_optional_string(lemma_word_payload.get("gender"), "lemma_word.gender")
-        if gender is not None:
-            gender = gender.lower()
-            if gender not in ALLOWED_GENDERS:
-                raise ValueError(f"lemma_word.gender must be one of {sorted(ALLOWED_GENDERS)}{lang_suffix}")
-        article = _normalize_optional_string(lemma_word_payload.get("article"), "lemma_word.article")
-        article = article.lower() if article else None
+        gender = None
+        if has_gender is not False:
+            gender = _normalize_optional_string(lemma_word_payload.get("gender"), "lemma_word.gender")
+            if gender is not None:
+                gender = gender.lower()
+                if gender not in ALLOWED_GENDERS:
+                    raise ValueError(f"lemma_word.gender must be one of {sorted(ALLOWED_GENDERS)}{lang_suffix}")
+        article = None
+        if has_multiple_articles is not False:
+            article = _normalize_optional_string(lemma_word_payload.get("article"), "lemma_word.article")
+            article = article.lower() if article else None
         example_sentence = _normalize_optional_string(
             lemma_word_payload.get("example_sentence"),
             "lemma_word.example_sentence",
@@ -249,7 +269,13 @@ def create_or_update_lemma_from_llm_data(
         IntegrityError: If unique constraint violation occurs
     """
     # Defensive re-validation so callers that skipped validation still normalize payload.
-    llm_data = validate_llm_lemma_data(llm_data, language_code=language_code)
+    has_gender, has_multiple_articles = get_language_capabilities(session, language_code)
+    llm_data = validate_llm_lemma_data(
+        llm_data,
+        language_code=language_code,
+        has_gender=has_gender,
+        has_multiple_articles=has_multiple_articles,
+    )
 
     # Verify concept exists
     concept = session.get(Concept, concept_id)

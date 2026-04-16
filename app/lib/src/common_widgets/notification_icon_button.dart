@@ -627,7 +627,15 @@ class _NotificationListContent extends StatelessWidget {
     final langCode = item.trophyLanguageCode;
     final langLabel = (langCode == null || langCode.isEmpty)
         ? l10n.notificationTrophyAllLanguages
-        : getLanguageDisplayName(context, Language(code: langCode, name: langCode));
+        : getLanguageDisplayName(
+            context,
+            Language(
+              code: langCode,
+              name: langCode,
+              hasGender: false,
+              hasMultipleArticles: false,
+            ),
+          );
     final List<String> parts = [];
     if (categoryLabel != null) parts.add(categoryLabel);
     if (periodLabel != null) parts.add(periodLabel);
