@@ -76,6 +76,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   String? _generatedAudioPath; // Track generated audio path internally
   bool _hasAutoPlayed = false; // Track if we've already autoplayed for this widget instance
   OverlayEntry? _refreshTooltipEntry;
+  String _lastTtsInputLabel = 'server pronunciation script';
 
   void _stopAndRelease() {
     _audioPlayer.stop();
@@ -154,10 +155,10 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   Future<void> _forceRefreshAudio() async {
     final refreshed = await _generateAndPlayAudio();
     if (!mounted || !refreshed) return;
-    _showApiRefreshedTooltip();
+    _showApiRefreshedTooltip(_lastTtsInputLabel);
   }
 
-  void _showApiRefreshedTooltip() {
+  void _showApiRefreshedTooltip(String ttsInputLabel) {
     final overlay = Overlay.of(context);
     final renderObject = context.findRenderObject();
     if (renderObject is! RenderBox || !renderObject.attached) return;
@@ -165,7 +166,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     _refreshTooltipEntry?.remove();
     final globalOffset = renderObject.localToGlobal(Offset.zero);
     final size = renderObject.size;
-    const badgeWidth = 150.0;
+    const badgeWidth = 250.0;
     _refreshTooltipEntry = OverlayEntry(
       builder: (ctx) {
         final screenWidth = MediaQuery.of(ctx).size.width;
@@ -173,7 +174,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         final left = rawLeft.clamp(8.0, screenWidth - badgeWidth - 8.0).toDouble();
         return Positioned(
           left: left,
-          top: globalOffset.dy - 34,
+          top: globalOffset.dy - 52,
           child: IgnorePointer(
             child: Material(
               color: Colors.transparent,
@@ -192,12 +193,14 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
                   ],
                 ),
                 child: Text(
-                  'Refreshed with API',
+                  'Refreshed with API\nTTS input: $ttsInputLabel',
                   textAlign: TextAlign.center,
                   style: Theme.of(ctx).textTheme.labelSmall?.copyWith(
                         color: Theme.of(ctx).colorScheme.onInverseSurface,
                         fontSize: 11,
                       ),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),
@@ -260,6 +263,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         term: widget.term,
         description: widget.description,
         languageCode: widget.languageCode,
+        useTermOverride: false,
       );
 
       if (!mounted) return false;
@@ -272,6 +276,13 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
       }
 
       final audioUrl = result['audioUrl'] as String?;
+      final ttsInputText = (result['ttsInputText'] as String?)?.trim();
+      final termOverrideSent = (result['termOverrideSent'] as String?)?.trim();
+      _lastTtsInputLabel = (ttsInputText != null && ttsInputText.isNotEmpty)
+          ? ttsInputText
+          : ((termOverrideSent != null && termOverrideSent.isNotEmpty)
+                ? termOverrideSent
+                : 'server pronunciation script');
       if (audioUrl == null) {
         setState(() {
           _isGeneratingAudio = false;
