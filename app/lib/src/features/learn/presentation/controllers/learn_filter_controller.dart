@@ -4,22 +4,34 @@ import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 /// Controller for managing learn filter state and logic.
-class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin implements FilterState {
+class LearnFilterController extends ChangeNotifier
+    with BaseFilterStateMixin
+    implements FilterState {
   final AuthProvider _authProvider;
-  
+
   // Include with filter state
-  bool _hasImages = true; // Show concepts with images (default: true, means exclude missing images)
+  bool _hasImages =
+      true; // Show concepts with images (default: true, means exclude missing images)
   bool _hasNoImages = true; // Show concepts without images
-  bool _hasAudio = true; // Show concepts with audio (default: true, means exclude missing audio)
+  bool _hasAudio =
+      true; // Show concepts with audio (default: true, means exclude missing audio)
   bool _hasNoAudio = true; // Show concepts without audio
-  bool _isComplete = true; // Show complete concepts (default: true, means exclude incomplete)
+  bool _isComplete =
+      true; // Show complete concepts (default: true, means exclude incomplete)
   bool _isIncomplete = true; // Show incomplete concepts
 
   // Topic filter state
-  Set<int> _selectedTopicIds = {}; // Selected topic IDs (empty means all topics) - will be set to all topics when loaded
-  bool _showLemmasWithoutTopic = true; // Show concepts without a topic (topic_id is null) - default: true
+  Set<int> _selectedTopicIds =
+      {}; // Selected topic IDs (empty means all topics) - will be set to all topics when loaded
+  bool _showLemmasWithoutTopic =
+      true; // Show concepts without a topic (topic_id is null) - default: true
   Set<int> _selectedLeitnerBins = {}; // Used for API (default all bins)
-  Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
+  Set<String> _selectedLearningStatus = {
+    'new',
+    'due',
+    'practiced',
+    'graduated'
+  }; // All enabled by default
   Set<String> _selectedLearningScriptCodes = {}; // Empty = all scripts
 
   // FilterState interface getters
@@ -38,7 +50,7 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
   bool get isIncomplete => _isIncomplete;
   Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
   Set<String> get selectedLearningScriptCodes => _selectedLearningScriptCodes;
-  
+
   /// Tracks the last user id so we can reset topic selection when user switches.
   int? _previousUserId;
 
@@ -46,12 +58,12 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
     _authProvider.addListener(_onAuthChanged);
     _updateUserDependentState();
   }
-  
+
   void _onAuthChanged() {
     _updateUserDependentState();
     notifyListeners();
   }
-  
+
   /// Default max bins for filter UI when no distribution data (Fibonacci has no cap).
   static const int defaultMaxBinsForFilter = 20;
 
@@ -69,17 +81,18 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
 
     if (user != null) {
       if (_selectedLeitnerBins.isEmpty) {
-        _selectedLeitnerBins = Set<int>.from(List.generate(defaultMaxBinsForFilter, (index) => index + 1));
+        _selectedLeitnerBins = Set<int>.from(
+            List.generate(defaultMaxBinsForFilter, (index) => index + 1));
       }
     }
   }
-  
+
   @override
   void dispose() {
     _authProvider.removeListener(_onAuthChanged);
     super.dispose();
   }
-  
+
   // Setters
   void setTopicFilter(Set<int> topicIds) {
     if (_selectedTopicIds != topicIds) {
@@ -87,56 +100,56 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
       notifyListeners();
     }
   }
-  
+
   void setShowLemmasWithoutTopic(bool show) {
     if (_showLemmasWithoutTopic != show) {
       _showLemmasWithoutTopic = show;
       notifyListeners();
     }
   }
-  
+
   void setHasImages(bool has) {
     if (_hasImages != has) {
       _hasImages = has;
       notifyListeners();
     }
   }
-  
+
   void setHasNoImages(bool has) {
     if (_hasNoImages != has) {
       _hasNoImages = has;
       notifyListeners();
     }
   }
-  
+
   void setHasAudio(bool has) {
     if (_hasAudio != has) {
       _hasAudio = has;
       notifyListeners();
     }
   }
-  
+
   void setHasNoAudio(bool has) {
     if (_hasNoAudio != has) {
       _hasNoAudio = has;
       notifyListeners();
     }
   }
-  
+
   void setIsComplete(bool isComplete) {
     if (_isComplete != isComplete) {
       _isComplete = isComplete;
       notifyListeners();
     }
   }
-  
+
   void setIsIncomplete(bool isIncomplete) {
     if (_isIncomplete != isIncomplete) {
       _isIncomplete = isIncomplete;
       notifyListeners();
     }
   }
-  
+
   void batchUpdateFilters({
     Set<int>? topicIds,
     bool? showLemmasWithoutTopic,
@@ -156,7 +169,8 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
       _selectedTopicIds = topicIds;
       hasChanges = true;
     }
-    if (showLemmasWithoutTopic != null && _showLemmasWithoutTopic != showLemmasWithoutTopic) {
+    if (showLemmasWithoutTopic != null &&
+        _showLemmasWithoutTopic != showLemmasWithoutTopic) {
       _showLemmasWithoutTopic = showLemmasWithoutTopic;
       hasChanges = true;
     }
@@ -189,10 +203,12 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
       hasChanges = true;
     }
     if (learningStatus != null) {
-      bool setsAreDifferent = _selectedLearningStatus.length != learningStatus.length;
+      bool setsAreDifferent =
+          _selectedLearningStatus.length != learningStatus.length;
       if (!setsAreDifferent) {
-        setsAreDifferent = !_selectedLearningStatus.containsAll(learningStatus) || 
-                          !learningStatus.containsAll(_selectedLearningStatus);
+        setsAreDifferent =
+            !_selectedLearningStatus.containsAll(learningStatus) ||
+                !learningStatus.containsAll(_selectedLearningStatus);
       }
       if (setsAreDifferent) {
         _selectedLearningStatus = Set<String>.from(learningStatus);
@@ -212,12 +228,12 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
         hasChanges = true;
       }
     }
-    
+
     if (hasChanges) {
       notifyListeners();
     }
   }
-  
+
   void resetFiltersToDefault() {
     // Reset include with filters: all on
     _hasImages = true;
@@ -234,7 +250,8 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
     // Reset leitner bins: all bins (default range 1 to defaultMaxBinsForFilter)
     final user = _authProvider.currentUser;
     if (user != null) {
-      _selectedLeitnerBins = Set<int>.from(List.generate(defaultMaxBinsForFilter, (index) => index + 1));
+      _selectedLeitnerBins = Set<int>.from(
+          List.generate(defaultMaxBinsForFilter, (index) => index + 1));
     }
 
     // Reset learning status: all statuses
@@ -243,14 +260,14 @@ class LearnFilterController extends ChangeNotifier with BaseFilterStateMixin imp
 
     notifyListeners();
   }
-  
+
   List<int>? getEffectiveTopicIds() {
     if (_selectedTopicIds.isEmpty) {
       return null;
     }
     return _selectedTopicIds.toList();
   }
-  
+
   String? getEffectiveLeitnerBinsForUser() {
     return getEffectiveLeitnerBins(defaultMaxBinsForFilter);
   }
