@@ -544,22 +544,21 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       return;
     _blankAdvanceToken++;
 
-    // Reset the word when tapping on it
+    final existingInput =
+        blankIndex < _blankInputs.length ? _blankInputs[blankIndex] : '';
+
+    // Switch to the tapped blank while preserving existing text.
     setState(() {
       _currentBlankIndex = blankIndex;
-      // Clear the input for this blank
-      if (blankIndex < _blankInputs.length) {
-        _blankInputs[blankIndex] = '';
-      }
-      // Reset correctness for this blank
-      if (blankIndex < _isCorrect.length) {
-        _isCorrect[blankIndex] = false;
-      }
     });
 
-    // Clear the input controller and focus the input field
-    _inputController?.clear();
-    _previousInputLength = 0;
+    // Mirror the tapped blank content into the hidden controller and
+    // continue typing from the end.
+    _inputController?.value = TextEditingValue(
+      text: existingInput,
+      selection: TextSelection.collapsed(offset: existingInput.length),
+    );
+    _previousInputLength = existingInput.length;
     _inputFocusNode?.requestFocus();
   }
 
