@@ -3,7 +3,8 @@ import 'package:flutter/foundation.dart' show setEquals;
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
-import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/hydrating_filter_sheet_modal.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
@@ -49,32 +50,13 @@ class DictionaryScreenHandlersHelper {
     return (selected.toList()..sort()).join(',');
   }
 
-  Future<void> showFilteringMenu({
+  void showFilteringMenu({
     Widget? trailingContent,
     VoidCallback? onTrailingApplyPending,
-    Set<String>? pendingLearningScriptCodes,
-  }) async {
-    Map<int, int>? topicCounts;
-    final currentUserId = controller.currentUser?.id;
-    final topicUserPairs = allTopics
-        .map((topic) => MapEntry(topic.id, currentUserId))
-        .toList();
-    if (topicUserPairs.isNotEmpty) {
-      final countsResult = await DictionaryService.instance
-          .getTopicCounts(
-            topicUserPairs: topicUserPairs,
-            visibleLanguageCodes: controller.visibleLanguageCodes,
-          );
-      final counts = countsResult?['counts'] as Map<String, int>?;
-      if (counts != null) {
-        topicCounts = Map<int, int>.fromEntries(
-          counts.entries
-              .map((entry) => MapEntry(int.parse(entry.key), entry.value)),
-        );
-      }
-    }
-
-    showFilterSheet(
+    FilterSheetPendingScriptCodes? pendingScriptCodes,
+  }) {
+    final langs = [...controller.visibleLanguageCodes]..sort();
+    showHydratingFilterSheet(
       context: context,
       filterState: controller,
       onApplyFilters: ({
@@ -87,9 +69,11 @@ class DictionaryScreenHandlersHelper {
             showLemmasWithoutTopic ?? controller.showLemmasWithoutTopic;
         final nextLearningStatus =
             learningStatus ?? controller.selectedLearningStatus;
-        final scriptChanged = pendingLearningScriptCodes != null &&
+        final pendingScripts =
+            pendingScriptCodes == null ? null : pendingScriptCodes.codes;
+        final scriptChanged = pendingScripts != null &&
             !setEquals(
-              pendingLearningScriptCodes,
+              Set<String>.from(pendingScripts),
               controller.selectedLearningScriptCodes,
             );
         final hasChanges = !setEquals(nextTopicIds, controller.selectedTopicIds) ||
@@ -101,18 +85,18 @@ class DictionaryScreenHandlersHelper {
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
           learningStatus: learningStatus,
-          learningScriptCodes: pendingLearningScriptCodes,
+          learningScriptCodes:
+              pendingScripts == null ? null : Set<String>.from(pendingScripts),
         );
       },
       topics: allTopics,
-      isLoadingTopics: isLoadingTopics,
       userId: controller.currentUser?.id,
+      topicCountsLanguageCodes: langs,
       searchQuery: controller.searchQuery,
       onSearchQueryChanged: (value) => controller.setSearchQuery(value),
       trailingContent: trailingContent,
       onTrailingApplyPending: onTrailingApplyPending,
       countWithoutTopic: controller.totalConceptsWithoutTopic,
-      topicCounts: topicCounts,
       appliedCountFiltered: controller.totalItems,
       appliedCountTotal: controller.totalConceptCount,
       fetchCountPreview: (pending) async {
@@ -144,6 +128,22 @@ class DictionaryScreenHandlersHelper {
         } catch (_) {
           return null;
         }
+      },
+      loadTopicCounts: (topics, languageCodes) async {
+        final currentUserId = controller.currentUser?.id;
+        final topicUserPairs =
+            topics.map((topic) => MapEntry(topic.id, currentUserId)).toList();
+        if (topicUserPairs.isEmpty) return null;
+        final countsResult = await DictionaryService.instance.getTopicCounts(
+          topicUserPairs: topicUserPairs,
+          visibleLanguageCodes: languageCodes,
+        );
+        final counts = countsResult?['counts'] as Map<String, int>?;
+        if (counts == null) return null;
+        return Map<int, int>.fromEntries(
+          counts.entries
+              .map((entry) => MapEntry(int.parse(entry.key), entry.value)),
+        );
       },
     );
   }

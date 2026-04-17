@@ -28,8 +28,11 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     return 1;
   }
 
-  /// Sort by per-topic card counts only.
+  /// Sort by per-topic card counts only (or tie when stabilizing order).
   int _topicRowSortCount(Topic t) {
+    if (widget.stabilizeTopicOrderUntilFreshCounts) {
+      return 0;
+    }
     return widget.topicCounts?[t.id] ?? 0;
   }
 
@@ -67,22 +70,6 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     _sortTopicsIslandDisplayOrder(borrowedTopics);
     final allTopicIds = topics.map((t) => t.id).toSet();
 
-    if (widget.isLoadingTopics) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildSectionTitle(AppLocalizations.of(context)!.navTopicIslands),
-            const SizedBox(height: 8),
-            const Padding(
-              padding: EdgeInsets.all(16.0),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-          ],
-        ),
-      );
-    }
     if (allTopicIds.isEmpty &&
         (widget.countWithoutTopic == null || widget.countWithoutTopic! == 0)) {
       return Padding(
