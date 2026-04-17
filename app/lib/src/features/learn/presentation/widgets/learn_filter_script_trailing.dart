@@ -75,7 +75,8 @@ class _LearnFilterScriptTrailingState extends State<LearnFilterScriptTrailing> {
         .toSet();
     setState(() {
       _options = List<Map<String, dynamic>>.from(rows);
-      if (widget.scriptCodes.codes.isEmpty && allCodes.isNotEmpty) {
+      // Multi-script only: default pending selection to "all" when controller had none.
+      if (widget.scriptCodes.codes.isEmpty && allCodes.length > 1) {
         widget.scriptCodes.codes.addAll(allCodes);
       }
     });

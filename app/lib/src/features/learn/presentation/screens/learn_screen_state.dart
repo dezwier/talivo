@@ -142,16 +142,23 @@ class _LearnScreenState extends State<LearnScreen> {
         setState(() {
           _isLoadingLeitner = true;
           // Keep _leitnerDistribution so the card stays the same until new data is loaded
+          // Drop script rows from the previous learning language so prefs clamp / prefs apply
+          // use options for the new language only.
+          _learningScriptOptions = [];
         });
         final topicsProvider =
             Provider.of<TopicsProvider>(context, listen: false);
         await _loadTopics(topicsProvider);
-        if (mounted) {
-          await _ensureLearnFilterSheetPrefsApplied(
-            topicsProvider.topics,
-            validScriptCodes: _scriptCodesForPrefsClamp(),
-          );
-        }
+        if (!mounted) return;
+        await _loadLearningScriptsForFilter();
+        if (!mounted) return;
+        // [_loadTopics] may have applied prefs while script rows were still empty; re-apply
+        // now that [_learningScriptOptions] matches the new language so script selection is restored.
+        _topicFilterPrefsAppliedKey = null;
+        await _ensureLearnFilterSheetPrefsApplied(
+          topicsProvider.topics,
+          validScriptCodes: _scriptCodesForPrefsClamp(),
+        );
         await _handleRefresh();
       }
     } else {
@@ -346,11 +353,16 @@ class _LearnScreenState extends State<LearnScreen> {
     }
 
     var scriptCodes = Set<String>.from(prefs.learningScriptCodes);
-    if (validScriptCodes != null &&
-        validScriptCodes.isNotEmpty &&
-        scriptCodes.isNotEmpty) {
-      scriptCodes = scriptCodes.intersection(validScriptCodes);
+    if (validScriptCodes != null && validScriptCodes.isNotEmpty) {
+      if (scriptCodes.isNotEmpty) {
+        scriptCodes = scriptCodes.intersection(validScriptCodes);
+      }
+    } else if (_learningScriptOptions.length == 1) {
+      // Single-script language: do not filter by script (see Italian / untagged lemmas).
+      scriptCodes = {};
     }
+    // When validScriptCodes is null because script metadata is not loaded yet
+    // (_learningScriptOptions.isEmpty), keep [scriptCodes] from prefs; [_clampLearningScriptCodesAfterScriptsLoaded] runs after load.
 
     _controller.batchUpdateFilters(
       topicIds: topicIdsToApply,
@@ -372,7 +384,16 @@ class _LearnScreenState extends State<LearnScreen> {
   Future<void> _clampLearningScriptCodesAfterScriptsLoaded() async {
     final key = _prefsSessionKey();
     if (key == null || _topicFilterPrefsAppliedKey != key) return;
-    if (_learningScriptOptions.length < 2) return;
+    if (_learningScriptOptions.length < 2) {
+      final cur = _controller.selectedLearningScriptCodes;
+      if (cur.isNotEmpty) {
+        _controller.batchUpdateFilters(learningScriptCodes: <String>{});
+        if (mounted && _controller.currentUser != null) {
+          await _loadLeitnerDistribution();
+        }
+      }
+      return;
+    }
     final allowed = _scriptCodesForPrefsClamp();
     if (allowed == null || allowed.isEmpty) return;
     final cur = _controller.selectedLearningScriptCodes;
@@ -605,9 +626,13 @@ class _LearnScreenState extends State<LearnScreen> {
         .map((r) => (r['script_code'] as String?)?.toLowerCase() ?? '')
         .where((c) => c.isNotEmpty)
         .toSet();
+    // Only multi-script languages use script filters; a single script (e.g. Latin) must
+    // stay empty in state so the API does not filter to that code and drop untagged lemmas.
     final scriptCodes = FilterSheetPendingScriptCodes(
       _controller.selectedLearningScriptCodes.isEmpty
-          ? Set<String>.from(allCodes)
+          ? (allCodes.length > 1
+              ? Set<String>.from(allCodes)
+              : <String>{})
           : Set<String>.from(_controller.selectedLearningScriptCodes),
     );
 
@@ -632,13 +657,15 @@ class _LearnScreenState extends State<LearnScreen> {
         bool? showLemmasWithoutTopic,
         Set<String>? learningStatus,
       }) async {
+        final scriptsForState = learningLang.isEmpty || allCodes.length <= 1
+            ? <String>{}
+            : Set<String>.from(scriptCodes.codes);
         _controller.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
           learningStatus: learningStatus,
-          learningScriptCodes: learningLang.isEmpty
-              ? null
-              : Set<String>.from(scriptCodes.codes),
+          learningScriptCodes:
+              learningLang.isEmpty ? null : scriptsForState,
         );
         if (_getCurrentWidgetSettings != null) {
           final settings = _getCurrentWidgetSettings!();
