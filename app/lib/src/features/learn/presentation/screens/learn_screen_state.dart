@@ -32,6 +32,12 @@ class _LearnScreenState extends State<LearnScreen> {
 
   int _learnTutorialRunId = 0;
 
+  final LearnFilterSheetPrefsStore _learnFilterSheetPrefsStore =
+      LearnFilterSheetPrefsStore();
+
+  /// `"$userId|$learningLanguageCode"` after local topic prefs were applied for this session.
+  String? _topicFilterPrefsAppliedKey;
+
   @override
   void initState() {
     super.initState();
@@ -138,10 +144,20 @@ class _LearnScreenState extends State<LearnScreen> {
           _isLoadingLeitner = true;
           // Keep _leitnerDistribution so the card stays the same until new data is loaded
         });
+        final topicsProvider =
+            Provider.of<TopicsProvider>(context, listen: false);
+        await _loadTopics(topicsProvider);
+        if (mounted) {
+          await _ensureLearnFilterSheetPrefsApplied(
+            topicsProvider.topics,
+            validScriptCodes: _scriptCodesForPrefsClamp(),
+          );
+        }
         await _handleRefresh();
       }
     } else {
       // User logged out - clear Leitner distribution and allow re-init on next login
+      _topicFilterPrefsAppliedKey = null;
       if (mounted) {
         setState(() {
           _leitnerDistribution = null;
@@ -276,7 +292,104 @@ class _LearnScreenState extends State<LearnScreen> {
     }
   }
 
-  void _loadTopics(TopicsProvider topicsProvider) {
+  String? _prefsSessionKey() {
+    final u = _controller.currentUser?.id;
+    final lang = _controller.learningLanguage;
+    if (u == null || lang == null || lang.isEmpty) return null;
+    return '$u|$lang';
+  }
+
+  Set<String>? _scriptCodesForPrefsClamp() {
+    final codes = _learningScriptOptions
+        .map((r) => (r['script_code'] as String?)?.toLowerCase() ?? '')
+        .where((c) => c.isNotEmpty)
+        .toSet();
+    if (codes.length < 2) return null;
+    return codes;
+  }
+
+  /// Restores Learn filter sheet prefs from local storage for the current user and learning language.
+  Future<void> _ensureLearnFilterSheetPrefsApplied(
+    List<Topic> topics, {
+    Set<String>? validScriptCodes,
+  }) async {
+    final sessionKey = _prefsSessionKey();
+    if (sessionKey == null) return;
+    if (_topicFilterPrefsAppliedKey == sessionKey) return;
+
+    final allTopicIds = topics.map((t) => t.id).toSet();
+    if (allTopicIds.isEmpty) {
+      _topicFilterPrefsAppliedKey = sessionKey;
+      return;
+    }
+
+    final user = _controller.currentUser;
+    final lang = _controller.learningLanguage;
+    if (user == null || lang == null || lang.isEmpty) return;
+
+    final prefs = await _learnFilterSheetPrefsStore.load(user.id, lang);
+    if (!mounted) return;
+    if (_prefsSessionKey() != sessionKey) return;
+
+    if (prefs == null) {
+      _controller.batchUpdateFilters(topicIds: allTopicIds);
+      _topicFilterPrefsAppliedKey = sessionKey;
+      if (mounted) setState(() {});
+      return;
+    }
+
+    final Set<int> topicIdsToApply;
+    if (prefs.topicMode == LearnTopicFilterMode.all) {
+      topicIdsToApply = allTopicIds;
+    } else {
+      final intersect = prefs.topicIds.intersection(allTopicIds);
+      topicIdsToApply = intersect.isEmpty ? allTopicIds : intersect;
+    }
+
+    var scriptCodes = Set<String>.from(prefs.learningScriptCodes);
+    if (validScriptCodes != null &&
+        validScriptCodes.isNotEmpty &&
+        scriptCodes.isNotEmpty) {
+      scriptCodes = scriptCodes.intersection(validScriptCodes);
+    }
+
+    _controller.batchUpdateFilters(
+      topicIds: topicIdsToApply,
+      showLemmasWithoutTopic: prefs.includeWithoutTopic,
+      hasImages: prefs.hasImages,
+      hasNoImages: prefs.hasNoImages,
+      hasAudio: prefs.hasAudio,
+      hasNoAudio: prefs.hasNoAudio,
+      isComplete: prefs.isComplete,
+      isIncomplete: prefs.isIncomplete,
+      leitnerBins: prefs.leitnerBins,
+      learningStatus: prefs.learningStatus,
+      learningScriptCodes: scriptCodes,
+    );
+    _topicFilterPrefsAppliedKey = sessionKey;
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _clampLearningScriptCodesAfterScriptsLoaded() async {
+    final key = _prefsSessionKey();
+    if (key == null || _topicFilterPrefsAppliedKey != key) return;
+    if (_learningScriptOptions.length < 2) return;
+    final allowed = _scriptCodesForPrefsClamp();
+    if (allowed == null || allowed.isEmpty) return;
+    final cur = _controller.selectedLearningScriptCodes;
+    if (cur.isEmpty) return;
+    final next = cur.intersection(allowed);
+    if (next.length == cur.length) return;
+    _controller.batchUpdateFilters(
+      learningScriptCodes: next.isEmpty ? <String>{} : next,
+    );
+    if (mounted && _controller.currentUser != null) {
+      await _loadLeitnerDistribution();
+    }
+  }
+
+  Future<void> _loadTopics(TopicsProvider topicsProvider) async {
+    if (!mounted) return;
     setState(() {
       _isLoadingTopics = topicsProvider.isLoading;
       _topics = topicsProvider.topics;
@@ -290,7 +403,21 @@ class _LearnScreenState extends State<LearnScreen> {
     if (_topics.isEmpty) return;
 
     final allTopicIds = _topics.map((t) => t.id).toSet();
+    final sessionKey = _prefsSessionKey();
+
     if (_controller.selectedTopicIds.isEmpty) {
+      if (sessionKey != null && _topicFilterPrefsAppliedKey != sessionKey) {
+        await _ensureLearnFilterSheetPrefsApplied(
+          _topics,
+          validScriptCodes: _scriptCodesForPrefsClamp(),
+        );
+        if (!mounted) return;
+        if (_controller.selectedTopicIds.isEmpty) {
+          _controller.batchUpdateFilters(topicIds: allTopicIds);
+          _topicFilterPrefsAppliedKey = sessionKey;
+        }
+        return;
+      }
       _controller.batchUpdateFilters(topicIds: allTopicIds);
       return;
     }
@@ -317,7 +444,7 @@ class _LearnScreenState extends State<LearnScreen> {
 
   void _onTopicsChanged() {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-    _loadTopics(topicsProvider);
+    unawaited(_loadTopics(topicsProvider));
     // Only refresh when the set of available topic IDs actually changed (e.g. new topic followed),
     // not on first sync (avoids duplicate load with initialize() on app start) or when unchanged.
     final currentTopicIds = topicsProvider.topics.map((t) => t.id).toSet();
@@ -361,6 +488,7 @@ class _LearnScreenState extends State<LearnScreen> {
     setState(() {
       _learningScriptOptions = scripts;
     });
+    unawaited(_clampLearningScriptCodesAfterScriptsLoaded());
   }
 
   void _handleSearchQueryChanged(String query) {
@@ -433,7 +561,6 @@ class _LearnScreenState extends State<LearnScreen> {
     }
   }
 
-
   Future<void> _showFilterSheet() async {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
 
@@ -444,7 +571,8 @@ class _LearnScreenState extends State<LearnScreen> {
       if (!mounted) return;
     }
 
-    _loadTopics(topicsProvider);
+    await _loadTopics(topicsProvider);
+    if (!mounted) return;
     final currentTopics = topicsProvider.topics;
     Map<int, int>? topicCounts;
     final currentUserId = _controller.currentUser?.id;
@@ -478,11 +606,6 @@ class _LearnScreenState extends State<LearnScreen> {
       }
     }
 
-    if (currentTopics.isNotEmpty && _controller.selectedTopicIds.isEmpty) {
-      final allTopicIds = currentTopics.map((t) => t.id).toSet();
-      _controller.batchUpdateFilters(topicIds: allTopicIds);
-    }
-
     await _loadLearningScriptsForFilter();
     if (!mounted) return;
     final allScriptCodes = _learningScriptOptions
@@ -510,7 +633,9 @@ class _LearnScreenState extends State<LearnScreen> {
                     decoration: BoxDecoration(
                       color: isSelected
                           ? Theme.of(context).colorScheme.primaryContainer
-                          : Theme.of(context).colorScheme.surfaceContainerHighest,
+                          : Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isSelected
@@ -603,8 +728,8 @@ class _LearnScreenState extends State<LearnScreen> {
                           spacing: 8,
                           runSpacing: 8,
                           children: _learningScriptOptions.map((row) {
-                            final code =
-                                (row['script_code'] as String? ?? '').toLowerCase();
+                            final code = (row['script_code'] as String? ?? '')
+                                .toLowerCase();
                             final name =
                                 (row['script_name'] as String? ?? code).trim();
                             final isSelected =
@@ -616,7 +741,8 @@ class _LearnScreenState extends State<LearnScreen> {
                                 setInnerState(() {
                                   if (!isSelected) {
                                     pendingLearningScriptCodes.add(code);
-                                  } else if (pendingLearningScriptCodes.length > 1) {
+                                  } else if (pendingLearningScriptCodes.length >
+                                      1) {
                                     pendingLearningScriptCodes.remove(code);
                                   }
                                 });
@@ -673,6 +799,33 @@ class _LearnScreenState extends State<LearnScreen> {
         }
         // Also reload Leitner distribution when filters change (with updated filters)
         await _loadLeitnerDistribution();
+
+        final user = _controller.currentUser;
+        final lang = _controller.learningLanguage;
+        if (user != null &&
+            lang != null &&
+            lang.isNotEmpty &&
+            currentTopics.isNotEmpty) {
+          final snapshot = LearnFilterSheetPrefs.snapshot(
+            selectedTopicIds: Set<int>.from(_controller.selectedTopicIds),
+            allAvailableTopicIds: currentTopics.map((t) => t.id).toSet(),
+            includeWithoutTopic: _controller.showLemmasWithoutTopic,
+            hasImages: _controller.hasImages,
+            hasNoImages: _controller.hasNoImages,
+            hasAudio: _controller.hasAudio,
+            hasNoAudio: _controller.hasNoAudio,
+            isComplete: _controller.isComplete,
+            isIncomplete: _controller.isIncomplete,
+            leitnerBins: _controller.selectedLeitnerBins,
+            learningStatus: _controller.selectedLearningStatus,
+            learningScriptCodes: _controller.selectedLearningScriptCodes,
+          );
+          await _learnFilterSheetPrefsStore.save(
+            userId: user.id,
+            learningLanguageCode: lang,
+            prefs: snapshot,
+          );
+        }
       },
       topics: currentTopics,
       isLoadingTopics: _isLoadingTopics,
@@ -798,14 +951,15 @@ class _LearnScreenState extends State<LearnScreen> {
     if ((widget.isCurrentTab || widget.forceInitialLoad) &&
         !_hasPerformedInitialLoad) {
       _hasPerformedInitialLoad = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
         final topicsProvider =
             Provider.of<TopicsProvider>(context, listen: false);
         final languagesProvider =
             Provider.of<LanguagesProvider>(context, listen: false);
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
-        _loadTopics(topicsProvider);
+        await _loadTopics(topicsProvider);
+        if (!mounted) return;
         _loadLanguages(languagesProvider);
         if (!authProvider.isInitializing) {
           _initializeController();
@@ -960,10 +1114,10 @@ class _LearnScreenState extends State<LearnScreen> {
                           : (isSubscriber
                               ? _showFilterSheet
                               : () => showPremiumComparisonDrawer(context)),
-                      onGrammarPressed: isLoggedOut ||
-                              widget.onOpenGrammarCatalog == null
-                          ? null
-                          : _openGrammarCatalogDrawer,
+                      onGrammarPressed:
+                          isLoggedOut || widget.onOpenGrammarCatalog == null
+                              ? null
+                              : _openGrammarCatalogDrawer,
                       onSettingsChanged: isLoggedOut
                           ? null
                           : (cardsToLearn, cardMode) async {

@@ -11,6 +11,7 @@ import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
+import 'package:archipelago/src/features/learn/data/learn_filter_sheet_prefs_store.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
@@ -31,6 +32,7 @@ class LearnScreen extends StatefulWidget {
   final bool isCurrentTab;
   final bool forceInitialLoad;
   final void Function()? onNavigateToProfile;
+
   /// Opens the root full-screen grammar overlay (see [TalivoAppHome]).
   final VoidCallback? onOpenGrammarCatalog;
   final int? singleConceptLessonRequestId;

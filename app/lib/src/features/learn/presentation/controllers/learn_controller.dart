@@ -23,21 +23,20 @@ class LearnController extends ChangeNotifier implements FilterState {
   final LearnLessonController _lessonController;
   String _searchQuery = '';
   Timer? _searchDebounceTimer;
-  
+
   int? _previousUserId;
   int? _initializedUserId;
   Future<void>? _initializeInFlight;
 
-  LearnController(this._authProvider) 
-    : _stateController = LearnStateController(),
-      _filterController = LearnFilterController(_authProvider),
-      _lessonController = LearnLessonController() {
-    
+  LearnController(this._authProvider)
+      : _stateController = LearnStateController(),
+        _filterController = LearnFilterController(_authProvider),
+        _lessonController = LearnLessonController() {
     // Listen to all sub-controllers
     _stateController.addListener(notifyListeners);
     _filterController.addListener(notifyListeners);
     _lessonController.addListener(notifyListeners);
-    
+
     // Initialize
     _previousUserId = _authProvider.currentUser?.id;
     _authProvider.addListener(_onAuthChanged);
@@ -57,10 +56,12 @@ class LearnController extends ChangeNotifier implements FilterState {
     _previousUserId = currentUserId;
     notifyListeners();
   }
-  
+
   void _updateUserDependentState() {
     final user = _authProvider.currentUser;
-    if (user != null && user.langLearning != null && user.langLearning!.isNotEmpty) {
+    if (user != null &&
+        user.langLearning != null &&
+        user.langLearning!.isNotEmpty) {
       _stateController.setLearningLanguage(user.langLearning);
       _stateController.setNativeLanguage(user.langNative);
     } else {
@@ -68,7 +69,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       _stateController.setNativeLanguage(null);
     }
   }
-  
+
   @override
   void dispose() {
     _searchDebounceTimer?.cancel();
@@ -81,11 +82,11 @@ class LearnController extends ChangeNotifier implements FilterState {
     _lessonController.dispose();
     super.dispose();
   }
-  
+
   // ============================================================================
   // Getters - delegate to sub-controllers
   // ============================================================================
-  
+
   User? get currentUser => _authProvider.currentUser;
   List<Map<String, dynamic>> get concepts => _stateController.concepts;
   List<Exercise> get exercises => _stateController.exercises;
@@ -94,15 +95,17 @@ class LearnController extends ChangeNotifier implements FilterState {
   String? get errorMessage => _stateController.errorMessage;
   String? get learningLanguage => _stateController.learningLanguage;
   String? get nativeLanguage => _stateController.nativeLanguage;
-  
+
   // Count getters
   int get totalConceptsCount => _stateController.totalConceptsCount;
   int get filteredConceptsCount => _stateController.filteredConceptsCount;
-  int get conceptsWithBothLanguagesCount => _stateController.conceptsWithBothLanguagesCount;
-  int get conceptsWithoutCardsCount => _stateController.conceptsWithoutCardsCount;
+  int get conceptsWithBothLanguagesCount =>
+      _stateController.conceptsWithBothLanguagesCount;
+  int get conceptsWithoutCardsCount =>
+      _stateController.conceptsWithoutCardsCount;
   int get dueCardsCount => _stateController.dueCardsCount;
   String get searchQuery => _searchQuery;
-  
+
   // Lesson state getters
   bool get isLessonActive => _stateController.isLessonActive;
   int get currentLessonIndex => _stateController.currentLessonIndex;
@@ -111,21 +114,24 @@ class LearnController extends ChangeNotifier implements FilterState {
   String get cardMode => _stateController.cardMode;
   bool get includeNewCards => _stateController.includeNewCards;
   bool get includeLearnedCards => _stateController.includeLearnedCards;
-  LessonScenario get activeLessonScenario => _stateController.activeLessonScenario;
+  LessonScenario get activeLessonScenario =>
+      _stateController.activeLessonScenario;
   String get activeLessonScenarioLabel =>
       LessonScenarioRegistry.configFor(_stateController.activeLessonScenario)
           .displayName;
-  
+
   // Performance tracking getters
-  List<ExercisePerformance> get exercisePerformances => _lessonController.exercisePerformances;
-  
+  List<ExercisePerformance> get exercisePerformances =>
+      _lessonController.exercisePerformances;
+
   // FilterState interface implementation - delegate to filter controller
   @override
   Set<int> get selectedTopicIds => _filterController.selectedTopicIds;
   @override
   bool get showLemmasWithoutTopic => _filterController.showLemmasWithoutTopic;
   @override
-  Set<String> get selectedLearningStatus => _filterController.selectedLearningStatus;
+  Set<String> get selectedLearningStatus =>
+      _filterController.selectedLearningStatus;
   // Used for API params (getEffective*), not in filter sheet UI
   bool get hasImages => _filterController.hasImages;
   bool get hasNoImages => _filterController.hasNoImages;
@@ -136,11 +142,11 @@ class LearnController extends ChangeNotifier implements FilterState {
   Set<int> get selectedLeitnerBins => _filterController.selectedLeitnerBins;
   Set<String> get selectedLearningScriptCodes =>
       _filterController.selectedLearningScriptCodes;
-  
+
   // ============================================================================
   // Setters - delegate to sub-controllers
   // ============================================================================
-  
+
   void setCardsToLearn(int count) => _stateController.setCardsToLearn(count);
   void setSearchQuery(String query) {
     if (_searchQuery == query) return;
@@ -171,39 +177,42 @@ class LearnController extends ChangeNotifier implements FilterState {
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
     Set<String>? learningScriptCodes,
-  }) => _filterController.batchUpdateFilters(
-    topicIds: topicIds,
-    showLemmasWithoutTopic: showLemmasWithoutTopic,
-    hasImages: hasImages,
-    hasNoImages: hasNoImages,
-    hasAudio: hasAudio,
-    hasNoAudio: hasNoAudio,
-    isComplete: isComplete,
-    isIncomplete: isIncomplete,
-    leitnerBins: leitnerBins,
-    learningStatus: learningStatus,
-    learningScriptCodes: learningScriptCodes,
-  );
-  
+  }) =>
+      _filterController.batchUpdateFilters(
+        topicIds: topicIds,
+        showLemmasWithoutTopic: showLemmasWithoutTopic,
+        hasImages: hasImages,
+        hasNoImages: hasNoImages,
+        hasAudio: hasAudio,
+        hasNoAudio: hasNoAudio,
+        isComplete: isComplete,
+        isIncomplete: isIncomplete,
+        leitnerBins: leitnerBins,
+        learningStatus: learningStatus,
+        learningScriptCodes: learningScriptCodes,
+      );
+
   void resetFiltersToDefault() => _filterController.resetFiltersToDefault();
-  
+
   // ============================================================================
   // Effective filter methods - delegate to filter controller
   // ============================================================================
-  
+
   List<int>? getEffectiveTopicIds() => _filterController.getEffectiveTopicIds();
-  String? getEffectiveLeitnerBinsForUser() => _filterController.getEffectiveLeitnerBinsForUser();
+  String? getEffectiveLeitnerBinsForUser() =>
+      _filterController.getEffectiveLeitnerBinsForUser();
   int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();
   int? getEffectiveHasAudio() => _filterController.getEffectiveHasAudio();
   int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
-  String? getEffectiveLearningStatus() => _filterController.getEffectiveLearningStatus();
+  String? getEffectiveLearningStatus() =>
+      _filterController.getEffectiveLearningStatus();
   List<String>? getEffectiveLearningScriptCodes() =>
       _filterController.getEffectiveLearningScriptCodes();
-  
+
   // ============================================================================
   // Lesson management methods
   // ============================================================================
-  
+
   void startLesson() {
     if (_stateController.exercises.isNotEmpty) {
       _stateController.setLessonActive(true);
@@ -212,44 +221,49 @@ class LearnController extends ChangeNotifier implements FilterState {
       _lessonController.clearPerformance();
     }
   }
-  
+
   void nextCard() {
-    if (_stateController.currentLessonIndex < _stateController.exercises.length - 1) {
-      _stateController.setCurrentLessonIndex(_stateController.currentLessonIndex + 1);
+    if (_stateController.currentLessonIndex <
+        _stateController.exercises.length - 1) {
+      _stateController
+          .setCurrentLessonIndex(_stateController.currentLessonIndex + 1);
     }
   }
-  
+
   void previousCard() {
     if (_stateController.currentLessonIndex > 0) {
-      _stateController.setCurrentLessonIndex(_stateController.currentLessonIndex - 1);
+      _stateController
+          .setCurrentLessonIndex(_stateController.currentLessonIndex - 1);
     }
   }
-  
+
   Future<void> finishLesson() async {
     // Show report card immediately (offline-first approach)
     _stateController.setShowReportCard(true);
     _stateController.setLessonActive(false);
     _stateController.setCurrentLessonIndex(0);
-    
+
     // Start DB sync in background (don't await - let it run while report card is shown)
     // Sync to backend if user is logged in and we have exercises
-    if (_authProvider.currentUser != null && _lessonController.exercisePerformances.isNotEmpty) {
+    if (_authProvider.currentUser != null &&
+        _lessonController.exercisePerformances.isNotEmpty) {
       final future = _syncLessonToBackend();
       _lessonController.setDbUpdateFuture(future);
     }
   }
-  
+
   Future<void> _syncLessonToBackend() async {
     try {
       // Determine lesson kind from cardMode (will be 'new' or 'learned' after auto mode resolves)
-      final kind = _stateController.cardMode; // 'new' or 'learned' (auto mode resolves to one of these)
-      
+      final kind = _stateController
+          .cardMode; // 'new' or 'learned' (auto mode resolves to one of these)
+
       final result = await LessonService.completeLesson(
         userId: _authProvider.currentUser!.id,
         kind: kind,
         performances: _lessonController.exercisePerformances,
       );
-      
+
       if (result['success'] == true) {
         // Success - lesson synced to backend
         // Notify that lesson is completed so calendar can refresh
@@ -260,44 +274,48 @@ class LearnController extends ChangeNotifier implements FilterState {
       // Error syncing lesson, but user can continue
     }
   }
-  
+
   Future<void> dismissLesson({bool saveProgress = false}) async {
-    if (saveProgress && _authProvider.currentUser != null && _lessonController.exercisePerformances.isNotEmpty) {
+    if (saveProgress &&
+        _authProvider.currentUser != null &&
+        _lessonController.exercisePerformances.isNotEmpty) {
       // Save partial progress to backend
       await _syncLessonToBackend();
     }
-    
+
     _stateController.setShowReportCard(false);
     _stateController.setLessonActive(false);
     _stateController.setCurrentLessonIndex(0);
     _lessonController.clearPerformance();
   }
-  
+
   void dismissReportCard() {
     _stateController.setShowReportCard(false);
     _lessonController.clearDbUpdateFuture();
   }
-  
+
   Future<void> waitForDbUpdate() => _lessonController.waitForDbUpdate();
-  
-  void startExerciseTracking(Exercise exercise) => _lessonController.startExerciseTracking(exercise);
-  
+
+  void startExerciseTracking(Exercise exercise) =>
+      _lessonController.startExerciseTracking(exercise);
+
   void completeExerciseTracking(
     Exercise exercise,
     ExerciseOutcome outcome, {
     int? hintCount,
     String? failureReason,
-  }) => _lessonController.completeExerciseTracking(
-    exercise,
-    outcome,
-    hintCount: hintCount,
-    failureReason: failureReason,
-  );
-  
+  }) =>
+      _lessonController.completeExerciseTracking(
+        exercise,
+        outcome,
+        hintCount: hintCount,
+        failureReason: failureReason,
+      );
+
   // ============================================================================
   // Card loading and workout generation
   // ============================================================================
-  
+
   Future<void> initialize() async {
     final userId = _authProvider.currentUser?.id;
     if (_initializeInFlight != null) {
@@ -316,15 +334,19 @@ class LearnController extends ChangeNotifier implements FilterState {
       _updateUserDependentState();
       // Use learningLanguage which is set by _updateUserDependentState()
       // This ensures we're using the correct value even if user data loads asynchronously
-      if (_authProvider.currentUser != null && _stateController.learningLanguage != null && _stateController.learningLanguage!.isNotEmpty) {
-        await loadNewCards(cardMode: 'auto'); // Use auto mode to pick due cards first
+      if (_authProvider.currentUser != null &&
+          _stateController.learningLanguage != null &&
+          _stateController.learningLanguage!.isNotEmpty) {
+        await loadNewCards(
+            cardMode: 'auto'); // Use auto mode to pick due cards first
         _initializedUserId = userId;
       } else {
         _stateController.setLoading(false);
         // Only set error message if user is logged in but missing language
         // When logged out, allow UI to render with empty state
         if (_authProvider.currentUser != null) {
-          _stateController.setErrorMessage('Please set your learning language in Profile settings');
+          _stateController.setErrorMessage(
+              'Please set your learning language in Profile settings');
         } else {
           _stateController.setErrorMessage(null);
         }
@@ -334,19 +356,23 @@ class LearnController extends ChangeNotifier implements FilterState {
       _initializeInFlight = null;
     }
   }
-  
+
   Future<void> refreshUser() async {
     _updateUserDependentState();
     // If we now have a learning language but were showing an error, try to load cards
-    if (_authProvider.currentUser != null && _stateController.learningLanguage != null && _stateController.learningLanguage!.isNotEmpty) {
-      if (_stateController.errorMessage == 'Please set your learning language in Profile settings') {
+    if (_authProvider.currentUser != null &&
+        _stateController.learningLanguage != null &&
+        _stateController.learningLanguage!.isNotEmpty) {
+      if (_stateController.errorMessage ==
+          'Please set your learning language in Profile settings') {
         _stateController.setErrorMessage(null);
         _stateController.setLoading(true);
-        await loadNewCards(cardMode: 'auto'); // Use auto mode to pick due cards first
+        await loadNewCards(
+            cardMode: 'auto'); // Use auto mode to pick due cards first
       }
     }
   }
-  
+
   Future<void> loadNewCards({
     bool isRefresh = false,
     String? cardMode,
@@ -354,27 +380,31 @@ class LearnController extends ChangeNotifier implements FilterState {
     // Use provided cardMode or current one, but handle 'auto' mode
     final requestedMode = cardMode ?? _stateController.cardMode;
     final isAutoMode = requestedMode == 'auto' || requestedMode.isEmpty;
-    
-    if (_authProvider.currentUser == null || _stateController.learningLanguage == null) {
+
+    if (_authProvider.currentUser == null ||
+        _stateController.learningLanguage == null) {
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
-      _stateController.setErrorMessage('Please set your learning language in Profile settings');
+      _stateController.setErrorMessage(
+          'Please set your learning language in Profile settings');
       return;
     }
-    
+
     if (isRefresh) {
       _stateController.setRefreshing(true);
-      _stateController.setLoading(false); // Ensure isLoading is false when refreshing
+      _stateController
+          .setLoading(false); // Ensure isLoading is false when refreshing
     } else {
       _stateController.setLoading(true);
-      _stateController.setRefreshing(false); // Ensure isRefreshing is false when loading
+      _stateController
+          .setRefreshing(false); // Ensure isRefreshing is false when loading
     }
     _stateController.setErrorMessage(null);
-    
+
     try {
       Map<String, dynamic> result;
       String effectiveMode;
-      
+
       if (isAutoMode) {
         // Single API call: backend tries due first, then new (card_mode=auto)
         result = await LearnService.getNewCards(
@@ -392,7 +422,8 @@ class LearnController extends ChangeNotifier implements FilterState {
           includeWithoutUserLemma: false,
           leitnerBins: getEffectiveLeitnerBinsForUser(),
           learningStatus: getEffectiveLearningStatus(),
-          learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
+          learningScriptCodes:
+              _filterController.getEffectiveLearningScriptCodes(),
           cardMode: 'auto',
         );
         effectiveMode = result['effective_card_mode'] as String? ?? 'new';
@@ -403,10 +434,10 @@ class LearnController extends ChangeNotifier implements FilterState {
         final includeLearnedCards = requestedMode == 'learned';
         effectiveMode = requestedMode;
         _stateController.setCardMode(requestedMode);
-        
+
         // New cards should always be 4, learned cards should use cardsToLearn (10)
         final maxN = includeNewCards ? 4 : _stateController.cardsToLearn;
-        
+
         result = await LearnService.getNewCards(
           userId: _authProvider.currentUser!.id,
           language: _stateController.learningLanguage!,
@@ -422,23 +453,30 @@ class LearnController extends ChangeNotifier implements FilterState {
           includeWithoutUserLemma: includeNewCards,
           leitnerBins: getEffectiveLeitnerBinsForUser(),
           learningStatus: getEffectiveLearningStatus(),
-          learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
+          learningScriptCodes:
+              _filterController.getEffectiveLearningScriptCodes(),
         );
       }
-      
+
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
-      
+
       if (result['success'] == true) {
         final conceptsList = result['concepts'] as List<dynamic>?;
-        final concepts = conceptsList?.map((concept) => concept as Map<String, dynamic>).toList() ?? [];
+        final concepts = conceptsList
+                ?.map((concept) => concept as Map<String, dynamic>)
+                .toList() ??
+            [];
         _stateController.setConcepts(concepts);
-        _stateController.setNativeLanguage(result['native_language'] as String?);
+        _stateController
+            .setNativeLanguage(result['native_language'] as String?);
         _stateController.setCounts(
           totalConceptsCount: result['total_concepts_count'] as int? ?? 0,
           filteredConceptsCount: result['filtered_concepts_count'] as int? ?? 0,
-          conceptsWithBothLanguagesCount: result['concepts_with_both_languages_count'] as int? ?? 0,
-          conceptsWithoutCardsCount: result['concepts_without_cards_count'] as int? ?? 0,
+          conceptsWithBothLanguagesCount:
+              result['concepts_with_both_languages_count'] as int? ?? 0,
+          conceptsWithoutCardsCount:
+              result['concepts_without_cards_count'] as int? ?? 0,
           dueCardsCount: result['due_cards_count'] as int? ?? 0,
         );
 
@@ -447,48 +485,54 @@ class LearnController extends ChangeNotifier implements FilterState {
           dueCardsCount: result['due_cards_count'] as int? ?? 0,
         );
         _stateController.setActiveLessonScenario(resolvedScenario);
-        
+
         // Get due concept IDs from the response (if available) for exercise generation
         final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
-        
+
         _stateController.setErrorMessage(null);
-        
+
         // Generate exercises from concepts using backend API
         if (concepts.isNotEmpty) {
-          final dueConceptIdsList = dueConceptIds?.map((id) => id as int).toList();
-          
+          final dueConceptIdsList =
+              dueConceptIds?.map((id) => id as int).toList();
+
           final exercisesResult = await LearnService.generateExercises(
             concepts: concepts,
             cardMode: effectiveMode,
             dueConceptIds: dueConceptIdsList,
           );
-          
+
           if (exercisesResult['success'] == true) {
-            final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
+            final exercisesList =
+                exercisesResult['exercises'] as List<dynamic>?;
             final exercises = exercisesList?.map((exercise) {
-              // Convert exercise map to Exercise object
-              final exerciseMap = exercise as Map<String, dynamic>;
-              return Exercise(
-                id: exerciseMap['id'] as String,
-                type: ExerciseType.values.firstWhere(
-                  (e) => e.apiValue == exerciseMap['type'] as String,
-                  orElse: () => ExerciseType.discovery,
-                ),
-                concept: exerciseMap['concept'] as Map<String, dynamic>,
-                exerciseData: exerciseMap['exerciseData'] as Map<String, dynamic>?,
-              );
-            }).toList() ?? [];
+                  // Convert exercise map to Exercise object
+                  final exerciseMap = exercise as Map<String, dynamic>;
+                  return Exercise(
+                    id: exerciseMap['id'] as String,
+                    type: ExerciseType.values.firstWhere(
+                      (e) => e.apiValue == exerciseMap['type'] as String,
+                      orElse: () => ExerciseType.discovery,
+                    ),
+                    concept: exerciseMap['concept'] as Map<String, dynamic>,
+                    exerciseData:
+                        exerciseMap['exerciseData'] as Map<String, dynamic>?,
+                  );
+                }).toList() ??
+                [];
             _stateController.setExercises(exercises);
           } else {
             // If exercise generation fails, log error but don't block the UI
             // User can still see concepts, just won't have exercises
             _stateController.setExercises([]);
-            _stateController.setErrorMessage(exercisesResult['message'] as String? ?? 'Failed to generate exercises');
+            _stateController.setErrorMessage(
+                exercisesResult['message'] as String? ??
+                    'Failed to generate exercises');
           }
         } else {
           _stateController.setExercises([]);
         }
-        
+
         // Reset lesson state when new cards are loaded
         _stateController.resetLessonState();
         _lessonController.clearPerformance();
@@ -505,7 +549,8 @@ class LearnController extends ChangeNotifier implements FilterState {
             dueCardsCount: 0,
           );
         }
-        _stateController.setErrorMessage(result['message'] as String? ?? 'Failed to load new cards');
+        _stateController.setErrorMessage(
+            result['message'] as String? ?? 'Failed to load new cards');
         // Reset lesson state on error
         _stateController.resetLessonState();
         _lessonController.clearPerformance();
@@ -517,17 +562,21 @@ class LearnController extends ChangeNotifier implements FilterState {
       if (!isRefresh || _stateController.concepts.isEmpty) {
         _stateController.clearConceptsAndExercises();
       }
-      _stateController.setErrorMessage('Error loading new cards: ${e.toString()}');
+      _stateController
+          .setErrorMessage('Error loading new cards: ${e.toString()}');
     }
   }
-  
+
   Future<void> refresh({
     int? cardsToLearn,
     String? cardMode,
   }) async {
     _updateUserDependentState();
-    if (_authProvider.currentUser != null && _authProvider.currentUser!.langLearning != null && _authProvider.currentUser!.langLearning!.isNotEmpty) {
-      _stateController.setLearningLanguage(_authProvider.currentUser!.langLearning);
+    if (_authProvider.currentUser != null &&
+        _authProvider.currentUser!.langLearning != null &&
+        _authProvider.currentUser!.langLearning!.isNotEmpty) {
+      _stateController
+          .setLearningLanguage(_authProvider.currentUser!.langLearning);
     }
     // Use generateWorkout to refresh with provided settings or current settings (same as Generate Lesson button)
     await generateWorkout(
@@ -535,7 +584,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       cardMode: cardMode ?? _stateController.cardMode,
     );
   }
-  
+
   Future<void> generateWorkout({
     required int cardsToLearn,
     required String cardMode,
@@ -585,8 +634,10 @@ class LearnController extends ChangeNotifier implements FilterState {
   Future<bool> generateSingleConceptLesson({
     required int conceptId,
   }) async {
-    if (_authProvider.currentUser == null || _stateController.learningLanguage == null) {
-      _stateController.setErrorMessage('Please set your learning language in Profile settings');
+    if (_authProvider.currentUser == null ||
+        _stateController.learningLanguage == null) {
+      _stateController.setErrorMessage(
+          'Please set your learning language in Profile settings');
       return false;
     }
 
@@ -604,21 +655,27 @@ class LearnController extends ChangeNotifier implements FilterState {
         includeWithoutUserLemma: true,
         cardMode: 'new',
         conceptId: conceptId,
-        learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
+        learningScriptCodes:
+            _filterController.getEffectiveLearningScriptCodes(),
       );
 
       _stateController.setRefreshing(false);
       _stateController.setLoading(false);
 
       if (result['success'] != true) {
-        _stateController.setErrorMessage(result['message'] as String? ?? 'Failed to load concept lesson');
+        _stateController.setErrorMessage(
+            result['message'] as String? ?? 'Failed to load concept lesson');
         return false;
       }
 
       final conceptsList = result['concepts'] as List<dynamic>?;
-      final concepts = conceptsList?.map((concept) => concept as Map<String, dynamic>).toList() ?? [];
+      final concepts = conceptsList
+              ?.map((concept) => concept as Map<String, dynamic>)
+              .toList() ??
+          [];
       if (concepts.isEmpty) {
-        _stateController.setErrorMessage('Could not start lesson for this concept');
+        _stateController
+            .setErrorMessage('Could not start lesson for this concept');
         _stateController.setExercises([]);
         return false;
       }
@@ -629,8 +686,10 @@ class LearnController extends ChangeNotifier implements FilterState {
       _stateController.setCounts(
         totalConceptsCount: result['total_concepts_count'] as int? ?? 0,
         filteredConceptsCount: result['filtered_concepts_count'] as int? ?? 0,
-        conceptsWithBothLanguagesCount: result['concepts_with_both_languages_count'] as int? ?? 0,
-        conceptsWithoutCardsCount: result['concepts_without_cards_count'] as int? ?? 0,
+        conceptsWithBothLanguagesCount:
+            result['concepts_with_both_languages_count'] as int? ?? 0,
+        conceptsWithoutCardsCount:
+            result['concepts_without_cards_count'] as int? ?? 0,
         dueCardsCount: result['due_cards_count'] as int? ?? 0,
       );
 
@@ -642,23 +701,27 @@ class LearnController extends ChangeNotifier implements FilterState {
 
       if (exercisesResult['success'] != true) {
         _stateController.setExercises([]);
-        _stateController.setErrorMessage(exercisesResult['message'] as String? ?? 'Failed to generate exercises');
+        _stateController.setErrorMessage(
+            exercisesResult['message'] as String? ??
+                'Failed to generate exercises');
         return false;
       }
 
       final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
       final exercises = exercisesList?.map((exercise) {
-        final exerciseMap = exercise as Map<String, dynamic>;
-        return Exercise(
-          id: exerciseMap['id'] as String,
-          type: ExerciseType.values.firstWhere(
-            (e) => e.apiValue == exerciseMap['type'] as String,
-            orElse: () => ExerciseType.discovery,
-          ),
-          concept: exerciseMap['concept'] as Map<String, dynamic>,
-          exerciseData: exerciseMap['exerciseData'] as Map<String, dynamic>?,
-        );
-      }).toList() ?? [];
+            final exerciseMap = exercise as Map<String, dynamic>;
+            return Exercise(
+              id: exerciseMap['id'] as String,
+              type: ExerciseType.values.firstWhere(
+                (e) => e.apiValue == exerciseMap['type'] as String,
+                orElse: () => ExerciseType.discovery,
+              ),
+              concept: exerciseMap['concept'] as Map<String, dynamic>,
+              exerciseData:
+                  exerciseMap['exerciseData'] as Map<String, dynamic>?,
+            );
+          }).toList() ??
+          [];
 
       _stateController.setExercises(exercises);
       _stateController.resetLessonState();
@@ -669,7 +732,8 @@ class LearnController extends ChangeNotifier implements FilterState {
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
       _stateController.setExercises([]);
-      _stateController.setErrorMessage('Error loading concept lesson: ${e.toString()}');
+      _stateController
+          .setErrorMessage('Error loading concept lesson: ${e.toString()}');
       return false;
     }
   }
