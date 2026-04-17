@@ -1,0 +1,196 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:archipelago/src/constants/filter_sheet_cache_ttl.dart';
+import 'package:archipelago/src/features/learn/data/learn_service.dart';
+import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+import 'package:archipelago/src/features/shared/domain/topic.dart';
+
+/// Mutable set shared between filter trailing and apply callback.
+class FilterSheetPendingScriptCodes {
+  FilterSheetPendingScriptCodes(Set<String> initial)
+      : codes = Set<String>.from(initial);
+
+  final Set<String> codes;
+}
+
+class _Stamped<T> {
+  _Stamped(this.value, this.storedAt);
+  final T value;
+  final DateTime storedAt;
+
+  bool isFresh(Duration ttl) =>
+      DateTime.now().difference(storedAt) <= ttl;
+}
+
+/// In-memory (+ optional persistent) cache for filter sheet network payloads.
+class FilterSheetResourceCache {
+  FilterSheetResourceCache._();
+  static final FilterSheetResourceCache instance = FilterSheetResourceCache._();
+
+  final Map<String, _Stamped<Map<int, int>>> _topicCounts = {};
+  final Map<String, _Stamped<List<Map<String, dynamic>>>> _languageScripts = {};
+  final Map<int, DateTime> _lastLearnTopicsRefreshCompleted = {};
+
+  static String topicCountsStorageName(
+    List<String> languageCodes,
+    List<int> sortedTopicIds,
+  ) {
+    final sortedLangs = [...languageCodes]..sort();
+    return 'filter_tc_${Object.hashAll(sortedLangs)}_${Object.hashAll(sortedTopicIds)}';
+  }
+
+  static List<int> sortedTopicIds(Iterable<Topic> topics) {
+    final ids = topics.map((t) => t.id).toList()..sort();
+    return ids;
+  }
+
+  String _topicCountsMemKey(
+    int? userId,
+    List<String> languageCodes,
+    List<Topic> topics,
+  ) {
+    final sortedLangs = [...languageCodes]..sort();
+    return '${userId ?? 0}_lng_${sortedLangs.join('_')}_t_${Object.hashAll(sortedTopicIds(topics))}';
+  }
+
+  String _scriptsMemKey(String languageCode) =>
+      languageCode.trim().toLowerCase();
+
+  /// Synchronous last-known topic counts for instant sheet paint.
+  Map<int, int>? peekTopicCounts(
+    int? userId,
+    List<String> languageCodes,
+    List<Topic> topics,
+  ) {
+    if (languageCodes.isEmpty) return null;
+    final e =
+        _topicCounts[_topicCountsMemKey(userId, languageCodes, topics)];
+    if (e == null || !e.isFresh(FilterSheetCacheTtl.topicCounts)) {
+      return null;
+    }
+    return Map<int, int>.from(e.value);
+  }
+
+  void putTopicCounts(
+    int? userId,
+    List<String> languageCodes,
+    List<Topic> topics,
+    Map<int, int> counts,
+  ) {
+    if (languageCodes.isEmpty) return;
+    final key = _topicCountsMemKey(userId, languageCodes, topics);
+    _topicCounts[key] = _Stamped(Map<int, int>.from(counts), DateTime.now());
+    final ids = sortedTopicIds(topics);
+    final name = topicCountsStorageName(languageCodes, ids);
+    final payload = jsonEncode(
+      counts.map((k, v) => MapEntry(k.toString(), v)),
+    );
+    ApiResponseCache.instance.set(name, userId, payload);
+  }
+
+  /// Disk-backed counts when memory is cold (async).
+  Future<Map<int, int>?> readTopicCountsFromDisk(
+    int? userId,
+    List<String> languageCodes,
+    List<Topic> topics,
+  ) async {
+    if (languageCodes.isEmpty) return null;
+    final ids = sortedTopicIds(topics);
+    final name = topicCountsStorageName(languageCodes, ids);
+    final raw = await ApiResponseCache.instance.get(
+      name,
+      userId,
+      ttl: FilterSheetCacheTtl.topicCounts,
+    );
+    if (raw == null) return null;
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>?;
+      if (map == null) return null;
+      return map.map(
+        (k, v) => MapEntry(int.parse(k), (v as num).toInt()),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// `null` = miss or stale; empty list = valid cached empty response.
+  List<Map<String, dynamic>>? peekLanguageScripts(String languageCode) {
+    final code = languageCode.trim().toLowerCase();
+    if (code.isEmpty) return null;
+    final e = _languageScripts[_scriptsMemKey(code)];
+    if (e == null || !e.isFresh(FilterSheetCacheTtl.languageScripts)) {
+      return null;
+    }
+    return List<Map<String, dynamic>>.from(
+      e.value.map((m) => Map<String, dynamic>.from(m)),
+    );
+  }
+
+  void putLanguageScripts(
+    String languageCode,
+    List<Map<String, dynamic>> rows,
+  ) {
+    final code = languageCode.trim().toLowerCase();
+    if (code.isEmpty) return;
+    final copy = rows.map((m) => Map<String, dynamic>.from(m)).toList();
+    _languageScripts[_scriptsMemKey(code)] =
+        _Stamped(copy, DateTime.now());
+    final name = 'filter_lang_scripts_$code';
+    ApiResponseCache.instance.set(name, 0, jsonEncode(copy));
+  }
+
+  Future<List<Map<String, dynamic>>?> readLanguageScriptsFromDisk(
+    String languageCode,
+  ) async {
+    final code = languageCode.trim().toLowerCase();
+    if (code.isEmpty) return null;
+    final name = 'filter_lang_scripts_$code';
+    final raw = await ApiResponseCache.instance.get(
+      name,
+      0,
+      ttl: FilterSheetCacheTtl.languageScripts,
+    );
+    if (raw == null) return null;
+    try {
+      final list = jsonDecode(raw) as List<dynamic>?;
+      if (list == null) return null;
+      return list
+          .map((e) => Map<String, dynamic>.from(e as Map<dynamic, dynamic>))
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool shouldBackgroundRefreshTopicsForLearn(int? userId) {
+    if (userId == null) return false;
+    final t = _lastLearnTopicsRefreshCompleted[userId];
+    if (t == null) return true;
+    return DateTime.now().difference(t) >
+        FilterSheetCacheTtl.topicsFullRefresh;
+  }
+
+  void markLearnTopicsRefreshCompleted(int userId) {
+    _lastLearnTopicsRefreshCompleted[userId] = DateTime.now();
+  }
+
+  /// Warm script cache when learning language is known (e.g. dictionary hub).
+  Future<void> prefetchLanguageScripts(String? languageCode) async {
+    final code = languageCode?.trim().toLowerCase() ?? '';
+    if (code.isEmpty) return;
+    if (peekLanguageScripts(code) != null) return;
+    final fromDisk = await readLanguageScriptsFromDisk(code);
+    if (fromDisk != null) {
+      putLanguageScripts(code, fromDisk);
+      return;
+    }
+    try {
+      final rows =
+          await LearnService.getLanguageScripts(languageCode: code);
+      putLanguageScripts(code, rows);
+    } catch (_) {}
+  }
+
+}

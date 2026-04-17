@@ -3,7 +3,6 @@ part of 'learn_screen.dart';
 class _LearnScreenState extends State<LearnScreen> {
   late final LearnController _controller;
   List<Topic> _topics = [];
-  bool _isLoadingTopics = false;
   Map<String, dynamic> Function()? _getCurrentWidgetSettings;
   Set<int>? _previousTopicIds;
 
@@ -391,7 +390,6 @@ class _LearnScreenState extends State<LearnScreen> {
   Future<void> _loadTopics(TopicsProvider topicsProvider) async {
     if (!mounted) return;
     setState(() {
-      _isLoadingTopics = topicsProvider.isLoading;
       _topics = topicsProvider.topics;
     });
 
@@ -561,221 +559,74 @@ class _LearnScreenState extends State<LearnScreen> {
     }
   }
 
-  Future<void> _showFilterSheet() async {
+  void _showFilterSheet() {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+    _loadTopics(topicsProvider);
 
-    // When logged in, force a full refresh so we have own + public + borrowed topics.
-    // Otherwise we may still have the pre-login public-only list and only those would be enabled.
-    if (_controller.currentUser != null) {
-      await topicsProvider.refresh();
-      if (!mounted) return;
-    }
-
-    await _loadTopics(topicsProvider);
-    if (!mounted) return;
-    final currentTopics = topicsProvider.topics;
-    Map<int, int>? topicCounts;
-    final currentUserId = _controller.currentUser?.id;
-    final topicUserPairs = currentTopics
-        .map((topic) => MapEntry(topic.id, currentUserId))
-        .toList();
-    if (topicUserPairs.isNotEmpty) {
-      final languagesToShow = <String>[];
-      if (_controller.nativeLanguage != null &&
-          _controller.nativeLanguage!.isNotEmpty) {
-        languagesToShow.add(_controller.nativeLanguage!);
-      }
-      if (_controller.learningLanguage != null &&
-          _controller.learningLanguage!.isNotEmpty &&
-          _controller.learningLanguage != _controller.nativeLanguage) {
-        languagesToShow.add(_controller.learningLanguage!);
-      }
-      if (languagesToShow.isEmpty) {
-        languagesToShow.add('en');
-      }
-      final countsResult = await DictionaryService.instance.getTopicCounts(
-        topicUserPairs: topicUserPairs,
-        visibleLanguageCodes: languagesToShow,
+    final userId = _controller.currentUser?.id;
+    if (userId != null &&
+        (topicsProvider.topics.isEmpty ||
+            FilterSheetResourceCache.instance
+                .shouldBackgroundRefreshTopicsForLearn(userId))) {
+      unawaited(
+        topicsProvider.refresh().whenComplete(
+          () => FilterSheetResourceCache.instance
+              .markLearnTopicsRefreshCompleted(userId),
+        ),
       );
-      final counts = countsResult?['counts'] as Map<String, int>?;
-      if (counts != null) {
-        topicCounts = Map<int, int>.fromEntries(
-          counts.entries
-              .map((entry) => MapEntry(int.parse(entry.key), entry.value)),
-        );
-      }
     }
 
-    await _loadLearningScriptsForFilter();
-    if (!mounted) return;
-    final allScriptCodes = _learningScriptOptions
-        .map((row) => (row['script_code'] as String?)?.toLowerCase() ?? '')
-        .where((code) => code.isNotEmpty)
+    final languagesToShow = <String>[];
+    if (_controller.nativeLanguage != null &&
+        _controller.nativeLanguage!.isNotEmpty) {
+      languagesToShow.add(_controller.nativeLanguage!);
+    }
+    if (_controller.learningLanguage != null &&
+        _controller.learningLanguage!.isNotEmpty &&
+        _controller.learningLanguage != _controller.nativeLanguage) {
+      languagesToShow.add(_controller.learningLanguage!);
+    }
+    if (languagesToShow.isEmpty) {
+      languagesToShow.add('en');
+    }
+    final langs = [...languagesToShow]..sort();
+
+    final learningLang = _controller.learningLanguage ?? '';
+    final peekList = learningLang.isNotEmpty
+        ? FilterSheetResourceCache.instance.peekLanguageScripts(learningLang)
+        : null;
+    final initialScriptOpts = _learningScriptOptions.isNotEmpty
+        ? _learningScriptOptions
+        : List<Map<String, dynamic>>.from(
+            peekList ?? const <Map<String, dynamic>>[],
+          );
+
+    final allCodes = initialScriptOpts
+        .map((r) => (r['script_code'] as String?)?.toLowerCase() ?? '')
+        .where((c) => c.isNotEmpty)
         .toSet();
-    Set<String> pendingLearningScriptCodes =
-        _controller.selectedLearningScriptCodes.isEmpty
-            ? Set<String>.from(allScriptCodes)
-            : Set<String>.from(_controller.selectedLearningScriptCodes);
-    final scriptFilterContent = _learningScriptOptions.length < 2
+    final scriptCodes = FilterSheetPendingScriptCodes(
+      _controller.selectedLearningScriptCodes.isEmpty
+          ? Set<String>.from(allCodes)
+          : Set<String>.from(_controller.selectedLearningScriptCodes),
+    );
+
+    final scriptTrailing = learningLang.isEmpty
         ? null
-        : StatefulBuilder(
-            builder: (context, setInnerState) {
-              Widget buildScriptChip({
-                required String label,
-                required bool isSelected,
-                required VoidCallback onTap,
-              }) {
-                return GestureDetector(
-                  onTap: onTap,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? Theme.of(context).colorScheme.primaryContainer
-                          : Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isSelected
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context)
-                                .colorScheme
-                                .outline
-                                .withValues(alpha: 0.3),
-                        width: 1,
-                      ),
-                    ),
-                    child: Text(
-                      label,
-                      style: TextStyle(
-                        color: isSelected
-                            ? Theme.of(context).colorScheme.onPrimaryContainer
-                            : Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                );
+        : LearnFilterScriptTrailing(
+            learningLanguageCode: learningLang,
+            scriptCodes: scriptCodes,
+            initialOptionsFromParent: initialScriptOpts,
+            onOptionsLoaded: (rows) {
+              if (mounted) {
+                setState(() => _learningScriptOptions = rows);
               }
-
-              Widget buildAllToggle({
-                required bool allSelected,
-                required VoidCallback onTap,
-              }) {
-                return GestureDetector(
-                  onTap: onTap,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(4),
-                      border: Border.all(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .outline
-                            .withValues(alpha: 0),
-                        width: 1,
-                        style: BorderStyle.solid,
-                      ),
-                    ),
-                    child: Text(
-                      allSelected
-                          ? AppLocalizations.of(context)!.filterAllOff
-                          : AppLocalizations.of(context)!.filterAllOn,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.5),
-                            fontSize: 12,
-                          ),
-                    ),
-                  ),
-                );
-              }
-
-              final allScriptsSelected =
-                  pendingLearningScriptCodes.length == allScriptCodes.length &&
-                      pendingLearningScriptCodes.containsAll(allScriptCodes);
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 12),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      RotatedBox(
-                        quarterTurns: -1,
-                        child: Text(
-                          'SCRIPTS',
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.6),
-                                    fontWeight: FontWeight.w500,
-                                    letterSpacing: 0.5,
-                                  ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: _learningScriptOptions.map((row) {
-                            final code = (row['script_code'] as String? ?? '')
-                                .toLowerCase();
-                            final name =
-                                (row['script_name'] as String? ?? code).trim();
-                            final isSelected =
-                                pendingLearningScriptCodes.contains(code);
-                            return buildScriptChip(
-                              label: name,
-                              isSelected: isSelected,
-                              onTap: () {
-                                setInnerState(() {
-                                  if (!isSelected) {
-                                    pendingLearningScriptCodes.add(code);
-                                  } else if (pendingLearningScriptCodes.length >
-                                      1) {
-                                    pendingLearningScriptCodes.remove(code);
-                                  }
-                                });
-                              },
-                            );
-                          }).toList()
-                            ..add(
-                              buildAllToggle(
-                                allSelected: allScriptsSelected,
-                                onTap: () {
-                                  setInnerState(() {
-                                    if (allScriptsSelected) {
-                                      pendingLearningScriptCodes = <String>{};
-                                    } else {
-                                      pendingLearningScriptCodes =
-                                          Set<String>.from(allScriptCodes);
-                                    }
-                                  });
-                                },
-                              ),
-                            ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              );
             },
           );
-    showFilterSheet(
+
+    showHydratingFilterSheet(
       context: context,
       filterState: _controller,
-      userId: _controller.currentUser?.id,
       onApplyFilters: ({
         Set<int>? topicIds,
         bool? showLemmasWithoutTopic,
@@ -785,9 +636,10 @@ class _LearnScreenState extends State<LearnScreen> {
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
           learningStatus: learningStatus,
-          learningScriptCodes: pendingLearningScriptCodes,
+          learningScriptCodes: learningLang.isEmpty
+              ? null
+              : Set<String>.from(scriptCodes.codes),
         );
-        // Update counters after filters are applied - reload immediately to reflect filter changes
         if (_getCurrentWidgetSettings != null) {
           final settings = _getCurrentWidgetSettings!();
           await _controller.refresh(
@@ -797,11 +649,12 @@ class _LearnScreenState extends State<LearnScreen> {
         } else {
           await _controller.refresh();
         }
-        // Also reload Leitner distribution when filters change (with updated filters)
         await _loadLeitnerDistribution();
 
         final user = _controller.currentUser;
         final lang = _controller.learningLanguage;
+        final currentTopics =
+            Provider.of<TopicsProvider>(context, listen: false).topics;
         if (user != null &&
             lang != null &&
             lang.isNotEmpty &&
@@ -827,15 +680,32 @@ class _LearnScreenState extends State<LearnScreen> {
           );
         }
       },
-      topics: currentTopics,
-      isLoadingTopics: _isLoadingTopics,
-      topicCounts: topicCounts,
+      topics: topicsProvider.topics,
+      userId: _controller.currentUser?.id,
+      topicCountsLanguageCodes: langs,
+      listenToTopicsProvider: topicsProvider,
       searchQuery: _controller.searchQuery,
       onSearchQueryChanged: _handleSearchQueryChanged,
       appliedCountFiltered: _controller.filteredConceptsCount,
       appliedCountTotal: _controller.totalConceptsCount,
       fetchCountPreview: _fetchLearnCountPreview,
-      trailingContent: scriptFilterContent,
+      trailingContent: scriptTrailing,
+      loadTopicCounts: (topics, languageCodes) async {
+        final currentUserId = _controller.currentUser?.id;
+        final topicUserPairs =
+            topics.map((topic) => MapEntry(topic.id, currentUserId)).toList();
+        if (topicUserPairs.isEmpty) return null;
+        final countsResult = await DictionaryService.instance.getTopicCounts(
+          topicUserPairs: topicUserPairs,
+          visibleLanguageCodes: languageCodes,
+        );
+        final counts = countsResult?['counts'] as Map<String, int>?;
+        if (counts == null) return null;
+        return Map<int, int>.fromEntries(
+          counts.entries
+              .map((entry) => MapEntry(int.parse(entry.key), entry.value)),
+        );
+      },
     );
   }
 

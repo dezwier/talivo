@@ -228,6 +228,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     if (_needsResetOnLogin) {
       _needsResetOnLogin = false;
     }
+    unawaited(FilterSheetResourceCache.instance
+        .prefetchLanguageScripts(_controller.targetLanguageCode));
     _syncFilteredCardCountNotifier();
   }
 
@@ -501,37 +503,30 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
-  Future<void> showFilteringMenu(BuildContext context) async {
+  void showFilteringMenu(BuildContext context) {
     final learning = _controller.targetLanguageCode;
-    List<Map<String, dynamic>> scriptOptions = [];
-    if (learning != null && learning.isNotEmpty) {
-      scriptOptions =
-          await LearnService.getLanguageScripts(languageCode: learning);
-    }
-    if (!mounted) return;
-    final allScriptCodes = scriptOptions
+    final peekRows = (learning != null && learning.isNotEmpty)
+        ? (FilterSheetResourceCache.instance.peekLanguageScripts(learning) ??
+            <Map<String, dynamic>>[])
+        : <Map<String, dynamic>>[];
+    final allScriptCodesFromPeek = peekRows
         .map((row) => (row['script_code'] as String?)?.toLowerCase() ?? '')
         .where((code) => code.isNotEmpty)
         .toSet();
-    final pendingLearningScriptCodes =
-        _controller.selectedLearningScriptCodes.isEmpty
-            ? Set<String>.from(allScriptCodes)
-            : Set<String>.from(_controller.selectedLearningScriptCodes);
 
-    final showScriptSection = allScriptCodes.length > 1;
-    final scriptSection = showScriptSection
-        ? LearningScriptFilterTrailing(
-            scriptOptions: scriptOptions,
-            allScriptCodes: allScriptCodes,
-            selectedCodes: pendingLearningScriptCodes,
-          )
-        : null;
+    final scriptCodes = FilterSheetPendingScriptCodes(
+      _controller.selectedLearningScriptCodes.isEmpty
+          ? Set<String>.from(allScriptCodesFromPeek)
+          : Set<String>.from(_controller.selectedLearningScriptCodes),
+    );
 
-    final visibilityChild = VisibilityOptionsContent(
-      key: _visibilityContentKey,
-      allLanguages: _allLanguages,
-      languageVisibility: _languageVisibilityManager.languageVisibility,
+    final trailing = DictionaryFilterSheetTrailingHost(
+      learningLanguageCode: learning,
+      scriptCodes: scriptCodes,
       controller: _controller,
+      visibilityContentKey: _visibilityContentKey,
+      allLanguages: _allLanguages,
+      languageVisibilityManager: _languageVisibilityManager,
       onLanguageVisibilityToggled: (languageCode) {
         setState(() {});
         _languageVisibilityManager.toggleLanguageVisibility(languageCode);
@@ -541,27 +536,15 @@ class DictionaryScreenState extends State<DictionaryScreen> {
             _languageVisibilityManager.getVisibleLanguageCodes());
         _refetchGeneratePreviewCount();
       },
-      showAdvancedHeader: false,
+      onRefetchGeneratePreview: _refetchGeneratePreviewCount,
     );
 
-    final Widget trailingContent = scriptSection == null
-        ? visibilityChild
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              scriptSection,
-              const Divider(height: 1),
-              visibilityChild,
-            ],
-          );
-
-    await _handlersHelper.showFilteringMenu(
-      trailingContent: trailingContent,
+    _handlersHelper.showFilteringMenu(
+      trailingContent: trailing,
       onTrailingApplyPending: () =>
           _visibilityContentKey.currentState?.applyPendingChanges(),
-      pendingLearningScriptCodes:
-          scriptSection == null ? null : pendingLearningScriptCodes,
+      pendingScriptCodes:
+          (learning != null && learning.isNotEmpty) ? scriptCodes : null,
     );
   }
 

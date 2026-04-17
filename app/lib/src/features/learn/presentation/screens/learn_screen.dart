@@ -7,7 +7,9 @@ import 'package:archipelago/src/features/learn/presentation/controllers/user_car
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
-import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/hydrating_filter_sheet_modal.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_filter_script_trailing.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';

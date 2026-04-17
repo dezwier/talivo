@@ -65,6 +65,9 @@ class FilterSheet extends StatefulWidget {
   final Future<({int filtered, int total})?> Function(
       PendingFilterSnapshot pending)? fetchCountPreview;
 
+  /// When true, topic rows sort by name within group instead of by count until fresh counts load.
+  final bool stabilizeTopicOrderUntilFreshCounts;
+
   const FilterSheet({
     super.key,
     required this.filterState,
@@ -82,6 +85,7 @@ class FilterSheet extends StatefulWidget {
     this.appliedCountFiltered,
     this.appliedCountTotal,
     this.fetchCountPreview,
+    this.stabilizeTopicOrderUntilFreshCounts = false,
   });
 
   @override
@@ -365,6 +369,7 @@ void showFilterSheet({
   int? appliedCountTotal,
   Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)?
       fetchCountPreview,
+  bool stabilizeTopicOrderUntilFreshCounts = false,
 }) {
   showModalBottomSheet(
     context: context,
@@ -389,6 +394,7 @@ void showFilterSheet({
         appliedCountFiltered: appliedCountFiltered,
         appliedCountTotal: appliedCountTotal,
         fetchCountPreview: fetchCountPreview,
+        stabilizeTopicOrderUntilFreshCounts: stabilizeTopicOrderUntilFreshCounts,
       ),
     ),
   );
