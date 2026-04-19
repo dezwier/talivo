@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/common/concept_content_card_widget.dart';
 
-/// Widget that displays a Discovery exercise
-/// This reuses the logic from LessonCardWidget - just showing the concept
+/// Discovery step: same turnable card as the Cards tab ([DictionaryItemWidget]).
 class DiscoveryExerciseWidget extends StatefulWidget {
   final Exercise exercise;
   final String? nativeLanguage;
   final String? learningLanguage;
   final bool autoPlay;
-  final VoidCallback onComplete; // Called when user is ready to continue
+  final VoidCallback onComplete;
 
   const DiscoveryExerciseWidget({
     super.key,
@@ -26,121 +25,96 @@ class DiscoveryExerciseWidget extends StatefulWidget {
 }
 
 class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
-  bool _hasAutoPlayed = false; // Track if we've autoplayed for this card instance
-
-  /// Get the full image URL
-  String? _getImageUrl() {
-    final imageUrl = widget.exercise.concept['image_url'] as String?;
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return null;
-    }
-    
-    // Build base URL
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    } else {
-      // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-      return '${ApiConfig.baseUrl}/$cleanUrl';
-    }
-  }
-
+  bool _hasAutoPlayed = false;
 
   @override
   void didUpdateWidget(DiscoveryExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reset autoplay flag if we navigated to a different exercise
     if (widget.exercise.id != oldWidget.exercise.id) {
       _hasAutoPlayed = false;
     }
-    // If autoPlay changed from false to true, reset the flag to allow autoplay
     if (widget.autoPlay && !oldWidget.autoPlay) {
       _hasAutoPlayed = false;
     }
   }
 
+  static void _addLanguageCode(List<String> out, String? raw) {
+    final n = raw?.trim().toLowerCase();
+    if (n == null || n.isEmpty) return;
+    if (!out.contains(n)) out.add(n);
+  }
+
+  List<String> _languagesToShow(PairedDictionaryItem item) {
+    final out = <String>[];
+    _addLanguageCode(out, widget.nativeLanguage);
+    _addLanguageCode(out, widget.learningLanguage);
+    for (final card in item.cards) {
+      _addLanguageCode(out, card.languageCode);
+    }
+    return out;
+  }
+
+  Map<String, bool> _languageVisibility(List<String> codes) {
+    return {for (final c in codes) c: true};
+  }
+
   @override
   Widget build(BuildContext context) {
-    final learningLemma = widget.exercise.concept['learning_lemma'] as Map<String, dynamic>?;
-    final nativeLemma = widget.exercise.concept['native_lemma'] as Map<String, dynamic>?;
-    final imageUrl = _getImageUrl();
-    
-    // Determine if we should autoplay for this build
-    final shouldAutoPlay = widget.autoPlay && !_hasAutoPlayed;
-    if (shouldAutoPlay) {
-      _hasAutoPlayed = true;
-    }
-
-    if (learningLemma == null) {
+    final item = PairedDictionaryItem.tryFromWorkoutConcept(widget.exercise.concept);
+    if (item == null) {
       return const Center(
         child: Text('Invalid concept data'),
       );
     }
 
-    final conceptId = widget.exercise.concept['id'] ?? widget.exercise.concept['concept_id'];
+    final languagesToShow = _languagesToShow(item);
+    if (languagesToShow.isEmpty) {
+      return const Center(
+        child: Text('Invalid concept data'),
+      );
+    }
 
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          // Concept Image - Square with rounded corners
-          Padding(
-            padding: const EdgeInsets.fromLTRB(78.0, 24.0, 78.0, 12),
-            child: Center(
-              child: Container(
-                constraints: const BoxConstraints(
-                  maxWidth: 300,
-                  maxHeight: 300,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12.0),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12.0),
-                  child: AspectRatio(
-                    aspectRatio: 1.0,
-                    child: imageUrl != null
-                        ? Image.network(
-                            imageUrl,
-                            fit: BoxFit.cover,
-                            cacheWidth: 600,
-                            cacheHeight: 600,
-                            filterQuality: FilterQuality.low,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                child: Icon(
-                                  Icons.broken_image,
-                                  size: 64,
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                                ),
-                              );
-                            },
-                          )
-                        : Container(
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                            child: Icon(
-                              Icons.image_outlined,
-                              size: 64,
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                            ),
-                          ),
-                  ),
+    final shouldAutoPlay = widget.autoPlay && !_hasAutoPlayed;
+    if (shouldAutoPlay) {
+      _hasAutoPlayed = true;
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0.0),
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: DictionaryItemWidget(
+                  key: ValueKey<String>('discovery_${widget.exercise.id}'),
+                  item: item,
+                  sourceLanguageCode: widget.nativeLanguage,
+                  targetLanguageCode: widget.learningLanguage,
+                  languageVisibility: _languageVisibility(languagesToShow),
+                  languagesToShow: languagesToShow,
+                  allItems: [item],
+                  showTopicIconsInCenteredMetadata: true,
+                  showLongPressActions: false,
+                  showActionButtons: false,
+                  editEnabled: false,
+                  editDisabledMessage: '',
+                  onEditPressed: () {},
+                  learnEnabled: false,
+                  learnDisabledMessage: '',
+                  onLearnPressed: () {},
+                  reportEnabled: false,
+                  reportDisabledMessage: '',
+                  onReportPressed: () {},
+                  autoPlayFrontFaceAudio: shouldAutoPlay,
                 ),
               ),
             ),
           ),
-
-          // Content card with toggle functionality
-          ConceptContentCardWidget(
-            learningLemma: learningLemma,
-            nativeLemma: nativeLemma,
-            conceptId: conceptId,
-            autoPlay: shouldAutoPlay,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
-

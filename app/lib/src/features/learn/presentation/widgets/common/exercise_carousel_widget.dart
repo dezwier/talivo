@@ -227,6 +227,9 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     }
 
     final currentExercise = widget.exercises[widget.currentIndex];
+    final metaPaddingBottom = currentExercise.type == ExerciseType.discovery
+        ? 8.0
+        : 8.0;
 
     return Stack(
       children: [
@@ -238,7 +241,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                 child: Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 25, 16, 8),
+                      padding: EdgeInsets.fromLTRB(16, 25, 16, metaPaddingBottom),
                       child: _buildMetaLine(
                         context,
                         exerciseTypeName: currentExercise.type.displayName,
