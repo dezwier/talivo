@@ -133,6 +133,9 @@ class LanguageLemmaWidget extends StatefulWidget {
   final ValueChanged<List<GrammarBreakdownItem>?>?
       onGrammarExpandedItemsChanged;
 
+  /// Passed to [LemmaAudioPlayer] when [showAudio] is true.
+  final bool lemmaAudioAutoPlay;
+
   const LanguageLemmaWidget({
     super.key,
     required this.card,
@@ -153,6 +156,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.onAudioUrlUpdated,
     this.initialExpandedGrammarItems,
     this.onGrammarExpandedItemsChanged,
+    this.lemmaAudioAutoPlay = false,
   });
 
   @override
@@ -602,6 +606,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                   showLoadingIndicator: true,
                                   alwaysShowVolumeIcon: true,
                                   enableForceRefreshOnLongPress: isAdminUser,
+                                  autoPlay: widget.lemmaAudioAutoPlay,
                                 ),
                               ),
                             ],

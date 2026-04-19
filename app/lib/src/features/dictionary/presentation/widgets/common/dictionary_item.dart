@@ -58,6 +58,9 @@ class DictionaryItemWidget extends StatefulWidget {
   final GlobalKey? tutorialConceptInfoKey;
   final GlobalKey? tutorialLemmasKey;
 
+  /// When true, the front-face lemma row enables one-shot audio autoplay (e.g. lesson discovery).
+  final bool autoPlayFrontFaceAudio;
+
   const DictionaryItemWidget({
     super.key,
     required this.item,
@@ -94,6 +97,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.tutorialCardKey,
     this.tutorialConceptInfoKey,
     this.tutorialLemmasKey,
+    this.autoPlayFrontFaceAudio = false,
   });
 
   @override

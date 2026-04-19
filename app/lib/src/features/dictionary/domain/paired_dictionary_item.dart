@@ -43,13 +43,70 @@ class PairedDictionaryItem {
     return imageUrl ?? imagePath1;
   }
 
-  /// Get a lemma by language code
+  /// Get a lemma by language code (case-insensitive).
   DictionaryCard? getCardByLanguage(String languageCode) {
+    final want = languageCode.trim().toLowerCase();
+    if (want.isEmpty) return null;
     try {
       return cards.firstWhere(
-        (card) => card.languageCode == languageCode,
+        (card) => card.languageCode.trim().toLowerCase() == want,
       );
     } catch (e) {
+      return null;
+    }
+  }
+
+  static int? _parseConceptId(Map<String, dynamic> concept) {
+    final raw = concept['concept_id'] ?? concept['id'];
+    if (raw == null) return null;
+    if (raw is int) return raw;
+    if (raw is num) return raw.toInt();
+    return int.tryParse(raw.toString());
+  }
+
+  /// Coerce numeric fields so [DictionaryCard.fromJson] accepts API / JSON maps.
+  static Map<String, dynamic> _normalizeLemmaJson(Map<String, dynamic> json) {
+    final m = Map<String, dynamic>.from(json);
+    final id = m['id'];
+    if (id is num) m['id'] = id.toInt();
+    final cid = m['concept_id'];
+    if (cid is num) m['concept_id'] = cid.toInt();
+    return m;
+  }
+
+  /// Build from a learn/workout exercise concept (`learning_lemma`, `native_lemma`, …).
+  /// Returns null if required data is missing or lemmas cannot be parsed.
+  static PairedDictionaryItem? tryFromWorkoutConcept(
+    Map<String, dynamic> concept,
+  ) {
+    try {
+      final conceptId = _parseConceptId(concept);
+      if (conceptId == null) return null;
+      final learningRaw = concept['learning_lemma'];
+      if (learningRaw is! Map<String, dynamic>) return null;
+      final learning =
+          DictionaryCard.fromJson(_normalizeLemmaJson(learningRaw));
+      final cards = <DictionaryCard>[learning];
+      final nativeRaw = concept['native_lemma'];
+      if (nativeRaw is Map<String, dynamic>) {
+        try {
+          cards.add(DictionaryCard.fromJson(_normalizeLemmaJson(nativeRaw)));
+        } catch (_) {
+          // Native side optional if malformed.
+        }
+      }
+      final topics = concept['topics'] != null
+          ? (concept['topics'] as List<dynamic>)
+              .map((t) => t as Map<String, dynamic>)
+              .toList()
+          : <Map<String, dynamic>>[];
+      return PairedDictionaryItem(
+        conceptId: conceptId,
+        cards: cards,
+        imageUrl: concept['image_url'] as String?,
+        topics: topics,
+      );
+    } catch (_) {
       return null;
     }
   }

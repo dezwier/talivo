@@ -481,6 +481,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         languageCode: card.languageCode,
         faceIdentity: faceIdentity,
         includeTutorialWrappers: includeTutorialWrappers,
+        lemmaAudioAutoPlay:
+            faceIdentity == 'front' && widget.autoPlayFrontFaceAudio,
       );
     }
     return _buildPlaceholderSection(
@@ -537,6 +539,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     required String faceIdentity,
     required bool includeTutorialWrappers,
     bool forceMutedTitle = false,
+    bool lemmaAudioAutoPlay = false,
   }) {
     final normalizedLanguageCode = languageCode.trim().toLowerCase();
     final showGender =
@@ -567,6 +570,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           mutedTitle: forceMutedTitle,
           showGrammarTags: false,
           showAudio: true,
+          lemmaAudioAutoPlay: lemmaAudioAutoPlay,
           initialExpandedGrammarItems:
               _grammarExpandedByFaceKey[grammarStateKey],
           onGrammarExpandedItemsChanged: includeTutorialWrappers
