@@ -1,243 +1,120 @@
 # Architecture Documentation
 
-## System Overview
+This document defines the repository structure and layer boundaries.
+For request/response sequence examples, use `docs/api-flows.md`.
+For extraction guardrails, use `docs/refactor-boundaries.md`.
 
-Talivo is a language learning application with a Flutter mobile frontend and a FastAPI backend.
+## System Topology
 
-## High-Level Architecture
+```mermaid
+flowchart LR
+  flutterApp[Flutter app]
+  adminWeb[Admin web]
+  fastapi[FastAPI API]
+  db[(PostgreSQL)]
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        Flutter App                           │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │   Features   │  │   Services   │  │   Providers  │      │
-│  │              │  │              │  │              │      │
-│  │ - Learn      │  │ - Auth       │  │ - Auth       │      │
-│  │ - Dictionary │  │ - Dictionary │  │ - Languages  │      │
-│  │ - Create     │  │ - Concepts   │  │ - Topics     │      │
-│  │ - Profile    │  │ - Lessons    │  │              │      │
-│  └──────────────┘  └──────────────┘  └──────────────┘      │
-└─────────────────────────────────────────────────────────────┘
-                            │
-                            │ HTTP/REST
-                            │ JSON
-                            ▼
-┌─────────────────────────────────────────────────────────────┐
-│                      FastAPI Backend                         │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │   API v1     │  │   Services   │  │   Models     │      │
-│  │              │  │              │  │              │      │
-│  │ - Endpoints  │  │ - Business   │  │ - SQLModel   │      │
-│  │ - Schemas    │  │   Logic      │  │ - Relations  │      │
-│  │ - Auth       │  │ - AI/TTS     │  │ - Enums      │      │
-│  └──────────────┘  └──────────────┘  └──────────────┘      │
-└─────────────────────────────────────────────────────────────┘
-                            │
-                            │ SQLAlchemy
-                            │
-                            ▼
-┌─────────────────────────────────────────────────────────────┐
-│                    PostgreSQL Database                      │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │   Tables     │  │   Indexes    │  │ Constraints  │      │
-│  │              │  │              │  │              │      │
-│  │ - Users      │  │ - Primary    │  │ - Foreign    │      │
-│  │ - Concepts   │  │   Keys       │  │   Keys       │      │
-│  │ - Lemmas     │  │ - Unique     │  │ - Unique     │      │
-│  │ - Exercises  │  │   Indexes    │  │   Constraints│      │
-│  └──────────────┘  └──────────────┘  └──────────────┘      │
-└─────────────────────────────────────────────────────────────┘
+  flutterApp -->|HTTP JSON| fastapi
+  adminWeb -->|HTTP JSON| fastapi
+  fastapi --> db
 ```
 
-## Frontend Architecture (Flutter)
+## Repository Surfaces
 
-### Directory Structure
+- `app/`: Flutter client app (mobile/web)
+- `admin-web/`: React + TypeScript admin dashboard
+- `api/`: FastAPI backend with SQLModel + Alembic
+- `docs/`: architecture, flows, and refactor guidance
+- `scripts/`: repo-level tooling (including hotspot checks)
 
-```
+## Flutter App Structure
+
+Primary entry points:
+- `app/lib/main.dart`: provider bootstrapping and app startup
+- `app/lib/src/core/api/api_client.dart`: shared HTTP client and auth token handling
+
+Feature-oriented structure:
+
+```text
 app/lib/src/
-├── features/           # Feature modules
-│   ├── learn/         # Learning/practice feature
-│   ├── dictionary/    # Dictionary view feature
-│   ├── create/        # Concept creation feature
-│   ├── profile/       # User profile feature
-│   └── shared/        # Shared domain models
-├── common_widgets/    # Reusable UI components
-├── constants/         # App constants (API config, etc.)
-└── utils/            # Utility functions
+  features/<feature>/
+    data/
+    domain/
+    presentation/
+  core/
+  common_widgets/
+  constants/
+  utils/
 ```
 
-### Feature Module Structure
+Runtime state model:
+- Global app state via providers in `features/shared/providers`
+- Feature orchestration in `presentation/controllers`
+- UI composition in `presentation/screens` and `presentation/widgets`
 
-Each feature follows a clean architecture pattern:
+## Admin Web Structure
 
+Primary entry points:
+- `admin-web/src/main.tsx`
+- `admin-web/src/App.tsx`
+
+Feature-oriented structure:
+
+```text
+admin-web/src/
+  features/
+  components/
+  lib/
+    contracts/
 ```
-feature_name/
-├── data/              # Data layer
-│   └── *_service.dart # API service classes
-├── domain/            # Domain layer
-│   └── *.dart        # Domain models
-├── presentation/      # Presentation layer
-│   ├── screens/      # Screen widgets
-│   ├── widgets/      # Feature-specific widgets
-│   └── controllers/  # State management
-```
 
-### State Management
+Current direction:
+- Keep tab components focused on rendering/composition
+- Move endpoint/query logic to `lib/contracts` and helper modules
 
-- **Providers**: Used for global state (auth, languages, topics)
-- **StatefulWidget**: Used for local UI state
-- **Controllers**: Used for complex feature state management
+## FastAPI Structure
 
-### API Communication
+Primary entry points:
+- `api/app/main.py`: app startup, middleware, error handlers, router inclusion
+- `api/app/api/v1/__init__.py`: v1 route aggregation
 
-- Direct HTTP calls using `http` package
-- Services abstract API endpoints
-- Centralized API config in `constants/api_config.dart`
-- Standardized error handling
+Core layout:
 
-## Backend Architecture (FastAPI)
-
-### Directory Structure
-
-```
+```text
 api/app/
-├── api/v1/           # API version 1
-│   └── endpoints/    # Route handlers
-├── core/             # Core configuration
-│   ├── config.py    # Settings
-│   ├── database.py  # DB connection
-│   └── exceptions.py # Custom exceptions
-├── models/           # Database models (SQLModel)
-├── schemas/          # Pydantic schemas (request/response)
-└── services/         # Business logic layer
+  api/v1/endpoints/
+  services/
+  schemas/
+  models/
+  core/
 ```
 
-### API Structure
+Routing shape:
+- Versioned under `/api/v1`
+- Domain split examples:
+  - Auth: `auth_login.py`, `auth_linking.py`, `auth_profile.py`, `auth_subscription.py`
+  - Topics: `topics_read.py`, `topics_write.py`, `topics_social.py`, `topics_sharing.py`
 
-- **RESTful design**: Standard HTTP methods (GET, POST, PATCH, DELETE)
-- **Versioning**: `/api/v1/` prefix
-- **Authentication**: JWT tokens
-- **Documentation**: Auto-generated Swagger/ReDoc at `/docs`
-- **Endpoint modularization**:
-  - Auth routes are split into `auth_login.py`, `auth_linking.py`, `auth_profile.py`, and `auth_subscription.py`
-  - Topic routes are split into `topics_read.py`, `topics_write.py`, `topics_social.py`, and `topics_sharing.py`
-  - Shared endpoint helper logic lives in `auth_shared.py` and `topics_shared.py`
+## Canonical Layer Boundaries
 
-### Database Layer
+Backend:
+- Endpoints: request parsing, auth context, HTTP mapping
+- Services: business rules, cross-model workflows, query orchestration
+- Schemas: transport contracts only
+- Models: persistence mapping only
 
-- **ORM**: SQLModel (built on SQLAlchemy)
-- **Migrations**: Alembic
-- **Relationships**: Defined in models with back_populates
-- **Constraints**: Enforced at database level
+Flutter:
+- Screens/state: lifecycle wiring and composition
+- Controllers/coordinators: async orchestration and transitions
+- Data services: transport/parsing
+- Domain models: feature entities/value objects
 
-### Service Layer
+Admin web:
+- Feature tabs: compose UI and invoke hooks/contracts
+- Contracts/helpers: API URLs, query params, response normalization
 
-Business logic is separated into service classes:
-- Data validation
-- External API integration (AI, TTS)
-- Complex queries
-- Data transformation
+## What Belongs Elsewhere
 
-## Data Flow
-
-### Read Flow
-1. User interacts with Flutter UI
-2. Widget calls service method
-3. Service makes HTTP GET request
-4. FastAPI endpoint receives request
-5. Endpoint calls service layer
-6. Service queries database via model
-7. Response flows back through layers
-8. Flutter updates UI
-
-### Write Flow
-1. User submits form in Flutter
-2. Widget validates input
-3. Service makes HTTP POST/PATCH request
-4. FastAPI endpoint validates schema
-5. Endpoint calls service layer
-6. Service performs business logic
-7. Service saves to database via model
-8. Response confirms success
-9. Flutter updates UI
-
-## External Integrations
-
-### AI Services
-- **Image Generation**: DALL-E or similar for concept images
-- **Lemma Generation**: LLM for generating translations
-- **Description Generation**: LLM for concept descriptions
-
-### Text-to-Speech
-- **Audio Generation**: TTS service for lemma pronunciation
-
-## Security
-
-- **Authentication**: JWT tokens
-- **Authorization**: User-scoped resources
-- **CORS**: Configured for frontend origins
-- **Input Validation**: Pydantic schemas
-- **SQL Injection**: Prevented by ORM
-
-## Deployment
-
-- **Frontend**: Flutter builds to iOS/Android/Web
-- **Backend**: FastAPI on Railway (or similar)
-- **Database**: PostgreSQL on Railway
-- **Assets**: Static file serving for images/fonts
-
-## Development Workflow
-
-1. **Database Changes**: Create Alembic migration
-2. **Model Changes**: Update SQLModel classes
-3. **Schema Changes**: Update Pydantic schemas
-4. **API Changes**: Update endpoint handlers
-5. **Frontend Changes**: Update services and UI
-6. **Testing**: Test end-to-end flow
-
-## Refactor Guardrails
-
-### No-Behavior-Change Rule (for extraction PRs)
-
-- Refactor-only PRs must preserve endpoint paths, request/response shapes, and user-visible UI behavior.
-- When extracting code, keep orchestration order and side effects unchanged.
-- Defer functional improvements to separate follow-up PRs.
-
-### Flutter Boundaries
-
-- **Screen/State classes** own widget composition and lifecycle wiring only.
-- **Controllers/Coordinators** own async flow orchestration, filter persistence, and feature state transitions.
-- **Data services** own API transport and response parsing.
-- Avoid adding business rules directly in widget build methods.
-
-### FastAPI Boundaries
-
-- **Endpoints** validate request context, call service-layer functions, and map domain errors to HTTP.
-- **Services** own business rules, database workflows, and cross-model policies.
-- **Schemas** are transport contracts; keep them free of persistence logic.
-- Shared authorization/policy checks should live in reusable service/helpers, not repeated in route handlers.
-
-## Technology Stack
-
-### Frontend
-- **Framework**: Flutter
-- **Language**: Dart
-- **HTTP Client**: `http` package
-- **State Management**: Provider pattern
-
-### Backend
-- **Framework**: FastAPI
-- **Language**: Python 3.x
-- **ORM**: SQLModel
-- **Migrations**: Alembic
-- **Validation**: Pydantic
-
-### Database
-- **RDBMS**: PostgreSQL
-- **Connection**: SQLAlchemy
-
-### DevOps
-- **Containerization**: Docker
-- **Deployment**: Railway
-- **CI/CD**: GitHub Actions (`.github/workflows/tests.yml`)
+- Request sequence diagrams and endpoint examples: `docs/api-flows.md`
+- Refactor rules/checklists: `docs/refactor-boundaries.md`
+- Hotspot prioritization: `docs/refactor-roadmap-hotspots.md`
 

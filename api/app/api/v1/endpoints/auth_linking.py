@@ -7,6 +7,8 @@ from app.api.v1.endpoints.auth_shared import (
     add_unlinked_firebase_provider,
     get_providers,
     linked_providers_response,
+    parse_apple_id_payload,
+    parse_google_id_payload,
     remove_unlinked_firebase_provider,
     unlinked_firebase_providers_set,
 )
@@ -71,10 +73,9 @@ async def link_google(
             payload = verify_google_id_token(body.id_token)
         except ValueError as error:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
-        sub = payload.get("sub")
-        email = (payload.get("email") or "").strip().lower() or None
-        if not sub:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google token")
+        parsed_sub, parsed_email = parse_google_id_payload(payload)
+        sub = parsed_sub
+        email = parsed_email or None
     else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -141,10 +142,9 @@ async def link_apple(
             payload = verify_apple_id_token(body.id_token)
         except ValueError as error:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
-        sub = payload.get("sub")
-        email = (payload.get("email") or "").strip().lower() or (
-            body.email and body.email.strip().lower()
-        ) or None
+        parsed_sub, parsed_email = parse_apple_id_payload(payload, fallback_email=body.email)
+        sub = parsed_sub
+        email = parsed_email or None
     else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

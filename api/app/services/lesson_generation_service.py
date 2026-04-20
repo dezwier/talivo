@@ -30,6 +30,7 @@ from app.services.filter_service import (
     apply_user_id_filter,
 )
 from app.services.image_service import get_concept_image_url
+from app.services.learning_status_service import parse_selected_learning_statuses
 from app.services.lemma_script_service import (
     build_default_script_text_subquery,
     get_default_script_texts_for_lemmas,
@@ -66,23 +67,6 @@ def _prioritize_learning_units_by_script_order(
         prioritized_units.extend(group[:remaining])
 
     return prioritized_units
-
-
-def _parse_selected_learning_statuses(learning_status: Optional[str]) -> Optional[set[str]]:
-    if not learning_status:
-        return None
-    allowed = {'new', 'due', 'practiced', 'graduated'}
-    selected = {
-        token.strip().lower()
-        for token in learning_status.split(',')
-        if token and token.strip()
-    }
-    selected = {token for token in selected if token in allowed}
-    if not selected:
-        return None
-    if selected == allowed:
-        return None
-    return selected
 
 
 def generate_lesson_concepts(
@@ -296,7 +280,7 @@ def generate_lesson_concepts(
     else:
         allowed_script_ids = {int(row[0]) for row in script_rows}
 
-    selected_learning_statuses = _parse_selected_learning_statuses(
+    selected_learning_statuses = parse_selected_learning_statuses(
         filter_config.learning_status
     )
     now_for_status_filter = datetime.utcnow()
