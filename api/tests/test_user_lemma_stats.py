@@ -5,13 +5,25 @@ from datetime import datetime, timedelta
 from sqlmodel import Session
 
 from app.core.database import engine
+from app.core.security import create_access_token
 from app.models.models import (
+    Concept,
+    ConceptTopic,
     GrammarArticle,
     GrammarCatalog,
+    LanguageScript,
+    Lemma,
+    LemmaScript,
     Language,
     Lesson,
+    Script,
+    Topic,
+    User,
     UserGrammarReadEvent,
+    UserTopic,
 )
+from app.models.enums import TopicShareStatus, TopicVisibility
+from conftest import _create_user
 
 
 def _seed_grammar_article(session: Session, *, language_code: str) -> int:
@@ -145,3 +157,109 @@ def test_exercises_daily_applies_language_and_days_back_filters(client, test_use
     assert len(payload["language_data"]) == 1
     assert payload["language_data"][0]["language_code"] == "es"
     assert len(payload["language_data"][0]["daily_data"]) == 1
+
+
+def test_leitner_distribution_includes_shared_private_topic_for_receiver(client, test_user: tuple):
+    receiver, _headers = test_user
+    now = datetime.utcnow()
+
+    with Session(engine) as session:
+        if session.get(Language, "en") is None:
+            session.add(Language(code="en", name="English"))
+            session.commit()
+        if session.get(Script, 1) is None:
+            session.add(Script(id=1, code="latin", name="Latin", type="alphabet"))
+            session.commit()
+        if session.get(LanguageScript, ("en", 1)) is None:
+            session.add(
+                LanguageScript(
+                    language_code="en",
+                    script_id=1,
+                    is_default=True,
+                    learning_order=1,
+                )
+            )
+            session.commit()
+
+        owner = _create_user(
+            session,
+            username=f"owner_stats_{receiver.id}",
+            email=f"owner_stats_{receiver.id}@example.com",
+            password="password123",
+        )
+        owner.lang_native = "en"
+        owner.lang_learning = "en"
+        session.add(owner)
+        session.commit()
+
+        topic = Topic(name="SharedStatsTopic", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.commit()
+        session.refresh(topic)
+        topic_id = topic.id
+
+        session.add(
+            UserTopic(
+                user_id=owner.id,
+                topic_id=topic_id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+                share_status=TopicShareStatus.NONE.value,
+            )
+        )
+        session.add(
+            UserTopic(
+                user_id=receiver.id,
+                topic_id=topic_id,
+                owner=False,
+                liked=False,
+                subscribed=False,
+                shared=True,
+                share_status=TopicShareStatus.ACCEPTED.value,
+                share_requested_by_user_id=owner.id,
+                share_requested_at=now,
+            )
+        )
+
+        concept = Concept(user_id=owner.id, term="SharedStatsCard")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic_id))
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            description="shared for stats",
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=1, text="SharedStatsCard"))
+        session.commit()
+
+    receiver_headers = {"Authorization": f"Bearer {create_access_token(data={'sub': str(receiver.id)})}"}
+    response = client.post(
+        "/api/v1/user-lemma-stats/leitner-distribution",
+        headers=receiver_headers,
+        json={
+            "filter_config": {
+                "topic_ids": str(topic_id),
+                "include_without_topic": False,
+            },
+            "language_code": "en",
+        },
+    )
+    assert response.status_code == 200
+    payload = response.json()
+
+    # Shared/private receiver cards must contribute to the chart (bin 0 for new)
+    # and to the new-card counter used by Learn counters.
+    assert payload["new_concepts_count"] >= 1
+    assert any(int(row["bin"]) == 0 and int(row["count"]) >= 1 for row in payload["distribution"])

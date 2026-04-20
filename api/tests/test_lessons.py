@@ -6,16 +6,20 @@ from datetime import datetime, timedelta
 from app.core.database import engine
 from app.models.models import (
     Concept,
+    ConceptTopic,
     Exercise,
     Language,
     Lemma,
     LemmaScript,
     LanguageScript,
     Script,
+    Topic,
     User,
     UserLemmaScript,
     Lesson,
+    UserTopic,
 )
+from app.models.enums import TopicShareStatus, TopicVisibility
 
 FILTER_CONFIG = {
     "user_id": None,
@@ -705,6 +709,126 @@ def test_lesson_generate_review_prioritizes_lower_script_learning_order(
     assert len(concepts) == 2
     returned_script_ids = {concept["learning_lemma"]["script_id"] for concept in concepts}
     assert returned_script_ids == {1}
+
+
+def test_lesson_generate_new_includes_shared_private_topic_for_receiver(
+    client: TestClient,
+    auth_headers: dict,
+    test_user,
+):
+    """Receiver can generate lessons from accepted private shared topics."""
+    receiver, _ = test_user
+
+    with Session(engine) as session:
+        _ensure_learning_language_and_script(session, receiver.id)
+
+        owner = User(
+            username=f"owner_{receiver.id}",
+            email=f"owner_{receiver.id}@example.com",
+            password=User.hash_password("password123"),
+            lang_native="en",
+            lang_learning="en",
+            full_name=None,
+            image_url=None,
+            leitner_interval_start=5,
+            daily_goal=10,
+        )
+        session.add(owner)
+        session.commit()
+        session.refresh(owner)
+
+        topic = Topic(name="SharedPrivateTopic", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.commit()
+        session.refresh(topic)
+        topic_id = topic.id
+
+        session.add(
+            UserTopic(
+                user_id=owner.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+                share_status=TopicShareStatus.NONE.value,
+            )
+        )
+
+        session.add(
+            UserTopic(
+                user_id=receiver.id,
+                topic_id=topic.id,
+                owner=False,
+                liked=False,
+                subscribed=False,
+                shared=True,
+                share_status=TopicShareStatus.ACCEPTED.value,
+            )
+        )
+
+        concept = Concept(user_id=owner.id, term="SharedCard")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+
+        native_lemma = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            description="SharedCard native",
+            status="active",
+            source="test",
+        )
+        learning_lemma = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            description="SharedCard learning",
+            status="active",
+            source="test",
+        )
+        session.add(native_lemma)
+        session.add(learning_lemma)
+        session.commit()
+        session.refresh(native_lemma)
+        session.refresh(learning_lemma)
+
+        session.add(LemmaScript(lemma_id=native_lemma.id, script_id=1, text="SharedCard"))
+        session.add(LemmaScript(lemma_id=learning_lemma.id, script_id=1, text="SharedCard"))
+
+        # Simulate old placeholder progress rows that used to hide shared cards from "new" mode.
+        session.add(
+            UserLemmaScript(
+                user_id=receiver.id,
+                lemma_id=learning_lemma.id,
+                script_id=1,
+                leitner_bin=0,
+                next_review_at=None,
+                last_review_time=None,
+            )
+        )
+        session.commit()
+
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": {
+                **FILTER_CONFIG,
+                "topic_ids": str(topic_id),
+                "include_without_topic": False,
+            },
+            "language": "en",
+            "native_language": "en",
+            "max_n": 5,
+            "card_mode": "new",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    terms = {concept["learning_lemma"]["translation"] for concept in data.get("concepts", [])}
+    assert "SharedCard" in terms
 
 
 def test_lesson_generate_practice_samples_full_pool_when_some_cards_are_due(
