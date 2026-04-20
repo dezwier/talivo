@@ -1,0 +1,185 @@
+"""Topics write endpoints."""
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import and_
+from sqlmodel import Session, select
+
+from app.api.v1.endpoints.topics_shared import build_topic_response, user_is_first_owner, user_owns_topic
+from app.core.database import get_session
+from app.core.security import get_current_user
+from app.models.concept_topic import ConceptTopic
+from app.models.enums import TopicShareStatus, TopicVisibility
+from app.models.models import Topic, User
+from app.models.user_topic import UserTopic
+from app.schemas.topic import CreateTopicRequest, TopicResponse, UpdateTopicRequest
+from app.services.subscription_service import is_user_subscriber
+from app.services.topic_quota_service import get_owned_topic_count, get_topic_islands_limit
+
+router = APIRouter(prefix="/topics", tags=["topics"])
+
+
+@router.post("", response_model=TopicResponse, status_code=status.HTTP_201_CREATED)
+async def create_topic(
+    request: CreateTopicRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Create a new topic or return existing one if it already exists for this user."""
+    topic_name_stripped = request.name.strip()
+    topic_name_lower = topic_name_stripped.lower()
+
+    icon_value = request.icon.strip() if request.icon else None
+    if icon_value:
+        existing_by_icon = session.exec(
+            select(Topic)
+            .join(
+                UserTopic,
+                and_(
+                    Topic.id == UserTopic.topic_id,
+                    UserTopic.user_id == current_user.id,
+                    UserTopic.owner == True,  # noqa: E712
+                ),
+            )
+            .where(Topic.icon == icon_value)
+        ).first()
+        if existing_by_icon:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="You already use this icon on another topic. Each topic must have a unique icon—please choose a different one.",
+            )
+
+    owned_topic_ids = select(UserTopic.topic_id).where(
+        UserTopic.user_id == current_user.id,
+        UserTopic.owner == True,  # noqa: E712
+    )
+    existing_topic = session.exec(
+        select(Topic).where(Topic.name.ilike(topic_name_lower), Topic.id.in_(owned_topic_ids))
+    ).first()
+    if existing_topic:
+        return build_topic_response(existing_topic, session, current_user)
+
+    if not is_user_subscriber(session, current_user.id):
+        owned_count = get_owned_topic_count(session, current_user.id)
+        limit = get_topic_islands_limit(False)
+        if limit is not None and owned_count >= limit:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Maximum number of topic islands reached ({limit}). Get premium for unlimited.",
+            )
+
+    visibility = request.visibility or TopicVisibility.PRIVATE
+    if not getattr(current_user, "is_admin", False) and visibility == TopicVisibility.PUBLIC:
+        visibility = TopicVisibility.PRIVATE
+
+    topic = Topic(
+        name=topic_name_stripped,
+        description=request.description,
+        icon=icon_value,
+        visibility=visibility,
+    )
+    session.add(topic)
+    session.commit()
+    session.refresh(topic)
+    session.add(
+        UserTopic(
+            user_id=current_user.id,
+            topic_id=topic.id,
+            owner=True,
+            liked=False,
+            subscribed=False,
+            shared=False,
+            share_status=TopicShareStatus.NONE.value,
+        )
+    )
+    session.commit()
+    return build_topic_response(topic, session, current_user)
+
+
+@router.put("/{topic_id}", response_model=TopicResponse)
+async def update_topic(
+    topic_id: int,
+    request: UpdateTopicRequest,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Update a topic by ID."""
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    if not user_owns_topic(session, topic_id, current_user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot update another user's topic")
+
+    name_stripped = request.name.strip() if request.name is not None else None
+    if name_stripped is not None:
+        topic.name = name_stripped
+    if request.description is not None:
+        topic.description = request.description if request.description.strip() else None
+    if request.icon is not None:
+        new_icon = request.icon.strip() if request.icon.strip() else None
+        if new_icon:
+            other_with_icon = session.exec(
+                select(Topic)
+                .join(
+                    UserTopic,
+                    and_(
+                        Topic.id == UserTopic.topic_id,
+                        UserTopic.user_id == current_user.id,
+                        UserTopic.owner == True,  # noqa: E712
+                    ),
+                )
+                .where(Topic.icon == new_icon, Topic.id != topic_id)
+            ).first()
+            if other_with_icon:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="You already use this icon on another topic. Each topic must have a unique icon—please choose a different one.",
+                )
+        topic.icon = new_icon
+
+    if request.visibility is not None:
+        new_visibility = request.visibility
+        if new_visibility == TopicVisibility.PUBLIC and not getattr(current_user, "is_admin", False):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only admins can make topics public",
+            )
+        topic.visibility = new_visibility
+        user_topics = session.exec(select(UserTopic).where(UserTopic.topic_id == topic.id)).all()
+        for user_topic in user_topics:
+            if new_visibility == TopicVisibility.PUBLIC and user_topic.shared:
+                user_topic.shared = False
+                user_topic.owner = False
+                user_topic.share_status = TopicShareStatus.CANCELLED.value
+            if new_visibility == TopicVisibility.PRIVATE and user_topic.subscribed:
+                user_topic.subscribed = False
+
+    session.add(topic)
+    session.commit()
+    session.refresh(topic)
+    if name_stripped is not None:
+        topic.name = name_stripped
+    return build_topic_response(topic, session, current_user)
+
+
+@router.delete("/{topic_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_topic(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Delete a topic by ID. Only the topic creator can delete it."""
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    if not user_is_first_owner(session, topic_id, current_user.id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot delete another user's topic")
+
+    concept_topics = session.exec(select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)).all()
+    for concept_topic in concept_topics:
+        session.delete(concept_topic)
+    user_topics = session.exec(select(UserTopic).where(UserTopic.topic_id == topic_id)).all()
+    for user_topic in user_topics:
+        session.delete(user_topic)
+    session.delete(topic)
+    session.commit()
+    return None

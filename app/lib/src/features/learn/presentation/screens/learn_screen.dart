@@ -28,6 +28,9 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
 part 'learn_screen_state.dart';
 part 'learn_screen_leitner_extension.dart';
+part 'learn_screen_bootstrap_coordinator.dart';
+part 'learn_screen_filter_prefs_coordinator.dart';
+part 'learn_screen_lesson_lifecycle_coordinator.dart';
 
 class LearnScreen extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).

@@ -1,5 +1,6 @@
-import { apiUrl, getApiBaseUrl, getApiClientKey } from './config'
+import { getApiBaseUrl } from './config'
 import { messageFromApiError } from './apiErrors'
+import { postAuthLogin, type AuthLoginResponse } from './contracts/authContract'
 
 const TOKEN_KEY = 'talivo_admin_token'
 
@@ -27,21 +28,10 @@ export type LoginResult =
   | { ok: false; error: string }
 
 export async function login(username: string, password: string): Promise<LoginResult> {
-  const url = apiUrl('/api/v1/auth/login')
   let res: Response
   try {
     const signal = AbortSignal.timeout(LOGIN_TIMEOUT_MS)
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    const apiKey = getApiClientKey()
-    if (apiKey) {
-      headers['X-API-Key'] = apiKey
-    }
-    res = await fetch(url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({ username, password }),
-      signal,
-    })
+    res = await postAuthLogin({ username, password }, signal)
   } catch (e) {
     const base = getApiBaseUrl()
     if (e instanceof Error && e.name === 'TimeoutError') {
@@ -62,9 +52,7 @@ export async function login(username: string, password: string): Promise<LoginRe
     }
     return { ok: false, error: e instanceof Error ? e.message : 'Login failed' }
   }
-  const data = (await res.json().catch(() => ({}))) as {
-    access_token?: string
-    user?: { is_admin?: boolean }
+  const data = (await res.json().catch(() => ({}))) as AuthLoginResponse & {
     detail?: string | unknown
     type?: string
   }

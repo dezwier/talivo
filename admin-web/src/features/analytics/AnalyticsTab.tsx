@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Bar, Line, Pie } from 'react-chartjs-2'
-import { apiFetch } from '../../lib/api'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import {
   cumulativeCounts,
@@ -10,14 +9,13 @@ import {
   LINE_CHART_DEFAULT_FROM,
 } from '../../lib/dateBuckets'
 import { chartTheme } from '../../lib/chartTheme'
-
-type ConceptsResponse = { buckets: { date: string; count: number }[] }
-type LangRow = { language_code: string; language_name: string; count: number }
-type LangResponse = { rows: LangRow[] }
-type EntryKind = 'word' | 'phrase' | 'sentence'
-type AnalyticsScope = 'card' | 'lemma'
-type EntryKindRow = { entry_kind: EntryKind; count: number }
-type EntryKindDistributionResponse = { rows: EntryKindRow[] }
+import {
+  getConceptsOverTime,
+  getEntryKindDistribution,
+  getLemmasByLanguage,
+  type AnalyticsScope,
+  type EntryKind,
+} from '../../lib/contracts/adminAnalyticsContract'
 
 const ENTRY_KIND_OPTIONS: { value: EntryKind; label: string }[] = [
   { value: 'word', label: 'Word' },
@@ -46,13 +44,12 @@ export function AnalyticsTab() {
     queryKey: adminQueryKeys.conceptsOverTime(from, to, scope, sortedEntryKindsKey),
     enabled: hasSelectedEntryKinds,
     queryFn: async () => {
-      const q = new URLSearchParams({ from, to, scope })
-      for (const kind of sortedEntryKinds) {
-        q.append('entry_kind', kind)
-      }
-      const data = await apiFetch<ConceptsResponse>(
-        `/api/v1/admin/analytics/concepts-over-time?${q.toString()}`,
-      )
+      const data = await getConceptsOverTime({
+        from,
+        to,
+        scope,
+        entryKinds: sortedEntryKinds,
+      })
       return fillBuckets(from, to, data.buckets)
     },
   })
@@ -60,24 +57,18 @@ export function AnalyticsTab() {
   const pieQuery = useQuery({
     queryKey: adminQueryKeys.entryKindDistribution(from, to, scope, sortedEntryKindsKey),
     enabled: hasSelectedEntryKinds,
-    queryFn: async () => {
-      const q = new URLSearchParams({ from, to, scope })
-      for (const kind of sortedEntryKinds) {
-        q.append('entry_kind', kind)
-      }
-      return apiFetch<EntryKindDistributionResponse>(
-        `/api/v1/admin/analytics/entry-kind-distribution?${q.toString()}`,
-      )
-    },
+    queryFn: () =>
+      getEntryKindDistribution({
+        from,
+        to,
+        scope,
+        entryKinds: sortedEntryKinds,
+      }),
   })
 
   const barQuery = useQuery({
     queryKey: adminQueryKeys.lemmasByLanguage(scope),
-    queryFn: async () => {
-      const q = new URLSearchParams({ scope })
-      const data = await apiFetch<LangResponse>(`/api/v1/admin/analytics/lemmas-by-language?${q.toString()}`)
-      return data.rows
-    },
+    queryFn: async () => (await getLemmasByLanguage({ scope })).rows,
   })
 
   const langs = barQuery.data ?? []

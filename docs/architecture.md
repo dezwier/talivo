@@ -118,6 +118,10 @@ api/app/
 - **Versioning**: `/api/v1/` prefix
 - **Authentication**: JWT tokens
 - **Documentation**: Auto-generated Swagger/ReDoc at `/docs`
+- **Endpoint modularization**:
+  - Auth routes are split into `auth_login.py`, `auth_linking.py`, `auth_profile.py`, and `auth_subscription.py`
+  - Topic routes are split into `topics_read.py`, `topics_write.py`, `topics_social.py`, and `topics_sharing.py`
+  - Shared endpoint helper logic lives in `auth_shared.py` and `topics_shared.py`
 
 ### Database Layer
 
@@ -191,6 +195,28 @@ Business logic is separated into service classes:
 5. **Frontend Changes**: Update services and UI
 6. **Testing**: Test end-to-end flow
 
+## Refactor Guardrails
+
+### No-Behavior-Change Rule (for extraction PRs)
+
+- Refactor-only PRs must preserve endpoint paths, request/response shapes, and user-visible UI behavior.
+- When extracting code, keep orchestration order and side effects unchanged.
+- Defer functional improvements to separate follow-up PRs.
+
+### Flutter Boundaries
+
+- **Screen/State classes** own widget composition and lifecycle wiring only.
+- **Controllers/Coordinators** own async flow orchestration, filter persistence, and feature state transitions.
+- **Data services** own API transport and response parsing.
+- Avoid adding business rules directly in widget build methods.
+
+### FastAPI Boundaries
+
+- **Endpoints** validate request context, call service-layer functions, and map domain errors to HTTP.
+- **Services** own business rules, database workflows, and cross-model policies.
+- **Schemas** are transport contracts; keep them free of persistence logic.
+- Shared authorization/policy checks should live in reusable service/helpers, not repeated in route handlers.
+
 ## Technology Stack
 
 ### Frontend
@@ -213,5 +239,5 @@ Business logic is separated into service classes:
 ### DevOps
 - **Containerization**: Docker
 - **Deployment**: Railway
-- **CI/CD**: (To be configured)
+- **CI/CD**: GitHub Actions (`.github/workflows/tests.yml`)
 
