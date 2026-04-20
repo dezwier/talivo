@@ -697,7 +697,6 @@ class _LearnScreenState extends State<LearnScreen> {
     }
     final authProvider = Provider.of<AuthProvider>(context);
     final isLoggedOut = !authProvider.isLoggedIn;
-    final isSubscriber = authProvider.currentUser?.isSubscriber ?? false;
 
     return Scaffold(
       body: ListenableBuilder(
@@ -828,9 +827,7 @@ class _LearnScreenState extends State<LearnScreen> {
                       onCardsToLearnChanged: _controller.setCardsToLearn,
                       onFilterPressed: isLoggedOut
                           ? null
-                          : (isSubscriber
-                              ? _showFilterSheet
-                              : () => showPremiumComparisonDrawer(context)),
+                          : _showFilterSheet,
                       onGrammarPressed:
                           isLoggedOut || widget.onOpenGrammarCatalog == null
                               ? null
