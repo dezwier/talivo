@@ -1,0 +1,270 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
+
+/// Compact turnable summary tile: learning (front) / native (back), image + flag + term [+ audio on front].
+class DiscoverySummaryFlipTile extends StatelessWidget {
+  const DiscoverySummaryFlipTile({
+    super.key,
+    required this.item,
+    this.nativeLanguage,
+    this.learningLanguage,
+  });
+
+  final PairedDictionaryItem item;
+  final String? nativeLanguage;
+  final String? learningLanguage;
+
+  static const double _radius = 12;
+
+  static DictionaryCard? learningCardFor(
+    PairedDictionaryItem item,
+    String? learningLanguage,
+  ) {
+    final code = learningLanguage?.trim().toLowerCase();
+    if (code != null && code.isNotEmpty) {
+      final c = item.getCardByLanguage(code);
+      if (c != null) return c;
+    }
+    return item.cards.isNotEmpty ? item.cards.first : null;
+  }
+
+  static DictionaryCard? nativeCardFor(
+    PairedDictionaryItem item,
+    String? nativeLanguage,
+  ) {
+    final code = nativeLanguage?.trim().toLowerCase();
+    if (code != null && code.isNotEmpty) {
+      final c = item.getCardByLanguage(code);
+      if (c != null) return c;
+    }
+    if (item.cards.length > 1) return item.cards[1];
+    return null;
+  }
+
+  static String displayTerm(DictionaryCard card) {
+    final t = card.translation.trim();
+    if (t.isEmpty) return '—';
+    final lc = card.languageCode.toLowerCase();
+    return lc == 'ev' ? transcribeToTengwar(t) : t;
+  }
+
+  static TextStyle termStyleFor(BuildContext context, DictionaryCard card) {
+    final base = Theme.of(context).textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.w500,
+          color: Theme.of(context)
+              .colorScheme
+              .onSurface
+              .withValues(alpha: 0.78),
+          height: 1.35,
+        );
+    if (card.languageCode.toLowerCase() == 'ev') {
+      return base?.copyWith(fontFamily: 'TengwarAnnatar') ?? const TextStyle();
+    }
+    return base ?? const TextStyle();
+  }
+
+  /// Height of one face (padding + square image + gap + lemma row) for a given tile width.
+  /// Used to size the summary grid so all four cells match the tallest content (no overflow).
+  static double intrinsicTileHeightForCellWidth(
+    BuildContext context,
+    double cellOuterWidth, {
+    required PairedDictionaryItem item,
+    String? nativeLanguage,
+    String? learningLanguage,
+  }) {
+    if (cellOuterWidth <= 1) return 200;
+    const facePadding = 8.0;
+    const gapBelowImage = 8.0;
+    // Small slack so real Text.rich (flag + inline audio) does not overflow; avoid
+    // over-reserving width which inflates wrapped line count and total height.
+    const layoutSlack = 3.0;
+
+    final innerW = cellOuterWidth - 2 * facePadding;
+    final imageH = innerW;
+
+    final learning = learningCardFor(item, learningLanguage);
+    final native = nativeCardFor(item, nativeLanguage);
+
+    double textBlockHeight(DictionaryCard? card) {
+      if (card == null) return 22;
+      // Use nearly full tile width for wrapping: Text.rich shares the first line with
+      // small widgets; over-narrow maxWidth inflates line count and total height.
+      final maxTextW = math.max(40.0, innerW - layoutSlack);
+      final term = displayTerm(card);
+      final style = termStyleFor(context, card);
+      final tp = TextPainter(
+        text: TextSpan(text: term, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        locale: Localizations.maybeLocaleOf(context),
+      )..layout(maxWidth: maxTextW);
+      return tp.height;
+    }
+
+    final textH = math.max(
+      textBlockHeight(learning),
+      textBlockHeight(native),
+    );
+    return 2 * facePadding + imageH + gapBelowImage + textH + layoutSlack;
+  }
+
+  DictionaryCard? _learningCard() => learningCardFor(item, learningLanguage);
+
+  DictionaryCard? _nativeCard() => nativeCardFor(item, nativeLanguage);
+
+  String _displayTerm(DictionaryCard card) => displayTerm(card);
+
+  TextStyle _termStyle(BuildContext context, DictionaryCard card) =>
+      termStyleFor(context, card);
+
+  static const double _inlineFlagSize = 16;
+  static const double _inlineAudioIconSize = 16;
+
+  Widget _inlineLemmaLine(
+    BuildContext context, {
+    required DictionaryCard card,
+    required bool showAudio,
+  }) {
+    final termStyle = _termStyle(context, card);
+    final children = <InlineSpan>[
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: LanguageFlagWidget(
+          languageCode: card.languageCode,
+          size: _inlineFlagSize,
+        ),
+      ),
+      const WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: SizedBox(width: 6, height: 0),
+      ),
+      TextSpan(
+        text: _displayTerm(card),
+        style: termStyle,
+      ),
+    ];
+    if (showAudio) {
+      children.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: LemmaAudioPlayer(
+              key: ValueKey<String>(
+                  'summary_audio_${item.conceptId}_${card.id}'),
+              lemmaId: card.id,
+              audioPath: card.audioPath,
+              term: card.translation,
+              description: card.description,
+              languageCode: card.languageCode,
+              iconSize: _inlineAudioIconSize,
+              alwaysShowVolumeIcon: true,
+            ),
+          ),
+        ),
+      );
+    }
+    return Text.rich(
+      TextSpan(children: children),
+      textAlign: TextAlign.center,
+    );
+  }
+
+  Widget _face(
+    BuildContext context, {
+    required DictionaryCard? card,
+    required bool showAudio,
+    required bool fillCellHeight,
+  }) {
+    final theme = Theme.of(context);
+    final imageBlock = AspectRatio(
+      aspectRatio: 1,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: ConceptImageWidget(
+          item: item,
+          showEditButtons: false,
+          onEditButtonsChanged: () {},
+        ),
+      ),
+    );
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(_radius),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.12),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: fillCellHeight ? MainAxisSize.max : MainAxisSize.min,
+          children: [
+            imageBlock,
+            const SizedBox(height: 8),
+            if (card != null)
+              _inlineLemmaLine(
+                context,
+                card: card,
+                showAudio: showAudio,
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4.0),
+                child: Text(
+                  '—',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                  ),
+                ),
+              ),
+            if (fillCellHeight) const Spacer(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final learning = _learningCard();
+    final native = _nativeCard();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final h = constraints.maxHeight;
+        final w = constraints.maxWidth;
+        final fill = h.isFinite && h > 0 && w.isFinite && w > 0;
+        final turnable = TurnableYAxisCard(
+          resetIdentity: item.conceptId,
+          borderRadius: _radius,
+          outerPadding: EdgeInsets.zero,
+          fixedFaceHeight: fill ? h : null,
+          front: _face(
+            context,
+            card: learning,
+            showAudio: learning != null,
+            fillCellHeight: fill,
+          ),
+          back: _face(
+            context,
+            card: native,
+            showAudio: false,
+            fillCellHeight: fill,
+          ),
+        );
+        return fill ? SizedBox(width: w, height: h, child: turnable) : turnable;
+      },
+    );
+  }
+}

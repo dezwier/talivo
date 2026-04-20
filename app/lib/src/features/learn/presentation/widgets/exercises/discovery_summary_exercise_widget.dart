@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
-import 'package:audioplayers/audioplayers.dart';
-import 'package:archipelago/src/constants/api_config.dart';
-import 'package:archipelago/src/features/learn/domain/exercise.dart';
-import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'dart:math' as math;
 
-/// Widget that displays a Discovery Summary exercise showing all concepts in a 2x2 grid
-class DiscoverySummaryExerciseWidget extends StatefulWidget {
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/common/discovery_summary_flip_tile.dart';
+
+/// Discovery summary: up to four compact turnable tiles (2×2).
+class DiscoverySummaryExerciseWidget extends StatelessWidget {
   final Exercise exercise;
   final String? nativeLanguage;
   final String? learningLanguage;
@@ -22,92 +22,76 @@ class DiscoverySummaryExerciseWidget extends StatefulWidget {
     required this.onComplete,
   });
 
-  @override
-  State<DiscoverySummaryExerciseWidget> createState() => _DiscoverySummaryExerciseWidgetState();
-}
-
-class _DiscoverySummaryExerciseWidgetState extends State<DiscoverySummaryExerciseWidget> {
-  final List<AudioPlayer> _audioPlayers = [];
-
-  void _registerAudioPlayer(AudioPlayer player) {
-    _audioPlayers.add(player);
-  }
-
-  void _stopAllOtherAudio(AudioPlayer currentPlayer) {
-    for (final player in _audioPlayers) {
-      if (player != currentPlayer) {
-        player.stop();
-      }
-    }
-  }
-
-  /// Get the full image URL
-  String? _getImageUrl(String? imageUrl) {
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return null;
-    }
-    
-    // Build base URL
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    } else {
-      // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-      return '${ApiConfig.baseUrl}/$cleanUrl';
-    }
-  }
+  static const double _crossAxisSpacing = 12.0;
+  static const double _mainAxisSpacing = 16.0;
 
   @override
   Widget build(BuildContext context) {
-    // Get all concepts from exercise data
-    final allConcepts = widget.exercise.exerciseData?['all_concepts'] as List<dynamic>?;
-    
+    final allConcepts = exercise.exerciseData?['all_concepts'] as List<dynamic>?;
+
     if (allConcepts == null || allConcepts.isEmpty) {
       return const Center(
         child: Text('No concepts available'),
       );
     }
 
-    // Take up to 4 concepts for 2x2 grid
     final conceptsToShow = allConcepts.take(4).toList();
 
     return SingleChildScrollView(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
-        child: GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 16,
-            mainAxisSpacing: 24,
-            childAspectRatio: 0.75,
-          ),
-          itemCount: conceptsToShow.length,
-          itemBuilder: (context, index) {
-            final concept = conceptsToShow[index] as Map<String, dynamic>;
-            final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
-            final imageUrl = _getImageUrl(concept['image_url'] as String?);
-            
-            if (learningLemma == null) {
-              return const SizedBox.shrink();
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final cellW = math.max(
+              1.0,
+              (constraints.maxWidth - _crossAxisSpacing) / 2,
+            );
+            var maxTileHeight = 0.0;
+            for (final raw in conceptsToShow) {
+              final concept = raw as Map<String, dynamic>;
+              final item = PairedDictionaryItem.tryFromWorkoutConcept(concept);
+              if (item == null) continue;
+              maxTileHeight = math.max(
+                maxTileHeight,
+                DiscoverySummaryFlipTile.intrinsicTileHeightForCellWidth(
+                  context,
+                  cellW,
+                  item: item,
+                  nativeLanguage: nativeLanguage,
+                  learningLanguage: learningLanguage,
+                ),
+              );
             }
+            if (maxTileHeight <= 0) {
+              maxTileHeight = cellW / 0.64;
+            }
+            // cross / main = width / height. Do not cap with a low max aspect: that
+            // forces extra vertical space when content is short.
+            final aspect = (cellW / maxTileHeight).clamp(0.12, 2.0);
 
-            final learningTerm = learningLemma['translation'] as String? ?? 'Unknown';
-            final learningLanguageCode = (learningLemma['language_code'] as String? ?? '').toLowerCase();
-            final learningAudioPath = learningLemma['audio_path'] as String?;
-            final learningLemmaId = learningLemma['id'] as int?;
-            final conceptId = concept['id'] ?? concept['concept_id'];
-
-            return _SummaryConceptCard(
-              imageUrl: imageUrl,
-              learningTerm: learningTerm,
-              learningLanguageCode: learningLanguageCode,
-              learningAudioPath: learningAudioPath,
-              learningLemmaId: learningLemmaId,
-              conceptId: conceptId,
-              onAudioPlayerCreated: _registerAudioPlayer,
-              onAudioPlayStart: _stopAllOtherAudio,
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: _crossAxisSpacing,
+                mainAxisSpacing: _mainAxisSpacing,
+                childAspectRatio: aspect,
+              ),
+              itemCount: conceptsToShow.length,
+              itemBuilder: (context, index) {
+                final concept = conceptsToShow[index] as Map<String, dynamic>;
+                final item = PairedDictionaryItem.tryFromWorkoutConcept(concept);
+                if (item == null) {
+                  return const SizedBox.shrink();
+                }
+                return DiscoverySummaryFlipTile(
+                  key: ValueKey<int>(item.conceptId),
+                  item: item,
+                  nativeLanguage: nativeLanguage,
+                  learningLanguage: learningLanguage,
+                );
+              },
             );
           },
         ),
@@ -115,248 +99,3 @@ class _DiscoverySummaryExerciseWidgetState extends State<DiscoverySummaryExercis
     );
   }
 }
-
-/// Individual concept card in the summary grid
-class _SummaryConceptCard extends StatefulWidget {
-  final String? imageUrl;
-  final String learningTerm;
-  final String learningLanguageCode;
-  final String? learningAudioPath;
-  final int? learningLemmaId;
-  final dynamic conceptId;
-  final void Function(AudioPlayer)? onAudioPlayerCreated;
-  final void Function(AudioPlayer)? onAudioPlayStart;
-
-  const _SummaryConceptCard({
-    required this.imageUrl,
-    required this.learningTerm,
-    required this.learningLanguageCode,
-    this.learningAudioPath,
-    this.learningLemmaId,
-    this.conceptId,
-    this.onAudioPlayerCreated,
-    this.onAudioPlayStart,
-  });
-
-  @override
-  State<_SummaryConceptCard> createState() => _SummaryConceptCardState();
-}
-
-class _SummaryConceptCardState extends State<_SummaryConceptCard> {
-  final AudioPlayer _audioPlayer = AudioPlayer();
-  bool _isPlayingAudio = false;
-  bool _isGeneratingAudio = false;
-  String? _generatedAudioPath;
-
-  @override
-  void initState() {
-    super.initState();
-    // Register this audio player with the parent
-    widget.onAudioPlayerCreated?.call(_audioPlayer);
-    
-    // Listen to player state changes to update UI when audio is stopped externally
-    _audioPlayer.onPlayerStateChanged.listen((state) {
-      if (mounted && state == PlayerState.stopped && _isPlayingAudio) {
-        setState(() {
-          _isPlayingAudio = false;
-        });
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _audioPlayer.dispose();
-    super.dispose();
-  }
-
-  /// Use API playback URL for streaming (works in production; AVPlayer can't send headers).
-  String _getPlaybackUrl() => LemmaAudioService.getPlaybackUrl(widget.learningLemmaId!);
-
-  Future<void> _playAudio() async {
-    if (widget.learningLemmaId == null) return;
-
-    // Check if audio already exists
-    final audioPath = widget.learningAudioPath ?? _generatedAudioPath;
-    if (audioPath != null && audioPath.isNotEmpty) {
-      await _playExistingAudio(audioPath);
-    } else {
-      await _generateAndPlayAudio();
-    }
-  }
-
-  Future<void> _playExistingAudio(String audioPath) async {
-    if (widget.learningLemmaId == null) return;
-    if (!LemmaAudioService.tryAcquirePlay(widget.learningLemmaId!)) return;
-    widget.onAudioPlayStart?.call(_audioPlayer);
-    setState(() {
-      _isPlayingAudio = true;
-    });
-    try {
-      final audioUrl = _getPlaybackUrl();
-      await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
-      _audioPlayer.onPlayerComplete.listen((_) {
-        LemmaAudioService.releasePlay(widget.learningLemmaId!);
-        if (mounted) {
-          setState(() {
-            _isPlayingAudio = false;
-          });
-        }
-      });
-    } catch (e) {
-      LemmaAudioService.releasePlay(widget.learningLemmaId!);
-      if (mounted) {
-        setState(() {
-          _isPlayingAudio = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _generateAndPlayAudio() async {
-    if (widget.learningLemmaId == null) return;
-
-    setState(() {
-      _isGeneratingAudio = true;
-    });
-
-    try {
-      final result = await LemmaAudioService.generateAudio(
-        lemmaId: widget.learningLemmaId!,
-        term: widget.learningTerm,
-        languageCode: widget.learningLanguageCode,
-      );
-
-      if (!result['success']) {
-        setState(() {
-          _isGeneratingAudio = false;
-        });
-        return;
-      }
-
-      final audioUrl = result['audioUrl'] as String?;
-      if (audioUrl == null) {
-        setState(() {
-          _isGeneratingAudio = false;
-        });
-        return;
-      }
-
-      setState(() {
-        _generatedAudioPath = audioUrl;
-        _isGeneratingAudio = false;
-        _isPlayingAudio = true;
-      });
-      widget.onAudioPlayStart?.call(_audioPlayer);
-      if (!LemmaAudioService.tryAcquirePlay(widget.learningLemmaId!)) {
-        setState(() => _isPlayingAudio = false);
-        return;
-      }
-      final fullAudioUrl = _getPlaybackUrl();
-      await _audioPlayer.play(UrlSource(fullAudioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
-      _audioPlayer.onPlayerComplete.listen((_) {
-        LemmaAudioService.releasePlay(widget.learningLemmaId!);
-        if (mounted) {
-          setState(() {
-            _isPlayingAudio = false;
-          });
-        }
-      });
-    } catch (e) {
-      LemmaAudioService.releasePlay(widget.learningLemmaId!);
-      setState(() {
-        _isGeneratingAudio = false;
-        _isPlayingAudio = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: _isPlayingAudio || _isGeneratingAudio ? null : _playAudio,
-      borderRadius: BorderRadius.circular(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Square image with rounded corners
-          Flexible(
-            child: AspectRatio(
-              aspectRatio: 1.0,
-              child: Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: widget.imageUrl != null
-                        ? Image.network(
-                            widget.imageUrl!,
-                            fit: BoxFit.cover,
-                            width: double.infinity,
-                            cacheWidth: 400,
-                            cacheHeight: 400,
-                            filterQuality: FilterQuality.low,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                child: Icon(
-                                  Icons.broken_image,
-                                  size: 32,
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                                ),
-                              );
-                            },
-                          )
-                        : Container(
-                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                            child: Icon(
-                              Icons.image_outlined,
-                              size: 40,
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                            ),
-                          ),
-                  ),
-                  // Loading indicator overlay
-                  if (_isGeneratingAudio || _isPlayingAudio)
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Center(
-                        child: _isGeneratingAudio
-                            ? const SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                ),
-                              )
-                            : const Icon(
-                                Icons.volume_up,
-                                color: Colors.white,
-                                size: 24,
-                              ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          // Full title (greyer color)
-          Text(
-            '${LanguageEmoji.getEmoji(widget.learningLanguageCode)} ${widget.learningTerm}',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-            ),
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.visible,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
