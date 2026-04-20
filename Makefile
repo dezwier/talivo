@@ -1,0 +1,52 @@
+SHELL := /bin/bash
+
+.PHONY: help api-install api-test app-test admin-install admin-lint admin-build test-all lint-all run-api run-app run-admin hotspot-check
+
+help:
+	@echo "Available targets:"
+	@echo "  api-install    Install backend dependencies"
+	@echo "  api-test       Run backend pytest suite"
+	@echo "  app-test       Run Flutter tests"
+	@echo "  admin-install  Install admin-web npm dependencies"
+	@echo "  admin-lint     Run admin-web lint"
+	@echo "  admin-build    Run admin-web build"
+	@echo "  test-all       Run backend + Flutter tests"
+	@echo "  lint-all       Run admin-web lint and hotspot checks"
+	@echo "  run-api        Start FastAPI dev server"
+	@echo "  run-app        Start Flutter app"
+	@echo "  run-admin      Start admin-web dev server"
+	@echo "  hotspot-check  Validate complexity hotspots line-counts"
+
+api-install:
+	cd api && python -m pip install --upgrade pip && pip install -r requirements.txt -r requirements-dev.txt
+
+api-test:
+	cd api && pytest tests/ -v
+
+app-test:
+	cd app && flutter test
+
+admin-install:
+	cd admin-web && npm install
+
+admin-lint:
+	cd admin-web && npm run lint
+
+admin-build:
+	cd admin-web && npm run build
+
+test-all: api-test app-test
+
+lint-all: admin-lint hotspot-check
+
+run-api:
+	cd api && uvicorn app.main:app --reload
+
+run-app:
+	cd app && flutter run
+
+run-admin:
+	cd admin-web && npm run dev
+
+hotspot-check:
+	python scripts/check_hotspots.py

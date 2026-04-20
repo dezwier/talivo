@@ -27,6 +27,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
 
+      - name: Check auth/topics route contracts
+        env:
+          DATABASE_URL: sqlite:///./test.db
+          SECRET_KEY: test-secret-key-for-ci
+          ENVIRONMENT: development
+          API_CLIENT_SECRET: ""
+          PYTHONPATH: .
+        run: python scripts/check_route_contracts.py
+
       - name: Run pytest
         env:
           DATABASE_URL: sqlite:///./test.db
@@ -61,3 +70,15 @@ jobs:
 
       - name: Run Flutter tests
         run: flutter test
+
+  repo-guardrails:
+    name: Repo guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run hotspot complexity checks
+        run: python scripts/check_hotspots.py

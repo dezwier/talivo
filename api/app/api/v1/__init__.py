@@ -3,22 +3,30 @@ API v1 router aggregation.
 """
 from fastapi import APIRouter
 from app.api.v1.endpoints import (
-    auth, languages, dictionary, concepts, lemma, topics,
+    languages, dictionary, concepts, lemma,
     lemma_generation, concept_image, lemma_audio, grammar_breakdown, grammar_catalog,
     flashcard_export, lessons,
-    user_lemma_script_stats, users, notifications, admin, content_report, user_relationships
+    user_lemma_script_stats, users, notifications, admin, content_report, user_relationships,
+    auth_login, auth_linking, auth_profile, auth_subscription,
+    topics_read, topics_write, topics_social, topics_sharing,
 )
 
 api_router = APIRouter()
 
 # Include all endpoint routers
 # Note: Each router already defines its own prefix, so we don't add another one here
-api_router.include_router(auth.router)
+api_router.include_router(auth_login.router)
+api_router.include_router(auth_linking.router)
+api_router.include_router(auth_profile.router)
+api_router.include_router(auth_subscription.router)
 api_router.include_router(languages.router)
 api_router.include_router(dictionary.router)
 api_router.include_router(concepts.router)
 api_router.include_router(lemma.router)
-api_router.include_router(topics.router)
+api_router.include_router(topics_read.router)
+api_router.include_router(topics_write.router)
+api_router.include_router(topics_social.router)
+api_router.include_router(topics_sharing.router)
 api_router.include_router(lemma_generation.router)
 api_router.include_router(concept_image.router)
 api_router.include_router(lemma_audio.router)

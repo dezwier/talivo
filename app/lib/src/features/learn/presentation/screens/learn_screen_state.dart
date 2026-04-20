@@ -109,15 +109,6 @@ class _LearnScreenState extends State<LearnScreen> {
     }
   }
 
-  /// Call when initial load (controller + Leitner) is done so splash can dismiss. Only signals once per cold start.
-  void _maybeSignalInitialPageReady() {
-    if (_hasSignalledSplashReady || !mounted) return;
-    if (!widget.isCurrentTab || _controller.currentUser == null) return;
-    if (_isInitializingController || _isLoadingLeitner) return;
-    _hasSignalledSplashReady = true;
-    Provider.of<SplashHoldProvider>(context, listen: false)
-        .setInitialPageReady(true);
-  }
 
   void _onAuthChanged() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -198,30 +189,6 @@ class _LearnScreenState extends State<LearnScreen> {
     _isStartingSingleConceptLesson = false;
   }
 
-  void _initializeController() {
-    if (_isInitializingController) return;
-    _isInitializingController = true;
-
-    final user = _controller.currentUser;
-    final learningLanguage = _controller.learningLanguage;
-    final shouldLoadLeitner =
-        user != null && learningLanguage != null && learningLanguage.isNotEmpty;
-    if (shouldLoadLeitner && mounted && widget.isCurrentTab) {
-      setState(() {
-        _isLoadingLeitner = true;
-      });
-      _loadLeitnerDistribution();
-    }
-    _controller.initialize().whenComplete(() {
-      unawaited(_loadLearningScriptsForFilter());
-      if (mounted) {
-        setState(() {
-          _isInitializingController = false;
-        });
-        _maybeSignalInitialPageReady();
-      }
-    });
-  }
 
   Future<void> _handleRefresh() async {
     // Get current widget settings if available, otherwise use controller's current state
@@ -260,153 +227,6 @@ class _LearnScreenState extends State<LearnScreen> {
     }
   }
 
-  Future<void> _handleFinishLesson() async {
-    // Finish the lesson (shows report card and starts DB update)
-    await _controller.finishLesson();
-    // Note: We don't refresh data here - we wait until user clicks "Done" on report card
-    // This ensures the report card stays visible and data is refreshed after dismissal
-  }
-
-  Future<void> _handleReportCardDone() async {
-    await _controller.waitForDbUpdate();
-
-    _controller.dismissReportCard();
-
-    await _refreshAfterLessonSync();
-  }
-
-  /// Refresh all Learn-tab data that depends on lesson sync results.
-  Future<void> _refreshAfterLessonSync() async {
-    // Do not call authProvider.refreshUser() here: it would notify and trigger
-    // _onAuthChanged -> _initializeController(), starting a second loadNewCards()
-    // that races with the single refresh() below.
-    await _controller.refreshUser();
-    await _loadLeitnerDistribution();
-    if (_getCurrentWidgetSettings != null) {
-      final settings = _getCurrentWidgetSettings!();
-      await _controller.refresh(
-        cardsToLearn: settings['cardsToLearn'] as int,
-        cardMode: settings['cardMode'] as String,
-      );
-    } else {
-      await _controller.refresh();
-    }
-
-    // Single setState at the end to reduce "reloading multiple times" feeling
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  String? _prefsSessionKey() {
-    final u = _controller.currentUser?.id;
-    final lang = _controller.learningLanguage;
-    if (u == null || lang == null || lang.isEmpty) return null;
-    return '$u|$lang';
-  }
-
-  Set<String>? _scriptCodesForPrefsClamp() {
-    final codes = _learningScriptOptions
-        .map((r) => (r['script_code'] as String?)?.toLowerCase() ?? '')
-        .where((c) => c.isNotEmpty)
-        .toSet();
-    if (codes.length < 2) return null;
-    return codes;
-  }
-
-  /// Restores Learn filter sheet prefs from local storage for the current user and learning language.
-  Future<void> _ensureLearnFilterSheetPrefsApplied(
-    List<Topic> topics, {
-    Set<String>? validScriptCodes,
-  }) async {
-    final sessionKey = _prefsSessionKey();
-    if (sessionKey == null) return;
-    if (_topicFilterPrefsAppliedKey == sessionKey) return;
-
-    final allTopicIds = topics.map((t) => t.id).toSet();
-    if (allTopicIds.isEmpty) {
-      _topicFilterPrefsAppliedKey = sessionKey;
-      return;
-    }
-
-    final user = _controller.currentUser;
-    final lang = _controller.learningLanguage;
-    if (user == null || lang == null || lang.isEmpty) return;
-
-    final prefs = await _learnFilterSheetPrefsStore.load(user.id, lang);
-    if (!mounted) return;
-    if (_prefsSessionKey() != sessionKey) return;
-
-    if (prefs == null) {
-      _controller.batchUpdateFilters(topicIds: allTopicIds);
-      _topicFilterPrefsAppliedKey = sessionKey;
-      if (mounted) setState(() {});
-      return;
-    }
-
-    final Set<int> topicIdsToApply;
-    if (prefs.topicMode == LearnTopicFilterMode.all) {
-      topicIdsToApply = allTopicIds;
-    } else {
-      final intersect = prefs.topicIds.intersection(allTopicIds);
-      topicIdsToApply = intersect.isEmpty ? allTopicIds : intersect;
-    }
-
-    var scriptCodes = Set<String>.from(prefs.learningScriptCodes);
-    if (validScriptCodes != null && validScriptCodes.isNotEmpty) {
-      if (scriptCodes.isNotEmpty) {
-        scriptCodes = scriptCodes.intersection(validScriptCodes);
-      }
-    } else if (_learningScriptOptions.length == 1) {
-      // Single-script language: do not filter by script (see Italian / untagged lemmas).
-      scriptCodes = {};
-    }
-    // When validScriptCodes is null because script metadata is not loaded yet
-    // (_learningScriptOptions.isEmpty), keep [scriptCodes] from prefs; [_clampLearningScriptCodesAfterScriptsLoaded] runs after load.
-
-    _controller.batchUpdateFilters(
-      topicIds: topicIdsToApply,
-      showLemmasWithoutTopic: prefs.includeWithoutTopic,
-      hasImages: prefs.hasImages,
-      hasNoImages: prefs.hasNoImages,
-      hasAudio: prefs.hasAudio,
-      hasNoAudio: prefs.hasNoAudio,
-      isComplete: prefs.isComplete,
-      isIncomplete: prefs.isIncomplete,
-      leitnerBins: prefs.leitnerBins,
-      learningStatus: prefs.learningStatus,
-      learningScriptCodes: scriptCodes,
-    );
-    _topicFilterPrefsAppliedKey = sessionKey;
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _clampLearningScriptCodesAfterScriptsLoaded() async {
-    final key = _prefsSessionKey();
-    if (key == null || _topicFilterPrefsAppliedKey != key) return;
-    if (_learningScriptOptions.length < 2) {
-      final cur = _controller.selectedLearningScriptCodes;
-      if (cur.isNotEmpty) {
-        _controller.batchUpdateFilters(learningScriptCodes: <String>{});
-        if (mounted && _controller.currentUser != null) {
-          await _loadLeitnerDistribution();
-        }
-      }
-      return;
-    }
-    final allowed = _scriptCodesForPrefsClamp();
-    if (allowed == null || allowed.isEmpty) return;
-    final cur = _controller.selectedLearningScriptCodes;
-    if (cur.isEmpty) return;
-    final next = cur.intersection(allowed);
-    if (next.length == cur.length) return;
-    _controller.batchUpdateFilters(
-      learningScriptCodes: next.isEmpty ? <String>{} : next,
-    );
-    if (mounted && _controller.currentUser != null) {
-      await _loadLeitnerDistribution();
-    }
-  }
 
   Future<void> _loadTopics(TopicsProvider topicsProvider) async {
     if (!mounted) return;

@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart' hide User;
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/core/api/contracts/auth_contracts.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
@@ -23,26 +24,25 @@ class AuthService {
     String? nativeLanguage,
     String? learningLanguage,
   }) async {
-    final body = <String, dynamic>{'id_token': idToken};
-    if (nativeLanguage != null && nativeLanguage.isNotEmpty) {
-      body['native_language'] = nativeLanguage;
-    }
-    if (learningLanguage != null && learningLanguage.isNotEmpty) {
-      body['learning_language'] = learningLanguage;
-    }
+    final request = FirebaseTokenExchangeRequest(
+      idToken: idToken,
+      nativeLanguage: nativeLanguage,
+      learningLanguage: learningLanguage,
+    );
     final data = await ApiClient().post(
       '/auth/firebase',
-      body: body,
+      body: request.toJson(),
       skipAuth: true,
     ) as Map<String, dynamic>;
-    final accessToken = data['access_token'] as String?;
+    final envelope = AuthApiEnvelope.fromJson(data);
+    final accessToken = envelope.accessToken;
     if (accessToken != null) {
       await TokenStorage.saveToken(accessToken);
     }
     return {
       'success': true,
-      'user': User.fromJson(data['user'] as Map<String, dynamic>),
-      'message': data['message'] as String? ?? 'Signed in.',
+      'user': User.fromJson(envelope.user),
+      'message': envelope.message,
       'access_token': accessToken,
     };
   }

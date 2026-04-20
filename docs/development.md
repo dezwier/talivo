@@ -182,6 +182,29 @@ flutter test
 - Format with `dart format .`
 - Analyze with `dart analyze`
 
+## Refactor Workflow Guardrails
+
+- For extraction-focused work, keep behavior unchanged and move code in small, reviewable slices.
+- Preserve public API contracts unless the change is explicitly scoped as a contract update.
+- Add regression tests around the moved logic before or during extraction when risk is high.
+- Keep `setState` ownership narrow in Flutter screens; move async orchestration into controllers/coordinators.
+- Keep FastAPI endpoint files thin; move branching business rules and reusable checks to `api/app/services/`.
+
+## Unified Repo Tasks
+
+Use root-level tasks to keep commands consistent across `api`, `app`, and `admin-web`:
+
+```bash
+make help
+make api-test
+make app-test
+make test-all
+make lint-all
+make hotspot-check
+```
+
+Complexity hotspot checks are defined in `scripts/check_hotspots.py`.
+
 ## Git Workflow
 
 1. Create feature branch
@@ -211,6 +234,11 @@ flutter test
 5. Test endpoint at `/docs`
 6. Update `docs/api-flows.md` if new flow
 7. Update `docs/api-documentation.md` overview
+
+Auth/topic endpoint layout guardrail:
+- Keep auth handlers in split modules: `auth_login.py`, `auth_linking.py`, `auth_profile.py`, `auth_subscription.py`
+- Keep topic handlers in split modules: `topics_read.py`, `topics_write.py`, `topics_social.py`, `topics_sharing.py`
+- Put reusable endpoint-local helper code in `auth_shared.py` and `topics_shared.py`
 
 ### Adding a New Frontend Feature
 

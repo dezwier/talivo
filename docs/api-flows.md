@@ -32,7 +32,7 @@ sequenceDiagram
 ```
 
 **Frontend**: `app/lib/src/features/profile/data/auth_service.dart`  
-**Backend**: `api/app/api/v1/endpoints/auth.py`
+**Backend**: `api/app/api/v1/endpoints/auth_login.py`, `auth_linking.py`, `auth_profile.py`, `auth_subscription.py`
 
 ### 2. Dictionary View Flow
 

@@ -1,73 +1,72 @@
-# React + TypeScript + Vite
+# Talivo Admin Web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + TypeScript admin dashboard for analytics, learning stats, user metrics, and moderation/report workflows.
 
-Currently, two official plugins are available:
+## Prerequisites
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 20+
+- npm 10+
+- Running Talivo API (`api/`) or Railway API access
+- Admin user account (`is_admin = true`)
 
-## React Compiler
+## Setup
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+cd admin-web
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Create `.env` (or `.env.local`) when needed:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```bash
+# Required in production-like environments where API key middleware is enabled
+VITE_API_CLIENT_KEY=<same value as API_CLIENT_SECRET>
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+# Optional:
+# In dev, empty means same-origin + Vite proxy (recommended)
+# Set only if you want direct local API calls without proxy
+VITE_API_BASE_URL=http://localhost:8000
 ```
+
+## Run
+
+```bash
+npm run dev
+```
+
+- In development, requests default to same-origin paths so Vite can proxy `/api` and `/assets`.
+- For local API development, set `VITE_API_BASE_URL=http://localhost:8000`.
+
+## Build and lint
+
+```bash
+npm run lint
+npm run build
+npm run preview
+```
+
+## Authentication and permissions
+
+- Login uses `POST /api/v1/auth/login`.
+- Only accounts with `is_admin=true` can access dashboard tabs.
+- Session token is stored in `sessionStorage`.
+
+## API contract wrappers
+
+Typed wrappers are in:
+
+- `src/lib/contracts/authContract.ts`
+- `src/lib/contracts/adminAnalyticsContract.ts`
+
+Use these wrappers instead of ad-hoc fetch calls when adding new admin endpoint integrations.
+
+## Troubleshooting
+
+- `403 Forbidden` on login:
+  - Confirm `VITE_API_CLIENT_KEY` matches API `API_CLIENT_SECRET`.
+  - Confirm your account has `is_admin=true`.
+- Network/CORS errors in browser:
+  - Prefer `npm run dev` with default proxy behavior.
+  - If calling API directly from localhost, ensure API `CORS_ORIGINS` includes your origin.
+- Empty screenshot/assets:
+  - Ensure API static assets are reachable and admin is pointing to the expected API base URL.
