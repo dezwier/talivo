@@ -10,6 +10,7 @@ import {
   getGrammarFeatureReadStats,
   getGrammarLemmaDimensions,
 } from "../../lib/contracts/adminLearnAnalyticsContract";
+import type { Breakdown } from "../../lib/contracts/adminLearnAnalyticsContract";
 import {
   cumulativeCounts,
   fillBuckets,
@@ -25,154 +26,18 @@ import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
 import { formatExerciseTypeLabel } from "../../lib/exerciseTypeLabels";
 import { normalizeStringList } from "../../lib/normalizeApiLists";
 import { useResolvedCssVar } from "../../lib/theme";
-
-type LanguageFeatureLemmaDimensionsResponse = {
-  languages: {
-    language_code: string;
-    language_name: string;
-    tagged_lemma_count: number;
-  }[];
-  cefr_levels: string[];
-  categories: string[];
-};
-
-type LanguageFeatureRow = {
-  grammar_catalog_id: number;
-  feature_name: string;
-  lemma_count: number;
-  cefr: string;
-  step: number | null;
-  category_key: string;
-};
-
-type LanguageFeatureLemmaCountsResponse = {
-  rows: LanguageFeatureRow[];
-};
-
-type LanguageFeatureReadTotalRow = {
-  grammar_catalog_id: number;
-  total_read_seconds: number;
-  reader_count: number;
-  favorite_count: number;
-};
-
-type LanguageFeatureReadTotalsResponse = {
-  rows: LanguageFeatureReadTotalRow[];
-};
-
-type DailyBucket = { date: string; count: number };
-type ExercisesResponse = { buckets: DailyBucket[] };
-
-type ExerciseDimensionsResponse = {
-  exercise_types: string[];
-  languages: { language_code: string; language_name: string }[];
-};
-
-type Breakdown = "time_of_day" | "weekday" | "day_of_month" | "day_of_year";
-
-type ExercisesByHourResponse = {
-  breakdown: Breakdown;
-  granularity: "hour" | "half_hour" | null;
-  slot_count: number;
-  buckets: {
-    slot: number;
-    success_count: number;
-    hint_count: number;
-    fail_count: number;
-  }[];
-};
-
-const WEEKDAY_LABELS = [
-  "Mon",
-  "Tue",
-  "Wed",
-  "Thu",
-  "Fri",
-  "Sat",
-  "Sun",
-] as const;
-
-function slotLabel(slot: number, granularity: "hour" | "half_hour"): string {
-  if (granularity === "hour") {
-    return `${slot}:00`;
-  }
-  const h = Math.floor(slot / 2);
-  const minute = (slot % 2) * 30;
-  return `${h}:${minute === 0 ? "00" : "30"}`;
-}
-
-function bucketAxisLabel(
-  breakdown: Breakdown,
-  granularity: "hour" | "half_hour" | null,
-  slot: number,
-): string {
-  if (breakdown === "time_of_day") {
-    return slotLabel(slot, granularity ?? "hour");
-  }
-  if (breakdown === "weekday") {
-    return WEEKDAY_LABELS[slot] ?? "";
-  }
-  if (breakdown === "day_of_month") {
-    return String(slot + 1);
-  }
-  return String(slot + 1);
-}
-
-function dedupeLanguages(
-  rows: { language_code: string; language_name: string }[],
-): { language_code: string; language_name: string }[] {
-  const seen = new Set<string>();
-  const out: { language_code: string; language_name: string }[] = [];
-  for (const r of rows) {
-    if (seen.has(r.language_code)) continue;
-    seen.add(r.language_code);
-    out.push(r);
-  }
-  return out;
-}
-
-type GrammarDimLang = {
-  language_code: string;
-  language_name: string;
-  tagged_lemma_count: number;
-};
-
-/** Merge duplicate codes; sort by tagged lemma count (high → low), then code. */
-function dedupeGrammarLanguages(rows: GrammarDimLang[]): GrammarDimLang[] {
-  const byCode = new Map<string, GrammarDimLang>();
-  for (const r of rows) {
-    const prev = byCode.get(r.language_code);
-    const count = r.tagged_lemma_count ?? 0;
-    if (!prev) {
-      byCode.set(r.language_code, {
-        language_code: r.language_code,
-        language_name: r.language_name,
-        tagged_lemma_count: count,
-      });
-    } else {
-      prev.tagged_lemma_count = Math.max(prev.tagged_lemma_count, count);
-    }
-  }
-  return [...byCode.values()].sort((a, b) => {
-    if (b.tagged_lemma_count !== a.tagged_lemma_count) {
-      return b.tagged_lemma_count - a.tagged_lemma_count;
-    }
-    return a.language_code.localeCompare(b.language_code);
-  });
-}
-
-function errMessage(e: unknown): string {
-  return e instanceof Error ? e.message : "Failed to load";
-}
-
-function compareLanguageFeatureStep(
-  a: number | null | undefined,
-  b: number | null | undefined,
-): number {
-  const sa = a ?? 1_000_000_000;
-  const sb = b ?? 1_000_000_000;
-  return sa - sb;
-}
+import {
+  buildExercisesBarData,
+  buildExercisesBarOptions,
+  buildLanguageFeatureBarConfig,
+  buildLanguageFeatureReadBarConfig,
+  buildLanguageFeatureSortedChartContext,
+  dedupeGrammarLanguages,
+  dedupeLanguages,
+  errMessage,
+  type LanguageFeatureReadMetric,
+  type LanguageFeatureXSort,
+} from "./learnTabHelpers";
 
 export function LearnTab() {
   /** Chart.js canvas ignores inherited CSS; match panel text for legend and ticks. */
@@ -193,12 +58,10 @@ export function LearnTab() {
   const [languageFeaturePrimaryOnly, setLanguageFeaturePrimaryOnly] = useState(false);
   const [languageFeatureCefr, setLanguageFeatureCefr] = useState("");
   const [languageFeatureCategory, setLanguageFeatureCategory] = useState("");
-  const [languageFeatureXSort, setLanguageFeatureXSort] = useState<
-    "cefr" | "category" | "count"
-  >("cefr");
-  const [languageFeatureReadMetric, setLanguageFeatureReadMetric] = useState<
-    "total_seconds" | "reader_count" | "favorite_count"
-  >("total_seconds");
+  const [languageFeatureXSort, setLanguageFeatureXSort] = useState<LanguageFeatureXSort>("cefr");
+  const [languageFeatureReadMetric, setLanguageFeatureReadMetric] = useState<LanguageFeatureReadMetric>(
+    "total_seconds",
+  );
 
   const typesKey = useMemo(
     () => [...selectedTypes].sort().join(","),
@@ -213,7 +76,7 @@ export function LearnTab() {
   const dimQuery = useQuery({
     queryKey: adminQueryKeys.exerciseDimensions(),
     queryFn: async () => {
-      const d = await getExerciseDimensions<ExerciseDimensionsResponse>();
+      const d = await getExerciseDimensions();
       const types = normalizeStringList(d.exercise_types);
       const sortedTypes = [...new Set(types)].sort((a, b) =>
         formatExerciseTypeLabel(a).localeCompare(
@@ -233,7 +96,7 @@ export function LearnTab() {
   const lineQuery = useQuery({
     queryKey: adminQueryKeys.exercisesOverTime(from, to, typesKey, langsKey),
     queryFn: async () => {
-      const data = await getExercisesOverTime<ExercisesResponse>({
+      const data = await getExercisesOverTime({
         from,
         to,
         exerciseTypes: selectedTypes,
@@ -253,7 +116,7 @@ export function LearnTab() {
       langsKey,
     ),
     queryFn: async () => {
-      return getExercisesByHour<ExercisesByHourResponse>({
+      return getExercisesByHour({
         from,
         to,
         breakdown,
@@ -266,7 +129,7 @@ export function LearnTab() {
 
   const languageFeatureDimQuery = useQuery({
     queryKey: adminQueryKeys.languageFeatureLemmaDimensions(),
-    queryFn: async () => getGrammarLemmaDimensions<LanguageFeatureLemmaDimensionsResponse>(),
+    queryFn: async () => getGrammarLemmaDimensions(),
   });
 
   const languageFeatureLanguages = useMemo(() => {
@@ -321,7 +184,7 @@ export function LearnTab() {
       const language = languageFeatureLang.trim();
       const cefrTrim = languageFeatureCefr.trim();
       const catTrim = languageFeatureCategory.trim();
-      return getGrammarFeatureLemmaCounts<LanguageFeatureLemmaCountsResponse>({
+      return getGrammarFeatureLemmaCounts({
         language,
         isPrimary: languageFeaturePrimaryOnly,
         cefr: cefrTrim || undefined,
@@ -341,7 +204,7 @@ export function LearnTab() {
       const language = languageFeatureLang.trim();
       const cefrTrim = languageFeatureCefr.trim();
       const catTrim = languageFeatureCategory.trim();
-      return getGrammarFeatureReadStats<LanguageFeatureReadTotalsResponse>({
+      return getGrammarFeatureReadStats({
         language,
         cefr: cefrTrim || undefined,
         category: catTrim || undefined,
@@ -407,259 +270,43 @@ export function LearnTab() {
     return m;
   }, [languageFeatureReadStatsQuery.data?.rows]);
 
-  type LanguageFeatureSortedRow = LanguageFeatureRow & {
-    step: number | null;
-    cefr: string;
-    category_key: string;
-  };
-
   const languageFeatureSortedChartContext = useMemo(() => {
-    const rows: LanguageFeatureSortedRow[] = languageFeatureRows.map((r) => ({
-      ...r,
-      step: r.step ?? null,
-      cefr: r.cefr ?? "",
-      category_key: r.category_key ?? "",
-    }));
-    if (languageFeatureXSort === "count") {
-      rows.sort((a, b) => {
-        if (b.lemma_count !== a.lemma_count) {
-          return b.lemma_count - a.lemma_count;
-        }
-        return a.feature_name.localeCompare(b.feature_name);
-      });
-    } else if (languageFeatureXSort === "cefr") {
-      rows.sort((a, b) => {
-        const c = a.cefr.localeCompare(b.cefr, undefined, {
-          sensitivity: "base",
-        });
-        if (c !== 0) return c;
-        const s = compareLanguageFeatureStep(a.step, b.step);
-        if (s !== 0) return s;
-        return a.feature_name.localeCompare(b.feature_name);
-      });
-    } else {
-      rows.sort((a, b) => {
-        const c = a.category_key.localeCompare(b.category_key, undefined, {
-          sensitivity: "base",
-        });
-        if (c !== 0) return c;
-        const s = compareLanguageFeatureStep(a.step, b.step);
-        if (s !== 0) return s;
-        return a.feature_name.localeCompare(b.feature_name);
-      });
-    }
-
-    const groupLabel = (r: LanguageFeatureSortedRow) =>
-      languageFeatureXSort === "cefr"
-        ? r.cefr.trim() || "—"
-        : languageFeatureXSort === "category"
-          ? r.category_key.trim() || "—"
-          : "";
-
-    const uniqueGroups =
-      languageFeatureXSort === "count"
-        ? []
-        : [
-            ...new Set(rows.map((r) => groupLabel(r))),
-          ].sort((a, b) =>
-            a.localeCompare(b, undefined, { sensitivity: "base" }),
-          );
-
-    const colorByGroup = new Map<string, string>();
-    uniqueGroups.forEach((g, i) => {
-      colorByGroup.set(
-        g,
-        chartLanguageFeatureGroupColors[
-          i % chartLanguageFeatureGroupColors.length
-        ],
-      );
-    });
-
-    const rowBackgroundColor =
-      languageFeatureXSort === "count"
-        ? rows.map(() => chartTheme.barGreen)
-        : rows.map((r) => colorByGroup.get(groupLabel(r))!);
-
-    return {
-      sortedRows: rows,
-      uniqueGroups,
-      colorByGroup,
-      rowBackgroundColor,
-    };
+    return buildLanguageFeatureSortedChartContext(
+      languageFeatureRows,
+      languageFeatureXSort,
+      [...chartLanguageFeatureGroupColors],
+      chartTheme.barGreen,
+    );
   }, [languageFeatureRows, languageFeatureXSort]);
 
   const { languageFeatureBarData, languageFeatureBarOptions } = useMemo(() => {
-    const {
-      sortedRows: rows,
-      uniqueGroups,
-      colorByGroup,
-      rowBackgroundColor,
-    } = languageFeatureSortedChartContext;
-
-    const data = {
-      labels: rows.map((r) =>
-        r.step != null ? `${r.step}. ${r.feature_name}` : `—. ${r.feature_name}`,
-      ),
-      datasets: [
-        {
-          label: "Lemmas",
-          data: rows.map((r) => r.lemma_count),
-          backgroundColor: rowBackgroundColor,
-        },
-      ],
-    };
-
-    const options = {
-      responsive: true as const,
-      maintainAspectRatio: false as const,
-      color: chartForegroundColor,
-      indexAxis: "y" as const,
-      plugins: {
-        legend: {
-          display: uniqueGroups.length > 0,
-          position: "top" as const,
-          labels: {
-            color: chartForegroundColor,
-            generateLabels: () =>
-              uniqueGroups.map((g) => ({
-                text: g,
-                fillStyle: colorByGroup.get(g),
-                strokeStyle: colorByGroup.get(g),
-                fontColor: chartForegroundColor,
-                lineWidth: 0,
-                hidden: false,
-                datasetIndex: 0,
-              })),
-          },
-        },
-      },
-      scales: {
-        x: {
-          beginAtZero: true,
-          grid: { display: false },
-          ticks: { color: chartForegroundColor },
-        },
-        y: {
-          grid: { display: false },
-          ticks: {
-            color: chartForegroundColor,
-            autoSkip: false,
-            crossAlign: "far" as const,
-          },
-        },
-      },
-    };
-
+    const config = buildLanguageFeatureBarConfig(
+      languageFeatureSortedChartContext,
+      chartForegroundColor,
+    );
     return {
-      languageFeatureBarData: data,
-      languageFeatureBarOptions: options,
+      languageFeatureBarData: config.data,
+      languageFeatureBarOptions: config.options,
     };
   }, [languageFeatureSortedChartContext, chartForegroundColor]);
 
-  const { languageFeatureReadBarData, languageFeatureReadBarOptions } =
-    useMemo(() => {
-      const {
-        sortedRows: rows,
-        uniqueGroups,
-        colorByGroup,
-        rowBackgroundColor,
-      } = languageFeatureSortedChartContext;
-
-      const xValues = rows.map((r) => {
-        const s = readStatsByCatalogId.get(Number(r.grammar_catalog_id));
-        if (!s) return 0;
-        if (languageFeatureReadMetric === "total_seconds") {
-          return s.total_read_seconds;
-        }
-        if (languageFeatureReadMetric === "reader_count") {
-          return s.reader_count;
-        }
-        return s.favorite_count;
-      });
-
-      const datasetLabel =
-        languageFeatureReadMetric === "total_seconds"
-          ? "Total read seconds"
-          : languageFeatureReadMetric === "reader_count"
-            ? "Users who read"
-            : "Article favorites";
-
-      const data = {
-        labels: rows.map((r) =>
-          r.step != null ? `${r.step}. ${r.feature_name}` : `—. ${r.feature_name}`,
-        ),
-        datasets: [
-          {
-            label: datasetLabel,
-            data: xValues,
-            backgroundColor: rowBackgroundColor,
-          },
-        ],
-      };
-
-      const xTitle =
-        languageFeatureReadMetric === "total_seconds"
-          ? "Sum of user_grammar.total_read_seconds (all users, all article locales)"
-          : languageFeatureReadMetric === "reader_count"
-            ? "Distinct users with total_read_seconds > 0 (any article locale for the feature)"
-            : "Count of user_grammar rows with is_favorite (per user×article locale; all locales for the feature)";
-
-      const options = {
-        responsive: true as const,
-        maintainAspectRatio: false as const,
-        color: chartForegroundColor,
-        indexAxis: "y" as const,
-        plugins: {
-          legend: {
-            display: uniqueGroups.length > 0,
-            position: "top" as const,
-            labels: {
-              color: chartForegroundColor,
-              generateLabels: () =>
-                uniqueGroups.map((g) => ({
-                  text: g,
-                  fillStyle: colorByGroup.get(g),
-                  strokeStyle: colorByGroup.get(g),
-                  fontColor: chartForegroundColor,
-                  lineWidth: 0,
-                  hidden: false,
-                  datasetIndex: 0,
-                })),
-            },
-          },
-        },
-        scales: {
-          x: {
-            beginAtZero: true,
-            grid: { display: false },
-            ticks: { color: chartForegroundColor },
-            title: {
-              display: true,
-              text: xTitle,
-              color: chartForegroundColor,
-            },
-          },
-          y: {
-            grid: { display: false },
-            ticks: {
-              color: chartForegroundColor,
-              autoSkip: false,
-              crossAlign: "far" as const,
-            },
-          },
-        },
-      };
-
-      return {
-        languageFeatureReadBarData: data,
-        languageFeatureReadBarOptions: options,
-      };
-    }, [
+  const { languageFeatureReadBarData, languageFeatureReadBarOptions } = useMemo(() => {
+    const config = buildLanguageFeatureReadBarConfig(
       languageFeatureSortedChartContext,
       readStatsByCatalogId,
       languageFeatureReadMetric,
       chartForegroundColor,
-    ]);
+    );
+    return {
+      languageFeatureReadBarData: config.data,
+      languageFeatureReadBarOptions: config.options,
+    };
+  }, [
+    languageFeatureSortedChartContext,
+    readStatsByCatalogId,
+    languageFeatureReadMetric,
+    chartForegroundColor,
+  ]);
 
   const lineData = useMemo(() => {
     const buckets = lineQuery.data ?? [];
@@ -681,107 +328,11 @@ export function LearnTab() {
     };
   }, [lineQuery.data, cumulative]);
 
-  const barData = useMemo(() => {
-    if (!hourData) {
-      return {
-        labels: [] as string[],
-        datasets: [] as {
-          label: string;
-          data: number[];
-          backgroundColor: string;
-        }[],
-      };
-    }
-    const { buckets: b } = hourData;
-    const labels = b.map((_, i) => `t${i}`);
-    return {
-      labels,
-      datasets: [
-        {
-          label: "Success",
-          data: b.map((row) => row.success_count),
-          backgroundColor: chartStackedPastel[0],
-        },
-        {
-          label: "Hint",
-          data: b.map((row) => row.hint_count),
-          backgroundColor: chartStackedPastel[1],
-        },
-        {
-          label: "Fail",
-          data: b.map((row) => row.fail_count),
-          backgroundColor: chartStackedPastel[2],
-        },
-      ],
-    };
-  }, [hourData]);
-
-  const barOptions = useMemo(() => {
-    if (!hourData) {
-      return {
-        responsive: true as const,
-        maintainAspectRatio: false as const,
-        plugins: { legend: { position: "top" as const } },
-        scales: {
-          x: {
-            stacked: true as const,
-            grid: { display: false },
-            ticks: {
-              maxRotation: 45,
-              minRotation: 0,
-              autoSkip: true,
-              maxTicksLimit: undefined as number | undefined,
-            },
-          },
-          y: {
-            stacked: true as const,
-            beginAtZero: true,
-            grid: { display: false },
-          },
-        },
-      };
-    }
-    const b = hourData.buckets;
-    const bd = hourData.breakdown;
-    const g = hourData.granularity;
-    const maxTicks =
-      bd === "time_of_day"
-        ? g === "half_hour"
-          ? 24
-          : undefined
-        : bd === "day_of_year"
-          ? 18
-          : bd === "day_of_month"
-            ? 16
-            : undefined;
-    const tickRotation = bd === "day_of_year" ? 65 : 45;
-    return {
-      responsive: true as const,
-      maintainAspectRatio: false as const,
-      plugins: { legend: { position: "top" as const } },
-      scales: {
-        x: {
-          stacked: true as const,
-          grid: { display: false },
-          ticks: {
-            maxRotation: tickRotation,
-            minRotation: 0,
-            autoSkip: true,
-            maxTicksLimit: maxTicks,
-            callback: (_tickVal: string | number, index: number) => {
-              const row = b[index];
-              return row ? bucketAxisLabel(bd, g, row.slot) : "";
-            },
-          },
-        },
-        y: {
-          stacked: true as const,
-          beginAtZero: true,
-          grid: { display: false },
-        },
-      },
-    };
-  }, [hourData]);
+  const barData = useMemo(
+    () => buildExercisesBarData(hourData, [...chartStackedPastel]),
+    [hourData],
+  );
+  const barOptions = useMemo(() => buildExercisesBarOptions(hourData), [hourData]);
 
   const languageFeatureGrammarChartHeight =
     languageFeatureCountsLoading

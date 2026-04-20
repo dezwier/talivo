@@ -2,6 +2,62 @@ import { apiFetch } from '../api'
 
 type ListQuery = Record<string, string | string[] | undefined>
 
+export type Breakdown = 'time_of_day' | 'weekday' | 'day_of_month' | 'day_of_year'
+
+export type DailyBucket = { date: string; count: number }
+export type ExercisesResponse = { buckets: DailyBucket[] }
+
+export type ExerciseDimensionsResponse = {
+  exercise_types: string[]
+  languages: { language_code: string; language_name: string }[]
+}
+
+export type ExercisesByHourResponse = {
+  breakdown: Breakdown
+  granularity: 'hour' | 'half_hour' | null
+  slot_count: number
+  buckets: {
+    slot: number
+    success_count: number
+    hint_count: number
+    fail_count: number
+  }[]
+}
+
+export type LanguageFeatureLemmaDimensionsResponse = {
+  languages: {
+    language_code: string
+    language_name: string
+    tagged_lemma_count: number
+  }[]
+  cefr_levels: string[]
+  categories: string[]
+}
+
+export type LanguageFeatureRow = {
+  grammar_catalog_id: number
+  feature_name: string
+  lemma_count: number
+  cefr: string
+  step: number | null
+  category_key: string
+}
+
+export type LanguageFeatureLemmaCountsResponse = {
+  rows: LanguageFeatureRow[]
+}
+
+export type LanguageFeatureReadTotalRow = {
+  grammar_catalog_id: number
+  total_read_seconds: number
+  reader_count: number
+  favorite_count: number
+}
+
+export type LanguageFeatureReadTotalsResponse = {
+  rows: LanguageFeatureReadTotalRow[]
+}
+
 function buildQuery(params: ListQuery): string {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
@@ -17,33 +73,33 @@ function buildQuery(params: ListQuery): string {
   return query.toString()
 }
 
-export function getExerciseDimensions<T>(): Promise<T> {
-  return apiFetch<T>('/api/v1/admin/analytics/exercise-dimensions')
+export function getExerciseDimensions(): Promise<ExerciseDimensionsResponse> {
+  return apiFetch<ExerciseDimensionsResponse>('/api/v1/admin/analytics/exercise-dimensions')
 }
 
-export function getExercisesOverTime<T>(params: {
+export function getExercisesOverTime(params: {
   from: string
   to: string
   exerciseTypes: string[]
   languages: string[]
-}): Promise<T> {
+}): Promise<ExercisesResponse> {
   const query = buildQuery({
     from: params.from,
     to: params.to,
     exercise_type: params.exerciseTypes,
     language: params.languages,
   })
-  return apiFetch<T>(`/api/v1/admin/analytics/exercises-over-time?${query}`)
+  return apiFetch<ExercisesResponse>(`/api/v1/admin/analytics/exercises-over-time?${query}`)
 }
 
-export function getExercisesByHour<T>(params: {
+export function getExercisesByHour(params: {
   from: string
   to: string
-  breakdown: string
+  breakdown: Breakdown
   granularity?: 'hour' | 'half_hour'
   exerciseTypes: string[]
   languages: string[]
-}): Promise<T> {
+}): Promise<ExercisesByHourResponse> {
   const query = buildQuery({
     from: params.from,
     to: params.to,
@@ -52,37 +108,37 @@ export function getExercisesByHour<T>(params: {
     exercise_type: params.exerciseTypes,
     language: params.languages,
   })
-  return apiFetch<T>(`/api/v1/admin/analytics/exercises-by-hour?${query}`)
+  return apiFetch<ExercisesByHourResponse>(`/api/v1/admin/analytics/exercises-by-hour?${query}`)
 }
 
-export function getGrammarLemmaDimensions<T>(): Promise<T> {
-  return apiFetch<T>('/api/v1/admin/analytics/grammar-lemma-dimensions')
+export function getGrammarLemmaDimensions(): Promise<LanguageFeatureLemmaDimensionsResponse> {
+  return apiFetch<LanguageFeatureLemmaDimensionsResponse>('/api/v1/admin/analytics/grammar-lemma-dimensions')
 }
 
-export function getGrammarFeatureLemmaCounts<T>(params: {
+export function getGrammarFeatureLemmaCounts(params: {
   language: string
   isPrimary?: boolean
   cefr?: string
   category?: string
-}): Promise<T> {
+}): Promise<LanguageFeatureLemmaCountsResponse> {
   const query = buildQuery({
     language: params.language,
     is_primary: params.isPrimary ? 'true' : undefined,
     cefr: params.cefr,
     category: params.category,
   })
-  return apiFetch<T>(`/api/v1/admin/analytics/grammar-feature-lemma-counts?${query}`)
+  return apiFetch<LanguageFeatureLemmaCountsResponse>(`/api/v1/admin/analytics/grammar-feature-lemma-counts?${query}`)
 }
 
-export function getGrammarFeatureReadStats<T>(params: {
+export function getGrammarFeatureReadStats(params: {
   language: string
   cefr?: string
   category?: string
-}): Promise<T> {
+}): Promise<LanguageFeatureReadTotalsResponse> {
   const query = buildQuery({
     language: params.language,
     cefr: params.cefr,
     category: params.category,
   })
-  return apiFetch<T>(`/api/v1/admin/analytics/grammar-feature-read-stats?${query}`)
+  return apiFetch<LanguageFeatureReadTotalsResponse>(`/api/v1/admin/analytics/grammar-feature-read-stats?${query}`)
 }
