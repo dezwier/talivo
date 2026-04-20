@@ -93,7 +93,10 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     final learning = learningCardFor(item, learningLanguage);
     final native = nativeCardFor(item, nativeLanguage);
 
-    double textBlockHeight(DictionaryCard? card) {
+    double textBlockHeight(
+      DictionaryCard? card, {
+      required bool showAudio,
+    }) {
       if (card == null) return 22;
       // Use nearly full tile width for wrapping: Text.rich shares the first line with
       // small widgets; over-narrow maxWidth inflates line count and total height.
@@ -106,12 +109,30 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
         textScaler: MediaQuery.textScalerOf(context),
         locale: Localizations.maybeLocaleOf(context),
       )..layout(maxWidth: maxTextW);
-      return tp.height;
+
+      var estimated = tp.height;
+      if (showAudio) {
+        // Front side uses inline flag + audio on the first line, so available text
+        // width there is smaller than subsequent lines. If the first line is tight,
+        // add one line-height to avoid underestimating and bottom overflow.
+        final firstLineBudget = math.max(
+          24.0,
+          maxTextW - (_inlineFlagSize + 6 + 2 + _inlineAudioIconSize),
+        );
+        final lines = tp.computeLineMetrics();
+        if (lines.isNotEmpty) {
+          final first = lines.first;
+          if (first.width > firstLineBudget + 0.5) {
+            estimated += first.height;
+          }
+        }
+      }
+      return estimated;
     }
 
     final textH = math.max(
-      textBlockHeight(learning),
-      textBlockHeight(native),
+      textBlockHeight(learning, showAudio: true),
+      textBlockHeight(native, showAudio: false),
     );
     return 2 * facePadding + imageH + gapBelowImage + textH + layoutSlack;
   }
