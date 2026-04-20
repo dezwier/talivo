@@ -333,6 +333,8 @@ def generate_lesson_concepts(
     learning_units_with_user_data: list[tuple[dict, UserLemmaScript]] = []
 
     if allow_without_user_rows:
+        # Treat untouched bin-0 rows as "new" cards too. This keeps shared-topic
+        # cards discoverable for recipients even if placeholder rows exist.
         learning_units_query_without = (
             select(Lemma, LemmaScript, Script)
             .join(LemmaScript, LemmaScript.lemma_id == Lemma.id)
@@ -351,7 +353,14 @@ def generate_lesson_concepts(
                 LemmaScript.script_id.in_(allowed_script_ids),  # type: ignore[attr-defined]
                 LemmaScript.text.isnot(None),
                 LemmaScript.text != "",
-                UserLemmaScript.id.is_(None),  # type: ignore[attr-defined]
+                or_(
+                    UserLemmaScript.id.is_(None),  # type: ignore[attr-defined]
+                    and_(
+                        UserLemmaScript.leitner_bin == 0,
+                        UserLemmaScript.last_review_time.is_(None),  # type: ignore[attr-defined]
+                        UserLemmaScript.next_review_at.is_(None),  # type: ignore[attr-defined]
+                    ),
+                ),
             )
         )
         for lemma, lemma_script, script in session.exec(learning_units_query_without).all():

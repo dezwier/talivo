@@ -680,8 +680,8 @@ async def get_leitner_distribution(
     default_text_subquery = build_default_script_text_subquery([language_code])
     
     # Query: Get Leitner bin distribution
-    # Join: Concept -> Lemma -> UserLemmaScript
-    # Use COALESCE to handle any NULL leitner_bin values (treat as 0)
+    # Join: Concept -> Lemma(default-script filtered) -> UserLemmaScript (left join)
+    # Missing user rows are treated as bin 0 ("new").
     # Split counts by review status (due vs not due)
     lemma_alias2 = aliased(Lemma)
     user_lemma_alias2 = aliased(UserLemmaScript)
@@ -690,7 +690,7 @@ async def get_leitner_distribution(
     distribution_query = (
         select(
             func.coalesce(user_lemma_alias2.leitner_bin, 0).label('leitner_bin'),
-            func.count(user_lemma_alias2.id).label('count'),
+            func.count(lemma_alias2.id).label('count'),
             func.sum(
                 case(
                     (
@@ -718,7 +718,7 @@ async def get_leitner_distribution(
         )
         .select_from(lemma_alias2)
         .join(default_text_subquery, default_text_subquery.c.lemma_id == lemma_alias2.id)
-        .join(
+        .outerjoin(
             user_lemma_alias2,
             and_(
                 user_lemma_alias2.lemma_id == lemma_alias2.id,
@@ -736,6 +736,17 @@ async def get_leitner_distribution(
         distribution_query = distribution_query.where(user_lemma_alias2.script_id.in_(selected_script_ids))
     if selected_learning_statuses is not None:
         status_conditions = []
+        if 'new' in selected_learning_statuses:
+            status_conditions.append(
+                or_(
+                    user_lemma_alias2.id.is_(None),
+                    and_(
+                        user_lemma_alias2.leitner_bin == 0,
+                        user_lemma_alias2.last_review_time.is_(None),
+                        user_lemma_alias2.next_review_at.is_(None),
+                    ),
+                )
+            )
         if 'due' in selected_learning_statuses:
             status_conditions.append(
                 and_(
@@ -775,6 +786,14 @@ async def get_leitner_distribution(
     if selected_learning_statuses is not None and 'new' not in selected_learning_statuses:
         new_concepts_count = 0
     else:
+        new_row_condition = or_(
+            UserLemmaScript.id.is_(None),  # type: ignore[attr-defined]
+            and_(
+                UserLemmaScript.leitner_bin == 0,
+                UserLemmaScript.last_review_time.is_(None),  # type: ignore[attr-defined]
+                UserLemmaScript.next_review_at.is_(None),  # type: ignore[attr-defined]
+            ),
+        )
         new_concepts_count_query = (
             select(func.count())
             .select_from(LemmaScript)
@@ -799,7 +818,7 @@ async def get_leitner_distribution(
                 Lemma.language_code == language_code,
                 LemmaScript.text.isnot(None),
                 LemmaScript.text != "",
-                UserLemmaScript.id.is_(None),  # type: ignore[attr-defined]
+                new_row_condition,
             )
         )
         if selected_script_ids is not None:

@@ -12,15 +12,11 @@ from app.api.v1.endpoints.topics_shared import (
 )
 from app.core.database import get_session
 from app.core.security import get_current_user
-from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicShareStatus, TopicVisibility
-from app.models.language_script import LanguageScript
-from app.models.models import Lemma, Topic, User
-from app.models.user_lemma_script import UserLemmaScript
+from app.models.models import Topic, User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.user_topic import UserTopic
 from app.schemas.topic import ShareTopicRequest, TopicResponse, TopicShareDecisionResponse
-from app.services.lemma_script_service import build_default_script_text_subquery
 from app.services.push_service import send_topic_sharing_notification
 
 router = APIRouter(prefix="/topics", tags=["topics"])
@@ -243,49 +239,6 @@ async def accept_topic_share(
     user_topic.share_responded_at = datetime.utcnow()
     session.add(user_topic)
     session.commit()
-
-    default_text_subquery = build_default_script_text_subquery()
-    lemma_rows = session.exec(
-        select(Lemma.id, Lemma.language_code)
-        .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
-        .join(ConceptTopic, Lemma.concept_id == ConceptTopic.concept_id)
-        .where(ConceptTopic.topic_id == topic_id)
-        .distinct()
-    ).all()
-    if lemma_rows:
-        lemma_ids = [int(row.id) for row in lemma_rows if row.id is not None]
-        default_script_rows = session.exec(
-            select(LanguageScript.language_code, LanguageScript.script_id).where(
-                LanguageScript.language_code.in_(list({str(row.language_code).lower() for row in lemma_rows})),
-                LanguageScript.is_default == True,  # noqa: E712
-            )
-        ).all()
-        default_script_by_lang = {str(row.language_code).lower(): int(row.script_id) for row in default_script_rows}
-        units = [
-            (int(row.id), default_script_by_lang.get(str(row.language_code).lower()))
-            for row in lemma_rows
-            if row.id is not None
-        ]
-        units = [(lemma_id, script_id) for lemma_id, script_id in units if script_id is not None]
-        existing = session.exec(
-            select(UserLemmaScript.lemma_id, UserLemmaScript.script_id).where(
-                UserLemmaScript.user_id == current_user.id,
-                UserLemmaScript.lemma_id.in_(lemma_ids),
-            )
-        ).all()
-        existing_pairs = {(int(row.lemma_id), int(row.script_id)) for row in existing}
-        for lemma_id, script_id in units:
-            if (lemma_id, script_id) not in existing_pairs:
-                session.add(
-                    UserLemmaScript(
-                        user_id=current_user.id,
-                        lemma_id=lemma_id,
-                        script_id=script_id,
-                        leitner_bin=0,
-                        next_review_at=None,
-                    )
-                )
-        session.commit()
 
     if requester_id is not None:
         send_topic_sharing_notification(
