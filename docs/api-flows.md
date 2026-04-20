@@ -1,19 +1,9 @@
 # API Flow Documentation
 
-This document describes the flow of data and logic from the Flutter frontend to the FastAPI backend.
+This document focuses on request/response flow examples only.
+For repository structure and boundaries, use `docs/architecture.md`.
 
-## Architecture Overview
-
-```
-┌─────────────────┐         HTTP/REST          ┌─────────────────┐
-│  Flutter App    │ ─────────────────────────> │   FastAPI API   │
-│  (Frontend)     │ <───────────────────────── │   (Backend)     │
-└─────────────────┘         JSON Response      └─────────────────┘
-```
-
-## Common Flow Patterns
-
-### 1. Authentication Flow
+## Flow 1: Authentication (password login)
 
 ```mermaid
 sequenceDiagram
@@ -34,7 +24,7 @@ sequenceDiagram
 **Frontend**: `app/lib/src/features/profile/data/auth_service.dart`  
 **Backend**: `api/app/api/v1/endpoints/auth_login.py`, `auth_linking.py`, `auth_profile.py`, `auth_subscription.py`
 
-### 2. Dictionary View Flow
+## Flow 2: Dictionary read
 
 ```mermaid
 sequenceDiagram
@@ -56,7 +46,7 @@ sequenceDiagram
 **Frontend**: `app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart`  
 **Backend**: `api/app/api/v1/endpoints/dictionary.py`
 
-### 3. Concept Creation Flow
+## Flow 3: Concept creation + lemma generation
 
 ```mermaid
 sequenceDiagram
@@ -83,7 +73,7 @@ sequenceDiagram
 **Frontend**: `app/lib/src/features/create/presentation/screens/create_screen.dart`  
 **Backend**: `api/app/api/v1/endpoints/concepts.py`, `lemma_generation.py`
 
-### 4. Learning Session Flow
+## Flow 4: Learning session
 
 ```mermaid
 sequenceDiagram
@@ -121,7 +111,7 @@ sequenceDiagram
 **Frontend**: `app/lib/src/features/learn/presentation/screens/learn_screen.dart`  
 **Backend**: `api/app/api/v1/endpoints/lessons.py`, `user_lemma_script_stats.py`
 
-### 5. Image Generation Flow
+## Flow 5: Concept image generation
 
 ```mermaid
 sequenceDiagram
@@ -146,7 +136,7 @@ sequenceDiagram
 **Frontend**: `app/lib/src/common_widgets/concept_drawer/concept_image_widget.dart`  
 **Backend**: `api/app/api/v1/endpoints/concept_image.py`
 
-### 6. Audio Generation Flow
+## Flow 6: Lemma audio generation
 
 ```mermaid
 sequenceDiagram
@@ -171,107 +161,19 @@ sequenceDiagram
 **Frontend**: `app/lib/src/common_widgets/lemma_audio_player.dart`  
 **Backend**: `api/app/api/v1/endpoints/lemma_audio.py`
 
-## API Endpoint Mapping
+## Endpoint references in these flows
 
-### Frontend Service → Backend Endpoint
+- Auth: `/api/v1/auth/login`, `/api/v1/auth/register`, `/api/v1/auth/google`, `/api/v1/auth/apple`
+- Dictionary: `/api/v1/dictionary`
+- Concepts: `/api/v1/concepts`
+- Lemma generation: `/api/v1/lemma/generate`
+- Lessons: `/api/v1/lessons`
+- User stats: `/api/v1/user-lemma-stats/*`
+- Concept image: `/api/v1/concept-image/generate`
+- Lemma audio: `/api/v1/lemma-audio/generate`
 
-| Frontend Service | Backend Endpoint | Purpose |
-|----------------|------------------|---------|
-| `AuthService` | `/api/v1/auth/login`<br>`/api/v1/auth/register` | Authentication |
-| `DictionaryService` | `/api/v1/dictionary` | Get concepts with lemmas |
-| `ConceptService` | `/api/v1/concepts` | CRUD operations on concepts |
-| `LemmaService` | `/api/v1/lemmas` | CRUD operations on lemmas |
-| `LemmaGenerationService` | `/api/v1/lemma-generation/generate` | Generate lemmas for concept |
-| `ImageService` | `/api/v1/concept-image/generate` | Generate concept images |
-| `LemmaAudioService` | `/api/v1/lemma-audio/generate` | Generate lemma audio |
-| `TopicService` | `/api/v1/topics` | CRUD operations on topics |
-| `LanguageService` | `/api/v1/languages` | Get supported languages |
-| `LessonService` | `/api/v1/lessons` | Create/update lessons |
-| `StatisticsService` | `/api/v1/user-lemma-stats/*` | Get user lemma-script statistics |
-| `FlashcardExportService` | `/api/v1/flashcard-export/*` | Export flashcards |
+## Verification source
 
-## Request/Response Patterns
-
-### Standard Request Format
-```dart
-// Flutter
-final response = await http.post(
-  Uri.parse('${ApiConfig.apiBaseUrl}/endpoint'),
-  headers: {
-    'Content-Type': 'application/json',
-    'Authorization': 'Bearer $token', // If authenticated
-  },
-  body: jsonEncode(requestBody),
-);
-```
-
-### Standard Response Handling
-```dart
-if (response.statusCode == 200) {
-  final data = jsonDecode(response.body) as Map<String, dynamic>;
-  // Process data
-} else {
-  final error = jsonDecode(response.body) as Map<String, dynamic>;
-  final errorMessage = error['detail'] as String? ?? 'Error occurred';
-  // Handle error
-}
-```
-
-### Error Response Format
-```json
-{
-  "detail": "Error message",
-  "type": "ErrorType"
-}
-```
-
-## Data Flow Layers
-
-1. **Presentation Layer** (Flutter)
-   - Screens, widgets, controllers
-   - User interaction handling
-   - State management
-
-2. **Service Layer** (Flutter)
-   - HTTP client calls
-   - Request/response parsing
-   - Error handling
-
-3. **API Layer** (FastAPI)
-   - Endpoint definitions
-   - Request validation (Pydantic schemas)
-   - Authentication/authorization
-
-4. **Service Layer** (Python)
-   - Business logic
-   - External service integration (AI, TTS, etc.)
-   - Data transformation
-
-5. **Model Layer** (SQLModel)
-   - Database models
-   - Relationships
-   - Data persistence
-
-6. **Database Layer** (PostgreSQL)
-   - Data storage
-   - Constraints and indexes
-
-## Authentication
-
-Most endpoints require authentication via JWT tokens. The token is obtained from `/api/v1/auth/login` and should be included in the `Authorization` header:
-
-```
-Authorization: Bearer <token>
-```
-
-## Filtering and Pagination
-
-Many endpoints support filtering via query parameters:
-- `topic_ids`: Filter by topic IDs
-- `language_codes`: Filter by language codes
-- `levels`: Filter by CEFR levels
-- `include_phrases`: Include/exclude phrases
-- `include_lemmas`: Include/exclude lemmas
-
-See individual endpoint documentation in the API docs (`/docs`) for specific filter options.
+Endpoint prefixes are validated against route definitions in `api/app/api/v1/endpoints/*.py`.
+For the full live contract, use FastAPI OpenAPI at `/docs` while the API is running.
 

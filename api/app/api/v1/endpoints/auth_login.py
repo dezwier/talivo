@@ -10,6 +10,8 @@ from app.api.v1.endpoints.auth_shared import (
     ensure_firebase_provider_synced,
     ensure_valid_language_codes,
     generate_unique_username,
+    parse_apple_id_payload,
+    parse_google_id_payload,
     unlinked_firebase_providers_set,
 )
 from app.core.database import get_session
@@ -184,10 +186,7 @@ async def login_google(
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(error)) from error
 
-    sub = payload.get("sub")
-    email = (payload.get("email") or "").strip().lower()
-    if not sub:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google token")
+    sub, email = parse_google_id_payload(payload)
     full_name = payload.get("name") or (payload.get("email") and payload["email"].split("@")[0])
 
     identity = session.exec(
@@ -251,11 +250,7 @@ async def login_apple(
         payload = verify_apple_id_token(body.id_token)
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(error)) from error
-    sub = payload.get("sub")
-    if not sub:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Apple token")
-    email_from_token = (payload.get("email") or "").strip().lower()
-    email = email_from_token or (body.email and body.email.strip().lower()) or ""
+    sub, email = parse_apple_id_payload(payload, fallback_email=body.email)
     full_name = body.full_name or (email.split("@")[0] if email else None)
 
     identity = session.exec(

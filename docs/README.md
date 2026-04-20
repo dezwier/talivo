@@ -20,6 +20,18 @@ This directory contains comprehensive documentation for the Talivo project, incl
 - **[Privacy Policy](./privacy-policy.md)** - Reference copy of in-app privacy policy
 - **[Data and Account Deletion](./data-and-account-deletion.md)** - Reference copy of in-app deletion policy
 
+## Canonical Documentation Map
+
+Use one canonical document per concern to avoid drift and documentation sprawl:
+
+- `architecture.md`: repository structure and layer boundaries
+- `api-flows.md`: request/response sequence examples
+- `refactor-boundaries.md`: extraction rules and layer contracts
+- `refactor-roadmap-hotspots.md`: ranked hotspot backlog
+- `api-documentation.md` and FastAPI `/docs`: endpoint contract reference
+
+If a section overlaps with another canonical doc, keep only a brief summary and link out.
+
 Canonical policy markdown for the app lives in:
 
 `app/docs/policies/`
@@ -46,9 +58,10 @@ and is synced into app assets with:
 
 ### Manual Updates Required
 
-- API flow diagrams (when new features are added)
-- Architecture diagrams (when system structure changes)
-- Development guide (when setup process changes)
+- `architecture.md` when folder boundaries or ownership seams change
+- `api-flows.md` when user-visible request sequences change
+- `refactor-roadmap-hotspots.md` when hotspot priorities change
+- `development.md` when setup/dev commands change
 
 ## Viewing Documentation
 

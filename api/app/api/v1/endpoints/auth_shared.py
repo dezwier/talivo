@@ -1,4 +1,5 @@
 import uuid
+from typing import Any
 
 from fastapi import HTTPException, status
 from sqlmodel import Session, select
@@ -81,6 +82,28 @@ def generate_unique_username(session: Session, email: str, fallback_prefix: str 
         n += 1
         username = f"{base_username}{n}" if n > 0 else f"{base_username}_{uuid.uuid4().hex[:8]}"
     return username
+
+
+def parse_google_id_payload(payload: dict[str, Any]) -> tuple[str, str]:
+    """Return normalized (sub, email) from Google ID payload."""
+    sub = (payload.get("sub") or "").strip()
+    email = (payload.get("email") or "").strip().lower()
+    if not sub:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Google token")
+    return sub, email
+
+
+def parse_apple_id_payload(
+    payload: dict[str, Any],
+    fallback_email: str | None = None,
+) -> tuple[str, str]:
+    """Return normalized (sub, email) from Apple ID payload."""
+    sub = (payload.get("sub") or "").strip()
+    email_from_token = (payload.get("email") or "").strip().lower()
+    email = email_from_token or (fallback_email or "").strip().lower()
+    if not sub:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid Apple token")
+    return sub, email
 
 
 def ensure_firebase_provider_synced(

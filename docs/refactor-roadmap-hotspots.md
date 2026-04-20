@@ -28,6 +28,18 @@ Generated files and tests are excluded.
 - `api/app/services/admin_analytics_service.py`
 - `api/app/services/image_service.py`
 
+## Immediate Refactor Targets (Validated)
+
+These targets are now prioritized because they combine high churn and mixed responsibilities:
+
+1. `api/app/api/v1/endpoints/user_lemma_stats.py` (query orchestration in endpoint)
+2. `api/app/api/v1/endpoints/auth_login.py` + `auth_linking.py` (duplicated OAuth normalization)
+3. `admin-web/src/features/learn/LearnTab.tsx` (large tab with inline endpoint/query construction)
+
+Current extraction direction:
+- Move reusable query/normalization logic into service or contract helpers first.
+- Keep endpoint/tab contracts unchanged while reducing file-local orchestration.
+
 ## Notes
 
 - Ownership is assigned by domain directory until a formal `CODEOWNERS` file exists.

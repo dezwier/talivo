@@ -9,7 +9,7 @@ from sqlmodel import Session, select, func
 from sqlalchemy import and_, or_, false
 from sqlalchemy.sql.expression import case
 from sqlalchemy.orm import aliased
-from typing import Dict, List, Optional
+from typing import Dict
 from datetime import date, datetime, timedelta
 import logging
 import re
@@ -27,7 +27,6 @@ from app.models.models import (
     User,
     Lesson,
     Concept,
-    UserGrammarReadEvent,
 )
 from app.schemas.user_lemma_script import (
     SummaryStatsResponse,
@@ -36,123 +35,16 @@ from app.schemas.user_lemma_script import (
     LeitnerBinData,
     PracticeDailyResponse,
     LanguagePracticeData,
-    PracticeDailyData
 )
 from app.schemas.filter import StatsSummaryRequest, StatsLeitnerRequest, StatsExercisesDailyRequest
 from app.services.filter_service import build_filtered_query, get_visible_language_codes
+from app.services.learning_status_service import parse_selected_learning_statuses
 from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.user_lemma_stats_service import merge_time_by_language_and_date
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/user-lemma-stats", tags=["user-lemma-script-stats"])
-
-
-def _parse_selected_learning_statuses(learning_status: Optional[str]) -> Optional[set[str]]:
-    if not learning_status:
-        return None
-    allowed = {'new', 'due', 'practiced', 'graduated'}
-    selected = {
-        token.strip().lower()
-        for token in learning_status.split(',')
-        if token and token.strip()
-    }
-    selected = {token for token in selected if token in allowed}
-    if not selected or selected == allowed:
-        return None
-    return selected
-
-
-def _merge_time_by_language_and_date(
-    *,
-    session: Session,
-    user_id: int,
-    visible_language_codes: List[str],
-    cutoff_date: date,
-) -> Dict[str, List[PracticeDailyData]]:
-    language_data_map: Dict[str, Dict[str, int]] = defaultdict(dict)
-    cutoff_date_str = cutoff_date.isoformat()
-    lesson_alias = aliased(Lesson)
-    lesson_practice_date = func.date(lesson_alias.end_time)
-    bind = session.get_bind()
-    dialect_name = bind.dialect.name if bind is not None else ""
-    if dialect_name == "sqlite":
-        lesson_minutes_expr = (
-            func.strftime('%s', lesson_alias.end_time) -
-            func.strftime('%s', lesson_alias.start_time)
-        ) / 60.0
-    else:
-        lesson_minutes_expr = func.extract('epoch', lesson_alias.end_time - lesson_alias.start_time) / 60
-    lesson_time_query = (
-        select(
-            lesson_alias.learning_language.label('language_code'),
-            lesson_practice_date.label('practice_date'),
-            func.sum(lesson_minutes_expr).label('count')
-        )
-        .select_from(lesson_alias)
-        .where(
-            lesson_alias.user_id == user_id,
-            lesson_alias.end_time.isnot(None),
-            lesson_alias.start_time.isnot(None),
-            lesson_practice_date >= cutoff_date_str,
-        )
-    )
-    if visible_language_codes:
-        lesson_time_query = lesson_time_query.where(lesson_alias.learning_language.in_(visible_language_codes))  # type: ignore[attr-defined]
-    lesson_time_query = lesson_time_query.group_by(
-        lesson_alias.learning_language,
-        lesson_practice_date
-    )
-
-    for row in session.exec(lesson_time_query).all():
-        lang_code = row.language_code
-        practice_date = row.practice_date
-        if isinstance(practice_date, date):
-            date_str = practice_date.isoformat()
-        elif isinstance(practice_date, datetime):
-            date_str = practice_date.date().isoformat()
-        else:
-            date_str = str(practice_date)
-        language_data_map[lang_code][date_str] = language_data_map[lang_code].get(date_str, 0) + int(row.count or 0)
-
-    read_event_alias = aliased(UserGrammarReadEvent)
-    event_practice_date = func.date(read_event_alias.ended_at)
-    article_time_query = (
-        select(
-            read_event_alias.learning_language.label('language_code'),
-            event_practice_date.label('practice_date'),
-            func.sum(read_event_alias.duration_seconds / 60).label('count')
-        )
-        .select_from(read_event_alias)
-        .where(
-            read_event_alias.user_id == user_id,
-            event_practice_date >= cutoff_date_str,
-        )
-    )
-    if visible_language_codes:
-        article_time_query = article_time_query.where(read_event_alias.learning_language.in_(visible_language_codes))  # type: ignore[attr-defined]
-    article_time_query = article_time_query.group_by(
-        read_event_alias.learning_language,
-        event_practice_date
-    )
-
-    for row in session.exec(article_time_query).all():
-        lang_code = row.language_code
-        practice_date = row.practice_date
-        if isinstance(practice_date, date):
-            date_str = practice_date.isoformat()
-        elif isinstance(practice_date, datetime):
-            date_str = practice_date.date().isoformat()
-        else:
-            date_str = str(practice_date)
-        language_data_map[lang_code][date_str] = language_data_map[lang_code].get(date_str, 0) + int(row.count or 0)
-
-    return {
-        lang_code: [
-            PracticeDailyData(date=date_str, count=count)
-            for date_str, count in sorted(date_map.items())
-        ]
-        for lang_code, date_map in sorted(language_data_map.items())
-    }
 
 
 @router.post("/public/{user_id}/summary", response_model=SummaryStatsResponse)
@@ -377,7 +269,7 @@ async def get_public_user_exercises_daily(
     # Limit date range to reduce payload and query time (calendar needs ~1 year)
     days_back = request.days_back if request.days_back is not None else 365
     cutoff_date = date.today() - timedelta(days=days_back)
-    language_data_map = _merge_time_by_language_and_date(
+    language_data_map = merge_time_by_language_and_date(
         session=session,
         user_id=user_id,
         visible_language_codes=visible_language_codes,
@@ -674,7 +566,7 @@ async def get_leitner_distribution(
                 func.lower(Script.code).in_(selected_script_codes),  # type: ignore[attr-defined]
             )
         )
-    selected_learning_statuses = _parse_selected_learning_statuses(
+    selected_learning_statuses = parse_selected_learning_statuses(
         request.filter_config.learning_status
     )
     default_text_subquery = build_default_script_text_subquery([language_code])
@@ -903,7 +795,7 @@ async def get_exercises_daily(
 
     days_back = request.days_back if request.days_back is not None else 365
     cutoff_date = date.today() - timedelta(days=days_back)
-    language_data_map = _merge_time_by_language_and_date(
+    language_data_map = merge_time_by_language_and_date(
         session=session,
         user_id=user_id,
         visible_language_codes=visible_language_codes,

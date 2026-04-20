@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, Line } from "react-chartjs-2";
-import { apiFetch } from "../../lib/api";
 import { adminQueryKeys } from "../../lib/adminQueryKeys";
+import {
+  getExerciseDimensions,
+  getExercisesByHour,
+  getExercisesOverTime,
+  getGrammarFeatureLemmaCounts,
+  getGrammarFeatureReadStats,
+  getGrammarLemmaDimensions,
+} from "../../lib/contracts/adminLearnAnalyticsContract";
 import {
   cumulativeCounts,
   fillBuckets,
@@ -206,9 +213,7 @@ export function LearnTab() {
   const dimQuery = useQuery({
     queryKey: adminQueryKeys.exerciseDimensions(),
     queryFn: async () => {
-      const d = await apiFetch<ExerciseDimensionsResponse>(
-        "/api/v1/admin/analytics/exercise-dimensions",
-      );
+      const d = await getExerciseDimensions<ExerciseDimensionsResponse>();
       const types = normalizeStringList(d.exercise_types);
       const sortedTypes = [...new Set(types)].sort((a, b) =>
         formatExerciseTypeLabel(a).localeCompare(
@@ -228,16 +233,12 @@ export function LearnTab() {
   const lineQuery = useQuery({
     queryKey: adminQueryKeys.exercisesOverTime(from, to, typesKey, langsKey),
     queryFn: async () => {
-      const q = new URLSearchParams({ from, to });
-      for (const t of selectedTypes) {
-        q.append("exercise_type", t);
-      }
-      for (const l of selectedLangs) {
-        q.append("language", l);
-      }
-      const data = await apiFetch<ExercisesResponse>(
-        `/api/v1/admin/analytics/exercises-over-time?${q.toString()}`,
-      );
+      const data = await getExercisesOverTime<ExercisesResponse>({
+        from,
+        to,
+        exerciseTypes: selectedTypes,
+        languages: selectedLangs,
+      });
       return fillBuckets(from, to, data.buckets);
     },
   });
@@ -252,28 +253,20 @@ export function LearnTab() {
       langsKey,
     ),
     queryFn: async () => {
-      const q = new URLSearchParams({ from, to, breakdown });
-      if (breakdown === "time_of_day") {
-        q.set("granularity", granularity);
-      }
-      for (const t of selectedTypes) {
-        q.append("exercise_type", t);
-      }
-      for (const l of selectedLangs) {
-        q.append("language", l);
-      }
-      return apiFetch<ExercisesByHourResponse>(
-        `/api/v1/admin/analytics/exercises-by-hour?${q.toString()}`,
-      );
+      return getExercisesByHour<ExercisesByHourResponse>({
+        from,
+        to,
+        breakdown,
+        granularity: breakdown === "time_of_day" ? granularity : undefined,
+        exerciseTypes: selectedTypes,
+        languages: selectedLangs,
+      });
     },
   });
 
   const languageFeatureDimQuery = useQuery({
     queryKey: adminQueryKeys.languageFeatureLemmaDimensions(),
-    queryFn: async () =>
-      apiFetch<LanguageFeatureLemmaDimensionsResponse>(
-        "/api/v1/admin/analytics/grammar-lemma-dimensions",
-      ),
+    queryFn: async () => getGrammarLemmaDimensions<LanguageFeatureLemmaDimensionsResponse>(),
   });
 
   const languageFeatureLanguages = useMemo(() => {
@@ -325,22 +318,15 @@ export function LearnTab() {
     ),
     enabled: languageFeatureGrammarQueriesEnabled,
     queryFn: async () => {
-      const q = new URLSearchParams();
-      q.append("language", languageFeatureLang.trim());
-      if (languageFeaturePrimaryOnly) {
-        q.set("is_primary", "true");
-      }
+      const language = languageFeatureLang.trim();
       const cefrTrim = languageFeatureCefr.trim();
-      if (cefrTrim) {
-        q.set("cefr", cefrTrim);
-      }
       const catTrim = languageFeatureCategory.trim();
-      if (catTrim) {
-        q.set("category", catTrim);
-      }
-      return apiFetch<LanguageFeatureLemmaCountsResponse>(
-        `/api/v1/admin/analytics/grammar-feature-lemma-counts?${q.toString()}`,
-      );
+      return getGrammarFeatureLemmaCounts<LanguageFeatureLemmaCountsResponse>({
+        language,
+        isPrimary: languageFeaturePrimaryOnly,
+        cefr: cefrTrim || undefined,
+        category: catTrim || undefined,
+      });
     },
   });
 
@@ -352,19 +338,14 @@ export function LearnTab() {
     ),
     enabled: languageFeatureGrammarQueriesEnabled,
     queryFn: async () => {
-      const q = new URLSearchParams();
-      q.append("language", languageFeatureLang.trim());
+      const language = languageFeatureLang.trim();
       const cefrTrim = languageFeatureCefr.trim();
-      if (cefrTrim) {
-        q.set("cefr", cefrTrim);
-      }
       const catTrim = languageFeatureCategory.trim();
-      if (catTrim) {
-        q.set("category", catTrim);
-      }
-      return apiFetch<LanguageFeatureReadTotalsResponse>(
-        `/api/v1/admin/analytics/grammar-feature-read-stats?${q.toString()}`,
-      );
+      return getGrammarFeatureReadStats<LanguageFeatureReadTotalsResponse>({
+        language,
+        cefr: cefrTrim || undefined,
+        category: catTrim || undefined,
+      });
     },
   });
 
