@@ -386,7 +386,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
               result['total_concepts_without_topic'],
       });
       await ApiResponseCache.instance.set('dictionary', userId, payload);
-    } catch (_) {}
+    } catch (error, stackTrace) {
+      debugPrint('Failed to write dictionary cache: $error\n$stackTrace');
+    }
   }
 
   Future<void> loadMoreDictionary() async {
@@ -511,7 +513,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         sourceLanguageCode: _sourceLanguageCode,
         targetLanguageCode: _targetLanguageCode,
       );
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('Failed to refresh single dictionary item: $error\n$stackTrace');
       await refresh();
     }
   }
@@ -540,8 +543,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       final count = await _dictionaryService.getConceptCountTotal(
           userId: _authProvider.currentUser?.id);
       _filterController.setTotalConceptCount(count);
-    } catch (e) {
-      print('Error loading total concept count: $e');
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Error loading total concept count: $error\n$stackTrace',
+      );
     }
   }
 

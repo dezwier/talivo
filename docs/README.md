@@ -7,6 +7,8 @@ This directory contains comprehensive documentation for the Talivo project, incl
 - **[Data Model](./data-model.md)** - Complete database schema documentation
 - **[API Documentation](./api-documentation.md)** - API endpoints and request/response schemas
 - **[Architecture](./architecture.md)** - System architecture and component interactions
+- **[Refactor Boundaries](./refactor-boundaries.md)** - Layer contracts for extraction PRs
+- **[Refactor Hotspots](./refactor-roadmap-hotspots.md)** - Ranked large-file/coupling hotspots
 - **[API Flows](./api-flows.md)** - Sequence diagrams showing frontend-to-backend interactions
 - **[Development Guide](./development.md)** - Setup and development workflows
 - **[Scaling on Railway](./scaling-railway.md)** - Replicas, worker, DB connections, and resource limits

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Prefix for all API cache keys. Used for scoping and clear-on-logout.
@@ -37,7 +38,8 @@ class ApiResponseCache {
         return null;
       }
       return data is String ? data : jsonEncode(data);
-    } catch (_) {
+    } catch (error, stackTrace) {
+      debugPrint('ApiResponseCache.get failed for $name: $error\n$stackTrace');
       return null;
     }
   }
@@ -52,8 +54,8 @@ class ApiResponseCache {
         'ts': DateTime.now().toIso8601String(),
       };
       await prefs.setString(_key(name, userId), jsonEncode(entry));
-    } catch (_) {
-      // Best-effort; ignore write errors
+    } catch (error, stackTrace) {
+      debugPrint('ApiResponseCache.set failed for $name: $error\n$stackTrace');
     }
   }
 
@@ -68,8 +70,10 @@ class ApiResponseCache {
           await prefs.remove(key);
         }
       }
-    } catch (_) {
-      // Best-effort
+    } catch (error, stackTrace) {
+      debugPrint(
+        'ApiResponseCache.clearForUser failed for user=$userId: $error\n$stackTrace',
+      );
     }
   }
 
@@ -82,8 +86,8 @@ class ApiResponseCache {
           await prefs.remove(key);
         }
       }
-    } catch (_) {
-      // Best-effort
+    } catch (error, stackTrace) {
+      debugPrint('ApiResponseCache.clearAll failed: $error\n$stackTrace');
     }
   }
 }

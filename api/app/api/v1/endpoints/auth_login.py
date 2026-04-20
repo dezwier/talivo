@@ -23,7 +23,12 @@ from app.schemas.auth import (
     LoginRequest,
     RegisterRequest,
 )
-from app.services.firebase_auth import ensure_firebase_uid_for_email_password, verify_firebase_id_token
+from app.services.auth_login_service import (
+    create_oauth_user_with_identity,
+    ensure_password_identity,
+    try_link_firebase_identity_for_password_login,
+)
+from app.services.firebase_auth import verify_firebase_id_token
 from app.services.oauth_verification import verify_apple_id_token, verify_google_id_token
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -69,28 +74,17 @@ async def login_firebase(
 
     username = generate_unique_username(session, email, fallback_prefix="user")
     user_email = email or f"firebase_{uid}@placeholder.local"
-    new_user = User(
+    new_user = create_oauth_user_with_identity(
+        session,
+        provider="firebase",
+        provider_user_id=uid,
         username=username,
         email=user_email,
-        password=None,
-        firebase_uid=uid,
         lang_native=lang_native,
         lang_learning=lang_learning,
         full_name=name or (email.split("@")[0] if email else None),
         image_url=claims.get("picture"),
-        leitner_interval_start=5,
-        daily_goal=10,
-    )
-    session.add(new_user)
-    session.commit()
-    session.refresh(new_user)
-    session.add(
-        UserAuthIdentity(
-            user_id=new_user.id,
-            provider="firebase",
-            provider_user_id=uid,
-            email=email or None,
-        )
+        firebase_uid=uid,
     )
     ensure_firebase_provider_synced(session, new_user, uid, claims.get("sign_in_provider"))
     session.commit()
@@ -123,45 +117,12 @@ async def login(
             detail="Invalid username/email or password",
         )
 
-    if user.firebase_uid is None and user.email and "@" in user.email and "placeholder" not in user.email.lower():
-        try:
-            firebase_uid = ensure_firebase_uid_for_email_password(user.email, login_data.password)
-            user.firebase_uid = firebase_uid
-            session.add(user)
-            existing_firebase_identity = session.exec(
-                select(UserAuthIdentity).where(
-                    UserAuthIdentity.user_id == user.id,
-                    UserAuthIdentity.provider == "firebase",
-                )
-            ).first()
-            if not existing_firebase_identity:
-                session.add(
-                    UserAuthIdentity(
-                        user_id=user.id,
-                        provider="firebase",
-                        provider_user_id=firebase_uid,
-                        email=user.email,
-                    )
-                )
-            session.commit()
-        except Exception:
-            session.rollback()
-
-    existing_password_identity = session.exec(
-        select(UserAuthIdentity).where(
-            UserAuthIdentity.user_id == user.id,
-            UserAuthIdentity.provider == "password",
-        )
-    ).first()
-    if not existing_password_identity:
-        session.add(
-            UserAuthIdentity(
-                user_id=user.id,
-                provider="password",
-                provider_user_id=str(user.id),
-            )
-        )
-        session.commit()
+    try_link_firebase_identity_for_password_login(
+        session,
+        user=user,
+        password=login_data.password,
+    )
+    ensure_password_identity(session, user=user)
 
     access_token = create_access_token(data={"sub": str(user.id)})
     return auth_response_for_user(session, user, access_token, "Login successful")
@@ -267,29 +228,16 @@ async def login_google(
 
     username = generate_unique_username(session, email, fallback_prefix="user")
     user_email = email or f"google_{sub}@placeholder.local"
-    new_user = User(
+    new_user = create_oauth_user_with_identity(
+        session,
+        provider="google",
+        provider_user_id=sub,
         username=username,
         email=user_email,
-        password=None,
         lang_native=lang_native,
         lang_learning=lang_learning,
         full_name=full_name,
-        image_url=None,
-        leitner_interval_start=5,
-        daily_goal=10,
     )
-    session.add(new_user)
-    session.commit()
-    session.refresh(new_user)
-    session.add(
-        UserAuthIdentity(
-            user_id=new_user.id,
-            provider="google",
-            provider_user_id=sub,
-            email=email or None,
-        )
-    )
-    session.commit()
     return create_auth_response_with_new_token(session, new_user, "Login successful")
 
 
@@ -348,27 +296,14 @@ async def login_apple(
 
     username = generate_unique_username(session, email, fallback_prefix="apple_user")
     user_email = email or f"apple_{sub}@placeholder.local"
-    new_user = User(
+    new_user = create_oauth_user_with_identity(
+        session,
+        provider="apple",
+        provider_user_id=sub,
         username=username,
         email=user_email,
-        password=None,
         lang_native=lang_native,
         lang_learning=lang_learning,
         full_name=full_name,
-        image_url=None,
-        leitner_interval_start=5,
-        daily_goal=10,
     )
-    session.add(new_user)
-    session.commit()
-    session.refresh(new_user)
-    session.add(
-        UserAuthIdentity(
-            user_id=new_user.id,
-            provider="apple",
-            provider_user_id=sub,
-            email=email or None,
-        )
-    )
-    session.commit()
     return create_auth_response_with_new_token(session, new_user, "Login successful")

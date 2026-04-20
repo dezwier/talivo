@@ -22,14 +22,13 @@ import 'package:archipelago/src/features/learn/presentation/controllers/user_car
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/data/notifications_service.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
-import 'package:archipelago/src/features/shared/data/token_storage.dart';
-import 'package:archipelago/src/features/create/data/card_generation_background_service.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_data_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_export_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_generate_lemma_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_handlers_helper.dart';
+import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_generation_lifecycle_helper.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
