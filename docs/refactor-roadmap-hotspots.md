@@ -1,0 +1,34 @@
+# Refactor Hotspot Inventory
+
+This inventory ranks the top code hotspots across backend, Flutter app, and admin web.
+
+Scoring heuristic used: `line_count + 8 * import_count + 2 * function_like_count`.
+Generated files and tests are excluded.
+
+## Top 10 Hotspots
+
+| Rank | File | Area owner | Why it is hot | First refactor cut |
+|---|---|---|---|---|
+| 1 | `app/lib/src/features/community/presentation/widgets/language_learners_tab.dart` | App feature owner (`community`) | Very large widget with many responsibilities in one UI module. | Extract list filtering, pagination, and row rendering into focused widgets/controllers. |
+| 2 | `app/lib/src/features/learn/presentation/widgets/exercises/close_exercise_widget.dart` | App feature owner (`learn`) | High line count with multiple exercise states in one file. | Split into state coordinator + per-variant exercise widgets. |
+| 3 | `admin-web/src/features/learn/LearnTab.tsx` | Admin web owner (`learn tab`) | Single large React tab with data loading and rendering mixed. | Move data hooks/selectors to `hooks/` and chart/table sections to child components. |
+| 4 | `api/app/services/user_service.py` | API owner (`user domain`) | Large service with broad domain surface and many policy/data flows. | Extract account lifecycle, profile update, and relationship helpers into dedicated service modules. |
+| 5 | `app/lib/src/features/profile/presentation/widgets/profile_topic_drawer.dart` | App feature owner (`profile`) | Heavy UI flow logic in a single drawer module. | Split sheet state and topic action handlers from presentational sections. |
+| 6 | `app/lib/src/features/create/presentation/widgets/create_concept_section.dart` | App feature owner (`create`) | Large form flow and side effects in a single widget file. | Separate validation/state orchestration from UI sections. |
+| 7 | `api/app/services/concept_service.py` | API owner (`concept domain`) | Multiple destructive workflows and concept lifecycle logic bundled together. | Isolate delete/update workflows and shared persistence utilities. |
+| 8 | `app/lib/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_tab.dart` | App feature owner (`learn`) | Mixed tab orchestration, state transitions, and rendering concerns. | Extract data-coordinator and feature sections into focused widgets. |
+| 9 | `api/app/api/v1/endpoints/user_lemma_stats.py` | API owner (`stats endpoints`) | Very large endpoint module suggests orchestration + domain logic mixing. | Keep router thin; move heavy query/aggregation logic into service-level use cases. |
+| 10 | `api/app/api/v1/endpoints/lemma.py` | API owner (`lemma endpoints`) | Endpoint file carries broad behavior and transport concerns. | Introduce endpoint-local handlers that delegate to dedicated service units. |
+
+## Secondary Hotspots to Track Next
+
+- `app/lib/src/features/create/presentation/controllers/create_concept_controller.dart`
+- `app/lib/src/features/dictionary/presentation/screens/dictionary_screen_state.dart`
+- `app/lib/src/features/learn/presentation/screens/learn_screen_state.dart`
+- `api/app/services/admin_analytics_service.py`
+- `api/app/services/image_service.py`
+
+## Notes
+
+- Ownership is assigned by domain directory until a formal `CODEOWNERS` file exists.
+- This document is intended to drive incremental extraction PRs with no behavior change.

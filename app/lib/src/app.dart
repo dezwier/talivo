@@ -43,7 +43,11 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
             Provider.of<UserNotificationStore>(context, listen: false)
                 .refresh();
           }
-        } catch (_) {}
+        } catch (error, stackTrace) {
+          debugPrint(
+            'Failed to refresh notification store on resume: $error\n$stackTrace',
+          );
+        }
       });
     }
   }

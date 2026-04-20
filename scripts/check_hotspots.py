@@ -13,11 +13,19 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # stopping further growth during refactors.
 HOTSPOT_THRESHOLDS = {
     "app/lib/src/features/learn/presentation/screens/learn_screen_state.dart": 1200,
+    "app/lib/src/features/dictionary/presentation/screens/dictionary_screen_state.dart": 900,
+    "app/lib/src/features/profile/data/auth_service.dart": 850,
+    "app/lib/src/features/shared/providers/auth_provider.dart": 740,
     "api/app/api/v1/endpoints/topics_read.py": 450,
     "api/app/api/v1/endpoints/topics_sharing.py": 430,
     "api/app/api/v1/endpoints/topics_shared.py": 400,
     "api/app/api/v1/endpoints/auth_profile.py": 430,
     "api/app/api/v1/endpoints/auth_login.py": 420,
+    "api/app/api/v1/endpoints/user_lemma_stats.py": 940,
+    "api/app/api/v1/endpoints/lemma.py": 840,
+    "api/app/services/user_service.py": 1060,
+    "api/app/services/concept_service.py": 990,
+    "admin-web/src/features/learn/LearnTab.tsx": 1260,
 }
 
 

@@ -54,6 +54,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   late final DictionaryScreenDataHelper _dataHelper;
   late final DictionaryScreenExportHelper _exportHelper;
   late final DictionaryScreenGenerateLemmaHelper _generateLemmaHelper;
+  late final DictionaryGenerationLifecycleHelper _generationLifecycleHelper;
   late final DictionaryScreenHandlersHelper _handlersHelper;
 
   @override
@@ -106,6 +107,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       mounted: () => mounted,
       setState: () => setState(() {}),
       onCardGenerationComplete: _onCardGenerationComplete,
+    );
+    _generationLifecycleHelper = DictionaryGenerationLifecycleHelper(
+      cardGenerationState: _cardGenerationState,
+      isMounted: () => mounted,
+      store: Provider.of<CardProcessingStore>(context, listen: false),
+      onCardGenerationComplete: _onCardGenerationComplete,
+      onUiStateChanged: () => setState(() {}),
     );
 
     // Defer so we don't call setState on parent during build
@@ -180,46 +188,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     });
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUserId = authProvider.currentUser?.id;
-    _cardGenerationState.loadExistingTaskState(currentUserId).then((_) async {
-      if (_cardGenerationState.isGeneratingCards) {
-        final state =
-            await CardGenerationBackgroundService.getTaskState(currentUserId);
-        if (mounted && state != null) {
-          final ids = state['conceptIds'] as List<dynamic>?;
-          final currentIndex = state['currentIndex'] as int? ?? 0;
-          final store =
-              Provider.of<CardProcessingStore>(context, listen: false);
-          if (ids != null && ids.isNotEmpty && currentIndex < ids.length) {
-            store.setCurrentlyGeneratingConceptId((ids[currentIndex] as int));
-          } else {
-            store.setCurrentlyGeneratingConceptId(null);
-          }
-        }
-      }
-      if (mounted) {
-        final store = Provider.of<CardProcessingStore>(context, listen: false);
-        _cardGenerationState.startProgressPolling(
-          currentUserId,
-          _onCardGenerationComplete,
-          onProgressUpdate: (currentConceptId, _) {
-            store.setCurrentlyGeneratingConceptId(currentConceptId);
-          },
-        );
-        if (currentUserId != null && _cardGenerationState.isGeneratingCards) {
-          final token = await TokenStorage.getToken();
-          CardGenerationBackgroundService.executeTask(
-            userId: currentUserId,
-            taskAuthToken: token,
-          ).catchError((error) {
-            print('Error resuming background task: $error');
-            return <String, dynamic>{
-              'success': false,
-              'message': 'Task failed: $error',
-            };
-          });
-        }
-      }
-    });
+    unawaited(
+      _generationLifecycleHelper.attachAndResume(
+        currentUserId,
+        refreshUiAfterAttach: false,
+      ),
+    );
   }
 
   void _onControllerChanged() {
@@ -402,49 +376,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   /// Loads existing generation state for [currentUserId], reattaches polling, and resumes executeTask if a run is in progress.
   void _attachGenerationStateAndResumeIfNeeded(int? currentUserId) {
-    if (currentUserId == null) return;
-    _cardGenerationState.loadExistingTaskState(currentUserId).then((_) async {
-      if (!mounted) return;
-      if (_cardGenerationState.isGeneratingCards) {
-        final state =
-            await CardGenerationBackgroundService.getTaskState(currentUserId);
-        if (mounted && state != null) {
-          final ids = state['conceptIds'] as List<dynamic>?;
-          final currentIndex = state['currentIndex'] as int? ?? 0;
-          final store =
-              Provider.of<CardProcessingStore>(context, listen: false);
-          if (ids != null && ids.isNotEmpty && currentIndex < ids.length) {
-            store.setCurrentlyGeneratingConceptId((ids[currentIndex] as int));
-          } else {
-            store.setCurrentlyGeneratingConceptId(null);
-          }
-        }
-      }
-      if (mounted) {
-        final store = Provider.of<CardProcessingStore>(context, listen: false);
-        _cardGenerationState.startProgressPolling(
-          currentUserId,
-          _onCardGenerationComplete,
-          onProgressUpdate: (currentConceptId, _) {
-            store.setCurrentlyGeneratingConceptId(currentConceptId);
-          },
-        );
-        if (_cardGenerationState.isGeneratingCards) {
-          final token = await TokenStorage.getToken();
-          CardGenerationBackgroundService.executeTask(
-            userId: currentUserId,
-            taskAuthToken: token,
-          ).catchError((error) {
-            print('Error resuming background task: $error');
-            return <String, dynamic>{
-              'success': false,
-              'message': 'Task failed: $error'
-            };
-          });
-        }
-        setState(() {});
-      }
-    });
+    unawaited(
+      _generationLifecycleHelper.attachAndResume(
+        currentUserId,
+        refreshUiAfterAttach: true,
+      ),
+    );
   }
 
   void _onCardGenerationComplete() {
