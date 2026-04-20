@@ -156,7 +156,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
           child: Padding(
-            padding: const EdgeInsets.only(left: 4),
+            padding: const EdgeInsets.only(left: 0),
             child: LemmaAudioPlayer(
               key: ValueKey<String>(
                   'summary_audio_${item.conceptId}_${card.id}'),

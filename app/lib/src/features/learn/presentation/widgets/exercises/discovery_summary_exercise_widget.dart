@@ -24,6 +24,7 @@ class DiscoverySummaryExerciseWidget extends StatelessWidget {
 
   static const double _crossAxisSpacing = 12.0;
   static const double _mainAxisSpacing = 16.0;
+  static const double _tileHeightSafetyMargin = 6.0;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +66,9 @@ class DiscoverySummaryExerciseWidget extends StatelessWidget {
             if (maxTileHeight <= 0) {
               maxTileHeight = cellW / 0.64;
             }
+            // Guard against tiny runtime differences (font metrics/pixel rounding)
+            // between intrinsic estimation and final RenderFlex layout.
+            maxTileHeight += _tileHeightSafetyMargin;
             // cross / main = width / height. Do not cap with a low max aspect: that
             // forces extra vertical space when content is short.
             final aspect = (cellW / maxTileHeight).clamp(0.12, 2.0);
