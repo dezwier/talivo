@@ -24,7 +24,7 @@ class DiscoverySummaryExerciseWidget extends StatelessWidget {
 
   static const double _crossAxisSpacing = 12.0;
   static const double _mainAxisSpacing = 16.0;
-  static const double _tileHeightSafetyMargin = 6.0;
+  static const double _tileHeightSafetyMargin = 8.0;
 
   @override
   Widget build(BuildContext context) {
