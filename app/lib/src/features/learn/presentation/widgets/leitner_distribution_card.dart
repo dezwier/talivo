@@ -2,18 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
-import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/common_widgets/compact_language_dropdown.dart';
 
 /// Widget displaying Leitner bin distribution as a bar chart.
 /// Max bins shown are derived from distribution data (minimum 10). Bin 10+ use gold for "not due".
 class LeitnerDistributionCard extends StatefulWidget {
   final LeitnerDistribution distribution;
-  final List<Language> languages;
   final int userId;
-  final String? currentLearningLanguageCode;
-  final ValueChanged<String?>? onLearningLanguageChanged;
-  final bool isUpdatingLearningLanguage;
   final VoidCallback? onFilterPressed;
   /// For tutorial overlay targeting (e.g. filter control).
   final Key? filterKey;
@@ -21,11 +15,7 @@ class LeitnerDistributionCard extends StatefulWidget {
   const LeitnerDistributionCard({
     super.key,
     required this.distribution,
-    required this.languages,
     required this.userId,
-    this.currentLearningLanguageCode,
-    this.onLearningLanguageChanged,
-    this.isUpdatingLearningLanguage = false,
     this.onFilterPressed,
     this.filterKey,
   });
@@ -130,28 +120,8 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
           children: [
             LayoutBuilder(
               builder: (context, constraints) {
-                final isNarrow = constraints.maxWidth < 300;
                 return Row(
                   children: [
-                    if (widget.onLearningLanguageChanged != null &&
-                        widget.languages.isNotEmpty) ...[
-                      Flexible(
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: CompactLanguageDropdown(
-                            selectedLanguageCode:
-                                widget.currentLearningLanguageCode,
-                            languages: widget.languages,
-                            onSelected: widget.onLearningLanguageChanged!,
-                            isLoading: widget.isUpdatingLearningLanguage,
-                            tooltip: AppLocalizations.of(context)!
-                                .settingsLanguageLabelLearning,
-                            showLanguageName: !isNarrow,
-                            languageNameMaxWidth: isNarrow ? 92 : 140,
-                          ),
-                        ),
-                      ),
-                    ],
                     const Spacer(),
                     if (widget.onFilterPressed != null) ...[
                       Tooltip(

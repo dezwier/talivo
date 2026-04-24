@@ -4,12 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/common_widgets/learning_script_filter_trailing.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
-import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/sheets/visibility_options_sheet.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
-import 'package:archipelago/src/features/shared/domain/language.dart';
 
-/// Trailing content for the dictionary filter sheet: optional scripts + visibility.
+/// Trailing content for the dictionary filter sheet: optional scripts + sort options.
 /// Hydrates scripts from cache/network without blocking sheet open.
 class DictionaryFilterSheetTrailingHost extends StatefulWidget {
   const DictionaryFilterSheetTrailingHost({
@@ -18,20 +16,12 @@ class DictionaryFilterSheetTrailingHost extends StatefulWidget {
     required this.scriptCodes,
     required this.controller,
     required this.visibilityContentKey,
-    required this.allLanguages,
-    required this.languageVisibilityManager,
-    required this.onLanguageVisibilityToggled,
-    required this.onRefetchGeneratePreview,
   });
 
   final String? learningLanguageCode;
   final FilterSheetPendingScriptCodes scriptCodes;
   final DictionaryController controller;
   final GlobalKey<VisibilityOptionsContentState> visibilityContentKey;
-  final List<Language> allLanguages;
-  final LanguageVisibilityManager languageVisibilityManager;
-  final ValueChanged<String> onLanguageVisibilityToggled;
-  final VoidCallback onRefetchGeneratePreview;
 
   @override
   State<DictionaryFilterSheetTrailingHost> createState() =>
@@ -108,13 +98,7 @@ class _DictionaryFilterSheetTrailingHostState
 
     final visibilityChild = VisibilityOptionsContent(
       key: widget.visibilityContentKey,
-      allLanguages: widget.allLanguages,
-      languageVisibility: widget.languageVisibilityManager.languageVisibility,
       controller: widget.controller,
-      onLanguageVisibilityToggled: (languageCode) {
-        widget.onLanguageVisibilityToggled(languageCode);
-        widget.onRefetchGeneratePreview();
-      },
       showAdvancedHeader: false,
     );
 

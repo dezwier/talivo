@@ -16,7 +16,6 @@ class _LearnScreenState extends State<LearnScreen> {
   /// Set when load completed (success or error) while unmounted; in build we clear spinner and apply _pendingLeitnerDistribution if set.
   bool _leitnerLoadCompletedWhileUnmounted = false;
   bool _isInitializingController = false;
-  List<Language> _languages = [];
   bool _hasPerformedInitialLoad = false;
   bool _hasSignalledSplashReady = false;
 
@@ -58,7 +57,7 @@ class _LearnScreenState extends State<LearnScreen> {
     _previousLangNative = user?.langNative;
     _previousLangLearning = user?.langLearning;
 
-    // Defer _loadTopics, _loadLanguages, _initializeController until tab is first shown (see build()).
+    // Defer _loadTopics, _initializeController until tab is first shown (see build()).
     if (authProvider.isInitializing) {
       authProvider.addListener(_onAuthInitialized);
     }
@@ -130,6 +129,8 @@ class _LearnScreenState extends State<LearnScreen> {
           (currentUser?.langNative != _previousLangNative ||
               currentUser?.langLearning != _previousLangLearning);
       if (sameUser && languagesChanged && mounted) {
+        // Clear script selection when language changes to avoid stale codes from previous language.
+        _controller.batchUpdateFilters(learningScriptCodes: <String>{});
         setState(() {
           _isLoadingLeitner = true;
           // Keep _leitnerDistribution so the card stays the same until new data is loaded
@@ -273,14 +274,6 @@ class _LearnScreenState extends State<LearnScreen> {
     }
   }
 
-  void _loadLanguages(LanguagesProvider languagesProvider) {
-    if (mounted) {
-      setState(() {
-        _languages = languagesProvider.languages;
-      });
-    }
-  }
-
   void _onTopicsChanged() {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     unawaited(_loadTopics(topicsProvider));
@@ -305,9 +298,6 @@ class _LearnScreenState extends State<LearnScreen> {
   }
 
   void _onLanguagesChanged() {
-    final languagesProvider =
-        Provider.of<LanguagesProvider>(context, listen: false);
-    _loadLanguages(languagesProvider);
     unawaited(_loadLearningScriptsForFilter());
   }
 
@@ -672,12 +662,9 @@ class _LearnScreenState extends State<LearnScreen> {
         if (!mounted) return;
         final topicsProvider =
             Provider.of<TopicsProvider>(context, listen: false);
-        final languagesProvider =
-            Provider.of<LanguagesProvider>(context, listen: false);
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
         await _loadTopics(topicsProvider);
         if (!mounted) return;
-        _loadLanguages(languagesProvider);
         if (!authProvider.isInitializing) {
           _initializeController();
         }
@@ -853,7 +840,6 @@ class _LearnScreenState extends State<LearnScreen> {
                         _getCurrentWidgetSettings = getCurrentSettings;
                       },
                       leitnerDistribution: displayLeitnerDistribution,
-                      languages: _languages,
                       userId: _controller.currentUser?.id,
                       onNavigateToProfile: widget.onNavigateToProfile,
                       onRefreshLeitner:
@@ -863,31 +849,6 @@ class _LearnScreenState extends State<LearnScreen> {
                           _controller.currentUser?.leitnerIntervalStart ?? 23,
                       onConfigUpdated:
                           isLoggedOut ? null : _handleConfigUpdated,
-                      learningLanguageCode: _controller.learningLanguage,
-                      onLearningLanguageChanged: isLoggedOut
-                          ? null
-                          : (String? code) async {
-                              final auth = Provider.of<AuthProvider>(context,
-                                  listen: false);
-                              final result =
-                                  await auth.updateUserLanguages(null, code);
-                              if (!context.mounted) return;
-                              final l10n = AppLocalizations.of(context)!;
-                              if (result['success'] == true) {
-                                // Clear script selection when language changes to avoid stale codes from previous language.
-                                _controller.batchUpdateFilters(
-                                  learningScriptCodes: <String>{},
-                                );
-                                AppSnackbar.showSuccess(
-                                    context, l10n.settingsSavedSuccessfully);
-                              } else {
-                                AppSnackbar.showError(
-                                  context,
-                                  result['message'] as String? ??
-                                      l10n.profileFailedToUpdateLanguages,
-                                );
-                              }
-                            },
                     ),
                   ],
                 ),
