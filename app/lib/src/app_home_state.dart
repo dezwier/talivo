@@ -666,6 +666,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                     },
                     actions: auth.isLoggedIn
                         ? [
+                            const LearningLanguageAppBarMenu(),
                             NotificationIconButton(
                               onTapItem: (type, payload) =>
                                   _onNotificationTap(type, payload, context),
@@ -739,6 +740,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                     },
                     actions: auth.isLoggedIn
                         ? [
+                            const LearningLanguageAppBarMenu(),
                             NotificationIconButton(
                               onTapItem: (type, payload) =>
                                   _onNotificationTap(type, payload, context),

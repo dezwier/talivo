@@ -18,14 +18,11 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
-import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
-
 part 'learn_screen_state.dart';
 part 'learn_screen_leitner_extension.dart';
 part 'learn_screen_bootstrap_coordinator.dart';

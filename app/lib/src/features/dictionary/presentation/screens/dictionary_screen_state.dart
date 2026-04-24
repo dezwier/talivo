@@ -289,18 +289,22 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final languagesChanged = sameUser &&
         (currentUser?.langNative != _previousLangNative ||
             currentUser?.langLearning != _previousLangLearning);
-    if (isNowLoggedIn && languagesChanged && _allLanguages.isNotEmpty) {
-      final sourceCode = currentUser?.langNative;
-      final targetCode = currentUser?.langLearning;
-      _languageVisibilityManager.initializeForLoggedInUser(
-        _allLanguages,
-        sourceCode,
-        targetCode,
-        forceReset: true,
-      );
-      final visibleCodes = _languageVisibilityManager.getVisibleLanguageCodes();
-      _controller.setVisibleLanguageCodes(visibleCodes);
-      _controller.setLanguageCodes(visibleCodes);
+    if (isNowLoggedIn && languagesChanged) {
+      _controller.batchUpdateFilters(learningScriptCodes: <String>{});
+      if (_allLanguages.isNotEmpty) {
+        final sourceCode = currentUser?.langNative;
+        final targetCode = currentUser?.langLearning;
+        _languageVisibilityManager.initializeForLoggedInUser(
+          _allLanguages,
+          sourceCode,
+          targetCode,
+          forceReset: true,
+        );
+        final visibleCodes =
+            _languageVisibilityManager.getVisibleLanguageCodes();
+        _controller.setVisibleLanguageCodes(visibleCodes);
+        _controller.setLanguageCodes(visibleCodes);
+      }
     }
 
     _previousUserId = currentUserId;
@@ -462,18 +466,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       scriptCodes: scriptCodes,
       controller: _controller,
       visibilityContentKey: _visibilityContentKey,
-      allLanguages: _allLanguages,
-      languageVisibilityManager: _languageVisibilityManager,
-      onLanguageVisibilityToggled: (languageCode) {
-        setState(() {});
-        _languageVisibilityManager.toggleLanguageVisibility(languageCode);
-        _controller.setLanguageCodes(
-            _languageVisibilityManager.getVisibleLanguageCodes());
-        _controller.setVisibleLanguageCodes(
-            _languageVisibilityManager.getVisibleLanguageCodes());
-        _refetchGeneratePreviewCount();
-      },
-      onRefetchGeneratePreview: _refetchGeneratePreviewCount,
     );
 
     _handlersHelper.showFilteringMenu(

@@ -4,7 +4,6 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/leitner_distribution_card.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
-import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
@@ -32,16 +31,12 @@ class LessonStartWidget extends StatefulWidget {
   final Future<void> Function(int cardsToLearn, String cardMode)? onGenerateAndStartLesson;
   final void Function(Map<String, dynamic> Function() getCurrentSettings)? onGetCurrentSettingsReady;
   final LeitnerDistribution? leitnerDistribution;
-  final List<Language> languages;
   final int? userId;
   final VoidCallback? onNavigateToProfile;
   final VoidCallback? onRefreshLeitner;
   final bool isLoadingLeitner;
   final int? intervalStartHours;
   final VoidCallback? onConfigUpdated;
-  final String? learningLanguageCode;
-  final ValueChanged<String?>? onLearningLanguageChanged;
-  final bool isUpdatingLearningLanguage;
 
   const LessonStartWidget({
     super.key,
@@ -62,16 +57,12 @@ class LessonStartWidget extends StatefulWidget {
     this.onGenerateAndStartLesson,
     this.onGetCurrentSettingsReady,
     this.leitnerDistribution,
-    this.languages = const [],
     this.userId,
     this.onNavigateToProfile,
     this.onRefreshLeitner,
     this.isLoadingLeitner = false,
     this.intervalStartHours,
     this.onConfigUpdated,
-    this.learningLanguageCode,
-    this.onLearningLanguageChanged,
-    this.isUpdatingLearningLanguage = false,
   });
 
   @override
@@ -502,11 +493,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   child: widget.leitnerDistribution != null
                       ? LeitnerDistributionCard(
                           distribution: widget.leitnerDistribution!,
-                          languages: widget.languages,
                           userId: widget.userId ?? 0,
-                          currentLearningLanguageCode: widget.learningLanguageCode,
-                          onLearningLanguageChanged: widget.onLearningLanguageChanged,
-                          isUpdatingLearningLanguage: widget.isUpdatingLearningLanguage,
                           onFilterPressed: widget.onFilterPressed,
                           filterKey: _tutorialFiltersKey,
                         )
