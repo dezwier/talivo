@@ -14,6 +14,9 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Optional actions shown at the end of the app bar (e.g. info icon for Learn screen).
   final List<Widget>? actions;
 
+  /// When [showNavigation] is false, hides the centered title (e.g. home shell narrow layout).
+  final bool omitTitle;
+
   const TopAppBar({
     super.key,
     this.title = 'Talivo',
@@ -22,6 +25,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showNavigation = false,
     this.onLogoPressed,
     this.actions,
+    this.omitTitle = false,
   });
 
   @override
@@ -110,13 +114,15 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ],
               )
-            : Text(
-                title,
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: AppTypography.scaleFontSize(24),
-                ),
-              ),
+            : omitTitle
+                ? const SizedBox.shrink()
+                : Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: AppTypography.scaleFontSize(24),
+                    ),
+                  ),
         centerTitle: true,
         actions: actions ?? const [],
         elevation: 0,

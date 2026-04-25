@@ -5,7 +5,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   late final CardGenerationState _cardGenerationState;
   late final LanguageVisibilityManager _languageVisibilityManager;
   final ScrollController _scrollController = ScrollController();
-  final GlobalKey _filterButtonKey = GlobalKey();
   final GlobalKey _tutorialFirstCardKey = GlobalKey();
   final GlobalKey _tutorialConceptInfoKey = GlobalKey();
   final GlobalKey _tutorialLemmasKey = GlobalKey();
@@ -122,6 +121,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       widget.onRegisterExportDrawer
           ?.call(() => _exportHelper.showExportDrawer());
     });
+
+    Provider.of<CardLearnFilterHost>(context, listen: false).bindDictionary(
+      _controller,
+      visibilityContentKey: _visibilityContentKey,
+    );
 
     _handlersHelper = DictionaryScreenHandlersHelper(
       controller: _controller,
@@ -359,6 +363,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   @override
   void dispose() {
     _removeTutorialOverlay();
+    Provider.of<CardLearnFilterHost>(context, listen: false)
+        .bindDictionary(null);
     _scrollDebounceTimer?.cancel();
     _topicsDebounceTimer?.cancel();
     _generatePreviewDebounceTimer?.cancel();
@@ -444,39 +450,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
-  void showFilteringMenu(BuildContext context) {
-    final learning = _controller.targetLanguageCode;
-    final peekRows = (learning != null && learning.isNotEmpty)
-        ? (FilterSheetResourceCache.instance.peekLanguageScripts(learning) ??
-            <Map<String, dynamic>>[])
-        : <Map<String, dynamic>>[];
-    final allScriptCodesFromPeek = peekRows
-        .map((row) => (row['script_code'] as String?)?.toLowerCase() ?? '')
-        .where((code) => code.isNotEmpty)
-        .toSet();
-
-    final scriptCodes = FilterSheetPendingScriptCodes(
-      _controller.selectedLearningScriptCodes.isEmpty
-          ? Set<String>.from(allScriptCodesFromPeek)
-          : Set<String>.from(_controller.selectedLearningScriptCodes),
-    );
-
-    final trailing = DictionaryFilterSheetTrailingHost(
-      learningLanguageCode: learning,
-      scriptCodes: scriptCodes,
-      controller: _controller,
-      visibilityContentKey: _visibilityContentKey,
-    );
-
-    _handlersHelper.showFilteringMenu(
-      trailingContent: trailing,
-      onTrailingApplyPending: () =>
-          _visibilityContentKey.currentState?.applyPendingChanges(),
-      pendingScriptCodes:
-          (learning != null && learning.isNotEmpty) ? scriptCodes : null,
-    );
-  }
-
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
     // Refresh only the edited concept item to avoid rebuilding the full list.
     await _controller.refreshConceptItem(item.conceptId);
@@ -531,7 +504,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       messages.add(l10n.dictionaryTutorialExport);
       inflates.add(0.0);
     }
-    keys.add(_filterButtonKey);
+    keys.add(Provider.of<CardLearnFilterHost>(context, listen: false)
+        .filterButtonIconKey);
     messages.add(l10n.dictionaryTutorialFilter);
     inflates.add(0.0);
     return TutorialStepConfig(
@@ -672,7 +646,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           generatePreviewCardCount: _generatePreviewCardCount,
           isLoadingConcepts: _isLoadingConcepts,
           isLoadingExport: _isLoadingExport,
-          filterButtonKey: _filterButtonKey,
+          filterButtonKey: Provider.of<CardLearnFilterHost>(context, listen: false)
+              .filterButtonIconKey,
           tutorialFirstCardKey: _tutorialFirstCardKey,
           tutorialConceptInfoKey: _tutorialConceptInfoKey,
           tutorialLemmasKey: _tutorialLemmasKey,
@@ -681,7 +656,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           phraseCountText: isLoggedIn ? _buildPhraseCountText() : '',
           isLoggedIn: isLoggedIn,
           onRefresh: _controller.refresh,
-          onFilterPressed: () => showFilteringMenu(context),
+          onFilterPressed: null,
           onGeneratePressed: () => openGenerateLemmasDrawer(context),
           onExportPressed: () => showExportDrawer(context),
           onStartTutorial: compact ? () {} : _startDictionaryTutorial,

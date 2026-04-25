@@ -30,7 +30,7 @@ class DictionaryScreenBody extends StatelessWidget {
   final String phraseCountText;
   final bool isLoggedIn;
   final RefreshCallback onRefresh;
-  final VoidCallback onFilterPressed;
+  final VoidCallback? onFilterPressed;
   final VoidCallback onGeneratePressed;
   final VoidCallback? onExportPressed;
   final VoidCallback onStartTutorial;
@@ -65,7 +65,7 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.phraseCountText,
     required this.isLoggedIn,
     required this.onRefresh,
-    required this.onFilterPressed,
+    this.onFilterPressed,
     required this.onGeneratePressed,
     this.onExportPressed,
     required this.onStartTutorial,
@@ -327,7 +327,7 @@ class DictionaryScreenBody extends StatelessWidget {
                   onFilteringPressed: onFilterPressed,
                   showGenerateFab: generatePreviewCardCount != null &&
                       generatePreviewCardCount! > 0,
-                  showFilterFab: isLoggedIn,
+                  showFilterFab: isLoggedIn && onFilterPressed != null,
                   onGenerateLemmasPressed: onGeneratePressed,
                   onExportPressed: onExportPressed,
                   isLoadingConcepts: isLoadingConcepts,

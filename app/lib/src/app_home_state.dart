@@ -23,6 +23,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   final GlobalKey<CardsScreenState> _cardsScreenKey =
       GlobalKey<CardsScreenState>();
 
+  final CardLearnFilterHost _cardLearnFilterHost = CardLearnFilterHost();
+
   final ScrollController _grammarCatalogScrollController = ScrollController();
   final ScrollController _infoDrawerScrollController = ScrollController();
   final GlobalKey<NavigatorState> _grammarDrawerNavigatorKey =
@@ -180,6 +182,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   @override
   void initState() {
     super.initState();
+    _cardLearnFilterHost.setCurrentTabIndexProvider(() => _currentIndex);
     _loadThemePreference();
     _registerSessionExpiredHandler();
     _setupPushNotificationOpenHandling();
@@ -196,7 +199,33 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _grammarCatalogScrollController.removeListener(_persistGrammarScrollOffset);
     _grammarCatalogScrollController.dispose();
     _infoDrawerScrollController.dispose();
+    _cardLearnFilterHost.dispose();
     super.dispose();
+  }
+
+  List<Widget> _homeAppBarActions(BuildContext context, AuthProvider auth) {
+    return [
+      if ((_currentIndex == 1 || _currentIndex == 2) &&
+          auth.isLoggedIn &&
+          !auth.isInitializing &&
+          auth.currentUser != null &&
+          !auth.currentUser!.needsLanguageSetup)
+        IconButton(
+          key: _cardLearnFilterHost.filterButtonIconKey,
+          icon: const Icon(Icons.filter_list),
+          tooltip: AppLocalizations.of(context)!.filterFiltersTitle,
+          onPressed: () => showCardLearnShellFilterSheet(
+                context: context,
+                host: _cardLearnFilterHost,
+                shellTabIndex: _currentIndex,
+              ),
+        ),
+      const LearningLanguageAppBarMenu(),
+      NotificationIconButton(
+        onTapItem: (type, payload) =>
+            _onNotificationTap(type, payload, context),
+      ),
+    ];
   }
 
   void _onSingleConceptLessonRequested() {
@@ -639,41 +668,40 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           l10n: l10n,
         );
 
-        final content = PopScope(
-          canPop: false,
-          child: Builder(
-            builder: (context) {
-              final mediaQuery = MediaQuery.of(context);
-              final screenWidth = mediaQuery.size.width;
-              const breakpoint = 1024.0;
-              final isWideScreen = screenWidth >= breakpoint;
+        final content = ChangeNotifierProvider<CardLearnFilterHost>.value(
+          value: _cardLearnFilterHost,
+          child: PopScope(
+            canPop: false,
+            child: Builder(
+              builder: (context) {
+                final mediaQuery = MediaQuery.of(context);
+                final screenWidth = mediaQuery.size.width;
+                const breakpoint = 1024.0;
+                final isWideScreen = screenWidth >= breakpoint;
 
-              if (isWideScreen) {
-                const maxWidth = 1400.0;
-                return Scaffold(
-                  key: _wideScreenScaffoldKey,
-                  onDrawerChanged: _onStartDrawerChanged,
-                  onEndDrawerChanged: _onEndDrawerChanged,
-                  appBar: TopAppBar(
-                    title: currentTitle,
-                    currentIndex: _currentIndex,
-                    onNavigationChanged: (int index) {
-                      setState(() => _currentIndex = index);
-                    },
-                    showNavigation: true,
-                    onLogoPressed: () {
-                      _wideScreenScaffoldKey.currentState?.openDrawer();
-                    },
-                    actions: auth.isLoggedIn
-                        ? [
-                            const LearningLanguageAppBarMenu(),
-                            NotificationIconButton(
-                              onTapItem: (type, payload) =>
-                                  _onNotificationTap(type, payload, context),
-                            ),
-                          ]
-                        : const [],
-                  ),
+                if (isWideScreen) {
+                  const maxWidth = 1400.0;
+                  return Scaffold(
+                    key: _wideScreenScaffoldKey,
+                    onDrawerChanged: _onStartDrawerChanged,
+                    onEndDrawerChanged: _onEndDrawerChanged,
+                    appBar: TopAppBar(
+                      title: currentTitle,
+                      currentIndex: _currentIndex,
+                      onNavigationChanged: (int index) {
+                        setState(() => _currentIndex = index);
+                      },
+                      showNavigation: true,
+                      onLogoPressed: () {
+                        _wideScreenScaffoldKey.currentState?.openDrawer();
+                      },
+                      actions: auth.isLoggedIn &&
+                              !auth.isInitializing &&
+                              auth.currentUser != null &&
+                              !auth.currentUser!.needsLanguageSetup
+                          ? _homeAppBarActions(context, auth)
+                          : const [],
+                    ),
                   drawer: InfoDrawer(
                     scrollController: _infoDrawerScrollController,
                     expandedSectionKeys: _infoDrawerExpandedSectionKeys,
@@ -735,17 +763,15 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                   appBar: TopAppBar(
                     title: currentTitle,
                     showNavigation: false,
+                    omitTitle: true,
                     onLogoPressed: () {
                       _smallScreenScaffoldKey.currentState?.openDrawer();
                     },
-                    actions: auth.isLoggedIn
-                        ? [
-                            const LearningLanguageAppBarMenu(),
-                            NotificationIconButton(
-                              onTapItem: (type, payload) =>
-                                  _onNotificationTap(type, payload, context),
-                            ),
-                          ]
+                    actions: auth.isLoggedIn &&
+                            !auth.isInitializing &&
+                            auth.currentUser != null &&
+                            !auth.currentUser!.needsLanguageSetup
+                        ? _homeAppBarActions(context, auth)
                         : const [],
                   ),
                   drawer: InfoDrawer(
@@ -794,6 +820,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
               }
             },
           ),
+        ),
         );
         return Stack(
           children: [
