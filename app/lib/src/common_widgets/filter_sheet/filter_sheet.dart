@@ -29,6 +29,12 @@ part 'filter_sheet_search.dart';
 part 'filter_sheet_learning.dart';
 part 'filter_sheet_topics.dart';
 
+/// Where the filter surface is anchored in the window.
+enum FilterSheetAnchor {
+  bottom,
+  top,
+}
+
 /// Generic bottom sheet widget for filtering concepts
 class FilterSheet extends StatefulWidget {
   final FilterState filterState;
@@ -68,6 +74,10 @@ class FilterSheet extends StatefulWidget {
   /// When true, topic rows sort by name within group instead of by count until fresh counts load.
   final bool stabilizeTopicOrderUntilFreshCounts;
 
+  /// [FilterSheetAnchor.bottom]: rounded top, drag handle above content (modal from bottom).
+  /// [FilterSheetAnchor.top]: rounded bottom, safe area + handle at bottom edge (modal from top).
+  final FilterSheetAnchor sheetAnchor;
+
   const FilterSheet({
     super.key,
     required this.filterState,
@@ -86,6 +96,7 @@ class FilterSheet extends StatefulWidget {
     this.appliedCountTotal,
     this.fetchCountPreview,
     this.stabilizeTopicOrderUntilFreshCounts = false,
+    this.sheetAnchor = FilterSheetAnchor.bottom,
   });
 
   @override
@@ -266,83 +277,97 @@ class _FilterSheetState extends State<FilterSheet> {
           final displayTotal = _previewTotal ?? widget.appliedCountTotal;
           final showCount = widget.appliedCountFiltered != null &&
               widget.appliedCountTotal != null;
+          final mq = MediaQuery.of(context);
+          final isTop = widget.sheetAnchor == FilterSheetAnchor.top;
+          final titleRow = Padding(
+            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  AppLocalizations.of(context)!.filterFiltersTitle,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                if (showCount) ...[
+                  const SizedBox(width: 10),
+                  FilterSheetHeaderCount(
+                    filtered: displayFiltered,
+                    total: displayTotal,
+                  ),
+                ],
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: () {
+                    _applyPendingChanges();
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            ),
+          );
+          final handle = Container(
+            margin: EdgeInsets.only(
+              top: isTop ? 0 : 12,
+              bottom: isTop ? 12 : 0,
+            ),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          );
+          final scrollBottomPad =
+              isTop ? 16.0 : (mq.padding.bottom + 16);
+          final flexible = Flexible(
+            child: SingleChildScrollView(
+              controller: widget.scrollController,
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (_showSearchSection) ...[
+                    _buildSearchSection(),
+                    const Divider(height: 1),
+                  ],
+                  _buildTopicsFilter(),
+                  _buildAdvancedSection(),
+                  SizedBox(height: scrollBottomPad),
+                ],
+              ),
+            ),
+          );
           return Container(
             height: height,
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: isTop
+                  ? const BorderRadius.vertical(bottom: Radius.circular(20))
+                  : const BorderRadius.vertical(top: Radius.circular(20)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [
-                // Handle bar
-                Container(
-                  margin: const EdgeInsets.only(top: 12),
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                // Title
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 0.0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Text(
-                        AppLocalizations.of(context)!.filterFiltersTitle,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      if (showCount) ...[
-                        const SizedBox(width: 10),
-                        FilterSheetHeaderCount(
-                          filtered: displayFiltered,
-                          total: displayTotal,
-                        ),
-                      ],
-                      const Spacer(),
-                      IconButton(
-                        icon: const Icon(Icons.close),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        onPressed: () {
-                          _applyPendingChanges();
-                          Navigator.of(context).pop();
-                        },
-                      ),
+              children: isTop
+                  ? [
+                      SizedBox(height: mq.padding.top + 4),
+                      titleRow,
+                      flexible,
+                      Center(child: handle),
+                      SizedBox(height: mq.padding.bottom > 0 ? 4 : 0),
+                    ]
+                  : [
+                      Center(child: handle),
+                      titleRow,
+                      flexible,
                     ],
-                  ),
-                ),
-                // Content
-                Flexible(
-                  child: SingleChildScrollView(
-                    controller: widget.scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (_showSearchSection) ...[
-                          _buildSearchSection(),
-                          const Divider(height: 1),
-                        ],
-                        _buildTopicsFilter(),
-                        _buildAdvancedSection(),
-                        // Bottom padding
-                        SizedBox(
-                            height: MediaQuery.of(context).padding.bottom + 16),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
             ),
           );
         },
@@ -395,6 +420,7 @@ void showFilterSheet({
         appliedCountTotal: appliedCountTotal,
         fetchCountPreview: fetchCountPreview,
         stabilizeTopicOrderUntilFreshCounts: stabilizeTopicOrderUntilFreshCounts,
+        sheetAnchor: FilterSheetAnchor.bottom,
       ),
     ),
   );

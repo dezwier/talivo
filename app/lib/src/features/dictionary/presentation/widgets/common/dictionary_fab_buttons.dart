@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class DictionaryFabButtons extends StatelessWidget {
-  final VoidCallback onFilteringPressed;
+  final VoidCallback? onFilteringPressed;
   /// When false, the generate lemmas FAB is hidden (e.g. when 0 cards would be impacted).
   final bool showGenerateFab;
   /// When false, the filter FAB is hidden (e.g. when logged out).
@@ -16,7 +16,7 @@ class DictionaryFabButtons extends StatelessWidget {
 
   const DictionaryFabButtons({
     super.key,
-    required this.onFilteringPressed,
+    this.onFilteringPressed,
     this.showGenerateFab = true,
     this.showFilterFab = true,
     this.onGenerateLemmasPressed,
@@ -77,7 +77,7 @@ class DictionaryFabButtons extends StatelessWidget {
       children.add(const SizedBox(height: 4));
     }
     // Filter button (topics, status, search + sort/language visibility on dictionary)
-    if (showFilterFab) {
+    if (showFilterFab && onFilteringPressed != null) {
       children.add(
         FloatingActionButton.small(
           key: filterButtonKey,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/features/shared/presentation/card_learn_filter_host.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
@@ -32,7 +33,6 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/helpers
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/dictionary_filter_sheet_trailing_host.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen_body.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/report_content_drawer.dart';

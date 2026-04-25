@@ -61,10 +61,20 @@ class _LearnScreenState extends State<LearnScreen> {
     if (authProvider.isInitializing) {
       authProvider.addListener(_onAuthInitialized);
     }
+
+    Provider.of<CardLearnFilterHost>(context, listen: false).bindLearn(
+      _controller,
+      afterSharedFilterApply: _afterShellSharedFilterApplyLearn,
+      learnFilterSheetSearchChanged: _handleSearchQueryChanged,
+      onLearnScriptOptionsLoaded: (rows) {
+        if (mounted) setState(() => _learningScriptOptions = rows);
+      },
+    );
   }
 
   @override
   void dispose() {
+    Provider.of<CardLearnFilterHost>(context, listen: false).unbindLearn();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider =
@@ -317,7 +327,24 @@ class _LearnScreenState extends State<LearnScreen> {
     setState(() {
       _learningScriptOptions = scripts;
     });
+    if (mounted) {
+      Provider.of<CardLearnFilterHost>(context, listen: false)
+          .cacheLearnScriptFilterOptionsOnly(scripts);
+    }
     unawaited(_clampLearningScriptCodesAfterScriptsLoaded());
+  }
+
+  Future<void> _afterShellSharedFilterApplyLearn() async {
+    if (_getCurrentWidgetSettings != null) {
+      final settings = _getCurrentWidgetSettings!();
+      await _controller.refresh(
+        cardsToLearn: settings['cardsToLearn'] as int,
+        cardMode: settings['cardMode'] as String,
+      );
+    } else {
+      await _controller.refresh();
+    }
+    await _loadLeitnerDistribution();
   }
 
   void _handleSearchQueryChanged(String query) {
@@ -333,217 +360,6 @@ class _LearnScreenState extends State<LearnScreen> {
       if (!mounted) return;
       unawaited(_loadLeitnerDistribution());
     });
-  }
-
-  String? _learningStatusParamForPreview(Set<String> selected) {
-    const allStatuses = {'new', 'due', 'practiced', 'graduated'};
-    if (selected.isEmpty) return null;
-    if (selected.length == allStatuses.length &&
-        selected.containsAll(allStatuses) &&
-        allStatuses.containsAll(selected)) {
-      return null;
-    }
-    return (selected.toList()..sort()).join(',');
-  }
-
-  Future<({int filtered, int total})?> _fetchLearnCountPreview(
-    PendingFilterSnapshot p,
-  ) async {
-    final user = _controller.currentUser;
-    final learningLanguage = _controller.learningLanguage;
-    if (user == null || learningLanguage == null || learningLanguage.isEmpty) {
-      return null;
-    }
-
-    final topicIds = p.topicIds.isEmpty ? null : p.topicIds.toList();
-    final learningStatus = _learningStatusParamForPreview(p.learningStatus);
-    final search = _controller.searchQuery.trim().isNotEmpty
-        ? _controller.searchQuery.trim()
-        : null;
-
-    try {
-      final cardsResult = await LearnService.getNewCards(
-        userId: user.id,
-        language: learningLanguage,
-        nativeLanguage: user.langNative,
-        maxN: 1,
-        search: search,
-        topicIds: topicIds,
-        includeWithoutTopic: p.showLemmasWithoutTopic,
-        hasImages: _controller.getEffectiveHasImages(),
-        hasAudio: _controller.getEffectiveHasAudio(),
-        isComplete: _controller.getEffectiveIsComplete(),
-        leitnerBins: _controller.getEffectiveLeitnerBinsForUser(),
-        learningStatus: learningStatus,
-        learningScriptCodes: _controller.getEffectiveLearningScriptCodes(),
-        cardMode: 'auto',
-        includeWithUserLemma: true,
-        includeWithoutUserLemma: false,
-      );
-
-      if (cardsResult['success'] != true) return null;
-      final filtered = cardsResult['filtered_concepts_count'] as int? ?? 0;
-      final total = cardsResult['total_concepts_count'] as int? ?? 0;
-      return (filtered: filtered, total: total);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  void _showFilterSheet() {
-    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-    _loadTopics(topicsProvider);
-
-    final userId = _controller.currentUser?.id;
-    if (userId != null &&
-        (topicsProvider.topics.isEmpty ||
-            FilterSheetResourceCache.instance
-                .shouldBackgroundRefreshTopicsForLearn(userId))) {
-      unawaited(
-        topicsProvider.refresh().whenComplete(
-          () => FilterSheetResourceCache.instance
-              .markLearnTopicsRefreshCompleted(userId),
-        ),
-      );
-    }
-
-    final languagesToShow = <String>[];
-    if (_controller.nativeLanguage != null &&
-        _controller.nativeLanguage!.isNotEmpty) {
-      languagesToShow.add(_controller.nativeLanguage!);
-    }
-    if (_controller.learningLanguage != null &&
-        _controller.learningLanguage!.isNotEmpty &&
-        _controller.learningLanguage != _controller.nativeLanguage) {
-      languagesToShow.add(_controller.learningLanguage!);
-    }
-    if (languagesToShow.isEmpty) {
-      languagesToShow.add('en');
-    }
-    final langs = [...languagesToShow]..sort();
-
-    final learningLang = _controller.learningLanguage ?? '';
-    final peekList = learningLang.isNotEmpty
-        ? FilterSheetResourceCache.instance.peekLanguageScripts(learningLang)
-        : null;
-    final initialScriptOpts = _learningScriptOptions.isNotEmpty
-        ? _learningScriptOptions
-        : List<Map<String, dynamic>>.from(
-            peekList ?? const <Map<String, dynamic>>[],
-          );
-
-    final allCodes = initialScriptOpts
-        .map((r) => (r['script_code'] as String?)?.toLowerCase() ?? '')
-        .where((c) => c.isNotEmpty)
-        .toSet();
-    // Only multi-script languages use script filters; a single script (e.g. Latin) must
-    // stay empty in state so the API does not filter to that code and drop untagged lemmas.
-    final scriptCodes = FilterSheetPendingScriptCodes(
-      _controller.selectedLearningScriptCodes.isEmpty
-          ? (allCodes.length > 1
-              ? Set<String>.from(allCodes)
-              : <String>{})
-          : Set<String>.from(_controller.selectedLearningScriptCodes),
-    );
-
-    final scriptTrailing = learningLang.isEmpty
-        ? null
-        : LearnFilterScriptTrailing(
-            learningLanguageCode: learningLang,
-            scriptCodes: scriptCodes,
-            initialOptionsFromParent: initialScriptOpts,
-            onOptionsLoaded: (rows) {
-              if (mounted) {
-                setState(() => _learningScriptOptions = rows);
-              }
-            },
-          );
-
-    showHydratingFilterSheet(
-      context: context,
-      filterState: _controller,
-      onApplyFilters: ({
-        Set<int>? topicIds,
-        bool? showLemmasWithoutTopic,
-        Set<String>? learningStatus,
-      }) async {
-        final scriptsForState = learningLang.isEmpty || allCodes.length <= 1
-            ? <String>{}
-            : Set<String>.from(scriptCodes.codes);
-        _controller.batchUpdateFilters(
-          topicIds: topicIds,
-          showLemmasWithoutTopic: showLemmasWithoutTopic,
-          learningStatus: learningStatus,
-          learningScriptCodes:
-              learningLang.isEmpty ? null : scriptsForState,
-        );
-        if (_getCurrentWidgetSettings != null) {
-          final settings = _getCurrentWidgetSettings!();
-          await _controller.refresh(
-            cardsToLearn: settings['cardsToLearn'] as int,
-            cardMode: settings['cardMode'] as String,
-          );
-        } else {
-          await _controller.refresh();
-        }
-        await _loadLeitnerDistribution();
-
-        final user = _controller.currentUser;
-        final lang = _controller.learningLanguage;
-        final currentTopics =
-            Provider.of<TopicsProvider>(context, listen: false).topics;
-        if (user != null &&
-            lang != null &&
-            lang.isNotEmpty &&
-            currentTopics.isNotEmpty) {
-          final snapshot = LearnFilterSheetPrefs.snapshot(
-            selectedTopicIds: Set<int>.from(_controller.selectedTopicIds),
-            allAvailableTopicIds: currentTopics.map((t) => t.id).toSet(),
-            includeWithoutTopic: _controller.showLemmasWithoutTopic,
-            hasImages: _controller.hasImages,
-            hasNoImages: _controller.hasNoImages,
-            hasAudio: _controller.hasAudio,
-            hasNoAudio: _controller.hasNoAudio,
-            isComplete: _controller.isComplete,
-            isIncomplete: _controller.isIncomplete,
-            leitnerBins: _controller.selectedLeitnerBins,
-            learningStatus: _controller.selectedLearningStatus,
-            learningScriptCodes: _controller.selectedLearningScriptCodes,
-          );
-          await _learnFilterSheetPrefsStore.save(
-            userId: user.id,
-            learningLanguageCode: lang,
-            prefs: snapshot,
-          );
-        }
-      },
-      topics: topicsProvider.topics,
-      userId: _controller.currentUser?.id,
-      topicCountsLanguageCodes: langs,
-      listenToTopicsProvider: topicsProvider,
-      searchQuery: _controller.searchQuery,
-      onSearchQueryChanged: _handleSearchQueryChanged,
-      appliedCountFiltered: _controller.filteredConceptsCount,
-      appliedCountTotal: _controller.totalConceptsCount,
-      fetchCountPreview: _fetchLearnCountPreview,
-      trailingContent: scriptTrailing,
-      loadTopicCounts: (topics, languageCodes) async {
-        final currentUserId = _controller.currentUser?.id;
-        final topicUserPairs =
-            topics.map((topic) => MapEntry(topic.id, currentUserId)).toList();
-        if (topicUserPairs.isEmpty) return null;
-        final countsResult = await DictionaryService.instance.getTopicCounts(
-          topicUserPairs: topicUserPairs,
-          visibleLanguageCodes: languageCodes,
-        );
-        final counts = countsResult?['counts'] as Map<String, int>?;
-        if (counts == null) return null;
-        return Map<int, int>.fromEntries(
-          counts.entries
-              .map((entry) => MapEntry(int.parse(entry.key), entry.value)),
-        );
-      },
-    );
   }
 
   void _showDismissConfirmation() async {
@@ -812,9 +628,7 @@ class _LearnScreenState extends State<LearnScreen> {
                       cardsToLearn: _controller.cardsToLearn,
                       cardMode: _controller.cardMode,
                       onCardsToLearnChanged: _controller.setCardsToLearn,
-                      onFilterPressed: isLoggedOut
-                          ? null
-                          : _showFilterSheet,
+                      onFilterPressed: null,
                       onGrammarPressed:
                           isLoggedOut || widget.onOpenGrammarCatalog == null
                               ? null

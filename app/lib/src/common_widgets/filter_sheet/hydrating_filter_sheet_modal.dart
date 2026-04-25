@@ -31,30 +31,64 @@ void showHydratingFilterSheet({
     List<Topic> topics,
     List<String> languageCodes,
   ) loadTopicCounts,
+  FilterSheetAnchor sheetAnchor = FilterSheetAnchor.bottom,
 }) {
+  Widget buildHost() => _HydratingFilterSheetHost(
+        filterState: filterState,
+        onApplyFilters: onApplyFilters,
+        initialTopics: topics,
+        userId: userId,
+        topicCountsLanguageCodes: topicCountsLanguageCodes,
+        listenToTopicsProvider: listenToTopicsProvider,
+        searchQuery: searchQuery,
+        onSearchQueryChanged: onSearchQueryChanged,
+        trailingContent: trailingContent,
+        onTrailingApplyPending: onTrailingApplyPending,
+        countWithoutTopic: countWithoutTopic,
+        appliedCountFiltered: appliedCountFiltered,
+        appliedCountTotal: appliedCountTotal,
+        fetchCountPreview: fetchCountPreview,
+        loadTopicCounts: loadTopicCounts,
+        sheetAnchor: sheetAnchor,
+      );
+
+  if (sheetAnchor == FilterSheetAnchor.top) {
+    showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black54,
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (dialogContext, animation, secondaryAnimation) {
+        return Align(
+          alignment: Alignment.topCenter,
+          child: FractionallySizedBox(
+            heightFactor: 0.92,
+            widthFactor: 1,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, -1),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutCubic,
+              )),
+              child: buildHost(),
+            ),
+          ),
+        );
+      },
+    );
+    return;
+  }
+
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     isDismissible: true,
     enableDrag: true,
-    builder: (modalContext) => _HydratingFilterSheetHost(
-      filterState: filterState,
-      onApplyFilters: onApplyFilters,
-      initialTopics: topics,
-      userId: userId,
-      topicCountsLanguageCodes: topicCountsLanguageCodes,
-      listenToTopicsProvider: listenToTopicsProvider,
-      searchQuery: searchQuery,
-      onSearchQueryChanged: onSearchQueryChanged,
-      trailingContent: trailingContent,
-      onTrailingApplyPending: onTrailingApplyPending,
-      countWithoutTopic: countWithoutTopic,
-      appliedCountFiltered: appliedCountFiltered,
-      appliedCountTotal: appliedCountTotal,
-      fetchCountPreview: fetchCountPreview,
-      loadTopicCounts: loadTopicCounts,
-    ),
+    builder: (modalContext) => buildHost(),
   );
 }
 
@@ -75,6 +109,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
     this.appliedCountTotal,
     this.fetchCountPreview,
     required this.loadTopicCounts,
+    this.sheetAnchor = FilterSheetAnchor.bottom,
   });
 
   final FilterState filterState;
@@ -96,6 +131,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
     List<Topic> topics,
     List<String> languageCodes,
   ) loadTopicCounts;
+  final FilterSheetAnchor sheetAnchor;
 
   @override
   State<_HydratingFilterSheetHost> createState() =>
@@ -210,6 +246,27 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.sheetAnchor == FilterSheetAnchor.top) {
+      return FilterSheet(
+        filterState: widget.filterState,
+        onApplyFilters: widget.onApplyFilters,
+        topics: _topics,
+        isLoadingTopics: false,
+        userId: widget.userId,
+        searchQuery: widget.searchQuery,
+        onSearchQueryChanged: widget.onSearchQueryChanged,
+        scrollController: null,
+        trailingContent: widget.trailingContent,
+        onTrailingApplyPending: widget.onTrailingApplyPending,
+        countWithoutTopic: widget.countWithoutTopic,
+        topicCounts: _topicCounts,
+        appliedCountFiltered: widget.appliedCountFiltered,
+        appliedCountTotal: widget.appliedCountTotal,
+        fetchCountPreview: widget.fetchCountPreview,
+        stabilizeTopicOrderUntilFreshCounts: _stabilizeTopicOrder,
+        sheetAnchor: FilterSheetAnchor.top,
+      );
+    }
     return DraggableSheetWrapper(
       childBuilder: (scrollController) => FilterSheet(
         filterState: widget.filterState,
@@ -228,6 +285,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         appliedCountTotal: widget.appliedCountTotal,
         fetchCountPreview: widget.fetchCountPreview,
         stabilizeTopicOrderUntilFreshCounts: _stabilizeTopicOrder,
+        sheetAnchor: FilterSheetAnchor.bottom,
       ),
     );
   }
