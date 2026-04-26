@@ -9,7 +9,6 @@ import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/dictionary_filter_sheet_trailing_host.dart';
 import 'package:archipelago/src/features/learn/data/learn_filter_sheet_prefs_store.dart';
-import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_filter_script_trailing.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/presentation/card_learn_filter_host.dart';
@@ -74,58 +73,6 @@ void showCardLearnShellFilterSheet({
       return null;
     }
     return (selected.toList()..sort()).join(',');
-  }
-
-  String? learningStatusParamLearn(Set<String> selected) {
-    const allStatuses = {'new', 'due', 'practiced', 'graduated'};
-    if (selected.isEmpty) return null;
-    if (selected.length == allStatuses.length &&
-        selected.containsAll(allStatuses) &&
-        allStatuses.containsAll(selected)) {
-      return null;
-    }
-    return (selected.toList()..sort()).join(',');
-  }
-
-  Future<({int filtered, int total})?> fetchLearnPreview(
-    PendingFilterSnapshot p,
-  ) async {
-    final user = learn.currentUser;
-    final learningLanguage = learn.learningLanguage;
-    if (user == null || learningLanguage == null || learningLanguage.isEmpty) {
-      return null;
-    }
-    final topicIds = p.topicIds.isEmpty ? null : p.topicIds.toList();
-    final learningStatus = learningStatusParamLearn(p.learningStatus);
-    final search = learn.searchQuery.trim().isNotEmpty
-        ? learn.searchQuery.trim()
-        : null;
-    try {
-      final cardsResult = await LearnService.getNewCards(
-        userId: user.id,
-        language: learningLanguage,
-        nativeLanguage: user.langNative,
-        maxN: 1,
-        search: search,
-        topicIds: topicIds,
-        includeWithoutTopic: p.showLemmasWithoutTopic,
-        hasImages: learn.getEffectiveHasImages(),
-        hasAudio: learn.getEffectiveHasAudio(),
-        isComplete: learn.getEffectiveIsComplete(),
-        leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
-        learningStatus: learningStatus,
-        learningScriptCodes: learn.getEffectiveLearningScriptCodes(),
-        cardMode: 'auto',
-        includeWithUserLemma: true,
-        includeWithoutUserLemma: false,
-      );
-      if (cardsResult['success'] != true) return null;
-      final filtered = cardsResult['filtered_concepts_count'] as int? ?? 0;
-      final total = cardsResult['total_concepts_count'] as int? ?? 0;
-      return (filtered: filtered, total: total);
-    } catch (_) {
-      return null;
-    }
   }
 
   Future<({int filtered, int total})?> fetchDictPreview(
@@ -328,9 +275,10 @@ void showCardLearnShellFilterSheet({
     listenToTopicsProvider: topicsProvider,
     searchQuery: learn.searchQuery,
     onSearchQueryChanged: host.learnSearchFromFilterSheet,
-    appliedCountFiltered: learn.filteredConceptsCount,
-    appliedCountTotal: learn.totalConceptsCount,
-    fetchCountPreview: fetchLearnPreview,
+    // Use dictionary card counts for a single global header metric across tabs.
+    appliedCountFiltered: dict.totalItems,
+    appliedCountTotal: dict.totalConceptCount,
+    fetchCountPreview: fetchDictPreview,
     trailingContent: scriptTrailing,
     loadTopicCounts: loadTopicCounts,
   );

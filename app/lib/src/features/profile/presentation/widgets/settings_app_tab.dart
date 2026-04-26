@@ -31,6 +31,7 @@ class SettingsAppTab extends StatelessWidget {
   final String? learningLanguageCode;
   final Future<void> Function(String?) onLearningLanguageChanged;
   static const int _minuteStep = 15;
+  static const double _dropdownItemHeight = 40;
 
   static String formatDailyReminderMinutes(int minutes) {
     final h = minutes ~/ 60;
@@ -82,6 +83,7 @@ class SettingsAppTab extends StatelessWidget {
       finePrintStyle: finePrintStyle,
       dropdown: DropdownButtonFormField<ThemeMode>(
         value: themeMode,
+        itemHeight: _dropdownItemHeight,
         decoration: InputDecoration(
           border: outlineBorder,
           enabledBorder: outlineBorder,
@@ -167,6 +169,7 @@ class SettingsAppTab extends StatelessWidget {
               ]..sort((a, b) => a.name.compareTo(b.name));
               return DropdownButtonFormField<String>(
                 value: currentCode,
+                itemHeight: _dropdownItemHeight,
                 decoration: InputDecoration(
                   border: outlineBorder,
                   enabledBorder: outlineBorder,
@@ -231,6 +234,7 @@ class SettingsAppTab extends StatelessWidget {
               final value = idx >= 0 ? languages[idx] : null;
               return DropdownButtonFormField<Language?>(
                 value: value,
+                itemHeight: _dropdownItemHeight,
                 decoration: InputDecoration(
                   border: outlineBorder,
                   enabledBorder: outlineBorder,
@@ -311,6 +315,7 @@ class SettingsAppTab extends StatelessWidget {
               final value = idx >= 0 ? languages[idx] : null;
               return DropdownButtonFormField<Language?>(
                 value: value,
+                itemHeight: _dropdownItemHeight,
                 decoration: InputDecoration(
                   border: outlineBorder,
                   enabledBorder: outlineBorder,
