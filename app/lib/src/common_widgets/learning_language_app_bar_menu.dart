@@ -58,6 +58,8 @@ class _LearningLanguageAppBarMenuState extends State<LearningLanguageAppBarMenu>
       showLanguageName: false,
       languageNameMaxWidth: 0,
       showTrailingChevron: false,
+      triggerFlagSize: 22,
+      triggerPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
     );
   }
 }
