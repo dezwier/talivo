@@ -13,6 +13,8 @@ class CompactLanguageDropdown extends StatelessWidget {
   final String? tooltip;
   final bool showLanguageName;
   final double languageNameMaxWidth;
+  /// When false, hides the trailing drop-down chevron (e.g. app bar flag-only).
+  final bool showTrailingChevron;
 
   const CompactLanguageDropdown({
     super.key,
@@ -23,6 +25,7 @@ class CompactLanguageDropdown extends StatelessWidget {
     this.tooltip,
     this.showLanguageName = true,
     this.languageNameMaxWidth = 140,
+    this.showTrailingChevron = true,
   });
 
   @override
@@ -90,7 +93,9 @@ class CompactLanguageDropdown extends StatelessWidget {
           final maxWidth = constraints.maxWidth;
           // Keep language name visible whenever there is a practical text budget.
           // Collapse only in genuinely tight layouts.
-          final fixedControlsWidth = 52.0; // flag/icon + gap + arrow + padding
+          final fixedControlsWidth = showTrailingChevron
+              ? 52.0 // flag/icon + gap + arrow + padding
+              : 32.0; // flag/icon + padding
           final computedTextBudget =
               maxWidth.isFinite ? (maxWidth - fixedControlsWidth) : languageNameMaxWidth;
           final effectiveTextBudget = computedTextBudget.clamp(0.0, languageNameMaxWidth);
@@ -142,15 +147,16 @@ class CompactLanguageDropdown extends StatelessWidget {
                     ),
                   ),
                 ],
-                SizedBox(width: effectiveShowLanguageName ? 2 : 0),
-                Icon(
-                  Icons.arrow_drop_down,
-                  size: 16,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.7),
-                ),
+                if (effectiveShowLanguageName) const SizedBox(width: 2),
+                if (showTrailingChevron)
+                  Icon(
+                    Icons.arrow_drop_down,
+                    size: 16,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.7),
+                  ),
               ],
             ),
           );

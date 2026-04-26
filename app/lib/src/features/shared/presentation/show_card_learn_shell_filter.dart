@@ -24,7 +24,6 @@ void showCardLearnShellFilterSheet({
   final learn = host.learn;
   final dict = host.dictionary;
   if (learn == null || dict == null) return;
-  if (shellTabIndex != 1 && shellTabIndex != 2) return;
 
   final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
   final userId = learn.currentUser?.id;
