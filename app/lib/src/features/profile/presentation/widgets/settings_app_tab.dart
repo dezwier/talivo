@@ -31,7 +31,8 @@ class SettingsAppTab extends StatelessWidget {
   final String? learningLanguageCode;
   final Future<void> Function(String?) onLearningLanguageChanged;
   static const int _minuteStep = 15;
-  static const double _dropdownItemHeight = 40;
+  // Flutter asserts Dropdown itemHeight must be >= kMinInteractiveDimension (48).
+  static const double _dropdownItemHeight = 48;
 
   static String formatDailyReminderMinutes(int minutes) {
     final h = minutes ~/ 60;

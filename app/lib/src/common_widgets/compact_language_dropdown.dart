@@ -17,6 +17,10 @@ class CompactLanguageDropdown extends StatelessWidget {
   final double languageNameMaxWidth;
   /// When false, hides the trailing drop-down chevron (e.g. app bar flag-only).
   final bool showTrailingChevron;
+  /// Visual size of the selected flag in the trigger.
+  final double triggerFlagSize;
+  /// Extra padding around the trigger content to increase tap area.
+  final EdgeInsetsGeometry triggerPadding;
 
   const CompactLanguageDropdown({
     super.key,
@@ -28,6 +32,8 @@ class CompactLanguageDropdown extends StatelessWidget {
     this.showLanguageName = true,
     this.languageNameMaxWidth = 140,
     this.showTrailingChevron = true,
+    this.triggerFlagSize = 20,
+    this.triggerPadding = const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
   });
 
   @override
@@ -105,7 +111,7 @@ class CompactLanguageDropdown extends StatelessWidget {
           final effectiveShowLanguageName =
               showLanguageName && (!maxWidth.isFinite || effectiveTextBudget >= 38);
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+            padding: triggerPadding,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
@@ -122,8 +128,8 @@ class CompactLanguageDropdown extends StatelessWidget {
                     : ClipRRect(
                         borderRadius: BorderRadius.circular(4),
                         child: SizedBox(
-                          width: 20,
-                          height: 20,
+                          width: triggerFlagSize,
+                          height: triggerFlagSize,
                           child: FittedBox(
                             fit: BoxFit.contain,
                             child: LanguageFlagWidget(
