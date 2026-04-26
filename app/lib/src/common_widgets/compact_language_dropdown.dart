@@ -6,6 +6,8 @@ import 'package:archipelago/src/utils/language_display_name.dart';
 /// Compact language dropdown matching the leaderboard drawer style.
 /// Single selection only (no "All languages" option).
 class CompactLanguageDropdown extends StatelessWidget {
+  static const double _menuItemHeight = 40;
+
   final String? selectedLanguageCode;
   final List<Language> languages;
   final ValueChanged<String?> onSelected;
@@ -68,6 +70,7 @@ class CompactLanguageDropdown extends StatelessWidget {
           .map(
             (lang) => PopupMenuItem<String>(
               value: lang.code,
+              height: _menuItemHeight,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
