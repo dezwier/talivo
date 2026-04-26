@@ -57,6 +57,7 @@ class _LearningLanguageAppBarMenuState extends State<LearningLanguageAppBarMenu>
       tooltip: AppLocalizations.of(context)!.settingsLanguageLabelLearning,
       showLanguageName: false,
       languageNameMaxWidth: 0,
+      showTrailingChevron: false,
     );
   }
 }

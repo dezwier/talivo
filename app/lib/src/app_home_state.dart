@@ -204,12 +204,30 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   List<Widget> _homeAppBarActions(BuildContext context, AuthProvider auth) {
+    const separatorColor = Colors.white;
+    Widget actionSlot(
+      Widget child, {
+      double horizontal = 6,
+    }) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: horizontal),
+        child: child,
+      );
+    }
+
+    Widget separator() {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: VerticalDivider(
+          width: 1,
+          thickness: 1,
+          color: separatorColor.withValues(alpha: 0.1),
+        ),
+      );
+    }
+
     return [
-      if ((_currentIndex == 1 || _currentIndex == 2) &&
-          auth.isLoggedIn &&
-          !auth.isInitializing &&
-          auth.currentUser != null &&
-          !auth.currentUser!.needsLanguageSetup)
+      actionSlot(
         IconButton(
           key: _cardLearnFilterHost.filterButtonIconKey,
           icon: const Icon(Icons.filter_list),
@@ -220,10 +238,17 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                 shellTabIndex: _currentIndex,
               ),
         ),
-      const LearningLanguageAppBarMenu(),
-      NotificationIconButton(
-        onTapItem: (type, payload) =>
-            _onNotificationTap(type, payload, context),
+        horizontal: 0,
+      ),
+      separator(),
+      actionSlot(const LearningLanguageAppBarMenu(), horizontal: 8),
+      separator(),
+      actionSlot(
+        NotificationIconButton(
+          onTapItem: (type, payload) =>
+              _onNotificationTap(type, payload, context),
+        ),
+        horizontal: 2,
       ),
     ];
   }
