@@ -16,6 +16,14 @@ class _NextButtonIntent extends Intent {
   const _NextButtonIntent();
 }
 
+class _SkipButtonIntent extends Intent {
+  const _SkipButtonIntent();
+}
+
+class _HintButtonIntent extends Intent {
+  const _HintButtonIntent();
+}
+
 /// Widget that displays a Close Exercise
 /// Shows an image at the top, native phrase below, and learning phrase with random words replaced by input fields
 /// User types the missing words to complete the phrase
@@ -68,6 +76,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   bool _hasRedLetters = false;
   bool _isEvaluated = false;
   bool _outcomeReported = false;
+  bool _hintUsed = false;
+  bool _wasSkipped = false;
+  Timer? _cursorBlinkTimer;
+  bool _showBlinkCursor = true;
 
   /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields
   dynamic _getConceptId(Map<String, dynamic> concept) {
@@ -83,6 +95,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   @override
   void initState() {
     super.initState();
+    _cursorBlinkTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (!mounted || _hasAnswered || _waitingForAudio) return;
+      setState(() {
+        _showBlinkCursor = !_showBlinkCursor;
+      });
+    });
     _resetState();
     _startTracking();
   }
@@ -114,6 +132,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   @override
   void dispose() {
+    _cursorBlinkTimer?.cancel();
     _inputController?.dispose();
     _inputFocusNode?.dispose();
     super.dispose();
@@ -136,6 +155,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         _hasRedLetters = false;
         _isEvaluated = false;
         _outcomeReported = false;
+        _hintUsed = false;
+        _wasSkipped = false;
       });
     } else {
       _isComplete = false;
@@ -146,6 +167,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       _hasRedLetters = false;
       _isEvaluated = false;
       _outcomeReported = false;
+      _hintUsed = false;
+      _wasSkipped = false;
     }
   }
 
@@ -188,10 +211,11 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     return {for (final code in codes) code: true};
   }
 
-  DictionaryItemEvaluationLayout get _evaluationLayout =>
-      _originalPhrase.trim().contains(' ')
-          ? DictionaryItemEvaluationLayout.stacked
-          : DictionaryItemEvaluationLayout.sideBySide;
+  DictionaryItemEvaluationLayout _evaluationLayoutForEntryKind(
+      String? entryKind) {
+    if (entryKind == 'word') return DictionaryItemEvaluationLayout.sideBySide;
+    return DictionaryItemEvaluationLayout.stacked;
+  }
 
   void _initializeWords() {
     // Dispose old controller and focus node
@@ -201,6 +225,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     _blankInputs.clear();
     _isCorrect.clear();
     _currentBlankIndex = 0;
+    _showBlinkCursor = true;
 
     final exerciseConcept = widget.exercise.concept;
     final learningLemma =
@@ -484,15 +509,14 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       _waitingForAudio = true;
     });
 
-    // Report outcome immediately only when no errors (same as cloze free); defer if _hasRedLetters so user can overrule
-    if (!_hasRedLetters && widget.onExerciseComplete != null) {
+    // Report outcome immediately only when successful; failures are reported on Next.
+    final resolvedOutcome = _resolveOutcome();
+    if (resolvedOutcome == ExerciseOutcome.succeeded &&
+        widget.onExerciseComplete != null) {
       _outcomeReported = true;
-      final outcome = _hintCount > 0
-          ? ExerciseOutcome.neededHints
-          : ExerciseOutcome.succeeded;
       widget.onExerciseComplete!(
         widget.exercise,
-        outcome,
+        resolvedOutcome,
         hintCount: _hintCount,
       );
     }
@@ -519,9 +543,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       _outcomeReported = true;
       widget.onExerciseComplete!(
         widget.exercise,
-        ExerciseOutcome.failed,
+        _resolveOutcome(),
         hintCount: _hintCount,
-        failureReason: _hasRedLetters ? 'Red letters shown' : null,
+        failureReason: _failureReason(),
       );
     }
     widget.onComplete();
@@ -598,6 +622,89 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         }
       }
     });
+  }
+
+  bool get _isFailureAttempt => _hasRedLetters || _hintUsed || _wasSkipped;
+
+  ExerciseOutcome _resolveOutcome() {
+    if (_isFailureAttempt) return ExerciseOutcome.failed;
+    return ExerciseOutcome.succeeded;
+  }
+
+  String? _failureReason() {
+    if (_wasSkipped) return 'Skipped';
+    if (_hintUsed) return 'Hint used';
+    if (_hasRedLetters) return 'Red letters shown';
+    return null;
+  }
+
+  void _handleHint() {
+    if (_hasAnswered ||
+        _waitingForAudio ||
+        _blankIndices.isEmpty ||
+        _blankInputs.length != _blankIndices.length) {
+      return;
+    }
+
+    for (int i = 0; i < _blankIndices.length; i++) {
+      final expectedWord = _allWords[_blankIndices[i]];
+      final expectedChars = expectedWord.characters.toList();
+      final inputChars = _blankInputs[i].characters.toList();
+      final compareLength = max(expectedChars.length, inputChars.length);
+
+      int? fixIndex;
+      String replacement = '';
+      for (int j = 0; j < compareLength; j++) {
+        final expected = j < expectedChars.length ? expectedChars[j] : '';
+        final actual = j < inputChars.length ? inputChars[j] : '';
+        if (expected != actual) {
+          fixIndex = j;
+          replacement = expected;
+          break;
+        }
+      }
+      if (fixIndex == null) continue;
+
+      final updatedChars = List<String>.from(inputChars);
+      if (fixIndex < updatedChars.length) {
+        updatedChars[fixIndex] = replacement;
+      } else {
+        updatedChars.add(replacement);
+      }
+      final corrected = updatedChars.join();
+
+      setState(() {
+        _hintUsed = true;
+        _hintCount++;
+        _blankInputs[i] = corrected;
+        _currentBlankIndex = i;
+        _isEvaluated = false;
+      });
+
+      _inputController?.value = TextEditingValue(
+        text: corrected,
+        selection: TextSelection.collapsed(offset: corrected.length),
+      );
+      _previousInputLength = corrected.length;
+      _inputFocusNode?.requestFocus();
+      return;
+    }
+  }
+
+  void _handleSkip() {
+    if (_hasAnswered || _waitingForAudio) return;
+
+    _blankAdvanceToken++;
+    if (!_isEvaluated) {
+      _evaluateAllWords();
+    }
+
+    setState(() {
+      _wasSkipped = true;
+      _hasRedLetters = true;
+    });
+
+    _handleComplete();
   }
 
   /// Get the color for a letter at a specific position in a completed word
@@ -734,8 +841,19 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
           ),
           fontWeight: FontWeight.w600,
         );
-        final placeholderText =
-            List<String>.filled(remainingChars, '_').join('\u2009');
+        String placeholderText;
+        if (isCurrentBlank &&
+            !_hasAnswered &&
+            !_waitingForAudio &&
+            _showBlinkCursor) {
+          // Blink the active cursor slot on the first remaining underscore.
+          final slots = List<String>.filled(remainingChars, '_');
+          slots[0] = '\u2007';
+          placeholderText = slots.join('\u2009');
+        } else {
+          placeholderText =
+              List<String>.filled(remainingChars, '_').join('\u2009');
+        }
         spans.add(TextSpan(text: placeholderText, style: placeholderStyle));
       }
       wordWidget = _wrapBlankAsTextField(
@@ -811,8 +929,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final phraseHorizontalPadding = screenWidth < 380 ? 16.0 : 24.0;
+    const contentHorizontalPadding = 78.0;
 
     // Get the exercise concept
     final exerciseConcept = widget.exercise.concept;
@@ -885,18 +1002,28 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
     final scriptHint = _buildScriptHint(learningLemma);
+    final evalItem =
+        PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
+    final entryKind = evalItem
+        ?.getCardByLanguage(learningLanguageCode)
+        ?.entryKind
+        ?.trim()
+        .toLowerCase();
+    final evaluationLayout = _evaluationLayoutForEntryKind(entryKind);
 
-    final showSubmitButton =
+    final showEnterButton =
         !_hasAnswered && !_waitingForAudio && _areAllWordsFilled();
+    final showActionButtons = !_hasAnswered && !_waitingForAudio;
     final showContinueButton = _hasAnswered && !_waitingForAudio;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
-    final evalItem = PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
-    final evalLanguages = evalItem == null ? const <String>[] : _languagesToShow(evalItem);
-    final canRenderEvaluationCard = evalItem != null && evalLanguages.isNotEmpty;
+    final evalLanguages =
+        evalItem == null ? const <String>[] : _languagesToShow(evalItem);
+    final canRenderEvaluationCard =
+        evalItem != null && evalLanguages.isNotEmpty;
 
     return Shortcuts(
       shortcuts: {
-        if (showSubmitButton || showContinueButton)
+        if (showEnterButton || showContinueButton)
           const SingleActivator(LogicalKeyboardKey.enter): _NextButtonIntent(),
       },
       child: Actions(
@@ -909,6 +1036,18 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                 _evaluateAllWords();
                 _handleComplete();
               }
+              return null;
+            },
+          ),
+          _SkipButtonIntent: CallbackAction<_SkipButtonIntent>(
+            onInvoke: (_) {
+              _handleSkip();
+              return null;
+            },
+          ),
+          _HintButtonIntent: CallbackAction<_HintButtonIntent>(
+            onInvoke: (_) {
+              _handleHint();
               return null;
             },
           ),
@@ -925,7 +1064,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                     if (!showEvaluationOnly) ...[
                       // Image at the top (centered)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(78.0, 24.0, 78.0, 12),
+                        padding:
+                            const EdgeInsets.fromLTRB(78.0, 16.0, 78.0, 12),
                         child: Center(
                           child: Container(
                             constraints: const BoxConstraints(
@@ -966,124 +1106,209 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                           ),
                         ),
                       ),
-                      if (nativeLemma != null)
+                      const SizedBox(height: 8),
+                      if (showActionButtons)
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                          child: Center(
-                            child: Text(
-                              nativeLemma['translation'] as String? ?? '',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.7),
+                          padding: const EdgeInsets.symmetric(horizontal: 60.0),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _handleSkip,
+                                  style: OutlinedButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 10,
+                                    ),
+                                    minimumSize: const Size(0, 38),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
                                   ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                      if (scriptHint != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Center(
-                            child: Text(
-                              scriptHint,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.6),
-                                  ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                      Padding(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: phraseHorizontalPadding),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            // Build phrase with words and underscores (while answering)
-                            Wrap(
-                              spacing: 7,
-                              runSpacing: 6,
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children:
-                                  List.generate(_allWords.length, (index) {
-                                final isBlank = _blankIndices.contains(index);
-                                final blankIndex =
-                                    isBlank ? _blankIndices.indexOf(index) : -1;
-                                final leading =
-                                    index < _wordLeadingPunctuation.length
-                                        ? _wordLeadingPunctuation[index]
-                                        : '';
-                                final trailing =
-                                    index < _wordTrailingPunctuation.length
-                                        ? _wordTrailingPunctuation[index]
-                                        : '';
-
-                                if (isBlank && blankIndex >= 0) {
-                                  return _buildColoredWord(blankIndex);
-                                } else {
-                                  return Text(
-                                    leading + _allWords[index] + trailing,
-                                    style:
-                                        Theme.of(context).textTheme.bodyLarge,
-                                  );
-                                }
-                              }),
-                            ),
-                            // Hidden TextField to capture input
-                            if (!_hasAnswered &&
-                                !_waitingForAudio &&
-                                _inputController != null &&
-                                _inputFocusNode != null)
-                              SizedBox(
-                                width: 0,
-                                height: 0,
-                                child: TextField(
-                                  controller: _inputController,
-                                  focusNode: _inputFocusNode,
-                                  autofocus: true,
-                                  onChanged: _handleTextChange,
-                                  onSubmitted: (String value) {
-                                    if (_areAllWordsFilled() &&
-                                        !_hasAnswered &&
-                                        !_waitingForAudio) {
-                                      _evaluateAllWords();
-                                      _handleComplete();
-                                    }
-                                  },
-                                  style:
-                                      const TextStyle(color: Colors.transparent),
-                                  decoration: const InputDecoration(
-                                    border: InputBorder.none,
-                                  ),
+                                  icon: const Icon(Icons.flag_outlined),
+                                  label: const Text('Skip'),
                                 ),
                               ),
-                          ],
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _handleHint,
+                                  style: OutlinedButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 10,
+                                    ),
+                                    minimumSize: const Size(0, 38),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.lightbulb_outline),
+                                  label: const Text('Hint'),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: FilledButton.icon(
+                                  onPressed: showEnterButton
+                                      ? () {
+                                          _evaluateAllWords();
+                                          _handleComplete();
+                                        }
+                                      : null,
+                                  style: FilledButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 10,
+                                    ),
+                                    minimumSize: const Size(0, 38),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.keyboard_return),
+                                  label: const Text('Enter'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: contentHorizontalPadding),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            Widget leftContent = Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                if (nativeLemma != null) ...[
+                                  Text(
+                                    nativeLemma['translation'] as String? ?? '',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withValues(alpha: 0.7),
+                                        ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 10),
+                                ],
+                                if (scriptHint != null) ...[
+                                  Text(
+                                    scriptHint,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurface
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 8),
+                                ],
+                                Wrap(
+                                  spacing: 7,
+                                  runSpacing: 6,
+                                  alignment: WrapAlignment.center,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children:
+                                      List.generate(_allWords.length, (index) {
+                                    final isBlank =
+                                        _blankIndices.contains(index);
+                                    final blankIndex = isBlank
+                                        ? _blankIndices.indexOf(index)
+                                        : -1;
+                                    final leading =
+                                        index < _wordLeadingPunctuation.length
+                                            ? _wordLeadingPunctuation[index]
+                                            : '';
+                                    final trailing =
+                                        index < _wordTrailingPunctuation.length
+                                            ? _wordTrailingPunctuation[index]
+                                            : '';
+
+                                    if (isBlank && blankIndex >= 0) {
+                                      return _buildColoredWord(blankIndex);
+                                    }
+                                    return Text(
+                                      leading + _allWords[index] + trailing,
+                                      style:
+                                          Theme.of(context).textTheme.bodyLarge,
+                                    );
+                                  }),
+                                ),
+                              ],
+                            );
+
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(child: leftContent),
+                              ],
+                            );
+                          },
                         ),
                       ),
+                      // Hidden TextField to capture input
+                      if (!_hasAnswered &&
+                          !_waitingForAudio &&
+                          _inputController != null &&
+                          _inputFocusNode != null)
+                        SizedBox(
+                          width: 0,
+                          height: 0,
+                          child: TextField(
+                            controller: _inputController,
+                            focusNode: _inputFocusNode,
+                            autofocus: true,
+                            showCursor: false,
+                            autocorrect: false,
+                            enableSuggestions: false,
+                            onChanged: _handleTextChange,
+                            onSubmitted: (String value) {
+                              if (_areAllWordsFilled() &&
+                                  !_hasAnswered &&
+                                  !_waitingForAudio) {
+                                _evaluateAllWords();
+                                _handleComplete();
+                              }
+                            },
+                            style: const TextStyle(color: Colors.transparent),
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                            ),
+                          ),
+                        ),
                     ] else ...[
                       const SizedBox(height: 12),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: canRenderEvaluationCard
                             ? DictionaryItemWidget(
-                                key: ValueKey<String>('cloze_eval_${widget.exercise.id}_${_hasRedLetters}_${_userPhrase}'),
+                                key: ValueKey<String>(
+                                    'cloze_eval_${widget.exercise.id}_${_hasRedLetters}_${_userPhrase}'),
                                 item: evalItem,
                                 sourceLanguageCode: widget.nativeLanguage,
                                 targetLanguageCode: widget.learningLanguage,
-                                languageVisibility: _languageVisibility(evalLanguages),
+                                languageVisibility:
+                                    _languageVisibility(evalLanguages),
                                 languagesToShow: evalLanguages,
                                 allItems: [evalItem],
                                 showTopicIconsInCenteredMetadata: true,
@@ -1101,10 +1326,11 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                                 autoPlayFrontFaceAudio: false,
                                 evaluationData: DictionaryItemEvaluationData(
                                   languageCode: learningLanguageCode,
-                                  isSuccess: !_hasRedLetters,
+                                  isSuccess: !_isFailureAttempt,
+                                  isNeutral: _wasSkipped || _hintUsed,
                                   enteredText: _userPhrase,
                                   correctText: _originalPhrase,
-                                  layout: _evaluationLayout,
+                                  layout: evaluationLayout,
                                 ),
                               )
                             : Text(
@@ -1150,62 +1376,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                       });
                     }
                   },
-                ),
-              ),
-            // Next button - Bottom Right (when all words filled to submit, or after audio to continue)
-            if (showSubmitButton)
-              Positioned(
-                right: 16,
-                bottom: 0,
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 16.0),
-                    child: Material(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surface
-                          .withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(28),
-                      elevation: 4,
-                      shadowColor: Colors.black.withValues(alpha: 0.2),
-                      child: InkWell(
-                        onTap: () {
-                          if (_hasAnswered && !_waitingForAudio) {
-                            _handleSecondNext();
-                          } else {
-                            _evaluateAllWords();
-                            _handleComplete();
-                          }
-                        },
-                        borderRadius: BorderRadius.circular(28),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 12),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Next',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelLarge
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface,
-                                    ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                Icons.arrow_forward,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
                 ),
               ),
           ],
