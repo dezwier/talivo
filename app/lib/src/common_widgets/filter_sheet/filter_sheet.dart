@@ -225,7 +225,23 @@ class _FilterSheetState extends State<FilterSheet> {
     if (oldWidget.topics != widget.topics ||
         oldWidget.userId != widget.userId) {
       _topicsOverride = null;
-      _initializePendingState();
+      final userChanged = oldWidget.userId != widget.userId;
+      if (userChanged) {
+        _initializePendingState();
+      } else {
+        final oldTopicIds = oldWidget.topics.map((t) => t.id).toSet();
+        final newTopicIds = widget.topics.map((t) => t.id).toSet();
+        final currentSelected =
+            Set<int>.from(_pendingTopicIds ?? oldWidget.filterState.selectedTopicIds);
+        final hadAllOldSelected = oldTopicIds.isNotEmpty &&
+            oldTopicIds.every((id) => currentSelected.contains(id));
+
+        final nextSelected = currentSelected.intersection(newTopicIds);
+        if (hadAllOldSelected) {
+          nextSelected.addAll(newTopicIds);
+        }
+        _pendingTopicIds = nextSelected;
+      }
       // Trigger rebuild to show updated state
       if (mounted) {
         setState(() {});

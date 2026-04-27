@@ -205,7 +205,12 @@ class NotificationIconButton extends StatelessWidget {
                         remove();
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           _notificationTapScheduled = false;
-                          onTapItem(HeavyTaskType.topicShare, {'topicId': item.topicId});
+                          onTapItem(HeavyTaskType.topicShare, {
+                            'topicId': item.topicId,
+                            'topicName': item.topicName,
+                            'actorUserId': item.actorUserId,
+                            'actorUsername': item.actorUsername,
+                          });
                         });
                       },
                       onTapFriendRequestServer: (item) async {
