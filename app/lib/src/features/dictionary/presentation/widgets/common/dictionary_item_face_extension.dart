@@ -555,12 +555,20 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     final evaluationPrimaryText = appliesEvaluation
         ? (evaluation.isSuccess
             ? evaluation.correctText.trim()
-            : evaluation.enteredText.trim())
+            : evaluation.layout == DictionaryItemEvaluationLayout.stacked
+                ? evaluation.correctText.trim()
+                : evaluation.enteredText.trim())
         : null;
     final evaluationPrimaryColor = appliesEvaluation
-        ? (evaluation.isSuccess ? _evaluationSuccessColor : _evaluationErrorColor)
+        ? (evaluation.isSuccess
+            ? _evaluationSuccessColor
+            : evaluation.layout == DictionaryItemEvaluationLayout.stacked
+                ? _evaluationSuccessColor
+                : _evaluationErrorColor)
         : null;
-    final evaluationSecondaryText = appliesEvaluation && !evaluation.isSuccess
+    final evaluationSecondaryText = appliesEvaluation &&
+            !evaluation.isSuccess &&
+            evaluation.layout != DictionaryItemEvaluationLayout.stacked
         ? evaluation.correctText.trim()
         : null;
     final evaluationSecondaryColor = appliesEvaluation && !evaluation.isSuccess
@@ -601,6 +609,16 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           titleSecondaryColor: evaluationSecondaryColor,
           forceSecondaryOnNewLine: evaluationStacked,
           suppressCardScriptTexts: appliesEvaluation,
+          topLineOverride: appliesEvaluation &&
+                  !evaluation.isSuccess &&
+                  evaluation.layout == DictionaryItemEvaluationLayout.stacked
+              ? evaluation.enteredText.trim()
+              : null,
+          topLineColor: appliesEvaluation &&
+                  !evaluation.isSuccess &&
+                  evaluation.layout == DictionaryItemEvaluationLayout.stacked
+              ? _evaluationErrorColor
+              : null,
           initialExpandedGrammarItems:
               _grammarExpandedByFaceKey[grammarStateKey],
           onGrammarExpandedItemsChanged: includeTutorialWrappers

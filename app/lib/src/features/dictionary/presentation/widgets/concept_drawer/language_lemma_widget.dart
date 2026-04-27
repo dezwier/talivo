@@ -141,6 +141,8 @@ class LanguageLemmaWidget extends StatefulWidget {
   final Color? titleSecondaryColor;
   final bool forceSecondaryOnNewLine;
   final bool suppressCardScriptTexts;
+  final String? topLineOverride;
+  final Color? topLineColor;
 
   const LanguageLemmaWidget({
     super.key,
@@ -169,6 +171,8 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.titleSecondaryColor,
     this.forceSecondaryOnNewLine = false,
     this.suppressCardScriptTexts = false,
+    this.topLineOverride,
+    this.topLineColor,
   });
 
   @override
@@ -507,6 +511,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         : widget.titleSecondaryOverride != null
             ? secondaryScriptTexts
             : secondaryScriptTexts.map(_toSentenceCase).toList(growable: false);
+    final topLineText = widget.topLineOverride?.trim();
+    final hasTopLine = topLineText != null && topLineText.isNotEmpty;
     final rawExamplePhrase =
         isWordLemma ? widget.card.lemmaWord?.exampleSentence : null;
     final hasExamplePhrase = rawExamplePhrase != null &&
@@ -520,6 +526,16 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
           ? CrossAxisAlignment.center
           : CrossAxisAlignment.start,
       children: [
+        if (hasTopLine && !widget.isEditing) ...[
+          Text(
+            topLineText,
+            textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
+            style: _getTitleTextStyle(context).copyWith(
+              color: widget.topLineColor ?? Theme.of(context).colorScheme.onSurface,
+            ),
+          ),
+          const SizedBox(height: 2),
+        ],
         widget.isEditing && widget.translationController != null
             ? TextField(
                 controller: widget.translationController,
