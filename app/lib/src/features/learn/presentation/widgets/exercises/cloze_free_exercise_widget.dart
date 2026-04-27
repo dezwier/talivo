@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -5,6 +6,9 @@ import 'package:archipelago/src/features/learn/domain/exercise_performance.dart'
 import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
+import 'package:archipelago/src/core/images/concept_image_cache.dart';
 
 /// Intent for Next button action
 class _ClozeFreeNextButtonIntent extends Intent {
@@ -52,7 +56,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   bool _isCorrect = false;
   bool _hasRedLetters = false;
   bool _hasStartedTracking = false;
-  bool _userOverruleCorrect = false;
   bool _outcomeReported = false;
 
   dynamic _getConceptId(Map<String, dynamic> concept) {
@@ -138,6 +141,10 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
 
   void _resetState() {
     _initializePhrase();
+    final imageUrl = widget.exercise.concept['image_url'] as String?;
+    if (imageUrl != null && imageUrl.isNotEmpty) {
+      unawaited(ConceptImageCache.getImageBytes(imageUrl));
+    }
     if (mounted) {
       setState(() {
         _hasAnswered = false;
@@ -145,7 +152,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
         _hasStartedTracking = false;
         _isEvaluated = false;
         _hasRedLetters = false;
-        _userOverruleCorrect = false;
         _outcomeReported = false;
       });
     } else {
@@ -154,7 +160,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       _hasStartedTracking = false;
       _isEvaluated = false;
       _hasRedLetters = false;
-      _userOverruleCorrect = false;
       _outcomeReported = false;
     }
   }
@@ -210,6 +215,31 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
         phrase.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
     return parts.toList();
   }
+
+  static void _addLanguageCode(List<String> out, String? raw) {
+    final normalized = raw?.trim().toLowerCase();
+    if (normalized == null || normalized.isEmpty) return;
+    if (!out.contains(normalized)) out.add(normalized);
+  }
+
+  List<String> _languagesToShow(PairedDictionaryItem item) {
+    final out = <String>[];
+    _addLanguageCode(out, widget.nativeLanguage);
+    _addLanguageCode(out, widget.learningLanguage);
+    for (final card in item.cards) {
+      _addLanguageCode(out, card.languageCode);
+    }
+    return out;
+  }
+
+  Map<String, bool> _languageVisibility(List<String> codes) {
+    return {for (final code in codes) code: true};
+  }
+
+  DictionaryItemEvaluationLayout get _evaluationLayout =>
+      _originalPhrase.trim().contains(' ')
+          ? DictionaryItemEvaluationLayout.stacked
+          : DictionaryItemEvaluationLayout.sideBySide;
 
   void _evaluateAndComplete() {
     if (_isEvaluated || _hasAnswered || _waitingForAudio) return;
@@ -277,45 +307,11 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       _outcomeReported = true;
       widget.onExerciseComplete?.call(
         widget.exercise,
-        _userOverruleCorrect
-            ? ExerciseOutcome.succeeded
-            : ExerciseOutcome.failed,
+        ExerciseOutcome.failed,
         failureReason: _hasRedLetters ? 'Red letters shown' : null,
       );
     }
     widget.onComplete();
-  }
-
-  /// Build colored "You wrote" line: user text with per-character colors by word
-  Widget _buildColoredUserLine(String userText) {
-    final userWords = _splitWords(userText);
-    final expectedWords = _splitWords(_originalPhrase);
-    final baseStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
-              fontWeight: FontWeight.w500,
-              letterSpacing: 0.5,
-            ) ??
-        const TextStyle(fontWeight: FontWeight.w500);
-
-    final spans = <TextSpan>[];
-    for (int wi = 0; wi < userWords.length; wi++) {
-      final userWord = userWords[wi];
-      final expectedWord = wi < expectedWords.length ? expectedWords[wi] : '';
-      final colors = getClozeLetterColors(userWord, expectedWord);
-      for (int i = 0; i < userWord.length; i++) {
-        final color = i < colors.length ? colors[i] : Colors.red;
-        spans.add(TextSpan(
-          text: userWord[i],
-          style: baseStyle.copyWith(color: color),
-        ));
-      }
-      if (wi < userWords.length - 1) {
-        spans.add(TextSpan(text: ' ', style: baseStyle));
-      }
-    }
-    return RichText(
-      text: TextSpan(children: spans),
-      textAlign: TextAlign.center,
-    );
   }
 
   @override
@@ -394,12 +390,17 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     final userText = _inputController.text.trim();
     final canSubmit = userText.isNotEmpty;
 
-    final showNextButton = (!_hasAnswered && !_waitingForAudio && canSubmit) ||
-        (_hasAnswered && !_waitingForAudio);
+    final showSubmitButton = !_hasAnswered && !_waitingForAudio && canSubmit;
+    final showContinueButton = _hasAnswered && !_waitingForAudio;
+    final showEvaluationOnly = _hasAnswered && _isEvaluated;
+    final evalItem = PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
+    final evalLanguages =
+        evalItem == null ? const <String>[] : _languagesToShow(evalItem);
+    final canRenderEvaluationCard = evalItem != null && evalLanguages.isNotEmpty;
 
     return Shortcuts(
       shortcuts: {
-        if (showNextButton)
+        if (showSubmitButton || showContinueButton)
           const SingleActivator(LogicalKeyboardKey.enter):
               _ClozeFreeNextButtonIntent(),
       },
@@ -427,91 +428,91 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(78.0, 24.0, 78.0, 12),
-                      child: Center(
-                        child: Container(
-                          constraints: const BoxConstraints(
-                              maxWidth: 300, maxHeight: 300),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12.0),
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12.0),
-                            child: AspectRatio(
-                              aspectRatio: 1.0,
-                              child: Image.network(
-                                imageUrl,
-                                fit: BoxFit.cover,
-                                cacheWidth: 600,
-                                cacheHeight: 600,
-                                filterQuality: FilterQuality.low,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return Container(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .surfaceContainerHighest,
-                                    child: Icon(
-                                      Icons.broken_image,
-                                      size: 64,
+                    if (!showEvaluationOnly) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(78.0, 24.0, 78.0, 12),
+                        child: Center(
+                          child: Container(
+                            constraints: const BoxConstraints(
+                                maxWidth: 300, maxHeight: 300),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12.0),
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(12.0),
+                              child: AspectRatio(
+                                aspectRatio: 1.0,
+                                child: Image.network(
+                                  imageUrl,
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 600,
+                                  cacheHeight: 600,
+                                  filterQuality: FilterQuality.low,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return Container(
                                       color: Theme.of(context)
                                           .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.3),
-                                    ),
-                                  );
-                                },
+                                          .surfaceContainerHighest,
+                                      child: Icon(
+                                        Icons.broken_image,
+                                        size: 64,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.3),
+                                      ),
+                                    );
+                                  },
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    if (nativeLemma != null)
+                      if (nativeLemma != null)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                          child: Center(
+                            child: Text(
+                              nativeLemma['translation'] as String? ?? '',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.7),
+                                  ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      if (scriptHint != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Center(
+                            child: Text(
+                              scriptHint,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelSmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.6),
+                                  ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 30),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                        child: Center(
-                          child: Text(
-                            nativeLemma['translation'] as String? ?? '',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.7),
-                                ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    if (scriptHint != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Center(
-                          child: Text(
-                            scriptHint,
-                            style: Theme.of(context)
-                                .textTheme
-                                .labelSmall
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.6),
-                                ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 30),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 32.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (!_hasAnswered && !_waitingForAudio) ...[
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                             TextField(
                               key: _textFieldKey,
                               controller: _inputController,
@@ -538,119 +539,66 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                                     .surfaceContainerHighest
                                     .withValues(alpha: 0.5),
                               ),
-                              maxLines: 2,
+                              minLines: 1,
+                              maxLines: null,
                               textInputAction: TextInputAction.done,
                             ),
-                          ] else if (_isEvaluated) ...[
-                            const SizedBox(height: 8),
-                            if (_hasRedLetters) ...[
-                              Text(
-                                'You wrote:',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.7),
-                                    ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 4),
-                              SizedBox(
-                                width: double.infinity,
-                                child: _buildColoredUserLine(
-                                    _inputController.text.trim()),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Correct:',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.7),
-                                    ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 4),
-                              SizedBox(
-                                width: double.infinity,
-                                child: Text(
-                                  _originalPhrase,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge
-                                      ?.copyWith(
-                                        color: Colors.green,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              Center(
-                                child: InkWell(
-                                  onTap: () {
-                                    setState(() {
-                                      _userOverruleCorrect =
-                                          !_userOverruleCorrect;
-                                    });
-                                  },
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 2,
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Checkbox(
-                                          value: _userOverruleCorrect,
-                                          onChanged: (value) {
-                                            setState(() {
-                                              _userOverruleCorrect =
-                                                  value ?? false;
-                                            });
-                                          },
-                                        ),
-                                        Text(
-                                          'My answer was correct',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .bodyMedium,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ] else ...[
-                              SizedBox(
-                                width: double.infinity,
-                                child: Text(
-                                  _originalPhrase,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge
-                                      ?.copyWith(
-                                        color: Colors.green,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                  textAlign: TextAlign.center,
-                                ),
-                              ),
-                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 24 + keyboardInset),
+                      SizedBox(height: 24 + keyboardInset),
+                    ] else ...[
+                      const SizedBox(height: 12),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: canRenderEvaluationCard
+                            ? DictionaryItemWidget(
+                                key: ValueKey<String>('cloze_free_eval_${widget.exercise.id}_${_hasRedLetters}_${_inputController.text.trim()}'),
+                                item: evalItem,
+                                sourceLanguageCode: widget.nativeLanguage,
+                                targetLanguageCode: widget.learningLanguage,
+                                languageVisibility: _languageVisibility(evalLanguages),
+                                languagesToShow: evalLanguages,
+                                allItems: [evalItem],
+                                showTopicIconsInCenteredMetadata: true,
+                                showLongPressActions: false,
+                                showActionButtons: false,
+                                editEnabled: false,
+                                editDisabledMessage: '',
+                                onEditPressed: () {},
+                                learnEnabled: false,
+                                learnDisabledMessage: '',
+                                onLearnPressed: () {},
+                                reportEnabled: false,
+                                reportDisabledMessage: '',
+                                onReportPressed: () {},
+                                autoPlayFrontFaceAudio: false,
+                                evaluationData: DictionaryItemEvaluationData(
+                                  languageCode: learningLanguageCode,
+                                  isSuccess: !_hasRedLetters,
+                                  enteredText: _inputController.text.trim(),
+                                  correctText: _originalPhrase,
+                                  layout: _evaluationLayout,
+                                ),
+                              )
+                            : Text(
+                                _originalPhrase,
+                                style: Theme.of(context).textTheme.bodyLarge,
+                                textAlign: TextAlign.center,
+                              ),
+                      ),
+                      if (showContinueButton) ...[
+                        const SizedBox(height: 12),
+                        Center(
+                          child: FilledButton.icon(
+                            onPressed: _handleSecondNext,
+                            icon: const Icon(Icons.arrow_forward),
+                            label: const Text('Next'),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                    ],
                   ],
                 ),
               ),
@@ -674,7 +622,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                   },
                 ),
               ),
-            if (showNextButton)
+            if (showSubmitButton)
               Positioned(
                 right: 16,
                 bottom: 0,

@@ -135,6 +135,12 @@ class LanguageLemmaWidget extends StatefulWidget {
 
   /// Passed to [LemmaAudioPlayer] when [showAudio] is true.
   final bool lemmaAudioAutoPlay;
+  final String? titlePrimaryOverride;
+  final Color? titlePrimaryColor;
+  final String? titleSecondaryOverride;
+  final Color? titleSecondaryColor;
+  final bool forceSecondaryOnNewLine;
+  final bool suppressCardScriptTexts;
 
   const LanguageLemmaWidget({
     super.key,
@@ -157,6 +163,12 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.initialExpandedGrammarItems,
     this.onGrammarExpandedItemsChanged,
     this.lemmaAudioAutoPlay = false,
+    this.titlePrimaryOverride,
+    this.titlePrimaryColor,
+    this.titleSecondaryOverride,
+    this.titleSecondaryColor,
+    this.forceSecondaryOnNewLine = false,
+    this.suppressCardScriptTexts = false,
   });
 
   @override
@@ -430,7 +442,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         tFilter.isNotEmpty &&
         langNorm == tFilter &&
         widget.enabledLearningScriptCodes != null;
-    var scriptTexts = widget.card.scriptTexts
+    var scriptTexts = widget.suppressCardScriptTexts
+        ? <DictionaryCardScriptText>[]
+        : widget.card.scriptTexts
         .where((row) => row.text.trim().isNotEmpty)
         .toList()
       ..sort((a, b) {
@@ -447,10 +461,13 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
       scriptTexts =
           scriptTexts.where((row) => allow.contains(row.scriptCode)).toList();
     }
-    final primaryScriptText = scriptTexts.isNotEmpty
+    final primaryScriptText = widget.titlePrimaryOverride ??
+        (scriptTexts.isNotEmpty
         ? HtmlEntityDecoder.decode(scriptTexts.first.text.trim())
-        : titleText;
-    final secondaryScriptTexts = scriptTexts
+        : titleText);
+    final secondaryScriptTexts = widget.titleSecondaryOverride != null
+        ? <String>[widget.titleSecondaryOverride!]
+        : scriptTexts
         .skip(1)
         .map((row) => HtmlEntityDecoder.decode(row.text.trim()))
         .where((text) => text.isNotEmpty && text != primaryScriptText)
@@ -482,11 +499,14 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             showArticle: widget.showArticle,
           )
         : null;
-    final displayPrimaryText =
-        isPlaceholder ? primaryScriptText : _toSentenceCase(primaryScriptText);
+    final displayPrimaryText = (isPlaceholder || widget.titlePrimaryOverride != null)
+        ? primaryScriptText
+        : _toSentenceCase(primaryScriptText);
     final displaySecondaryScriptTexts = isPlaceholder
         ? secondaryScriptTexts
-        : secondaryScriptTexts.map(_toSentenceCase).toList(growable: false);
+        : widget.titleSecondaryOverride != null
+            ? secondaryScriptTexts
+            : secondaryScriptTexts.map(_toSentenceCase).toList(growable: false);
     final rawExamplePhrase =
         isWordLemma ? widget.card.lemmaWord?.exampleSentence : null;
     final hasExamplePhrase = rawExamplePhrase != null &&
@@ -554,6 +574,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                   ? transcribeToTengwar(displayPrimaryText)
                                   : displayPrimaryText,
                               style: displayTitleStyle?.copyWith(
+                                color: widget.titlePrimaryColor,
                                 fontFamily:
                                     widget.languageCode.toLowerCase() == 'ev' &&
                                             !isPlaceholder
@@ -567,27 +588,30 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                   i < displaySecondaryScriptTexts.length;
                                   i++) ...[
                                 if (!isPhraseOrSentence)
-                                  TextSpan(
-                                    text: '  ·  ',
-                                    style: displayTitleStyle?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.36),
+                                  if (!widget.forceSecondaryOnNewLine)
+                                    TextSpan(
+                                      text: '  ·  ',
+                                      style: displayTitleStyle?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.36),
+                                      ),
                                     ),
-                                  ),
-                                if (isPhraseOrSentence)
+                                if (isPhraseOrSentence ||
+                                    widget.forceSecondaryOnNewLine)
                                   const TextSpan(text: '\n'),
                                 TextSpan(
                                   text: displaySecondaryScriptTexts[i],
                                   style: displayTitleStyle?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(
-                                          alpha: (0.58 - (i * 0.10))
-                                              .clamp(0.28, 0.58),
-                                        ),
+                                    color: widget.titleSecondaryColor ??
+                                        Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(
+                                              alpha: (0.58 - (i * 0.10))
+                                                  .clamp(0.28, 0.58),
+                                            ),
                                   ),
                                 ),
                               ],

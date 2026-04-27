@@ -17,6 +17,7 @@ class ConceptImageCache {
     ),
   );
   static final Map<int, int> _conceptRevisions = <int, int>{};
+  static final Map<String, Uint8List> _memoryBytesByUrl = <String, Uint8List>{};
 
   static int _revisionForConcept(int conceptId) => _conceptRevisions[conceptId] ?? 0;
 
@@ -61,6 +62,8 @@ class ConceptImageCache {
   static Future<Uint8List?> getImageBytes(String? rawUrl) async {
     final normalizedUrl = normalizeUrl(rawUrl);
     if (normalizedUrl == null) return null;
+    final memoryHit = _memoryBytesByUrl[normalizedUrl];
+    if (memoryHit != null) return memoryHit;
 
     try {
       final headers = await _buildHeaders();
@@ -68,10 +71,18 @@ class ConceptImageCache {
         normalizedUrl,
         headers: headers,
       );
-      return await file.readAsBytes();
+      final bytes = await file.readAsBytes();
+      _memoryBytesByUrl[normalizedUrl] = bytes;
+      return bytes;
     } catch (_) {
       return null;
     }
+  }
+
+  static Uint8List? getMemoryImageBytes(String? rawUrl) {
+    final normalizedUrl = normalizeUrl(rawUrl);
+    if (normalizedUrl == null) return null;
+    return _memoryBytesByUrl[normalizedUrl];
   }
 
   static Future<void> _removeFileQuiet(String url) async {
@@ -83,6 +94,7 @@ class ConceptImageCache {
   static Future<void> evict(String? rawUrl) async {
     final normalizedUrl = normalizeUrl(rawUrl);
     if (normalizedUrl == null) return;
+    _memoryBytesByUrl.remove(normalizedUrl);
     final resolved = _resolveFullUrl(rawUrl);
     final conceptId = resolved != null ? _extractConceptIdFromUrl(resolved) : null;
     // Disk cache is keyed by exact URL. After restart, revision is 0 and fetches use the
@@ -90,6 +102,7 @@ class ConceptImageCache {
     if (conceptId != null) {
       final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
       if (baseKey != null && baseKey != normalizedUrl) {
+        _memoryBytesByUrl.remove(baseKey);
         await _removeFileQuiet(baseKey);
       }
     }
@@ -102,11 +115,14 @@ class ConceptImageCache {
 
     final prevRevision = _revisionForConcept(conceptId);
     _conceptRevisions[conceptId] = prevRevision + 1;
+    _memoryBytesByUrl.remove(baseKey);
 
     await _removeFileQuiet(baseKey);
     if (prevRevision > 0) {
       final sep = baseKey.contains('?') ? '&' : '?';
-      await _removeFileQuiet('$baseKey${sep}v=$prevRevision');
+      final prevUrl = '$baseKey${sep}v=$prevRevision';
+      _memoryBytesByUrl.remove(prevUrl);
+      await _removeFileQuiet(prevUrl);
     }
   }
 

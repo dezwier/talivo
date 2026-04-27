@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -8,7 +7,6 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
-import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 
 class ConceptImageWidget extends StatefulWidget {
@@ -61,6 +59,12 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       _previousImageUrl = currentImageUrl;
       _fetchedImageBytes = null;
       _fetchedForImageUrl = null;
+      final warmBytes = ConceptImageCache.getMemoryImageBytes(_rawImageUrl);
+      final fullUrl = _fullAssetUrl;
+      if (warmBytes != null && fullUrl != null && fullUrl.isNotEmpty) {
+        _fetchedImageBytes = warmBytes;
+        _fetchedForImageUrl = fullUrl;
+      }
       setState(() {});
     }
     _loadNetworkImageIfNeeded();
@@ -70,6 +74,12 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   void initState() {
     super.initState();
     _previousImageUrl = _rawImageUrl;
+    final warmBytes = ConceptImageCache.getMemoryImageBytes(_rawImageUrl);
+    final fullUrl = _fullAssetUrl;
+    if (warmBytes != null && fullUrl != null && fullUrl.isNotEmpty) {
+      _fetchedImageBytes = warmBytes;
+      _fetchedForImageUrl = fullUrl;
+    }
     _loadNetworkImageIfNeeded();
   }
 
