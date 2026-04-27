@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:typed_data';
 
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -17,9 +18,40 @@ class ConceptImageCache {
     ),
   );
   static final Map<int, int> _conceptRevisions = <int, int>{};
-  static final Map<String, Uint8List> _memoryBytesByUrl = <String, Uint8List>{};
+  static final LinkedHashMap<String, Uint8List> _memoryBytesByUrl =
+      LinkedHashMap<String, Uint8List>();
+  static const int _maxMemoryCacheEntries = 40;
+  static const int _maxMemoryCacheBytes = 24 * 1024 * 1024;
+  static int _memoryCacheBytes = 0;
 
   static int _revisionForConcept(int conceptId) => _conceptRevisions[conceptId] ?? 0;
+
+  static void _removeMemoryBytes(String url) {
+    final removed = _memoryBytesByUrl.remove(url);
+    if (removed != null) {
+      _memoryCacheBytes -= removed.lengthInBytes;
+      if (_memoryCacheBytes < 0) _memoryCacheBytes = 0;
+    }
+  }
+
+  static Uint8List? _readMemoryBytes(String url) {
+    final bytes = _memoryBytesByUrl.remove(url);
+    if (bytes == null) return null;
+    _memoryBytesByUrl[url] = bytes;
+    return bytes;
+  }
+
+  static void _writeMemoryBytes(String url, Uint8List bytes) {
+    _removeMemoryBytes(url);
+    _memoryBytesByUrl[url] = bytes;
+    _memoryCacheBytes += bytes.lengthInBytes;
+
+    while (_memoryBytesByUrl.isNotEmpty &&
+        (_memoryBytesByUrl.length > _maxMemoryCacheEntries ||
+            _memoryCacheBytes > _maxMemoryCacheBytes)) {
+      _removeMemoryBytes(_memoryBytesByUrl.keys.first);
+    }
+  }
 
   static int? _extractConceptIdFromUrl(String url) {
     final match = RegExp(r'/assets/(\d+)\.jpg(?:\?|$)').firstMatch(url);
@@ -62,7 +94,7 @@ class ConceptImageCache {
   static Future<Uint8List?> getImageBytes(String? rawUrl) async {
     final normalizedUrl = normalizeUrl(rawUrl);
     if (normalizedUrl == null) return null;
-    final memoryHit = _memoryBytesByUrl[normalizedUrl];
+    final memoryHit = _readMemoryBytes(normalizedUrl);
     if (memoryHit != null) return memoryHit;
 
     try {
@@ -72,7 +104,7 @@ class ConceptImageCache {
         headers: headers,
       );
       final bytes = await file.readAsBytes();
-      _memoryBytesByUrl[normalizedUrl] = bytes;
+      _writeMemoryBytes(normalizedUrl, bytes);
       return bytes;
     } catch (_) {
       return null;
@@ -82,7 +114,7 @@ class ConceptImageCache {
   static Uint8List? getMemoryImageBytes(String? rawUrl) {
     final normalizedUrl = normalizeUrl(rawUrl);
     if (normalizedUrl == null) return null;
-    return _memoryBytesByUrl[normalizedUrl];
+    return _readMemoryBytes(normalizedUrl);
   }
 
   static Future<void> _removeFileQuiet(String url) async {
@@ -94,7 +126,7 @@ class ConceptImageCache {
   static Future<void> evict(String? rawUrl) async {
     final normalizedUrl = normalizeUrl(rawUrl);
     if (normalizedUrl == null) return;
-    _memoryBytesByUrl.remove(normalizedUrl);
+    _removeMemoryBytes(normalizedUrl);
     final resolved = _resolveFullUrl(rawUrl);
     final conceptId = resolved != null ? _extractConceptIdFromUrl(resolved) : null;
     // Disk cache is keyed by exact URL. After restart, revision is 0 and fetches use the
@@ -102,7 +134,7 @@ class ConceptImageCache {
     if (conceptId != null) {
       final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
       if (baseKey != null && baseKey != normalizedUrl) {
-        _memoryBytesByUrl.remove(baseKey);
+        _removeMemoryBytes(baseKey);
         await _removeFileQuiet(baseKey);
       }
     }
@@ -115,13 +147,13 @@ class ConceptImageCache {
 
     final prevRevision = _revisionForConcept(conceptId);
     _conceptRevisions[conceptId] = prevRevision + 1;
-    _memoryBytesByUrl.remove(baseKey);
+    _removeMemoryBytes(baseKey);
 
     await _removeFileQuiet(baseKey);
     if (prevRevision > 0) {
       final sep = baseKey.contains('?') ? '&' : '?';
       final prevUrl = '$baseKey${sep}v=$prevRevision';
-      _memoryBytesByUrl.remove(prevUrl);
+      _removeMemoryBytes(prevUrl);
       await _removeFileQuiet(prevUrl);
     }
   }
