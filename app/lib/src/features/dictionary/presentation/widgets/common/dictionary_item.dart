@@ -18,6 +18,26 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 part 'dictionary_item_state.dart';
 part 'dictionary_item_face_extension.dart';
 
+enum DictionaryItemEvaluationLayout { sideBySide, stacked }
+
+class DictionaryItemEvaluationData {
+  final String languageCode;
+  final bool isSuccess;
+  final String enteredText;
+  final String correctText;
+  final DictionaryItemEvaluationLayout layout;
+  final String? scriptHint;
+
+  const DictionaryItemEvaluationData({
+    required this.languageCode,
+    required this.isSuccess,
+    required this.enteredText,
+    required this.correctText,
+    required this.layout,
+    this.scriptHint,
+  });
+}
+
 class DictionaryItemWidget extends StatefulWidget {
   final PairedDictionaryItem item;
   final String? sourceLanguageCode;
@@ -60,6 +80,7 @@ class DictionaryItemWidget extends StatefulWidget {
 
   /// When true, the front-face lemma row enables one-shot audio autoplay (e.g. lesson discovery).
   final bool autoPlayFrontFaceAudio;
+  final DictionaryItemEvaluationData? evaluationData;
 
   const DictionaryItemWidget({
     super.key,
@@ -98,6 +119,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.tutorialConceptInfoKey,
     this.tutorialLemmasKey,
     this.autoPlayFrontFaceAudio = false,
+    this.evaluationData,
   });
 
   @override

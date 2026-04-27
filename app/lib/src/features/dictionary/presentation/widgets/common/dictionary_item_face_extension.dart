@@ -1,6 +1,9 @@
 part of 'dictionary_item.dart';
 
 extension _DictionaryItemFace on _DictionaryItemWidgetState {
+  static const Color _evaluationSuccessColor = Color(0xFF3B7A57);
+  static const Color _evaluationErrorColor = Color(0xFF8C4A4A);
+
   Widget _buildDummyCardImage(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
@@ -546,6 +549,27 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         widget.languagesWithGender.contains(normalizedLanguageCode);
     final showArticle =
         widget.languagesWithMultipleArticles.contains(normalizedLanguageCode);
+    final evaluation = widget.evaluationData;
+    final appliesEvaluation = evaluation != null &&
+        evaluation.languageCode.trim().toLowerCase() == normalizedLanguageCode;
+    final evaluationPrimaryText = appliesEvaluation
+        ? (evaluation.isSuccess
+            ? evaluation.correctText.trim()
+            : evaluation.enteredText.trim())
+        : null;
+    final evaluationPrimaryColor = appliesEvaluation
+        ? (evaluation.isSuccess ? _evaluationSuccessColor : _evaluationErrorColor)
+        : null;
+    final evaluationSecondaryText = appliesEvaluation && !evaluation.isSuccess
+        ? evaluation.correctText.trim()
+        : null;
+    final evaluationSecondaryColor = appliesEvaluation && !evaluation.isSuccess
+        ? _evaluationSuccessColor
+        : null;
+    final evaluationStacked = appliesEvaluation &&
+        !evaluation.isSuccess &&
+        evaluation.layout == DictionaryItemEvaluationLayout.stacked;
+
     final grammarStateKey = _faceGrammarStateKey(
       faceIdentity: faceIdentity,
       languageCode: languageCode,
@@ -571,6 +595,12 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           showGrammarTags: false,
           showAudio: true,
           lemmaAudioAutoPlay: lemmaAudioAutoPlay,
+          titlePrimaryOverride: evaluationPrimaryText,
+          titlePrimaryColor: evaluationPrimaryColor,
+          titleSecondaryOverride: evaluationSecondaryText,
+          titleSecondaryColor: evaluationSecondaryColor,
+          forceSecondaryOnNewLine: evaluationStacked,
+          suppressCardScriptTexts: appliesEvaluation,
           initialExpandedGrammarItems:
               _grammarExpandedByFaceKey[grammarStateKey],
           onGrammarExpandedItemsChanged: includeTutorialWrappers
