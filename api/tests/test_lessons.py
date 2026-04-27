@@ -409,6 +409,56 @@ def test_lesson_generate_auto_falls_back_to_new_before_practice(client: TestClie
         assert concept["learning_lemma"]["translation"] == "OnlyNewCard"
 
 
+def test_lesson_generate_auto_skips_due_when_learning_status_new_only(
+    client: TestClient, auth_headers: dict, test_user
+):
+    """Filter sheet 'new' only must not run the review branch (forced 'due') or report due counts."""
+    user, _ = test_user
+    now = datetime.utcnow()
+    filter_config = {
+        **FILTER_CONFIG,
+        "only_own_concepts": True,
+        "learning_status": "new",
+    }
+
+    with Session(engine) as session:
+        _ensure_learning_language_and_script(session, user.id)
+        _create_concept_unit(
+            session,
+            user.id,
+            term="DueShouldBeSkipped",
+            with_user_lemma_script=True,
+            next_review_at=now - timedelta(hours=1),
+            leitner_bin=3,
+        )
+        _create_concept_unit(
+            session,
+            user.id,
+            term="NewShouldAppear",
+            with_user_lemma_script=False,
+        )
+
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": filter_config,
+            "language": "en",
+            "native_language": "en",
+            "max_n": 10,
+            "card_mode": "auto",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["effective_card_mode"] == "new"
+    assert data.get("due_cards_count", 0) == 0
+    concepts = data.get("concepts", [])
+    assert len(concepts) >= 1
+    for concept in concepts:
+        assert concept["learning_lemma"]["translation"] == "NewShouldAppear"
+
+
 def test_lesson_generate_auto_falls_back_to_practice_with_requested_size(
     client: TestClient, auth_headers: dict, test_user
 ):
