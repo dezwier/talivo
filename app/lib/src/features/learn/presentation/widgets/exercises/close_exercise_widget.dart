@@ -10,6 +10,7 @@ import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
 
 /// Intent for Next button action
 class _NextButtonIntent extends Intent {
@@ -191,30 +192,16 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     return parts.join(' ');
   }
 
-  static void _addLanguageCode(List<String> out, String? raw) {
-    final normalized = raw?.trim().toLowerCase();
-    if (normalized == null || normalized.isEmpty) return;
-    if (!out.contains(normalized)) out.add(normalized);
-  }
-
   List<String> _languagesToShow(PairedDictionaryItem item) {
-    final out = <String>[];
-    _addLanguageCode(out, widget.nativeLanguage);
-    _addLanguageCode(out, widget.learningLanguage);
-    for (final card in item.cards) {
-      _addLanguageCode(out, card.languageCode);
-    }
-    return out;
+    return exerciseLanguagesToShow(
+      item,
+      nativeLanguage: widget.nativeLanguage,
+      learningLanguage: widget.learningLanguage,
+    );
   }
 
   Map<String, bool> _languageVisibility(List<String> codes) {
-    return {for (final code in codes) code: true};
-  }
-
-  DictionaryItemEvaluationLayout _evaluationLayoutForEntryKind(
-      String? entryKind) {
-    if (entryKind == 'word') return DictionaryItemEvaluationLayout.sideBySide;
-    return DictionaryItemEvaluationLayout.stacked;
+    return exerciseLanguageVisibility(codes);
   }
 
   void _initializeWords() {
@@ -929,7 +916,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   @override
   Widget build(BuildContext context) {
-    const contentHorizontalPadding = 78.0;
+    const contentHorizontalPadding = 32.0;
+    const nextButtonHeight = 48.0;
+    const nextButtonMargin = 16.0;
+    final safeBottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomNextButtonSlotHeight =
+        nextButtonHeight + (nextButtonMargin * 2) + safeBottomInset;
 
     // Get the exercise concept
     final exerciseConcept = widget.exercise.concept;
@@ -1002,6 +994,17 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
     final scriptHint = _buildScriptHint(learningLemma);
+    final scriptLabel =
+        scriptHint?.replaceFirst(RegExp(r'^Script:\s*', caseSensitive: false), '');
+    final nativeTranslation =
+        (nativeLemma?['translation'] as String? ?? '').trim();
+    final translationWithScript = nativeTranslation.isEmpty
+        ? (scriptLabel == null || scriptLabel.isEmpty
+            ? ''
+            : '($scriptLabel)')
+        : (scriptLabel == null || scriptLabel.isEmpty
+            ? nativeTranslation
+            : '$nativeTranslation ($scriptLabel)');
     final evalItem =
         PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
     final entryKind = evalItem
@@ -1009,7 +1012,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         ?.entryKind
         ?.trim()
         .toLowerCase();
-    final evaluationLayout = _evaluationLayoutForEntryKind(entryKind);
+    final evaluationLayout = exerciseEvaluationLayoutForEntryKind(entryKind);
 
     final showEnterButton =
         !_hasAnswered && !_waitingForAudio && _areAllWordsFilled();
@@ -1191,9 +1194,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                             Widget leftContent = Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                if (nativeLemma != null) ...[
+                                if (translationWithScript.isNotEmpty) ...[
                                   Text(
-                                    nativeLemma['translation'] as String? ?? '',
+                                    translationWithScript,
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodyMedium
@@ -1206,22 +1209,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                                     textAlign: TextAlign.center,
                                   ),
                                   const SizedBox(height: 10),
-                                ],
-                                if (scriptHint != null) ...[
-                                  Text(
-                                    scriptHint,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelSmall
-                                        ?.copyWith(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface
-                                              .withValues(alpha: 0.6),
-                                        ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  const SizedBox(height: 8),
                                 ],
                                 Wrap(
                                   spacing: 7,
@@ -1339,22 +1326,39 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                                 textAlign: TextAlign.center,
                               ),
                       ),
-                      if (showContinueButton) ...[
-                        const SizedBox(height: 12),
-                        Center(
-                          child: FilledButton.icon(
-                            onPressed: _handleSecondNext,
-                            icon: const Icon(Icons.arrow_forward),
-                            label: const Text('Next'),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
+                      SizedBox(
+                        height: showEvaluationOnly
+                            ? bottomNextButtonSlotHeight
+                            : 24,
+                      ),
                     ],
                   ],
                 ),
               ),
             ),
+            if (showEvaluationOnly)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: SafeArea(
+                  top: false,
+                  child: SizedBox(
+                    height: nextButtonHeight,
+                    child: Visibility(
+                      visible: showContinueButton,
+                      maintainAnimation: true,
+                      maintainSize: true,
+                      maintainState: true,
+                      child: FilledButton.icon(
+                        onPressed: _handleSecondNext,
+                        icon: const Icon(Icons.arrow_forward),
+                        label: const Text('Next'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             // Hidden audio player for autoplay
             if (learningLemmaId != null &&
                 _isComplete &&

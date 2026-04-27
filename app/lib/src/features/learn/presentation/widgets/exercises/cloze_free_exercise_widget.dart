@@ -9,10 +9,19 @@ import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
 
 /// Intent for Next button action
 class _ClozeFreeNextButtonIntent extends Intent {
   const _ClozeFreeNextButtonIntent();
+}
+
+class _ClozeFreeSkipButtonIntent extends Intent {
+  const _ClozeFreeSkipButtonIntent();
+}
+
+class _ClozeFreeHintButtonIntent extends Intent {
+  const _ClozeFreeHintButtonIntent();
 }
 
 /// Widget that displays a Cloze Free Exercise.
@@ -53,10 +62,12 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   bool _hasAnswered = false;
   bool _waitingForAudio = false;
   bool _isEvaluated = false;
-  bool _isCorrect = false;
   bool _hasRedLetters = false;
   bool _hasStartedTracking = false;
   bool _outcomeReported = false;
+  int _hintCount = 0;
+  bool _hintUsed = false;
+  bool _wasSkipped = false;
 
   dynamic _getConceptId(Map<String, dynamic> concept) {
     return concept['id'] ?? concept['concept_id'];
@@ -153,6 +164,9 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
         _isEvaluated = false;
         _hasRedLetters = false;
         _outcomeReported = false;
+        _hintCount = 0;
+        _hintUsed = false;
+        _wasSkipped = false;
       });
     } else {
       _hasAnswered = false;
@@ -161,6 +175,9 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       _isEvaluated = false;
       _hasRedLetters = false;
       _outcomeReported = false;
+      _hintCount = 0;
+      _hintUsed = false;
+      _wasSkipped = false;
     }
   }
 
@@ -209,67 +226,116 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     return 'Script: ${_humanizeScriptCode(scriptCode)}';
   }
 
-  /// Split phrase into words (with trailing punctuation kept for display).
-  List<String> _splitWords(String phrase) {
-    final parts =
-        phrase.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    return parts.toList();
-  }
-
-  static void _addLanguageCode(List<String> out, String? raw) {
-    final normalized = raw?.trim().toLowerCase();
-    if (normalized == null || normalized.isEmpty) return;
-    if (!out.contains(normalized)) out.add(normalized);
-  }
-
   List<String> _languagesToShow(PairedDictionaryItem item) {
-    final out = <String>[];
-    _addLanguageCode(out, widget.nativeLanguage);
-    _addLanguageCode(out, widget.learningLanguage);
-    for (final card in item.cards) {
-      _addLanguageCode(out, card.languageCode);
-    }
-    return out;
+    return exerciseLanguagesToShow(
+      item,
+      nativeLanguage: widget.nativeLanguage,
+      learningLanguage: widget.learningLanguage,
+    );
   }
 
   Map<String, bool> _languageVisibility(List<String> codes) {
-    return {for (final code in codes) code: true};
+    return exerciseLanguageVisibility(codes);
   }
 
-  DictionaryItemEvaluationLayout get _evaluationLayout =>
-      _originalPhrase.trim().contains(' ')
-          ? DictionaryItemEvaluationLayout.stacked
-          : DictionaryItemEvaluationLayout.sideBySide;
+  bool get _isFailureAttempt => _hasRedLetters || _hintUsed || _wasSkipped;
 
-  void _evaluateAndComplete() {
+  ExerciseOutcome _resolveOutcome() {
+    if (_isFailureAttempt) return ExerciseOutcome.failed;
+    return ExerciseOutcome.succeeded;
+  }
+
+  String? _failureReason() {
+    if (_wasSkipped) return 'Skipped';
+    if (_hintUsed) return 'Hint used';
+    if (_hasRedLetters) return 'Red letters shown';
+    return null;
+  }
+
+  bool _computeHasRedLetters(String userText) {
+    final expectedText = _originalPhrase.trim();
+    final userChars = userText.characters.toList();
+    final expectedChars = expectedText.characters.toList();
+    final compareLength = expectedChars.length > userChars.length
+        ? expectedChars.length
+        : userChars.length;
+    for (int i = 0; i < compareLength; i++) {
+      final expected = i < expectedChars.length ? expectedChars[i] : '';
+      final actual = i < userChars.length ? userChars[i] : '';
+      if (normalizeClozeText(actual) != normalizeClozeText(expected)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void _handleHint() {
+    if (_hasAnswered || _waitingForAudio) return;
+
+    final expectedChars = _originalPhrase.characters.toList();
+    final inputChars = _inputController.text.characters.toList();
+    final compareLength = expectedChars.length > inputChars.length
+        ? expectedChars.length
+        : inputChars.length;
+    int? fixIndex;
+    String replacement = '';
+    for (int i = 0; i < compareLength; i++) {
+      final expected = i < expectedChars.length ? expectedChars[i] : '';
+      final actual = i < inputChars.length ? inputChars[i] : '';
+      if (normalizeClozeText(actual) != normalizeClozeText(expected)) {
+        fixIndex = i;
+        replacement = expected;
+        break;
+      }
+    }
+
+    if (fixIndex == null) return;
+
+    final updatedChars = List<String>.from(inputChars);
+    if (fixIndex < updatedChars.length) {
+      updatedChars[fixIndex] = replacement;
+    } else if (replacement.isNotEmpty) {
+      updatedChars.add(replacement);
+    }
+
+    final corrected = updatedChars.join();
+    setState(() {
+      _hintUsed = true;
+      _hintCount++;
+      _isEvaluated = false;
+      _inputController.text = corrected;
+      _inputController.selection =
+          TextSelection.collapsed(offset: corrected.length);
+    });
+    _inputFocusNode.requestFocus();
+  }
+
+  void _handleSkip() {
+    if (_hasAnswered || _waitingForAudio) return;
+    if (!_isEvaluated) {
+      _evaluateAndComplete(forceFailure: true);
+      return;
+    }
+    setState(() {
+      _wasSkipped = true;
+      _hasRedLetters = true;
+    });
+    _handleComplete();
+  }
+
+  void _evaluateAndComplete({bool forceFailure = false}) {
     if (_isEvaluated || _hasAnswered || _waitingForAudio) return;
 
     final userText = _inputController.text.trim();
-    final normalizedUser = normalizeClozeText(userText);
-    final normalizedExpected = normalizeClozeText(_originalPhrase);
-    _isCorrect = normalizedUser == normalizedExpected;
+    final hasRedLetters = forceFailure ? true : _computeHasRedLetters(userText);
 
     setState(() {
       _isEvaluated = true;
-      _hasRedLetters = false;
+      _hasRedLetters = hasRedLetters;
+      if (forceFailure) {
+        _wasSkipped = true;
+      }
     });
-
-    if (!_isCorrect) {
-      final userWords = _splitWords(userText);
-      final expectedWords = _splitWords(_originalPhrase);
-      for (int i = 0; i < userWords.length; i++) {
-        final expectedWord = i < expectedWords.length ? expectedWords[i] : '';
-        final colors = getClozeLetterColors(userWords[i], expectedWord);
-        if (colors.any((c) => c == Colors.red)) {
-          _hasRedLetters = true;
-          break;
-        }
-      }
-      if (userWords.length != expectedWords.length) {
-        _hasRedLetters = true;
-      }
-      setState(() {});
-    }
 
     _handleComplete();
   }
@@ -282,11 +348,13 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       _waitingForAudio = true;
     });
 
-    if (!_hasRedLetters) {
+    final resolvedOutcome = _resolveOutcome();
+    if (resolvedOutcome == ExerciseOutcome.succeeded) {
       _outcomeReported = true;
       widget.onExerciseComplete?.call(
         widget.exercise,
-        ExerciseOutcome.succeeded,
+        resolvedOutcome,
+        hintCount: _hintCount,
       );
     }
 
@@ -307,8 +375,9 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       _outcomeReported = true;
       widget.onExerciseComplete?.call(
         widget.exercise,
-        ExerciseOutcome.failed,
-        failureReason: _hasRedLetters ? 'Red letters shown' : null,
+        _resolveOutcome(),
+        hintCount: _hintCount,
+        failureReason: _failureReason(),
       );
     }
     widget.onComplete();
@@ -316,7 +385,13 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
 
   @override
   Widget build(BuildContext context) {
+    const contentHorizontalPadding = 32.0;
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    const nextButtonHeight = 48.0;
+    const nextButtonMargin = 16.0;
+    final safeBottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomNextButtonSlotHeight =
+        nextButtonHeight + (nextButtonMargin * 2) + safeBottomInset;
     final exerciseConcept = widget.exercise.concept;
     final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
     final learningLemma =
@@ -386,23 +461,43 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
     final scriptHint = _buildScriptHint(learningLemma);
+    final scriptLabel =
+        scriptHint?.replaceFirst(RegExp(r'^Script:\s*', caseSensitive: false), '');
+    final nativeTranslation =
+        (nativeLemma?['translation'] as String? ?? '').trim();
+    final translationWithScript = nativeTranslation.isEmpty
+        ? (scriptLabel == null || scriptLabel.isEmpty
+            ? ''
+            : '($scriptLabel)')
+        : (scriptLabel == null || scriptLabel.isEmpty
+            ? nativeTranslation
+            : '$nativeTranslation ($scriptLabel)');
+    final evalItem = PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
+    final entryKind = evalItem
+        ?.getCardByLanguage(learningLanguageCode)
+        ?.entryKind
+        ?.trim()
+        .toLowerCase();
+    final evaluationLayout = exerciseEvaluationLayoutForEntryKind(entryKind);
 
     final userText = _inputController.text.trim();
-    final canSubmit = userText.isNotEmpty;
-
-    final showSubmitButton = !_hasAnswered && !_waitingForAudio && canSubmit;
+    final canSubmit = userText.isNotEmpty || _hintUsed;
+    final showEnterButton = !_hasAnswered && !_waitingForAudio && canSubmit;
+    final showActionButtons = !_hasAnswered && !_waitingForAudio;
     final showContinueButton = _hasAnswered && !_waitingForAudio;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
-    final evalItem = PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
     final evalLanguages =
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
     final canRenderEvaluationCard = evalItem != null && evalLanguages.isNotEmpty;
 
     return Shortcuts(
       shortcuts: {
-        if (showSubmitButton || showContinueButton)
+        if (showEnterButton || showContinueButton)
           const SingleActivator(LogicalKeyboardKey.enter):
               _ClozeFreeNextButtonIntent(),
+        if (showActionButtons)
+          const SingleActivator(LogicalKeyboardKey.escape):
+              _ClozeFreeSkipButtonIntent(),
       },
       child: Actions(
         actions: {
@@ -414,6 +509,20 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
               } else {
                 _evaluateAndComplete();
               }
+              return null;
+            },
+          ),
+          _ClozeFreeSkipButtonIntent:
+              CallbackAction<_ClozeFreeSkipButtonIntent>(
+            onInvoke: (_) {
+              _handleSkip();
+              return null;
+            },
+          ),
+          _ClozeFreeHintButtonIntent:
+              CallbackAction<_ClozeFreeHintButtonIntent>(
+            onInvoke: (_) {
+              _handleHint();
               return null;
             },
           ),
@@ -430,7 +539,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                   children: [
                     if (!showEvaluationOnly) ...[
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(78.0, 24.0, 78.0, 12),
+                        padding: const EdgeInsets.fromLTRB(78.0, 16.0, 78.0, 12),
                         child: Center(
                           child: Container(
                             constraints: const BoxConstraints(
@@ -469,12 +578,88 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                           ),
                         ),
                       ),
-                      if (nativeLemma != null)
+                      const SizedBox(height: 8),
+                      if (showActionButtons)
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                          padding: const EdgeInsets.symmetric(horizontal: 60.0),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _handleSkip,
+                                  style: OutlinedButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 10,
+                                    ),
+                                    minimumSize: const Size(0, 38),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.flag_outlined),
+                                  label: const Text('Skip'),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: _handleHint,
+                                  style: OutlinedButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 10,
+                                    ),
+                                    minimumSize: const Size(0, 38),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.lightbulb_outline),
+                                  label: const Text('Hint'),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: FilledButton.icon(
+                                  onPressed: showEnterButton
+                                      ? _evaluateAndComplete
+                                      : null,
+                                  style: FilledButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 10,
+                                    ),
+                                    minimumSize: const Size(0, 38),
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.keyboard_return),
+                                  label: const Text('Enter'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                      if (translationWithScript.isNotEmpty)
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: contentHorizontalPadding,
+                          ),
                           child: Center(
                             child: Text(
-                              nativeLemma['translation'] as String? ?? '',
+                              translationWithScript,
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium
@@ -488,28 +673,11 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                             ),
                           ),
                         ),
-                      if (scriptHint != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Center(
-                            child: Text(
-                              scriptHint,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelSmall
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.6),
-                                  ),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 20),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 32.0),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: contentHorizontalPadding,
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -528,7 +696,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                               ),
                               onChanged: (_) => setState(() {}),
                               onSubmitted: (_) {
-                                if (canSubmit) _evaluateAndComplete();
+                                if (showEnterButton) _evaluateAndComplete();
                               },
                               decoration: InputDecoration(
                                 hintText: 'Type the full sentence...',
@@ -575,10 +743,11 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                                 autoPlayFrontFaceAudio: false,
                                 evaluationData: DictionaryItemEvaluationData(
                                   languageCode: learningLanguageCode,
-                                  isSuccess: !_hasRedLetters,
+                                  isSuccess: !_isFailureAttempt,
+                                  isNeutral: _wasSkipped || _hintUsed,
                                   enteredText: _inputController.text.trim(),
                                   correctText: _originalPhrase,
-                                  layout: _evaluationLayout,
+                                  layout: evaluationLayout,
                                 ),
                               )
                             : Text(
@@ -587,22 +756,39 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                                 textAlign: TextAlign.center,
                               ),
                       ),
-                      if (showContinueButton) ...[
-                        const SizedBox(height: 12),
-                        Center(
-                          child: FilledButton.icon(
-                            onPressed: _handleSecondNext,
-                            icon: const Icon(Icons.arrow_forward),
-                            label: const Text('Next'),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 24),
+                      SizedBox(
+                        height: showEvaluationOnly
+                            ? bottomNextButtonSlotHeight
+                            : 24,
+                      ),
                     ],
                   ],
                 ),
               ),
             ),
+            if (showEvaluationOnly)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: SafeArea(
+                  top: false,
+                  child: SizedBox(
+                    height: nextButtonHeight,
+                    child: Visibility(
+                      visible: showContinueButton,
+                      maintainAnimation: true,
+                      maintainSize: true,
+                      maintainState: true,
+                      child: FilledButton.icon(
+                        onPressed: _handleSecondNext,
+                        icon: const Icon(Icons.arrow_forward),
+                        label: const Text('Next'),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (learningLemmaId != null && _hasAnswered && _waitingForAudio)
               Positioned(
                 left: -1000,
@@ -620,60 +806,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                       });
                     }
                   },
-                ),
-              ),
-            if (showSubmitButton)
-              Positioned(
-                right: 16,
-                bottom: 0,
-                child: SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 16.0),
-                    child: Material(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .surface
-                          .withValues(alpha: 0.85),
-                      borderRadius: BorderRadius.circular(28),
-                      elevation: 4,
-                      shadowColor: Colors.black.withValues(alpha: 0.2),
-                      child: InkWell(
-                        onTap: () {
-                          if (_hasAnswered && !_waitingForAudio) {
-                            _handleSecondNext();
-                          } else {
-                            _evaluateAndComplete();
-                          }
-                        },
-                        borderRadius: BorderRadius.circular(28),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 20, vertical: 12),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Next',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelLarge
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface,
-                                    ),
-                              ),
-                              const SizedBox(width: 8),
-                              Icon(
-                                Icons.arrow_forward,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
                 ),
               ),
           ],
