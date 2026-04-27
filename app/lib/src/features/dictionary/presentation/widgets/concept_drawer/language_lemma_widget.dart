@@ -140,6 +140,7 @@ class LanguageLemmaWidget extends StatefulWidget {
   final String? titleSecondaryOverride;
   final Color? titleSecondaryColor;
   final bool forceSecondaryOnNewLine;
+  final bool forceSecondaryInline;
   final bool suppressCardScriptTexts;
   final String? topLineOverride;
   final Color? topLineColor;
@@ -170,6 +171,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.titleSecondaryOverride,
     this.titleSecondaryColor,
     this.forceSecondaryOnNewLine = false,
+    this.forceSecondaryInline = false,
     this.suppressCardScriptTexts = false,
     this.topLineOverride,
     this.topLineColor,
@@ -449,8 +451,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     var scriptTexts = widget.suppressCardScriptTexts
         ? <DictionaryCardScriptText>[]
         : widget.card.scriptTexts
-        .where((row) => row.text.trim().isNotEmpty)
-        .toList()
+            .where((row) => row.text.trim().isNotEmpty)
+            .toList()
       ..sort((a, b) {
         if (a.isDefault != b.isDefault) {
           return a.isDefault ? -1 : 1;
@@ -467,15 +469,15 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     }
     final primaryScriptText = widget.titlePrimaryOverride ??
         (scriptTexts.isNotEmpty
-        ? HtmlEntityDecoder.decode(scriptTexts.first.text.trim())
-        : titleText);
+            ? HtmlEntityDecoder.decode(scriptTexts.first.text.trim())
+            : titleText);
     final secondaryScriptTexts = widget.titleSecondaryOverride != null
         ? <String>[widget.titleSecondaryOverride!]
         : scriptTexts
-        .skip(1)
-        .map((row) => HtmlEntityDecoder.decode(row.text.trim()))
-        .where((text) => text.isNotEmpty && text != primaryScriptText)
-        .toList();
+            .skip(1)
+            .map((row) => HtmlEntityDecoder.decode(row.text.trim()))
+            .where((text) => text.isNotEmpty && text != primaryScriptText)
+            .toList();
     final titleStyle = isPlaceholder
         ? _getPlaceholderTitleStyle(context)
         : _getTitleTextStyle(context);
@@ -503,9 +505,10 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             showArticle: widget.showArticle,
           )
         : null;
-    final displayPrimaryText = (isPlaceholder || widget.titlePrimaryOverride != null)
-        ? primaryScriptText
-        : _toSentenceCase(primaryScriptText);
+    final displayPrimaryText =
+        (isPlaceholder || widget.titlePrimaryOverride != null)
+            ? primaryScriptText
+            : _toSentenceCase(primaryScriptText);
     final displaySecondaryScriptTexts = isPlaceholder
         ? secondaryScriptTexts
         : widget.titleSecondaryOverride != null
@@ -531,7 +534,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             topLineText,
             textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
             style: _getTitleTextStyle(context).copyWith(
-              color: widget.topLineColor ?? Theme.of(context).colorScheme.onSurface,
+              color: widget.topLineColor ??
+                  Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 2),
@@ -603,7 +607,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                               for (int i = 0;
                                   i < displaySecondaryScriptTexts.length;
                                   i++) ...[
-                                if (!isPhraseOrSentence)
+                                if (!isPhraseOrSentence ||
+                                    widget.forceSecondaryInline)
                                   if (!widget.forceSecondaryOnNewLine)
                                     TextSpan(
                                       text: '  ·  ',
@@ -614,7 +619,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                             .withValues(alpha: 0.36),
                                       ),
                                     ),
-                                if (isPhraseOrSentence ||
+                                if ((isPhraseOrSentence &&
+                                        !widget.forceSecondaryInline) ||
                                     widget.forceSecondaryOnNewLine)
                                   const TextSpan(text: '\n'),
                                 TextSpan(

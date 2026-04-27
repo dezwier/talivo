@@ -23,6 +23,7 @@ enum DictionaryItemEvaluationLayout { sideBySide, stacked }
 class DictionaryItemEvaluationData {
   final String languageCode;
   final bool isSuccess;
+  final bool isNeutral;
   final String enteredText;
   final String correctText;
   final DictionaryItemEvaluationLayout layout;
@@ -31,6 +32,7 @@ class DictionaryItemEvaluationData {
   const DictionaryItemEvaluationData({
     required this.languageCode,
     required this.isSuccess,
+    this.isNeutral = false,
     required this.enteredText,
     required this.correctText,
     required this.layout,
@@ -42,6 +44,7 @@ class DictionaryItemWidget extends StatefulWidget {
   final PairedDictionaryItem item;
   final String? sourceLanguageCode;
   final String? targetLanguageCode;
+
   /// When non-null, restricts which script lines show for [targetLanguageCode] lemmas only.
   final List<String>? enabledLearningScriptCodes;
   final Set<String> languagesWithGender;

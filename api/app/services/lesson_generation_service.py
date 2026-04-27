@@ -21,7 +21,12 @@ from app.models.models import (
     UserLemmaScript,
     User,
 )
-from app.schemas.lemma import NewCardsResponse, ConceptWithLemmas, LemmaResponse
+from app.schemas.lemma import (
+    NewCardsResponse,
+    ConceptWithLemmas,
+    LemmaResponse,
+    LemmaWordData,
+)
 from app.utils.text_utils import ensure_capitalized
 from app.services.lemma_service import validate_language_codes
 from app.schemas.filter import FilterConfig
@@ -37,6 +42,18 @@ from app.services.lemma_script_service import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _lemma_word_data(lemma: Lemma) -> Optional[LemmaWordData]:
+    word = getattr(lemma, "word_features", None)
+    if word is None:
+        return None
+    return LemmaWordData(
+        pos=word.pos,
+        gender=word.gender,
+        article=word.article,
+        example_sentence=word.example_sentence,
+    )
 
 
 def _prioritize_learning_units_by_script_order(
@@ -488,6 +505,8 @@ def generate_lesson_concepts(
             description=learning_lemma.description,
             ipa=learning_lemma.ipa,
             notes=learning_lemma.notes,
+            entry_kind=learning_lemma.entry_kind,
+            lemma_word=_lemma_word_data(learning_lemma),
             script_id=learning_script.id,
             script_code=learning_script.code,
             script_name=script_names_by_id.get(learning_script.id),
@@ -507,7 +526,9 @@ def generate_lesson_concepts(
                 translation=ensure_capitalized(native_translation),
                 description=native_lemma.description,
                 ipa=native_lemma.ipa,
-                notes=native_lemma.notes
+                notes=native_lemma.notes,
+                entry_kind=native_lemma.entry_kind,
+                lemma_word=_lemma_word_data(native_lemma),
             )
         
         # Get concept image URL (generated on the fly from concept id)

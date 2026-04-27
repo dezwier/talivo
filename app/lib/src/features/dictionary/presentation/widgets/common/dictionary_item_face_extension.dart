@@ -3,6 +3,7 @@ part of 'dictionary_item.dart';
 extension _DictionaryItemFace on _DictionaryItemWidgetState {
   static const Color _evaluationSuccessColor = Color(0xFF3B7A57);
   static const Color _evaluationErrorColor = Color(0xFF8C4A4A);
+  static const Color _evaluationNeutralColor = Color(0xFF5F6B7A);
 
   Widget _buildDummyCardImage(BuildContext context) {
     return Container(
@@ -28,7 +29,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
   ) {
     final fadeColor = Theme.of(context).colorScheme.surface;
     final fadeStops = _DictionaryItemWidgetState._imageBottomFadeStopFactors
-        .map((factor) => factor * _DictionaryItemWidgetState._imageBottomFadePortion)
+        .map((factor) =>
+            factor * _DictionaryItemWidgetState._imageBottomFadePortion)
         .toList(growable: false);
 
     return ClipRRect(
@@ -553,29 +555,36 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     final appliesEvaluation = evaluation != null &&
         evaluation.languageCode.trim().toLowerCase() == normalizedLanguageCode;
     final evaluationPrimaryText = appliesEvaluation
-        ? (evaluation.isSuccess
+        ? (evaluation.isNeutral
             ? evaluation.correctText.trim()
-            : evaluation.layout == DictionaryItemEvaluationLayout.stacked
+            : evaluation.isSuccess
                 ? evaluation.correctText.trim()
-                : evaluation.enteredText.trim())
+                : evaluation.layout == DictionaryItemEvaluationLayout.stacked
+                    ? evaluation.correctText.trim()
+                    : evaluation.enteredText.trim())
         : null;
     final evaluationPrimaryColor = appliesEvaluation
-        ? (evaluation.isSuccess
-            ? _evaluationSuccessColor
-            : evaluation.layout == DictionaryItemEvaluationLayout.stacked
+        ? (evaluation.isNeutral
+            ? _evaluationNeutralColor
+            : evaluation.isSuccess
                 ? _evaluationSuccessColor
-                : _evaluationErrorColor)
+                : evaluation.layout == DictionaryItemEvaluationLayout.stacked
+                    ? _evaluationSuccessColor
+                    : _evaluationErrorColor)
         : null;
     final evaluationSecondaryText = appliesEvaluation &&
             !evaluation.isSuccess &&
+            !evaluation.isNeutral &&
             evaluation.layout != DictionaryItemEvaluationLayout.stacked
         ? evaluation.correctText.trim()
         : null;
-    final evaluationSecondaryColor = appliesEvaluation && !evaluation.isSuccess
-        ? _evaluationSuccessColor
-        : null;
+    final evaluationSecondaryColor =
+        appliesEvaluation && !evaluation.isSuccess && !evaluation.isNeutral
+            ? _evaluationSuccessColor
+            : null;
     final evaluationStacked = appliesEvaluation &&
         !evaluation.isSuccess &&
+        !evaluation.isNeutral &&
         evaluation.layout == DictionaryItemEvaluationLayout.stacked;
 
     final grammarStateKey = _faceGrammarStateKey(
@@ -608,9 +617,12 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           titleSecondaryOverride: evaluationSecondaryText,
           titleSecondaryColor: evaluationSecondaryColor,
           forceSecondaryOnNewLine: evaluationStacked,
+          forceSecondaryInline: appliesEvaluation &&
+              evaluation.layout == DictionaryItemEvaluationLayout.sideBySide,
           suppressCardScriptTexts: appliesEvaluation,
           topLineOverride: appliesEvaluation &&
                   !evaluation.isSuccess &&
+                  !evaluation.isNeutral &&
                   evaluation.layout == DictionaryItemEvaluationLayout.stacked
               ? evaluation.enteredText.trim()
               : null,
