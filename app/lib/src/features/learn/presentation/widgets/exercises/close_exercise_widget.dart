@@ -70,7 +70,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   int _blankAdvanceToken = 0; // Cancels stale delayed "next blank" callbacks
   String _originalPhrase = '';
   bool _isComplete = false;
-  bool _waitingForAudio = false;
+  /// Updates without [setState] when autoplay finishes so the evaluation card is not rebuilt
+  /// (avoids [DictionaryItemWidget] face re-measure / [AnimatedSize] jump).
+  final ValueNotifier<bool> _waitingForAudio = ValueNotifier<bool>(false);
   bool _hasAnswered = false;
   bool _hasStartedTracking = false;
   int _hintCount = 0;
@@ -97,7 +99,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   void initState() {
     super.initState();
     _cursorBlinkTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (!mounted || _hasAnswered || _waitingForAudio) return;
+      if (!mounted || _hasAnswered || _waitingForAudio.value) return;
       setState(() {
         _showBlinkCursor = !_showBlinkCursor;
       });
@@ -134,6 +136,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   @override
   void dispose() {
     _cursorBlinkTimer?.cancel();
+    _waitingForAudio.dispose();
     _inputController?.dispose();
     _inputFocusNode?.dispose();
     super.dispose();
@@ -150,7 +153,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       setState(() {
         _isComplete = false;
         _hasAnswered = false;
-        _waitingForAudio = false;
+        _waitingForAudio.value = false;
         _hasStartedTracking = false;
         _hintCount = 0;
         _hasRedLetters = false;
@@ -162,7 +165,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     } else {
       _isComplete = false;
       _hasAnswered = false;
-      _waitingForAudio = false;
+      _waitingForAudio.value = false;
       _hasStartedTracking = false;
       _hintCount = 0;
       _hasRedLetters = false;
@@ -393,7 +396,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   void _handleTextChange(String value) {
     if (_hasAnswered ||
-        _waitingForAudio ||
+        _waitingForAudio.value ||
         _currentBlankIndex >= _blankIndices.length) return;
 
     // Ignore empty values (happens when controller is cleared programmatically)
@@ -471,7 +474,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         Future.delayed(const Duration(milliseconds: 50), () {
           if (mounted &&
               !_hasAnswered &&
-              !_waitingForAudio &&
+              !_waitingForAudio.value &&
               advanceToken == _blankAdvanceToken) {
             _inputController?.clear();
             _previousInputLength = 0;
@@ -488,12 +491,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   void _handleComplete() {
     _blankAdvanceToken++;
-    if (_hasAnswered || _waitingForAudio) return;
+    if (_hasAnswered || _waitingForAudio.value) return;
 
     setState(() {
       _isComplete = true;
       _hasAnswered = true;
-      _waitingForAudio = true;
+      _waitingForAudio.value = true;
     });
 
     // Report outcome immediately only when successful; failures are reported on Next.
@@ -515,17 +518,15 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // onPlaybackComplete only clears _waitingForAudio so the Next button appears;
     // user must press Next to continue (same as cloze free exercise).
     Future.delayed(const Duration(seconds: 10), () {
-      if (mounted && _isComplete && _waitingForAudio) {
-        setState(() {
-          _waitingForAudio = false;
-        });
+      if (mounted && _isComplete && _waitingForAudio.value) {
+        _waitingForAudio.value = false;
       }
     });
   }
 
   /// Called when user presses Next after audio has finished; continues to next exercise.
   void _handleSecondNext() {
-    if (!_hasAnswered || _waitingForAudio) return;
+    if (!_hasAnswered || _waitingForAudio.value) return;
     if (!_outcomeReported && widget.onExerciseComplete != null) {
       _outcomeReported = true;
       widget.onExerciseComplete!(
@@ -540,7 +541,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   /// Handle tap on a blank word
   void _handleBlankTap(int blankIndex) {
-    if (_hasAnswered || _waitingForAudio || blankIndex >= _blankIndices.length)
+    if (_hasAnswered || _waitingForAudio.value || blankIndex >= _blankIndices.length)
       return;
     _blankAdvanceToken++;
 
@@ -584,7 +585,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   /// Evaluate all blank words at once
   void _evaluateAllWords() {
-    if (_isEvaluated || _hasAnswered || _waitingForAudio) return;
+    if (_isEvaluated || _hasAnswered || _waitingForAudio.value) return;
 
     setState(() {
       _isEvaluated = true;
@@ -627,7 +628,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   void _handleHint() {
     if (_hasAnswered ||
-        _waitingForAudio ||
+        _waitingForAudio.value ||
         _blankIndices.isEmpty ||
         _blankInputs.length != _blankIndices.length) {
       return;
@@ -679,7 +680,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   }
 
   void _handleSkip() {
-    if (_hasAnswered || _waitingForAudio) return;
+    if (_hasAnswered || _waitingForAudio.value) return;
 
     _blankAdvanceToken++;
     if (!_isEvaluated) {
@@ -734,7 +735,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final scheme = Theme.of(context).colorScheme;
     final innerMin =
         _minBlankFieldInnerWidth(measureStyle, normalizedCharCount);
-    final canEdit = !_hasAnswered && !_waitingForAudio;
+    final canEdit = !_hasAnswered && !_waitingForAudio.value;
     final focusedOutline = canEdit && isCurrentBlank && !isFullyTyped;
 
     return Container(
@@ -831,7 +832,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         String placeholderText;
         if (isCurrentBlank &&
             !_hasAnswered &&
-            !_waitingForAudio &&
+            !_waitingForAudio.value &&
             _showBlinkCursor) {
           // Blink the active cursor slot on the first remaining underscore.
           final slots = List<String>.filled(remainingChars, '_');
@@ -1015,55 +1016,112 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final evaluationLayout = exerciseEvaluationLayoutForEntryKind(entryKind);
 
     final showEnterButton =
-        !_hasAnswered && !_waitingForAudio && _areAllWordsFilled();
-    final showActionButtons = !_hasAnswered && !_waitingForAudio;
-    final showContinueButton = _hasAnswered && !_waitingForAudio;
+        !_hasAnswered && !_waitingForAudio.value && _areAllWordsFilled();
+    final showActionButtons = !_hasAnswered && !_waitingForAudio.value;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
     final evalLanguages =
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
     final canRenderEvaluationCard =
         evalItem != null && evalLanguages.isNotEmpty;
 
-    return Shortcuts(
-      shortcuts: {
-        if (showEnterButton || showContinueButton)
-          const SingleActivator(LogicalKeyboardKey.enter): _NextButtonIntent(),
+    return ValueListenableBuilder<bool>(
+      valueListenable: _waitingForAudio,
+      builder: (context, waitingAudio, scrollChild) {
+        final showContinueButton = _hasAnswered && !waitingAudio;
+        final showEnterShortcut =
+            !_hasAnswered && !waitingAudio && _areAllWordsFilled();
+
+        return Shortcuts(
+          shortcuts: {
+            if (showEnterShortcut || showContinueButton)
+              const SingleActivator(LogicalKeyboardKey.enter): _NextButtonIntent(),
+          },
+          child: Actions(
+            actions: {
+              _NextButtonIntent: CallbackAction<_NextButtonIntent>(
+                onInvoke: (_) {
+                  if (_hasAnswered && !waitingAudio) {
+                    _handleSecondNext();
+                  } else {
+                    _evaluateAllWords();
+                    _handleComplete();
+                  }
+                  return null;
+                },
+              ),
+              _SkipButtonIntent: CallbackAction<_SkipButtonIntent>(
+                onInvoke: (_) {
+                  _handleSkip();
+                  return null;
+                },
+              ),
+              _HintButtonIntent: CallbackAction<_HintButtonIntent>(
+                onInvoke: (_) {
+                  _handleHint();
+                  return null;
+                },
+              ),
+            },
+            child: Stack(
+              children: [
+                scrollChild!,
+                if (showEvaluationOnly)
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 16,
+                    child: SafeArea(
+                      top: false,
+                      child: SizedBox(
+                        height: nextButtonHeight,
+                        child: Opacity(
+                          opacity: showContinueButton ? 1 : 0,
+                          child: IgnorePointer(
+                            ignoring: !showContinueButton,
+                            child: FilledButton.icon(
+                              onPressed: _handleSecondNext,
+                              icon: const Icon(Icons.arrow_forward),
+                              label: const Text('Next'),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (learningLemmaId != null &&
+                    _isComplete &&
+                    _hasAnswered &&
+                    waitingAudio)
+                  Positioned(
+                    left: -1000,
+                    top: -1000,
+                    child: LemmaAudioPlayer(
+                      lemmaId: learningLemmaId,
+                      audioPath: learningAudioPath,
+                      term: learningTerm,
+                      languageCode: learningLanguageCode,
+                      autoPlay: true,
+                      onPlaybackComplete: () {
+                        if (mounted &&
+                            _isComplete &&
+                            _waitingForAudio.value) {
+                          _waitingForAudio.value = false;
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
       },
-      child: Actions(
-        actions: {
-          _NextButtonIntent: CallbackAction<_NextButtonIntent>(
-            onInvoke: (_) {
-              if (_hasAnswered && !_waitingForAudio) {
-                _handleSecondNext();
-              } else {
-                _evaluateAllWords();
-                _handleComplete();
-              }
-              return null;
-            },
-          ),
-          _SkipButtonIntent: CallbackAction<_SkipButtonIntent>(
-            onInvoke: (_) {
-              _handleSkip();
-              return null;
-            },
-          ),
-          _HintButtonIntent: CallbackAction<_HintButtonIntent>(
-            onInvoke: (_) {
-              _handleHint();
-              return null;
-            },
-          ),
-        },
-        child: Stack(
-          children: [
-            GestureDetector(
-              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-              behavior: HitTestBehavior.translucent,
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+      child: GestureDetector(
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
                     if (!showEvaluationOnly) ...[
                       // Image at the top (centered)
                       Padding(
@@ -1255,7 +1313,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                       ),
                       // Hidden TextField to capture input
                       if (!_hasAnswered &&
-                          !_waitingForAudio &&
+                          !_waitingForAudio.value &&
                           _inputController != null &&
                           _inputFocusNode != null)
                         SizedBox(
@@ -1272,7 +1330,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                             onSubmitted: (String value) {
                               if (_areAllWordsFilled() &&
                                   !_hasAnswered &&
-                                  !_waitingForAudio) {
+                                  !_waitingForAudio.value) {
                                 _evaluateAllWords();
                                 _handleComplete();
                               }
@@ -1336,55 +1394,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                 ),
               ),
             ),
-            if (showEvaluationOnly)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 16,
-                child: SafeArea(
-                  top: false,
-                  child: SizedBox(
-                    height: nextButtonHeight,
-                    child: Visibility(
-                      visible: showContinueButton,
-                      maintainAnimation: true,
-                      maintainSize: true,
-                      maintainState: true,
-                      child: FilledButton.icon(
-                        onPressed: _handleSecondNext,
-                        icon: const Icon(Icons.arrow_forward),
-                        label: const Text('Next'),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            // Hidden audio player for autoplay
-            if (learningLemmaId != null &&
-                _isComplete &&
-                _hasAnswered &&
-                _waitingForAudio)
-              Positioned(
-                left: -1000,
-                top: -1000,
-                child: LemmaAudioPlayer(
-                  lemmaId: learningLemmaId,
-                  audioPath: learningAudioPath,
-                  term: learningTerm,
-                  languageCode: learningLanguageCode,
-                  autoPlay: true,
-                  onPlaybackComplete: () {
-                    if (mounted && _isComplete && _waitingForAudio) {
-                      setState(() {
-                        _waitingForAudio = false;
-                      });
-                    }
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }

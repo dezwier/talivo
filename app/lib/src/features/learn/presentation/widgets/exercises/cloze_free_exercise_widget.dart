@@ -60,7 +60,8 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _textFieldKey = GlobalKey();
   bool _hasAnswered = false;
-  bool _waitingForAudio = false;
+  /// Updates without [setState] when autoplay finishes so the evaluation card is not rebuilt.
+  final ValueNotifier<bool> _waitingForAudio = ValueNotifier<bool>(false);
   bool _isEvaluated = false;
   bool _hasRedLetters = false;
   bool _hasStartedTracking = false;
@@ -119,6 +120,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     _inputController.dispose();
     _inputFocusNode.dispose();
     _scrollController.dispose();
+    _waitingForAudio.dispose();
     super.dispose();
   }
 
@@ -159,7 +161,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     if (mounted) {
       setState(() {
         _hasAnswered = false;
-        _waitingForAudio = false;
+        _waitingForAudio.value = false;
         _hasStartedTracking = false;
         _isEvaluated = false;
         _hasRedLetters = false;
@@ -170,7 +172,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       });
     } else {
       _hasAnswered = false;
-      _waitingForAudio = false;
+      _waitingForAudio.value = false;
       _hasStartedTracking = false;
       _isEvaluated = false;
       _hasRedLetters = false;
@@ -270,7 +272,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   }
 
   void _handleHint() {
-    if (_hasAnswered || _waitingForAudio) return;
+    if (_hasAnswered || _waitingForAudio.value) return;
 
     final expectedChars = _originalPhrase.characters.toList();
     final inputChars = _inputController.text.characters.toList();
@@ -311,7 +313,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   }
 
   void _handleSkip() {
-    if (_hasAnswered || _waitingForAudio) return;
+    if (_hasAnswered || _waitingForAudio.value) return;
     if (!_isEvaluated) {
       _evaluateAndComplete(forceFailure: true);
       return;
@@ -324,7 +326,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   }
 
   void _evaluateAndComplete({bool forceFailure = false}) {
-    if (_isEvaluated || _hasAnswered || _waitingForAudio) return;
+    if (_isEvaluated || _hasAnswered || _waitingForAudio.value) return;
 
     final userText = _inputController.text.trim();
     final hasRedLetters = forceFailure ? true : _computeHasRedLetters(userText);
@@ -341,11 +343,11 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   }
 
   void _handleComplete() {
-    if (_hasAnswered || _waitingForAudio) return;
+    if (_hasAnswered || _waitingForAudio.value) return;
 
     setState(() {
       _hasAnswered = true;
-      _waitingForAudio = true;
+      _waitingForAudio.value = true;
     });
 
     final resolvedOutcome = _resolveOutcome();
@@ -361,16 +363,14 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     _inputFocusNode.unfocus();
 
     Future.delayed(const Duration(seconds: 10), () {
-      if (mounted && _hasAnswered && _waitingForAudio) {
-        setState(() {
-          _waitingForAudio = false;
-        });
+      if (mounted && _hasAnswered && _waitingForAudio.value) {
+        _waitingForAudio.value = false;
       }
     });
   }
 
   void _handleSecondNext() {
-    if (!_hasAnswered || _waitingForAudio) return;
+    if (!_hasAnswered || _waitingForAudio.value) return;
     if (!_outcomeReported) {
       _outcomeReported = true;
       widget.onExerciseComplete?.call(
@@ -482,61 +482,119 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
 
     final userText = _inputController.text.trim();
     final canSubmit = userText.isNotEmpty || _hintUsed;
-    final showEnterButton = !_hasAnswered && !_waitingForAudio && canSubmit;
-    final showActionButtons = !_hasAnswered && !_waitingForAudio;
-    final showContinueButton = _hasAnswered && !_waitingForAudio;
+    final showEnterButton =
+        !_hasAnswered && !_waitingForAudio.value && canSubmit;
+    final showActionButtons = !_hasAnswered && !_waitingForAudio.value;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
     final evalLanguages =
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
     final canRenderEvaluationCard = evalItem != null && evalLanguages.isNotEmpty;
 
-    return Shortcuts(
-      shortcuts: {
-        if (showEnterButton || showContinueButton)
-          const SingleActivator(LogicalKeyboardKey.enter):
-              _ClozeFreeNextButtonIntent(),
-        if (showActionButtons)
-          const SingleActivator(LogicalKeyboardKey.escape):
-              _ClozeFreeSkipButtonIntent(),
+    return ValueListenableBuilder<bool>(
+      valueListenable: _waitingForAudio,
+      builder: (context, waitingAudio, scrollChild) {
+        final showContinueButton = _hasAnswered && !waitingAudio;
+        final showEnterShortcut =
+            !_hasAnswered && !waitingAudio && canSubmit;
+        final showEscapeShortcuts = !_hasAnswered && !waitingAudio;
+
+        return Shortcuts(
+          shortcuts: {
+            if (showEnterShortcut || showContinueButton)
+              const SingleActivator(LogicalKeyboardKey.enter):
+                  _ClozeFreeNextButtonIntent(),
+            if (showEscapeShortcuts)
+              const SingleActivator(LogicalKeyboardKey.escape):
+                  _ClozeFreeSkipButtonIntent(),
+          },
+          child: Actions(
+            actions: {
+              _ClozeFreeNextButtonIntent:
+                  CallbackAction<_ClozeFreeNextButtonIntent>(
+                onInvoke: (_) {
+                  if (_hasAnswered && !waitingAudio) {
+                    _handleSecondNext();
+                  } else {
+                    _evaluateAndComplete();
+                  }
+                  return null;
+                },
+              ),
+              _ClozeFreeSkipButtonIntent:
+                  CallbackAction<_ClozeFreeSkipButtonIntent>(
+                onInvoke: (_) {
+                  _handleSkip();
+                  return null;
+                },
+              ),
+              _ClozeFreeHintButtonIntent:
+                  CallbackAction<_ClozeFreeHintButtonIntent>(
+                onInvoke: (_) {
+                  _handleHint();
+                  return null;
+                },
+              ),
+            },
+            child: Stack(
+              children: [
+                scrollChild!,
+                if (showEvaluationOnly)
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 16,
+                    child: SafeArea(
+                      top: false,
+                      child: SizedBox(
+                        height: nextButtonHeight,
+                        child: Opacity(
+                          opacity: showContinueButton ? 1 : 0,
+                          child: IgnorePointer(
+                            ignoring: !showContinueButton,
+                            child: FilledButton.icon(
+                              onPressed: _handleSecondNext,
+                              icon: const Icon(Icons.arrow_forward),
+                              label: const Text('Next'),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (learningLemmaId != null &&
+                    _hasAnswered &&
+                    waitingAudio)
+                  Positioned(
+                    left: -1000,
+                    top: -1000,
+                    child: LemmaAudioPlayer(
+                      lemmaId: learningLemmaId,
+                      audioPath: learningAudioPath,
+                      term: learningTerm,
+                      languageCode: learningLanguageCode,
+                      autoPlay: true,
+                      onPlaybackComplete: () {
+                        if (mounted &&
+                            _hasAnswered &&
+                            _waitingForAudio.value) {
+                          _waitingForAudio.value = false;
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
       },
-      child: Actions(
-        actions: {
-          _ClozeFreeNextButtonIntent:
-              CallbackAction<_ClozeFreeNextButtonIntent>(
-            onInvoke: (_) {
-              if (_hasAnswered && !_waitingForAudio) {
-                _handleSecondNext();
-              } else {
-                _evaluateAndComplete();
-              }
-              return null;
-            },
-          ),
-          _ClozeFreeSkipButtonIntent:
-              CallbackAction<_ClozeFreeSkipButtonIntent>(
-            onInvoke: (_) {
-              _handleSkip();
-              return null;
-            },
-          ),
-          _ClozeFreeHintButtonIntent:
-              CallbackAction<_ClozeFreeHintButtonIntent>(
-            onInvoke: (_) {
-              _handleHint();
-              return null;
-            },
-          ),
-        },
-        child: Stack(
-          children: [
-            GestureDetector(
-              onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-              behavior: HitTestBehavior.translucent,
-              child: SingleChildScrollView(
-                controller: _scrollController,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
+      child: GestureDetector(
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        behavior: HitTestBehavior.translucent,
+        child: SingleChildScrollView(
+          controller: _scrollController,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
                     if (!showEvaluationOnly) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(78.0, 16.0, 78.0, 12),
@@ -766,51 +824,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                 ),
               ),
             ),
-            if (showEvaluationOnly)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 16,
-                child: SafeArea(
-                  top: false,
-                  child: SizedBox(
-                    height: nextButtonHeight,
-                    child: Visibility(
-                      visible: showContinueButton,
-                      maintainAnimation: true,
-                      maintainSize: true,
-                      maintainState: true,
-                      child: FilledButton.icon(
-                        onPressed: _handleSecondNext,
-                        icon: const Icon(Icons.arrow_forward),
-                        label: const Text('Next'),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            if (learningLemmaId != null && _hasAnswered && _waitingForAudio)
-              Positioned(
-                left: -1000,
-                top: -1000,
-                child: LemmaAudioPlayer(
-                  lemmaId: learningLemmaId,
-                  audioPath: learningAudioPath,
-                  term: learningTerm,
-                  languageCode: learningLanguageCode,
-                  autoPlay: true,
-                  onPlaybackComplete: () {
-                    if (mounted && _hasAnswered && _waitingForAudio) {
-                      setState(() {
-                        _waitingForAudio = false;
-                      });
-                    }
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
     );
   }
 }
