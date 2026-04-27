@@ -284,8 +284,20 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           } else if (msg?.data['type']?.toString().startsWith('topic_share_request_') == true && mounted) {
             final rawTopicId = msg?.data['topic_id'];
             final topicId = rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
+            final topicName = msg?.data['topic_name']?.toString();
+            final actorUsername = msg?.data['actor_username']?.toString();
+            final rawActorUserId = msg?.data['actor_user_id'];
+            final actorUserId = rawActorUserId != null
+                ? int.tryParse(rawActorUserId.toString())
+                : null;
             if (topicId != null) {
-              _openTopicDrawerFromNotification(context, topicId);
+              _openTopicDrawerFromNotification(
+                context,
+                topicId,
+                topicName: topicName,
+                actorUserId: actorUserId,
+                actorUsername: actorUsername,
+              );
             }
           }
         });
@@ -296,8 +308,20 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         } else if (msg.data['type'].toString().startsWith('topic_share_request_') && mounted) {
           final rawTopicId = msg.data['topic_id'];
           final topicId = rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
+          final topicName = msg.data['topic_name']?.toString();
+          final actorUsername = msg.data['actor_username']?.toString();
+          final rawActorUserId = msg.data['actor_user_id'];
+          final actorUserId = rawActorUserId != null
+              ? int.tryParse(rawActorUserId.toString())
+              : null;
           if (topicId != null) {
-            _openTopicDrawerFromNotification(context, topicId);
+            _openTopicDrawerFromNotification(
+              context,
+              topicId,
+              topicName: topicName,
+              actorUserId: actorUserId,
+              actorUsername: actorUsername,
+            );
           }
         }
       });
@@ -418,7 +442,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     if (type == HeavyTaskType.topicShare) {
       final topicId = payload?['topicId'] as int?;
       if (topicId != null && scaffoldContext.mounted) {
-        _openTopicDrawerFromNotification(scaffoldContext, topicId);
+        _openTopicDrawerFromNotification(
+          scaffoldContext,
+          topicId,
+          topicName: payload?['topicName'] as String?,
+          actorUserId: payload?['actorUserId'] as int?,
+          actorUsername: payload?['actorUsername'] as String?,
+        );
       }
       return;
     }
@@ -466,11 +496,24 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     }
   }
 
-  Future<void> _openTopicDrawerFromNotification(BuildContext context, int topicId) async {
+  Future<void> _openTopicDrawerFromNotification(
+    BuildContext context,
+    int topicId, {
+    String? topicName,
+    int? actorUserId,
+    String? actorUsername,
+  }) async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final user = auth.currentUser;
     if (user == null || !context.mounted) return;
-    final topic = await TopicService.getTopic(topicId);
+    Topic? topic = await TopicService.getTopicForNotification(topicId);
+    topic ??= _buildPendingTopicFromNotification(
+      user: user,
+      topicId: topicId,
+      topicName: topicName,
+      actorUserId: actorUserId,
+      actorUsername: actorUsername,
+    );
     if (!context.mounted) return;
     if (topic == null) {
       AppSnackbar.showError(context, 'Could not load topic');
@@ -480,6 +523,29 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       context: context,
       topic: topic,
       currentUser: user,
+    );
+  }
+
+  Topic? _buildPendingTopicFromNotification({
+    required User user,
+    required int topicId,
+    String? topicName,
+    int? actorUserId,
+    String? actorUsername,
+  }) {
+    final resolvedName = (topicName ?? '').trim();
+    if (resolvedName.isEmpty) return null;
+    return Topic(
+      id: topicId,
+      name: resolvedName,
+      createdByUserId: actorUserId ?? 0,
+      createdByUsername: (actorUsername ?? '').trim().isEmpty
+          ? null
+          : actorUsername!.trim(),
+      visibility: 'private',
+      userShared: true,
+      userShareStatus: 'pending',
+      userTopicOwner: false,
     );
   }
 

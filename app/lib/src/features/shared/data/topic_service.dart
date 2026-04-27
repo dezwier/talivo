@@ -70,6 +70,31 @@ class TopicService {
     }
   }
 
+  /// Resolve a topic for notification taps.
+  ///
+  /// For recipients with a pending private share request, `/topics/{id}` may be
+  /// inaccessible. In that case, fall back to paged `/topics/shared-with-me`
+  /// and return the matching topic so the drawer can show approve/decline.
+  static Future<Topic?> getTopicForNotification(int topicId) async {
+    final directTopic = await getTopic(topicId);
+    if (directTopic != null) return directTopic;
+
+    const pageSize = 50;
+    var offset = 0;
+    while (true) {
+      final page = await getSharedWithMePage(limit: pageSize, offset: offset);
+      final topics = page['topics'] as List<Topic>? ?? const <Topic>[];
+      for (final topic in topics) {
+        if (topic.id == topicId) return topic;
+      }
+      final totalRaw = page['total'];
+      final total = totalRaw is int ? totalRaw : topics.length;
+      offset += topics.length;
+      if (topics.isEmpty || offset >= total) break;
+    }
+    return null;
+  }
+
   /// Get topics for a user, sorted by created_at descending (most recent first).
   /// The API uses authentication headers to identify the user, not query parameters.
   ///
