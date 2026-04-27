@@ -30,6 +30,7 @@ from app.services.srs_service import recompute_user_lemma_script_srs
 from app.services.lesson_generation_service import generate_lesson_concepts
 from app.services.lesson_completion_service import complete_lesson_logic
 from app.services.exercise_service import generate_exercises, calculate_cloze_blanks
+from app.services.learning_status_service import parse_selected_learning_statuses
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +75,25 @@ def _scenario_max_n(request: LessonGenerateRequest, scenario_key: str):
     if strategy == "new_default":
         return request.max_n if request.max_n is not None else 4
     return request.max_n
+
+
+def _auto_mode_try_flags(filter_config):
+    """
+    Decide which auto-mode scenarios match the user's learning_status filter.
+
+    When the filter excludes a category (e.g. only \"new\"), we must not run
+    earlier scenarios that inject a different learning_status (review forces
+    \"due\"), otherwise due cards appear despite the filter.
+    """
+    selected = parse_selected_learning_statuses(
+        getattr(filter_config, "learning_status", None)
+    )
+    if selected is None:
+        return True, True, True
+    try_review = "due" in selected
+    try_new = "new" in selected
+    try_practice = bool({"practiced", "graduated"} & selected)
+    return try_review, try_new, try_practice
 
 
 def _build_new_cards_response(source: NewCardsResponse, effective_card_mode: str) -> NewCardsResponse:
@@ -215,66 +235,89 @@ async def generate_lesson(
     card_mode = getattr(request, "card_mode", None)
 
     if card_mode == "auto":
-        review_cfg = LESSON_SCENARIOS["review_cards"]
-        review_resp = generate_lesson_concepts(
-            session=session,
-            user_id=user_id,
-            language=request.language,
-            native_language=request.native_language,
-            max_n=_scenario_max_n(request, "review_cards"),
-            filter_config=_clone_filter_for_learning_status(
-                request.filter_config, review_cfg["learning_status"]
-            ),
-            include_with_user_lemma=review_cfg["include_with_user_lemma"],
-            include_without_user_lemma=review_cfg["include_without_user_lemma"],
-            concept_id=request.concept_id,
-            learning_script_codes=request.learning_script_codes,
-        )
-        if review_resp.concepts:
+        try_review, try_new, try_practice = _auto_mode_try_flags(request.filter_config)
+
+        if try_review:
+            review_cfg = LESSON_SCENARIOS["review_cards"]
+            review_resp = generate_lesson_concepts(
+                session=session,
+                user_id=user_id,
+                language=request.language,
+                native_language=request.native_language,
+                max_n=_scenario_max_n(request, "review_cards"),
+                filter_config=_clone_filter_for_learning_status(
+                    request.filter_config, review_cfg["learning_status"]
+                ),
+                include_with_user_lemma=review_cfg["include_with_user_lemma"],
+                include_without_user_lemma=review_cfg["include_without_user_lemma"],
+                concept_id=request.concept_id,
+                learning_script_codes=request.learning_script_codes,
+            )
+            if review_resp.concepts:
+                return _build_new_cards_response(
+                    review_resp,
+                    review_cfg["effective_card_mode"],
+                )
+
+        if try_new:
+            new_cfg = LESSON_SCENARIOS["new_cards"]
+            new_resp = generate_lesson_concepts(
+                session=session,
+                user_id=user_id,
+                language=request.language,
+                native_language=request.native_language,
+                max_n=_scenario_max_n(request, "new_cards"),
+                filter_config=_clone_filter_for_learning_status(
+                    request.filter_config, new_cfg["learning_status"]
+                ),
+                include_with_user_lemma=new_cfg["include_with_user_lemma"],
+                include_without_user_lemma=new_cfg["include_without_user_lemma"],
+                concept_id=request.concept_id,
+                learning_script_codes=request.learning_script_codes,
+            )
+            if new_resp.concepts:
+                return _build_new_cards_response(
+                    new_resp,
+                    new_cfg["effective_card_mode"],
+                )
+
+        if try_practice:
+            practice_cfg = LESSON_SCENARIOS["practice_cards"]
+            practice_resp = generate_lesson_concepts(
+                session=session,
+                user_id=user_id,
+                language=request.language,
+                native_language=request.native_language,
+                max_n=_scenario_max_n(request, "practice_cards"),
+                filter_config=_clone_filter_for_learning_status(
+                    request.filter_config, practice_cfg["learning_status"]
+                ),
+                include_with_user_lemma=practice_cfg["include_with_user_lemma"],
+                include_without_user_lemma=practice_cfg["include_without_user_lemma"],
+                concept_id=request.concept_id,
+                learning_script_codes=request.learning_script_codes,
+            )
             return _build_new_cards_response(
-                review_resp,
-                review_cfg["effective_card_mode"],
+                practice_resp,
+                practice_cfg["effective_card_mode"],
             )
 
-        new_cfg = LESSON_SCENARIOS["new_cards"]
-        new_resp = generate_lesson_concepts(
-            session=session,
-            user_id=user_id,
-            language=request.language,
-            native_language=request.native_language,
-            max_n=_scenario_max_n(request, "new_cards"),
-            filter_config=_clone_filter_for_learning_status(
-                request.filter_config, new_cfg["learning_status"]
-            ),
-            include_with_user_lemma=new_cfg["include_with_user_lemma"],
-            include_without_user_lemma=new_cfg["include_without_user_lemma"],
-            concept_id=request.concept_id,
-            learning_script_codes=request.learning_script_codes,
+        user = session.get(User, user_id)
+        native = (
+            request.native_language
+            or (user.lang_native if user else None)
+            or "en"
         )
-        if new_resp.concepts:
-            return _build_new_cards_response(
-                new_resp,
-                new_cfg["effective_card_mode"],
-            )
-
-        practice_cfg = LESSON_SCENARIOS["practice_cards"]
-        practice_resp = generate_lesson_concepts(
-            session=session,
-            user_id=user_id,
-            language=request.language,
-            native_language=request.native_language,
-            max_n=_scenario_max_n(request, "practice_cards"),
-            filter_config=_clone_filter_for_learning_status(
-                request.filter_config, practice_cfg["learning_status"]
-            ),
-            include_with_user_lemma=practice_cfg["include_with_user_lemma"],
-            include_without_user_lemma=practice_cfg["include_without_user_lemma"],
-            concept_id=request.concept_id,
-            learning_script_codes=request.learning_script_codes,
-        )
-        return _build_new_cards_response(
-            practice_resp,
-            practice_cfg["effective_card_mode"],
+        return NewCardsResponse(
+            concepts=[],
+            native_language=native,
+            total_concepts_count=0,
+            filtered_concepts_count=0,
+            concepts_with_both_languages_count=0,
+            concepts_without_cards_count=0,
+            due_concept_ids=None,
+            due_cards_count=0,
+            effective_card_mode=None,
         )
     if card_mode == "learned":
         return generate_lesson_concepts(
