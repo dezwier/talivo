@@ -30,13 +30,13 @@ LANGUAGE_SCRIPT_CODES = {
     "tr": ["latin"],
     "ev": ["latin"],
     "ee": ["latin"],
-    "jp": ["kanji", "hiragana", "katakana", "latin_translit"],
-    "zh": ["han_simplified", "han_traditional", "latin_translit"],
-    "ar": ["arabic", "latin_translit"],
-    "el": ["greek", "latin_translit"],
-    "uk": ["cyrillic", "latin_translit"],
-    "hi": ["devanagari", "latin_translit"],
-    "th": ["thai", "latin_translit"],
+    "jp": ["latin_translit", "hiragana", "katakana", "kanji"],
+    "zh": ["latin_translit", "han_simplified", "han_traditional"],
+    "ar": ["latin_translit", "arabic"],
+    "el": ["latin_translit", "greek"],
+    "uk": ["latin_translit", "cyrillic"],
+    "hi": ["latin_translit", "devanagari"],
+    "th": ["latin_translit", "thai"],
 }
 
 
