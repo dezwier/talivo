@@ -2182,6 +2182,12 @@ abstract class AppLocalizations {
   /// **'Review Bins'**
   String get learnReviewBins;
 
+  /// No description provided for @learnCardsPerLeitnerBin.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards per Leitner Bin'**
+  String get learnCardsPerLeitnerBin;
+
   /// No description provided for @learnScreenDescription.
   ///
   /// In en, this message translates to:
@@ -2215,13 +2221,13 @@ abstract class AppLocalizations {
   /// No description provided for @learnTutorialBins.
   ///
   /// In en, this message translates to:
-  /// **'These are your learning bins.\n\nAs you learn and review cards, they move up to the next bin. Each next bin requires less frequent review. Move them all the way to bin 10 to graduate them 🎓'**
+  /// **'These are your Leitner bins. Your cards start out in the new bin, and gradually move their way up as you learn them. Each bin has a longer review time. Reach bin 10 for a card to graduate it!'**
   String get learnTutorialBins;
 
   /// No description provided for @learnTutorialCounters.
   ///
   /// In en, this message translates to:
-  /// **'These counters keep track of how many cards you have per learning status.'**
+  /// **'This gives you an overview of how many cards are new, how many you are learning, graduated and due for review.'**
   String get learnTutorialCounters;
 
   /// No description provided for @learnTutorialFilters.
@@ -2233,14 +2239,20 @@ abstract class AppLocalizations {
   /// No description provided for @learnTutorialIntro.
   ///
   /// In en, this message translates to:
-  /// **'Ready to Learn\n\nThis is your Learning center. Cards are placed into bins based on how well you know them. Keep track here, and start your lessons and reviews.'**
+  /// **'This is your learning hub. Learn your cards and move them up your Leitner bins by doing exercises.'**
   String get learnTutorialIntro;
 
   /// No description provided for @learnTutorialStart.
   ///
   /// In en, this message translates to:
-  /// **'Review cards when cards are due for review, or start a lesson of new cards.'**
+  /// **'Tap here to start lessons. Lessons are always either 1. learning new cards, 2. review cards that are due for learning or 3. practice other cards. The lesson type is selected automatically.'**
   String get learnTutorialStart;
+
+  /// No description provided for @learnTutorialLanguageFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap here to learn various language features such as grammar and pronunciation tips. Per language there is a series of articles that accompany your cards.'**
+  String get learnTutorialLanguageFeatures;
 
   /// No description provided for @learnZoomToLearningBins.
   ///

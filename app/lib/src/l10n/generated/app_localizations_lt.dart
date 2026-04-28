@@ -426,7 +426,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get lemmaActionSoundLabel => 'Garsas';
 
   @override
-  String get lemmaActionGrammarLabel => 'Gramatika';
+  String get lemmaActionGrammarLabel => 'Kalbos ypatybės';
 
   @override
   String get grammarBreakdownTitle => 'Gramatinė analizė';
@@ -1192,6 +1192,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnReviewBins => 'Kartojimo dėžutės';
 
   @override
+  String get learnCardsPerLeitnerBin => 'Kortelės pagal Leitner dėžutę';
+
+  @override
   String get learnScreenDescription =>
       'Praktikuokite korteles naudodami intervalinį kartojimą. Pradėkite pamoką naujoms kortelėms išmokti ar įtvirtinti jau išmoktą.';
 
@@ -1209,11 +1212,11 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get learnTutorialBins =>
-      'Čia – jūsų mokymosi dėžutės.\n\nMokydamiesi ir kartodami korteles jas perkelsite į kitą dėžutę. Kiekviena kita dėžutė reikalauja rečiau kartoti. Perkelkite jas į 10 dėžutę, kad jas „išleistumėte“ 🎓';
+      'Tai jūsų Leitner dėžutės. Kortelės pradeda nuo naujų kortelių dėžutės ir, jums mokantis, pamažu kyla aukštyn. Kiekviena dėžutė turi ilgesnį kartojimo intervalą. Pasiekite 10 dėžutę, kad kortelė būtų baigta!';
 
   @override
   String get learnTutorialCounters =>
-      'Šie skaitikliai rodo, kiek kortelių turite pagal mokymosi būseną.';
+      'Čia matysite, kiek kortelių yra naujų, kiek mokotės, kiek jau baigta ir kiek laukia kartojimo.';
 
   @override
   String get learnTutorialFilters =>
@@ -1221,11 +1224,15 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get learnTutorialIntro =>
-      'Pasiruošę mokytis\n\nČia – jūsų Mokymosi centras. Kortelės suskirstytos į dėžutes pagal tai, kaip gerai jas mokate. Stebėkite čia ir pradėkite pamokas bei kartojimus.';
+      'Tai jūsų mokymosi centras. Mokykitės korteles ir, atlikdami pratimus, kelkite jas aukštyn per Leitner dėžutes.';
 
   @override
   String get learnTutorialStart =>
-      'Kartokite korteles, kai laikas atėjo, arba pradėkite naujų kortelių pamoką.';
+      'Spauskite čia, kad pradėtumėte pamokas. Pamokos visada yra viena iš trijų: 1) naujų kortelių mokymasis, 2) kortelių, kurių kartojimo laikas atėjo, kartojimas arba 3) kitų kortelių praktika. Pamokos tipas parenkamas automatiškai.';
+
+  @override
+  String get learnTutorialLanguageFeatures =>
+      'Spauskite čia, kad mokytumėtės įvairių kalbos ypatybių, pvz., gramatikos ir tarimo patarimų. Kiekvienai kalbai yra straipsnių serija, susieta su jūsų kortelėmis.';
 
   @override
   String get learnZoomToLearningBins =>

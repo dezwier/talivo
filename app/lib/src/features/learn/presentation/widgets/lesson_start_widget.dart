@@ -74,6 +74,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   final _tutorialCountersKey = GlobalKey();
   final _tutorialFiltersKey = GlobalKey();
   final _tutorialStartKey = GlobalKey();
+  final _tutorialGrammarKey = GlobalKey();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
 
@@ -101,11 +102,21 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
   void _showTutorialStep() {
     _removeTutorialOverlay();
+    final l10n = AppLocalizations.of(context)!;
     final config = TutorialStepConfig(
-      messages: const [
-        'Use this area to track your Leitner bins, review your progress, and start your next lesson.'
+      messages: [
+        l10n.learnTutorialIntro,
+        l10n.learnTutorialBins,
+        l10n.learnTutorialCounters,
+        l10n.learnTutorialStart,
+        l10n.learnTutorialLanguageFeatures,
       ],
-      keys: const [],
+      keys: [
+        _tutorialLeitnerKey,
+        _tutorialCountersKey,
+        _tutorialStartKey,
+        _tutorialGrammarKey,
+      ],
     );
     if (_tutorialStep > 0 && _tutorialStep > config.keys.length) return;
     final overlay = Overlay.of(context);
@@ -324,7 +335,11 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
           child: startLessonButton,
         ),
         if (grammarButton != null) const SizedBox(height: 16),
-        if (grammarButton != null) grammarButton,
+        if (grammarButton != null)
+          RepaintBoundary(
+            key: _tutorialGrammarKey,
+            child: grammarButton,
+          ),
         if (nextReviewText != null) nextReviewText,
       ],
     );
