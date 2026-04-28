@@ -15,6 +15,7 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/concept_edit_permission.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
@@ -38,6 +39,7 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/diction
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/report_content_drawer.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart'
     show showTopicDrawer;
+import 'package:archipelago/src/common_widgets/screen_header.dart';
 
 part 'dictionary_screen_state.dart';
 part 'dictionary_screen_language_switch.dart';

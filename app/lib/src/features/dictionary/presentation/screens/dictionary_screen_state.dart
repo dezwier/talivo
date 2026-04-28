@@ -439,6 +439,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   // Open generate lemmas drawer
   void openGenerateLemmasDrawer(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline = Provider.of<ConnectivityProvider>(context, listen: false)
+        .isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
     final visibleLanguages =
         _languageVisibilityManager.getVisibleLanguageCodes();
 
@@ -592,6 +599,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline = context.watch<ConnectivityProvider>().isOnline;
     if ((widget.isCurrentTab || widget.forceInitialLoad) &&
         !_hasPerformedInitialLoad) {
       _hasPerformedInitialLoad = true;
@@ -639,10 +648,29 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         }
 
         if (_controller.errorMessage != null) {
+          final errorView = DictionaryErrorState(
+            errorMessage:
+                isOnline ? _controller.errorMessage! : l10n.offlinePlaceholderTitle,
+            offlineDetailMessage:
+                isOnline ? null : l10n.offlineReconnectAndRetry,
+            onRetry: _controller.refresh,
+            isOffline: !isOnline,
+            retryLabel: l10n.commonRetry,
+          );
+          if (widget.compactHubLayout) {
+            return errorView;
+          }
           return Scaffold(
-            body: DictionaryErrorState(
-              errorMessage: _controller.errorMessage!,
-              onRetry: _controller.refresh,
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ScreenHeader(
+                  title: l10n.navDictionary,
+                  description: l10n.dictionaryScreenDescription,
+                  icon: Icons.book_rounded,
+                ),
+                Expanded(child: errorView),
+              ],
             ),
           );
         }
@@ -672,8 +700,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           isLoggedIn: isLoggedIn,
           onRefresh: _controller.refresh,
           onFilterPressed: null,
-          onGeneratePressed: () => openGenerateLemmasDrawer(context),
-          onExportPressed: () => showExportDrawer(context),
+          onGeneratePressed:
+              isOnline ? () => openGenerateLemmasDrawer(context) : null,
+          onExportPressed: isOnline ? () => showExportDrawer(context) : null,
           onStartTutorial: compact ? () {} : _startDictionaryTutorial,
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
@@ -788,6 +817,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     String languageCode,
   ) async {
     final l10n = AppLocalizations.of(context)!;
+    final isOnline = Provider.of<ConnectivityProvider>(context, listen: false)
+        .isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
     final normalizedLanguageCode = languageCode.trim().toLowerCase();
     if (normalizedLanguageCode.isEmpty) return;
     final quotaResult = await ConceptService.getDailyQuota();

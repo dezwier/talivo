@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/core/api/network_error_message.dart';
 
 /// Provider that manages topics list and loading state.
 /// Automatically reloads topics when user logs in/out (not on auth init).
@@ -92,7 +93,10 @@ class TopicsProvider extends ChangeNotifier {
         await ApiResponseCache.instance.set('topics', userId, payload);
       }
     } catch (e) {
-      _errorMessage = 'Failed to load topics: ${e.toString()}';
+      _errorMessage = toFriendlyNetworkMessage(
+        e,
+        fallback: 'Could not load topics. Please try again.',
+      );
       _topics = [];
     } finally {
       _isLoading = false;

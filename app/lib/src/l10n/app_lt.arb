@@ -867,5 +867,11 @@
     "placeholders": {
       "title": { "type": "String" }
     }
-  }
+  },
+  "offlineYouAreOffline": "Esate neprisijungę",
+  "offlineReconnectToContinue": "Prisijunkite, kad tęstumėte.",
+  "offlineReconnectAndRetry": "Prisijunkite ir bandykite dar kartą.",
+  "offlineActionUnavailable": "Neprieinama neprisijungus",
+  "offlinePlaceholderTitle": "Nėra ryšio",
+  "commonRetry": "Bandyti dar kartą"
 }

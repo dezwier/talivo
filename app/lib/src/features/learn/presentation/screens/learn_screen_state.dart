@@ -561,6 +561,7 @@ class _LearnScreenState extends State<LearnScreen> {
       });
     }
     final authProvider = Provider.of<AuthProvider>(context);
+    final isOnline = context.watch<ConnectivityProvider>().isOnline;
     final isLoggedOut = !authProvider.isLoggedIn;
 
     return Scaffold(
@@ -597,32 +598,39 @@ class _LearnScreenState extends State<LearnScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: SizedBox(
                   height: MediaQuery.of(context).size.height * 0.7,
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.error_outline,
-                            size: 48,
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            effectiveErrorMessage,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(
+                  child: !isOnline
+                      ? OfflinePlaceholderCard(
+                          title: l10n.offlinePlaceholderTitle,
+                          message: l10n.offlineReconnectAndRetry,
+                          onRetry: _handleRefresh,
+                          retryLabel: l10n.commonRetry,
+                        )
+                      : Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32.0),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.error_outline,
+                                  size: 48,
                                   color: Theme.of(context).colorScheme.error,
                                 ),
-                            textAlign: TextAlign.center,
+                                const SizedBox(height: 16),
+                                Text(
+                                  effectiveErrorMessage,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        color: Theme.of(context).colorScheme.error,
+                                      ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ),
+                        ),
                 ),
               ),
             );
@@ -745,6 +753,7 @@ class _LearnScreenState extends State<LearnScreen> {
                           _controller.currentUser?.leitnerIntervalStart ?? 23,
                       onConfigUpdated:
                           effectiveIsLoggedOut ? null : _handleConfigUpdated,
+                      isOnline: isOnline,
                     ),
                   ],
                 ),

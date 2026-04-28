@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/empty_section_placeholder.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -32,6 +34,8 @@ class CommunityDecksCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline = context.watch<ConnectivityProvider>().isOnline;
     if (topics.isNotEmpty) {
       return RepaintBoundary(
         key: repaintKey,
@@ -53,7 +57,9 @@ class CommunityDecksCard extends StatelessWidget {
     return RepaintBoundary(
       key: repaintKey,
       child: EmptySectionPlaceholder(
-        message: AppLocalizations.of(context)!.topicsNoCommunityDecksAvailable,
+        message: l10n.topicsNoCommunityDecksAvailable,
+        isOffline: !isOnline,
+        offlineMessage: !isOnline ? l10n.offlineReconnectToContinue : null,
       ),
     );
   }

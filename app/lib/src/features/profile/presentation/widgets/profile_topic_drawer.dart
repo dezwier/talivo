@@ -25,6 +25,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/topic_draw
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
+import 'package:archipelago/src/core/api/network_error_message.dart';
 
 class TopicDrawer extends StatefulWidget {
   final Topic topic;
@@ -223,7 +224,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
       });
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error loading dictionary items: ${e.toString()}';
+        _errorMessage = toFriendlyNetworkMessage(
+          e,
+          fallback: AppLocalizations.of(context)!.topicsErrorLoadingItems,
+        );
         _isLoading = false;
         _isLoadingMore = false;
       });

@@ -901,5 +901,11 @@
     "placeholders": {
       "title": { "type": "String" }
     }
-  }
+  },
+  "offlineYouAreOffline": "You are offline",
+  "offlineReconnectToContinue": "Reconnect to continue.",
+  "offlineReconnectAndRetry": "Reconnect and try again.",
+  "offlineActionUnavailable": "Unavailable while offline",
+  "offlinePlaceholderTitle": "No connection",
+  "commonRetry": "Retry"
 }

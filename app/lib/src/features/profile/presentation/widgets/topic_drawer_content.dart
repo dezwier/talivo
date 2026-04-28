@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
+import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 
 /// Content section of the topic drawer: loading, error, empty, or list of dictionary items with load-more.
 class TopicDrawerContent extends StatelessWidget {
@@ -70,29 +71,11 @@ class TopicDrawerContent extends StatelessWidget {
       main = Center(
         child: Padding(
           padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                AppLocalizations.of(context)!.topicsErrorLoadingItems,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                errorMessage!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              TextButton(
-                onPressed: onRetry,
-                child: Text(AppLocalizations.of(context)!.commonRetry),
-              ),
-            ],
+          child: OfflinePlaceholderCard(
+            title: AppLocalizations.of(context)!.offlinePlaceholderTitle,
+            message: errorMessage!,
+            onRetry: onRetry,
+            retryLabel: AppLocalizations.of(context)!.commonRetry,
           ),
         ),
       );

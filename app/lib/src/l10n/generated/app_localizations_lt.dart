@@ -2278,4 +2278,19 @@ class AppLocalizationsLt extends AppLocalizations {
   String grammarArticleButtonsNextArticleCaption(String title) {
     return '$title';
   }
+
+  @override
+  String get offlineYouAreOffline => 'Esate neprisijungę';
+
+  @override
+  String get offlineReconnectToContinue => 'Prisijunkite, kad tęstumėte.';
+
+  @override
+  String get offlineReconnectAndRetry => 'Prisijunkite ir bandykite dar kartą.';
+
+  @override
+  String get offlineActionUnavailable => 'Neprieinama neprisijungus';
+
+  @override
+  String get offlinePlaceholderTitle => 'Nėra ryšio';
 }

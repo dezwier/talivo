@@ -8,6 +8,7 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
+import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 
 /// Widget that displays a start screen for the lesson
 class LessonStartWidget extends StatefulWidget {
@@ -37,6 +38,7 @@ class LessonStartWidget extends StatefulWidget {
   final bool isLoadingLeitner;
   final int? intervalStartHours;
   final VoidCallback? onConfigUpdated;
+  final bool isOnline;
 
   const LessonStartWidget({
     super.key,
@@ -63,6 +65,7 @@ class LessonStartWidget extends StatefulWidget {
     this.isLoadingLeitner = false,
     this.intervalStartHours,
     this.onConfigUpdated,
+    this.isOnline = true,
   });
 
   @override
@@ -151,7 +154,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final effectiveCardMode = activeScenarioConfig.startCardMode;
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final onStart = (widget.onGenerateAndStartLesson != null && widget.cardCount > 0)
+    final onStart = (widget.onGenerateAndStartLesson != null &&
+            widget.cardCount > 0 &&
+            widget.isOnline)
         ? () async {
             await widget.onGenerateAndStartLesson!(
               activeScenarioConfig.cardsToLearn,
@@ -276,7 +281,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             decoration: learnHubButtonShell(grammarShellFillResolved),
             child: isDark
                 ? FilledButton(
-                    onPressed: widget.onGrammarPressed,
+                    onPressed: widget.isOnline ? widget.onGrammarPressed : null,
                     style: FilledButton.styleFrom(
                       minimumSize: const Size(0, buttonHeight),
                       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -292,7 +297,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     ),
                   )
                 : ElevatedButton(
-                    onPressed: widget.onGrammarPressed,
+                    onPressed: widget.isOnline ? widget.onGrammarPressed : null,
                     style: ElevatedButton.styleFrom(
                       minimumSize: const Size(0, buttonHeight),
                       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -325,6 +330,12 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             key: _tutorialGrammarKey,
             child: grammarButton,
           ),
+        if (!widget.isOnline) ...[
+          const SizedBox(height: 12),
+          OfflineInlineHint(
+            message: AppLocalizations.of(context)!.offlineReconnectToContinue,
+          ),
+        ],
       ],
     );
   }

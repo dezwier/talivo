@@ -367,7 +367,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonPleaseEnterTitle => 'Voer een titel in';
 
   @override
-  String get commonRetry => 'Opnieuw';
+  String get commonRetry => 'Opnieuw proberen';
 
   @override
   String get commonSaveButton => 'Opslaan';
@@ -2271,4 +2271,21 @@ class AppLocalizationsNl extends AppLocalizations {
   String grammarArticleButtonsNextArticleCaption(String title) {
     return '$title';
   }
+
+  @override
+  String get offlineYouAreOffline => 'Je bent offline';
+
+  @override
+  String get offlineReconnectToContinue =>
+      'Maak opnieuw verbinding om door te gaan.';
+
+  @override
+  String get offlineReconnectAndRetry =>
+      'Maak opnieuw verbinding en probeer opnieuw.';
+
+  @override
+  String get offlineActionUnavailable => 'Niet beschikbaar offline';
+
+  @override
+  String get offlinePlaceholderTitle => 'Geen verbinding';
 }

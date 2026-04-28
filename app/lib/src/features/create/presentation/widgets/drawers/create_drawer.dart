@@ -12,10 +12,12 @@ import 'package:archipelago/src/features/create/presentation/widgets/create_lang
 class CreateDrawerState {
   final int incompleteCount;
   final bool canCreate;
+  final bool isOnline;
 
   const CreateDrawerState({
     required this.incompleteCount,
     required this.canCreate,
+    required this.isOnline,
   });
 }
 
@@ -84,6 +86,10 @@ class CreateDrawer extends StatelessWidget {
                           if (state.incompleteCount > 0) ...[
                             const SizedBox(height: 12),
                             _buildIncompleteMessage(context, state.incompleteCount),
+                          ],
+                          if (!state.isOnline) ...[
+                            const SizedBox(height: 12),
+                            _buildOfflineMessage(context),
                           ],
                         ],
                       ),
@@ -204,7 +210,8 @@ class CreateDrawer extends StatelessWidget {
           final label = n > 1
               ? AppLocalizations.of(context)!.createCardsButton
               : AppLocalizations.of(context)!.createCardButton;
-          final enabled = state.canCreate && !controller.isCreatingConcept;
+          final enabled =
+              state.canCreate && !controller.isCreatingConcept && state.isOnline;
           final isDark = Theme.of(context).brightness == Brightness.dark;
           const shape = RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(10)),
@@ -255,6 +262,29 @@ class CreateDrawer extends StatelessWidget {
           },
         );
       },
+    );
+  }
+
+  Widget _buildOfflineMessage(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.wifi_off_rounded,
+          size: 16,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            l10n.offlineReconnectToContinue,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+          ),
+        ),
+      ],
     );
   }
 }

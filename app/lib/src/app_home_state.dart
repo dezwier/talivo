@@ -248,7 +248,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           onTapItem: (type, payload) =>
               _onNotificationTap(type, payload, context),
         ),
-        horizontal: 2,
+        horizontal: 8,
       ),
     ];
   }
