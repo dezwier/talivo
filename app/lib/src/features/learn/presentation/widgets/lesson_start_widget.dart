@@ -268,21 +268,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
               ),
             ),
     );
-    final firstNextAt = widget.leitnerDistribution?.firstNextReviewAt;
-    final showNextReview = firstNextAt != null && firstNextAt.isAfter(DateTime.now());
-    final nextReviewText = showNextReview
-        ? Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Center(
-              child: Text(
-                AppLocalizations.of(context)!.learnNextReviewAt(_formatFirstNextReview(firstNextAt)),
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
-              ),
-            ),
-          )
-        : null;
     final l10n = AppLocalizations.of(context)!;
     final grammarButton = widget.onGrammarPressed != null
         ? Container(
@@ -340,40 +325,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             key: _tutorialGrammarKey,
             child: grammarButton,
           ),
-        if (nextReviewText != null) nextReviewText,
       ],
     );
-  }
-
-  /// Formats the "first next review" time for small print below the start button.
-  static String _formatFirstNextReview(DateTime? date) {
-    if (date == null) return 'No upcoming review';
-    final now = DateTime.now();
-    final difference = date.difference(now);
-    if (difference.isNegative) return 'Now';
-    if (difference.inMinutes == 0) return 'in 1m';
-    if (difference.inDays == 0) {
-      if (difference.inHours == 0) {
-        return 'in ${difference.inMinutes}m';
-      }
-      final hours = difference.inHours;
-      final minutes = difference.inMinutes.remainder(60);
-      if (minutes == 0) return 'in ${hours}h';
-      return 'in ${hours}h ${minutes}m';
-    } else if (difference.inDays == 1) {
-      return 'Tomorrow';
-    } else if (difference.inDays < 7) {
-      return 'in ${difference.inDays}d';
-    } else if (difference.inDays < 30) {
-      final weeks = (difference.inDays / 7).floor();
-      return weeks == 1 ? 'in 1 week' : 'in $weeks weeks';
-    } else if (difference.inDays < 365) {
-      final months = (difference.inDays / 30).floor();
-      return months == 1 ? 'in 1 month' : 'in $months months';
-    } else {
-      final years = (difference.inDays / 365).floor();
-      return years == 1 ? 'in 1 year' : 'in $years years';
-    }
   }
 
   @override

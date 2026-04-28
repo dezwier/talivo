@@ -2134,6 +2134,12 @@ abstract class AppLocalizations {
   /// **'Due for review'**
   String get learnDueForReview;
 
+  /// No description provided for @learnDueForReviewNextIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due for review (next {time})'**
+  String learnDueForReviewNextIn(Object time);
+
   /// No description provided for @learnGraduatedCards.
   ///
   /// In en, this message translates to:

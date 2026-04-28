@@ -92,6 +92,11 @@
       "time": { "type": "Object" }
     }
   },
+  "@learnDueForReviewNextIn": {
+    "placeholders": {
+      "time": { "type": "Object" }
+    }
+  },
   "@notificationFollowedTopic": {
     "placeholders": {
       "username": { "type": "Object" },
@@ -515,6 +520,7 @@
   "leaderboardUnknownError": "Nežinoma klaida",
   "leaderboardPremiumTrophiesMessage": "Visi gali varžytis lyderių lentelėse. Premium vartotojų trofėjos rodomos profilio puslapyje.",
   "learnDueForReview": "Laika kartoti",
+  "learnDueForReviewNextIn": "Laika kartoti (kitas {time})",
   "learnGraduatedCards": "Baigtos kortelės",
   "learnHowToUseLearn": "Kaip naudoti Mokymosi ekraną",
   "learnHowToUseGrammarCatalog": "Kaip veikia gramatikos katalogas",
