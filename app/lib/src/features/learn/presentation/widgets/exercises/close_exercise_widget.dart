@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 
 /// Intent for Next button action
 class _NextButtonIntent extends Intent {
@@ -1082,10 +1083,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                           opacity: showContinueButton ? 1 : 0,
                           child: IgnorePointer(
                             ignoring: !showContinueButton,
-                            child: FilledButton.icon(
+                            child: ExerciseNextButton(
                               onPressed: _handleSecondNext,
-                              icon: const Icon(Icons.arrow_forward),
-                              label: const Text('Next'),
                             ),
                           ),
                         ),
