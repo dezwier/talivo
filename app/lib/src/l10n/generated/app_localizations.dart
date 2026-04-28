@@ -4113,6 +4113,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{title}'**
   String grammarArticleButtonsNextArticleCaption(String title);
+
+  /// No description provided for @offlineYouAreOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'You are offline'**
+  String get offlineYouAreOffline;
+
+  /// No description provided for @offlineReconnectToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect to continue.'**
+  String get offlineReconnectToContinue;
+
+  /// No description provided for @offlineReconnectAndRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect and try again.'**
+  String get offlineReconnectAndRetry;
+
+  /// No description provided for @offlineActionUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable while offline'**
+  String get offlineActionUnavailable;
+
+  /// No description provided for @offlinePlaceholderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection'**
+  String get offlinePlaceholderTitle;
 }
 
 class _AppLocalizationsDelegate

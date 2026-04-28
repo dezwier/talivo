@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/create/presentation/controllers/create_
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
@@ -14,6 +15,7 @@ import 'package:archipelago/src/features/topics/presentation/widgets/create_topi
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
+import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/create/data/image_service.dart';
 import 'package:archipelago/src/features/create/domain/selected_image_data.dart';
@@ -21,6 +23,7 @@ import 'package:archipelago/src/features/create/presentation/widgets/create_conc
 import 'package:archipelago/src/features/create/presentation/widgets/create_selection_card.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/create_topic_chips_row.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/drawers/create_drawer.dart';
+import 'package:archipelago/src/core/api/network_error_message.dart';
 
 part 'create_concept_section_models.dart';
 
@@ -59,7 +62,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   /// State for the create drawer: incomplete slot count and whether create is allowed.
   final ValueNotifier<CreateDrawerState> _createDrawerState = ValueNotifier(
-      const CreateDrawerState(incompleteCount: 0, canCreate: false));
+      const CreateDrawerState(incompleteCount: 0, canCreate: false, isOnline: true));
 
   @override
   void initState() {
@@ -103,6 +106,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   void _updateCreateDrawerState() {
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
     int incomplete = 0;
     final n = _controller.slotCount;
     for (var i = 0; i < n && i < _slotControllers.length; i++) {
@@ -118,6 +123,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     _createDrawerState.value = CreateDrawerState(
       incompleteCount: incomplete,
       canCreate: canCreate,
+      isOnline: isOnline,
     );
   }
 
@@ -211,6 +217,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   void _onPlusTapped() {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
     if (!_controller.isLoggedIn) return;
     if (_controller.slotCount >= _controller.maxSlotsForCreate) {
       final isSubscriber = _authProvider?.currentUser?.isSubscriber ?? false;
@@ -236,6 +249,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Future<void> _handleCreateCards() async {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
     final inputs = <CardCreateInput>[];
     for (var i = 0;
         i < _slotControllers.length && i < _controller.slotCount;
@@ -262,7 +282,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     if (inputs.isEmpty) {
       if (mounted) {
         AppSnackbar.showError(
-            context, AppLocalizations.of(context)!.createCaptionRequired);
+            context, l10n.createCaptionRequired);
       }
       return;
     }
@@ -289,7 +309,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         AppSnackbar.showError(
             context,
             result.message ??
-                AppLocalizations.of(context)!.createFailedToCreateConcept);
+                l10n.createFailedToCreateConcept);
       }
       return;
     }
@@ -334,6 +354,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline = context.watch<ConnectivityProvider>().isOnline;
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, child) {
@@ -464,6 +486,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                         key: _tutorialCreateButtonKey,
                         child: _buildOpenCreateDrawerButton(context),
                       ),
+                      if (!isOnline) ...[
+                        const SizedBox(height: 12),
+                        OfflineInlineHint(
+                          message: l10n.offlineReconnectToContinue,
+                        ),
+                      ],
                       if (!_controller.isLoggedIn) ...[
                         const SizedBox(height: 16),
                         Center(
@@ -545,6 +573,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       ],
     );
     final theme = Theme.of(context);
+    final isOnline = context.watch<ConnectivityProvider>().isOnline;
     return Container(
       width: double.infinity,
       decoration: decoration,
@@ -564,6 +593,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           CreateTopicChipsRow(
             controller: _controller,
             onAddTopicPressed: () {
+              if (!isOnline) {
+                AppSnackbar.showError(
+                  context,
+                  AppLocalizations.of(context)!.offlineReconnectToContinue,
+                );
+                return;
+              }
               final auth = Provider.of<AuthProvider>(context, listen: false);
               showCreateTopicDialog(
                 context,
@@ -581,6 +617,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Future<void> _showGenerateCaptionChoice(int tappedSlotIndex) async {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
     if (!_controller.isLoggedIn ||
         _generatingCaptionSlotIndices.isNotEmpty ||
         _generatingImageSlotIndices.isNotEmpty) {
@@ -607,7 +650,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       await _handleGenerateCaptions(onlyForSlotIndex: indicesWithoutCaption[0]);
       return;
     }
-    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final choice = await showDialog<String>(
       context: context,
@@ -725,6 +767,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Future<void> _handleGenerateCaptions({int? onlyForSlotIndex}) async {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
     if (_generatingCaptionSlotIndices.isNotEmpty ||
         _generatingImageSlotIndices.isNotEmpty ||
         !_controller.isLoggedIn) {
@@ -747,7 +796,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
           indices.add(i);
         }
       }
-      final l10n = AppLocalizations.of(context)!;
       if (indices.isEmpty) {
         AppSnackbar.showError(context, l10n.createGenerateCaptionsNoImages);
         return;
@@ -830,6 +878,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   Future<void> _handleGenerateImageFromCaption(int slotIndex) async {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
     if (!_controller.isLoggedIn ||
         _generatingCaptionSlotIndices.isNotEmpty ||
         _generatingImageSlotIndices.isNotEmpty) {
@@ -842,7 +897,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final caption = _slotControllers[slotIndex].term.text.trim();
     if (caption.isEmpty) {
       AppSnackbar.showError(
-          context, AppLocalizations.of(context)!.createCaptionRequired);
+          context, l10n.createCaptionRequired);
       return;
     }
 
@@ -870,7 +925,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         AppSnackbar.showError(
           context,
           (result['message'] as String?) ??
-              AppLocalizations.of(context)!.createImageUploadFailed,
+              l10n.createImageUploadFailed,
         );
         return;
       }
@@ -896,7 +951,16 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     } on ApiException catch (e) {
       if (mounted) AppSnackbar.showError(context, e.message);
     } catch (e) {
-      if (mounted) AppSnackbar.showError(context, e.toString());
+      if (mounted) {
+        AppSnackbar.showError(
+          context,
+          toFriendlyNetworkMessage(
+            e,
+            fallback: l10n.createImageUploadFailed,
+            offlineMessage: l10n.offlineReconnectToContinue,
+          ),
+        );
+      }
     } finally {
       if (mounted) {
         setState(() => _generatingImageSlotIndices.remove(slotIndex));
@@ -910,7 +974,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     final label = n > 1
         ? AppLocalizations.of(context)!.createCardsButton
         : AppLocalizations.of(context)!.createCardButton;
-    final enabled = !_controller.isCreatingConcept;
+    final isOnline = context.watch<ConnectivityProvider>().isOnline;
+    final enabled = !_controller.isCreatingConcept && isOnline;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     const shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(10)),
@@ -960,6 +1025,15 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   }
 
   void _openCreateDrawer(BuildContext context) {
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(
+        context,
+        AppLocalizations.of(context)!.offlineReconnectToContinue,
+      );
+      return;
+    }
     final navigator = Navigator.of(context);
     showCreateDrawer(
       context,

@@ -3,11 +3,15 @@ import 'package:flutter/material.dart';
 class EmptySectionPlaceholder extends StatelessWidget {
   final String message;
   final VoidCallback? onCreateTopic;
+  final bool isOffline;
+  final String? offlineMessage;
 
   const EmptySectionPlaceholder({
     super.key,
     required this.message,
     this.onCreateTopic,
+    this.isOffline = false,
+    this.offlineMessage,
   });
 
   static BoxDecoration _cardDecoration(BuildContext context) {
@@ -46,7 +50,7 @@ class EmptySectionPlaceholder extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Text(
-                        '📚',
+                        isOffline ? '📡' : '📚',
                         style: const TextStyle(fontSize: 20),
                       ),
                       const SizedBox(width: 12),
@@ -98,13 +102,23 @@ class EmptySectionPlaceholder extends StatelessWidget {
                     ],
                   ),
                 ),
+          if (isOffline && offlineMessage != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16.0, 0, 16.0, 8.0),
+              child: Text(
+                offlineMessage!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
           if (onCreateTopic != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16.0, 0, 12.0, 0.0),
               child: Align(
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
-                  onPressed: onCreateTopic,
+                  onPressed: isOffline ? null : onCreateTopic,
                   icon: const Icon(Icons.add, size: 18),
                   label: const Text('Create'),
                 ),

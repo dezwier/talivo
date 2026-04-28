@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart'
     show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
@@ -85,10 +86,17 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline = Provider.of<ConnectivityProvider>(context, listen: false)
+        .isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
     if (_atLimit) {
       AppSnackbar.showError(
         context,
-        AppLocalizations.of(context)!.createTopicIslandsLimitReached,
+        l10n.createTopicIslandsLimitReached,
       );
       return;
     }
@@ -99,7 +107,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
 
     final title = _titleController.text.trim();
     if (title.isEmpty) {
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.commonPleaseEnterTitle);
+      AppSnackbar.showError(context, l10n.commonPleaseEnterTitle);
       return;
     }
     final iconTrimmed = _iconController.text.trim();
@@ -134,16 +142,17 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
       widget.onTopicCreated?.call();
       if (!mounted) return;
       Navigator.of(context).pop();
-      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsTopicCreatedSuccess);
+      AppSnackbar.showSuccess(context, l10n.topicsTopicCreatedSuccess);
     } else {
       final errorMessage =
-          result['error'] as String? ?? AppLocalizations.of(context)!.topicsTopicCreateFailed;
+          result['error'] as String? ?? l10n.topicsTopicCreateFailed;
       AppSnackbar.showError(context, errorMessage);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isOnline = context.watch<ConnectivityProvider>().isOnline;
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.9,
@@ -327,7 +336,9 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
-                        onPressed: (_isCreating || _atLimit) ? null : _submit,
+                        onPressed: (_isCreating || _atLimit || !isOnline)
+                            ? null
+                            : _submit,
                         child: _isCreating
                             ? const SizedBox(
                                 height: 20,
@@ -342,6 +353,15 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                       ),
                     ],
                   ),
+                  if (!isOnline) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      AppLocalizations.of(context)!.offlineReconnectToContinue,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
                   if (!widget.isSubscriber && !_quotaLoading && _atLimit) ...[
                     const SizedBox(height: 34),
                     Text(
@@ -419,6 +439,15 @@ void showCreateTopicDrawer(
   bool showCommunityDecksSection = false,
 }) {
   final authProvider = Provider.of<AuthProvider>(context, listen: false);
+  final isOnline =
+      Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
+  if (!isOnline) {
+    AppSnackbar.showError(
+      context,
+      AppLocalizations.of(context)!.offlineReconnectToContinue,
+    );
+    return;
+  }
   final userId = authProvider.currentUser?.id;
   if (userId == null) {
     AppSnackbar.showError(context, AppLocalizations.of(context)!.topicsPleaseLogInToCreateTopics);

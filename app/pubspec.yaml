@@ -39,6 +39,7 @@ dependencies:
   flutter_cache_manager: ^3.4.1
   flutter_markdown: ^0.7.7+1
   characters: ^1.4.0
+  connectivity_plus: ^6.1.4
 
   image_picker_android: any
   image_picker_platform_interface: any

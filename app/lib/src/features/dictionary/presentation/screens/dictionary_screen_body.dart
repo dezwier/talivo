@@ -31,7 +31,7 @@ class DictionaryScreenBody extends StatelessWidget {
   final bool isLoggedIn;
   final RefreshCallback onRefresh;
   final VoidCallback? onFilterPressed;
-  final VoidCallback onGeneratePressed;
+  final VoidCallback? onGeneratePressed;
   final VoidCallback? onExportPressed;
   final VoidCallback onStartTutorial;
   final VoidCallback? onNavigateToProfile;
@@ -69,7 +69,7 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.isLoggedIn,
     required this.onRefresh,
     this.onFilterPressed,
-    required this.onGeneratePressed,
+    this.onGeneratePressed,
     this.onExportPressed,
     required this.onStartTutorial,
     this.onNavigateToProfile,

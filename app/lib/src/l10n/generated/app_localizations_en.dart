@@ -2263,4 +2263,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String grammarArticleButtonsNextArticleCaption(String title) {
     return '$title';
   }
+
+  @override
+  String get offlineYouAreOffline => 'You are offline';
+
+  @override
+  String get offlineReconnectToContinue => 'Reconnect to continue.';
+
+  @override
+  String get offlineReconnectAndRetry => 'Reconnect and try again.';
+
+  @override
+  String get offlineActionUnavailable => 'Unavailable while offline';
+
+  @override
+  String get offlinePlaceholderTitle => 'No connection';
 }

@@ -867,5 +867,11 @@
     "placeholders": {
       "title": { "type": "String" }
     }
-  }
+  },
+  "offlineYouAreOffline": "Je bent offline",
+  "offlineReconnectToContinue": "Maak opnieuw verbinding om door te gaan.",
+  "offlineReconnectAndRetry": "Maak opnieuw verbinding en probeer opnieuw.",
+  "offlineActionUnavailable": "Niet beschikbaar offline",
+  "offlinePlaceholderTitle": "Geen verbinding",
+  "commonRetry": "Opnieuw proberen"
 }

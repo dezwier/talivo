@@ -9,6 +9,8 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
+import 'package:archipelago/src/core/api/network_error_message.dart';
 
 /// Widget displaying a full year calendar heatmap showing exercise time per day.
 /// When [practiceDaily] is provided (e.g. from ProfileController), the card uses it
@@ -199,8 +201,10 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
       } else {
         if (mounted) {
           setState(() {
-            _error = practiceDailyResult['message'] as String? ??
-                'Failed to load calendar data';
+            _error = toFriendlyNetworkMessage(
+              practiceDailyResult['message'] ?? 'Failed to load calendar data',
+              fallback: 'Could not load calendar data. Please try again.',
+            );
             _isLoading = false;
           });
         }
@@ -208,7 +212,10 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = 'Error loading calendar data: ${e.toString()}';
+          _error = toFriendlyNetworkMessage(
+            e,
+            fallback: 'Could not load calendar data. Please try again.',
+          );
           _isLoading = false;
         });
       }
@@ -361,20 +368,11 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
             else if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(32.0),
-                child: Column(
-                  children: [
-                    Text(
-                      _error!,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _loadCalendarData,
-                      child: Text(AppLocalizations.of(context)!.commonRetry),
-                    ),
-                  ],
+                child: OfflinePlaceholderCard(
+                  title: AppLocalizations.of(context)!.offlinePlaceholderTitle,
+                  message: _error!,
+                  onRetry: _loadCalendarData,
+                  retryLabel: AppLocalizations.of(context)!.commonRetry,
                 ),
               )
             else

@@ -7,10 +7,13 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_card.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/empty_section_placeholder.dart';
+import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/core/api/network_error_message.dart';
 
 class CommunityDecksDrawer extends StatefulWidget {
   final ScrollController? scrollController;
@@ -162,7 +165,10 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = toFriendlyNetworkMessage(
+          e,
+          fallback: AppLocalizations.of(context)!.topicsErrorLoadingItems,
+        );
         _isLoading = false;
       });
     }
@@ -329,6 +335,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
     // Rebuild when topic subscriptions change elsewhere (e.g. filter sheet).
     Provider.of<TopicsProvider>(context);
     final l10n = AppLocalizations.of(context)!;
+    final isOnline = context.watch<ConnectivityProvider>().isOnline;
     final syncedTopics = _syncFollowStateForList(_communityDecks);
     return Padding(
       padding: widget.padding,
@@ -340,21 +347,14 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
           : _errorMessage != null
               ? SizedBox(
                   height: 220,
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          l10n.topicsErrorLoadingItems,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: _loadCommunityDecks,
-                          child: Text(l10n.commonRetry),
-                        ),
-                      ],
-                    ),
+                  child: OfflinePlaceholderCard(
+                    title: isOnline
+                        ? l10n.topicsErrorLoadingItems
+                        : l10n.offlinePlaceholderTitle,
+                    message:
+                        isOnline ? (_errorMessage ?? '') : l10n.offlineReconnectAndRetry,
+                    onRetry: _loadCommunityDecks,
+                    retryLabel: l10n.commonRetry,
                   ),
                 )
               : CommunityDecksCard(
@@ -442,7 +442,10 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = e.toString();
+        _errorMessage = toFriendlyNetworkMessage(
+          e,
+          fallback: AppLocalizations.of(context)!.topicsErrorLoadingItems,
+        );
         _isLoading = false;
       });
     }
@@ -593,6 +596,7 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final isOnline = context.watch<ConnectivityProvider>().isOnline;
     return Padding(
       padding: widget.padding,
       child: _isLoading
@@ -603,26 +607,22 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
           : _errorMessage != null
               ? SizedBox(
                   height: 220,
-                  child: Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          l10n.topicsErrorLoadingItems,
-                          style: Theme.of(context).textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: _loadTopicDecks,
-                          child: Text(l10n.commonRetry),
-                        ),
-                      ],
-                    ),
+                  child: OfflinePlaceholderCard(
+                    title: isOnline
+                        ? l10n.topicsErrorLoadingItems
+                        : l10n.offlinePlaceholderTitle,
+                    message:
+                        isOnline ? (_errorMessage ?? '') : l10n.offlineReconnectAndRetry,
+                    onRetry: _loadTopicDecks,
+                    retryLabel: l10n.commonRetry,
                   ),
                 )
               : _topicDecks.isEmpty
                   ? EmptySectionPlaceholder(
                       message: l10n.topicsNoTopicDecksAvailable,
+                      isOffline: !isOnline,
+                      offlineMessage:
+                          !isOnline ? l10n.offlineReconnectToContinue : null,
                     )
                   : TopicSectionCard(
                       topics: _topicDecks,

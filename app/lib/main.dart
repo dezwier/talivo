@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/shared/services/push_notification_runti
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
@@ -61,6 +62,7 @@ void main() async {
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),
       ChangeNotifierProvider(create: (_) => UserNotificationStore()),
       ChangeNotifierProvider(create: (_) => SplashHoldProvider()),
+      ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
     ],
     child: const TalivoApp(),
   );

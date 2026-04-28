@@ -18,6 +18,8 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
+import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 part 'learn_screen_state.dart';
 part 'learn_screen_leitner_extension.dart';
 part 'learn_screen_bootstrap_coordinator.dart';
