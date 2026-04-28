@@ -82,6 +82,7 @@ String normalizeClozeText(String text) {
   bool lastWasSpace = false;
 
   for (final char in noDiacritics.characters) {
+    final canonical = _canonicalizeRetainedChar(char);
     if (_isWhitespaceChar(char)) {
       if (!lastWasSpace) {
         buffer.write(' ');
@@ -89,10 +90,10 @@ String normalizeClozeText(String text) {
       }
       continue;
     }
-    if (_isIgnoredPunctuationChar(char)) {
+    if (_isIgnoredPunctuationChar(canonical)) {
       continue;
     }
-    buffer.write(char);
+    buffer.write(canonical);
     lastWasSpace = false;
   }
 
@@ -208,4 +209,30 @@ bool _isIgnoredPunctuationChar(String char) {
   if (char == "'" || char == '-') return false;
   if (_isWhitespaceChar(char)) return true;
   return _unicodePunctuationOrSymbolRegex.hasMatch(char);
+}
+
+String _canonicalizeRetainedChar(String char) {
+  switch (char) {
+    // Canonicalize apostrophe-like characters to ASCII apostrophe.
+    case "'":
+    case '’':
+    case '‘':
+    case 'ʼ':
+    case '＇':
+    case '՚':
+      return "'";
+    // Canonicalize hyphen-like characters to ASCII hyphen-minus.
+    case '-':
+    case '‐':
+    case '‑':
+    case '‒':
+    case '–':
+    case '—':
+    case '﹘':
+    case '﹣':
+    case '－':
+      return '-';
+    default:
+      return char;
+  }
 }
