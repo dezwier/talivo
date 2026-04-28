@@ -422,7 +422,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get lemmaActionSoundLabel => 'Geluid';
 
   @override
-  String get lemmaActionGrammarLabel => 'Grammatica';
+  String get lemmaActionGrammarLabel => 'Taalkenmerken';
 
   @override
   String get grammarBreakdownTitle => 'Grammaticale ontleding';
@@ -1187,6 +1187,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnReviewBins => 'Herhalingsbakken';
 
   @override
+  String get learnCardsPerLeitnerBin => 'Kaarten per Leitner-bak';
+
+  @override
   String get learnScreenDescription =>
       'Oefen je flitskaarten met gespreide herhaling. Start een les om nieuwe kaarten te leren of wat je al kent te versterken.';
 
@@ -1204,11 +1207,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get learnTutorialBins =>
-      'Dit zijn je leerbakken.\n\nTerwijl je kaarten leert en herhaalt, gaan ze naar de volgende bak. Elke volgende bak hoeft minder vaak herhaald. Breng ze helemaal naar bak 10 om ze te laten afstuderen 🎓';
+      'Dit zijn je Leitner-bakken. Je kaarten starten in de bak met nieuwe kaarten en schuiven geleidelijk omhoog terwijl je leert. Elke bak heeft een langere herhaaltijd. Bereik bak 10 om een kaart te laten afstuderen!';
 
   @override
   String get learnTutorialCounters =>
-      'Deze tellers houden bij hoeveel kaarten je per leerstatus hebt.';
+      'Dit geeft je een overzicht van hoeveel kaarten nieuw zijn, hoeveel je aan het leren bent, hoeveel zijn afgestudeerd en hoeveel klaarstaan voor herhaling.';
 
   @override
   String get learnTutorialFilters =>
@@ -1216,11 +1219,15 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get learnTutorialIntro =>
-      'Klaar om te leren\n\nDit is je Leercentrum. Kaarten zitten in bakken op basis van hoe goed je ze kent. Houd hier bij en start je lessen en herhalingen.';
+      'Dit is je leerhub. Leer je kaarten en werk ze omhoog door je Leitner-bakken door oefeningen te doen.';
 
   @override
   String get learnTutorialStart =>
-      'Herhaal kaarten wanneer ze aan de beurt zijn, of start een les met nieuwe kaarten.';
+      'Tik hier om lessen te starten. Lessen zijn altijd ofwel 1) nieuwe kaarten leren, 2) kaarten herhalen die aan de beurt zijn om te leren, of 3) andere kaarten oefenen. Het lestype wordt automatisch gekozen.';
+
+  @override
+  String get learnTutorialLanguageFeatures =>
+      'Tik hier om verschillende taalkenmerken te leren, zoals grammatica en uitspraaktips. Per taal is er een reeks artikelen die je kaarten ondersteunt.';
 
   @override
   String get learnZoomToLearningBins => 'Inzoomen op leerbakken (1–9)';

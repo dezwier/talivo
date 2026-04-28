@@ -1188,6 +1188,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnReviewBins => 'Review Bins';
 
   @override
+  String get learnCardsPerLeitnerBin => 'Cards per Leitner Bin';
+
+  @override
   String get learnScreenDescription =>
       'Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you\'ve already learned.';
 
@@ -1205,11 +1208,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnTutorialBins =>
-      'These are your learning bins.\n\nAs you learn and review cards, they move up to the next bin. Each next bin requires less frequent review. Move them all the way to bin 10 to graduate them 🎓';
+      'These are your Leitner bins. Your cards start out in the new bin, and gradually move their way up as you learn them. Each bin has a longer review time. Reach bin 10 for a card to graduate it!';
 
   @override
   String get learnTutorialCounters =>
-      'These counters keep track of how many cards you have per learning status.';
+      'This gives you an overview of how many cards are new, how many you are learning, graduated and due for review.';
 
   @override
   String get learnTutorialFilters =>
@@ -1217,11 +1220,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnTutorialIntro =>
-      'Ready to Learn\n\nThis is your Learning center. Cards are placed into bins based on how well you know them. Keep track here, and start your lessons and reviews.';
+      'This is your learning hub. Learn your cards and move them up your Leitner bins by doing exercises.';
 
   @override
   String get learnTutorialStart =>
-      'Review cards when cards are due for review, or start a lesson of new cards.';
+      'Tap here to start lessons. Lessons are always either 1. learning new cards, 2. review cards that are due for learning or 3. practice other cards. The lesson type is selected automatically.';
+
+  @override
+  String get learnTutorialLanguageFeatures =>
+      'Tap here to learn various language features such as grammar and pronunciation tips. Per language there is a series of articles that accompany your cards.';
 
   @override
   String get learnZoomToLearningBins => 'Zoom to learning bins (1–9)';

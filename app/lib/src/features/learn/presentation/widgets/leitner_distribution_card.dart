@@ -32,6 +32,10 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
   Widget build(BuildContext context) {
     final newConceptsCount = widget.distribution.newConceptsCount;
     final hasGraduatedBins = widget.distribution.distribution.any((d) => d.bin >= 10 && d.count > 0);
+    final hasLearningBins = widget.distribution.distribution.any(
+      (d) => d.bin >= 1 && d.bin <= 9 && d.count > 0,
+    );
+    final canShowZoomToggle = hasGraduatedBins || hasLearningBins;
 
     // Always show New (0) to 10 bins; if user has higher bins, show New to max. When zoomed: bins 1..9 only.
     final maxBinFromData = widget.distribution.distribution.isEmpty
@@ -122,6 +126,13 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
               builder: (context, constraints) {
                 return Row(
                   children: [
+                    Text(
+                      AppLocalizations.of(context)!.learnCardsPerLeitnerBin,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                      ),
+                    ),
                     const Spacer(),
                     if (widget.onFilterPressed != null) ...[
                       Tooltip(
@@ -152,9 +163,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                           ),
                         ),
                       ),
-                      if (hasGraduatedBins) const SizedBox(width: 2),
+                      if (canShowZoomToggle) const SizedBox(width: 2),
                     ],
-                    if (hasGraduatedBins) ...[
+                    if (canShowZoomToggle) ...[
                       Tooltip(
                         message: _zoomToLearning
                             ? AppLocalizations.of(context)!.learnShowAllBins

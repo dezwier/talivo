@@ -159,13 +159,14 @@ class CreateConceptController extends ChangeNotifier {
   /// Remaining concept creations allowed today. Null until quota is loaded.
   int? get cardsRemainingToday => _cardsRemainingToday;
 
-  /// Max card slots in create screen: min(tierCap, remaining daily quota). Free: 5 max, premium: 20 max.
+  /// Max card slots in create screen (batch size only).
+  /// Free users can prepare up to 5 cards, premium users up to 20 cards.
+  /// Daily quota is enforced during creation, not while adding slots.
   int get maxSlotsForCreate {
     if (!_authProvider.isLoggedIn) return 1;
     final user = _authProvider.currentUser!;
-    final remaining = _cardsRemainingToday ?? (user.isSubscriber ? 100 : 5);
     final tierCap = user.isSubscriber ? 20 : 5;
-    return min(tierCap, remaining).clamp(1, tierCap);
+    return tierCap;
   }
 
   /// Number of card slots (always >= 1).
