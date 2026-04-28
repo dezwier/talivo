@@ -1028,6 +1028,40 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
     final canRenderEvaluationCard =
         evalItem != null && evalLanguages.isNotEmpty;
+    final evaluationCardKey = ValueKey<String>('cloze_eval_${widget.exercise.id}');
+
+    DictionaryItemWidget buildEvaluationCard() {
+      return DictionaryItemWidget(
+        key: evaluationCardKey,
+        item: evalItem!,
+        sourceLanguageCode: widget.nativeLanguage,
+        targetLanguageCode: widget.learningLanguage,
+        languageVisibility: _languageVisibility(evalLanguages),
+        languagesToShow: evalLanguages,
+        allItems: [evalItem],
+        showTopicIconsInCenteredMetadata: true,
+        showLongPressActions: false,
+        showActionButtons: false,
+        editEnabled: false,
+        editDisabledMessage: '',
+        onEditPressed: () {},
+        learnEnabled: false,
+        learnDisabledMessage: '',
+        onLearnPressed: () {},
+        reportEnabled: false,
+        reportDisabledMessage: '',
+        onReportPressed: () {},
+        autoPlayFrontFaceAudio: false,
+        evaluationData: DictionaryItemEvaluationData(
+          languageCode: learningLanguageCode,
+          isSuccess: !_isFailureAttempt,
+          isNeutral: _wasSkipped || _hintUsed,
+          enteredText: _userPhrase,
+          correctText: _originalPhrase,
+          layout: evaluationLayout,
+        ),
+      );
+    }
 
     return ValueListenableBuilder<bool>(
       valueListenable: _waitingForAudio,
@@ -1125,6 +1159,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+                    // Prewarm card face measurement before evaluation is shown, so the
+                    // visible transition doesn't jump when back/front heights differ.
+                    if (canRenderEvaluationCard && !showEvaluationOnly)
+                      Offstage(
+                        offstage: true,
+                        child: buildEvaluationCard(),
+                      ),
                     if (!showEvaluationOnly) ...[
                       // Image at the top (centered)
                       Padding(
@@ -1349,38 +1390,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: canRenderEvaluationCard
-                            ? DictionaryItemWidget(
-                                key: ValueKey<String>(
-                                    'cloze_eval_${widget.exercise.id}_${_hasRedLetters}_${_userPhrase}'),
-                                item: evalItem,
-                                sourceLanguageCode: widget.nativeLanguage,
-                                targetLanguageCode: widget.learningLanguage,
-                                languageVisibility:
-                                    _languageVisibility(evalLanguages),
-                                languagesToShow: evalLanguages,
-                                allItems: [evalItem],
-                                showTopicIconsInCenteredMetadata: true,
-                                showLongPressActions: false,
-                                showActionButtons: false,
-                                editEnabled: false,
-                                editDisabledMessage: '',
-                                onEditPressed: () {},
-                                learnEnabled: false,
-                                learnDisabledMessage: '',
-                                onLearnPressed: () {},
-                                reportEnabled: false,
-                                reportDisabledMessage: '',
-                                onReportPressed: () {},
-                                autoPlayFrontFaceAudio: false,
-                                evaluationData: DictionaryItemEvaluationData(
-                                  languageCode: learningLanguageCode,
-                                  isSuccess: !_isFailureAttempt,
-                                  isNeutral: _wasSkipped || _hintUsed,
-                                  enteredText: _userPhrase,
-                                  correctText: _originalPhrase,
-                                  layout: evaluationLayout,
-                                ),
-                              )
+                            ? buildEvaluationCard()
                             : Text(
                                 _originalPhrase,
                                 style: Theme.of(context).textTheme.bodyLarge,
