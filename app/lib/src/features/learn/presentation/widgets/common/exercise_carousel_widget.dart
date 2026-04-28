@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Widget that displays a carousel of exercises
@@ -313,7 +314,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
               ),
             ),
           ),
-        // Floating Next/Finish Button - Bottom Right (hide for matchImageInfo, matchInfoImage, matchAudioImage, matchDescriptionPhrase, matchPhraseDescription, scaffoldFromImage, closeExercise, and closeFreeExercise)
+        // Shared Next/Finish button (hidden for self-managed exercise flows).
         if (currentExercise.type != ExerciseType.matchImageInfo &&
             currentExercise.type != ExerciseType.matchInfoImage &&
             currentExercise.type != ExerciseType.matchAudioImage &&
@@ -323,43 +324,18 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
             currentExercise.type != ExerciseType.closeExercise &&
             currentExercise.type != ExerciseType.closeFreeExercise)
           Positioned(
-              right: 16,
-              bottom: 0,
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
-                  child: Material(
-                    color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(28),
-                    elevation: 4,
-                    shadowColor: Colors.black.withValues(alpha: 0.2),
-                    child: InkWell(
-                      onTap: _handleNext,
-                      borderRadius: BorderRadius.circular(28),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              isLastExercise ? 'Finish' : 'Next',
-                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Icon(
-                              isLastExercise ? Icons.check : Icons.arrow_forward,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: SafeArea(
+              top: false,
+              child: ExerciseNextButton(
+                onPressed: _handleNext,
+                label: isLastExercise ? 'Finish' : 'Next',
+                icon: isLastExercise ? Icons.check : Icons.arrow_forward,
               ),
             ),
+          ),
       ],
     );
   }
