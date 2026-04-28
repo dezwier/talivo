@@ -39,6 +39,17 @@ LANGUAGE_SCRIPT_CODES = {
     "th": ["latin_translit", "thai"],
 }
 
+DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
+    # Multi-script languages: default to the script typically used for native reading.
+    "jp": "kanji",
+    "zh": "han_simplified",
+    "ar": "arabic",
+    "el": "greek",
+    "uk": "cyrillic",
+    "hi": "devanagari",
+    "th": "thai",
+}
+
 
 def main() -> None:
     with Session(engine) as session:
@@ -62,10 +73,13 @@ def main() -> None:
         inserted = 0
         updated = 0
         for language_code, script_codes in LANGUAGE_SCRIPT_CODES.items():
+            default_script_code = DEFAULT_SCRIPT_CODE_BY_LANGUAGE.get(
+                language_code, script_codes[0]
+            )
             for idx, script_code in enumerate(script_codes, start=1):
                 script_id = available_scripts[script_code]
                 existing = session.get(LanguageScript, (language_code, script_id))
-                is_default = idx == 1
+                is_default = script_code == default_script_code
                 if existing is None:
                     session.add(
                         LanguageScript(
