@@ -40,6 +40,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/profile_to
     show showTopicDrawer;
 
 part 'dictionary_screen_state.dart';
+part 'dictionary_screen_language_switch.dart';
 
 class DictionaryScreen extends StatefulWidget {
   final int? topicId; // Optional topic ID to filter by
