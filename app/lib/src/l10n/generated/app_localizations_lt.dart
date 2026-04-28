@@ -1166,6 +1166,11 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnDueForReview => 'Laika kartoti';
 
   @override
+  String learnDueForReviewNextIn(Object time) {
+    return 'Laika kartoti (kitas $time)';
+  }
+
+  @override
   String get learnGraduatedCards => 'Baigtos kortelės';
 
   @override

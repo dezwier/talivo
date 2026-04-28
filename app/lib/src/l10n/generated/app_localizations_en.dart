@@ -1161,6 +1161,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnDueForReview => 'Due for review';
 
   @override
+  String learnDueForReviewNextIn(Object time) {
+    return 'Due for review (next $time)';
+  }
+
+  @override
   String get learnGraduatedCards => 'Graduated cards';
 
   @override

@@ -92,6 +92,11 @@
       "time": { "type": "Object" }
     }
   },
+  "@learnDueForReviewNextIn": {
+    "placeholders": {
+      "time": { "type": "Object" }
+    }
+  },
   "@notificationFollowedTopic": {
     "placeholders": {
       "username": { "type": "Object" },
@@ -515,6 +520,7 @@
   "leaderboardUnknownError": "Onbekende fout",
   "leaderboardPremiumTrophiesMessage": "Iedereen kan meedoen aan de ranglijsten. Premiumgebruikers zien hun trofeeën op de profielpagina.",
   "learnDueForReview": "Te herhalen",
+  "learnDueForReviewNextIn": "Te herhalen (volgende {time})",
   "learnGraduatedCards": "Afgestudeerde kaarten",
   "learnHowToUseLearn": "Hoe gebruik je het Leerscherm",
   "learnHowToUseGrammarCatalog": "Hoe de grammaticacatalogus werkt",

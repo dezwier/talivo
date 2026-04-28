@@ -107,6 +107,11 @@
       "time": { "type": "Object" }
     }
   },
+  "@learnDueForReviewNextIn": {
+    "placeholders": {
+      "time": { "type": "Object" }
+    }
+  },
   "@notificationBatchCardsUpdated": {
     "placeholders": {
       "count": { "type": "int" }
@@ -535,6 +540,7 @@
   "leaderboardUnknownError": "Unknown error",
   "leaderboardPremiumTrophiesMessage": "Anyone can compete in the leaderboards. Premium users have their trophies shown on the profile page.",
   "learnDueForReview": "Due for review",
+  "learnDueForReviewNextIn": "Due for review (next {time})",
   "learnGraduatedCards": "Graduated cards",
   "learnHowToUseLearn": "How to use the Learn screen",
   "learnHowToUseGrammarCatalog": "How the language features catalog works",

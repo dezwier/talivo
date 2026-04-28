@@ -1161,6 +1161,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnDueForReview => 'Te herhalen';
 
   @override
+  String learnDueForReviewNextIn(Object time) {
+    return 'Te herhalen (volgende $time)';
+  }
+
+  @override
   String get learnGraduatedCards => 'Afgestudeerde kaarten';
 
   @override
