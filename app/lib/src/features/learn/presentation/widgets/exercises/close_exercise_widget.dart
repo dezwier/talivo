@@ -560,7 +560,11 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       selection: TextSelection.collapsed(offset: existingInput.length),
     );
     _previousInputLength = existingInput.length;
-    _inputFocusNode?.requestFocus();
+    // Run after the current tap sequence so parent tap handlers don't immediately unfocus it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _hasAnswered || _waitingForAudio.value) return;
+      _inputFocusNode?.requestFocus();
+    });
   }
 
   /// Check if all blank words are filled (reached their max length)
