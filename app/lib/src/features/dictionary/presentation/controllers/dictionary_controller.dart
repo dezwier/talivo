@@ -160,9 +160,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   // Setters - delegate to sub-controllers
   // ============================================================================
 
-  void setLanguageCodes(List<String> languageCodes) {
+  void setLanguageCodes(
+    List<String> languageCodes, {
+    bool triggerSearchReload = true,
+  }) {
     _filterController.setLanguageCodes(languageCodes);
-    if (_searchController.searchQuery.trim().isNotEmpty) {
+    if (triggerSearchReload && _searchController.searchQuery.trim().isNotEmpty) {
       _loadUserAndDictionary(reset: true, showLoading: false);
     }
   }
@@ -467,6 +470,28 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   Future<void> refresh() async {
     await _loadConceptCountTotal();
     return _loadUserAndDictionary(reset: true, isRefresh: true);
+  }
+
+  Future<void> applyLanguageSwitchAndRefresh({
+    required List<String> visibleLanguageCodes,
+  }) async {
+    beginInitialization();
+    try {
+      batchUpdateFilters(learningScriptCodes: <String>{});
+      setVisibleLanguageCodes(visibleLanguageCodes);
+      setLanguageCodes(
+        visibleLanguageCodes,
+        triggerSearchReload: false,
+      );
+    } finally {
+      endInitialization();
+    }
+    await _loadConceptCountTotal();
+    await _loadUserAndDictionary(
+      reset: true,
+      isRefresh: true,
+      showLoading: false,
+    );
   }
 
   /// Refreshes a single concept item in-place so only that card updates.
