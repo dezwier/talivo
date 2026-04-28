@@ -18,6 +18,15 @@ class _LearnScreenState extends State<LearnScreen> {
   bool _isInitializingController = false;
   bool _hasPerformedInitialLoad = false;
   bool _hasSignalledSplashReady = false;
+  bool _isLanguageSwitchInProgress = false;
+  int _activeLanguageSwitchToken = 0;
+  _LearnStartSnapshot? _frozenLearnStartSnapshot;
+  String? _frozenErrorMessage;
+  bool? _frozenShowReportCard;
+  bool? _frozenIsLessonActive;
+  bool? _frozenIsLoggedOut;
+  bool _lockGrammarButtonVisibility = false;
+  bool? _frozenCanShowGrammarButton;
 
   // Track previous user/languages to detect when learning language is changed in settings
   int? _previousUserId;
@@ -139,29 +148,7 @@ class _LearnScreenState extends State<LearnScreen> {
           (currentUser?.langNative != _previousLangNative ||
               currentUser?.langLearning != _previousLangLearning);
       if (sameUser && languagesChanged && mounted) {
-        // Clear script selection when language changes to avoid stale codes from previous language.
-        _controller.batchUpdateFilters(learningScriptCodes: <String>{});
-        setState(() {
-          _isLoadingLeitner = true;
-          // Keep _leitnerDistribution so the card stays the same until new data is loaded
-          // Drop script rows from the previous learning language so prefs clamp / prefs apply
-          // use options for the new language only.
-          _learningScriptOptions = [];
-        });
-        final topicsProvider =
-            Provider.of<TopicsProvider>(context, listen: false);
-        await _loadTopics(topicsProvider);
-        if (!mounted) return;
-        await _loadLearningScriptsForFilter();
-        if (!mounted) return;
-        // [_loadTopics] may have applied prefs while script rows were still empty; re-apply
-        // now that [_learningScriptOptions] matches the new language so script selection is restored.
-        _topicFilterPrefsAppliedKey = null;
-        await _ensureLearnFilterSheetPrefsApplied(
-          topicsProvider.topics,
-          validScriptCodes: _scriptCodesForPrefsClamp(),
-        );
-        await _handleRefresh();
+        await _runLanguageSwitchRefresh(++_activeLanguageSwitchToken);
       }
     } else {
       // User logged out - clear Leitner distribution and allow re-init on next login
@@ -178,6 +165,81 @@ class _LearnScreenState extends State<LearnScreen> {
     _previousUserId = currentUserId;
     _previousLangNative = currentUser?.langNative;
     _previousLangLearning = currentUser?.langLearning;
+  }
+
+  Future<void> _runLanguageSwitchRefresh(int switchToken) async {
+    // Clear script selection when language changes to avoid stale codes from previous language.
+    _controller.batchUpdateFilters(learningScriptCodes: <String>{});
+    if (mounted) {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      setState(() {
+        _isLanguageSwitchInProgress = true;
+        _lockGrammarButtonVisibility = true;
+        _frozenIsLoggedOut = !authProvider.isLoggedIn;
+        _frozenCanShowGrammarButton =
+            authProvider.isLoggedIn && widget.onOpenGrammarCatalog != null;
+        _frozenErrorMessage = _controller.errorMessage;
+        _frozenShowReportCard = _controller.showReportCard;
+        _frozenIsLessonActive = _controller.isLessonActive;
+        _frozenLearnStartSnapshot = _LearnStartSnapshot.fromState(
+          controller: _controller,
+          leitnerDistribution: _leitnerDistribution,
+          isLoadingLeitner: _isLoadingLeitner,
+        );
+        _isLoadingLeitner = true;
+        // Keep _leitnerDistribution so the card stays the same until new data is loaded
+        // Drop script rows from the previous learning language so prefs clamp / prefs apply
+        // use options for the new language only.
+        _learningScriptOptions = [];
+      });
+    }
+    try {
+      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+      await _loadTopics(topicsProvider);
+      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      await _loadLearningScriptsForFilter();
+      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      // [_loadTopics] may have applied prefs while script rows were still empty; re-apply
+      // now that [_learningScriptOptions] matches the new language so script selection is restored.
+      _topicFilterPrefsAppliedKey = null;
+      await _ensureLearnFilterSheetPrefsApplied(
+        topicsProvider.topics,
+        validScriptCodes: _scriptCodesForPrefsClamp(),
+      );
+      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      await _handleRefresh();
+      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      await _waitForNextFrame();
+    } finally {
+      if (mounted && switchToken == _activeLanguageSwitchToken) {
+        setState(() {
+          _isLanguageSwitchInProgress = false;
+          _frozenLearnStartSnapshot = null;
+          _frozenErrorMessage = null;
+          _frozenShowReportCard = null;
+          _frozenIsLessonActive = null;
+          _frozenIsLoggedOut = null;
+        });
+        unawaited(_releaseGrammarButtonVisibilityLock(switchToken));
+      }
+    }
+  }
+
+  Future<void> _releaseGrammarButtonVisibilityLock(int switchToken) async {
+    await Future<void>.delayed(const Duration(milliseconds: 260));
+    if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+    setState(() {
+      _lockGrammarButtonVisibility = false;
+      _frozenCanShowGrammarButton = null;
+    });
+  }
+
+  Future<void> _waitForNextFrame() {
+    final completer = Completer<void>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      completer.complete();
+    });
+    return completer.future;
   }
 
   Future<void> _tryHandleSingleConceptLessonRequest() async {
@@ -506,6 +568,20 @@ class _LearnScreenState extends State<LearnScreen> {
         listenable: _controller,
         builder: (context, _) {
           final l10n = AppLocalizations.of(context)!;
+          final freezeUi = _isLanguageSwitchInProgress;
+          final effectiveIsLoggedOut = freezeUi
+              ? (_frozenIsLoggedOut ?? isLoggedOut)
+              : isLoggedOut;
+          final effectiveErrorMessage =
+              freezeUi ? _frozenErrorMessage : _controller.errorMessage;
+          final effectiveShowReportCard =
+              freezeUi ? (_frozenShowReportCard ?? false) : _controller.showReportCard;
+          final effectiveIsLessonActive =
+              freezeUi ? (_frozenIsLessonActive ?? false) : _controller.isLessonActive;
+          final canShowGrammarButton = _lockGrammarButtonVisibility
+              ? (_frozenCanShowGrammarButton ?? false)
+              : (!effectiveIsLoggedOut && widget.onOpenGrammarCatalog != null);
+          final frozenStart = freezeUi ? _frozenLearnStartSnapshot : null;
 
           // =========================
           // Main learn hub content
@@ -514,7 +590,7 @@ class _LearnScreenState extends State<LearnScreen> {
 
           // When logged out, skip error state and show layout with empty data.
           // When logged in, show error state if there's an error.
-          if (_controller.errorMessage != null && !isLoggedOut) {
+          if (effectiveErrorMessage != null && !effectiveIsLoggedOut) {
             cardsTab = RefreshIndicator(
               onRefresh: _handleRefresh,
               child: SingleChildScrollView(
@@ -534,7 +610,7 @@ class _LearnScreenState extends State<LearnScreen> {
                           ),
                           const SizedBox(height: 16),
                           Text(
-                            _controller.errorMessage!,
+                            effectiveErrorMessage,
                             style: Theme.of(context)
                                 .textTheme
                                 .bodyMedium
@@ -550,7 +626,7 @@ class _LearnScreenState extends State<LearnScreen> {
                 ),
               ),
             );
-          } else if (_controller.showReportCard) {
+          } else if (effectiveShowReportCard) {
             // Show report card if lesson finished.
             cardsTab = LessonReportCardWidget(
               performances: _controller.exercisePerformances,
@@ -558,7 +634,7 @@ class _LearnScreenState extends State<LearnScreen> {
                 await _handleReportCardDone();
               },
             );
-          } else if (_controller.isLessonActive) {
+          } else if (effectiveIsLessonActive) {
             // Show exercise carousel if lesson is active.
             cardsTab = ExerciseCarouselWidget(
               exercises: _controller.exercises,
@@ -578,7 +654,7 @@ class _LearnScreenState extends State<LearnScreen> {
             // Show start screen if lesson is not active.
             // When logged out, show dummy chart data.
             LeitnerDistribution? displayLeitnerDistribution;
-            if (isLoggedOut) {
+            if (effectiveIsLoggedOut) {
               // Dummy data: New 20, bins 1–9: 5, 4, 3, 2, 3, 3, 4, 7, 9 (bin 8=7, bin 9=9), graduated 25
               const dummyBinCounts1to9 = [5, 4, 3, 2, 3, 3, 4, 7, 9];
               final dummyBins = <LeitnerBinData>[
@@ -602,7 +678,8 @@ class _LearnScreenState extends State<LearnScreen> {
                 newConceptsCount: 20,
               );
             } else {
-              displayLeitnerDistribution = _leitnerDistribution;
+              displayLeitnerDistribution =
+                  frozenStart?.leitnerDistribution ?? _leitnerDistribution;
             }
 
             cardsTab = RefreshIndicator(
@@ -615,25 +692,28 @@ class _LearnScreenState extends State<LearnScreen> {
                     LessonStartWidget(
                       showReadyToLearnHeader: true,
                       tutorialRunId: _learnTutorialRunId,
-                      cardCount: _controller.concepts.length,
-                      totalConceptsCount: _controller.totalConceptsCount,
-                      filteredConceptsCount: _controller.filteredConceptsCount,
-                      conceptsWithBothLanguagesCount: isLoggedOut
+                      cardCount: frozenStart?.cardCount ?? _controller.concepts.length,
+                      totalConceptsCount: frozenStart?.totalConceptsCount ??
+                          _controller.totalConceptsCount,
+                      filteredConceptsCount: frozenStart?.filteredConceptsCount ??
+                          _controller.filteredConceptsCount,
+                      conceptsWithBothLanguagesCount: effectiveIsLoggedOut
                           ? 85
-                          : _controller
-                              .conceptsWithBothLanguagesCount, // dummy sum when logged out
+                          : (frozenStart?.conceptsWithBothLanguagesCount ??
+                              _controller.conceptsWithBothLanguagesCount), // dummy sum when logged out
                       conceptsWithoutCardsCount:
-                          _controller.conceptsWithoutCardsCount,
-                      dueCardsCount: _controller.dueCardsCount,
-                      cardsToLearn: _controller.cardsToLearn,
-                      cardMode: _controller.cardMode,
+                          frozenStart?.conceptsWithoutCardsCount ??
+                              _controller.conceptsWithoutCardsCount,
+                      dueCardsCount:
+                          frozenStart?.dueCardsCount ?? _controller.dueCardsCount,
+                      cardsToLearn:
+                          frozenStart?.cardsToLearn ?? _controller.cardsToLearn,
+                      cardMode: frozenStart?.cardMode ?? _controller.cardMode,
                       onCardsToLearnChanged: _controller.setCardsToLearn,
                       onFilterPressed: null,
                       onGrammarPressed:
-                          isLoggedOut || widget.onOpenGrammarCatalog == null
-                              ? null
-                              : _openGrammarCatalogDrawer,
-                      onSettingsChanged: isLoggedOut
+                          canShowGrammarButton ? _openGrammarCatalogDrawer : null,
+                      onSettingsChanged: effectiveIsLoggedOut
                           ? null
                           : (cardsToLearn, cardMode) async {
                               await _controller.refresh(
@@ -641,7 +721,7 @@ class _LearnScreenState extends State<LearnScreen> {
                                 cardMode: cardMode,
                               );
                             },
-                      onGenerateAndStartLesson: isLoggedOut
+                      onGenerateAndStartLesson: effectiveIsLoggedOut
                           ? null
                           : (cardsToLearn, cardMode) async {
                               await _controller.generateWorkout(
@@ -657,12 +737,14 @@ class _LearnScreenState extends State<LearnScreen> {
                       userId: _controller.currentUser?.id,
                       onNavigateToProfile: widget.onNavigateToProfile,
                       onRefreshLeitner:
-                          isLoggedOut ? null : () => _loadLeitnerDistribution(),
-                      isLoadingLeitner: isLoggedOut ? false : _isLoadingLeitner,
+                          effectiveIsLoggedOut ? null : () => _loadLeitnerDistribution(),
+                      isLoadingLeitner: effectiveIsLoggedOut
+                          ? false
+                          : (frozenStart?.isLoadingLeitner ?? _isLoadingLeitner),
                       intervalStartHours:
                           _controller.currentUser?.leitnerIntervalStart ?? 23,
                       onConfigUpdated:
-                          isLoggedOut ? null : _handleConfigUpdated,
+                          effectiveIsLoggedOut ? null : _handleConfigUpdated,
                     ),
                   ],
                 ),
@@ -670,19 +752,90 @@ class _LearnScreenState extends State<LearnScreen> {
             );
           }
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          return Stack(
             children: [
-              ScreenHeader(
-                title: l10n.navLearn,
-                description: l10n.learnScreenDescription,
-                icon: Icons.school_rounded,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ScreenHeader(
+                    title: l10n.navLearn,
+                    description: l10n.learnScreenDescription,
+                    icon: Icons.school_rounded,
+                  ),
+                  Expanded(child: cardsTab),
+                ],
               ),
-              Expanded(child: cardsTab),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: AnimatedOpacity(
+                    opacity: _isLanguageSwitchInProgress ? 1 : 0,
+                    duration: const Duration(milliseconds: 120),
+                    child: const SafeArea(
+                      bottom: false,
+                      child: LinearProgressIndicator(minHeight: 2),
+                    ),
+                  ),
+                ),
+              ),
+              if (_isLanguageSwitchInProgress)
+                const Positioned.fill(
+                  child: AbsorbPointer(
+                    absorbing: true,
+                    child: SizedBox.expand(),
+                  ),
+                ),
             ],
           );
         },
       ),
+    );
+  }
+}
+
+class _LearnStartSnapshot {
+  final int cardCount;
+  final int totalConceptsCount;
+  final int filteredConceptsCount;
+  final int conceptsWithBothLanguagesCount;
+  final int conceptsWithoutCardsCount;
+  final int dueCardsCount;
+  final int cardsToLearn;
+  final String cardMode;
+  final LeitnerDistribution? leitnerDistribution;
+  final bool isLoadingLeitner;
+
+  const _LearnStartSnapshot({
+    required this.cardCount,
+    required this.totalConceptsCount,
+    required this.filteredConceptsCount,
+    required this.conceptsWithBothLanguagesCount,
+    required this.conceptsWithoutCardsCount,
+    required this.dueCardsCount,
+    required this.cardsToLearn,
+    required this.cardMode,
+    required this.leitnerDistribution,
+    required this.isLoadingLeitner,
+  });
+
+  factory _LearnStartSnapshot.fromState({
+    required LearnController controller,
+    required LeitnerDistribution? leitnerDistribution,
+    required bool isLoadingLeitner,
+  }) {
+    return _LearnStartSnapshot(
+      cardCount: controller.concepts.length,
+      totalConceptsCount: controller.totalConceptsCount,
+      filteredConceptsCount: controller.filteredConceptsCount,
+      conceptsWithBothLanguagesCount: controller.conceptsWithBothLanguagesCount,
+      conceptsWithoutCardsCount: controller.conceptsWithoutCardsCount,
+      dueCardsCount: controller.dueCardsCount,
+      cardsToLearn: controller.cardsToLearn,
+      cardMode: controller.cardMode,
+      leitnerDistribution: leitnerDistribution,
+      isLoadingLeitner: isLoadingLeitner,
     );
   }
 }
