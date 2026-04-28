@@ -37,6 +37,9 @@ class DictionaryScreenBody extends StatelessWidget {
   final VoidCallback? onNavigateToProfile;
   final Widget Function(PairedDictionaryItem item, bool isFirstCard)
       itemBuilder;
+  final bool showLanguageSwitchIndicator;
+  final bool suppressGenerateFab;
+  final List<PairedDictionaryItem>? displayItemsOverride;
 
   /// When true (Cards hub), omits [ScreenHeader] and title/counter/info row; parent supplies chrome.
   final bool compactHubLayout;
@@ -71,12 +74,16 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.onStartTutorial,
     this.onNavigateToProfile,
     required this.itemBuilder,
+    required this.showLanguageSwitchIndicator,
+    this.suppressGenerateFab = false,
+    this.displayItemsOverride,
     this.compactHubLayout = false,
     this.fabOpacity = 1.0,
     this.onScrollActivityChanged,
   });
 
   List<PairedDictionaryItem> _displayItems(DictionaryController controller) {
+    if (displayItemsOverride != null) return displayItemsOverride!;
     if (isLoggedIn) return controller.filteredItems;
     return [dictionaryLoggedOutDummyItem];
   }
@@ -314,6 +321,21 @@ class DictionaryScreenBody extends StatelessWidget {
               ),
             ),
             Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  opacity: showLanguageSwitchIndicator ? 1 : 0,
+                  duration: const Duration(milliseconds: 120),
+                  child: const SafeArea(
+                    bottom: false,
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
               right: 12,
               bottom: MediaQuery.of(context).padding.bottom + 12,
               child: AnimatedOpacity(
@@ -325,7 +347,8 @@ class DictionaryScreenBody extends StatelessWidget {
                   generateButtonKey: tutorialGenerateKey,
                   exportButtonKey: tutorialExportKey,
                   onFilteringPressed: onFilterPressed,
-                  showGenerateFab: generatePreviewCardCount != null &&
+                  showGenerateFab: !suppressGenerateFab &&
+                      generatePreviewCardCount != null &&
                       generatePreviewCardCount! > 0,
                   showFilterFab: isLoggedIn && onFilterPressed != null,
                   onGenerateLemmasPressed: onGeneratePressed,

@@ -48,6 +48,15 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   /// Until then we show empty/loading so we never display items from any other load.
   bool _initialLoadCompleted = false;
   bool _isDictionaryScrolling = false;
+  bool _isLanguageSwitchInProgress = false;
+  int _activeLanguageSwitchToken = 0;
+  List<PairedDictionaryItem>? _frozenLanguageSwitchItems;
+  List<String>? _frozenLanguagesToShow;
+  Map<String, bool>? _frozenLanguageVisibility;
+  String? _frozenSourceLanguageCode;
+  String? _frozenTargetLanguageCode;
+  List<String>? _frozenEffectiveLearningScriptCodes;
+  bool _suppressGenerateFabDuringSwitch = false;
 
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
@@ -293,30 +302,30 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final languagesChanged = sameUser &&
         (currentUser?.langNative != _previousLangNative ||
             currentUser?.langLearning != _previousLangLearning);
+    bool didHandleLanguageSwitch = false;
     if (isNowLoggedIn && languagesChanged) {
-      _controller.batchUpdateFilters(learningScriptCodes: <String>{});
-      if (_allLanguages.isNotEmpty) {
-        final sourceCode = currentUser?.langNative;
-        final targetCode = currentUser?.langLearning;
-        _languageVisibilityManager.initializeForLoggedInUser(
-          _allLanguages,
-          sourceCode,
-          targetCode,
-          forceReset: true,
-        );
-        final visibleCodes =
-            _languageVisibilityManager.getVisibleLanguageCodes();
-        _controller.setVisibleLanguageCodes(visibleCodes);
-        _controller.setLanguageCodes(visibleCodes);
+      final visibleCodes = _buildVisibleCodesForUser(currentUser);
+      if (visibleCodes.isNotEmpty) {
+        didHandleLanguageSwitch = true;
+        unawaited(_runAtomicLanguageSwitch(
+          switchToken: ++_activeLanguageSwitchToken,
+          frozenSourceCode: _previousLangNative,
+          frozenTargetCode: _previousLangLearning,
+          sourceCode: currentUser?.langNative,
+          targetCode: currentUser?.langLearning,
+          visibleCodes: visibleCodes,
+        ));
       }
     }
 
     _previousUserId = currentUserId;
     _previousLangNative = currentUser?.langNative;
     _previousLangLearning = currentUser?.langLearning;
-    _dataHelper.loadTopics();
+    if (!didHandleLanguageSwitch) {
+      _dataHelper.loadTopics();
+    }
     final shouldRefreshNow = widget.isCurrentTab || widget.forceInitialLoad;
-    if (shouldRefreshNow) {
+    if (shouldRefreshNow && !didHandleLanguageSwitch) {
       _controller.refresh();
     }
     if (mounted) {
@@ -324,7 +333,109 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     }
   }
 
+  List<String> _buildVisibleCodesForUser(dynamic user) {
+    final validCodes = _allLanguages.map((language) => language.code).toSet();
+    final result = <String>[];
+    final sourceCode = user?.langNative;
+    final targetCode = user?.langLearning;
+    if (sourceCode != null &&
+        sourceCode.isNotEmpty &&
+        validCodes.contains(sourceCode)) {
+      result.add(sourceCode);
+    }
+    if (targetCode != null &&
+        targetCode.isNotEmpty &&
+        targetCode != sourceCode &&
+        validCodes.contains(targetCode)) {
+      result.add(targetCode);
+    }
+    return result;
+  }
+
+  Future<void> _runAtomicLanguageSwitch({
+    required int switchToken,
+    required String? frozenSourceCode,
+    required String? frozenTargetCode,
+    required String? sourceCode,
+    required String? targetCode,
+    required List<String> visibleCodes,
+  }) async {
+    if (!mounted) return;
+    setState(() {
+      _isLanguageSwitchInProgress = true;
+      _suppressGenerateFabDuringSwitch = true;
+      _frozenLanguageSwitchItems =
+          List<PairedDictionaryItem>.from(_controller.filteredItems);
+      _frozenLanguagesToShow =
+          List<String>.from(_languageVisibilityManager.languagesToShow);
+      _frozenLanguageVisibility =
+          Map<String, bool>.from(_languageVisibilityManager.languageVisibility);
+      _frozenSourceLanguageCode =
+          (frozenSourceCode != null && frozenSourceCode.isNotEmpty)
+              ? frozenSourceCode
+              : _controller.sourceLanguageCode;
+      _frozenTargetLanguageCode =
+          (frozenTargetCode != null && frozenTargetCode.isNotEmpty)
+              ? frozenTargetCode
+              : _controller.targetLanguageCode;
+      _frozenEffectiveLearningScriptCodes =
+          _controller.getEffectiveLearningScriptCodes() == null
+              ? null
+              : List<String>.from(
+                  _controller.getEffectiveLearningScriptCodes()!,
+                );
+    });
+    try {
+      await _controller.applyLanguageSwitchAndRefresh(
+        visibleLanguageCodes: visibleCodes,
+      );
+      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      _controller.beginInitialization();
+      _dataHelper.loadTopics();
+      await _waitForNextFrame();
+      await _waitForNextFrame();
+      _controller.endInitialization();
+      await _controller.refresh();
+      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      _languageVisibilityManager.initializeForLoggedInUser(
+        _allLanguages,
+        sourceCode,
+        targetCode,
+        forceReset: true,
+      );
+    } finally {
+      _controller.endInitialization();
+      if (mounted && switchToken == _activeLanguageSwitchToken) {
+        setState(() {
+          _isLanguageSwitchInProgress = false;
+          _frozenLanguageSwitchItems = null;
+          _frozenLanguagesToShow = null;
+          _frozenLanguageVisibility = null;
+          _frozenSourceLanguageCode = null;
+          _frozenTargetLanguageCode = null;
+          _frozenEffectiveLearningScriptCodes = null;
+        });
+        unawaited(_releaseGenerateFabSuppression(switchToken));
+      }
+    }
+  }
+
+  Future<void> _releaseGenerateFabSuppression(int switchToken) async {
+    await Future<void>.delayed(const Duration(milliseconds: 220));
+    if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+    setState(() => _suppressGenerateFabDuringSwitch = false);
+  }
+
+  Future<void> _waitForNextFrame() {
+    final completer = Completer<void>();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      completer.complete();
+    });
+    return completer.future;
+  }
+
   void _onTopicsChanged() {
+    if (_isLanguageSwitchInProgress) return;
     // Sync topic filter from provider only; do not full-refresh dictionary (reduces API storm on app start).
     // User can pull-to-refresh to refetch dictionary when needed.
     _topicsDebounceTimer?.cancel();
@@ -662,6 +773,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           onStartTutorial: compact ? () {} : _startDictionaryTutorial,
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
+          showLanguageSwitchIndicator: _isLanguageSwitchInProgress,
+          suppressGenerateFab: _suppressGenerateFabDuringSwitch,
+          displayItemsOverride: _isLanguageSwitchInProgress
+              ? _frozenLanguageSwitchItems
+              : null,
           fabOpacity: _isDictionaryScrolling ? 0.5 : 1.0,
           onScrollActivityChanged: (isScrolling) {
             if (!mounted || _isDictionaryScrolling == isScrolling) return;
@@ -677,6 +793,25 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   Widget _buildDictionaryItem(PairedDictionaryItem item,
       {bool isFirstCard = false}) {
     final isDummyItem = item.conceptId == 0;
+    final effectiveSourceCode = _isLanguageSwitchInProgress
+        ? (_frozenSourceLanguageCode ?? _controller.sourceLanguageCode)
+        : _controller.sourceLanguageCode;
+    final effectiveTargetCode = _isLanguageSwitchInProgress
+        ? (_frozenTargetLanguageCode ?? _controller.targetLanguageCode)
+        : _controller.targetLanguageCode;
+    final effectiveLanguageVisibility = _isLanguageSwitchInProgress
+        ? (_frozenLanguageVisibility ??
+            _languageVisibilityManager.languageVisibility)
+        : _languageVisibilityManager.languageVisibility;
+    final effectiveLanguagesToShow = _isLanguageSwitchInProgress
+        ? (_frozenLanguagesToShow ?? _languageVisibilityManager.languagesToShow)
+        : _languageVisibilityManager.languagesToShow;
+    final effectiveAllItems = _isLanguageSwitchInProgress
+        ? (_frozenLanguageSwitchItems ?? _controller.filteredItems)
+        : _controller.filteredItems;
+    final effectiveLearningScriptCodes = _isLanguageSwitchInProgress
+        ? _frozenEffectiveLearningScriptCodes
+        : _controller.getEffectiveLearningScriptCodes();
     final uid = _controller.currentUser?.id;
     final l10n = AppLocalizations.of(context)!;
     final showLongPress = !isDummyItem && uid != null;
@@ -700,25 +835,24 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         .toSet();
     return DictionaryItemWidget(
       item: item,
-      sourceLanguageCode: _controller.sourceLanguageCode,
-      targetLanguageCode: _controller.targetLanguageCode,
-      enabledLearningScriptCodes:
-          _controller.getEffectiveLearningScriptCodes(),
+      sourceLanguageCode: effectiveSourceCode,
+      targetLanguageCode: effectiveTargetCode,
+      enabledLearningScriptCodes: effectiveLearningScriptCodes,
       languagesWithGender: languagesWithGender,
       languagesWithMultipleArticles: languagesWithMultipleArticles,
       languageVisibility: isDummyItem
           ? <String, bool>{} // Dummy: show both EN and IT, no visibility filter
-          : _languageVisibilityManager.languageVisibility,
+          : effectiveLanguageVisibility,
       languagesToShow: isDummyItem
           ? ['en', 'it'] // Dummy: hardcoded English and Italian lemmas
-          : (_languageVisibilityManager.languagesToShow.isNotEmpty
-              ? _languageVisibilityManager.languagesToShow
+          : (effectiveLanguagesToShow.isNotEmpty
+              ? effectiveLanguagesToShow
               : item.cards.map((c) => c.languageCode).toList()),
       showImage: true,
       showConceptInfo: true,
       showActionButtons: !isDummyItem,
       showTopicIconsInCenteredMetadata: widget.compactHubLayout,
-      allItems: _controller.filteredItems,
+      allItems: effectiveAllItems,
       onTap: null,
       onTopicTap: _handleDictionaryItemTopicTap,
       showLongPressActions: showLongPress,

@@ -26,9 +26,7 @@ class _LearningLanguageAppBarMenuState extends State<LearningLanguageAppBarMenu>
       final result = await auth.updateUserLanguages(null, code);
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      if (result['success'] == true) {
-        AppSnackbar.showSuccess(context, l10n.settingsSavedSuccessfully);
-      } else {
+      if (result['success'] != true) {
         AppSnackbar.showError(
           context,
           result['message'] as String? ?? l10n.profileFailedToUpdateLanguages,
