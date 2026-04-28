@@ -70,6 +70,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   int _hintCount = 0;
   bool _hintUsed = false;
   bool _wasSkipped = false;
+  bool _markAsCorrectOverride = false;
 
   dynamic _getConceptId(Map<String, dynamic> concept) {
     return concept['id'] ?? concept['concept_id'];
@@ -170,6 +171,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
         _hintCount = 0;
         _hintUsed = false;
         _wasSkipped = false;
+        _markAsCorrectOverride = false;
       });
     } else {
       _hasAnswered = false;
@@ -181,6 +183,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       _hintCount = 0;
       _hintUsed = false;
       _wasSkipped = false;
+      _markAsCorrectOverride = false;
     }
   }
 
@@ -242,9 +245,11 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   }
 
   bool get _isFailureAttempt => _hasRedLetters || _hintUsed || _wasSkipped;
+  bool get _isEffectiveFailureAttempt =>
+      _isFailureAttempt && !_markAsCorrectOverride;
 
   ExerciseOutcome _resolveOutcome() {
-    if (_isFailureAttempt) return ExerciseOutcome.failed;
+    if (_isEffectiveFailureAttempt) return ExerciseOutcome.failed;
     return ExerciseOutcome.succeeded;
   }
 
@@ -257,19 +262,9 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
 
   bool _computeHasRedLetters(String userText) {
     final expectedText = _originalPhrase.trim();
-    final userChars = userText.characters.toList();
-    final expectedChars = expectedText.characters.toList();
-    final compareLength = expectedChars.length > userChars.length
-        ? expectedChars.length
-        : userChars.length;
-    for (int i = 0; i < compareLength; i++) {
-      final expected = i < expectedChars.length ? expectedChars[i] : '';
-      final actual = i < userChars.length ? userChars[i] : '';
-      if (normalizeClozeText(actual) != normalizeClozeText(expected)) {
-        return true;
-      }
-    }
-    return false;
+    final normalizedUser = normalizeClozeText(userText);
+    final normalizedExpected = normalizeClozeText(expectedText);
+    return normalizedUser != normalizedExpected;
   }
 
   void _handleHint() {
@@ -773,7 +768,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                       ),
                       SizedBox(height: 24 + keyboardInset),
                     ] else ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: canRenderEvaluationCard
@@ -813,6 +808,28 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                                 textAlign: TextAlign.center,
                               ),
                       ),
+                      if (_isFailureAttempt)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text('Mark as correct'),
+                                Checkbox(
+                                  value: _markAsCorrectOverride,
+                                  visualDensity: VisualDensity.compact,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _markAsCorrectOverride = value ?? false;
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       SizedBox(
                         height: showEvaluationOnly
                             ? bottomNextButtonSlotHeight
