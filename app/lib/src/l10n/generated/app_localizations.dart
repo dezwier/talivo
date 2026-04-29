@@ -1774,6 +1774,18 @@ abstract class AppLocalizations {
   /// **'All On'**
   String get filterAllOn;
 
+  /// No description provided for @filterCardFiltersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Card Filters'**
+  String get filterCardFiltersTitle;
+
+  /// No description provided for @filterCardFiltersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'These filters apply on both your card overview and lessons'**
+  String get filterCardFiltersSubtitle;
+
   /// No description provided for @filterFiltersTitle.
   ///
   /// In en, this message translates to:

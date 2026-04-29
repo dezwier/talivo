@@ -982,6 +982,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get filterAllOn => 'Viskas įjungta';
 
   @override
+  String get filterCardFiltersTitle => 'Kortelių filtrai';
+
+  @override
+  String get filterCardFiltersSubtitle =>
+      'Šie filtrai taikomi tiek kortelių apžvalgai, tiek pamokoms';
+
+  @override
   String get filterFiltersTitle => 'Filtrai';
 
   @override

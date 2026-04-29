@@ -450,6 +450,8 @@
   "dictionaryVisibilitySortLabel": "SORTEREN",
   "filterAllOff": "Alles uit",
   "filterAllOn": "Alles aan",
+  "filterCardFiltersTitle": "Kaartfilters",
+  "filterCardFiltersSubtitle": "Deze filters gelden voor zowel je kaartoverzicht als lessen",
   "filterFiltersTitle": "Filters",
   "filterSheetCountPair": "{filtered} van {total}",
   "@filterSheetCountPair": {

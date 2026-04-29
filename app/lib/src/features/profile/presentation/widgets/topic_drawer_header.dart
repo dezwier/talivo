@@ -9,12 +9,13 @@ import 'package:archipelago/src/features/topics/presentation/widgets/topic_subsc
 class TopicDrawerHeader extends StatelessWidget {
   final Topic topic;
   final User currentUser;
-  final int totalItems;
+  final int? totalItems;
   final bool isSubscribing;
   final String? creatorImageUrl;
   final String? creatorUsername;
   final VoidCallback onSettings;
   final VoidCallback onFollowUnfollow;
+  final VoidCallback onExport;
   /// Private topic shared with the current user: remove from deck (minus only).
   final VoidCallback? onRemoveSharedTopic;
   final VoidCallback onCreatorTap;
@@ -30,6 +31,7 @@ class TopicDrawerHeader extends StatelessWidget {
     this.creatorUsername,
     required this.onSettings,
     required this.onFollowUnfollow,
+    required this.onExport,
     this.onRemoveSharedTopic,
     required this.onCreatorTap,
     this.hideTitleCount = false,
@@ -90,7 +92,7 @@ class TopicDrawerHeader extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (!hideTitleCount) ...[
+                    if (!hideTitleCount && totalItems != null) ...[
                       const SizedBox(width: 6),
                       Text(
                         totalItems.toString(),
@@ -107,6 +109,25 @@ class TopicDrawerHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
+              SizedBox(
+                width: 34,
+                height: 34,
+                child: IconButton(
+                  icon: const Icon(Icons.file_download_outlined, size: 20),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 34,
+                  ),
+                  visualDensity: const VisualDensity(
+                    horizontal: 0,
+                    vertical: 0,
+                  ),
+                  onPressed: onExport,
+                  tooltip: 'Export Flashcards',
+                ),
+              ),
+              const SizedBox(width: 6),
               _buildCreatorAvatar(context),
               const SizedBox(width: 8),
               // Visibility count: only for public (people + follower count)

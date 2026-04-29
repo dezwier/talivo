@@ -976,6 +976,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterAllOn => 'All On';
 
   @override
+  String get filterCardFiltersTitle => 'Card Filters';
+
+  @override
+  String get filterCardFiltersSubtitle =>
+      'These filters apply on both your card overview and lessons';
+
+  @override
   String get filterFiltersTitle => 'Filters';
 
   @override

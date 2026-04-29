@@ -450,6 +450,8 @@
   "dictionaryVisibilitySortLabel": "RŪŠIUOTI",
   "filterAllOff": "Viskas išjungta",
   "filterAllOn": "Viskas įjungta",
+  "filterCardFiltersTitle": "Kortelių filtrai",
+  "filterCardFiltersSubtitle": "Šie filtrai taikomi tiek kortelių apžvalgai, tiek pamokoms",
   "filterFiltersTitle": "Filtrai",
   "filterSheetCountPair": "{filtered} iš {total}",
   "@filterSheetCountPair": {
