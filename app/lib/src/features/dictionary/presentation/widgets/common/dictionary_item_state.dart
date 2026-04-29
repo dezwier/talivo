@@ -19,13 +19,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   bool _showActionOverlay = false;
   late final AnimationController _flipController;
   double _cardWidth = 1;
-  double? _lastMeasuredFaceWidth;
-  double? _frontFaceHeight;
-  double? _backFaceHeight;
-  double? _equalizedFaceHeight;
-  bool _measurementQueued = false;
-  final GlobalKey _frontFaceMeasureKey = GlobalKey();
-  final GlobalKey _backFaceMeasureKey = GlobalKey();
   final Map<String, List<GrammarBreakdownItem>?> _grammarExpandedByFaceKey = {};
   final Set<String> _generatingMissingLemmaKeys = <String>{};
   bool _isDraggingHorizontally = false;
@@ -190,7 +183,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         oldWidget.targetLanguageCode != widget.targetLanguageCode ||
         !mapEquals(oldWidget.languageVisibility, widget.languageVisibility) ||
         !listEquals(oldWidget.languagesToShow, widget.languagesToShow)) {
-      _invalidateFaceHeightMeasurement();
+      // Face heights are now equalized by layout each frame.
     }
   }
 
@@ -261,43 +254,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     _springSnapTo(target);
   }
 
-  void _invalidateFaceHeightMeasurement() {
-    _frontFaceHeight = null;
-    _backFaceHeight = null;
-    _equalizedFaceHeight = null;
-  }
-
-  void _scheduleFaceHeightMeasurement() {
-    if (_measurementQueued) return;
-    _measurementQueued = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _measurementQueued = false;
-      if (!mounted) return;
-      final frontContext = _frontFaceMeasureKey.currentContext;
-      final backContext = _backFaceMeasureKey.currentContext;
-      if (frontContext == null || backContext == null) return;
-      final frontBox = frontContext.findRenderObject() as RenderBox?;
-      final backBox = backContext.findRenderObject() as RenderBox?;
-      if (frontBox == null || backBox == null) return;
-      final measuredFront = frontBox.size.height;
-      final measuredBack = backBox.size.height;
-      if (measuredFront <= 0 || measuredBack <= 0) return;
-      final measuredMax = math.max(measuredFront, measuredBack);
-      const tolerance = 0.5;
-      final changed = _frontFaceHeight == null ||
-          _backFaceHeight == null ||
-          _equalizedFaceHeight == null ||
-          (measuredFront - _frontFaceHeight!).abs() > tolerance ||
-          (measuredBack - _backFaceHeight!).abs() > tolerance ||
-          (measuredMax - _equalizedFaceHeight!).abs() > tolerance;
-      if (!changed) return;
-      setState(() {
-        _frontFaceHeight = measuredFront;
-        _backFaceHeight = measuredBack;
-        _equalizedFaceHeight = measuredMax;
-      });
-    });
-  }
   String _faceGrammarStateKey({
     required String faceIdentity,
     required String languageCode,
@@ -322,7 +278,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       } else {
         _grammarExpandedByFaceKey[stateKey] = next;
       }
-      _invalidateFaceHeightMeasurement();
     });
   }
 
@@ -400,35 +355,35 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   Widget build(BuildContext context) {
     final frontLanguageCode = _resolveFaceLanguageCode(isFront: true);
     final backLanguageCode = _resolveFaceLanguageCode(isFront: false);
-    final frontFace = _buildCardFace(
+    final visibleFrontFace = _buildCardFace(
       context,
       languageCode: frontLanguageCode,
       isFrontFace: true,
       includeTutorialWrappers: true,
     );
-    final backFace = _buildCardFace(
+    final visibleBackFace = _buildCardFace(
       context,
       languageCode: backLanguageCode,
       isFrontFace: false,
       includeTutorialWrappers: true,
     );
+    // Hidden sizing faces must not include tutorial wrappers/GlobalKeys.
+    final sizingFrontFace = _buildCardFace(
+      context,
+      languageCode: frontLanguageCode,
+      isFrontFace: true,
+      includeTutorialWrappers: false,
+    );
+    final sizingBackFace = _buildCardFace(
+      context,
+      languageCode: backLanguageCode,
+      isFrontFace: false,
+      includeTutorialWrappers: false,
+    );
     final cardContent = LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth.isFinite && constraints.maxWidth > 0) {
           _cardWidth = constraints.maxWidth;
-        }
-        final measurementWidth =
-            constraints.maxWidth.isFinite && constraints.maxWidth > 0
-                ? constraints.maxWidth
-                : _cardWidth;
-        if (measurementWidth > 0 &&
-            (_lastMeasuredFaceWidth == null ||
-                (_lastMeasuredFaceWidth! - measurementWidth).abs() > 0.5)) {
-          _lastMeasuredFaceWidth = measurementWidth;
-          _invalidateFaceHeightMeasurement();
-        }
-        if (measurementWidth > 0) {
-          _scheduleFaceHeightMeasurement();
         }
         // Keep logic unbounded for taps/swipes, but render with a wrapped angle
         // to avoid transform precision drift after many turns.
@@ -441,36 +396,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             normalizedAngle < (3 * math.pi / 2);
         return Stack(
           children: [
-            if (measurementWidth > 0)
-              Offstage(
-                child: IgnorePointer(
-                  child: SizedBox(
-                    width: measurementWidth,
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          key: _frontFaceMeasureKey,
-                          child: _buildCardFace(
-                            context,
-                            languageCode: frontLanguageCode,
-                            isFrontFace: true,
-                            includeTutorialWrappers: false,
-                          ),
-                        ),
-                        SizedBox(
-                          key: _backFaceMeasureKey,
-                          child: _buildCardFace(
-                            context,
-                            languageCode: backLanguageCode,
-                            isFrontFace: false,
-                            includeTutorialWrappers: false,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
             Transform(
               alignment: Alignment.center,
               transform: Matrix4.identity()
@@ -491,24 +416,35 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeInOutCubic,
+                  child: Stack(
                     alignment: Alignment.topCenter,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeInOutCubic,
-                      constraints: BoxConstraints(
-                        minHeight: _equalizedFaceHeight ?? 0,
+                    children: [
+                      ExcludeSemantics(
+                        child: IgnorePointer(
+                          child: Opacity(
+                            opacity: 0,
+                            child: sizingFrontFace,
+                          ),
+                        ),
                       ),
-                      child: isBackVisible
-                          ? Transform(
-                              alignment: Alignment.center,
-                              transform: Matrix4.identity()..rotateY(math.pi),
-                              child: backFace,
-                            )
-                          : frontFace,
-                    ),
+                      ExcludeSemantics(
+                        child: IgnorePointer(
+                          child: Opacity(
+                            opacity: 0,
+                            child: sizingBackFace,
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: isBackVisible
+                            ? Transform(
+                                alignment: Alignment.center,
+                                transform: Matrix4.identity()..rotateY(math.pi),
+                                child: visibleBackFace,
+                              )
+                            : visibleFrontFace,
+                      ),
+                    ],
                   ),
                 ),
               ),

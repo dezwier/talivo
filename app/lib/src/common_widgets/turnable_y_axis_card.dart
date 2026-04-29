@@ -36,13 +36,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _flipController;
   double _cardWidth = 1;
-  double? _lastMeasuredFaceWidth;
-  double? _frontFaceHeight;
-  double? _backFaceHeight;
-  double? _equalizedFaceHeight;
-  bool _measurementQueued = false;
-  final GlobalKey _frontFaceMeasureKey = GlobalKey();
-  final GlobalKey _backFaceMeasureKey = GlobalKey();
   bool _isDraggingHorizontally = false;
   double _lastTapTargetAngle = 0;
 
@@ -75,11 +68,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
     if (widget.resetIdentity != oldWidget.resetIdentity) {
       _flipController.value = 0;
       _lastTapTargetAngle = 0;
-      _invalidateFaceHeightMeasurement();
-    }
-    if (oldWidget.borderRadius != widget.borderRadius ||
-        oldWidget.fixedFaceHeight != widget.fixedFaceHeight) {
-      _invalidateFaceHeightMeasurement();
     }
   }
 
@@ -143,44 +131,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
     _springSnapTo(target);
   }
 
-  void _invalidateFaceHeightMeasurement() {
-    _frontFaceHeight = null;
-    _backFaceHeight = null;
-    _equalizedFaceHeight = null;
-  }
-
-  void _scheduleFaceHeightMeasurement() {
-    if (_measurementQueued) return;
-    _measurementQueued = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _measurementQueued = false;
-      if (!mounted) return;
-      final frontContext = _frontFaceMeasureKey.currentContext;
-      final backContext = _backFaceMeasureKey.currentContext;
-      if (frontContext == null || backContext == null) return;
-      final frontBox = frontContext.findRenderObject() as RenderBox?;
-      final backBox = backContext.findRenderObject() as RenderBox?;
-      if (frontBox == null || backBox == null) return;
-      final measuredFront = frontBox.size.height;
-      final measuredBack = backBox.size.height;
-      if (measuredFront <= 0 || measuredBack <= 0) return;
-      final measuredMax = math.max(measuredFront, measuredBack);
-      const tolerance = 0.5;
-      final changed = _frontFaceHeight == null ||
-          _backFaceHeight == null ||
-          _equalizedFaceHeight == null ||
-          (measuredFront - _frontFaceHeight!).abs() > tolerance ||
-          (measuredBack - _backFaceHeight!).abs() > tolerance ||
-          (measuredMax - _equalizedFaceHeight!).abs() > tolerance;
-      if (!changed) return;
-      setState(() {
-        _frontFaceHeight = measuredFront;
-        _backFaceHeight = measuredBack;
-        _equalizedFaceHeight = measuredMax;
-      });
-    });
-  }
-
   double _normalizedAngle(double angle) {
     final normalized = angle % _fullTurnRadians;
     return normalized < 0 ? normalized + _fullTurnRadians : normalized;
@@ -216,15 +166,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
             constraints.maxWidth.isFinite && constraints.maxWidth > 0
                 ? constraints.maxWidth
                 : _cardWidth;
-        if (measurementWidth > 0 &&
-            (_lastMeasuredFaceWidth == null ||
-                (_lastMeasuredFaceWidth! - measurementWidth).abs() > 0.5)) {
-          _lastMeasuredFaceWidth = measurementWidth;
-          _invalidateFaceHeightMeasurement();
-        }
-        if (measurementWidth > 0 && widget.fixedFaceHeight == null) {
-          _scheduleFaceHeightMeasurement();
-        }
         final fixedH = widget.fixedFaceHeight;
         final angle = _normalizedSignedAngle(_rotationAngle);
         final normalizedAngle = _normalizedAngle(angle);
@@ -243,50 +184,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
 
         return Stack(
           children: [
-            if (measurementWidth > 0 && fixedH == null)
-              Offstage(
-                child: IgnorePointer(
-                  child: SizedBox(
-                    width: measurementWidth,
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          key: _frontFaceMeasureKey,
-                          child: widget.front,
-                        ),
-                        SizedBox(
-                          key: _backFaceMeasureKey,
-                          child: widget.back,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            if (measurementWidth > 0 && fixedH != null && fixedH > 0)
-              Offstage(
-                child: IgnorePointer(
-                  child: SizedBox(
-                    width: measurementWidth,
-                    child: Column(
-                      children: [
-                        SizedBox(
-                          key: _frontFaceMeasureKey,
-                          width: measurementWidth,
-                          height: fixedH,
-                          child: widget.front,
-                        ),
-                        SizedBox(
-                          key: _backFaceMeasureKey,
-                          width: measurementWidth,
-                          height: fixedH,
-                          child: widget.back,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
             Transform(
               alignment: Alignment.center,
               transform: Matrix4.identity()
@@ -313,18 +210,36 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
                           height: fixedH,
                           child: faceChild,
                         )
-                      : AnimatedSize(
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeInOutCubic,
+                      : Stack(
                           alignment: Alignment.topCenter,
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeInOutCubic,
-                            constraints: BoxConstraints(
-                              minHeight: _equalizedFaceHeight ?? 0,
+                          children: [
+                            ExcludeSemantics(
+                              child: IgnorePointer(
+                                child: Opacity(
+                                  opacity: 0,
+                                  child: widget.front,
+                                ),
+                              ),
                             ),
-                            child: faceChild,
-                          ),
+                            ExcludeSemantics(
+                              child: IgnorePointer(
+                                child: Opacity(
+                                  opacity: 0,
+                                  child: widget.back,
+                                ),
+                              ),
+                            ),
+                            Positioned.fill(
+                              child: isBackVisible
+                                  ? Transform(
+                                      alignment: Alignment.center,
+                                      transform: Matrix4.identity()
+                                        ..rotateY(math.pi),
+                                      child: widget.back,
+                                    )
+                                  : widget.front,
+                            ),
+                          ],
                         ),
                 ),
               ),
