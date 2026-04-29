@@ -1,0 +1,436 @@
+introduction.high_level.arabic_diglossia:
+  description: 'Understanding the relationship between Modern Standard Arabic (MSA) and various regional dialects (Ammiya).'
+  example: 'يُستخدم الفصحى في الأخبار والعامية في الشارع. (Standard is used in news and colloquial in the street.)'
+  cefr: A1
+introduction.high_level.alphabet_and_direction:
+  description: 'The Arabic script is an abjad written from right to left with 28 letters.'
+  example: 'اللغة العربية تُكتب من اليمين إلى اليسار. (The Arabic language is written from right to left.)'
+  cefr: A1
+phonology.consonants.sun_and_moon_letters:
+  description: 'Assimilation of the definite article "Al" with sun letters vs. non-assimilation with moon letters.'
+  example: 'الشمس (Ash-shams) vs. القمر (Al-qamar)'
+  cefr: A1
+phonology.vowels.short_vowels_harakat:
+  description: 'The use of diacritical marks (Fatha, Kasra, Damma) to indicate short vowel sounds.'
+  example: 'كَتَبَ (Kataba - he wrote)'
+  cefr: A1
+orthography.script.letter_shapes:
+  description: 'Arabic letters change shape based on their position: isolated, initial, medial, or final.'
+  example: 'ـبـ / بـ / ـب / ب'
+  cefr: A1
+orthography.script.connecting_rules:
+  description: 'Rules for which letters connect to the next and which six "stubborn" letters do not.'
+  example: 'و، ز، ر، ذ، د، ا (Non-connectors)'
+  cefr: A1
+morphology.nouns.gender_feminine_marker:
+  description: 'Identification of feminine nouns using the Ta Marbuta ending.'
+  example: 'سيارة (Car - feminine)'
+  cefr: A1
+morphology.pronouns.personal_subject_singular:
+  description: 'Independent subject pronouns for singular persons (I, you, he, she).'
+  example: 'أنا طالب. (I am a student.)'
+  cefr: A1
+syntax.sentences.nominal_equational_basic:
+  description: 'Simple sentences composed of a subject and a predicate without an explicit "to be" verb in the present.'
+  example: 'البيتُ كبيرٌ. (The house is big.)'
+  cefr: A1
+lexicon-semantics.vocabulary.greetings_basic:
+  description: 'Standard phrases used for meeting and greeting people.'
+  example: 'السلام عليكم (Peace be upon you)'
+  cefr: A1
+lexicon-semantics.vocabulary.numbers_cardinal_1_10:
+  description: 'Basic cardinal numbers used for counting items.'
+  example: 'واحد، اثنان، ثلاثة... (One, two, three...)'
+  cefr: A1
+pragmatics.social.politeness_formulas:
+  description: 'Common expressions of courtesy and social etiquette.'
+  example: 'من فضلك (Please)'
+  cefr: A1
+phonology.consonants.emphatic_sounds:
+  description: 'Production of pharyngealized consonants that affect surrounding vowels.'
+  example: 'ص، ض، ط، ظ'
+  cefr: A2
+phonology.vowels.long_vowel_extension:
+  description: 'Distinguishing between short vowels and long vowels (Alif, Waw, Ya).'
+  example: 'قَالَ (Qaala - he said) vs. قَلَّ (Qalla - it became less)'
+  cefr: A2
+orthography.diacritics.shadda_gemination:
+  description: 'The shadda mark indicating doubled or lengthened consonant sounds.'
+  example: 'مُدَرِّس (Teacher - with doubled "r")'
+  cefr: A2
+orthography.diacritics.tanween_nunation:
+  description: 'Indefinite markers added to the end of nouns (an, in, un).'
+  example: 'كتابٌ (A book)'
+  cefr: A2
+morphology.nouns.plural_sound_masculine:
+  description: 'Forming regular masculine plurals by adding suffixes like "oon" or "een".'
+  example: 'مهندسون (Engineers)'
+  cefr: A2
+morphology.nouns.plural_sound_feminine:
+  description: 'Forming regular feminine plurals by adding the "aat" suffix.'
+  example: 'طالبات (Students - female)'
+  cefr: A2
+morphology.pronouns.possessive_clitics_singular:
+  description: 'Suffixes attached to nouns to indicate possession for singular owners.'
+  example: 'كتابي (My book)'
+  cefr: A2
+morphology.verbs.past_tense_singular:
+  description: 'Conjugating triliteral verbs in the perfective (past) aspect for singular subjects.'
+  example: 'ذهبتُ إلى السوق. (I went to the market.)'
+  cefr: A2
+morphology.verbs.present_tense_singular:
+  description: 'Conjugating triliteral verbs in the imperfective (present) aspect for singular subjects.'
+  example: 'أشربُ القهوة. (I drink coffee.)'
+  cefr: A2
+morphology.adjectives.agreement_gender_number:
+  description: 'Adjectives must agree with the nouns they modify in gender and number.'
+  example: 'بنتٌ جميلةٌ (A beautiful girl)'
+  cefr: A2
+syntax.negation.present_la:
+  description: 'Using "La" to negate present tense habitual actions.'
+  example: 'لا آكل اللحم. (I do not eat meat.)'
+  cefr: A2
+syntax.questions.interrogative_particles:
+  description: 'Using particles like "Hal" or "A" to form yes/no questions.'
+  example: 'هل أنت بخير؟ (Are you okay?)'
+  cefr: A2
+syntax.prepositions.common_locatives:
+  description: 'Using basic prepositions to indicate location or direction.'
+  example: 'في، على، إلى، من (In, on, to, from)'
+  cefr: A2
+lexicon-semantics.vocabulary.family_members:
+  description: 'Terms for immediate and extended family relations.'
+  example: 'أب، أم، أخ، أخت (Father, mother, brother, sister)'
+  cefr: A2
+lexicon-semantics.vocabulary.time_days_months:
+  description: 'Names of days of the week and months of the year.'
+  example: 'يوم الاثنين (Monday)'
+  cefr: A2
+pragmatics.functions.ordering_food:
+  description: 'Standard phrases used in restaurants and cafes.'
+  example: 'أريد الحساب لو سمحت. (I want the bill, please.)'
+  cefr: A2
+discourse.cohesion.conjunction_wa:
+  description: 'Using "Wa" as a basic additive coordinator for words and sentences.'
+  example: 'أكلتُ ونمتُ. (I ate and slept.)'
+  cefr: A2
+phonology.consonants.glottal_stop_hamza:
+  description: 'The role and pronunciation of the Hamza in various positions.'
+  example: 'سأل (He asked)'
+  cefr: B1
+orthography.hamza.rules_of_writing:
+  description: 'Complex rules for writing the Hamza on a "chair" (Alif, Waw, Ya) or on the line.'
+  example: 'رئيس، سؤال، ماء (Head, question, water)'
+  cefr: B1
+morphology.roots.triliteral_system:
+  description: 'The core system of three-letter roots (Radicals) from which most words are derived.'
+  example: 'ك-ت-ب (K-T-B: writing related)'
+  cefr: B1
+morphology.nouns.dual_form:
+  description: 'Special grammatical category for exactly two of something.'
+  example: 'كتابان (Two books)'
+  cefr: B1
+morphology.nouns.broken_plurals_common:
+  description: 'Irregular plural patterns that involve changing the internal structure of the word.'
+  example: 'بيت / بيوت (House / Houses)'
+  cefr: B1
+morphology.verbs.form_ii_intensive:
+  description: 'Derived verb Form II (Fa''ala) often indicating intensity or causation.'
+  example: 'درّس (To teach/cause to learn)'
+  cefr: B1
+morphology.verbs.form_iii_associative:
+  description: 'Derived verb Form III (Faa''ala) indicating interaction or participation.'
+  example: 'سافر (To travel/interact with distance)'
+  cefr: B1
+morphology.verbs.form_iv_causative:
+  description: 'Derived verb Form IV (Af''ala) primarily used for causative meanings.'
+  example: 'أرسل (To send/cause to go)'
+  cefr: B1
+morphology.verbs.form_v_reflexive:
+  description: 'Derived verb Form V (Tafa''ala) often reflexive of Form II.'
+  example: 'تعلّم (To learn/teach oneself)'
+  cefr: B1
+morphology.verbs.future_prefix_sawfa:
+  description: 'Using "Sa" or "Sawfa" to indicate the future tense.'
+  example: 'سأذهبُ غداً. (I will go tomorrow.)'
+  cefr: B1
+morphology.pronouns.object_clitics:
+  description: 'Suffixes attached to verbs to represent direct objects.'
+  example: 'رأيتهُ (I saw him)'
+  cefr: B1
+syntax.sentences.verbal_vso_order:
+  description: 'Standard sentence structure starting with a verb followed by a subject and object.'
+  example: 'كتبَ الولدُ الدرسَ. (The boy wrote the lesson.)'
+  cefr: B1
+syntax.negation.past_ma_lam:
+  description: 'Using "Ma" with the past tense or "Lam" with the jussive to negate past actions.'
+  example: 'لم أذهب (I did not go)'
+  cefr: B1
+syntax.adjectives.nisba_adjective:
+  description: 'Creating adjectives of origin or relation by adding a "Ya" suffix.'
+  example: 'مصري (Egyptian)'
+  cefr: B1
+syntax.possession.idafa_basic:
+  description: 'The genitive construct linking two nouns to show possession.'
+  example: 'بابُ البيتِ (The door of the house)'
+  cefr: B1
+lexicon-semantics.vocabulary.work_and_professions:
+  description: 'Terms related to careers, workplaces, and professional tasks.'
+  example: 'وظيفة، مكتب، راتب (Job, office, salary)'
+  cefr: B1
+lexicon-semantics.semantics.synonyms_basic:
+  description: 'Identifying common words with similar meanings to expand expression.'
+  example: 'جميل / وسيم (Beautiful / Handsome)'
+  cefr: B1
+pragmatics.functions.giving_directions:
+  description: 'Language used to guide someone through spatial locations.'
+  example: 'اتجه نحو اليمين. (Head toward the right.)'
+  cefr: B1
+discourse.cohesion.transition_fa:
+  description: 'Using "Fa" to show immediate sequence or logical consequence.'
+  example: 'دخلتُ فجلستُ. (I entered and [immediately] sat.)'
+  cefr: B1
+discourse.cohesion.transition_thumma:
+  description: 'Using "Thumma" to show sequence with a delay.'
+  example: 'درستُ ثم نمتُ. (I studied, then [later] I slept.)'
+  cefr: B1
+morphology.verbs.form_vi_reciprocal:
+  description: 'Derived verb Form VI (Tafaa''ala) indicating reciprocal action between two parties.'
+  example: 'تبادل (To exchange with each other)'
+  cefr: B2
+morphology.verbs.form_vii_passive_reflexive:
+  description: 'Derived verb Form VII (Infa''ala) usually used for passive or reflexive meanings.'
+  example: 'انكسر (It was broken / it broke)'
+  cefr: B2
+morphology.verbs.form_viii_reflexive_middle:
+  description: 'Derived verb Form VIII (Ifta''ala) for reflexive or intensified meanings.'
+  example: 'اشترك (To participate/subscribe)'
+  cefr: B2
+morphology.verbs.form_x_request_estimation:
+  description: 'Derived verb Form X (Istaf''ala) indicating seeking or requesting something.'
+  example: 'استغفر (To seek forgiveness)'
+  cefr: B2
+morphology.verbs.participle_active_ism_faail:
+  description: 'Formation of the active participle (doer of the action) from various verb forms.'
+  example: 'كاتب (Writer)'
+  cefr: B2
+morphology.verbs.participle_passive_ism_mafoul:
+  description: 'Formation of the passive participle (receiver of the action).'
+  example: 'مكتوب (Written)'
+  cefr: B2
+morphology.verbs.masdar_verbal_noun:
+  description: 'Nouns derived from verbs expressing the concept of the action.'
+  example: 'كتابة (Writing)'
+  cefr: B2
+morphology.nouns.comparative_superlative:
+  description: 'Using the "Af''al" pattern to express comparison and superlatives.'
+  example: 'أكبر (Bigger / Biggest)'
+  cefr: B2
+morphology.nouns.irab_nominative_marfu:
+  description: 'Markers for the nominative case, typically for subjects of nominal and verbal sentences.'
+  example: 'الولدُ (The boy - subject)'
+  cefr: B2
+morphology.nouns.irab_accusative_mansub:
+  description: 'Markers for the accusative case, typically for direct objects and adverbs.'
+  example: 'كتاباً (A book - object)'
+  cefr: B2
+morphology.nouns.irab_genitive_majrur:
+  description: 'Markers for the genitive case, typically after prepositions or in an Idafa.'
+  example: 'في البيتِ (In the house)'
+  cefr: B2
+syntax.particles.inna_and_sisters:
+  description: 'Particles that introduce nominal sentences and change the case of the subject to accusative.'
+  example: 'إنّ اللهَ غفورٌ. (Indeed, Allah is forgiving.)'
+  cefr: B2
+syntax.verbs.kaana_and_sisters:
+  description: 'Verbs that introduce nominal sentences and change the predicate to accusative.'
+  example: 'كان الجوُّ بارداً. (The weather was cold.)'
+  cefr: B2
+syntax.negation.future_lan:
+  description: 'Using "Lan" with the subjunctive to negate future possibilities.'
+  example: 'لن أسافرَ. (I will not travel.)'
+  cefr: B2
+syntax.relative_clauses.definite_relative_pronouns:
+  description: 'Using relative pronouns (Alladhi, Allati) for definite antecedent clauses.'
+  example: 'الرجل الذي رأيته (The man whom I saw)'
+  cefr: B2
+syntax.relative_clauses.indefinite_asyndetic:
+  description: 'Forming relative clauses for indefinite nouns without using a relative pronoun.'
+  example: 'رأيتُ رجلاً يبكي. (I saw a man [who] was crying.)'
+  cefr: B2
+syntax.conditionals.real_conditional_idha:
+  description: 'Using "Idha" for likely or real conditions in the future.'
+  example: 'إذا درستَ نجحتَ. (If you study, you will pass.)'
+  cefr: B2
+syntax.numbers.agreement_rules_11_99:
+  description: 'Complex gender and case agreement rules for numbers between 11 and 99.'
+  example: 'خمسة عشر طالباً (Fifteen students)'
+  cefr: B2
+lexicon-semantics.vocabulary.abstract_concepts:
+  description: 'Vocabulary for politics, economy, and social issues.'
+  example: 'ديمقراطية، تضخم، عدالة (Democracy, inflation, justice)'
+  cefr: B2
+pragmatics.functions.expressing_opinions:
+  description: 'Phrases to debate, agree, or disagree in formal contexts.'
+  example: 'من وجهة نظري (From my point of view)'
+  cefr: B2
+discourse.markers.logical_connectors:
+  description: 'Words used to structure arguments (e.g., however, furthermore).'
+  example: 'بالإضافة إلى ذلك (In addition to that)'
+  cefr: B2
+phonology.prosody.sentence_stress_intonation:
+  description: 'Patterns of stress and pitch used to convey meaning and emotion in MSA.'
+  example: 'تغيير نبرة الصوت في التعجب (Changing pitch for exclamation)'
+  cefr: C1
+orthography.script.calligraphic_styles:
+  description: 'Recognizing different styles of script (Naskh, Ruq''ah, Thuluth) in various texts.'
+  example: 'خط الرقعة vs. خط النسخ'
+  cefr: C1
+morphology.verbs.weak_verbs_defective:
+  description: 'Conjugating verbs ending in a weak letter (Ya or Alif Maqsura).'
+  example: 'رمى / يرمي (To throw)'
+  cefr: C1
+morphology.verbs.weak_verbs_hollow:
+  description: 'Conjugating verbs with a middle weak letter (Alif changing to Waw/Ya).'
+  example: 'قال / يقول (To say)'
+  cefr: C1
+morphology.verbs.weak_verbs_assimilated:
+  description: 'Conjugating verbs beginning with a weak letter (usually Waw).'
+  example: 'وجد / يجد (To find)'
+  cefr: C1
+morphology.verbs.doubled_verbs:
+  description: 'Conjugation of verbs where the second and third radicals are the same.'
+  example: 'ردّ / يردّ (To reply)'
+  cefr: C1
+morphology.nouns.diptotes_mamnu_min_al_sarf:
+  description: 'Nouns that do not take tanween and have a restricted case marking system.'
+  example: 'مساجدَ (Mosques - genitive with fatha)'
+  cefr: C1
+morphology.verbs.passive_voice_formation:
+  description: 'Transforming active verbs into passive using internal vowel changes.'
+  example: 'قُتِلَ (He was killed)'
+  cefr: C1
+syntax.sentences.circumstantial_hal_clause:
+  description: 'Describing the state of the subject or object during the action using an accusative noun or clause.'
+  example: 'جاء الولدُ يركضُ. (The boy came running.)'
+  cefr: C1
+syntax.sentences.specification_tamyiz:
+  description: 'Using an indefinite accusative noun to clarify an ambiguous word or sentence.'
+  example: 'هو أكثرُ مني علماً. (He is more [than me] in terms of knowledge.)'
+  cefr: C1
+syntax.particles.vocative_nida:
+  description: 'Rules for calling someone and the subsequent case changes.'
+  example: 'يا عبدَ اللهِ (O Abdullah - with fatha)'
+  cefr: C1
+syntax.verbs.moods_subjunctive_mansub:
+  description: 'Using the subjunctive mood after particles like "An" or "Li".'
+  example: 'أريد أن أذهبَ. (I want to go.)'
+  cefr: C1
+syntax.verbs.moods_jussive_majzum:
+  description: 'The jussive mood used after "Lam" or in imperative and conditional contexts.'
+  example: 'لا تذهبْ. (Do not go.)'
+  cefr: C1
+syntax.conditionals.unreal_conditional_law:
+  description: 'Using "Law" for hypothetical or impossible conditions.'
+  example: 'لو كنتُ غنياً لسافرتُ. (If I were rich, I would have traveled.)'
+  cefr: C1
+lexicon-semantics.semantics.lexical_metaphor:
+  description: 'Understanding figurative language and common metaphors in Arabic literature.'
+  example: 'بحر من الكرم (A sea of generosity)'
+  cefr: C1
+lexicon-semantics.semantics.polysemy:
+  description: 'Handling words with multiple distinct meanings depending on context.'
+  example: 'عين (Eye / Spring / Spy)'
+  cefr: C1
+pragmatics.functions.euphemisms_taboos:
+  description: 'Using polite alternatives for sensitive topics like death or illness.'
+  example: 'انتقل إلى رحمة الله (He moved to God''s mercy - passed away)'
+  cefr: C1
+discourse.rhetoric.emphasis_tawkid:
+  description: 'Techniques for emphasizing words or sentences for rhetorical effect.'
+  example: 'جاء الملكُ نفسُه. (The King himself came.)'
+  cefr: C1
+discourse.rhetoric.apposition_badal:
+  description: 'Placing a noun next to another to clarify or identify it.'
+  example: 'الخليفةُ عمرُ (The Caliph, Omar)'
+  cefr: C1
+introduction.high_level.classical_arabic_liturgical:
+  description: 'The role of Classical Arabic (Quranic) in modern religious and literary life.'
+  example: 'لغة القرآن الكريم (The language of the Holy Quran)'
+  cefr: C2
+phonology.prosody.classical_poetic_meter:
+  description: 'Introduction to the "Buhur" (seas) of Arabic poetry and their rhythmic patterns.'
+  example: 'بحر الطويل (The Long Meter)'
+  cefr: C2
+morphology.verbs.quadriliteral_roots:
+  description: 'Verbs derived from four-letter roots and their patterns.'
+  example: 'ترجم (To translate)'
+  cefr: C2
+morphology.verbs.rare_verb_forms_xi_xv:
+  description: 'Recognition of archaic or highly specialized verb forms (Form XI, etc.).'
+  example: 'احمـارّ (To turn very red - Form XI)'
+  cefr: C2
+syntax.sentences.exclamation_patterns:
+  description: 'Classical structures for expressing wonder or exclamation.'
+  example: 'ما أجملَ السماءَ! (How beautiful the sky is!)'
+  cefr: C2
+syntax.sentences.praise_and_blame:
+  description: 'Using "Ni''ma" and "Bi''sa" for formal praise or condemnation.'
+  example: 'نعم الرجلُ محمدٌ. (What an excellent man is Muhammad.)'
+  cefr: C2
+syntax.complex.diminutive_tasghir:
+  description: 'Forming the diminutive to express smallness, endearment, or contempt.'
+  example: 'كُتَيِّب (Booklet / Small book)'
+  cefr: C2
+syntax.complex.exception_istithna:
+  description: 'Complex rules for using "Illa" and its sisters (Ghayr, Siwa) in different sentence types.'
+  example: 'ما جاء إلا عليٌّ. (No one came except Ali.)'
+  cefr: C2
+lexicon-semantics.vocabulary.archaic_literary_terms:
+  description: 'Vocabulary found in pre-Islamic poetry and classical texts.'
+  example: 'ناقة (She-camel - used in specific classical contexts)'
+  cefr: C2
+lexicon-semantics.semantics.etymology_semitic_cognates:
+  description: 'Analyzing Arabic words through their Semitic origins and cognates in Hebrew or Aramaic.'
+  example: 'بيت (Arabic) / Bayit (Hebrew)'
+  cefr: C2
+pragmatics.style.register_shifting:
+  description: 'Mastering the shift between high-formal oratorical style and academic prose.'
+  example: 'الخطابة الرسمية (Official oratory)'
+  cefr: C2
+discourse.rhetoric.balagha_maani:
+  description: 'The science of word meanings and word order for stylistic beauty (Badi'', Ma''ani, Bayan).'
+  example: 'الجناس والطباق (Alliteration and Antithesis)'
+  cefr: C2
+discourse.rhetoric.brevity_vs_prolixity:
+  description: 'Understanding when to use "Ijaz" (brevity) or "Itnab" (elaboration) for effect.'
+  example: 'الإيجاز بالحذف (Brevity by omission)'
+  cefr: C2
+syntax.complex.interrogative_of_contempt:
+  description: 'Using questions not for information, but to express mockery or disapproval.'
+  example: 'أأنت تفعـل هـذا؟ (You would do this? - implying disapproval)'
+  cefr: C2
+morphology.nouns.collective_nouns:
+  description: 'Words that are singular in form but plural in meaning, and how to derive the singulative.'
+  example: 'شجر (Trees) / شجرة (A tree)'
+  cefr: B1
+syntax.particles.interjection_sounds:
+  description: 'Particles used to express sudden emotion or commands to animals/people.'
+  example: 'أفٍّ (Fie! / Ugh!)'
+  cefr: C1
+lexicon-semantics.vocabulary.legal_terminology:
+  description: 'Specific terms used in contracts, courts, and law.'
+  example: 'محكمة، قاضٍ، مرافعة (Court, judge, pleading)'
+  cefr: C1
+discourse.cohesion.referential_pronouns_damir_al_shan:
+  description: 'The "pronoun of the matter" used to introduce important statements.'
+  example: 'قل هو الله أحد (Say: He, Allah, is One)'
+  cefr: C2
+phonology.consonants.pharyngeal_fricatives:
+  description: 'The distinct sounds of "Ayn" and "Ha" which are central to Arabic phonology.'
+  example: 'ع، ح'
+  cefr: A1
+orthography.script.alif_maqsura:
+  description: 'The "broken alif" at the end of words that sounds like long A but looks like Yaa.'
+  example: 'مستشفى (Hospital)'
+  cefr: A2
