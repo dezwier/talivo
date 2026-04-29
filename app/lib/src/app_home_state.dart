@@ -814,10 +814,16 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                           learningLanguageCode: auth.currentUser?.langLearning,
                           nativeLanguageCode: auth.currentUser?.langNative,
                           groupBy: _grammarDrawerGroupBy,
-                          onGroupByChanged: (g) =>
-                              setState(() => _grammarDrawerGroupBy = g),
+                          onGroupByChanged: (g) {
+                            if (_grammarDrawerGroupBy == g) return;
+                            setState(() => _grammarDrawerGroupBy = g);
+                          },
                           expandedGroupKeys: _grammarDrawerExpandedGroupKeys,
                           onExpandedGroupKeysChanged: (next) {
+                            if (_grammarDrawerExpandedGroupKeys.length == next.length &&
+                                _grammarDrawerExpandedGroupKeys.containsAll(next)) {
+                              return;
+                            }
                             setState(() {
                               _grammarDrawerExpandedGroupKeys
                                 ..clear()
@@ -886,10 +892,16 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                           learningLanguageCode: auth.currentUser?.langLearning,
                           nativeLanguageCode: auth.currentUser?.langNative,
                           groupBy: _grammarDrawerGroupBy,
-                          onGroupByChanged: (g) =>
-                              setState(() => _grammarDrawerGroupBy = g),
+                          onGroupByChanged: (g) {
+                            if (_grammarDrawerGroupBy == g) return;
+                            setState(() => _grammarDrawerGroupBy = g);
+                          },
                           expandedGroupKeys: _grammarDrawerExpandedGroupKeys,
                           onExpandedGroupKeysChanged: (next) {
+                            if (_grammarDrawerExpandedGroupKeys.length == next.length &&
+                                _grammarDrawerExpandedGroupKeys.containsAll(next)) {
+                              return;
+                            }
                             setState(() {
                               _grammarDrawerExpandedGroupKeys
                                 ..clear()

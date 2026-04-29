@@ -1,5 +1,34 @@
 import 'package:flutter/material.dart';
 
+String _normalizeCategoryLabel(String value) {
+  final normalized = value
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp(r'[-_]'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ');
+
+  switch (normalized) {
+    case 'orto':
+    case 'ortography':
+      return 'orthography';
+    case 'morfology':
+      return 'morphology';
+    case 'lexonsementix':
+    case 'lex sem':
+    case 'lexsem':
+    case 'lexicon semantix':
+    case 'lexicon sementics':
+    case 'lexicon semantics':
+      return 'lexicon semantics';
+    case 'phono':
+      return 'phonology';
+    case 'morpho':
+      return 'morphology';
+    default:
+      return normalized;
+  }
+}
+
 String grammarCatalogCategoryFromFeatureName(String featureName) {
   final parts = featureName.split('.');
   final category = parts.isNotEmpty ? parts.first : featureName;
@@ -32,13 +61,13 @@ int grammarCatalogStableHash(String value) {
 IconData grammarCatalogCategoryIcon(String categoryLabel) {
   if (categoryLabel.trim().isEmpty) return Icons.book_rounded;
 
-  final normalized =
-      categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+  final normalized = _normalizeCategoryLabel(categoryLabel);
   switch (normalized) {
+    case 'introduction':
+      return Icons.wb_sunny_rounded;
     case 'phonology':
       return Icons.hearing_rounded;
     case 'lexicon semantics':
-    case 'lexonsementix':
       return Icons.library_books_rounded;
     case 'pragmatics':
       return Icons.chat_bubble_rounded;
@@ -101,28 +130,27 @@ Color grammarCatalogCategoryPastelBg(
   String categoryLabel,
   ColorScheme colorScheme,
 ) {
-  final normalized = categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+  final normalized = _normalizeCategoryLabel(categoryLabel);
   if (normalized.isEmpty) return colorScheme.surfaceContainerHighest;
   final isDarkTheme = colorScheme.brightness == Brightness.dark;
   switch (normalized) {
+    case 'introduction':
+      return isDarkTheme
+          ? const Color(0xFFFFCA28)
+          : const Color(0xFFFFE7A0);
     case 'phonology':
     case 'orthography':
-    case 'ortography':
       return isDarkTheme
           ? const Color(0xFF66BB6A)
           : const Color(0xFFB7DCB8);
     case 'morphology':
-    case 'morfology':
     case 'syntax':
     case 'lexicon semantics':
-    case 'lexonsementix':
-    case 'semantix':
       return isDarkTheme
           ? const Color(0xFF42A5F5)
           : const Color(0xFFA8CFF3);
     case 'pragmatics':
     case 'discourse':
-    case 'discours':
       return isDarkTheme
           ? const Color(0xFFFFCA28)
           : const Color(0xFFFFE7A0);
@@ -159,27 +187,23 @@ String grammarCatalogCefrShortExplanation(String cefr) {
 }
 
 String grammarCatalogCategoryShortExplanation(String categoryLabel) {
-  final normalized =
-      categoryLabel.trim().toLowerCase().replaceAll('_', ' ');
+  final normalized = _normalizeCategoryLabel(categoryLabel);
   switch (normalized) {
+    case 'introduction':
+      return 'Foundational basics: script, categories, and first concepts to get started.';
     case 'phonology':
       return 'Sound patterns: pronunciation, stress, rhythm, and intonation.';
     case 'orthography':
-    case 'ortography':
       return 'Writing system rules: spelling, letters, punctuation, and capitalization.';
     case 'morphology':
-    case 'morfology':
       return 'Word structure: roots, affixes, inflection, and word formation.';
     case 'syntax':
       return 'Sentence structure: word order, agreement, and clause patterns.';
     case 'lexicon semantics':
-    case 'lexonsementix':
-    case 'semantix':
       return 'Vocabulary and meaning: word choice, senses, and semantic relations.';
     case 'pragmatics':
       return 'Language in context: implied meaning, tone, politeness, and intent.';
     case 'discourse':
-    case 'discours':
       return 'Connected communication: coherence, cohesion, and text-level structure.';
     default:
       return 'Related grammar topics grouped by linguistic domain.';

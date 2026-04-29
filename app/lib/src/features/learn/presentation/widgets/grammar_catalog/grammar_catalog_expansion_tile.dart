@@ -25,8 +25,6 @@ class GrammarCatalogGroupExpansionTile extends StatefulWidget {
 
 class _GrammarCatalogGroupExpansionTileState
     extends State<GrammarCatalogGroupExpansionTile> {
-  final ExpansionTileController _controller = ExpansionTileController();
-
   /// After the drawer is torn down and rebuilt, expanded groups match persisted
   /// keys immediately; animating size/opacity on that first frame makes the list
   /// report the wrong max scroll extent while the shell restores scroll offset.
@@ -44,18 +42,6 @@ class _GrammarCatalogGroupExpansionTileState
       !_firstLayoutPassDone && widget.isExpanded;
 
   @override
-  void didUpdateWidget(covariant GrammarCatalogGroupExpansionTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isExpanded != oldWidget.isExpanded) {
-      if (widget.isExpanded) {
-        _controller.expand();
-      } else {
-        _controller.collapse();
-      }
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final onSurface = widget.theme.colorScheme.onSurface;
     return Theme(
@@ -64,8 +50,11 @@ class _GrammarCatalogGroupExpansionTileState
         unselectedWidgetColor: onSurface.withValues(alpha: 0.6),
       ),
       child: ExpansionTile(
-        key: ValueKey<String>('ggc_${widget.groupKey}'),
-        controller: _controller,
+        // Include expansion state in key so rebuilds apply external state
+        // deterministically without imperative controller sync.
+        key: ValueKey<String>(
+          'ggc_${widget.groupKey}_${widget.isExpanded ? '1' : '0'}',
+        ),
         initiallyExpanded: widget.isExpanded,
         dense: true,
         minTileHeight: 0,
