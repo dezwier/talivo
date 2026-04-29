@@ -28,17 +28,12 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     return 1;
   }
 
-  /// Sort by per-topic card counts only (or tie when stabilizing order).
-  int _topicRowSortCount(Topic t) {
-    if (widget.stabilizeTopicOrderUntilFreshCounts) {
-      return 0;
-    }
-    return widget.topicCounts?[t.id] ?? 0;
-  }
-
   /// Display card count in a topic row for all topic types.
   int? _topicRowDisplayCount(Topic t) {
-    return widget.topicCounts?[t.id] ?? 0;
+    if (widget.stabilizeTopicOrderUntilFreshCounts) return null;
+    final topicCounts = widget.topicCounts;
+    if (topicCounts == null) return null;
+    return topicCounts[t.id] ?? 0;
   }
 
   void _sortTopicsIslandDisplayOrder(List<Topic> list) {
@@ -46,9 +41,6 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       final ga = _topicIslandDisplayGroup(a);
       final gb = _topicIslandDisplayGroup(b);
       if (ga != gb) return ga.compareTo(gb);
-      final ca = _topicRowSortCount(a);
-      final cb = _topicRowSortCount(b);
-      if (ca != cb) return cb.compareTo(ca);
       return a.name.toLowerCase().compareTo(b.name.toLowerCase());
     });
   }
