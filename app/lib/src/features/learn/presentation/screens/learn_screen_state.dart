@@ -1,6 +1,6 @@
 part of 'learn_screen.dart';
 
-class _LearnScreenState extends State<LearnScreen> {
+class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   late final LearnController _controller;
   List<Topic> _topics = [];
   Map<String, dynamic> Function()? _getCurrentWidgetSettings;
@@ -48,6 +48,7 @@ class _LearnScreenState extends State<LearnScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
@@ -83,6 +84,7 @@ class _LearnScreenState extends State<LearnScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     Provider.of<CardLearnFilterHost>(context, listen: false).unbindLearn();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
@@ -97,6 +99,17 @@ class _LearnScreenState extends State<LearnScreen> {
     _searchLeitnerDebounceTimer?.cancel();
     _controller.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted) return;
+    if (!widget.isCurrentTab) return;
+    if (!_hasPerformedInitialLoad) return;
+    if (_controller.currentUser == null) return;
+    if (_controller.isLessonActive) return;
+    if (_isLanguageSwitchInProgress || _isInitializingController) return;
+    unawaited(_handleRefresh());
   }
 
   void _onControllerChanged() {
