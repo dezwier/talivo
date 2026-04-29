@@ -230,7 +230,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       actionSlot(
         IconButton(
           key: _cardLearnFilterHost.filterButtonIconKey,
-          icon: const Icon(Icons.filter_list),
+          icon: const Icon(Icons.menu),
           tooltip: AppLocalizations.of(context)!.filterFiltersTitle,
           onPressed: () => showCardLearnShellFilterSheet(
                 context: context,
@@ -244,11 +244,14 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       actionSlot(const LearningLanguageAppBarMenu(), horizontal: 8),
       separator(),
       actionSlot(
-        NotificationIconButton(
-          onTapItem: (type, payload) =>
-              _onNotificationTap(type, payload, context),
+        Padding(
+          padding: EdgeInsets.only(right: 8),
+          child: NotificationIconButton(
+            onTapItem: (type, payload) =>
+                _onNotificationTap(type, payload, context),
+          ),
         ),
-        horizontal: 8,
+        horizontal: 0,
       ),
     ];
   }

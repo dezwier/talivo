@@ -976,6 +976,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get filterAllOn => 'Alles aan';
 
   @override
+  String get filterCardFiltersTitle => 'Kaartfilters';
+
+  @override
+  String get filterCardFiltersSubtitle =>
+      'Deze filters gelden voor zowel je kaartoverzicht als lessen';
+
+  @override
   String get filterFiltersTitle => 'Filters';
 
   @override

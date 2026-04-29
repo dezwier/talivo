@@ -470,6 +470,8 @@
   "dictionaryVisibilitySortLabel": "SORT",
   "filterAllOff": "All Off",
   "filterAllOn": "All On",
+  "filterCardFiltersTitle": "Card Filters",
+  "filterCardFiltersSubtitle": "These filters apply on both your card overview and lessons",
   "filterFiltersTitle": "Filters",
   "filterSheetCountPair": "{filtered} from {total}",
   "@filterSheetCountPair": {

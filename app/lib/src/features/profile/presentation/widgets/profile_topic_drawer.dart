@@ -24,7 +24,10 @@ import 'package:archipelago/src/features/topics/presentation/widgets/topic_islan
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/export_flashcards_drawer.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
 
 class TopicDrawer extends StatefulWidget {
@@ -56,7 +59,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
   String? _errorMessage;
   int _currentPage = 1;
   bool _hasNextPage = false;
-  int _totalItems = 0; // Total count of items for this topic
+  int? _totalItems; // Total count of items for this topic (null until loaded)
   static const int _pageSize = 20;
 
   // Language visibility setup
@@ -216,7 +219,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         } else {
           _items = newItems;
           _currentPage = 1;
-          _totalItems = result['total'] as int? ?? 0;
+          _totalItems = result['total'] as int?;
         }
         _hasNextPage = result['has_next'] as bool? ?? false;
         _isLoading = false;
@@ -884,6 +887,62 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
   }
 
+  int _resolvedDictionaryUserId(Topic topic) {
+    final isPendingSharePreview =
+        topic.visibility == 'private' && topic.userShareStatus == 'pending';
+    return (topic.visibility == 'public' || isPendingSharePreview)
+        ? topic.createdByUserId
+        : widget.currentUser.id;
+  }
+
+  Future<List<int>> _fetchConceptIdsForTopicExport() async {
+    final topic = _currentTopic;
+    if (topic == null) return const <int>[];
+    final Set<int> conceptIdSet = {};
+    int currentPage = 1;
+    bool hasMorePages = true;
+    final userId = _resolvedDictionaryUserId(topic);
+    while (hasMorePages) {
+      final result = await DictionaryService.instance.getDictionary(
+        userId: userId,
+        page: currentPage,
+        pageSize: 100,
+        sortBy: 'alphabetical',
+        visibleLanguageCodes: _languagesToShow,
+        topicIds: [topic.id],
+        includeWithoutTopic: false,
+      );
+      final List<dynamic>? itemsData = result['items'] as List<dynamic>?;
+      if (itemsData == null) break;
+      for (final item in itemsData) {
+        final conceptId = (item as Map<String, dynamic>)['concept_id'] as int?;
+        if (conceptId != null) conceptIdSet.add(conceptId);
+      }
+      hasMorePages = result['has_next'] as bool? ?? false;
+      currentPage++;
+    }
+    return conceptIdSet.toList();
+  }
+
+  void _handleExportTopicDeck() {
+    final topic = _currentTopic;
+    if (topic == null) return;
+    final allLanguages =
+        Provider.of<LanguagesProvider>(context, listen: false).languages;
+    showExportFlashcardsDrawer(
+      context: context,
+      fetchConceptIds: _fetchConceptIdsForTopicExport,
+      nativeLanguageCode: widget.currentUser.langNative,
+      learningLanguageCode: widget.currentUser.langLearning,
+      allLanguages: allLanguages,
+      isSubscriber: widget.currentUser.isSubscriber,
+      onOpenPremiumDrawer: () {
+        if (!mounted) return;
+        showPremiumComparisonDrawer(context);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final topic = _currentTopic!;
@@ -926,6 +985,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                 onFollowUnfollow: _handleFollowUnfollow,
                 onRemoveSharedTopic: _removeSharedTopicCallback(topic),
                 onCreatorTap: _onCreatorAvatarTap,
+                onExport: _handleExportTopicDeck,
                 hideTitleCount: false,
               ),
               const SizedBox(height: 16),

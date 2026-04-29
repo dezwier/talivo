@@ -501,8 +501,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final hasCards = _controller.filteredItems.isNotEmpty;
     final showGenerate =
         _generatePreviewCardCount != null && _generatePreviewCardCount! > 0;
-    final showExport =
-        context.read<AuthProvider>().currentUser?.isSubscriber == true;
     final keys = <GlobalKey>[];
     final messages = <String>[
       l10n.dictionaryTutorialIntro,
@@ -519,11 +517,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     if (showGenerate) {
       keys.add(_tutorialGenerateKey);
       messages.add(l10n.dictionaryTutorialGenerate);
-      inflates.add(0.0);
-    }
-    if (showExport) {
-      keys.add(_tutorialExportKey);
-      messages.add(l10n.dictionaryTutorialExport);
       inflates.add(0.0);
     }
     keys.add(Provider.of<CardLearnFilterHost>(context, listen: false)
@@ -702,7 +695,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           onFilterPressed: null,
           onGeneratePressed:
               isOnline ? () => openGenerateLemmasDrawer(context) : null,
-          onExportPressed: isOnline ? () => showExportDrawer(context) : null,
+          onExportPressed: null,
           onStartTutorial: compact ? () {} : _startDictionaryTutorial,
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
