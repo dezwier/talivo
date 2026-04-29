@@ -97,6 +97,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   GrammarCatalogGroupBy _internalGroupBy = GrammarCatalogGroupBy.category;
   final Set<String> _internalExpandedGroupKeys = <String>{};
   bool _didRestoreOpenArticle = false;
+  int _openArticleRequestToken = 0;
 
   GrammarCatalogGroupBy get _effectiveGroupBy =>
       widget.onGroupByChanged != null ? widget.groupBy : _internalGroupBy;
@@ -114,6 +115,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   void _handleGroupExpansionChanged(String groupKey, bool expanded) {
     if (widget.onExpandedGroupKeysChanged != null) {
       final next = Set<String>.from(widget.expandedGroupKeys);
+      final wasExpanded = next.contains(groupKey);
+      if (wasExpanded == expanded) return;
       if (expanded) {
         next.add(groupKey);
       } else {
@@ -121,6 +124,8 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       }
       widget.onExpandedGroupKeysChanged!(next);
     } else {
+      final wasExpanded = _internalExpandedGroupKeys.contains(groupKey);
+      if (wasExpanded == expanded) return;
       setState(() {
         if (expanded) {
           _internalExpandedGroupKeys.add(groupKey);
@@ -132,6 +137,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
   }
 
   void _setGroupBy(GrammarCatalogGroupBy next) {
+    if (_effectiveGroupBy == next) return;
     if (widget.onGroupByChanged != null) {
       widget.onGroupByChanged!(next);
     } else {
@@ -342,6 +348,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
     required bool isWideLayout,
     bool replaceArticleRoute = false,
   }) async {
+    final requestToken = ++_openArticleRequestToken;
     final nativeCode = widget.nativeLanguageCode?.trim();
     if (nativeCode == null || nativeCode.isEmpty) return;
 
@@ -381,6 +388,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       }
 
       if (_articleCache.containsKey(feature.id)) {
+        if (requestToken != _openArticleRequestToken) return;
         if (!mounted) return;
         setState(() => _isLoadingArticle = false);
       } else {
@@ -391,6 +399,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         final cached = _articleCacheByNativeAndFeatureId[articleCacheKey];
         if (cached != null) {
           _articleCache[feature.id] = cached;
+          if (requestToken != _openArticleRequestToken) return;
           if (!mounted) return;
           setState(() {
             _selectedArticle = cached;
@@ -412,6 +421,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
           nativeLanguageCode: nativeCode,
         );
         _articleCache[feature.id] = article;
+        if (requestToken != _openArticleRequestToken) return;
         if (!mounted) return;
 
         _articleCacheByNativeAndFeatureId[articleCacheKey] = article;
@@ -422,6 +432,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
       }
 
       if (!mounted) return;
+      if (requestToken != _openArticleRequestToken) return;
       if (!isWideLayout) {
         final article = _selectedArticle;
         if (article == null) return;
@@ -432,6 +443,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
         );
       }
     } catch (e) {
+      if (requestToken != _openArticleRequestToken) return;
       if (!mounted) return;
       setState(() {
         _isLoadingArticle = false;

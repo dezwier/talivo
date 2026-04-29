@@ -36,6 +36,7 @@ List<GrammarCatalogFeatureGroup> buildGrammarCatalogFeatureGroups(
 
   if (groupBy == GrammarCatalogGroupBy.category) {
     const orderedCategories = <String>[
+      'introduction',
       'phonology',
       'orthography',
       'morphology',
@@ -46,7 +47,11 @@ List<GrammarCatalogFeatureGroup> buildGrammarCatalogFeatureGroups(
     ];
 
     String normalizeCategory(String value) {
-      final normalized = value.trim().toLowerCase().replaceAll('_', ' ');
+      final normalized = value
+          .trim()
+          .toLowerCase()
+          .replaceAll(RegExp(r'[-_]'), ' ')
+          .replaceAll(RegExp(r'\s+'), ' ');
       switch (normalized) {
         case 'orto':
         case 'ortography':
@@ -54,7 +59,10 @@ List<GrammarCatalogFeatureGroup> buildGrammarCatalogFeatureGroups(
         case 'morfology':
           return 'morphology';
         case 'lexonsementix':
+        case 'lex sem':
         case 'lexsem':
+        case 'lexicon semantix':
+        case 'lexicon sementics':
         case 'semantix':
           return 'lexicon semantics';
         case 'phono':
