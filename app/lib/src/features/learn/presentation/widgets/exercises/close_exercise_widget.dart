@@ -923,6 +923,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   @override
   Widget build(BuildContext context) {
     const contentHorizontalPadding = 32.0;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     const nextButtonHeight = 48.0;
     const nextButtonMargin = 16.0;
     final safeBottomInset = MediaQuery.paddingOf(context).bottom;
@@ -1385,6 +1386,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                             ),
                           ),
                         ),
+                      SizedBox(height: 24 + keyboardInset),
                     ] else ...[
                       const SizedBox(height: 12),
                       Padding(
