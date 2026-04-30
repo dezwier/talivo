@@ -1369,8 +1369,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                             focusNode: _inputFocusNode,
                             autofocus: true,
                             showCursor: false,
+                            cursorColor: Colors.transparent,
+                            cursorWidth: 0,
+                            cursorOpacityAnimates: false,
                             autocorrect: false,
                             enableSuggestions: false,
+                            enableInteractiveSelection: false,
                             onChanged: _handleTextChange,
                             onSubmitted: (String value) {
                               if (_areAllWordsFilled() &&
