@@ -432,6 +432,17 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                     ],
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Divider(
+                    height: 1,
+                    thickness: 1,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .outlineVariant
+                        .withValues(alpha: 0.55),
+                  ),
+                ),
                 // Content
                 Flexible(
                   child: GestureDetector(

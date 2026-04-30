@@ -168,6 +168,11 @@ class DictionaryScreenHandlersHelper {
         duration: const Duration(seconds: 4),
       );
     }
+    // Always refresh the row so concept-level fields (description, attribution,
+    // term, topics, photo date) match the server — not only when lemmas regenerate.
+    if (mounted()) {
+      await controller.refreshConceptItem(item.conceptId);
+    }
     if (savedResult.hadLemmaMutations) {
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
