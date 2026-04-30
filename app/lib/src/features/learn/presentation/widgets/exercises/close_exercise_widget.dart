@@ -1361,9 +1361,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                           !_waitingForAudio.value &&
                           _inputController != null &&
                           _inputFocusNode != null)
-                        SizedBox(
-                          width: 0,
-                          height: 0,
+                        Offstage(
+                          offstage: true,
                           child: TextField(
                             controller: _inputController,
                             focusNode: _inputFocusNode,
