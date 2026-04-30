@@ -271,6 +271,7 @@ def _run_batch_lemma_generation_sync(
     attribution: str | None,
     concept_id: int | None,
     user_id: int | None = None,
+    notify_card_ready: bool = True,
 ) -> GenerateLemmasBatchResponse:
     """Sync batch lemma generation (run in thread pool so API event loop is not blocked).
     Quota is only passed when concept already had lemmas (caller checks); initial fill is part of creation."""
@@ -380,8 +381,9 @@ def _run_batch_lemma_generation_sync(
         except Exception as e:
             logger.error(f"Failed to generate lemma for language {target_language_code}: {str(e)}")
     logger.info(f"Batch lemma generation completed. Generated {len(generated_lemmas)}/{len(target_language_codes)} lemmas. Cost: ${total_cost_usd:.6f}")
-    # Write card_ready notification and send push when ready (same as queue path)
-    if concept_id is not None and generated_lemmas:
+    # Write card_ready notification and send push when ready (same as queue path).
+    # Suppressed when notify_card_ready is false (e.g. dictionary batch run uses batch_ready only).
+    if notify_card_ready and concept_id is not None and generated_lemmas:
         try:
             from app.services.push_service import send_card_ready_push
             with Session(engine) as session:
@@ -451,5 +453,6 @@ async def generate_lemmas_batch(
         request.attribution,
         request.concept_id,
         user_id_for_quota,
+        request.notify_card_ready,
     )
 

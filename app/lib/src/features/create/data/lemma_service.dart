@@ -162,6 +162,7 @@ class LemmaService {
     String? attribution,
     int? conceptId,
     String? authToken,
+    bool notifyCardReady = true,
   }) async {
     if (targetLanguages.isEmpty) {
       return {
@@ -184,7 +185,10 @@ class LemmaService {
       if (conceptId != null) {
         body['concept_id'] = conceptId;
       }
-      
+      if (!notifyCardReady) {
+        body['notify_card_ready'] = false;
+      }
+
       final data = await ApiClient().post(
         '/lemma/generate-batch',
         body: body,
@@ -228,6 +232,7 @@ class LemmaService {
     required int conceptId,
     required List<String> languages,
     String? authToken,
+    bool notifyCardReady = true,
   }) async {
     if (languages.isEmpty) {
       return {
@@ -272,6 +277,7 @@ class LemmaService {
       attribution: attribution,
       conceptId: conceptId,
       authToken: authToken,
+      notifyCardReady: notifyCardReady,
     );
   }
 

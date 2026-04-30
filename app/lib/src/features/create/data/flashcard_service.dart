@@ -108,6 +108,7 @@ class FlashcardService {
     String? description,
     String? attribution,
     int? conceptId,
+    bool notifyCardReady = true,
   }) =>
       LemmaService.generateLemmasBatch(
         term: term,
@@ -115,17 +116,20 @@ class FlashcardService {
         description: description,
         attribution: attribution,
         conceptId: conceptId,
+        notifyCardReady: notifyCardReady,
       );
 
   static Future<Map<String, dynamic>> generateCardsForConcept({
     required int conceptId,
     required List<String> languages,
     String? authToken,
+    bool notifyCardReady = true,
   }) =>
       LemmaService.generateCardsForConcept(
         conceptId: conceptId,
         languages: languages,
         authToken: authToken,
+        notifyCardReady: notifyCardReady,
       );
 
   static Future<Map<String, dynamic>> generateCardsForConcepts({
