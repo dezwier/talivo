@@ -43,7 +43,6 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
   dynamic _exerciseConceptId;
   final AudioPlayer _audioPlayer = AudioPlayer();
   String? _generatedAudioPath;
-  int? _lastSelectedIndex; // Preserve last selection across exercises
   bool _hasStartedTracking = false;
   bool _hasWrongSelection = false;
 
@@ -96,20 +95,6 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
         _hasAnswered = false;
         _hasStartedTracking = false;
         _hasWrongSelection = false;
-      });
-      // Select the last selected index (or first button if none) after initialization (without playing)
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _allConcepts.isNotEmpty) {
-          // Use last selected index if valid, otherwise use 0
-          final indexToSelect = _lastSelectedIndex != null && 
-              _lastSelectedIndex! >= 0 && 
-              _lastSelectedIndex! < _allConcepts.length
-              ? _lastSelectedIndex!
-              : 0;
-          setState(() {
-            _selectedCardIndex = indexToSelect;
-          });
-        }
       });
     } else {
       // If not mounted, set directly (shouldn't happen, but safe)
@@ -234,7 +219,6 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
 
     setState(() {
       _selectedCardIndex = index;
-      _lastSelectedIndex = index; // Save the selection for next exercise
     });
 
     // Play audio for the selected button
