@@ -480,8 +480,9 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
               child: ExpansionTile(
                 dense: true,
                 visualDensity: const VisualDensity(vertical: -3),
-                minTileHeight: 32,
+                minTileHeight: 0,
                 tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(top: 14),
                 shape: const Border(),
                 collapsedShape: const Border(),
                 trailing: const SizedBox.shrink(),
