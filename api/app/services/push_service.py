@@ -200,6 +200,9 @@ def send_card_edit_push(session: Session, concept_id: int, term: str) -> None:
     """
     When an edit completes: create an in-app card_edit notification and optionally send push.
     At most one card_edit per (user, concept) per CARD_EDIT_DEDUPE_MINUTES.
+
+    Lemma regeneration also triggers send_card_ready_push; we remove that redundant
+    card_ready for the same concept so the user only sees the edit notification.
     """
     from app.models.concept import Concept
     from app.models.user import User
@@ -211,6 +214,20 @@ def send_card_edit_push(session: Session, concept_id: int, term: str) -> None:
     user = session.get(User, concept.user_id)
     if not user:
         return
+
+    # Drop card_ready from the same edit session (lemma job fires ready, then client calls ensure-card-edit).
+    ready_cutoff = datetime.utcnow() - timedelta(minutes=CARD_READY_DEDUPE_MINUTES)
+    redundant_ready = session.exec(
+        select(UserNotification)
+        .where(UserNotification.user_id == user.id)
+        .where(UserNotification.type == UserNotificationType.CARD_READY)
+        .where(UserNotification.concept_id == concept_id)
+        .where(UserNotification.created_at >= ready_cutoff)
+    ).all()
+    for row in redundant_ready:
+        session.delete(row)
+    if redundant_ready:
+        session.commit()
 
     cutoff = datetime.utcnow() - timedelta(minutes=CARD_EDIT_DEDUPE_MINUTES)
     existing = session.exec(

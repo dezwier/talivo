@@ -197,6 +197,10 @@ class GenerateLemmasBatchRequest(BaseModel):
     description: Optional[str] = Field(None, description="Optional description/context for the term")
     attribution: Optional[str] = Field(None, description="Optional attribution (e.g. citation) for context")
     concept_id: Optional[int] = Field(None, description="Optional concept ID. If provided, the generated lemmas will be saved as lemmas for this concept.")
+    notify_card_ready: bool = Field(
+        True,
+        description="If false, skip card_ready notification/push (e.g. dictionary multi-concept batch uses batch_ready only).",
+    )
 
 
 class GenerateLemmasBatchResponse(BaseModel):

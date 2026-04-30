@@ -229,6 +229,7 @@ class CardGenerationBackgroundService {
         conceptId: conceptId,
         languages: missingLanguagesForConcept,
         authToken: taskAuthToken,
+        notifyCardReady: false,
       );
 
       if (generateResult['success'] == true) {
