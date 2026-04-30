@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_state_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_filter_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_lesson_controller.dart';
+import 'package:volume_controller/volume_controller.dart';
 
 /// Main learn controller that coordinates between focused sub-controllers.
 /// Maintains backward compatibility with existing LearnScreen.
@@ -27,6 +28,11 @@ class LearnController extends ChangeNotifier implements FilterState {
   int? _previousUserId;
   int? _initializedUserId;
   Future<void>? _initializeInFlight;
+
+  static const Set<String> _audioExerciseApiTypes = {
+    'match_audio_image',
+    'match_image_audio',
+  };
 
   LearnController(this._authProvider)
       : _stateController = LearnStateController(),
@@ -491,6 +497,8 @@ class LearnController extends ChangeNotifier implements FilterState {
 
         _stateController.setErrorMessage(null);
 
+        final hasAudibleVolume = await _hasAudibleDeviceVolume();
+
         // Generate exercises from concepts using backend API
         if (concepts.isNotEmpty) {
           final dueConceptIdsList =
@@ -505,9 +513,13 @@ class LearnController extends ChangeNotifier implements FilterState {
           if (exercisesResult['success'] == true) {
             final exercisesList =
                 exercisesResult['exercises'] as List<dynamic>?;
-            final exercises = exercisesList?.map((exercise) {
+            final filteredExercisesList = _filterAudioExercisesByVolume(
+              exercisesList: exercisesList,
+              hasAudibleVolume: hasAudibleVolume,
+            );
+            final exercises = filteredExercisesList?.map((exercise) {
                   // Convert exercise map to Exercise object
-                  final exerciseMap = exercise as Map<String, dynamic>;
+                  final exerciseMap = exercise;
                   return Exercise(
                     id: exerciseMap['id'] as String,
                     type: ExerciseType.values.firstWhere(
@@ -708,8 +720,13 @@ class LearnController extends ChangeNotifier implements FilterState {
       }
 
       final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
-      final exercises = exercisesList?.map((exercise) {
-            final exerciseMap = exercise as Map<String, dynamic>;
+      final hasAudibleVolume = await _hasAudibleDeviceVolume();
+      final filteredExercisesList = _filterAudioExercisesByVolume(
+        exercisesList: exercisesList,
+        hasAudibleVolume: hasAudibleVolume,
+      );
+      final exercises = filteredExercisesList?.map((exercise) {
+            final exerciseMap = exercise;
             return Exercise(
               id: exerciseMap['id'] as String,
               type: ExerciseType.values.firstWhere(
@@ -736,5 +753,38 @@ class LearnController extends ChangeNotifier implements FilterState {
           .setErrorMessage('Error loading concept lesson: ${e.toString()}');
       return false;
     }
+  }
+
+  Future<bool> _hasAudibleDeviceVolume() async {
+    try {
+      final volume = await VolumeController.instance.getVolume();
+      return volume > 0;
+    } catch (_) {
+      // If platform volume check fails, keep current behavior.
+      return true;
+    }
+  }
+
+  List<Map<String, dynamic>>? _filterAudioExercisesByVolume({
+    required List<dynamic>? exercisesList,
+    required bool hasAudibleVolume,
+  }) {
+    if (exercisesList == null) {
+      return null;
+    }
+
+    final typedExercises = exercisesList
+        .whereType<Map<String, dynamic>>()
+        .map((exercise) => Map<String, dynamic>.from(exercise))
+        .toList();
+
+    if (hasAudibleVolume) {
+      return typedExercises;
+    }
+
+    return typedExercises.where((exercise) {
+      final type = exercise['type'] as String?;
+      return type == null || !_audioExerciseApiTypes.contains(type);
+    }).toList();
   }
 }
