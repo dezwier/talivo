@@ -782,9 +782,10 @@ class LearnController extends ChangeNotifier implements FilterState {
       return typedExercises;
     }
 
-    return typedExercises.where((exercise) {
+    final filteredExercises = typedExercises.where((exercise) {
       final type = exercise['type'] as String?;
       return type == null || !_audioExerciseApiTypes.contains(type);
     }).toList();
+    return filteredExercises.isEmpty ? typedExercises : filteredExercises;
   }
 }
