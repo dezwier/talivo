@@ -60,8 +60,8 @@ class Settings(BaseSettings):
     google_gemini_api_key: str = ""
     # Gemini model name for text generation (e.g. gemini-3-flash-preview, gemini-2.5-pro). Override with GEMINI_MODEL.
     gemini_model: str = "gemini-3-flash-preview"
-    # Gemini generation temperature (0.0–2.0). Lower = more predictable/accurate (e.g. for translations). Default 0.2.
-    gemini_temperature: float = 0.2
+    # Gemini generation temperature (0.0–2.0). Lower = more predictable/accurate (e.g. for translations). Default 0.0 for deterministic output.
+    gemini_temperature: float = 0.0
     
     # Google Custom Search API (for image retrieval)
     google_custom_search_api_key: str = ""
