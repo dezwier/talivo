@@ -46,6 +46,10 @@ class LemmaResponse(BaseModel):
     notes: Optional[str] = None
     entry_kind: LemmaEntryKind = LemmaEntryKind.SENTENCE
     lemma_word: Optional[LemmaWordData] = None
+    grammar_breakdown: Optional[GrammarBreakdownResponse] = Field(
+        None,
+        description="Cached grammatical breakdown in explanation_language (e.g. user native), when embedded on dictionary or lesson load.",
+    )
 
     # Generated on the fly from lemma id + extension (no longer stored in DB)
     @computed_field
@@ -70,10 +74,6 @@ class LemmaGrammarTagResponse(BaseModel):
 class LemmaWithUserDataResponse(LemmaResponse):
     """Lemma response schema with grammar metadata for card/drawer rendering."""
     grammar_tags: List[LemmaGrammarTagResponse] = []
-    grammar_breakdown: Optional[GrammarBreakdownResponse] = Field(
-        None,
-        description="Cached grammatical breakdown (user native explanation lang), no LLM on dictionary load.",
-    )
 
     class Config:
         from_attributes = True
