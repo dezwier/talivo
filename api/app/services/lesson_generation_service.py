@@ -40,6 +40,9 @@ from app.services.lemma_script_service import (
     build_default_script_text_subquery,
     get_default_script_texts_for_lemmas,
 )
+from app.services.grammar_breakdown_service import (
+    batch_cached_breakdown_responses_for_dictionary,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -487,7 +490,16 @@ def generate_lesson_concepts(
         for concept in concepts_with_both_languages
         if concept.id in selected_concept_ids
     }
-    
+
+    learning_lemma_ids_for_breakdown = [
+        unit["lemma"].id for unit in learning_units if unit["lemma"].id is not None
+    ]
+    breakdown_by_lemma_id = batch_cached_breakdown_responses_for_dictionary(
+        session,
+        learning_lemma_ids_for_breakdown,
+        native_language_code,
+    )
+
     # Build response - each item is a concept + learning script unit with both language sides
     concept_responses = []
     for unit in learning_units:
@@ -507,6 +519,9 @@ def generate_lesson_concepts(
             notes=learning_lemma.notes,
             entry_kind=learning_lemma.entry_kind,
             lemma_word=_lemma_word_data(learning_lemma),
+            grammar_breakdown=breakdown_by_lemma_id.get(learning_lemma.id)
+            if learning_lemma.id is not None
+            else None,
             script_id=learning_script.id,
             script_code=learning_script.code,
             script_name=script_names_by_id.get(learning_script.id),

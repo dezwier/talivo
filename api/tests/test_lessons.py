@@ -1,4 +1,7 @@
 """Lessons endpoints: recompute-srs, generate (auth)."""
+import json
+import uuid
+
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 from datetime import datetime, timedelta
@@ -8,6 +11,7 @@ from app.models.models import (
     Concept,
     ConceptTopic,
     Exercise,
+    GrammarBreakdown,
     Language,
     Lemma,
     LemmaScript,
@@ -86,6 +90,65 @@ def test_lesson_generate_with_auth_returns_200(client: TestClient, auth_headers:
     assert response.status_code == 200
     data = response.json()
     assert "concepts" in data or "concept_ids" in data or isinstance(data, list)
+
+
+def test_lesson_generate_embeds_cached_grammar_breakdown_on_learning_lemma(
+    client: TestClient, auth_headers: dict, test_user
+):
+    """POST /api/v1/lessons/generate includes grammar_breakdown on learning_lemma when cached for native lang."""
+    user, _ = test_user
+    unique_term = f"GbLessonEmbed_{uuid.uuid4().hex[:10]}"
+
+    with Session(engine) as session:
+        _ensure_learning_language_and_script(session, user.id)
+        _concept_id, lemma_id = _create_concept_unit(
+            session,
+            user.id,
+            term=unique_term,
+            with_user_lemma_script=False,
+        )
+        db_user = session.get(User, user.id)
+        session.add(
+            GrammarBreakdown(
+                lemma_id=lemma_id,
+                explanation_language_code=db_user.lang_native,
+                explanation=json.dumps(
+                    [{"word_group": "lesson_gb", "explanation": "Lesson embed explanation."}],
+                    ensure_ascii=False,
+                ),
+            )
+        )
+        session.commit()
+
+    filter_config = {
+        **FILTER_CONFIG,
+        "only_own_concepts": True,
+        "search": unique_term,
+    }
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": filter_config,
+            "language": "en",
+            "native_language": "en",
+            "max_n": 5,
+            "include_with_user_lemma": False,
+            "include_without_user_lemma": True,
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    concepts = response.json().get("concepts", [])
+    assert len(concepts) >= 1
+    match = next(
+        (c for c in concepts if c.get("learning_lemma", {}).get("translation") == unique_term),
+        None,
+    )
+    assert match is not None
+    gb = match["learning_lemma"].get("grammar_breakdown")
+    assert gb is not None
+    assert gb["breakdown"][0]["word_group"] == "lesson_gb"
+    assert gb["breakdown"][0]["explanation"] == "Lesson embed explanation."
 
 
 def test_complete_lesson_requires_script_id_field(client: TestClient, auth_headers: dict, test_user):

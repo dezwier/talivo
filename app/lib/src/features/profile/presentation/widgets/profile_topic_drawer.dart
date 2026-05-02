@@ -1006,6 +1006,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
                   onEdit: _handleEdit,
                   onDelete: _handleDelete,
                   onItemUpdated: _handleItemUpdated,
+                  onRefreshConcept: (_) async {
+                    await _loadDictionaryItems();
+                  },
                   canEditCardsInTopic: topic.userShareStatus != 'pending' &&
                       (topic.userTopicOwner == true ||
                           topic.createdByUserId == widget.currentUser.id),

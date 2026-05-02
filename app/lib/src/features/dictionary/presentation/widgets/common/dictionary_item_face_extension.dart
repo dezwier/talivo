@@ -810,6 +810,14 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         widget.asymmetricDictionaryFaces && faceIdentity == 'back';
 
     if (isBackAsymmetric) {
+      // Hide IPA + word metadata strip for native-language lemmas on asymmetric back.
+      bool asymBackLemmaExtraInfo(String rowLangCode) {
+        final src = (widget.sourceLanguageCode ?? '').trim().toLowerCase();
+        if (src.isEmpty) return widget.showExtraInfo;
+        if (rowLangCode.trim().toLowerCase() == src) return false;
+        return widget.showExtraInfo;
+      }
+
       final learningRaw = (widget.targetLanguageCode ?? '').trim();
       final learningNorm = learningRaw.toLowerCase();
       final learningCard = learningRaw.isEmpty
@@ -846,7 +854,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
             showDescription: false,
-            showExtraInfo: widget.showExtraInfo,
+            showExtraInfo: asymBackLemmaExtraInfo(languageCode),
             showIpa: false,
             showGender: showGender,
             showArticle: showArticle,
@@ -882,7 +890,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
             showDescription: false,
-            showExtraInfo: widget.showExtraInfo,
+            showExtraInfo: asymBackLemmaExtraInfo(learningRaw),
             showIpa: false,
             showGender: learnShowGender,
             showArticle: learnShowArticle,
@@ -921,7 +929,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
             showDescription: false,
-            showExtraInfo: widget.showExtraInfo,
+            showExtraInfo: asymBackLemmaExtraInfo(languageCode),
             showIpa: false,
             showGender: showGender,
             showArticle: showArticle,

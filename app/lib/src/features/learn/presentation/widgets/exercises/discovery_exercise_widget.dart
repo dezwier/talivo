@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:provider/provider.dart';
 
 /// Discovery step: same turnable card as the Cards tab ([DictionaryItemWidget]).
 class DiscoveryExerciseWidget extends StatefulWidget {
@@ -79,6 +81,17 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
       _hasAutoPlayed = true;
     }
 
+    final languages =
+        Provider.of<LanguagesProvider>(context, listen: false).languages;
+    final languagesWithGender = languages
+        .where((l) => l.hasGender)
+        .map((l) => l.code.toLowerCase())
+        .toSet();
+    final languagesWithMultipleArticles = languages
+        .where((l) => l.hasMultipleArticles)
+        .map((l) => l.code.toLowerCase())
+        .toSet();
+
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -93,6 +106,8 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
                   item: item,
                   sourceLanguageCode: widget.nativeLanguage,
                   targetLanguageCode: widget.learningLanguage,
+                  languagesWithGender: languagesWithGender,
+                  languagesWithMultipleArticles: languagesWithMultipleArticles,
                   languageVisibility: _languageVisibility(languagesToShow),
                   languagesToShow: languagesToShow,
                   allItems: [item],
@@ -109,6 +124,7 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
                   reportDisabledMessage: '',
                   onReportPressed: () {},
                   autoPlayFrontFaceAudio: shouldAutoPlay,
+                  asymmetricDictionaryFaces: true,
                 ),
               ),
             ),

@@ -7,6 +7,8 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:provider/provider.dart';
 
 /// Content section of the topic drawer: loading, error, empty, or list of dictionary items with load-more.
 class TopicDrawerContent extends StatelessWidget {
@@ -33,6 +35,9 @@ class TopicDrawerContent extends StatelessWidget {
   final VoidCallback? onAcceptShareRequest;
   final VoidCallback? onDeclineShareRequest;
 
+  /// Refetch topic list after grammar breakdown / concept refresh (same as Cards tab).
+  final Future<void> Function(int conceptId)? onRefreshConcept;
+
   const TopicDrawerContent({
     super.key,
     required this.isLoading,
@@ -55,6 +60,7 @@ class TopicDrawerContent extends StatelessWidget {
     this.isHandlingShareRequest = false,
     this.onAcceptShareRequest,
     this.onDeclineShareRequest,
+    this.onRefreshConcept,
   });
 
   @override
@@ -139,6 +145,16 @@ class TopicDrawerContent extends StatelessWidget {
 
         final item = items[index];
         final l10n = AppLocalizations.of(context)!;
+        final languages = Provider.of<LanguagesProvider>(context, listen: false)
+            .languages;
+        final languagesWithGender = languages
+            .where((l) => l.hasGender)
+            .map((l) => l.code.toLowerCase())
+            .toSet();
+        final languagesWithMultipleArticles = languages
+            .where((l) => l.hasMultipleArticles)
+            .map((l) => l.code.toLowerCase())
+            .toSet();
         final learnAvail = learnCardAvailability(
           item: item,
           currentUserId: currentUser.id,
@@ -149,12 +165,15 @@ class TopicDrawerContent extends StatelessWidget {
           item: item,
           sourceLanguageCode: currentUser.langNative,
           targetLanguageCode: currentUser.langLearning,
+          languagesWithGender: languagesWithGender,
+          languagesWithMultipleArticles: languagesWithMultipleArticles,
           languageVisibility: languageVisibility,
           languagesToShow: languagesToShow,
           showDescription: true,
           showExtraInfo: true,
           showImage: true,
           showConceptInfo: true,
+          showTopicIconsInCenteredMetadata: true,
           showActionButtons: true,
           allItems: items,
           onTap: null,
@@ -174,6 +193,8 @@ class TopicDrawerContent extends StatelessWidget {
           onDelete: () => onDelete(item),
           onItemUpdated: onItemUpdated,
           currentUserId: currentUser.id,
+          asymmetricDictionaryFaces: true,
+          onRefreshConcept: onRefreshConcept,
         );
       },
     );

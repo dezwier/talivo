@@ -22,7 +22,7 @@ class DictionaryBackGrammarSection extends StatefulWidget {
     required this.onRefreshConcept,
   });
 
-  /// Target-language lemma (phrase/sentence analyzed); breakdown is keyed by this id.
+  /// Target-language lemma (word/phrase/sentence); breakdown is keyed by this id.
   final DictionaryCard? learningCard;
 
   /// From parent state; survives flip. Combined with [learningCard.grammarBreakdown].
@@ -41,9 +41,10 @@ class _DictionaryBackGrammarSectionState
     extends State<DictionaryBackGrammarSection> {
   bool _generating = false;
 
-  bool get _isPhraseOrSentence {
+  /// Matches API [word, phrase, sentence] — same as backend grammar breakdown.
+  bool get _isGrammarBreakdownEntryKind {
     final k = widget.learningCard?.entryKind?.trim().toLowerCase();
-    return k == 'phrase' || k == 'sentence';
+    return k == 'word' || k == 'phrase' || k == 'sentence';
   }
 
   Future<void> _onGenerate(BuildContext context) async {
@@ -53,7 +54,7 @@ class _DictionaryBackGrammarSectionState
     final loadErrorText = l10n?.grammarBreakdownLoadError ??
         'Could not load language feature breakdown';
     final card = widget.learningCard;
-    if (card == null || card.id == 0 || !_isPhraseOrSentence) return;
+    if (card == null || card.id == 0 || !_isGrammarBreakdownEntryKind) return;
     final auth = context.read<AuthProvider?>();
     final user = auth?.currentUser;
     if (user == null) {
@@ -97,7 +98,7 @@ class _DictionaryBackGrammarSectionState
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final card = widget.learningCard;
-    if (card == null || !_isPhraseOrSentence) {
+    if (card == null || !_isGrammarBreakdownEntryKind) {
       return const SizedBox.shrink();
     }
 
