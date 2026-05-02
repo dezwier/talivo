@@ -5,6 +5,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
   static const Color _evaluationErrorColor = Color(0xFF8C4A4A);
   static const Color _evaluationNeutralColor = Color(0xFF5F6B7A);
 
+  /// Placeholder until [ _asymComputedBackAspectRatio ] is measured; same as max cap.
+  static const double _kAsymBackImageAspectBeforeMeasure =
+      _DictionaryItemWidgetState._kAsymBackImageAspectMax;
+
   Widget _buildDummyCardImage(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
@@ -24,16 +28,14 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     );
   }
 
-  Widget _buildCollectorImage(
-    BuildContext context,
-  ) {
+  Widget _buildCollectorImage(BuildContext context) {
     final fadeColor = Theme.of(context).colorScheme.surface;
     final fadeStops = _DictionaryItemWidgetState._imageBottomFadeStopFactors
         .map((factor) =>
             factor * _DictionaryItemWidgetState._imageBottomFadePortion)
         .toList(growable: false);
 
-    return ClipRRect(
+    final imageStack = ClipRRect(
       borderRadius: BorderRadius.circular(8),
       child: Stack(
         children: [
@@ -229,6 +231,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         ],
       ),
     );
+
+    return imageStack;
   }
 
   String? _conceptMetaText() {
@@ -380,6 +384,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     required String? languageCode,
     required bool isFrontFace,
     required bool includeTutorialWrappers,
+    bool includeAsymmetricExpandFooter = false,
+    bool asymBackMeasureRestOnly = false,
   }) {
     final faceIdentity = isFrontFace ? 'front' : 'back';
     final faceContent = _buildSingleLanguageFaceContent(
@@ -387,7 +393,133 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       languageCode: languageCode,
       includeTutorialWrappers: includeTutorialWrappers,
       faceIdentity: faceIdentity,
+      asymBackMeasureRestOnly: asymBackMeasureRestOnly,
     );
+
+    final Widget scrollOrPlain =
+        widget.asymmetricDictionaryFaces && includeTutorialWrappers
+            ? LayoutBuilder(
+                builder: (context, constraints) {
+                  return SingleChildScrollView(
+                    physics: const ClampingScrollPhysics(),
+                    clipBehavior: Clip.hardEdge,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: constraints.maxWidth,
+                      ),
+                      child: faceContent,
+                    ),
+                  );
+                },
+              )
+            : faceContent;
+
+    // Asymmetric back: use a scroll viewport with [NeverScrollableScrollPhysics] so tall content
+    // does not trigger RenderFlex overflow; gestures still do not scroll the face.
+    // Overlays: bottom gradient (collapsed) and collapse control (expanded); show-more when needed.
+    final Widget paddedInner = widget.asymmetricDictionaryFaces &&
+            includeTutorialWrappers &&
+            includeAsymmetricExpandFooter &&
+            !isFrontFace
+        ? LayoutBuilder(
+            builder: (context, constraints) {
+              final fh = _asymFrontIntrinsicHeight;
+              final bh = _asymBackIntrinsicHeight;
+              final needsExpandChrome =
+                  fh != null && bh != null && bh > fh + 20;
+
+              if (!needsExpandChrome && !_asymCardExpanded) {
+                return SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  clipBehavior: Clip.hardEdge,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: constraints.maxWidth,
+                    ),
+                    child: faceContent,
+                  ),
+                );
+              }
+
+              final theme = Theme.of(context);
+              final surface = theme.colorScheme.surface;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: ClipRect(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        clipBehavior: Clip.hardEdge,
+                        children: [
+                          Positioned.fill(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                bottom: _asymCardExpanded
+                                    ? _DictionaryItemWidgetState
+                                        ._kAsymExpandStripHeight
+                                    : 0,
+                              ),
+                              child: SingleChildScrollView(
+                                physics: const NeverScrollableScrollPhysics(),
+                                clipBehavior: Clip.hardEdge,
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minWidth: constraints.maxWidth,
+                                  ),
+                                  child: faceContent,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (!_asymCardExpanded && needsExpandChrome)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              height: 40,
+                              child: IgnorePointer(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        surface.withValues(alpha: 0),
+                                        surface.withValues(alpha: 0.88),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (_asymCardExpanded)
+                            Positioned(
+                              left: 0,
+                              right: 0,
+                              bottom: 0,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: Center(
+                                  child: _buildAsymmetricExpandFooter(
+                                    context,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (!_asymCardExpanded)
+                    _buildAsymmetricExpandFooter(context),
+                ],
+              );
+            },
+          )
+        : scrollOrPlain;
+
     return Container(
       key: ValueKey<String>(
         'dictionary_face_${isFrontFace ? 'front' : 'back'}_'
@@ -405,7 +537,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: faceContent,
+        child: paddedInner,
       ),
     );
   }
@@ -415,6 +547,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     required String? languageCode,
     required bool includeTutorialWrappers,
     required String faceIdentity,
+    bool asymBackMeasureRestOnly = false,
   }) {
     final languageSection = _buildSingleLanguageSection(
       context,
@@ -423,13 +556,53 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       includeTutorialWrappers: includeTutorialWrappers,
     );
     if (widget.showImage) {
+      final compactImageBack =
+          widget.asymmetricDictionaryFaces && faceIdentity == 'back';
+      if (compactImageBack && asymBackMeasureRestOnly) {
+        // Off-screen rest height for [avail = fh - hRest]; include concept when [showConceptInfo].
+        final restMeasureMatchesImageTail = widget.showConceptInfo;
+        final children = <Widget>[
+          if (restMeasureMatchesImageTail) ...[
+            const SizedBox(height: 6),
+            Center(
+              child: _buildCenteredConceptMetadata(
+                context,
+                includeTutorialWrappers: includeTutorialWrappers,
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          ..._wrapLemmas(
+            [languageSection],
+            includeTutorialWrappers: includeTutorialWrappers,
+          ),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        );
+      }
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AspectRatio(
-            aspectRatio: 1.0,
-            child: _buildCollectorImage(context),
-          ),
+          compactImageBack
+              ? Tooltip(
+                  message: () {
+                    final r = _asymComputedBackAspectRatio;
+                    return r != null
+                        ? 'Image aspect ${r.toStringAsFixed(2)} (width÷height, max ${_DictionaryItemWidgetState._kAsymBackImageAspectMax.toStringAsFixed(0)}). Sized so lemmas and grammar fit the front card height.'
+                        : 'Measuring the image aspect that fits grammar…';
+                  }(),
+                  child: AspectRatio(
+                    aspectRatio: _asymComputedBackAspectRatio ??
+                        _kAsymBackImageAspectBeforeMeasure,
+                    child: _buildCollectorImage(context),
+                  ),
+                )
+              : AspectRatio(
+                  aspectRatio: 1.0,
+                  child: _buildCollectorImage(context),
+                ),
           if (widget.showConceptInfo) ...[
             const SizedBox(height: 6),
             Center(
@@ -552,40 +725,81 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     final showArticle =
         widget.languagesWithMultipleArticles.contains(normalizedLanguageCode);
     final evaluation = widget.evaluationData;
-    final appliesEvaluation = evaluation != null &&
-        evaluation.languageCode.trim().toLowerCase() == normalizedLanguageCode;
-    final evaluationPrimaryText = appliesEvaluation
-        ? (evaluation.isNeutral
-            ? evaluation.correctText.trim()
-            : evaluation.isSuccess
-                ? evaluation.correctText.trim()
-                : evaluation.layout == DictionaryItemEvaluationLayout.stacked
-                    ? evaluation.correctText.trim()
-                    : evaluation.enteredText.trim())
-        : null;
-    final evaluationPrimaryColor = appliesEvaluation
-        ? (evaluation.isNeutral
-            ? _evaluationNeutralColor
-            : evaluation.isSuccess
-                ? _evaluationSuccessColor
-                : evaluation.layout == DictionaryItemEvaluationLayout.stacked
-                    ? _evaluationSuccessColor
-                    : _evaluationErrorColor)
-        : null;
-    final evaluationSecondaryText = appliesEvaluation &&
-            !evaluation.isSuccess &&
-            !evaluation.isNeutral &&
-            evaluation.layout != DictionaryItemEvaluationLayout.stacked
-        ? evaluation.correctText.trim()
-        : null;
-    final evaluationSecondaryColor =
-        appliesEvaluation && !evaluation.isSuccess && !evaluation.isNeutral
-            ? _evaluationSuccessColor
-            : null;
-    final evaluationStacked = appliesEvaluation &&
-        !evaluation.isSuccess &&
-        !evaluation.isNeutral &&
-        evaluation.layout == DictionaryItemEvaluationLayout.stacked;
+
+    bool langMatchesEval(String norm) {
+      final ev = evaluation;
+      return ev != null && ev.languageCode.trim().toLowerCase() == norm;
+    }
+
+    String? evalPrimary(bool applies) {
+      if (!applies || evaluation == null) return null;
+      final e = evaluation;
+      return e.isNeutral
+          ? e.correctText.trim()
+          : e.isSuccess
+              ? e.correctText.trim()
+              : e.layout == DictionaryItemEvaluationLayout.stacked
+                  ? e.correctText.trim()
+                  : e.enteredText.trim();
+    }
+
+    Color? evalPrimaryColor(bool applies) {
+      if (!applies || evaluation == null) return null;
+      final e = evaluation;
+      return e.isNeutral
+          ? _evaluationNeutralColor
+          : e.isSuccess
+              ? _evaluationSuccessColor
+              : e.layout == DictionaryItemEvaluationLayout.stacked
+                  ? _evaluationSuccessColor
+                  : _evaluationErrorColor;
+    }
+
+    String? evalSecondary(bool applies) {
+      if (!applies || evaluation == null) return null;
+      final e = evaluation;
+      if (e.isSuccess || e.isNeutral) return null;
+      if (e.layout == DictionaryItemEvaluationLayout.stacked) return null;
+      return e.correctText.trim();
+    }
+
+    Color? evalSecondaryColor(bool applies) {
+      if (!applies || evaluation == null) return null;
+      final e = evaluation;
+      if (e.isSuccess || e.isNeutral) return null;
+      return _evaluationSuccessColor;
+    }
+
+    bool evalStacked(bool applies) {
+      if (!applies || evaluation == null) return false;
+      final e = evaluation;
+      return !e.isSuccess &&
+          !e.isNeutral &&
+          e.layout == DictionaryItemEvaluationLayout.stacked;
+    }
+
+    String? evalTopLine(bool applies) {
+      if (!applies || evaluation == null) return null;
+      final e = evaluation;
+      if (e.isSuccess || e.isNeutral) return null;
+      if (e.layout != DictionaryItemEvaluationLayout.stacked) return null;
+      return e.enteredText.trim();
+    }
+
+    Color? evalTopLineColor(bool applies) {
+      if (!applies || evaluation == null) return null;
+      final e = evaluation;
+      if (e.isSuccess || e.isNeutral) return null;
+      if (e.layout != DictionaryItemEvaluationLayout.stacked) return null;
+      return _evaluationErrorColor;
+    }
+
+    bool evalForceSecondaryInline(bool applies) {
+      if (!applies) return false;
+      final ev = evaluation;
+      if (ev == null) return false;
+      return ev.layout == DictionaryItemEvaluationLayout.sideBySide;
+    }
 
     final grammarStateKey = _faceGrammarStateKey(
       faceIdentity: faceIdentity,
@@ -594,115 +808,302 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     );
     final isBackAsymmetric =
         widget.asymmetricDictionaryFaces && faceIdentity == 'back';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        LanguageLemmaWidget(
-          key: ValueKey<String>(
-            'dictionary_lemma_${faceIdentity}_${languageCode.toLowerCase()}_${card.id}',
+
+    if (isBackAsymmetric) {
+      final learningRaw = (widget.targetLanguageCode ?? '').trim();
+      final learningNorm = learningRaw.toLowerCase();
+      final learningCard = learningRaw.isEmpty
+          ? null
+          : widget.item.getCardByLanguage(learningRaw) ??
+              widget.item.getCardByLanguage(learningNorm);
+      final showLearningRow = learningCard != null &&
+          learningRaw.isNotEmpty &&
+          learningNorm != normalizedLanguageCode;
+
+      final learningApplies = langMatchesEval(learningNorm);
+      final nativeApplies = langMatchesEval(normalizedLanguageCode);
+
+      final learnShowGender =
+          widget.languagesWithGender.contains(learningNorm);
+      final learnShowArticle =
+          widget.languagesWithMultipleArticles.contains(learningNorm);
+
+      late final List<Widget> lemmaBlocks;
+      if (showLearningRow) {
+        final lc = learningCard;
+        final learnGrammarKey = _faceGrammarStateKey(
+          faceIdentity: faceIdentity,
+          languageCode: learningRaw,
+          cardId: lc.id,
+        );
+        lemmaBlocks = [
+          LanguageLemmaWidget(
+            key: ValueKey<String>(
+              'dictionary_lemma_${faceIdentity}_native_${languageCode.toLowerCase()}_${card.id}',
+            ),
+            card: card,
+            languageCode: languageCode,
+            targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+            enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+            showDescription: false,
+            showExtraInfo: widget.showExtraInfo,
+            showIpa: false,
+            showGender: showGender,
+            showArticle: showArticle,
+            centeredLayout: true,
+            mutedTitle: forceMutedTitle,
+            showGrammarTags: false,
+            showAudio: false,
+            showGrammarBreakdownButton: false,
+            lemmaAudioAutoPlay: false,
+            titlePrimaryOverride: evalPrimary(nativeApplies),
+            titlePrimaryColor: evalPrimaryColor(nativeApplies),
+            titleSecondaryOverride: evalSecondary(nativeApplies),
+            titleSecondaryColor: evalSecondaryColor(nativeApplies),
+            forceSecondaryOnNewLine: evalStacked(nativeApplies),
+            forceSecondaryInline: evalForceSecondaryInline(nativeApplies),
+            suppressCardScriptTexts: nativeApplies,
+            topLineOverride: evalTopLine(nativeApplies),
+            topLineColor: evalTopLineColor(nativeApplies),
+            initialExpandedGrammarItems:
+                _grammarExpandedByFaceKey[grammarStateKey],
+            onGrammarExpandedItemsChanged: includeTutorialWrappers
+                ? (items) =>
+                    _storeGrammarExpandedItems(grammarStateKey, items)
+                : null,
           ),
-          card: card,
-          languageCode: languageCode,
-          targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
-          enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
-          showDescription:
-              isBackAsymmetric ? false : widget.showDescription,
-          showExtraInfo: widget.showExtraInfo,
-          showIpa: !isBackAsymmetric,
-          showGender: showGender,
-          showArticle: showArticle,
-          centeredLayout: true,
-          mutedTitle: forceMutedTitle,
-          showGrammarTags: false,
-          showAudio: !isBackAsymmetric,
-          showGrammarBreakdownButton: !widget.asymmetricDictionaryFaces,
-          lemmaAudioAutoPlay: lemmaAudioAutoPlay,
-          titlePrimaryOverride: evaluationPrimaryText,
-          titlePrimaryColor: evaluationPrimaryColor,
-          titleSecondaryOverride: evaluationSecondaryText,
-          titleSecondaryColor: evaluationSecondaryColor,
-          forceSecondaryOnNewLine: evaluationStacked,
-          forceSecondaryInline: appliesEvaluation &&
-              evaluation.layout == DictionaryItemEvaluationLayout.sideBySide,
-          suppressCardScriptTexts: appliesEvaluation,
-          topLineOverride: appliesEvaluation &&
-                  !evaluation.isSuccess &&
-                  !evaluation.isNeutral &&
-                  evaluation.layout == DictionaryItemEvaluationLayout.stacked
-              ? evaluation.enteredText.trim()
-              : null,
-          topLineColor: appliesEvaluation &&
-                  !evaluation.isSuccess &&
-                  evaluation.layout == DictionaryItemEvaluationLayout.stacked
-              ? _evaluationErrorColor
-              : null,
-          initialExpandedGrammarItems:
-              _grammarExpandedByFaceKey[grammarStateKey],
-          onGrammarExpandedItemsChanged: includeTutorialWrappers
-              ? (items) => _storeGrammarExpandedItems(grammarStateKey, items)
-              : null,
-        ),
-        if (isBackAsymmetric) ...[
+          const SizedBox(height: 10),
+          LanguageLemmaWidget(
+            key: ValueKey<String>(
+              'dictionary_lemma_${faceIdentity}_learning_${learningRaw.toLowerCase()}_${lc.id}',
+            ),
+            card: lc,
+            languageCode: learningRaw,
+            targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+            enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+            showDescription: false,
+            showExtraInfo: widget.showExtraInfo,
+            showIpa: false,
+            showGender: learnShowGender,
+            showArticle: learnShowArticle,
+            centeredLayout: true,
+            mutedTitle: true,
+            showGrammarTags: false,
+            showAudio: false,
+            showGrammarBreakdownButton: false,
+            lemmaAudioAutoPlay: false,
+            titlePrimaryOverride: evalPrimary(learningApplies),
+            titlePrimaryColor: evalPrimaryColor(learningApplies),
+            titleSecondaryOverride: evalSecondary(learningApplies),
+            titleSecondaryColor: evalSecondaryColor(learningApplies),
+            forceSecondaryOnNewLine: evalStacked(learningApplies),
+            forceSecondaryInline: evalForceSecondaryInline(learningApplies),
+            suppressCardScriptTexts: learningApplies,
+            topLineOverride: evalTopLine(learningApplies),
+            topLineColor: evalTopLineColor(learningApplies),
+            initialExpandedGrammarItems:
+                _grammarExpandedByFaceKey[learnGrammarKey],
+            onGrammarExpandedItemsChanged: includeTutorialWrappers
+                ? (items) =>
+                    _storeGrammarExpandedItems(learnGrammarKey, items)
+                : null,
+          ),
+        ];
+      } else {
+        final applies = nativeApplies;
+        lemmaBlocks = [
+          LanguageLemmaWidget(
+            key: ValueKey<String>(
+              'dictionary_lemma_${faceIdentity}_${languageCode.toLowerCase()}_${card.id}',
+            ),
+            card: card,
+            languageCode: languageCode,
+            targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+            enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+            showDescription: false,
+            showExtraInfo: widget.showExtraInfo,
+            showIpa: false,
+            showGender: showGender,
+            showArticle: showArticle,
+            centeredLayout: true,
+            mutedTitle: true,
+            showGrammarTags: false,
+            showAudio: false,
+            showGrammarBreakdownButton: false,
+            lemmaAudioAutoPlay: false,
+            titlePrimaryOverride: evalPrimary(applies),
+            titlePrimaryColor: evalPrimaryColor(applies),
+            titleSecondaryOverride: evalSecondary(applies),
+            titleSecondaryColor: evalSecondaryColor(applies),
+            forceSecondaryOnNewLine: evalStacked(applies),
+            forceSecondaryInline: evalForceSecondaryInline(applies),
+            suppressCardScriptTexts: applies,
+            topLineOverride: evalTopLine(applies),
+            topLineColor: evalTopLineColor(applies),
+            initialExpandedGrammarItems:
+                _grammarExpandedByFaceKey[grammarStateKey],
+            onGrammarExpandedItemsChanged: includeTutorialWrappers
+                ? (items) =>
+                    _storeGrammarExpandedItems(grammarStateKey, items)
+                : null,
+          ),
+        ];
+      }
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ...lemmaBlocks,
           const SizedBox(height: 10),
           DictionaryBackGrammarSection(
             learningCard: widget.item.getCardByLanguage(
               (widget.targetLanguageCode ?? '').trim(),
             ),
+            optimisticBreakdown: _optimisticLearningGrammarBreakdown,
+            onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,
             onRefreshConcept: () async {
               final cb = widget.onRefreshConcept;
               if (cb != null) await cb(widget.item.conceptId);
             },
           ),
-        ],
-        if (card.grammarTags.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          _buildGrammarTagsRow(
-            context,
-            grammarTags: card.grammarTags,
-            learningLanguageCode: languageCode,
-          ),
-        ],
-        // Notes
-        if (card.notes != null && card.notes!.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Theme.of(context)
-                  .colorScheme
-                  .surfaceContainerHighest
-                  .withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(
-                  Icons.info_outline,
-                  size: 14,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    HtmlEntityDecoder.decode(card.notes!),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          fontStyle: FontStyle.italic,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.7),
-                        ),
+          if (card.notes != null && card.notes!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHighest
+                    .withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 14,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      HtmlEntityDecoder.decode(card.notes!),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontStyle: FontStyle.italic,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.7),
+                          ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
-      ],
+      );
+    }
+
+    final appliesEvaluation = langMatchesEval(normalizedLanguageCode);
+    final evaluationPrimaryText = evalPrimary(appliesEvaluation);
+    final evaluationPrimaryColor = evalPrimaryColor(appliesEvaluation);
+    final evaluationSecondaryText = evalSecondary(appliesEvaluation);
+    final evaluationSecondaryColor = evalSecondaryColor(appliesEvaluation);
+    final evaluationStacked = evalStacked(appliesEvaluation);
+
+    final showIpaAndAudioOnFace = faceIdentity != 'back';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        LanguageLemmaWidget(
+            key: ValueKey<String>(
+              'dictionary_lemma_${faceIdentity}_${languageCode.toLowerCase()}_${card.id}',
+            ),
+            card: card,
+            languageCode: languageCode,
+            targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+            enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+            showDescription: widget.showDescription,
+            showExtraInfo: widget.showExtraInfo,
+            showIpa: showIpaAndAudioOnFace,
+            showGender: showGender,
+            showArticle: showArticle,
+            centeredLayout: true,
+            mutedTitle: forceMutedTitle,
+            showGrammarTags: false,
+            showAudio: showIpaAndAudioOnFace,
+            showGrammarBreakdownButton: !widget.asymmetricDictionaryFaces,
+            lemmaAudioAutoPlay:
+                lemmaAudioAutoPlay && showIpaAndAudioOnFace,
+            titlePrimaryOverride: evaluationPrimaryText,
+            titlePrimaryColor: evaluationPrimaryColor,
+            titleSecondaryOverride: evaluationSecondaryText,
+            titleSecondaryColor: evaluationSecondaryColor,
+            forceSecondaryOnNewLine: evaluationStacked,
+            forceSecondaryInline: evalForceSecondaryInline(appliesEvaluation),
+            suppressCardScriptTexts: appliesEvaluation,
+            topLineOverride: evalTopLine(appliesEvaluation),
+            topLineColor: evalTopLineColor(appliesEvaluation),
+            initialExpandedGrammarItems:
+                _grammarExpandedByFaceKey[grammarStateKey],
+            onGrammarExpandedItemsChanged: includeTutorialWrappers
+                ? (items) => _storeGrammarExpandedItems(grammarStateKey, items)
+                : null,
+          ),
+          if (faceIdentity != 'back' && card.grammarTags.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _buildGrammarTagsRow(
+              context,
+              grammarTags: card.grammarTags,
+              learningLanguageCode: languageCode,
+            ),
+          ],
+          if (card.notes != null && card.notes!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHighest
+                    .withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 14,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      HtmlEntityDecoder.decode(card.notes!),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontStyle: FontStyle.italic,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.7),
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
     );
   }
 

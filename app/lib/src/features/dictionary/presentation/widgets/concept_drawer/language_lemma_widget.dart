@@ -10,7 +10,7 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/common/grammar_breakdown_bullets_column.dart';
+import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:provider/provider.dart';
@@ -507,7 +507,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         (widget.card.entryKind == 'phrase' ||
             widget.card.entryKind == 'sentence');
     final showGrammarBreakdown =
-        widget.showGrammarBreakdownButton && widget.showAudio && !isWordLemma;
+        widget.showGrammarBreakdownButton && !isWordLemma;
     final wordMetadataLine = isWordLemma
         ? _buildWordMetadataLine(
             widget.card.lemmaWord,
@@ -515,6 +515,15 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             showArticle: widget.showArticle,
           )
         : null;
+    final hasIpaString = widget.showIpa &&
+        widget.card.ipa != null &&
+        widget.card.ipa!.isNotEmpty;
+    final hasWordMetadata =
+        wordMetadataLine != null && wordMetadataLine.isNotEmpty;
+    final showIpaMetadataRow = !widget.isEditing &&
+        widget.showExtraInfo &&
+        (hasIpaString || hasWordMetadata);
+    final showLemmaAudio = widget.card.id != 0 && widget.showAudio;
     final displayPrimaryText =
         (isPlaceholder || widget.titlePrimaryOverride != null)
             ? primaryScriptText
@@ -536,7 +545,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
 
     final lemmaColumn = Column(
       crossAxisAlignment: isCenteredLayout
-          ? CrossAxisAlignment.center
+          ? CrossAxisAlignment.stretch
           : CrossAxisAlignment.start,
       children: [
         if (hasTopLine && !widget.isEditing) ...[
@@ -647,25 +656,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                   ),
                                 ),
                               ],
-                            if (widget.card.id != 0 && widget.showAudio) ...[
-                              const TextSpan(text: ' '),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: LemmaAudioPlayer(
-                                  lemmaId: widget.card.id,
-                                  audioPath: widget.card.audioPath,
-                                  term: widget.card.translation,
-                                  description: widget.card.description,
-                                  languageCode: widget.card.languageCode,
-                                  onAudioUrlUpdated: widget.onAudioUrlUpdated,
-                                  iconSize: 16.0,
-                                  showLoadingIndicator: true,
-                                  alwaysShowVolumeIcon: true,
-                                  enableForceRefreshOnLongPress: isAdminUser,
-                                  autoPlay: widget.lemmaAudioAutoPlay,
-                                ),
-                              ),
-                            ],
                           ],
                         ),
                         textAlign: isCenteredLayout
@@ -673,33 +663,69 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                             : TextAlign.start,
                       ),
               ),
-        if (!widget.isEditing &&
-            widget.showExtraInfo &&
-            ((widget.showIpa &&
-                    widget.card.ipa != null &&
-                    widget.card.ipa!.isNotEmpty) ||
-                (wordMetadataLine != null && wordMetadataLine.isNotEmpty))) ...[
+        if (showIpaMetadataRow || showLemmaAudio) ...[
           const SizedBox(height: 1),
-          Text(
-            [
-              if (widget.showIpa &&
-                  widget.card.ipa != null &&
-                  widget.card.ipa!.isNotEmpty)
-                '/${widget.card.ipa}/',
-              if (wordMetadataLine != null && wordMetadataLine.isNotEmpty)
-                wordMetadataLine,
-            ].join(' · '),
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontFamily: 'monospace',
-                  fontSize: AppTypography.scaleFontSize(13),
-                  color: Theme.of(context).colorScheme.onSurface.withValues(
-                        alpha: 0.7,
+          if (showIpaMetadataRow)
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: [
+                      if (hasIpaString) '/${widget.card.ipa}/',
+                      if (hasWordMetadata) wordMetadataLine,
+                    ].join(' · '),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          fontFamily: 'monospace',
+                          fontSize: AppTypography.scaleFontSize(13),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.7),
+                        ),
+                  ),
+                  if (showLemmaAudio) ...[
+                    const TextSpan(text: ' '),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: LemmaAudioPlayer(
+                        lemmaId: widget.card.id,
+                        audioPath: widget.card.audioPath,
+                        term: widget.card.translation,
+                        description: widget.card.description,
+                        languageCode: widget.card.languageCode,
+                        onAudioUrlUpdated: widget.onAudioUrlUpdated,
+                        iconSize: 16.0,
+                        showLoadingIndicator: true,
+                        alwaysShowVolumeIcon: true,
+                        enableForceRefreshOnLongPress: isAdminUser,
+                        autoPlay: widget.lemmaAudioAutoPlay,
                       ),
-                ),
-            softWrap: true,
-            overflow: TextOverflow.visible,
-            textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
-          ),
+                    ),
+                  ],
+                ],
+              ),
+              softWrap: true,
+              overflow: TextOverflow.visible,
+              textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
+            )
+          else
+            Align(
+              alignment:
+                  isCenteredLayout ? Alignment.center : Alignment.centerLeft,
+              child: LemmaAudioPlayer(
+                lemmaId: widget.card.id,
+                audioPath: widget.card.audioPath,
+                term: widget.card.translation,
+                description: widget.card.description,
+                languageCode: widget.card.languageCode,
+                onAudioUrlUpdated: widget.onAudioUrlUpdated,
+                iconSize: 16.0,
+                showLoadingIndicator: true,
+                alwaysShowVolumeIcon: true,
+                enableForceRefreshOnLongPress: isAdminUser,
+                autoPlay: widget.lemmaAudioAutoPlay,
+              ),
+            ),
         ],
         if ((widget.card.description != null &&
                 widget.card.description!.isNotEmpty &&
@@ -809,7 +835,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
 
     return Column(
       crossAxisAlignment: isCenteredLayout
-          ? CrossAxisAlignment.center
+          ? CrossAxisAlignment.stretch
           : CrossAxisAlignment.start,
       children: [
         lemmaColumn,
