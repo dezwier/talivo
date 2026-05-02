@@ -1,5 +1,5 @@
 """
-Service for grammatical breakdown of lemmas (word groups + one-sentence explanations).
+Service for grammatical breakdown of lemmas (word groups or feature bullets + explanations).
 Uses Gemini to generate and caches results in grammar_breakdown table.
 """
 import json
@@ -12,16 +12,21 @@ from app.models.enums import LemmaEntryKind
 from app.models.models import Lemma, GrammarBreakdown, Language
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
 from app.services.lemma_script_service import get_default_script_text_for_lemma
-from app.services.prompt_service import generate_grammar_breakdown_prompt, LANGUAGE_CODE_TO_NAME
+from app.services.prompt_service import (
+    generate_word_grammar_features_prompt,
+    generate_phrase_sentence_grammar_breakdown_prompt,
+    LANGUAGE_CODE_TO_NAME,
+)
 from app.services.llm_service import call_gemini_api
 
 logger = logging.getLogger(__name__)
 
 _ALLOWED_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
+_MAX_WORD_FEATURES = 3
 
 
-def _entry_kind_for_prompt(raw: object) -> str:
-    """Normalize DB/ORM value (Enum or plain str) for prompt routing."""
+def lemma_entry_kind_str(raw: object) -> str:
+    """Normalize DB/ORM value (Enum or plain str) for prompts, cache parsing, and prefill."""
     if isinstance(raw, LemmaEntryKind):
         return raw.value
     if isinstance(raw, str):
@@ -33,26 +38,83 @@ def _entry_kind_for_prompt(raw: object) -> str:
     return LemmaEntryKind.SENTENCE.value
 
 
-def _parse_valid_breakdown_items(explanation: str) -> list[dict[str, str]] | None:
-    """If stored JSON matches API expectations, return items; else None (same rules as GET handler)."""
+def _parse_valid_breakdown_items(
+    explanation: str,
+    entry_kind: str,
+) -> list[dict[str, str]] | None:
+    """If stored JSON matches API expectations for this lemma kind, return items; else None."""
+    kind = (entry_kind or "").strip().lower()
     try:
         data = json.loads(explanation)
     except json.JSONDecodeError:
         return None
-    if not (
-        isinstance(data, list)
-        and all(
-            isinstance(item, dict) and "word_group" in item and "explanation" in item
-            for item in data
-        )
-    ):
+    if not isinstance(data, list) or not data:
         return None
-    return [{"word_group": item["word_group"], "explanation": item["explanation"]} for item in data]
+
+    if kind == "word":
+        out: list[dict[str, str]] = []
+        for item in data:
+            if not isinstance(item, dict):
+                return None
+            feat = item.get("feature")
+            expl = item.get("explanation")
+            if not isinstance(feat, str) or not isinstance(expl, str):
+                return None
+            feat_s, expl_s = feat.strip(), expl.strip()
+            if not feat_s or not expl_s:
+                return None
+            out.append({"feature": feat_s, "explanation": expl_s})
+        return out if out else None
+
+    out_pg: list[dict[str, str]] = []
+    for item in data:
+        if not isinstance(item, dict):
+            return None
+        wg = item.get("word_group")
+        expl = item.get("explanation")
+        if not isinstance(wg, str) or not isinstance(expl, str):
+            return None
+        wg_s, expl_s = wg.strip(), expl.strip()
+        if not wg_s or not expl_s:
+            return None
+        out_pg.append({"word_group": wg_s, "explanation": expl_s})
+    return out_pg if out_pg else None
 
 
-def stored_breakdown_explanation_is_valid(explanation: str) -> bool:
-    """True iff GET /grammar-breakdown .../exists would report a usable cache for this payload."""
-    return _parse_valid_breakdown_items(explanation) is not None
+def stored_breakdown_explanation_is_valid(
+    explanation: str,
+    entry_kind: str | None = None,
+) -> bool:
+    """True iff stored JSON is usable for GET exists / prefill (optionally for a known lemma kind)."""
+    if entry_kind is None:
+        return (
+            _parse_valid_breakdown_items(explanation, "sentence") is not None
+            or _parse_valid_breakdown_items(explanation, "word") is not None
+        )
+    return _parse_valid_breakdown_items(explanation, entry_kind) is not None
+
+
+def breakdown_dicts_to_api_items(items: list[dict[str, str]]) -> list[GrammarBreakdownItem]:
+    """Map normalized breakdown dicts to API models (word rows use feature; phrase/sentence use word_group)."""
+    out: list[GrammarBreakdownItem] = []
+    for i in items:
+        if "feature" in i:
+            out.append(
+                GrammarBreakdownItem(
+                    word_group=None,
+                    feature=i["feature"],
+                    explanation=i["explanation"],
+                )
+            )
+        else:
+            out.append(
+                GrammarBreakdownItem(
+                    word_group=i["word_group"],
+                    feature=None,
+                    explanation=i["explanation"],
+                )
+            )
+    return out
 
 
 def delete_breakdown(
@@ -89,6 +151,11 @@ def get_existing_breakdown(
     explanation_language_code = explanation_language_code.lower().strip()
     if not explanation_language_code:
         return None
+    lemma = session.get(Lemma, lemma_id)
+    if not lemma:
+        return None
+    entry_kind = lemma_entry_kind_str(lemma.entry_kind)
+
     stmt = select(GrammarBreakdown).where(
         GrammarBreakdown.lemma_id == lemma_id,
         GrammarBreakdown.explanation_language_code == explanation_language_code,
@@ -96,7 +163,7 @@ def get_existing_breakdown(
     existing = session.exec(stmt).first()
     if not existing:
         return None
-    return _parse_valid_breakdown_items(existing.explanation)
+    return _parse_valid_breakdown_items(existing.explanation, entry_kind)
 
 
 def batch_cached_breakdown_responses_for_dictionary(
@@ -148,11 +215,14 @@ def batch_cached_breakdown_responses_for_dictionary(
 
     out: dict[int, GrammarBreakdownResponse] = {}
     for row in rows:
-        items_raw = _parse_valid_breakdown_items(row.explanation)
-        if not items_raw:
-            continue
         lem = lemma_by_id.get(row.lemma_id)
         if not lem:
+            continue
+        items_raw = _parse_valid_breakdown_items(
+            row.explanation,
+            lemma_entry_kind_str(lem.entry_kind),
+        )
+        if not items_raw:
             continue
         phrase_language_code = lem.language_code
         native_translation = None
@@ -161,10 +231,7 @@ def batch_cached_breakdown_responses_for_dictionary(
             if nl and nl.id is not None:
                 native_translation = get_default_script_text_for_lemma(session, nl.id)
         out[row.lemma_id] = GrammarBreakdownResponse(
-            breakdown=[
-                GrammarBreakdownItem(word_group=i["word_group"], explanation=i["explanation"])
-                for i in items_raw
-            ],
+            breakdown=breakdown_dicts_to_api_items(items_raw),
             phrase_language_code=phrase_language_code,
             native_translation=native_translation,
         )
@@ -186,7 +253,7 @@ def get_or_create_breakdown(
         explanation_language_code: Language code for explanations (e.g. user's native). Must exist in languages.
 
     Returns:
-        List of {"word_group": str, "explanation": str}.
+        List of dicts: word lemmas use keys feature + explanation; others use word_group + explanation.
 
     Raises:
         ValueError: Lemma not found, language not found, or LLM returned invalid data.
@@ -196,14 +263,20 @@ def get_or_create_breakdown(
     if not explanation_language_code:
         raise ValueError("explanation_language_code is required")
 
-    # 1. Look up existing
+    lemma = session.get(Lemma, lemma_id)
+    if not lemma:
+        raise ValueError(f"Lemma with ID {lemma_id} not found")
+
+    entry_kind = lemma_entry_kind_str(lemma.entry_kind)
+
+    # 1. Look up existing cache (kind-aware validation)
     stmt = select(GrammarBreakdown).where(
         GrammarBreakdown.lemma_id == lemma_id,
         GrammarBreakdown.explanation_language_code == explanation_language_code,
     )
     existing = session.exec(stmt).first()
     if existing:
-        parsed = _parse_valid_breakdown_items(existing.explanation)
+        parsed = _parse_valid_breakdown_items(existing.explanation, entry_kind)
         if parsed is not None:
             return parsed
         logger.warning(
@@ -214,10 +287,6 @@ def get_or_create_breakdown(
         )
         delete_breakdown(session, lemma_id, explanation_language_code)
 
-    # 2. Load lemma and validate explanation language
-    lemma = session.get(Lemma, lemma_id)
-    if not lemma:
-        raise ValueError(f"Lemma with ID {lemma_id} not found")
     phrase = get_default_script_text_for_lemma(session, lemma_id)
     if not phrase or not phrase.strip():
         raise ValueError("Lemma has no term to break down")
@@ -230,28 +299,52 @@ def get_or_create_breakdown(
         raise ValueError(f"Lemma language '{lemma.language_code}' is not supported for breakdown")
 
     # 3. Call Gemini
-    prompt = generate_grammar_breakdown_prompt(
-        phrase=phrase.strip(),
-        phrase_language_code=lemma.language_code,
-        explanation_language_code=explanation_language_code,
-        entry_kind=_entry_kind_for_prompt(lemma.entry_kind),
-    )
+    if entry_kind == "word":
+        prompt = generate_word_grammar_features_prompt(
+            phrase=phrase.strip(),
+            phrase_language_code=lemma.language_code,
+            explanation_language_code=explanation_language_code,
+        )
+    else:
+        prompt = generate_phrase_sentence_grammar_breakdown_prompt(
+            phrase=phrase.strip(),
+            phrase_language_code=lemma.language_code,
+            explanation_language_code=explanation_language_code,
+            entry_kind=entry_kind,
+        )
+
     data, _ = call_gemini_api(prompt=prompt)
 
     if not isinstance(data, list):
         raise ValueError("LLM did not return a list")
 
     items: list[dict[str, str]] = []
-    for item in data:
-        if not isinstance(item, dict):
-            continue
-        wg = item.get("word_group")
-        expl = item.get("explanation")
-        if isinstance(wg, str) and isinstance(expl, str):
-            items.append({"word_group": wg.strip(), "explanation": expl.strip()})
+    if entry_kind == "word":
+        for item in data:
+            if not isinstance(item, dict):
+                continue
+            feat = item.get("feature")
+            expl = item.get("explanation")
+            if isinstance(feat, str) and isinstance(expl, str):
+                fs, es = feat.strip(), expl.strip()
+                if fs and es:
+                    items.append({"feature": fs, "explanation": es})
+        items = items[:_MAX_WORD_FEATURES]
+        if not items:
+            raise ValueError("LLM returned no valid feature/explanation pairs")
+    else:
+        for item in data:
+            if not isinstance(item, dict):
+                continue
+            wg = item.get("word_group")
+            expl = item.get("explanation")
+            if isinstance(wg, str) and isinstance(expl, str):
+                ws, es = wg.strip(), expl.strip()
+                if ws and es:
+                    items.append({"word_group": ws, "explanation": es})
 
-    if not items:
-        raise ValueError("LLM returned no valid word_group/explanation pairs")
+        if not items:
+            raise ValueError("LLM returned no valid word_group/explanation pairs")
 
     # 4. Store and return
     explanation_json = json.dumps(items, ensure_ascii=False)

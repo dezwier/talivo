@@ -54,6 +54,7 @@ from app.models.user_lemma_script import UserLemmaScript
 from app.services.filter_service import concept_dictionary_visible_for_user
 from app.services.grammar_breakdown_service import (
     get_or_create_breakdown,
+    lemma_entry_kind_str,
     stored_breakdown_explanation_is_valid,
 )
 from app.services.lemma_script_service import get_default_script_text_for_lemma
@@ -203,7 +204,12 @@ def _invalid_breakdown_pairs_accessible(
         return set()
 
     stmt = (
-        select(GrammarBreakdown, Lemma.language_code, func.lower(func.trim(User.lang_native)))
+        select(
+            GrammarBreakdown,
+            Lemma.language_code,
+            Lemma.entry_kind,
+            func.lower(func.trim(User.lang_native)),
+        )
         .select_from(GrammarBreakdown)
         .join(Lemma, GrammarBreakdown.lemma_id == Lemma.id)
         .join(Concept, Lemma.concept_id == Concept.id)
@@ -227,7 +233,7 @@ def _invalid_breakdown_pairs_accessible(
     invalid: set[tuple[int, str]] = set()
 
     for row in session.exec(stmt).all():
-        gb, lemma_lang_raw, native_raw = row[0], row[1], row[2]
+        gb, lemma_lang_raw, entry_kind_raw, native_raw = row[0], row[1], row[2], row[3]
         if gb.id is not None and gb.id in seen_gb_ids:
             continue
         if gb.id is not None:
@@ -243,7 +249,10 @@ def _invalid_breakdown_pairs_accessible(
             continue
         if not native_ok(native):
             continue
-        if stored_breakdown_explanation_is_valid(gb.explanation or ""):
+        if stored_breakdown_explanation_is_valid(
+            gb.explanation or "",
+            lemma_entry_kind_str(entry_kind_raw),
+        ):
             continue
         invalid.add((int(gb.lemma_id), native))
 

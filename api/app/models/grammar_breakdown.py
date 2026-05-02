@@ -17,7 +17,8 @@ class GrammarBreakdown(SQLModel, table=True):
     lemma_id: int = Field(foreign_key="lemma.id")
     explanation_language_code: str = Field(foreign_key="languages.code", max_length=2)
 
-    # JSON array: [{"word_group": "...", "explanation": "..."}, ...]
+    # JSON array: word lemmas [{"feature": "...", "explanation": "..."}, ...];
+    # phrase/sentence lemmas [{"word_group": "...", "explanation": "..."}, ...]
     explanation: str
 
     # Relationship to lemma only; explanation_language_code is just the FK (no Relationship to Language

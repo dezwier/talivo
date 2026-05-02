@@ -12,7 +12,6 @@ from app.core.security import get_current_user
 from app.models.models import Lemma, User, GrammarBreakdown
 from app.schemas.grammar_breakdown import (
     GrammarBreakdownResponse,
-    GrammarBreakdownItem,
     GrammarBreakdownDailyQuotaResponse,
 )
 from app.services.concept_service import (
@@ -22,6 +21,7 @@ from app.services.concept_service import (
     user_can_edit_concept,
 )
 from app.services.grammar_breakdown_service import (
+    breakdown_dicts_to_api_items,
     delete_breakdown,
     get_existing_breakdown,
     get_or_create_breakdown,
@@ -137,8 +137,8 @@ async def get_grammar_breakdown(
     ),
 ):
     """
-    Get grammatical breakdown for a lemma: word groups (in lemma language) and one-sentence
-    grammatical explanations in the user's (or specified) language.
+    Get grammatical breakdown for a lemma: lemma-language chunks or word-feature labels, plus
+    one-sentence explanations in the user's (or specified) language.
     If only_from_db=true: return from DB if present (200, no quota), else 404.
     If only_from_db=false: if cached return without quota; if not cached, generate via Gemini; daily quota applies.
     """
@@ -178,7 +178,7 @@ async def get_grammar_breakdown(
             if native_lemma and native_lemma.id is not None:
                 native_translation = get_default_script_text_for_lemma(session, native_lemma.id)
         return GrammarBreakdownResponse(
-            breakdown=[GrammarBreakdownItem(word_group=i["word_group"], explanation=i["explanation"]) for i in existing],
+            breakdown=breakdown_dicts_to_api_items(existing),
             phrase_language_code=phrase_language_code,
             native_translation=native_translation,
         )
@@ -228,7 +228,7 @@ async def get_grammar_breakdown(
             native_translation = get_default_script_text_for_lemma(session, native_lemma.id)
 
     return GrammarBreakdownResponse(
-        breakdown=[GrammarBreakdownItem(word_group=i["word_group"], explanation=i["explanation"]) for i in items],
+        breakdown=breakdown_dicts_to_api_items(items),
         phrase_language_code=phrase_language_code,
         native_translation=native_translation,
     )

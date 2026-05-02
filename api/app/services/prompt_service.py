@@ -204,26 +204,60 @@ Rules:
 """
 
 
-def generate_grammar_breakdown_prompt(
+def generate_word_grammar_features_prompt(
+    phrase: str,
+    phrase_language_code: str,
+    explanation_language_code: str,
+) -> str:
+    """
+    Prompt for dictionary headwords: up to 3 interesting features, labels + explanations in
+    the explanation (user) language. JSON keys: feature, explanation.
+    """
+    phrase_code = phrase_language_code.lower()
+    expl_code = explanation_language_code.lower()
+    phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
+    expl_lang_name = LANGUAGE_CODE_TO_NAME.get(expl_code, expl_code.upper())
+
+    json_footer = f"""Return ONLY a valid JSON array. No markdown, no code fences, no other text. Each element must have exactly two keys: "feature" (string, a short heading in {expl_lang_name}) and "explanation" (string, exactly one sentence in {expl_lang_name}).
+
+Return between 1 and 3 elements. Do not return more than 3.
+
+Example format:
+[{{"feature": "...", "explanation": "..."}}, {{"feature": "...", "explanation": "..."}}]"""
+
+    return f"""You are a language learning assistant. The following is a dictionary headword (a single word in {phrase_lang_name}), not a full sentence.
+
+Headword: "{phrase}"
+
+Task:
+Pick the most useful highlights for a learner (at most 3). Choose whatever applies most to this word and language—do not force unrelated categories. Possible angles include (use only when relevant):
+- plural form or other inflection pattern
+- conjugation pattern (if it is a verb)
+- etymology or word family / derivation
+- false friends or likely confusion with another language
+- diminutive / augmentative or similar morphology (if the language uses it)
+- register (formal, informal, slang, technical, etc.)
+- typical preposition(s) or construction (especially for verbs)
+- usage note (collocation, fixed expression, pragmatic nuance)
+- gender or noun class, agreement, or other language-specific grammar
+
+For each highlight, "feature" must be a concise, learner-friendly label in {expl_lang_name} (like a section title). "explanation" must be exactly one clear sentence in {expl_lang_name}. Both must be in {expl_lang_name}, not in {phrase_lang_name}.
+
+Stay informative; do not replace a full dictionary definition.
+
+{json_footer}"""
+
+
+def generate_phrase_sentence_grammar_breakdown_prompt(
     phrase: str,
     phrase_language_code: str,
     explanation_language_code: str,
     entry_kind: str | None = None,
 ) -> str:
     """
-    Generate the prompt for grammatical breakdown of a lemma surface string.
-    Asks for sensible word groups (phrase/sentence) or one focal grammatical feature (word),
-    with one-sentence explanations in the explanation language. Returns strict JSON array.
-
-    Args:
-        phrase: The lemma phrase to break down (in its original language).
-        phrase_language_code: Language code of the phrase (e.g. 'ev', 'en').
-        explanation_language_code: Language code for the explanations (e.g. user's native).
-        entry_kind: LemmaEntryKind value: ``word`` uses a single-feature focus; ``phrase`` /
-            ``sentence`` or ``None`` use multi-group breakdown.
-
-    Returns:
-        The full user prompt string for the LLM.
+    Prompt for multi-word phrases and sentences: lemma-language chunks + explanations in the
+    user's language. JSON keys: word_group, explanation.
+    Sentences: emphasize clause-by-clause breakdown; phrases: sensible grammatical groups.
     """
     phrase_code = phrase_language_code.lower()
     expl_code = explanation_language_code.lower()
@@ -236,24 +270,23 @@ Example format:
 [{{"word_group": "...", "explanation": "..."}}, {{"word_group": "...", "explanation": "..."}}]"""
 
     kind = (entry_kind or "").strip().lower()
-    if kind == "word":
-        return f"""You are a language learning assistant. The following is a dictionary headword (a single word), not a full sentence.
-
-Word (in {phrase_lang_name}): "{phrase}"
+    if kind == "sentence":
+        task_block = f"""Text (in {phrase_lang_name}): "{phrase}"
 
 Tasks:
-1. Pick one interesting grammatical feature of this word (e.g. gender or noun class, typical agreement patterns, inflection, auxiliaries or constructions it commonly appears with, word-class behavior). Stay grammar-focused, not a general dictionary definition.
-2. Use one or more array elements: each "word_group" is the word itself or a meaningful morphological/part-of-word slice in {phrase_lang_name}; each "explanation" is exactly one short sentence in {expl_lang_name} about that slice or the whole word. Often a single element is enough.
+1. This is a full sentence. Break it down by clause when it has more than one clause (main clause vs subordinate clauses, etc.); within each clause, group words that belong together grammatically (each "word_group" is one such chunk in {phrase_lang_name}).
+2. For each word group, write exactly one short sentence in {expl_lang_name} that explains the grammar and meaning of that group (e.g. case, tense, particle, word order, agreement). Be concise."""
 
-{json_footer}"""
-
-    return f"""You are a language learning assistant. Break down the following phrase grammatically.
-
-Phrase (in {phrase_lang_name}): "{phrase}"
+    else:
+        task_block = f"""Phrase (in {phrase_lang_name}): "{phrase}"
 
 Tasks:
-1. Split the phrase into sensible word groups (each group can be one word or a small phrase that belongs together grammatically). Keep each word group in {phrase_lang_name}.
-2. For each word group, write exactly one short sentence in {expl_lang_name} that explains the grammar and meaning of that group in simple terms (e.g. case, tense, particle, word order, agreement). Be concise.
+1. Split the phrase into sensible grammatical groups (each group can be one word or a small phrase that belongs together). Keep each "word_group" in {phrase_lang_name}. Do not force a multi-clause analysis—this is not necessarily a full sentence.
+2. For each word group, write exactly one short sentence in {expl_lang_name} that explains the grammar and meaning of that group in simple terms. Be concise."""
+
+    return f"""You are a language learning assistant. Break down the following text grammatically.
+
+{task_block}
 
 {json_footer}"""
 
