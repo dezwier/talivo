@@ -38,3 +38,11 @@ jobs:
       languages: null
       max_features: null
       max_pairs: null
+
+  - id: grammar_breakdown_prefill
+    enabled: false
+    schedule: "0 7 * * 0"
+    params:
+      max_items: 100
+      languages: null
+      dry_run: false

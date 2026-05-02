@@ -6,12 +6,50 @@ import json
 import logging
 from sqlmodel import Session, select
 
+from app.models.enums import LemmaEntryKind
 from app.models.models import Lemma, GrammarBreakdown, Language
 from app.services.lemma_script_service import get_default_script_text_for_lemma
 from app.services.prompt_service import generate_grammar_breakdown_prompt, LANGUAGE_CODE_TO_NAME
 from app.services.llm_service import call_gemini_api
 
 logger = logging.getLogger(__name__)
+
+_ALLOWED_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
+
+
+def _entry_kind_for_prompt(raw: object) -> str:
+    """Normalize DB/ORM value (Enum or plain str) for prompt routing."""
+    if isinstance(raw, LemmaEntryKind):
+        return raw.value
+    if isinstance(raw, str):
+        s = raw.strip().lower()
+        return s if s in _ALLOWED_ENTRY_KINDS else LemmaEntryKind.SENTENCE.value
+    v = getattr(raw, "value", None)
+    if isinstance(v, str) and v.strip().lower() in _ALLOWED_ENTRY_KINDS:
+        return v.strip().lower()
+    return LemmaEntryKind.SENTENCE.value
+
+
+def _parse_valid_breakdown_items(explanation: str) -> list[dict[str, str]] | None:
+    """If stored JSON matches API expectations, return items; else None (same rules as GET handler)."""
+    try:
+        data = json.loads(explanation)
+    except json.JSONDecodeError:
+        return None
+    if not (
+        isinstance(data, list)
+        and all(
+            isinstance(item, dict) and "word_group" in item and "explanation" in item
+            for item in data
+        )
+    ):
+        return None
+    return [{"word_group": item["word_group"], "explanation": item["explanation"]} for item in data]
+
+
+def stored_breakdown_explanation_is_valid(explanation: str) -> bool:
+    """True iff GET /grammar-breakdown .../exists would report a usable cache for this payload."""
+    return _parse_valid_breakdown_items(explanation) is not None
 
 
 def delete_breakdown(
@@ -55,19 +93,7 @@ def get_existing_breakdown(
     existing = session.exec(stmt).first()
     if not existing:
         return None
-    try:
-        data = json.loads(existing.explanation)
-    except json.JSONDecodeError:
-        return None
-    if not (
-        isinstance(data, list)
-        and all(
-            isinstance(item, dict) and "word_group" in item and "explanation" in item
-            for item in data
-        )
-    ):
-        return None
-    return [{"word_group": item["word_group"], "explanation": item["explanation"]} for item in data]
+    return _parse_valid_breakdown_items(existing.explanation)
 
 
 def get_or_create_breakdown(
@@ -102,17 +128,16 @@ def get_or_create_breakdown(
     )
     existing = session.exec(stmt).first()
     if existing:
-        try:
-            data = json.loads(existing.explanation)
-        except json.JSONDecodeError as e:
-            logger.warning("Invalid JSON in grammar_breakdown id=%s: %s", existing.id, e)
-            raise ValueError("Stored breakdown data is invalid") from e
-        if isinstance(data, list) and all(
-            isinstance(item, dict) and "word_group" in item and "explanation" in item
-            for item in data
-        ):
-            return [{"word_group": item["word_group"], "explanation": item["explanation"]} for item in data]
-        raise ValueError("Stored breakdown format is invalid")
+        parsed = _parse_valid_breakdown_items(existing.explanation)
+        if parsed is not None:
+            return parsed
+        logger.warning(
+            "Removing unusable grammar_breakdown id=%s for lemma_id=%s lang=%s",
+            existing.id,
+            lemma_id,
+            explanation_language_code,
+        )
+        delete_breakdown(session, lemma_id, explanation_language_code)
 
     # 2. Load lemma and validate explanation language
     lemma = session.get(Lemma, lemma_id)
@@ -134,6 +159,7 @@ def get_or_create_breakdown(
         phrase=phrase.strip(),
         phrase_language_code=lemma.language_code,
         explanation_language_code=explanation_language_code,
+        entry_kind=_entry_kind_for_prompt(lemma.entry_kind),
     )
     data, _ = call_gemini_api(prompt=prompt)
 

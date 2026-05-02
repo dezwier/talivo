@@ -208,16 +208,19 @@ def generate_grammar_breakdown_prompt(
     phrase: str,
     phrase_language_code: str,
     explanation_language_code: str,
+    entry_kind: str | None = None,
 ) -> str:
     """
-    Generate the prompt for grammatical breakdown of a phrase.
-    Asks for sensible word groups (in phrase language) and one-sentence grammatical
-    explanation per group in the explanation language. Returns strict JSON array.
+    Generate the prompt for grammatical breakdown of a lemma surface string.
+    Asks for sensible word groups (phrase/sentence) or one focal grammatical feature (word),
+    with one-sentence explanations in the explanation language. Returns strict JSON array.
 
     Args:
         phrase: The lemma phrase to break down (in its original language).
         phrase_language_code: Language code of the phrase (e.g. 'ev', 'en').
         explanation_language_code: Language code for the explanations (e.g. user's native).
+        entry_kind: LemmaEntryKind value: ``word`` uses a single-feature focus; ``phrase`` /
+            ``sentence`` or ``None`` use multi-group breakdown.
 
     Returns:
         The full user prompt string for the LLM.
@@ -227,18 +230,32 @@ def generate_grammar_breakdown_prompt(
     phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
     expl_lang_name = LANGUAGE_CODE_TO_NAME.get(expl_code, expl_code.upper())
 
+    json_footer = f"""Return ONLY a valid JSON array. No markdown, no code fences, no other text. Each element must have exactly two keys: "word_group" (string, the chunk in {phrase_lang_name}) and "explanation" (string, one sentence in {expl_lang_name}).
+
+Example format:
+[{{"word_group": "...", "explanation": "..."}}, {{"word_group": "...", "explanation": "..."}}]"""
+
+    kind = (entry_kind or "").strip().lower()
+    if kind == "word":
+        return f"""You are a language learning assistant. The following is a dictionary headword (a single word), not a full sentence.
+
+Word (in {phrase_lang_name}): "{phrase}"
+
+Tasks:
+1. Pick one interesting grammatical feature of this word (e.g. gender or noun class, typical agreement patterns, inflection, auxiliaries or constructions it commonly appears with, word-class behavior). Stay grammar-focused, not a general dictionary definition.
+2. Use one or more array elements: each "word_group" is the word itself or a meaningful morphological/part-of-word slice in {phrase_lang_name}; each "explanation" is exactly one short sentence in {expl_lang_name} about that slice or the whole word. Often a single element is enough.
+
+{json_footer}"""
+
     return f"""You are a language learning assistant. Break down the following phrase grammatically.
 
 Phrase (in {phrase_lang_name}): "{phrase}"
 
 Tasks:
 1. Split the phrase into sensible word groups (each group can be one word or a small phrase that belongs together grammatically). Keep each word group in {phrase_lang_name}.
-2. For each word group, write exactly one short sentence in {expl_lang_name} that explains the grammar and meaningof that group in simple terms (e.g. case, tense, particle, word order, agreement). Be concise.
+2. For each word group, write exactly one short sentence in {expl_lang_name} that explains the grammar and meaning of that group in simple terms (e.g. case, tense, particle, word order, agreement). Be concise.
 
-Return ONLY a valid JSON array. No markdown, no code fences, no other text. Each element must have exactly two keys: "word_group" (string, the chunk in {phrase_lang_name}) and "explanation" (string, one sentence in {expl_lang_name}).
-
-Example format:
-[{{"word_group": "...", "explanation": "..."}}, {{"word_group": "...", "explanation": "..."}}]"""
+{json_footer}"""
 
 
 def generate_ipa_from_phrase_prompt(phrase: str, target_language: str) -> str:
