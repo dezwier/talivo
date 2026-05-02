@@ -753,6 +753,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryConceptCardBeingUpdated => 'Card is being updated…';
 
   @override
+  String get dictionaryCardShowMore => 'Show more';
+
+  @override
+  String get dictionaryCardShowLess => 'Show less';
+
+  @override
   String get dictionaryConceptCardDeletedHint => 'It may have been deleted.';
 
   @override

@@ -4,10 +4,13 @@ Uses Gemini to generate and caches results in grammar_breakdown table.
 """
 import json
 import logging
+from typing import List
+
 from sqlmodel import Session, select
 
 from app.models.enums import LemmaEntryKind
 from app.models.models import Lemma, GrammarBreakdown, Language
+from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
 from app.services.lemma_script_service import get_default_script_text_for_lemma
 from app.services.prompt_service import generate_grammar_breakdown_prompt, LANGUAGE_CODE_TO_NAME
 from app.services.llm_service import call_gemini_api
@@ -94,6 +97,78 @@ def get_existing_breakdown(
     if not existing:
         return None
     return _parse_valid_breakdown_items(existing.explanation)
+
+
+def batch_cached_breakdown_responses_for_dictionary(
+    session: Session,
+    lemma_ids: List[int],
+    explanation_language_code: str,
+) -> dict[int, GrammarBreakdownResponse]:
+    """
+    Load cached grammar breakdown rows for many lemmas in one query.
+    Shapes match GET /grammar-breakdown/{id} for valid cache (no LLM, no quota).
+    """
+    lang = (explanation_language_code or "").strip().lower()
+    if not lemma_ids or not lang:
+        return {}
+    unique_ids = list({lid for lid in lemma_ids if lid is not None})
+    if not unique_ids:
+        return {}
+    rows = session.exec(
+        select(GrammarBreakdown).where(
+            GrammarBreakdown.lemma_id.in_(unique_ids),  # type: ignore[attr-defined]
+            GrammarBreakdown.explanation_language_code == lang,
+        )
+    ).all()
+    if not rows:
+        return {}
+    breakdown_lemma_ids = [r.lemma_id for r in rows]
+    lemmas = session.exec(
+        select(Lemma).where(Lemma.id.in_(breakdown_lemma_ids))  # type: ignore[attr-defined]
+    ).all()
+    lemma_by_id: dict[int, Lemma] = {l.id: l for l in lemmas if l.id is not None}
+
+    concept_ids_need_native: set[int] = set()
+    for row in rows:
+        lem = lemma_by_id.get(row.lemma_id)
+        if lem and lem.language_code.lower() != lang:
+            concept_ids_need_native.add(lem.concept_id)
+
+    native_lemma_by_concept: dict[int, Lemma] = {}
+    if concept_ids_need_native:
+        native_rows = session.exec(
+            select(Lemma).where(
+                Lemma.concept_id.in_(list(concept_ids_need_native)),  # type: ignore[attr-defined]
+                Lemma.language_code == lang,
+            )
+        ).all()
+        for nl in native_rows:
+            if nl.concept_id is not None and nl.id is not None:
+                native_lemma_by_concept[nl.concept_id] = nl
+
+    out: dict[int, GrammarBreakdownResponse] = {}
+    for row in rows:
+        items_raw = _parse_valid_breakdown_items(row.explanation)
+        if not items_raw:
+            continue
+        lem = lemma_by_id.get(row.lemma_id)
+        if not lem:
+            continue
+        phrase_language_code = lem.language_code
+        native_translation = None
+        if lem.language_code.lower() != lang:
+            nl = native_lemma_by_concept.get(lem.concept_id)
+            if nl and nl.id is not None:
+                native_translation = get_default_script_text_for_lemma(session, nl.id)
+        out[row.lemma_id] = GrammarBreakdownResponse(
+            breakdown=[
+                GrammarBreakdownItem(word_group=i["word_group"], explanation=i["explanation"])
+                for i in items_raw
+            ],
+            phrase_language_code=phrase_language_code,
+            native_translation=native_translation,
+        )
+    return out
 
 
 def get_or_create_breakdown(

@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field, field_validator, computed_field
 from typing import Optional, List
 
 from app.models.enums import LemmaEntryKind, LemmaGender
+from app.schemas.grammar_breakdown import GrammarBreakdownResponse
 
 
 class LemmaScriptTextRequest(BaseModel):
@@ -69,6 +70,10 @@ class LemmaGrammarTagResponse(BaseModel):
 class LemmaWithUserDataResponse(LemmaResponse):
     """Lemma response schema with grammar metadata for card/drawer rendering."""
     grammar_tags: List[LemmaGrammarTagResponse] = []
+    grammar_breakdown: Optional[GrammarBreakdownResponse] = Field(
+        None,
+        description="Cached grammatical breakdown (user native explanation lang), no LLM on dictionary load.",
+    )
 
     class Config:
         from_attributes = True

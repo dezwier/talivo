@@ -384,6 +384,8 @@
   "createTutorialTopics": "Maak optioneel topic eilanden om je kaarten te categoriseren.",
   "dictionaryCardsLeftForGenerationToday": "Je hebt vandaag nog {count} kaart(en) over voor generatie",
   "dictionaryConceptCardBeingUpdated": "Kaart wordt bijgewerkt…",
+  "dictionaryCardShowMore": "Meer tonen",
+  "dictionaryCardShowLess": "Minder tonen",
   "dictionaryConceptCardDeletedHint": "Ze is misschien verwijderd.",
   "dictionaryConceptCardNotFound": "Deze kaart is niet gevonden",
   "dictionaryConceptNotFound": "Begrip niet gevonden",

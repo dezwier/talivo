@@ -1,0 +1,139 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/grammar_breakdown_bullets_column.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+/// Grammatical breakdown for the learning lemma (explanations in profile native), shown on dictionary card back.
+class DictionaryBackGrammarSection extends StatefulWidget {
+  const DictionaryBackGrammarSection({
+    super.key,
+    required this.learningCard,
+    required this.onRefreshConcept,
+  });
+
+  /// Target-language lemma (phrase/sentence analyzed); breakdown is keyed by this id.
+  final DictionaryCard? learningCard;
+
+  final Future<void> Function() onRefreshConcept;
+
+  @override
+  State<DictionaryBackGrammarSection> createState() =>
+      _DictionaryBackGrammarSectionState();
+}
+
+class _DictionaryBackGrammarSectionState
+    extends State<DictionaryBackGrammarSection> {
+  bool _generating = false;
+
+  bool get _isPhraseOrSentence {
+    final k = widget.learningCard?.entryKind?.trim().toLowerCase();
+    return k == 'phrase' || k == 'sentence';
+  }
+
+  Future<void> _onGenerate(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final dailyLimitText = l10n?.grammarBreakdownDailyLimitReached ??
+        'Daily limit reached. Resets at midnight in your timezone.';
+    final loadErrorText = l10n?.grammarBreakdownLoadError ??
+        'Could not load language feature breakdown';
+    final card = widget.learningCard;
+    if (card == null || card.id == 0 || !_isPhraseOrSentence) return;
+    final auth = context.read<AuthProvider?>();
+    final user = auth?.currentUser;
+    if (user == null) {
+      AppSnackbar.showError(
+        context,
+        l10n?.grammarBreakdownSignInRequired ??
+            'Sign in to see language feature breakdown',
+      );
+      return;
+    }
+
+    setState(() => _generating = true);
+    try {
+      await GrammarBreakdownService.getBreakdown(
+        lemmaId: card.id,
+        explanationLanguageCode: user.langNative,
+        userId: user.id,
+        forceRefresh: false,
+      );
+      if (!mounted) return;
+      await widget.onRefreshConcept();
+    } on ApiException catch (e) {
+      if (!context.mounted) return;
+      final msg = e.message.toLowerCase();
+      if (msg.contains('limit') || msg.contains('403')) {
+        AppSnackbar.showError(context, dailyLimitText);
+      } else {
+        AppSnackbar.showError(context, loadErrorText);
+      }
+    } catch (_) {
+      if (!context.mounted) return;
+      AppSnackbar.showError(context, loadErrorText);
+    } finally {
+      if (mounted) setState(() => _generating = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final card = widget.learningCard;
+    if (card == null || !_isPhraseOrSentence) {
+      return const SizedBox.shrink();
+    }
+
+    final embedded = card.grammarBreakdown;
+    final items = embedded?.breakdown ?? const <GrammarBreakdownItem>[];
+
+    if (items.isNotEmpty) {
+      return GrammarBreakdownBulletsColumn(
+        items: items,
+        padding: EdgeInsets.zero,
+      );
+    }
+
+    final auth = context.watch<AuthProvider?>();
+    final loggedIn = auth?.currentUser != null;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Align(
+        alignment: Alignment.center,
+        child: TextButton.icon(
+          onPressed: (!_generating && loggedIn)
+              ? () => _onGenerate(context)
+              : null,
+          icon: _generating
+              ? SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: theme.colorScheme.primary,
+                  ),
+                )
+              : Icon(
+                  Icons.auto_awesome,
+                  size: 18,
+                  color: theme.colorScheme.primary,
+                ),
+          label: Text(
+            AppLocalizations.of(context)?.grammarBreakdownTitle ??
+                'Language feature breakdown',
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: loggedIn
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurface.withValues(alpha: 0.38),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

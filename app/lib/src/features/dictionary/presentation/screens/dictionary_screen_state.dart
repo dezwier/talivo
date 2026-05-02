@@ -802,6 +802,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       tutorialCardKey: isFirstCard ? _tutorialFirstCardKey : null,
       tutorialConceptInfoKey: isFirstCard ? _tutorialConceptInfoKey : null,
       tutorialLemmasKey: isFirstCard ? _tutorialLemmasKey : null,
+      asymmetricDictionaryFaces: !isDummyItem,
+      onRefreshConcept:
+          isDummyItem ? null : _controller.refreshConceptItem,
     );
   }
 
