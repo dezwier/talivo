@@ -8,25 +8,29 @@ import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 /// Long TTL for language-feature breakdown cache (data rarely goes stale).
 const Duration _grammarBreakdownCacheTtl = Duration(days: 30);
 
-/// One bullet: word group (in lemma language) + one-sentence explanation (in user language).
+/// One bullet: for phrases/sentences, [wordGroup] is a lemma-language chunk; for word lemmas,
+/// [wordGroup] holds the native-language feature label (API key `feature`).
 class GrammarBreakdownItem {
   const GrammarBreakdownItem({
     required this.wordGroup,
     required this.explanation,
   });
 
+  /// Left column: lemma-language chunk, or native-language feature title for word entries.
   final String wordGroup;
   final String explanation;
 
   factory GrammarBreakdownItem.fromJson(Map<String, dynamic> json) {
+    final feature = (json['feature'] as String? ?? '').trim();
+    final wg = (json['word_group'] as String? ?? '').trim();
     return GrammarBreakdownItem(
-      wordGroup: (json['word_group'] as String? ?? '').trim(),
+      wordGroup: feature.isNotEmpty ? feature : wg,
       explanation: (json['explanation'] as String? ?? '').trim(),
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'word_group': wordGroup,
+        if (wordGroup.isNotEmpty) 'word_group': wordGroup,
         'explanation': explanation,
       };
 }

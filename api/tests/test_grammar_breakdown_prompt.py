@@ -1,36 +1,56 @@
 """Unit tests for grammar breakdown prompt variants."""
 
-from app.services.prompt_service import generate_grammar_breakdown_prompt
+from app.services.prompt_service import (
+    generate_phrase_sentence_grammar_breakdown_prompt,
+    generate_word_grammar_features_prompt,
+)
 
 
-def test_generate_grammar_breakdown_prompt_word_focuses_on_single_feature():
-    p = generate_grammar_breakdown_prompt(
+def test_word_prompt_uses_feature_json_and_idea_categories():
+    p = generate_word_grammar_features_prompt(
         phrase="haus",
         phrase_language_code="de",
         explanation_language_code="en",
-        entry_kind="word",
     )
-    assert "dictionary headword" in p.lower() or "single word" in p.lower()
-    assert "interesting grammatical feature" in p.lower()
+    assert "headword" in p.lower() or "dictionary" in p.lower()
+    assert '"feature"' in p
+    assert "3" in p or "three" in p.lower()
+    assert "plural" in p.lower() or "conjugation" in p.lower()
+    assert "false friend" in p.lower()
     assert "haus" in p
-    assert "Split the phrase into sensible word groups" not in p
+    assert "clause" not in p.lower()
+    assert "word_group" not in p
 
 
-def test_generate_grammar_breakdown_prompt_phrase_splits_groups():
-    p = generate_grammar_breakdown_prompt(
+def test_phrase_prompt_splits_groups_not_clauses():
+    p = generate_phrase_sentence_grammar_breakdown_prompt(
         phrase="ich gehe nach Hause",
         phrase_language_code="de",
         explanation_language_code="en",
         entry_kind="phrase",
     )
-    assert "Split the phrase into sensible word groups" in p
-    assert "interesting grammatical feature" not in p.lower()
+    assert "word_group" in p
+    assert "phrase" in p.lower() or "grammatical" in p.lower()
+    assert "do not force" in p.lower() or "not necessarily" in p.lower()
 
 
-def test_generate_grammar_breakdown_prompt_defaults_to_phrase_style():
-    p = generate_grammar_breakdown_prompt(
+def test_sentence_prompt_emphasizes_clauses():
+    p = generate_phrase_sentence_grammar_breakdown_prompt(
+        phrase="Ich weiß, dass er kommt.",
+        phrase_language_code="de",
+        explanation_language_code="en",
+        entry_kind="sentence",
+    )
+    assert "clause" in p.lower()
+    assert "word_group" in p
+
+
+def test_defaults_entry_kind_treated_as_phrase_style():
+    p = generate_phrase_sentence_grammar_breakdown_prompt(
         phrase="hello",
         phrase_language_code="en",
         explanation_language_code="fr",
+        entry_kind=None,
     )
-    assert "Split the phrase into sensible word groups" in p
+    assert "word_group" in p
+    assert "subordinate" not in p.lower()
