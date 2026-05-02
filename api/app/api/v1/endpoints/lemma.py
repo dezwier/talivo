@@ -56,6 +56,7 @@ from app.services.concept_service import (
     log_concept_creation_for_quota,
     user_can_edit_concept,
 )
+from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
 from app.services import job_queue as jq
 from app.core.dependencies import get_redis
 
@@ -303,6 +304,8 @@ async def create_lemma(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Failed to create lemma",
         ) from e
+    if lemma.id is not None:
+        schedule_grammar_breakdown_prefill(lemma.id)
     return _build_lemma_response(
         lemma,
         build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),

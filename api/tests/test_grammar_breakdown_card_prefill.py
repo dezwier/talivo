@@ -1,0 +1,185 @@
+"""Tests for background grammar breakdown prefill after lemma creation."""
+import time
+from unittest.mock import MagicMock, patch
+
+import pytest
+from sqlmodel import Session
+
+from app.core.database import engine
+from app.models.enums import LemmaEntryKind
+from app.models.models import Concept, Language, Lemma, User, UserAuthIdentity
+from app.services.grammar_breakdown_card_prefill import (
+    prefill_grammar_breakdowns_for_lemma_owner,
+    schedule_grammar_breakdown_prefill,
+)
+
+
+def _create_user(
+    session: Session,
+    *,
+    lang_native: str,
+    lang_learning: str,
+    suffix: str,
+) -> User:
+    hashed = User.hash_password("password123")
+    user = User(
+        username=f"gb_prefill_{suffix}",
+        email=f"gb_prefill_{suffix}@example.com",
+        password=hashed,
+        lang_native=lang_native,
+        lang_learning=lang_learning,
+    )
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    session.add(
+        UserAuthIdentity(
+            user_id=user.id,
+            provider="password",
+            provider_user_id=str(user.id),
+        )
+    )
+    session.commit()
+    session.refresh(user)
+    return user
+
+
+@pytest.fixture
+def nl_language(client):
+    """Ensure nl exists for lemma FK."""
+    with Session(engine) as session:
+        if session.get(Language, "nl") is None:
+            session.add(Language(code="nl", name="Dutch"))
+            session.commit()
+
+
+@pytest.mark.usefixtures("client", "nl_language")
+def test_prefill_calls_get_or_create_for_native_and_learning_distinct():
+    suffix = "distinct01"
+    with Session(engine) as session:
+        owner = _create_user(
+            session,
+            lang_native="en",
+            lang_learning="fr",
+            suffix=suffix,
+        )
+        concept = Concept(user_id=owner.id, term="water")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="nl",
+            entry_kind=LemmaEntryKind.WORD,
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        lemma_id = lemma.id
+
+    assert lemma_id is not None
+
+    mock_fn = MagicMock(return_value=[{"feature": "x", "explanation": "y"}])
+    with patch(
+        "app.services.grammar_breakdown_card_prefill.get_or_create_breakdown",
+        mock_fn,
+    ):
+        prefill_grammar_breakdowns_for_lemma_owner(lemma_id)
+
+    assert mock_fn.call_count == 2
+    langs = {mock_fn.call_args_list[i][1]["explanation_language_code"] for i in range(2)}
+    assert langs == {"en", "fr"}
+
+
+@pytest.mark.usefixtures("client", "nl_language")
+def test_prefill_dedupes_when_native_equals_learning():
+    suffix = "dedupe01"
+    with Session(engine) as session:
+        owner = _create_user(
+            session,
+            lang_native="nl",
+            lang_learning="nl",
+            suffix=suffix,
+        )
+        concept = Concept(user_id=owner.id, term="lucht")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="nl",
+            entry_kind=LemmaEntryKind.WORD,
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        lemma_id = lemma.id
+
+    mock_fn = MagicMock(return_value=[{"feature": "x", "explanation": "y"}])
+    with patch(
+        "app.services.grammar_breakdown_card_prefill.get_or_create_breakdown",
+        mock_fn,
+    ):
+        prefill_grammar_breakdowns_for_lemma_owner(lemma_id)
+
+    assert mock_fn.call_count == 1
+    assert mock_fn.call_args[1]["explanation_language_code"] == "nl"
+
+
+@pytest.mark.usefixtures("client")
+def test_prefill_no_ops_when_lemma_missing():
+    mock_fn = MagicMock()
+    with patch(
+        "app.services.grammar_breakdown_card_prefill.get_or_create_breakdown",
+        mock_fn,
+    ):
+        prefill_grammar_breakdowns_for_lemma_owner(999999999)
+    mock_fn.assert_not_called()
+
+
+@pytest.mark.usefixtures("client", "nl_language")
+def test_schedule_starts_thread_that_invokes_prefill():
+    suffix = "sched01"
+    with Session(engine) as session:
+        owner = _create_user(
+            session,
+            lang_native="de",
+            lang_learning="it",
+            suffix=suffix,
+        )
+        concept = Concept(user_id=owner.id, term="wind")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="nl",
+            entry_kind=LemmaEntryKind.WORD,
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        lemma_id = lemma.id
+
+    mock_fn = MagicMock(return_value=[{"feature": "x", "explanation": "y"}])
+    with patch(
+        "app.services.grammar_breakdown_card_prefill.get_or_create_breakdown",
+        mock_fn,
+    ):
+        schedule_grammar_breakdown_prefill(lemma_id)
+        deadline = time.monotonic() + 5.0
+        while mock_fn.call_count < 2 and time.monotonic() < deadline:
+            time.sleep(0.05)
+
+    assert mock_fn.call_count == 2
+    langs = {mock_fn.call_args_list[i][1]["explanation_language_code"] for i in range(2)}
+    assert langs == {"de", "it"}
