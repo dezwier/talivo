@@ -6,13 +6,18 @@ class GrammarBreakdownBulletsColumn extends StatelessWidget {
   const GrammarBreakdownBulletsColumn({
     super.key,
     required this.items,
-    this.padding = const EdgeInsets.fromLTRB(12, 4, 12, 0),
+    this.padding = const EdgeInsets.fromLTRB(12, 4, 12, 5),
   });
 
   final List<GrammarBreakdownItem> items;
   final EdgeInsets padding;
 
   static const double _columnGap = 12;
+
+  /// Left column (clause / word group): right-aligned; share space with explanation.
+  /// Slightly wider than 1:3 so longer phrases fit without wrapping as aggressively.
+  static const int _firstColumnFlex = 3;
+  static const int _secondColumnFlex = 6;
 
   @override
   Widget build(BuildContext context) {
@@ -70,7 +75,7 @@ class GrammarBreakdownBulletsColumn extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          flex: 1,
+          flex: _firstColumnFlex,
           child: Text(
             clause,
             style: phraseStyle,
@@ -79,7 +84,7 @@ class GrammarBreakdownBulletsColumn extends StatelessWidget {
         ),
         const SizedBox(width: _columnGap),
         Expanded(
-          flex: 3,
+          flex: _secondColumnFlex,
           child: Text(explanation, style: explanationStyle),
         ),
       ],

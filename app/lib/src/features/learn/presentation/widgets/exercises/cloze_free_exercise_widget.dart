@@ -11,6 +11,8 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:provider/provider.dart';
 
 /// Intent for Next button action
 class _ClozeFreeNextButtonIntent extends Intent {
@@ -456,6 +458,16 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     final learningTerm = learningLemma['translation'] as String?;
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final languages =
+        Provider.of<LanguagesProvider>(context, listen: false).languages;
+    final languagesWithGender = languages
+        .where((lg) => lg.hasGender)
+        .map((lg) => lg.code.toLowerCase())
+        .toSet();
+    final languagesWithMultipleArticles = languages
+        .where((lg) => lg.hasMultipleArticles)
+        .map((lg) => lg.code.toLowerCase())
+        .toSet();
     final scriptHint = _buildScriptHint(learningLemma);
     final scriptLabel =
         scriptHint?.replaceFirst(RegExp(r'^Script:\s*', caseSensitive: false), '');
@@ -510,6 +522,9 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
         reportDisabledMessage: '',
         onReportPressed: () {},
         autoPlayFrontFaceAudio: false,
+        asymmetricDictionaryFaces: true,
+        languagesWithGender: languagesWithGender,
+        languagesWithMultipleArticles: languagesWithMultipleArticles,
         evaluationData: DictionaryItemEvaluationData(
           languageCode: learningLanguageCode,
           isSuccess: !_isFailureAttempt,

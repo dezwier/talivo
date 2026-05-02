@@ -12,6 +12,33 @@ List<String> exerciseLanguagesToShow(
   String? nativeLanguage,
   String? learningLanguage,
 }) {
+  final n = nativeLanguage?.trim().toLowerCase();
+  final l = learningLanguage?.trim().toLowerCase();
+
+  // Match Cards tab / discovery: first visible language = back, second = front.
+  if (n != null && n.isNotEmpty && l != null && l.isNotEmpty && n != l) {
+    final out = <String>[];
+    addExerciseLanguageCode(out, nativeLanguage);
+    addExerciseLanguageCode(out, learningLanguage);
+    for (final card in item.cards) {
+      addExerciseLanguageCode(out, card.languageCode);
+    }
+    return out;
+  }
+
+  // [PairedDictionaryItem.tryFromWorkoutConcept] lists lemmas as learning, then native.
+  // If profile langs are missing, the naive merge order was [learning, …], which put
+  // learning on the back and collapsed the asymmetric back to a single row.
+  if (item.cards.length >= 2) {
+    final out = <String>[];
+    addExerciseLanguageCode(out, item.cards[1].languageCode);
+    addExerciseLanguageCode(out, item.cards[0].languageCode);
+    for (final card in item.cards) {
+      addExerciseLanguageCode(out, card.languageCode);
+    }
+    return out;
+  }
+
   final out = <String>[];
   addExerciseLanguageCode(out, nativeLanguage);
   addExerciseLanguageCode(out, learningLanguage);

@@ -356,26 +356,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     return '${trimmed.substring(0, 50)}...';
   }
 
-  String _toSentenceCase(String value) {
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) return trimmed;
-    final chars = trimmed.split('');
-    for (var index = 0; index < chars.length; index++) {
-      final char = chars[index];
-      final upper = char.toUpperCase();
-      final lower = char.toLowerCase();
-      final isCasedLetter = upper != lower;
-      if (!isCasedLetter) {
-        continue;
-      }
-      if (char != upper) {
-        chars[index] = upper;
-        return chars.join();
-      }
-      return trimmed;
-    }
-    return trimmed;
-  }
+  String _toSentenceCase(String value) => dictionaryLemmaSentenceCase(value);
 
   String? _shortGenderAbbreviation(String? genderRaw) {
     final gender = genderRaw?.trim().toLowerCase();
@@ -860,4 +841,67 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     );
   }
 
+}
+
+/// Sentence-case the first cased letter (same behavior as the lemma title line).
+String dictionaryLemmaSentenceCase(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return trimmed;
+  final chars = trimmed.split('');
+  for (var index = 0; index < chars.length; index++) {
+    final char = chars[index];
+    final upper = char.toUpperCase();
+    final lower = char.toLowerCase();
+    final isCasedLetter = upper != lower;
+    if (!isCasedLetter) {
+      continue;
+    }
+    if (char != upper) {
+      chars[index] = upper;
+      return chars.join();
+    }
+    return trimmed;
+  }
+  return trimmed;
+}
+
+/// Primary visible lemma string (default script line or [translation]), matching [LanguageLemmaWidget] title logic.
+String dictionaryCardPrimaryTitleText({
+  required DictionaryCard card,
+  required String languageCode,
+  bool suppressScriptTexts = false,
+  String? targetLanguageCodeForScriptFilter,
+  List<String>? enabledLearningScriptCodes,
+}) {
+  final titleText = HtmlEntityDecoder.decode(card.translation);
+  final tFilter = targetLanguageCodeForScriptFilter?.trim().toLowerCase();
+  final langNorm = languageCode.trim().toLowerCase();
+  final applyScriptFilter = tFilter != null &&
+      tFilter.isNotEmpty &&
+      langNorm == tFilter &&
+      enabledLearningScriptCodes != null;
+  var scriptTexts = suppressScriptTexts
+      ? <DictionaryCardScriptText>[]
+      : card.scriptTexts
+            .where((row) => row.text.trim().isNotEmpty)
+            .toList()
+        ..sort((a, b) {
+          if (a.isDefault != b.isDefault) {
+            return a.isDefault ? -1 : 1;
+          }
+          return a.learningOrder.compareTo(b.learningOrder);
+        });
+  if (applyScriptFilter) {
+    final allow = enabledLearningScriptCodes
+        .map((c) => c.trim().toLowerCase())
+        .where((c) => c.isNotEmpty)
+        .toSet();
+    scriptTexts = scriptTexts
+        .where((row) => allow.contains(row.scriptCode.trim().toLowerCase()))
+        .toList();
+  }
+  if (scriptTexts.isNotEmpty) {
+    return HtmlEntityDecoder.decode(scriptTexts.first.text.trim());
+  }
+  return titleText;
 }

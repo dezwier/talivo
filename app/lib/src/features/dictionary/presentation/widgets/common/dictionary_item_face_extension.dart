@@ -839,86 +839,231 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       late final List<Widget> lemmaBlocks;
       if (showLearningRow) {
         final lc = learningCard;
-        final learnGrammarKey = _faceGrammarStateKey(
-          faceIdentity: faceIdentity,
-          languageCode: learningRaw,
-          cardId: lc.id,
-        );
-        lemmaBlocks = [
-          LanguageLemmaWidget(
-            key: ValueKey<String>(
-              'dictionary_lemma_${faceIdentity}_native_${languageCode.toLowerCase()}_${card.id}',
-            ),
-            card: card,
-            languageCode: languageCode,
-            targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
-            enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
-            showDescription: false,
-            showExtraInfo: asymBackLemmaExtraInfo(languageCode),
-            showIpa: false,
-            showGender: showGender,
-            showArticle: showArticle,
-            centeredLayout: true,
-            mutedTitle: forceMutedTitle,
-            showGrammarTags: false,
-            showAudio: false,
-            showGrammarBreakdownButton: false,
-            lemmaAudioAutoPlay: false,
-            titlePrimaryOverride: evalPrimary(nativeApplies),
-            titlePrimaryColor: evalPrimaryColor(nativeApplies),
-            titleSecondaryOverride: evalSecondary(nativeApplies),
-            titleSecondaryColor: evalSecondaryColor(nativeApplies),
-            forceSecondaryOnNewLine: evalStacked(nativeApplies),
-            forceSecondaryInline: evalForceSecondaryInline(nativeApplies),
-            suppressCardScriptTexts: nativeApplies,
-            topLineOverride: evalTopLine(nativeApplies),
-            topLineColor: evalTopLineColor(nativeApplies),
-            initialExpandedGrammarItems:
-                _grammarExpandedByFaceKey[grammarStateKey],
-            onGrammarExpandedItemsChanged: includeTutorialWrappers
-                ? (items) =>
-                    _storeGrammarExpandedItems(grammarStateKey, items)
+        final bothWords = card.entryKind?.trim().toLowerCase() == 'word' &&
+            lc.entryKind?.trim().toLowerCase() == 'word';
+
+        if (bothWords) {
+          final theme = Theme.of(context);
+          final titleLarge = theme.textTheme.titleLarge;
+          final baseStyle = titleLarge?.copyWith(
+                fontSize: AppTypography.scaleFontSize(
+                  (titleLarge.fontSize ?? 22) * 0.85,
+                ),
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              ) ??
+              TextStyle(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurface,
+              );
+          final neutral = theme.colorScheme.onSurface;
+
+          var nativeDisplayText = evalPrimary(nativeApplies) ??
+              dictionaryLemmaSentenceCase(
+                dictionaryCardPrimaryTitleText(
+                  card: card,
+                  languageCode: languageCode,
+                  suppressScriptTexts: nativeApplies,
+                  targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+                  enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+                ),
+              );
+          var learningDisplayText = evalPrimary(learningApplies) ??
+              dictionaryLemmaSentenceCase(
+                dictionaryCardPrimaryTitleText(
+                  card: lc,
+                  languageCode: learningRaw,
+                  suppressScriptTexts: learningApplies,
+                  targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+                  enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+                ),
+              );
+          if (languageCode.trim().toLowerCase() == 'ev') {
+            nativeDisplayText = transcribeToTengwar(nativeDisplayText);
+          }
+          if (learningRaw.trim().toLowerCase() == 'ev') {
+            learningDisplayText = transcribeToTengwar(learningDisplayText);
+          }
+
+          final nativeStyle = baseStyle.copyWith(
+            color: evalPrimaryColor(nativeApplies) ?? neutral,
+            fontFamily:
+                languageCode.trim().toLowerCase() == 'ev' ? 'TengwarAnnatar' : null,
+          );
+          final learningStyle = baseStyle.copyWith(
+            color: evalPrimaryColor(learningApplies) ?? neutral,
+            fontFamily: learningRaw.trim().toLowerCase() == 'ev'
+                ? 'TengwarAnnatar'
                 : null,
-          ),
-          const SizedBox(height: 10),
-          LanguageLemmaWidget(
-            key: ValueKey<String>(
-              'dictionary_lemma_${faceIdentity}_learning_${learningRaw.toLowerCase()}_${lc.id}',
+          );
+
+          lemmaBlocks = [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final maxW = constraints.maxWidth;
+                  final row = Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.max,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            LanguageFlagWidget(
+                              languageCode: learningRaw,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                learningDisplayText,
+                                style: learningStyle,
+                                textAlign: TextAlign.right,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                softWrap: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          '·',
+                          style: baseStyle.copyWith(
+                            color: neutral.withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            LanguageFlagWidget(
+                              languageCode: languageCode,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                nativeDisplayText,
+                                style: nativeStyle,
+                                textAlign: TextAlign.start,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                softWrap: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                  return FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.center,
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxW),
+                      child: row,
+                    ),
+                  );
+                },
+              ),
             ),
-            card: lc,
+          ];
+        } else {
+          final learnGrammarKey = _faceGrammarStateKey(
+            faceIdentity: faceIdentity,
             languageCode: learningRaw,
-            targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
-            enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
-            showDescription: false,
-            showExtraInfo: asymBackLemmaExtraInfo(learningRaw),
-            showIpa: false,
-            showGender: learnShowGender,
-            showArticle: learnShowArticle,
-            centeredLayout: true,
-            mutedTitle: true,
-            showGrammarTags: false,
-            showAudio: false,
-            showGrammarBreakdownButton: false,
-            lemmaAudioAutoPlay: false,
-            titlePrimaryOverride: evalPrimary(learningApplies),
-            titlePrimaryColor: evalPrimaryColor(learningApplies),
-            titleSecondaryOverride: evalSecondary(learningApplies),
-            titleSecondaryColor: evalSecondaryColor(learningApplies),
-            forceSecondaryOnNewLine: evalStacked(learningApplies),
-            forceSecondaryInline: evalForceSecondaryInline(learningApplies),
-            suppressCardScriptTexts: learningApplies,
-            topLineOverride: evalTopLine(learningApplies),
-            topLineColor: evalTopLineColor(learningApplies),
-            initialExpandedGrammarItems:
-                _grammarExpandedByFaceKey[learnGrammarKey],
-            onGrammarExpandedItemsChanged: includeTutorialWrappers
-                ? (items) =>
-                    _storeGrammarExpandedItems(learnGrammarKey, items)
-                : null,
-          ),
-        ];
+            cardId: lc.id,
+          );
+          lemmaBlocks = [
+            LanguageLemmaWidget(
+              key: ValueKey<String>(
+                'dictionary_lemma_${faceIdentity}_native_${languageCode.toLowerCase()}_${card.id}',
+              ),
+              card: card,
+              languageCode: languageCode,
+              targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+              enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+              showDescription: false,
+              showExtraInfo: asymBackLemmaExtraInfo(languageCode),
+              showIpa: false,
+              showGender: showGender,
+              showArticle: showArticle,
+              centeredLayout: true,
+              // Swapped vs learning row: native uses learning's muted styling on back.
+              mutedTitle: true,
+              showGrammarTags: false,
+              showAudio: false,
+              showGrammarBreakdownButton: false,
+              lemmaAudioAutoPlay: false,
+              titlePrimaryOverride: evalPrimary(nativeApplies),
+              titlePrimaryColor: evalPrimaryColor(nativeApplies),
+              titleSecondaryOverride: evalSecondary(nativeApplies),
+              titleSecondaryColor: evalSecondaryColor(nativeApplies),
+              forceSecondaryOnNewLine: evalStacked(nativeApplies),
+              forceSecondaryInline: evalForceSecondaryInline(nativeApplies),
+              suppressCardScriptTexts: nativeApplies,
+              topLineOverride: evalTopLine(nativeApplies),
+              topLineColor: evalTopLineColor(nativeApplies),
+              initialExpandedGrammarItems:
+                  _grammarExpandedByFaceKey[grammarStateKey],
+              onGrammarExpandedItemsChanged: includeTutorialWrappers
+                  ? (items) =>
+                      _storeGrammarExpandedItems(grammarStateKey, items)
+                  : null,
+            ),
+            const SizedBox(height: 10),
+            LanguageLemmaWidget(
+              key: ValueKey<String>(
+                'dictionary_lemma_${faceIdentity}_learning_${learningRaw.toLowerCase()}_${lc.id}',
+              ),
+              card: lc,
+              languageCode: learningRaw,
+              targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+              enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+              showDescription: false,
+              // No IPA/word-metadata strip under learning lemma on back (grammar breakdown follows).
+              showExtraInfo: false,
+              showIpa: false,
+              showGender: learnShowGender,
+              showArticle: learnShowArticle,
+              centeredLayout: true,
+              // Swapped vs native row: learning uses native's emphasis on back.
+              mutedTitle: forceMutedTitle,
+              showGrammarTags: false,
+              showAudio: false,
+              showGrammarBreakdownButton: false,
+              lemmaAudioAutoPlay: false,
+              titlePrimaryOverride: evalPrimary(learningApplies),
+              titlePrimaryColor: evalPrimaryColor(learningApplies),
+              titleSecondaryOverride: evalSecondary(learningApplies),
+              titleSecondaryColor: evalSecondaryColor(learningApplies),
+              forceSecondaryOnNewLine: evalStacked(learningApplies),
+              forceSecondaryInline: evalForceSecondaryInline(learningApplies),
+              suppressCardScriptTexts: learningApplies,
+              topLineOverride: evalTopLine(learningApplies),
+              topLineColor: evalTopLineColor(learningApplies),
+              initialExpandedGrammarItems:
+                  _grammarExpandedByFaceKey[learnGrammarKey],
+              onGrammarExpandedItemsChanged: includeTutorialWrappers
+                  ? (items) =>
+                      _storeGrammarExpandedItems(learnGrammarKey, items)
+                  : null,
+            ),
+          ];
+        }
       } else {
         final applies = nativeApplies;
+        final rowIsLearningOnly =
+            learningNorm.isNotEmpty &&
+                normalizedLanguageCode == learningNorm;
         lemmaBlocks = [
           LanguageLemmaWidget(
             key: ValueKey<String>(
@@ -929,7 +1074,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
             showDescription: false,
-            showExtraInfo: asymBackLemmaExtraInfo(languageCode),
+            showExtraInfo: rowIsLearningOnly
+                ? false
+                : asymBackLemmaExtraInfo(languageCode),
             showIpa: false,
             showGender: showGender,
             showArticle: showArticle,
