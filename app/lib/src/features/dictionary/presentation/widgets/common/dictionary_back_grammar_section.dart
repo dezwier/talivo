@@ -1,23 +1,34 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/common/grammar_breakdown_bullets_column.dart';
+import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Grammatical breakdown for the learning lemma (explanations in profile native), shown on dictionary card back.
+///
+/// [optimisticBreakdown] is owned by [DictionaryItemWidget] state so it survives flipping the card away from the back.
 class DictionaryBackGrammarSection extends StatefulWidget {
   const DictionaryBackGrammarSection({
     super.key,
     required this.learningCard,
+    required this.optimisticBreakdown,
+    required this.onBreakdownGenerated,
     required this.onRefreshConcept,
   });
 
   /// Target-language lemma (phrase/sentence analyzed); breakdown is keyed by this id.
   final DictionaryCard? learningCard;
+
+  /// From parent state; survives flip. Combined with [learningCard.grammarBreakdown].
+  final GrammarBreakdownResult? optimisticBreakdown;
+
+  final ValueChanged<GrammarBreakdownResult> onBreakdownGenerated;
 
   final Future<void> Function() onRefreshConcept;
 
@@ -56,14 +67,16 @@ class _DictionaryBackGrammarSectionState
 
     setState(() => _generating = true);
     try {
-      await GrammarBreakdownService.getBreakdown(
+      final result = await GrammarBreakdownService.getBreakdown(
         lemmaId: card.id,
         explanationLanguageCode: user.langNative,
         userId: user.id,
         forceRefresh: false,
       );
       if (!mounted) return;
-      await widget.onRefreshConcept();
+      widget.onBreakdownGenerated(result);
+      setState(() => _generating = false);
+      unawaited(widget.onRefreshConcept());
     } on ApiException catch (e) {
       if (!context.mounted) return;
       final msg = e.message.toLowerCase();
@@ -72,10 +85,10 @@ class _DictionaryBackGrammarSectionState
       } else {
         AppSnackbar.showError(context, loadErrorText);
       }
+      if (mounted) setState(() => _generating = false);
     } catch (_) {
       if (!context.mounted) return;
       AppSnackbar.showError(context, loadErrorText);
-    } finally {
       if (mounted) setState(() => _generating = false);
     }
   }
@@ -88,14 +101,13 @@ class _DictionaryBackGrammarSectionState
       return const SizedBox.shrink();
     }
 
-    final embedded = card.grammarBreakdown;
-    final items = embedded?.breakdown ?? const <GrammarBreakdownItem>[];
+    final effectiveBreakdown =
+        widget.optimisticBreakdown ?? card.grammarBreakdown;
+    final items =
+        effectiveBreakdown?.breakdown ?? const <GrammarBreakdownItem>[];
 
     if (items.isNotEmpty) {
-      return GrammarBreakdownBulletsColumn(
-        items: items,
-        padding: EdgeInsets.zero,
-      );
+      return GrammarBreakdownBulletsColumn(items: items);
     }
 
     final auth = context.watch<AuthProvider?>();

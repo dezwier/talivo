@@ -33,6 +33,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     0.9667,
     1.0,
   ];
+
+  /// Asymmetric back: bottom strip (Show more / collapse) is overlaid; padding keeps scroll content clear.
+  static const double _kAsymExpandStripHeight = 18.0;
+
+  /// Back image [AspectRatio] is width÷height; never above this (shallow strip cap).
+  static const double _kAsymBackImageAspectMax = 2;
+
   bool _showActionOverlay = false;
   late final AnimationController _flipController;
   double _cardWidth = 1;
@@ -41,10 +48,20 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   bool _isDraggingHorizontally = false;
   double _lastTapTargetAngle = 0;
   final GlobalKey _asymBackMeasureKey = GlobalKey();
-  final GlobalKey _asymFlipStackKey = GlobalKey();
+  final GlobalKey _asymBackRestMeasureKey = GlobalKey();
+  final GlobalKey _asymFrontMeasureKey = GlobalKey();
   double? _asymFrontIntrinsicHeight;
   double? _asymBackIntrinsicHeight;
   bool _asymCardExpanded = false;
+
+  /// Back image width/height; chosen so image + text fits [front] height when possible, capped at
+  /// [_kAsymBackImageAspectMax].
+  double? _asymComputedBackAspectRatio;
+
+  bool _asymMeasurePostFramePending = false;
+
+  /// Survives flip (back subtree is not kept when showing front). Cleared when API embeds breakdown on the learning card.
+  GrammarBreakdownResult? _optimisticLearningGrammarBreakdown;
   static const double _halfTurnRadians = math.pi;
   static const double _fullTurnRadians = 2 * math.pi;
   // >1.0 means less drag distance needed to rotate the same amount.
@@ -197,6 +214,20 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _asymFrontIntrinsicHeight = null;
       _asymBackIntrinsicHeight = null;
       _asymCardExpanded = false;
+      _asymComputedBackAspectRatio = null;
+      _optimisticLearningGrammarBreakdown = null;
+    }
+    if (_optimisticLearningGrammarBreakdown != null) {
+      final lc = widget.item.getCardByLanguage(
+        (widget.targetLanguageCode ?? '').trim(),
+      );
+      final gb = lc?.grammarBreakdown;
+      if (gb != null && gb.breakdown.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          setState(() => _optimisticLearningGrammarBreakdown = null);
+        });
+      }
     }
     if (oldWidget.item != widget.item ||
         oldWidget.showImage != widget.showImage ||
@@ -216,6 +247,15 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   void dispose() {
     _flipController.dispose();
     super.dispose();
+  }
+
+  void _onOptimisticGrammarBreakdownGenerated(
+    GrammarBreakdownResult result,
+  ) {
+    setState(() {
+      _optimisticLearningGrammarBreakdown = result;
+      _asymCardExpanded = false;
+    });
   }
 
   void _springSnapTo(
@@ -373,10 +413,17 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
 
   void _scheduleAsymmetricMeasure() {
     if (!widget.asymmetricDictionaryFaces) return;
+    if (_asymMeasurePostFramePending) return;
+    _asymMeasurePostFramePending = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _asymMeasurePostFramePending = false;
       if (!mounted || !widget.asymmetricDictionaryFaces) return;
-      final fh = _renderBoxHeight(_asymFlipStackKey);
+      // Must not read the visible flip Stack: its height follows [asymH] and would
+      // poison the baseline when the card is expanded.
+      final fh = _renderBoxHeight(_asymFrontMeasureKey);
       final bh = _renderBoxHeight(_asymBackMeasureKey);
+      final hRest = _renderBoxHeight(_asymBackRestMeasureKey);
+      final innerW = math.max(1.0, _cardWidth - 32.0);
       var changed = false;
       if (fh != null &&
           fh > 0 &&
@@ -392,6 +439,20 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         _asymBackIntrinsicHeight = bh;
         changed = true;
       }
+      if (widget.showImage &&
+          fh != null &&
+          hRest != null &&
+          fh > 0 &&
+          hRest > 0) {
+        final avail = fh - hRest;
+        final rawAspect = avail > 0 ? innerW / avail : double.infinity;
+        final nextAspect = rawAspect.clamp(0.2, _kAsymBackImageAspectMax);
+        final prev = _asymComputedBackAspectRatio;
+        if (prev == null || (nextAspect - prev).abs() > 0.015) {
+          _asymComputedBackAspectRatio = nextAspect;
+          changed = true;
+        }
+      }
       if (changed) setState(() {});
     });
   }
@@ -402,9 +463,71 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     final b = _asymBackIntrinsicHeight;
     if (f == null || f <= 0) return null;
     if (_asymCardExpanded && b != null && b > f) {
-      return b > f ? b : f;
+      // Sizing face omits the overlaid collapse strip; add it so the clip doesn’t cut it off.
+      return math.max(b, f) + _kAsymExpandStripHeight;
     }
     return f;
+  }
+
+  /// Show more / less at bottom of back face (inside rotated card), when back is taller than front.
+  Widget _buildAsymmetricExpandFooter(BuildContext context) {
+    if (!widget.asymmetricDictionaryFaces) return const SizedBox.shrink();
+    final fh = _asymFrontIntrinsicHeight;
+    final bh = _asymBackIntrinsicHeight;
+    final tallEnough = fh != null && bh != null && bh > fh + 20;
+    // Collapse control must stay visible after expand even if a frame omits bh/fh.
+    if (!tallEnough && !_asymCardExpanded) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final subtleIcon =
+        theme.colorScheme.onSurface.withValues(alpha: 0.45);
+    if (_asymCardExpanded) {
+      return Tooltip(
+        message: l10n?.dictionaryCardShowLess ?? 'Show less',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => setState(() => _asymCardExpanded = false),
+            borderRadius: BorderRadius.circular(12),
+            splashColor: theme.colorScheme.primary.withValues(alpha: 0.06),
+            highlightColor: theme.colorScheme.primary.withValues(alpha: 0.03),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 1, 10, 0),
+              child: Icon(
+                Icons.expand_less_rounded,
+                size: 20,
+                color: subtleIcon,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return Tooltip(
+      message: l10n?.dictionaryCardShowMore ?? 'Show more',
+      child: Padding(
+        padding: const EdgeInsets.only(top: 1),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => setState(() => _asymCardExpanded = true),
+            borderRadius: BorderRadius.circular(12),
+            splashColor: theme.colorScheme.primary.withValues(alpha: 0.06),
+            highlightColor: theme.colorScheme.primary.withValues(alpha: 0.03),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(10, 1, 10, 0),
+              child: Icon(
+                Icons.expand_more_rounded,
+                size: 20,
+                color: subtleIcon,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildGrammarTagsRow(
@@ -436,6 +559,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       languageCode: backLanguageCode,
       isFrontFace: false,
       includeTutorialWrappers: true,
+      includeAsymmetricExpandFooter: widget.asymmetricDictionaryFaces,
     );
     // Hidden sizing faces must not include tutorial wrappers/GlobalKeys.
     final sizingFrontFace = _buildCardFace(
@@ -449,6 +573,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       languageCode: backLanguageCode,
       isFrontFace: false,
       includeTutorialWrappers: false,
+    );
+    final sizingBackRestFace = _buildCardFace(
+      context,
+      languageCode: backLanguageCode,
+      isFrontFace: false,
+      includeTutorialWrappers: false,
+      asymBackMeasureRestOnly: true,
     );
     final cardContent = LayoutBuilder(
       builder: (context, constraints) {
@@ -469,7 +600,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             normalizedAngle < (3 * math.pi / 2);
 
         final flipStack = Stack(
-          key: widget.asymmetricDictionaryFaces ? _asymFlipStackKey : null,
           alignment: Alignment.topCenter,
           children: [
             if (!widget.asymmetricDictionaryFaces) ...[
@@ -529,12 +659,14 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
 
         final asymH = _asymmetricOuterHeight();
         if (widget.asymmetricDictionaryFaces && asymH != null && asymH > 0) {
-          decorated = SizedBox(
-            height: asymH,
-            child: ClipRect(
-              clipBehavior: Clip.hardEdge,
-              child: decorated,
-            ),
+          // Rectangular clips (ClipRect / AnimatedSize hardEdge) squared off the bottom
+          // of the card and showed grey wedges beside the 16px radius.
+          decorated = AnimatedSize(
+            duration: const Duration(milliseconds: 320),
+            curve: Curves.easeInOutCubic,
+            alignment: Alignment.topCenter,
+            clipBehavior: Clip.none,
+            child: SizedBox(height: asymH, child: decorated),
           );
         }
 
@@ -548,78 +680,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           child: decorated,
         );
 
-        final theme = Theme.of(context);
-        final l10n = AppLocalizations.of(context);
-        final fh = _asymFrontIntrinsicHeight;
-        final bh = _asymBackIntrinsicHeight;
-        final showExpandChrome = widget.asymmetricDictionaryFaces &&
-            isBackVisible &&
-            !_asymCardExpanded &&
-            fh != null &&
-            bh != null &&
-            bh > fh + 8;
-        final showCollapseChrome = widget.asymmetricDictionaryFaces &&
-            isBackVisible &&
-            _asymCardExpanded &&
-            fh != null &&
-            bh != null &&
-            bh > fh + 8;
-
-        final overlayStack = Stack(
-          clipBehavior: Clip.none,
-          children: [
-            transformChild,
-            if (showExpandChrome)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: () => setState(() => _asymCardExpanded = true),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            theme.colorScheme.surface.withValues(alpha: 0),
-                            theme.colorScheme.surface,
-                          ],
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          l10n?.dictionaryCardShowMore ?? 'Show more',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            if (showCollapseChrome)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Center(
-                  child: TextButton(
-                    onPressed: () => setState(() => _asymCardExpanded = false),
-                    child: Text(l10n?.dictionaryCardShowLess ?? 'Show less'),
-                  ),
-                ),
-              ),
-          ],
-        );
-
         if (!widget.asymmetricDictionaryFaces) {
-          return overlayStack;
+          return transformChild;
         }
 
         return Column(
@@ -631,12 +693,33 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
               child: CustomSingleChildLayout(
                 delegate: _DictionaryZeroHeightMeasureDelegate(),
                 child: KeyedSubtree(
+                  key: _asymFrontMeasureKey,
+                  child: sizingFrontFace,
+                ),
+              ),
+            ),
+            ClipRect(
+              clipBehavior: Clip.hardEdge,
+              child: CustomSingleChildLayout(
+                delegate: _DictionaryZeroHeightMeasureDelegate(),
+                child: KeyedSubtree(
                   key: _asymBackMeasureKey,
                   child: sizingBackFace,
                 ),
               ),
             ),
-            overlayStack,
+            if (widget.showImage)
+              ClipRect(
+                clipBehavior: Clip.hardEdge,
+                child: CustomSingleChildLayout(
+                  delegate: _DictionaryZeroHeightMeasureDelegate(),
+                  child: KeyedSubtree(
+                    key: _asymBackRestMeasureKey,
+                    child: sizingBackRestFace,
+                  ),
+                ),
+              ),
+            transformChild,
           ],
         );
       },
