@@ -9,6 +9,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.grammar_article import GrammarArticle
+from app.schemas.grammar_breakdown import GrammarBreakdownResponse
 from app.schemas.lemma import (
     LemmaWithUserDataResponse,
     LemmaGrammarTagResponse,
@@ -267,6 +268,7 @@ def build_lemma_response(
     lemma: Lemma,
     grammar_tags: Optional[List[LemmaGrammarTagResponse]] = None,
     script_texts: Optional[List[dict]] = None,
+    grammar_breakdown: Optional[GrammarBreakdownResponse] = None,
 ) -> LemmaWithUserDataResponse:
     """Build a LemmaWithUserDataResponse from a Lemma model.
     
@@ -302,6 +304,7 @@ def build_lemma_response(
             else None
         ),
         "grammar_tags": grammar_tags or [],
+        "grammar_breakdown": grammar_breakdown,
     }
     return LemmaWithUserDataResponse(**base_data)
 
@@ -312,6 +315,7 @@ def build_visible_lemmas_list(
     visible_language_codes: Optional[List[str]],
     grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
     lemma_script_payloads_by_lemma_id: Optional[dict[int, List[dict]]] = None,
+    grammar_breakdown_by_lemma_id: Optional[dict[int, GrammarBreakdownResponse]] = None,
 ) -> List[LemmaWithUserDataResponse]:
     """Build list of lemmas for visible languages only (in order).
     
@@ -329,6 +333,12 @@ def build_visible_lemmas_list(
             lemma = lang_lemmas.get(lang_code)
             if not lemma:
                 continue
+            gb = (
+                grammar_breakdown_by_lemma_id.get(lemma.id)
+                if grammar_breakdown_by_lemma_id is not None
+                and lemma.id is not None
+                else None
+            )
             response = build_lemma_response(
                 lemma,
                 grammar_tags_by_lemma_id.get(lemma.id, [])
@@ -337,11 +347,18 @@ def build_visible_lemmas_list(
                 lemma_script_payloads_by_lemma_id.get(lemma.id, [])
                 if lemma_script_payloads_by_lemma_id
                 else [],
+                grammar_breakdown=gb,
             )
             if response.translation and response.translation.strip():
                 visible_lemmas_list.append(response)
     else:
         for lemma in lang_lemmas.values():
+            gb = (
+                grammar_breakdown_by_lemma_id.get(lemma.id)
+                if grammar_breakdown_by_lemma_id is not None
+                and lemma.id is not None
+                else None
+            )
             response = build_lemma_response(
                 lemma,
                 grammar_tags_by_lemma_id.get(lemma.id, [])
@@ -350,6 +367,7 @@ def build_visible_lemmas_list(
                 lemma_script_payloads_by_lemma_id.get(lemma.id, [])
                 if lemma_script_payloads_by_lemma_id
                 else [],
+                grammar_breakdown=gb,
             )
             if response.translation and response.translation.strip():
                 visible_lemmas_list.append(response)
@@ -541,6 +559,7 @@ def build_paired_dictionary_items(
     session,
     grammar_tags_by_lemma_id: Optional[dict[int, List[LemmaGrammarTagResponse]]] = None,
     lemma_script_payloads_by_lemma_id: Optional[dict[int, List[dict]]] = None,
+    grammar_breakdown_by_lemma_id: Optional[dict[int, GrammarBreakdownResponse]] = None,
 ) -> List[PairedDictionaryItem]:
     """Build list of PairedDictionaryItem from concepts and lemmas.
     
@@ -561,6 +580,7 @@ def build_paired_dictionary_items(
             visible_language_codes,
             grammar_tags_by_lemma_id,
             lemma_script_payloads_by_lemma_id,
+            grammar_breakdown_by_lemma_id,
         )
         
         source_lemma_response = visible_lemmas_list[0] if len(visible_lemmas_list) > 0 else None

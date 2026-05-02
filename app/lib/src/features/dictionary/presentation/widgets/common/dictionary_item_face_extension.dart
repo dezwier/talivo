@@ -592,6 +592,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       languageCode: languageCode,
       cardId: card.id,
     );
+    final isBackAsymmetric =
+        widget.asymmetricDictionaryFaces && faceIdentity == 'back';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -603,14 +605,17 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           languageCode: languageCode,
           targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
           enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
-          showDescription: widget.showDescription,
+          showDescription:
+              isBackAsymmetric ? false : widget.showDescription,
           showExtraInfo: widget.showExtraInfo,
+          showIpa: !isBackAsymmetric,
           showGender: showGender,
           showArticle: showArticle,
           centeredLayout: true,
           mutedTitle: forceMutedTitle,
           showGrammarTags: false,
-          showAudio: true,
+          showAudio: !isBackAsymmetric,
+          showGrammarBreakdownButton: !widget.asymmetricDictionaryFaces,
           lemmaAudioAutoPlay: lemmaAudioAutoPlay,
           titlePrimaryOverride: evaluationPrimaryText,
           titlePrimaryColor: evaluationPrimaryColor,
@@ -637,6 +642,18 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               ? (items) => _storeGrammarExpandedItems(grammarStateKey, items)
               : null,
         ),
+        if (isBackAsymmetric) ...[
+          const SizedBox(height: 10),
+          DictionaryBackGrammarSection(
+            learningCard: widget.item.getCardByLanguage(
+              (widget.targetLanguageCode ?? '').trim(),
+            ),
+            onRefreshConcept: () async {
+              final cb = widget.onRefreshConcept;
+              if (cb != null) await cb(widget.item.conceptId);
+            },
+          ),
+        ],
         if (card.grammarTags.isNotEmpty) ...[
           const SizedBox(height: 8),
           _buildGrammarTagsRow(

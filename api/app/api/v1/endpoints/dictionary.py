@@ -20,6 +20,9 @@ from app.schemas.filter import (
     TopicCountsResponse,
 )
 from app.services.concept_service import get_generate_preview_counts
+from app.services.grammar_breakdown_service import (
+    batch_cached_breakdown_responses_for_dictionary,
+)
 from app.services.dictionary_service import (
     validate_request_parameters,
     apply_sorting,
@@ -237,7 +240,20 @@ async def get_dictionary(
         session=session,
         lemma_ids=[lemma.id for lemma in lemmas if lemma.id is not None],
     )
-    
+
+    grammar_breakdown_by_lemma_id = None
+    if (
+        current_user is not None
+        and native_language_code
+        and lemmas
+    ):
+        lemma_ids_for_gb = [lid for lid in (lemma.id for lemma in lemmas) if lid is not None]
+        grammar_breakdown_by_lemma_id = batch_cached_breakdown_responses_for_dictionary(
+            session,
+            lemma_ids_for_gb,
+            native_language_code,
+        )
+
     # Build response items
     paired_items = build_paired_dictionary_items(
         concepts,
@@ -246,6 +262,7 @@ async def get_dictionary(
         session,
         grammar_tags_by_lemma_id,
         lemma_script_payloads_by_lemma_id,
+        grammar_breakdown_by_lemma_id,
     )
 
     # Calculate pagination metadata

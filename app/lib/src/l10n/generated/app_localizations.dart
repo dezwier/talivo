@@ -1402,6 +1402,18 @@ abstract class AppLocalizations {
   /// **'Card is being updated…'**
   String get dictionaryConceptCardBeingUpdated;
 
+  /// No description provided for @dictionaryCardShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get dictionaryCardShowMore;
+
+  /// No description provided for @dictionaryCardShowLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get dictionaryCardShowLess;
+
   /// No description provided for @dictionaryConceptCardDeletedHint.
   ///
   /// In en, this message translates to:

@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_overview_info.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_back_grammar_section.dart';
 
 part 'dictionary_item_state.dart';
 part 'dictionary_item_face_extension.dart';
@@ -85,6 +86,12 @@ class DictionaryItemWidget extends StatefulWidget {
   final bool autoPlayFrontFaceAudio;
   final DictionaryItemEvaluationData? evaluationData;
 
+  /// Learning-side title + description; back shows native title + embedded grammar breakdown (dictionary screen).
+  final bool asymmetricDictionaryFaces;
+
+  /// After generating or refetching grammar breakdown, refresh this concept from the server.
+  final Future<void> Function(int conceptId)? onRefreshConcept;
+
   const DictionaryItemWidget({
     super.key,
     required this.item,
@@ -123,6 +130,8 @@ class DictionaryItemWidget extends StatefulWidget {
     this.tutorialLemmasKey,
     this.autoPlayFrontFaceAudio = false,
     this.evaluationData,
+    this.asymmetricDictionaryFaces = false,
+    this.onRefreshConcept,
   });
 
   @override

@@ -384,6 +384,8 @@
   "createTutorialTopics": "Pasirinktinai sukurkite temų salas, kad suskirstytumėte korteles.",
   "dictionaryCardsLeftForGenerationToday": "Šiandien dar turite {count} kortelių generavimui",
   "dictionaryConceptCardBeingUpdated": "Kortelė atnaujinama…",
+  "dictionaryCardShowMore": "Rodyti daugiau",
+  "dictionaryCardShowLess": "Rodyti mažiau",
   "dictionaryConceptCardDeletedHint": "Gali būti, kad ji ištrinta.",
   "dictionaryConceptCardNotFound": "Šios kortelės nepavyko rasti",
   "dictionaryConceptNotFound": "Sąvoka nerasta",

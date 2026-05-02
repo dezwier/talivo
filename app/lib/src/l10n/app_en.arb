@@ -404,6 +404,8 @@
   "createTutorialTopics": "Optionally, create topic decks to categorize your cards.",
   "dictionaryCardsLeftForGenerationToday": "You have {count} card(s) left for generation today",
   "dictionaryConceptCardBeingUpdated": "Card is being updated…",
+  "dictionaryCardShowMore": "Show more",
+  "dictionaryCardShowLess": "Show less",
   "dictionaryConceptCardDeletedHint": "It may have been deleted.",
   "dictionaryConceptCardNotFound": "Couldn't find this card",
   "dictionaryConceptNotFound": "Concept not found",

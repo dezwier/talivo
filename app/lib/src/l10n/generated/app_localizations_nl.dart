@@ -752,6 +752,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryConceptCardBeingUpdated => 'Kaart wordt bijgewerkt…';
 
   @override
+  String get dictionaryCardShowMore => 'Meer tonen';
+
+  @override
+  String get dictionaryCardShowLess => 'Minder tonen';
+
+  @override
   String get dictionaryConceptCardDeletedHint => 'Ze is misschien verwijderd.';
 
   @override

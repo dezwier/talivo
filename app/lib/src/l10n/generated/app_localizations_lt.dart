@@ -756,6 +756,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryConceptCardBeingUpdated => 'Kortelė atnaujinama…';
 
   @override
+  String get dictionaryCardShowMore => 'Rodyti daugiau';
+
+  @override
+  String get dictionaryCardShowLess => 'Rodyti mažiau';
+
+  @override
   String get dictionaryConceptCardDeletedHint => 'Gali būti, kad ji ištrinta.';
 
   @override

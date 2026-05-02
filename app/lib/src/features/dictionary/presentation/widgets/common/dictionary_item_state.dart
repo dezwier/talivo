@@ -1,5 +1,22 @@
 part of 'dictionary_item.dart';
 
+/// Lays out child with full width but reports zero height to parent (for off-screen measurement).
+class _DictionaryZeroHeightMeasureDelegate extends SingleChildLayoutDelegate {
+  @override
+  Size getSize(BoxConstraints constraints) =>
+      Size(constraints.maxWidth, 0);
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints;
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset.zero;
+
+  @override
+  bool shouldRelayout(covariant SingleChildLayoutDelegate oldDelegate) => false;
+}
+
 class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     with SingleTickerProviderStateMixin {
   // Adjust this to control how much of the image height is faded at bottom.
@@ -23,6 +40,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   final Set<String> _generatingMissingLemmaKeys = <String>{};
   bool _isDraggingHorizontally = false;
   double _lastTapTargetAngle = 0;
+  final GlobalKey _asymBackMeasureKey = GlobalKey();
+  final GlobalKey _asymFlipStackKey = GlobalKey();
+  double? _asymFrontIntrinsicHeight;
+  double? _asymBackIntrinsicHeight;
+  bool _asymCardExpanded = false;
   static const double _halfTurnRadians = math.pi;
   static const double _fullTurnRadians = 2 * math.pi;
   // >1.0 means less drag distance needed to rotate the same amount.
@@ -172,6 +194,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _flipController.value = 0;
       _lastTapTargetAngle = 0;
       _grammarExpandedByFaceKey.clear();
+      _asymFrontIntrinsicHeight = null;
+      _asymBackIntrinsicHeight = null;
+      _asymCardExpanded = false;
     }
     if (oldWidget.item != widget.item ||
         oldWidget.showImage != widget.showImage ||
@@ -337,6 +362,51 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     return '${trimmed.substring(0, 50)}...';
   }
 
+  double? _renderBoxHeight(GlobalKey key) {
+    final ctx = key.currentContext;
+    final ro = ctx?.findRenderObject();
+    if (ro is RenderBox && ro.hasSize) {
+      return ro.size.height;
+    }
+    return null;
+  }
+
+  void _scheduleAsymmetricMeasure() {
+    if (!widget.asymmetricDictionaryFaces) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.asymmetricDictionaryFaces) return;
+      final fh = _renderBoxHeight(_asymFlipStackKey);
+      final bh = _renderBoxHeight(_asymBackMeasureKey);
+      var changed = false;
+      if (fh != null &&
+          fh > 0 &&
+          (_asymFrontIntrinsicHeight == null ||
+              (fh - _asymFrontIntrinsicHeight!).abs() > 0.5)) {
+        _asymFrontIntrinsicHeight = fh;
+        changed = true;
+      }
+      if (bh != null &&
+          bh > 0 &&
+          (_asymBackIntrinsicHeight == null ||
+              (bh - _asymBackIntrinsicHeight!).abs() > 0.5)) {
+        _asymBackIntrinsicHeight = bh;
+        changed = true;
+      }
+      if (changed) setState(() {});
+    });
+  }
+
+  double? _asymmetricOuterHeight() {
+    if (!widget.asymmetricDictionaryFaces) return null;
+    final f = _asymFrontIntrinsicHeight;
+    final b = _asymBackIntrinsicHeight;
+    if (f == null || f <= 0) return null;
+    if (_asymCardExpanded && b != null && b > f) {
+      return b > f ? b : f;
+    }
+    return f;
+  }
+
   Widget _buildGrammarTagsRow(
     BuildContext context, {
     required List<DictionaryCardGrammarTag> grammarTags,
@@ -385,6 +455,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         if (constraints.maxWidth.isFinite && constraints.maxWidth > 0) {
           _cardWidth = constraints.maxWidth;
         }
+        if (widget.asymmetricDictionaryFaces) {
+          _scheduleAsymmetricMeasure();
+        }
         // Keep logic unbounded for taps/swipes, but render with a wrapped angle
         // to avoid transform precision drift after many turns.
         final angle = _normalizedSignedAngle(_rotationAngle);
@@ -394,61 +467,176 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final shadowIntensity = 0.05 + (0.07 * math.sin(angle).abs());
         final isBackVisible = normalizedAngle > (math.pi / 2) &&
             normalizedAngle < (3 * math.pi / 2);
-        return Stack(
+
+        final flipStack = Stack(
+          key: widget.asymmetricDictionaryFaces ? _asymFlipStackKey : null,
+          alignment: Alignment.topCenter,
           children: [
-            Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, 0.0017)
-                ..rotateY(angle)
-                ..rotateZ(sideTilt)
-                ..scale(_isDraggingHorizontally ? 0.992 : 1.0),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: shadowIntensity),
-                      blurRadius: 18,
-                      offset: Offset(shadowSideShift, 6),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Stack(
-                    alignment: Alignment.topCenter,
-                    children: [
-                      ExcludeSemantics(
-                        child: IgnorePointer(
-                          child: Opacity(
-                            opacity: 0,
-                            child: sizingFrontFace,
-                          ),
-                        ),
-                      ),
-                      ExcludeSemantics(
-                        child: IgnorePointer(
-                          child: Opacity(
-                            opacity: 0,
-                            child: sizingBackFace,
-                          ),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: isBackVisible
-                            ? Transform(
-                                alignment: Alignment.center,
-                                transform: Matrix4.identity()..rotateY(math.pi),
-                                child: visibleBackFace,
-                              )
-                            : visibleFrontFace,
-                      ),
-                    ],
+            if (!widget.asymmetricDictionaryFaces) ...[
+              ExcludeSemantics(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0,
+                    child: sizingFrontFace,
                   ),
                 ),
               ),
+              ExcludeSemantics(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0,
+                    child: sizingBackFace,
+                  ),
+                ),
+              ),
+            ] else
+              ExcludeSemantics(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0,
+                    child: sizingFrontFace,
+                  ),
+                ),
+              ),
+            Positioned.fill(
+              child: isBackVisible
+                  ? Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.identity()..rotateY(math.pi),
+                      child: visibleBackFace,
+                    )
+                  : visibleFrontFace,
             ),
+          ],
+        );
+
+        Widget decorated = DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: shadowIntensity),
+                blurRadius: 18,
+                offset: Offset(shadowSideShift, 6),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: flipStack,
+          ),
+        );
+
+        final asymH = _asymmetricOuterHeight();
+        if (widget.asymmetricDictionaryFaces && asymH != null && asymH > 0) {
+          decorated = SizedBox(
+            height: asymH,
+            child: ClipRect(
+              clipBehavior: Clip.hardEdge,
+              child: decorated,
+            ),
+          );
+        }
+
+        final transformChild = Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, 0.0017)
+            ..rotateY(angle)
+            ..rotateZ(sideTilt)
+            ..scale(_isDraggingHorizontally ? 0.992 : 1.0),
+          child: decorated,
+        );
+
+        final theme = Theme.of(context);
+        final l10n = AppLocalizations.of(context);
+        final fh = _asymFrontIntrinsicHeight;
+        final bh = _asymBackIntrinsicHeight;
+        final showExpandChrome = widget.asymmetricDictionaryFaces &&
+            isBackVisible &&
+            !_asymCardExpanded &&
+            fh != null &&
+            bh != null &&
+            bh > fh + 8;
+        final showCollapseChrome = widget.asymmetricDictionaryFaces &&
+            isBackVisible &&
+            _asymCardExpanded &&
+            fh != null &&
+            bh != null &&
+            bh > fh + 8;
+
+        final overlayStack = Stack(
+          clipBehavior: Clip.none,
+          children: [
+            transformChild,
+            if (showExpandChrome)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => setState(() => _asymCardExpanded = true),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            theme.colorScheme.surface.withValues(alpha: 0),
+                            theme.colorScheme.surface,
+                          ],
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          l10n?.dictionaryCardShowMore ?? 'Show more',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            if (showCollapseChrome)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Center(
+                  child: TextButton(
+                    onPressed: () => setState(() => _asymCardExpanded = false),
+                    child: Text(l10n?.dictionaryCardShowLess ?? 'Show less'),
+                  ),
+                ),
+              ),
+          ],
+        );
+
+        if (!widget.asymmetricDictionaryFaces) {
+          return overlayStack;
+        }
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRect(
+              clipBehavior: Clip.hardEdge,
+              child: CustomSingleChildLayout(
+                delegate: _DictionaryZeroHeightMeasureDelegate(),
+                child: KeyedSubtree(
+                  key: _asymBackMeasureKey,
+                  child: sizingBackFace,
+                ),
+              ),
+            ),
+            overlayStack,
           ],
         );
       },

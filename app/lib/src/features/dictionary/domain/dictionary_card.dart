@@ -1,3 +1,5 @@
+import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
+
 class DictionaryCardGrammarTag {
   final int grammarCatalogId;
   final String title;
@@ -59,6 +61,8 @@ class DictionaryCard {
   final DictionaryCardLemmaWord? lemmaWord;
   final List<DictionaryCardGrammarTag> grammarTags;
   final List<DictionaryCardScriptText> scriptTexts;
+  /// Populated from POST /dictionary when server has a cached breakdown for this lemma + native lang.
+  final GrammarBreakdownResult? grammarBreakdown;
 
   DictionaryCard({
     required this.id,
@@ -73,9 +77,11 @@ class DictionaryCard {
     this.lemmaWord,
     this.grammarTags = const [],
     this.scriptTexts = const [],
+    this.grammarBreakdown,
   });
 
   factory DictionaryCard.fromJson(Map<String, dynamic> json) {
+    final gbRaw = json['grammar_breakdown'];
     return DictionaryCard(
       id: json['id'] as int,
       conceptId: json['concept_id'] as int,
@@ -98,6 +104,9 @@ class DictionaryCard {
           .map((row) =>
               DictionaryCardScriptText.fromJson(row as Map<String, dynamic>))
           .toList(),
+      grammarBreakdown: gbRaw is Map<String, dynamic>
+          ? GrammarBreakdownResult.fromJson(gbRaw)
+          : null,
     );
   }
 }

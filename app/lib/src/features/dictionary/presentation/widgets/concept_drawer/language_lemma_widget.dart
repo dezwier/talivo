@@ -10,6 +10,7 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:provider/provider.dart';
@@ -124,6 +125,12 @@ class LanguageLemmaWidget extends StatefulWidget {
 
   /// When false (e.g. native language in overview/drawer), audio and grammar buttons are hidden.
   final bool showAudio;
+
+  /// Inline grammar-breakdown icon/button (phrase/sentence). Independent of [showAudio].
+  final bool showGrammarBreakdownButton;
+
+  /// When false, IPA is hidden but word metadata (gender, article, POS) may still show if [showExtraInfo].
+  final bool showIpa;
   final bool centeredLayout;
   final TextEditingController? translationController;
   final bool isEditing;
@@ -158,6 +165,8 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.mutedTitle = false,
     this.showGrammarTags = true,
     this.showAudio = true,
+    this.showGrammarBreakdownButton = true,
+    this.showIpa = true,
     this.centeredLayout = false,
     this.translationController,
     this.isEditing = false,
@@ -497,7 +506,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final isPhraseOrSentence = !isPlaceholder &&
         (widget.card.entryKind == 'phrase' ||
             widget.card.entryKind == 'sentence');
-    final showGrammarBreakdown = widget.showAudio && !isWordLemma;
+    final showGrammarBreakdown =
+        widget.showGrammarBreakdownButton && widget.showAudio && !isWordLemma;
     final wordMetadataLine = isWordLemma
         ? _buildWordMetadataLine(
             widget.card.lemmaWord,
@@ -665,12 +675,16 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
               ),
         if (!widget.isEditing &&
             widget.showExtraInfo &&
-            ((widget.card.ipa != null && widget.card.ipa!.isNotEmpty) ||
+            ((widget.showIpa &&
+                    widget.card.ipa != null &&
+                    widget.card.ipa!.isNotEmpty) ||
                 (wordMetadataLine != null && wordMetadataLine.isNotEmpty))) ...[
           const SizedBox(height: 1),
           Text(
             [
-              if (widget.card.ipa != null && widget.card.ipa!.isNotEmpty)
+              if (widget.showIpa &&
+                  widget.card.ipa != null &&
+                  widget.card.ipa!.isNotEmpty)
                 '/${widget.card.ipa}/',
               if (wordMetadataLine != null && wordMetadataLine.isNotEmpty)
                 wordMetadataLine,
@@ -783,7 +797,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                       ),
                       child: FadeTransition(
                         opacity: _grammarAnimation,
-                        child: _buildGrammarBullets(context),
+                        child: GrammarBreakdownBulletsColumn(items: _grammarItems!),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -820,58 +834,4 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     );
   }
 
-  Widget _buildGrammarBullets(BuildContext context) {
-    final theme = Theme.of(context);
-    final items = _grammarItems!;
-    return Padding(
-      padding: const EdgeInsets.only(top: 4, right: 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: items.map((item) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 10),
-                  child: Text(
-                    '•',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        item.wordGroup,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.explanation,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface
-                              .withValues(alpha: 0.8),
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
 }

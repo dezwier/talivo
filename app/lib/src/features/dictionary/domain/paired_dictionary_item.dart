@@ -1,3 +1,4 @@
+import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 
 class PairedDictionaryItem {
@@ -42,6 +43,14 @@ class PairedDictionaryItem {
   /// Get the first available image URL, or null if no images are available
   String? get firstImageUrl {
     return imageUrl ?? imagePath1;
+  }
+
+  /// Cached grammatical breakdown for the learning-language lemma (phrase analyzed in explanations).
+  GrammarBreakdownResult? cachedGrammarBreakdownForLearningLanguage(
+    String? learningLanguageCode,
+  ) {
+    final card = getCardByLanguage(learningLanguageCode ?? '');
+    return card?.grammarBreakdown;
   }
 
   /// Get a lemma by language code (case-insensitive).
