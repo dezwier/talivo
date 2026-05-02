@@ -31,7 +31,7 @@ def test_phrase_prompt_splits_groups_not_clauses():
     )
     assert "word_group" in p
     assert "phrase" in p.lower() or "grammatical" in p.lower()
-    assert "do not force" in p.lower() or "not necessarily" in p.lower()
+    assert "not necessarily" in p.lower()
 
 
 def test_sentence_prompt_emphasizes_clauses():
