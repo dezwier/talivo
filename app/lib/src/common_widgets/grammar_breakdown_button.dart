@@ -173,7 +173,7 @@ class _GrammarBreakdownDrawer extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                      padding: const EdgeInsets.fromLTRB(20.0, 0, 20.0, 5.0),
                       child: GrammarBreakdownBulletsColumn(
                         items: items,
                         padding: EdgeInsets.zero,
