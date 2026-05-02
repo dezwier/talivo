@@ -181,6 +181,77 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
     )
 
 
+def concept_dictionary_visible_for_user(user_id_column):
+    """
+    SQL boolean expression: the outer `Concept` row is visible to the user identified by
+    `user_id_column` (e.g. ``User.id`` in a join). Same rules as
+    ``apply_user_id_filter(..., only_own_concepts=False)``: own concepts, subscribed public topics,
+    and editable/shared topics.
+
+    Use after joining ``Lemma`` to ``Concept`` and the viewer ``User`` (``Lemma.concept_id == Concept.id``).
+    """
+    topic_owners = (
+        select(UserTopic.user_id)
+        .where(
+            UserTopic.topic_id == Topic.id,
+            UserTopic.owner == True,  # noqa: E712
+        )
+        .correlate(Topic)
+    )
+    subscribed_topics_subquery = (
+        select(ConceptTopic.concept_id)
+        .join(Topic, ConceptTopic.topic_id == Topic.id)
+        .join(
+            UserTopic,
+            and_(
+                UserTopic.topic_id == Topic.id,
+                UserTopic.user_id == user_id_column,
+                UserTopic.subscribed == True,  # type: ignore
+            ),
+        )
+        .join(Concept, Concept.id == ConceptTopic.concept_id)
+        .where(
+            and_(
+                Topic.visibility == TopicVisibility.PUBLIC,
+                Concept.user_id.in_(topic_owners),
+            )
+        )
+        .distinct()
+        .subquery()
+    )
+    editable_topics_subquery = (
+        select(ConceptTopic.concept_id)
+        .join(Topic, ConceptTopic.topic_id == Topic.id)
+        .join(
+            UserTopic,
+            and_(
+                UserTopic.topic_id == Topic.id,
+                UserTopic.user_id == user_id_column,
+                or_(
+                    and_(
+                        UserTopic.owner == True,  # noqa: E712
+                        or_(
+                            UserTopic.share_requested_by_user_id.is_(None),
+                            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                        ),
+                    ),
+                    and_(
+                        UserTopic.shared == True,  # type: ignore
+                        UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                    ),
+                ),
+            ),
+        )
+        .distinct()
+        .subquery()
+    )
+    return or_(
+        Concept.user_id == user_id_column,
+        Concept.id.in_(select(subscribed_topics_subquery.c.concept_id)),
+        Concept.id.in_(select(editable_topics_subquery.c.concept_id)),
+    )
+
+
 def apply_topic_filter(
     query,
     topic_id_list: Optional[List[int]],

@@ -1,0 +1,710 @@
+"""
+Backfill `grammar_breakdown` for every (lemma, native) pair that is still missing a cache row,
+for each (learning language, native) combo that at least one qualifying user has (learning ≠ native).
+Candidates are **lemmas the user can see in the dictionary**: same visibility rules as
+``apply_user_id_filter`` (own concepts, subscribed public topics, editable/shared topics)—**not**
+``user_lemma_script`` rows (those are created when a lesson is completed / exercises run).
+
+Counts are **aggregated across all users** with that (learning, native) pair (e.g. `nl -> lt` sums
+every nl‑learner with native lt), not a single account.
+
+Lesson-based priority still uses exercises tied to `user_lemma_script` (practice volume); lemmas never
+practiced get zero lesson weight but remain eligible if dictionary-visible.
+
+A `grammar_breakdown` row counts as cached only if it passes the same JSON validation as
+`GET /grammar-breakdown/.../exists` (invalid or corrupt rows are treated as missing and will be
+regenerated).
+
+Uses the same `get_or_create_breakdown` path as the API (no daily quota). Prioritizes by:
+1) lesson sessions that included the lemma for users in that (learning, native) cohort (desc)
+2) number of users with that learning–native pair (desc)
+
+Run from the api/ directory:
+  python -m app.crons.jobs.grammar_breakdown_prefill
+  python -m app.crons.runner --job grammar_breakdown_prefill
+
+Options (CLI):
+  --max-items N   Stop after N successful generations (default 100)
+  --languages     Only lemma/target language codes (e.g. nl fr)
+  --dry-run       Print ordered work list without calling Gemini
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from collections import Counter
+from typing import Any
+from urllib.parse import urlparse
+
+from sqlalchemy import exists, func, or_, select, tuple_
+from sqlmodel import Session
+
+from app.core.config import settings
+from app.core.database import engine
+from app.models.concept import Concept
+from app.models.exercise import Exercise
+from app.models.grammar_breakdown import GrammarBreakdown
+from app.models.language import Language
+from app.models.lemma import Lemma
+from app.models.lesson import Lesson
+from app.models.user import User
+from app.models.user_lemma_script import UserLemmaScript
+from app.services.filter_service import concept_dictionary_visible_for_user
+from app.services.grammar_breakdown_service import (
+    get_or_create_breakdown,
+    stored_breakdown_explanation_is_valid,
+)
+from app.services.lemma_script_service import get_default_script_text_for_lemma
+from app.services.prompt_service import LANGUAGE_CODE_TO_NAME
+
+logger = logging.getLogger(__name__)
+
+
+def _combo_counts(
+    rows: list[tuple[int, str, str, int, int]],
+) -> Counter[tuple[str, str]]:
+    """Count lemmas per (target_lang, native_lang) pair."""
+    c: Counter[tuple[str, str]] = Counter()
+    for r in rows:
+        c[(r[1], r[2])] += 1
+    return c
+
+
+def _print_combo_breakdown(
+    title: str,
+    ctr: Counter[tuple[str, str]],
+    *,
+    log_key: str,
+) -> None:
+    if not ctr:
+        print(f"{title} (none)", flush=True)
+        logger.info("grammar_breakdown_prefill %s: empty", log_key)
+        return
+    print(title, flush=True)
+    ordered = sorted(ctr.items(), key=lambda x: (-x[1], x[0][0], x[0][1]))
+    payload: dict[str, int] = {}
+    for (target, native), n in ordered:
+        key = f"{target}->{native}"
+        payload[key] = n
+        print(f"  {target} -> {native}: {n}", flush=True)
+    logger.info("grammar_breakdown_prefill %s: %s", log_key, payload)
+
+
+def _phrase_for_log(session: Session, lemma_id: int, *, max_len: int = 200) -> str:
+    raw = get_default_script_text_for_lemma(session, lemma_id)
+    p = (raw or "").strip() or "(no surface text)"
+    if len(p) > max_len:
+        return p[: max_len - 1] + "…"
+    return p
+
+
+def _db_target_line(database_url: str) -> str:
+    if not database_url.strip():
+        return "DATABASE_URL is empty — set it (e.g. in api/.env)."
+    if database_url.strip().lower().startswith("sqlite"):
+        return f"SQLite: {database_url[:60]}{'…' if len(database_url) > 60 else ''}"
+    try:
+        normalized = database_url.replace("postgresql+asyncpg://", "postgresql://")
+        p = urlparse(normalized)
+        host = p.hostname or "?"
+        name = (p.path or "").lstrip("/") or "?"
+        return f"Postgres host={host!r} database={name!r}"
+    except Exception:
+        return "DATABASE_URL set (could not parse for display)."
+
+
+def _pair_user_counts(session: Session) -> dict[tuple[str, str], int]:
+    """
+    Distinct users per (lang_learning, lang_native) with at least one dictionary-visible lemma in the
+    learning language (same rules as dictionary filter); learning != native.
+    """
+    stmt = (
+        select(
+            func.lower(User.lang_learning),
+            func.lower(User.lang_native),
+            func.count(func.distinct(User.id)),
+        )
+        .select_from(User)
+        .join(Lemma, func.lower(User.lang_learning) == func.lower(Lemma.language_code))
+        .join(Concept, Lemma.concept_id == Concept.id)
+        .where(concept_dictionary_visible_for_user(User.id))
+        .where(User.lang_native.isnot(None))
+        .where(func.trim(User.lang_native) != "")
+        .where(func.lower(User.lang_learning) != func.lower(User.lang_native))
+        .group_by(func.lower(User.lang_learning), func.lower(User.lang_native))
+    )
+    out: dict[tuple[str, str], int] = {}
+    for row in session.exec(stmt).all():
+        t, n, c = row[0], row[1], row[2]
+        if not t or not n:
+            continue
+        out[(str(t).strip().lower(), str(n).strip().lower())] = int(c or 0)
+    return out
+
+
+def _lesson_counts_by_lemma_native(session: Session) -> dict[tuple[int, str], int]:
+    """Lesson counts from exercises (user_lemma_script); used as priority weight only."""
+    stmt = (
+        select(
+            Lemma.id,
+            func.lower(User.lang_native),
+            func.count(func.distinct(Lesson.id)),
+        )
+        .select_from(Lesson)
+        .join(User, Lesson.user_id == User.id)
+        .join(Exercise, Exercise.lesson_id == Lesson.id)
+        .join(UserLemmaScript, Exercise.user_lemma_script_id == UserLemmaScript.id)
+        .join(Lemma, UserLemmaScript.lemma_id == Lemma.id)
+        .where(func.lower(User.lang_learning) == func.lower(Lemma.language_code))
+        .where(func.lower(Lesson.learning_language) == func.lower(Lemma.language_code))
+        .where(User.lang_native.isnot(None))
+        .where(func.trim(User.lang_native) != "")
+        .where(func.lower(User.lang_learning) != func.lower(User.lang_native))
+        .group_by(Lemma.id, func.lower(User.lang_native))
+    )
+    out: dict[tuple[int, str], int] = {}
+    for lemma_id, native_l, cnt in session.exec(stmt).all():
+        if lemma_id is None:
+            continue
+        nk = str(native_l or "").strip().lower()
+        if not nk:
+            continue
+        out[(int(lemma_id), nk)] = int(cnt or 0)
+    return out
+
+
+def _native_language_supported(session: Session, native_code: str) -> bool:
+    n = native_code.strip().lower()
+    stmt = select(Language.code).where(func.lower(Language.code) == n).limit(1)
+    return session.exec(stmt).first() is not None
+
+
+def _invalid_breakdown_pairs_accessible(
+    session: Session,
+    *,
+    pair_user_counts: dict[tuple[str, str], int],
+    language_filter: set[str] | None,
+) -> set[tuple[int, str]]:
+    """
+    (lemma_id, native_lower) where a grammar_breakdown row exists for the user's native language but the
+    stored payload is not valid per get_existing_breakdown, and the lemma is dictionary-visible to that user.
+    """
+    eligible_pairs = set(pair_user_counts.keys())
+    if not eligible_pairs:
+        return set()
+
+    targets: set[str] = {t for t, _ in eligible_pairs}
+    if language_filter is not None:
+        targets &= language_filter
+    targets = {t for t in targets if t in LANGUAGE_CODE_TO_NAME}
+    if not targets:
+        return set()
+
+    stmt = (
+        select(GrammarBreakdown, Lemma.language_code, func.lower(func.trim(User.lang_native)))
+        .select_from(GrammarBreakdown)
+        .join(Lemma, GrammarBreakdown.lemma_id == Lemma.id)
+        .join(Concept, Lemma.concept_id == Concept.id)
+        .join(User, func.lower(User.lang_learning) == func.lower(Lemma.language_code))
+        .where(concept_dictionary_visible_for_user(User.id))
+        .where(User.lang_native.isnot(None))
+        .where(func.trim(User.lang_native) != "")
+        .where(func.lower(User.lang_learning) != func.lower(User.lang_native))
+        .where(func.lower(Lemma.language_code).in_(list(targets)))
+        .where(func.lower(GrammarBreakdown.explanation_language_code) == func.lower(User.lang_native))
+    )
+
+    supported_cache: dict[str, bool] = {}
+
+    def native_ok(code: str) -> bool:
+        if code not in supported_cache:
+            supported_cache[code] = _native_language_supported(session, code)
+        return supported_cache[code]
+
+    seen_gb_ids: set[int] = set()
+    invalid: set[tuple[int, str]] = set()
+
+    for row in session.exec(stmt).all():
+        gb, lemma_lang_raw, native_raw = row[0], row[1], row[2]
+        if gb.id is not None and gb.id in seen_gb_ids:
+            continue
+        if gb.id is not None:
+            seen_gb_ids.add(gb.id)
+
+        native = str(native_raw or "").strip().lower()
+        target = str(lemma_lang_raw or "").strip().lower()
+        if not target or not native:
+            continue
+        if (target, native) not in eligible_pairs:
+            continue
+        if native == target:
+            continue
+        if not native_ok(native):
+            continue
+        if stored_breakdown_explanation_is_valid(gb.explanation or ""):
+            continue
+        invalid.add((int(gb.lemma_id), native))
+
+    return invalid
+
+
+def _row_needs_grammar_breakdown(
+    invalid_breakdown_pairs: set[tuple[int, str]],
+) -> Any:
+    """
+    SQL predicate: user–lemma row needs a usable cache — no DB row, or (lemma, native) has an invalid row.
+    Aligns with GET /grammar-breakdown/.../exists.
+    """
+    no_row = ~exists(
+        select(1)
+        .select_from(GrammarBreakdown)
+        .where(
+            GrammarBreakdown.lemma_id == Lemma.id,
+            func.lower(GrammarBreakdown.explanation_language_code) == func.lower(User.lang_native),
+        )
+    )
+    if not invalid_breakdown_pairs:
+        return no_row
+    return or_(
+        no_row,
+        tuple_(Lemma.id, func.lower(func.trim(User.lang_native))).in_(
+            list(invalid_breakdown_pairs),
+        ),
+    )
+
+
+def _fetch_missing_candidates(
+    session: Session,
+    *,
+    pair_user_counts: dict[tuple[str, str], int],
+    language_filter: set[str] | None,
+    invalid_breakdown_pairs: set[tuple[int, str]],
+) -> list[tuple[int, str, str]]:
+    """
+    Missing usable grammar_breakdown for dictionary-visible lemmas: user's language pair matches the lemma
+    language, target != native, pair is in pair_user_counts, and there is no valid cached breakdown.
+    """
+    eligible_pairs = set(pair_user_counts.keys())
+    if not eligible_pairs:
+        return []
+
+    targets: set[str] = {t for t, _ in eligible_pairs}
+    if language_filter is not None:
+        targets &= language_filter
+    targets = {t for t in targets if t in LANGUAGE_CODE_TO_NAME}
+    if not targets:
+        return []
+
+    needs_breakdown = _row_needs_grammar_breakdown(invalid_breakdown_pairs)
+
+    stmt = (
+        select(Lemma.id, Lemma.language_code, func.lower(func.trim(User.lang_native)))
+        .select_from(User)
+        .join(Lemma, func.lower(User.lang_learning) == func.lower(Lemma.language_code))
+        .join(Concept, Lemma.concept_id == Concept.id)
+        .where(concept_dictionary_visible_for_user(User.id))
+        .where(User.lang_native.isnot(None))
+        .where(func.trim(User.lang_native) != "")
+        .where(func.lower(User.lang_learning) != func.lower(User.lang_native))
+        .where(func.lower(Lemma.language_code).in_(list(targets)))
+        .where(needs_breakdown)
+        .distinct()
+    )
+
+    rows = list(session.exec(stmt).all())
+    supported_cache: dict[str, bool] = {}
+
+    def native_ok(code: str) -> bool:
+        if code not in supported_cache:
+            supported_cache[code] = _native_language_supported(session, code)
+        return supported_cache[code]
+
+    out: list[tuple[int, str, str]] = []
+    seen: set[tuple[int, str]] = set()
+
+    for lemma_id_raw, lang_code, native_raw in rows:
+        if lemma_id_raw is None:
+            continue
+        lemma_id = int(lemma_id_raw)
+        target = str(lang_code or "").strip().lower()
+        native = str(native_raw or "").strip().lower()
+        if not target or not native:
+            continue
+        if (target, native) not in eligible_pairs:
+            continue
+        if native == target:
+            continue
+        if not native_ok(native):
+            continue
+        key = (lemma_id, native)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append((lemma_id, target, native))
+
+    return out
+
+
+def _lemma_and_card_counts_missing_by_combo(
+    session: Session,
+    *,
+    pair_user_counts: dict[tuple[str, str], int],
+    language_filter: set[str] | None,
+    invalid_breakdown_pairs: set[tuple[int, str]],
+) -> tuple[list[tuple[str, str, int, int]], int, int]:
+    """
+    For each (target, native), count (1) distinct lemmas without usable grammar_breakdown and (2) user–lemma
+    pairs (dictionary-visible rows) for those lemmas. Summed cohort-wide. Distinct lemmas vs pairs diverges when
+    many users can see the same lemma.
+    """
+    eligible_pairs = set(pair_user_counts.keys())
+    if not eligible_pairs:
+        return [], 0, 0
+
+    targets: set[str] = {t for t, _ in eligible_pairs}
+    if language_filter is not None:
+        targets &= language_filter
+    targets = {t for t in targets if t in LANGUAGE_CODE_TO_NAME}
+    if not targets:
+        return [], 0, 0
+
+    needs_breakdown = _row_needs_grammar_breakdown(invalid_breakdown_pairs)
+
+    stmt = (
+        select(
+            func.lower(Lemma.language_code),
+            func.lower(func.trim(User.lang_native)),
+            func.count(func.distinct(Lemma.id)),
+            func.count(User.id),
+        )
+        .select_from(User)
+        .join(Lemma, func.lower(User.lang_learning) == func.lower(Lemma.language_code))
+        .join(Concept, Lemma.concept_id == Concept.id)
+        .where(concept_dictionary_visible_for_user(User.id))
+        .where(User.lang_native.isnot(None))
+        .where(func.trim(User.lang_native) != "")
+        .where(func.lower(User.lang_learning) != func.lower(User.lang_native))
+        .where(func.lower(Lemma.language_code).in_(list(targets)))
+        .where(needs_breakdown)
+        .group_by(func.lower(Lemma.language_code), func.lower(func.trim(User.lang_native)))
+    )
+
+    supported_cache: dict[str, bool] = {}
+
+    def native_ok(code: str) -> bool:
+        if code not in supported_cache:
+            supported_cache[code] = _native_language_supported(session, code)
+        return supported_cache[code]
+
+    rows_out: list[tuple[str, str, int, int]] = []
+    for raw in session.exec(stmt).all():
+        t_raw, n_raw, n_lem, n_cards = raw[0], raw[1], raw[2], raw[3]
+        target = str(t_raw or "").strip().lower()
+        native = str(n_raw or "").strip().lower()
+        if not target or not native:
+            continue
+        if (target, native) not in eligible_pairs:
+            continue
+        if native == target:
+            continue
+        if not native_ok(native):
+            continue
+        rows_out.append(
+            (target, native, int(n_lem or 0), int(n_cards or 0)),
+        )
+
+    rows_out.sort(key=lambda r: (-r[3], -r[2], r[0], r[1]))
+    tot_lem = sum(r[2] for r in rows_out)
+    tot_cards = sum(r[3] for r in rows_out)
+    return rows_out, tot_lem, tot_cards
+
+
+def _print_lemma_vs_card_rows(
+    title: str,
+    rows: list[tuple[str, str, int, int]],
+    *,
+    log_key: str,
+) -> None:
+    if not rows:
+        print(f"{title} (none)", flush=True)
+        logger.info("grammar_breakdown_prefill %s: empty", log_key)
+        return
+    print(title, flush=True)
+    payload: dict[str, dict[str, int]] = {}
+    for target, native, n_lem, n_cards in rows:
+        key = f"{target}->{native}"
+        payload[key] = {"distinct_lemmas": n_lem, "user_lemma_access_rows": n_cards}
+        print(
+            f"  {target} -> {native}: {n_lem} lemma(s) to generate  |  {n_cards} user–lemma row(s) "
+            f"(dictionary visibility, all users this pair)",
+            flush=True,
+        )
+    logger.info("grammar_breakdown_prefill %s: %s", log_key, payload)
+
+
+def run(
+    session: Session,
+    *,
+    max_items: int,
+    language_filter: set[str] | None,
+    dry_run: bool,
+) -> dict[str, Any]:
+    """Returns summary stats."""
+    pair_user_counts = _pair_user_counts(session)
+    lesson_counts = _lesson_counts_by_lemma_native(session)
+    invalid_breakdown_pairs = _invalid_breakdown_pairs_accessible(
+        session,
+        pair_user_counts=pair_user_counts,
+        language_filter=language_filter,
+    )
+    logger.info(
+        "grammar_breakdown_prefill invalid_stored_pairs=%s (unusable JSON; counted as missing)",
+        len(invalid_breakdown_pairs),
+    )
+    candidates = _fetch_missing_candidates(
+        session,
+        pair_user_counts=pair_user_counts,
+        language_filter=language_filter,
+        invalid_breakdown_pairs=invalid_breakdown_pairs,
+    )
+
+    combo_lemma_card_rows, total_distinct_lemmas, total_card_rows = _lemma_and_card_counts_missing_by_combo(
+        session,
+        pair_user_counts=pair_user_counts,
+        language_filter=language_filter,
+        invalid_breakdown_pairs=invalid_breakdown_pairs,
+    )
+
+    ranked: list[tuple[int, str, str, int, int]] = []
+    for lemma_id, target, native in candidates:
+        lc = lesson_counts.get((lemma_id, native), 0)
+        uc = pair_user_counts.get((target, native), 0)
+        ranked.append((lemma_id, target, native, lc, uc))
+
+    ranked.sort(key=lambda r: (-r[3], -r[4], r[0]))
+
+    n_candidates = len(ranked)
+    batch_n = min(max_items, n_candidates) if n_candidates else 0
+    counts_this_batch = _combo_counts(ranked[:batch_n]) if batch_n else Counter()
+
+    print(_db_target_line(settings.database_url), flush=True)
+    if invalid_breakdown_pairs:
+        print(
+            f"Unusable stored grammar_breakdown row(s) (invalid JSON or shape; same as API not-cached): "
+            f"{len(invalid_breakdown_pairs)} distinct (lemma, native) pair(s).",
+            flush=True,
+        )
+    print(
+        "Note: cached grammar_breakdown is one per (lemma, native) — many users can share that cache line.",
+        flush=True,
+    )
+    print(
+        "Counts below: user–lemma rows = (user, lemma) pairs with dictionary access and missing cache, "
+        "summed over ALL users with that lang pair (not one account’s total).",
+        flush=True,
+    )
+    if total_distinct_lemmas != n_candidates:
+        logger.warning(
+            "grammar_breakdown_prefill aggregate lemma total %s != candidate list %s",
+            total_distinct_lemmas,
+            n_candidates,
+        )
+    print(
+        f"Work queue: {n_candidates} distinct lemma+native pair(s) to generate "
+        f"({total_card_rows} user–lemma access row(s) system-wide for those lemmas).",
+        flush=True,
+    )
+    _print_lemma_vs_card_rows(
+        "Per combo — lemmas missing cache vs user–lemma access rows (dictionary visibility; cohort-wide):",
+        combo_lemma_card_rows,
+        log_key="lemmas_vs_card_rows_by_combo",
+    )
+    if batch_n:
+        note = (
+            f"dry-run prints exactly {batch_n} row(s)"
+            if dry_run
+            else f"non-dry-run keeps trying until {max_items} success(es); may exceed {batch_n} rows on failures"
+        )
+        _print_combo_breakdown(
+            f"This run — combo mix for the first {batch_n} priority row(s) ({note}):",
+            counts_this_batch,
+            log_key="first_batch_per_combo",
+        )
+    print(
+        f"Will process up to {max_items} {'(dry-run listings)' if dry_run else 'successful breakdowns'} "
+        f"| dry_run={dry_run}",
+        flush=True,
+    )
+    logger.info(
+        "grammar_breakdown_prefill starting: candidates=%s max_items=%s dry_run=%s batch_slots=%s",
+        n_candidates,
+        max_items,
+        dry_run,
+        batch_n,
+    )
+
+    stats: dict[str, Any] = {
+        "candidates": n_candidates,
+        "card_rows_missing_breakdown": total_card_rows,
+        "filled": 0,
+        "errors": 0,
+        "dry_run_list_len": 0,
+    }
+
+    for lemma_id, target, native, lc, uc in ranked:
+        if stats["filled"] >= max_items and not dry_run:
+            break
+        if dry_run and stats["dry_run_list_len"] >= max_items:
+            break
+
+        phrase = _phrase_for_log(session, lemma_id)
+
+        if dry_run:
+            print(
+                f'  [dry-run] "{phrase}" | lemma_id={lemma_id} target={target} native={native} '
+                f"lessons={lc} users_pair={uc}",
+                flush=True,
+            )
+            logger.info(
+                "grammar_breakdown_prefill dry-run: phrase=%r lemma_id=%s target=%s native=%s",
+                phrase,
+                lemma_id,
+                target,
+                native,
+            )
+            stats["dry_run_list_len"] += 1
+            continue
+
+        print(
+            f'-> Generating breakdown for "{phrase}" '
+            f"(lemma_id={lemma_id}, explain in {native}, target={target}) ...",
+            flush=True,
+        )
+        logger.info(
+            "grammar_breakdown_prefill generating: phrase=%r lemma_id=%s native=%s target=%s",
+            phrase,
+            lemma_id,
+            native,
+            target,
+        )
+
+        try:
+            get_or_create_breakdown(
+                session=session,
+                lemma_id=lemma_id,
+                explanation_language_code=native,
+            )
+            session.commit()
+            stats["filled"] += 1
+            print(
+                f'  OK "{phrase}" lemma_id={lemma_id} native={native} '
+                f"lessons={lc} users_pair={uc}",
+                flush=True,
+            )
+            logger.info(
+                "grammar_breakdown_prefill ok: phrase=%r lemma_id=%s native=%s",
+                phrase,
+                lemma_id,
+                native,
+            )
+        except Exception as e:
+            session.rollback()
+            stats["errors"] += 1
+            logger.warning(
+                "grammar_breakdown_prefill failed phrase=%r lemma_id=%s native=%s: %s",
+                phrase,
+                lemma_id,
+                native,
+                e,
+            )
+            print(
+                f'  ERROR "{phrase}" lemma_id={lemma_id} native={native}: '
+                f"{type(e).__name__}: {e}",
+                file=sys.stderr,
+                flush=True,
+            )
+
+    return stats
+
+
+def run_prefill_job(
+    *,
+    max_items: int = 100,
+    languages: list[str] | None = None,
+    dry_run: bool = False,
+) -> int:
+    if languages is not None and len(languages) == 0:
+        print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
+        return 1
+    filter_set: set[str] | None = None
+    if languages is not None:
+        filter_set = {c.lower() for c in languages}
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    try:
+        with Session(engine) as session:
+            stats = run(
+                session,
+                max_items=max_items,
+                language_filter=filter_set,
+                dry_run=dry_run,
+            )
+        print(
+            f"Done. distinct_lemmas_queue={stats.get('candidates', 0)} "
+            f"card_rows_missing_breakdown={stats.get('card_rows_missing_breakdown', 0)} "
+            f"filled={stats['filled']} errors={stats['errors']} "
+            f"dry_run_lines={stats.get('dry_run_list_len', 0)}",
+            flush=True,
+        )
+        logger.info(
+            "grammar_breakdown_prefill done: candidates=%s card_rows=%s filled=%s errors=%s dry_run_lines=%s",
+            stats.get("candidates", 0),
+            stats.get("card_rows_missing_breakdown", 0),
+            stats["filled"],
+            stats["errors"],
+            stats.get("dry_run_list_len", 0),
+        )
+    except Exception:
+        logger.exception("grammar_breakdown_prefill job failed")
+        return 1
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Prefill grammar_breakdown cache (eligible user language pairs; priority uses lesson volume)"
+    )
+    parser.add_argument(
+        "--max-items",
+        type=int,
+        default=100,
+        help="Maximum breakdowns to generate this run (default 100)",
+    )
+    parser.add_argument(
+        "--languages",
+        nargs="*",
+        default=None,
+        metavar="CODE",
+        help="Only lemmas whose language_code is one of these (e.g. nl jp)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="List prioritized work without calling Gemini",
+    )
+    args = parser.parse_args()
+    if args.languages is not None and len(args.languages) == 0:
+        print("ERROR: --languages requires at least one code", file=sys.stderr)
+        return 1
+
+    return run_prefill_job(
+        max_items=max(1, args.max_items),
+        languages=args.languages,
+        dry_run=args.dry_run,
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

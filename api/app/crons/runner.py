@@ -22,7 +22,14 @@ from typing import Any, Callable
 from croniter import croniter
 
 from app.crons.config import CronJobDef, load_cron_config
-from app.crons.jobs import grammar_articles, grammar_import, grammar_tag_lemmas, notifications, trophies
+from app.crons.jobs import (
+    grammar_articles,
+    grammar_breakdown_prefill,
+    grammar_import,
+    grammar_tag_lemmas,
+    notifications,
+    trophies,
+)
 from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
 
 logger = logging.getLogger(__name__)
@@ -93,12 +100,26 @@ def _run_grammar_articles(params: dict[str, Any]) -> int:
     )
 
 
+def _run_grammar_breakdown_prefill(params: dict[str, Any]) -> int:
+    p = _coerce_params(params)
+    langs = p.get("languages")
+    if isinstance(langs, list):
+        langs = [str(x) for x in langs]
+    mi = p.get("max_items", 100)
+    return grammar_breakdown_prefill.run_prefill_job(
+        max_items=int(mi) if mi is not None else 100,
+        languages=langs,
+        dry_run=bool(p.get("dry_run", False)),
+    )
+
+
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "notifications": _run_notifications,
     "trophies": _run_trophies,
     "grammar_import": _run_grammar_import,
     "grammar_tag_lemmas": _run_grammar_tag_lemmas,
     "grammar_articles": _run_grammar_articles,
+    "grammar_breakdown_prefill": _run_grammar_breakdown_prefill,
 }
 
 
@@ -138,7 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--job",
         metavar="ID",
-        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles.",
+        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill.",
     )
     args = parser.parse_args(argv)
 
