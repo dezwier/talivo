@@ -23,7 +23,7 @@ class LanguageScriptResponse(BaseModel):
     script_id: int
     script_code: str
     script_name: str
-    learning_font_size: float = 1.0
+    learning_font_size: float = 1.2
     is_default: bool
     learning_order: int
 

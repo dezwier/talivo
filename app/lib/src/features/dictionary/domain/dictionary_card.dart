@@ -188,7 +188,7 @@ class DictionaryCardScriptText {
   final bool isDefault;
   final int learningOrder;
   final String text;
-  /// From API `script.learning_font_size`; null means use client map fallback.
+  /// From API `script.learning_font_size`; null falls back to cached language scripts / 1.0.
   final double? learningFontSize;
 
   DictionaryCardScriptText({

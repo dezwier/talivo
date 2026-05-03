@@ -19,7 +19,7 @@ class LemmaScriptTextResponse(BaseModel):
     is_default: bool
     learning_order: int
     text: str
-    learning_font_size: float = 1.0
+    learning_font_size: float = 1.2
 
 
 class LemmaWordData(BaseModel):

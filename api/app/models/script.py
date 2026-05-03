@@ -22,11 +22,11 @@ class Script(SQLModel, table=True):
     type: str
     # Relative scale for lemma lines when the lemma language is the learning language.
     learning_font_size: float = Field(
-        default=1.0,
+        default=1.2,
         sa_column=Column(
             SAFloat(),
             nullable=False,
-            server_default="1.0",
+            server_default="1.2",
         ),
     )
 
