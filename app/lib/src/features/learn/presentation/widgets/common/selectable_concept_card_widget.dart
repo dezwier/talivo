@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 
 /// Display mode for the selectable concept card
@@ -28,6 +29,9 @@ class SelectableConceptCardWidget extends StatefulWidget {
   final CardDisplayMode displayMode;
   final bool autoPlay;
 
+  /// When set, script font multipliers apply only if [learningLemma] matches this code.
+  final String? sessionLearningLanguageCode;
+
   const SelectableConceptCardWidget({
     super.key,
     required this.learningLemma,
@@ -41,6 +45,7 @@ class SelectableConceptCardWidget extends StatefulWidget {
     this.onPlaybackComplete,
     this.displayMode = CardDisplayMode.phrase,
     this.autoPlay = true,
+    this.sessionLearningLanguageCode,
   });
 
   @override
@@ -143,6 +148,11 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
     final learningIpa = widget.learningLemma['ipa'] as String?;
     final learningDescription = widget.learningLemma['description'] as String?;
     final learningLanguageCode = (widget.learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningScriptMeta = scriptMetaFromLemmaJson(widget.learningLemma);
+    final applyLearningScriptSizing = applyDbScriptFontSizingForLemma(
+      learningLanguageCode,
+      widget.sessionLearningLanguageCode,
+    );
 
     // Determine border color based on state
     Color borderColor;
@@ -228,22 +238,33 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
                               ),
                             ),
                             // Title: Elvish = Tengwar only; else Latin. IPA stays IPA.
-                            TextSpan(
-                              text: learningLanguageCode == 'ev'
+                            ...textSpansForSingleScriptPhrase(
+                              learningLanguageCode == 'ev'
                                   ? transcribeToTengwar(learningTerm)
                                   : learningTerm,
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                fontFamily: learningLanguageCode == 'ev'
-                                    ? 'TengwarAnnatar'
-                                    : null,
-                                color: widget.isSelected && !widget.hasAnswered
-                                    ? Theme.of(context).colorScheme.onPrimaryContainer
-                                    : Theme.of(context).colorScheme.onSurface,
-                              ),
+                              Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: learningLanguageCode == 'ev'
+                                        ? 'TengwarAnnatar'
+                                        : null,
+                                    color: widget.isSelected && !widget.hasAnswered
+                                        ? Theme.of(context).colorScheme.onPrimaryContainer
+                                        : Theme.of(context).colorScheme.onSurface,
+                                  ) ??
+                                  TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: widget.isSelected && !widget.hasAnswered
+                                        ? Theme.of(context).colorScheme.onPrimaryContainer
+                                        : Theme.of(context).colorScheme.onSurface,
+                                  ),
+                              scriptName: learningScriptMeta.scriptName,
+                              scriptCode: learningScriptMeta.scriptCode,
+                              useTengwarFont: learningLanguageCode == 'ev',
+                              applyDbScriptSizing: applyLearningScriptSizing,
                             ),
                           ],
                         ),
+                        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                         textAlign: TextAlign.left,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -275,21 +296,31 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
                               ),
                             ),
                             // Description: Elvish = Tengwar only; else Latin
-                            TextSpan(
-                              text: learningLanguageCode == 'ev'
+                            ...textSpansForSingleScriptPhrase(
+                              learningLanguageCode == 'ev'
                                   ? transcribeToTengwar(learningDescription ?? '')
                                   : (learningDescription ?? 'No description'),
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontFamily: learningLanguageCode == 'ev'
-                                    ? 'TengwarAnnatar'
-                                    : null,
-                                color: widget.isSelected && !widget.hasAnswered
-                                    ? Theme.of(context).colorScheme.onPrimaryContainer
-                                    : Theme.of(context).colorScheme.onSurface,
-                              ),
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    fontFamily: learningLanguageCode == 'ev'
+                                        ? 'TengwarAnnatar'
+                                        : null,
+                                    color: widget.isSelected && !widget.hasAnswered
+                                        ? Theme.of(context).colorScheme.onPrimaryContainer
+                                        : Theme.of(context).colorScheme.onSurface,
+                                  ) ??
+                                  TextStyle(
+                                    color: widget.isSelected && !widget.hasAnswered
+                                        ? Theme.of(context).colorScheme.onPrimaryContainer
+                                        : Theme.of(context).colorScheme.onSurface,
+                                  ),
+                              scriptName: learningScriptMeta.scriptName,
+                              scriptCode: learningScriptMeta.scriptCode,
+                              useTengwarFont: learningLanguageCode == 'ev',
+                              applyDbScriptSizing: applyLearningScriptSizing,
                             ),
                           ],
                         ),
+                        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                         textAlign: TextAlign.left,
                         maxLines: 4,
                         overflow: TextOverflow.ellipsis,

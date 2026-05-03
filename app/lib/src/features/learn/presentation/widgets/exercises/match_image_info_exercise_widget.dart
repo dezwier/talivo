@@ -334,6 +334,7 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
                   hasAnswered: _hasAnswered,
                   isCorrect: _isCorrect,
                   onTap: () => _handleCardTap(index),
+                  sessionLearningLanguageCode: widget.learningLanguage,
                   // Only listen to playback complete for the correct answer when it's selected
                   onPlaybackComplete: (isSelected && isCorrectAnswer && _isCorrect && _waitingForAudio)
                       ? _handleCorrectAnswerAudioComplete

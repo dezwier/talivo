@@ -13,6 +13,8 @@ import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:provider/provider.dart';
 
 /// Intent for Next button action
@@ -765,7 +767,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   /// Build a RichText widget for a completed word with colored letters
   /// Only shows colors when word is fully typed (same number of letters)
-  Widget _buildColoredWord(int blankIndex) {
+  Widget _buildColoredWord(
+    int blankIndex, {
+    required TextStyle scaledInputBaseStyle,
+  }) {
     if (blankIndex >= _blankIndices.length) return const SizedBox.shrink();
 
     final wordIndex = _blankIndices[blankIndex];
@@ -782,12 +787,11 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         blankIndex < _isCorrect.length ? _isCorrect[blankIndex] : false;
     final isCurrentBlank = blankIndex == _currentBlankIndex;
 
-    // Create base style once - use exact same style for all cases
-    final baseTextStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1,
-            ) ??
-        const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1);
+    final baseTextStyle = scaledInputBaseStyle;
+    final punctAdjacentStyle = scaledInputBaseStyle.copyWith(
+      fontWeight: FontWeight.w400,
+      letterSpacing: 0,
+    );
 
     // Build the widget
     Widget wordWidget;
@@ -909,13 +913,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
           if (leadingPunct.isNotEmpty)
             Text(
               leadingPunct,
-              style: Theme.of(context).textTheme.bodyLarge,
+              style: punctAdjacentStyle,
             ),
           wordWidget,
           if (trailingPunct.isNotEmpty)
             Text(
               trailingPunct,
-              style: Theme.of(context).textTheme.bodyLarge,
+              style: punctAdjacentStyle,
             ),
         ],
       ),
@@ -1024,6 +1028,42 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         : (scriptLabel == null || scriptLabel.isEmpty
             ? nativeTranslation
             : '$nativeTranslation ($scriptLabel)');
+    final translationLineMeta = nativeTranslation.isNotEmpty
+        ? scriptMetaFromLemmaJson(nativeLemma)
+        : scriptMetaFromLemmaJson(learningLemma);
+    final translationLineEv = nativeTranslation.isNotEmpty
+        ? (nativeLemma?['language_code'] as String? ?? '').toLowerCase() ==
+            'ev'
+        : learningLanguageCode == 'ev';
+    final translationDisplay = translationLineEv
+        ? transcribeToTengwar(translationWithScript)
+        : translationWithScript;
+    final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
+    final closeLearningEv = learningLanguageCode == 'ev';
+    final applyExerciseSizing = applyDbScriptFontSizingForLemma(
+      learningLanguageCode,
+      widget.learningLanguage,
+    );
+    final closeBlankTypingStyle = scriptScaledLemmaTextStyle(
+      Theme.of(context).textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1,
+          ) ??
+          const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
+      scriptName: learningScriptMeta.scriptName,
+      scriptCode: learningScriptMeta.scriptCode,
+      disableScaling: closeLearningEv,
+      applyDbScriptSizing: applyExerciseSizing,
+    ).copyWith(fontFamily: closeLearningEv ? 'TengwarAnnatar' : null);
+    final closeRevealedWordStyle = scriptScaledLemmaTextStyle(
+      Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16),
+      scriptName: learningScriptMeta.scriptName,
+      scriptCode: learningScriptMeta.scriptCode,
+      disableScaling: closeLearningEv,
+      applyDbScriptSizing: applyExerciseSizing,
+    ).copyWith(fontFamily: closeLearningEv ? 'TengwarAnnatar' : null);
+    final applyTranslationScriptSizing =
+        applyExerciseSizing && nativeTranslation.isEmpty;
     final evalItem =
         PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
     final entryKind = evalItem
@@ -1075,6 +1115,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
           enteredText: _userPhrase,
           correctText: _originalPhrase,
           layout: evaluationLayout,
+          scriptHint: scriptHint,
         ),
       );
     }
@@ -1313,17 +1354,36 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
                                 if (translationWithScript.isNotEmpty) ...[
-                                  Text(
-                                    translationWithScript,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodyMedium
-                                        ?.copyWith(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface
-                                              .withValues(alpha: 0.7),
-                                        ),
+                                  Text.rich(
+                                    TextSpan(
+                                      children: textSpansForSingleScriptPhrase(
+                                        translationDisplay,
+                                        Theme.of(context)
+                                                .textTheme
+                                                .bodyMedium
+                                                ?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurface
+                                                      .withValues(alpha: 0.7),
+                                                ) ??
+                                            TextStyle(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface
+                                                  .withValues(alpha: 0.7),
+                                            ),
+                                        scriptName:
+                                            translationLineMeta.scriptName,
+                                        scriptCode:
+                                            translationLineMeta.scriptCode,
+                                        useTengwarFont: translationLineEv,
+                                        applyDbScriptSizing:
+                                            applyTranslationScriptSizing,
+                                      ),
+                                    ),
+                                    textHeightBehavior:
+                                        kScriptAwareRichTextHeightBehavior,
                                     textAlign: TextAlign.center,
                                   ),
                                   const SizedBox(height: 10),
@@ -1350,12 +1410,15 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                                             : '';
 
                                     if (isBlank && blankIndex >= 0) {
-                                      return _buildColoredWord(blankIndex);
+                                      return _buildColoredWord(
+                                        blankIndex,
+                                        scaledInputBaseStyle:
+                                            closeBlankTypingStyle,
+                                      );
                                     }
                                     return Text(
                                       leading + _allWords[index] + trailing,
-                                      style:
-                                          Theme.of(context).textTheme.bodyLarge,
+                                      style: closeRevealedWordStyle,
                                     );
                                   }),
                                 ),
@@ -1413,7 +1476,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                             ? buildEvaluationCard()
                             : Text(
                                 _originalPhrase,
-                                style: Theme.of(context).textTheme.bodyLarge,
+                                style: closeRevealedWordStyle,
                                 textAlign: TextAlign.center,
                               ),
                       ),

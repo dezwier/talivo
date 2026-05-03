@@ -254,6 +254,7 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
             nativeLemma: nativeLemma,
             conceptId: conceptId,
             autoPlay: shouldAutoPlay,
+            sessionLearningLanguageCode: widget.learningLanguage,
           ),
 
           const SizedBox(height: 12),
