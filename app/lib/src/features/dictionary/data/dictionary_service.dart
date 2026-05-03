@@ -1,5 +1,6 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 
 /// Unified dictionary service for querying, mutating, and generating dictionary data.
@@ -283,6 +284,10 @@ class DictionaryService {
 
     final card =
         await _apiClient.post('/lemmas', body: body) as Map<String, dynamic>;
+    final newId = card['id'];
+    if (newId is int && newId > 0) {
+      await GrammarBreakdownService.invalidateForLemma(lemmaId: newId);
+    }
     return card;
   }
 
@@ -320,6 +325,7 @@ class DictionaryService {
 
     final card = await _apiClient.put('/lemmas/$cardId', body: body)
         as Map<String, dynamic>;
+    await GrammarBreakdownService.invalidateForLemma(lemmaId: cardId);
     return card;
   }
 

@@ -449,6 +449,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'Daily limit reached. Resets at midnight in your timezone.';
 
   @override
+  String get grammarBreakdownAdminRegenerateSheetTitle =>
+      'Regenerate breakdown';
+
+  @override
+  String get grammarBreakdownAdminRegenerateSheetBody =>
+      'Fetches a new breakdown from the server. Uses your daily quota.';
+
+  @override
+  String get grammarBreakdownAdminRegenerateButton => 'Regenerate';
+
+  @override
   String get commonClose => 'Close';
 
   @override

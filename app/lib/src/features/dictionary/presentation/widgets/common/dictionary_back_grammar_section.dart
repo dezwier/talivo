@@ -6,6 +6,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -108,6 +109,7 @@ class _DictionaryBackGrammarSectionState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final auth = context.watch<AuthProvider?>();
     final card = widget.learningCard;
     if (card == null || !_isGrammarBreakdownEntryKind) {
       return const SizedBox.shrink();
@@ -119,10 +121,25 @@ class _DictionaryBackGrammarSectionState
         effectiveBreakdown?.breakdown ?? const <GrammarBreakdownItem>[];
 
     if (items.isNotEmpty) {
-      return GrammarBreakdownBulletsColumn(items: items);
+      final user = auth?.currentUser;
+      final isAdmin = user?.isAdmin ?? false;
+      final lemmaId = card.id;
+      final explLang = user?.langNative.trim() ?? '';
+      final bullets = GrammarBreakdownBulletsColumn(items: items);
+      if (!isAdmin || user == null || explLang.isEmpty) {
+        return bullets;
+      }
+      return GrammarBreakdownAdminLongPressShell(
+        isAdmin: true,
+        lemmaId: lemmaId,
+        explanationLanguageCode: explLang,
+        userId: user.id,
+        onRegenerated: widget.onBreakdownGenerated,
+        onAfterRegenerated: widget.onRefreshConcept,
+        child: bullets,
+      );
     }
 
-    final auth = context.watch<AuthProvider?>();
     final loggedIn = auth?.currentUser != null;
 
     return Padding(

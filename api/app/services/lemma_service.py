@@ -18,8 +18,15 @@ from app.services.lemma_script_service import (
     upsert_lemma_scripts,
     validate_and_collect_script_texts,
 )
+from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
+from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
 
 logger = logging.getLogger(__name__)
+
+
+def _schedule_grammar_breakdown_prefill_after_commit(lemma_id: Optional[int]) -> None:
+    if lemma_id is not None and lemma_id > 0:
+        schedule_grammar_breakdown_prefill(lemma_id)
 
 ALLOWED_ENTRY_KINDS = {item.value for item in LemmaEntryKind}
 ALLOWED_GENDERS = {item.value for item in LemmaGender}
@@ -327,6 +334,7 @@ def create_or_update_lemma_from_llm_data(
             existing_lemma.updated_by_user_id = touch_user_id
             
             try:
+                delete_all_breakdowns_for_lemma(session, existing_lemma.id)
                 session.add(existing_lemma)
                 upsert_lemma_scripts(session, existing_lemma.id, script_texts)
                 _sync_lemma_word(
@@ -340,6 +348,7 @@ def create_or_update_lemma_from_llm_data(
                 topic_ids = [ct.topic_id for ct in concept_topics]
                 logger.info("Lemma updated for concept %d, language %s (topic_ids: %s)", 
                            concept_id, language_code, topic_ids)
+                _schedule_grammar_breakdown_prefill_after_commit(existing_lemma.id)
                 return existing_lemma
             except Exception as e:
                 session.rollback()
@@ -376,6 +385,7 @@ def create_or_update_lemma_from_llm_data(
                 topic_ids = [ct.topic_id for ct in concept_topics]
                 logger.info("Lemma created for concept %d, language %s (topic_ids: %s)",
                            concept_id, language_code, topic_ids)
+                _schedule_grammar_breakdown_prefill_after_commit(lemma.id)
                 return lemma
             except Exception as e:
                 session.rollback()
@@ -410,6 +420,8 @@ def create_or_update_lemma_from_llm_data(
             ).all()
         
         for existing_lemma in existing_lemmas:
+            if existing_lemma.id is not None:
+                delete_all_breakdowns_for_lemma(session, existing_lemma.id)
             session.delete(existing_lemma)
         if existing_lemmas:
             session.flush()
@@ -439,6 +451,7 @@ def create_or_update_lemma_from_llm_data(
         session.commit()
         session.refresh(lemma)
         logger.info("Lemma created/updated for concept %d, language %s", concept_id, language_code)
+        _schedule_grammar_breakdown_prefill_after_commit(lemma.id)
         return lemma
     except IntegrityError as e:
         session.rollback()

@@ -886,6 +886,24 @@ abstract class AppLocalizations {
   /// **'Daily limit reached. Resets at midnight in your timezone.'**
   String get grammarBreakdownDailyLimitReached;
 
+  /// No description provided for @grammarBreakdownAdminRegenerateSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate breakdown'**
+  String get grammarBreakdownAdminRegenerateSheetTitle;
+
+  /// No description provided for @grammarBreakdownAdminRegenerateSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetches a new breakdown from the server. Uses your daily quota.'**
+  String get grammarBreakdownAdminRegenerateSheetBody;
+
+  /// No description provided for @grammarBreakdownAdminRegenerateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Regenerate'**
+  String get grammarBreakdownAdminRegenerateButton;
+
   /// No description provided for @commonClose.
   ///
   /// In en, this message translates to:

@@ -57,6 +57,7 @@ from app.services.concept_service import (
     user_can_edit_concept,
 )
 from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
+from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
 from app.services import job_queue as jq
 from app.core.dependencies import get_redis
 
@@ -752,6 +753,12 @@ async def update_lemma(
         lemma.ipa = request.ipa.strip() or None
         lemma.updated_at = datetime.utcnow()
         lemma.updated_by_user_id = current_user.id
+
+    grammar_breakdown_surface_changed = (
+        request.translation is not None
+        or request.script_texts is not None
+        or request.description is not None
+    )
     
     try:
         session.add(lemma)
@@ -764,6 +771,8 @@ async def update_lemma(
                 language_code=lemma.language_code,
                 text=new_term or "",
             )
+        if grammar_breakdown_surface_changed and lemma.id is not None:
+            delete_all_breakdowns_for_lemma(session, lemma.id)
         session.commit()
         session.refresh(lemma)
     except IntegrityError as e:
@@ -772,6 +781,9 @@ async def update_lemma(
             status_code=status.HTTP_409_CONFLICT,
             detail="Failed to update lemma: duplicate constraint violation"
         ) from e
+
+    if grammar_breakdown_surface_changed and lemma.id is not None:
+        schedule_grammar_breakdown_prefill(lemma.id)
     
     return _build_lemma_response(
         lemma,
@@ -817,6 +829,8 @@ async def delete_lemma(
 
     for user_lemma_script in user_lemma_scripts:
         session.delete(user_lemma_script)
+
+    delete_all_breakdowns_for_lemma(session, lemma_id)
     
     # Delete the lemma
     session.delete(lemma)

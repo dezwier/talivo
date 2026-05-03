@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart'
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
@@ -804,7 +805,28 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                       ),
                       child: FadeTransition(
                         opacity: _grammarAnimation,
-                        child: GrammarBreakdownBulletsColumn(items: _grammarItems!),
+                        child: Builder(
+                          builder: (context) {
+                            final user =
+                                context.watch<AuthProvider?>()?.currentUser;
+                            final bullets = GrammarBreakdownBulletsColumn(
+                              items: _grammarItems!,
+                            );
+                            final expl = user?.langNative.trim() ?? '';
+                            if (user?.isAdmin != true || expl.isEmpty) {
+                              return bullets;
+                            }
+                            return GrammarBreakdownAdminLongPressShell(
+                              isAdmin: true,
+                              lemmaId: widget.card.id,
+                              explanationLanguageCode: expl.toLowerCase(),
+                              userId: user!.id,
+                              onRegenerated: (r) =>
+                                  expandGrammarWith(r.breakdown),
+                              child: bullets,
+                            );
+                          },
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
