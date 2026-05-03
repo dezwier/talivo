@@ -20,6 +20,9 @@ def test_word_prompt_uses_feature_json_and_idea_categories():
     assert "haus" in p
     assert "clause" not in p.lower()
     assert "word_group" not in p
+    assert "both" in p.lower() and "feature" in p.lower() and "explanation" in p.lower()
+    assert "english" in p.lower()
+    assert "german" in p.lower()
 
 
 def test_phrase_prompt_splits_groups_not_clauses():

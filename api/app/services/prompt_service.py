@@ -211,23 +211,26 @@ def generate_word_grammar_features_prompt(
 ) -> str:
     """
     Prompt for dictionary headwords: up to 3 interesting features, labels + explanations in
-    the explanation (user) language. JSON keys: feature, explanation.
+    the explanation (user/native) language only, about the headword in phrase_language.
+    JSON keys: feature, explanation.
     """
     phrase_code = phrase_language_code.lower()
     expl_code = explanation_language_code.lower()
     phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
     expl_lang_name = LANGUAGE_CODE_TO_NAME.get(expl_code, expl_code.upper())
 
-    json_footer = f"""Return ONLY valid JSON: an array of 1–3 objects. Keys per object: "feature" (short label in {expl_lang_name}), "explanation" (one brief sentence in {expl_lang_name}). No markdown.
+    json_footer = f"""Return ONLY valid JSON: an array of 1–3 objects. Keys per object: "feature" (short label), "explanation" (one brief sentence). No markdown.
 
 [{{"feature": "...", "explanation": "..."}}, ...]"""
 
-    return f"""Headword ({phrase_lang_name}): "{phrase}"
+    return f"""You write grammar notes for a learner. The headword is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
 
-Up to 3 bullets in {expl_lang_name} only. Choose what helps most (e.g. plural/inflection, verb pattern, gender/class, register, false friends, collocation, morphology)—omit the rest.
+Headword ({phrase_lang_name}): "{phrase}"
 
-Each "feature" is a short label; each "explanation" is one tight sentence (not a full dictionary entry).
-Never write {phrase_lang_name} prose inside "explanation" or {expl_lang_name} inside "feature".
+Up to 3 bullets. BOTH "feature" and "explanation" must be written entirely in {expl_lang_name} (same language for the short title and the sentence). Describe grammar of this {phrase_lang_name} word (e.g. plural/inflection, verb pattern, gender/class, register, false friends, collocation, morphology)—omit the rest.
+
+Rules:
+- Do not draft "feature" or "explanation" in {phrase_lang_name}; both fields are learner-facing text in {expl_lang_name} only. You may quote the headword or a tiny morphological fragment inside "explanation" when necessary.
 
 {json_footer}"""
 
@@ -265,7 +268,8 @@ Split into sensible grammatical groups (not necessarily by clause). Each "word_g
 
     swap_guard = (
         f"Critical: do not swap JSON columns—\"word_group\" must be only {phrase_lang_name} "
-        f"(fragments from the phrase); \"explanation\" must be only {expl_lang_name}.\n\n"
+        f"(fragments from the phrase); each \"explanation\" must be a full grammar note in "
+        f"{expl_lang_name} only (the learner's language for notes), not in {phrase_lang_name}.\n\n"
     )
 
     return f"""{task_block}
