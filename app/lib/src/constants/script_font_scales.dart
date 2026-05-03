@@ -6,8 +6,25 @@
 /// `script_texts` / root `learning_font_size`, and the same field on cached
 /// language script lists).
 ///
+/// [latin] and [latin_translit] are treated as one script for sizing (DB ids 1 & 2).
+///
 /// Tunings above 1.0 are floored to [kMinimumTunedLearningScriptFontScale].
 const double kMinimumTunedLearningScriptFontScale = 1.2;
+
+/// Canonical key for Latin vs Latin transliteration rows (`latin`, `latin_translit`).
+const String kLatinScriptSizingGroup = '__latin__';
+
+bool isLatinScriptFamilyCode(String normalizedCode) {
+  return normalizedCode == 'latin' || normalizedCode == 'latin_translit';
+}
+
+/// Maps [latin] / [latin_translit] to [kLatinScriptSizingGroup]; other codes lowercased.
+String canonicalScriptCodeForLearningFontSizing(String? scriptCode) {
+  final c = scriptCode?.trim().toLowerCase();
+  if (c == null || c.isEmpty) return '';
+  if (isLatinScriptFamilyCode(c)) return kLatinScriptSizingGroup;
+  return c;
+}
 
 /// Optional context for [learningFontSizeScaleForLemma] (cached `/languages/…/scripts` rows).
 class LearningFontSizingContext {
@@ -24,7 +41,7 @@ class LearningFontSizingContext {
   final List<Map<String, dynamic>>? nativeLanguageScripts;
 }
 
-Set<String> scriptCodesFromLanguageScriptPayload(
+Set<String> canonicalScriptKeysFromLanguageScriptPayload(
   List<Map<String, dynamic>>? rows,
 ) {
   if (rows == null || rows.isEmpty) return {};
@@ -32,18 +49,20 @@ Set<String> scriptCodesFromLanguageScriptPayload(
   for (final row in rows) {
     final c = row['script_code'];
     if (c is String && c.trim().isNotEmpty) {
-      out.add(c.trim().toLowerCase());
+      out.add(canonicalScriptCodeForLearningFontSizing(c));
     }
   }
   return out;
 }
 
-/// Skips learning-font boosts when the learning language is **single-script**
-/// (e.g. Italian = Latin only) and that script is also used by the learner’s
-/// **native** language — same alphabet, no readability bump (see `language_script`).
+/// Skips learning-font boosts when the learning language is **single-script** and
+/// the native language is **single-script** for the same canonical script (e.g.
+/// both only Latin / Latin transliteration), so the alphabet is already familiar.
 ///
-/// When [nativeLanguageScripts] is null/empty we cannot prove overlap, so we
-/// do **not** skip (multi-script languages like Japanese still get per-script tuning).
+/// [latin] and [latin_translit] share one canonical key; multi-script natives
+/// (e.g. Japanese) never skip on this path even if they list `latin_translit`.
+///
+/// When script lists are null/empty we do **not** skip.
 bool shouldSkipLearningFontSizingSharedSingleScriptWithNative({
   required String? sessionLearningLanguageCode,
   required String? sessionNativeLanguageCode,
@@ -60,20 +79,22 @@ bool shouldSkipLearningFontSizingSharedSingleScriptWithNative({
       learn == native) {
     return false;
   }
-  final code = scriptCode?.trim().toLowerCase();
-  if (code == null || code.isEmpty) return false;
+  final lemmaCanon = canonicalScriptCodeForLearningFontSizing(scriptCode);
+  if (lemmaCanon.isEmpty) return false;
 
-  final learningCodes =
-      scriptCodesFromLanguageScriptPayload(learningLanguageScriptsRows);
-  if (learningCodes.length != 1 || !learningCodes.contains(code)) {
+  final learningKeys =
+      canonicalScriptKeysFromLanguageScriptPayload(learningLanguageScriptsRows);
+  if (learningKeys.length != 1 || !learningKeys.contains(lemmaCanon)) {
     return false;
   }
 
-  final nativeCodes =
-      scriptCodesFromLanguageScriptPayload(nativeLanguageScriptsRows);
-  if (nativeCodes.isEmpty) return false;
+  final nativeKeys =
+      canonicalScriptKeysFromLanguageScriptPayload(nativeLanguageScriptsRows);
+  if (nativeKeys.length != 1 || !nativeKeys.contains(lemmaCanon)) {
+    return false;
+  }
 
-  return nativeCodes.contains(code);
+  return true;
 }
 
 /// Floors multipliers strictly above 1.0 to [kMinimumTunedLearningScriptFontScale].
@@ -84,8 +105,23 @@ double applyMinimumTunedLearningFontMultiplier(double raw) {
       : raw;
 }
 
+double? _learningFontSizeFromRow(Map<String, dynamic> row) {
+  final raw = row['learning_font_size'];
+  if (raw is num) {
+    final v = raw.toDouble();
+    return v > 0 ? v : null;
+  }
+  if (raw is String) {
+    final parsed = double.tryParse(raw.trim());
+    if (parsed != null && parsed > 0) return parsed;
+  }
+  return null;
+}
+
 /// Reads `learning_font_size` for [scriptCode] from cached language script rows
 /// (same payload as GET `/languages/{code}/scripts`).
+///
+/// [latin] and [latin_translit] rows satisfy each other's [scriptCode] lookup.
 double? learningFontSizeFromLanguageScriptRows({
   String? scriptCode,
   List<Map<String, dynamic>>? rows,
@@ -95,14 +131,17 @@ double? learningFontSizeFromLanguageScriptRows({
   for (final row in rows) {
     final c = row['script_code'];
     if (c is! String || c.trim().toLowerCase() != code) continue;
-    final raw = row['learning_font_size'];
-    if (raw is num) {
-      final v = raw.toDouble();
-      return v > 0 ? v : null;
-    }
-    if (raw is String) {
-      final parsed = double.tryParse(raw.trim());
-      if (parsed != null && parsed > 0) return parsed;
+    final v = _learningFontSizeFromRow(row);
+    if (v != null) return v;
+  }
+  if (isLatinScriptFamilyCode(code)) {
+    for (final row in rows) {
+      final c = row['script_code'];
+      if (c is! String) continue;
+      final rc = c.trim().toLowerCase();
+      if (!isLatinScriptFamilyCode(rc)) continue;
+      final v = _learningFontSizeFromRow(row);
+      if (v != null) return v;
     }
   }
   return null;

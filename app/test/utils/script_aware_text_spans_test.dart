@@ -11,7 +11,7 @@ void main() {
       learningFontSizeFromLanguageScriptRows(
         scriptCode: 'arabic',
         rows: [
-          {'script_code': 'latin', 'learning_font_size': 1.0},
+          {'script_code': 'latin', 'learning_font_size': 1.2},
           {'script_code': 'arabic', 'learning_font_size': 1.35},
         ],
       ),
@@ -21,10 +21,31 @@ void main() {
       learningFontSizeFromLanguageScriptRows(
         scriptCode: 'latin',
         rows: const [
-          {'script_code': 'latin', 'learning_font_size': 1.0},
+          {'script_code': 'latin', 'learning_font_size': 1.2},
         ],
       ),
-      1.0,
+      1.2,
+    );
+  });
+
+  test('latin and latin_translit share learning_font_size row lookup', () {
+    expect(
+      learningFontSizeFromLanguageScriptRows(
+        scriptCode: 'latin',
+        rows: [
+          {'script_code': 'latin_translit', 'learning_font_size': 1.3},
+        ],
+      ),
+      closeTo(1.3, 0.0001),
+    );
+    expect(
+      learningFontSizeFromLanguageScriptRows(
+        scriptCode: 'latin_translit',
+        rows: [
+          {'script_code': 'latin', 'learning_font_size': 1.22},
+        ],
+      ),
+      closeTo(1.22, 0.0001),
     );
   });
 
@@ -195,6 +216,49 @@ void main() {
         sizingContext: ctx,
       ),
       1.0,
+    );
+  });
+
+  test('learningFontSizeScaleForLemma skips when native uses latin_translit only', () {
+    final ctx = LearningFontSizingContext(
+      sessionLearningLanguageCode: 'it',
+      sessionNativeLanguageCode: 'nl',
+      learningLanguageScripts: [
+        {'script_code': 'latin'},
+      ],
+      nativeLanguageScripts: [
+        {'script_code': 'latin_translit'},
+      ],
+    );
+    expect(
+      learningFontSizeScaleForLemma(
+        learningFontSizeFromApi: 1.5,
+        scriptCode: 'latin',
+        sizingContext: ctx,
+      ),
+      1.0,
+    );
+  });
+
+  test('learningFontSizeScaleForLemma does not skip multi-script native', () {
+    final ctx = LearningFontSizingContext(
+      sessionLearningLanguageCode: 'it',
+      sessionNativeLanguageCode: 'jp',
+      learningLanguageScripts: [
+        {'script_code': 'latin', 'learning_font_size': 1.25},
+      ],
+      nativeLanguageScripts: [
+        {'script_code': 'latin_translit', 'learning_font_size': 1.2},
+        {'script_code': 'hiragana', 'learning_font_size': 1.2},
+      ],
+    );
+    expect(
+      learningFontSizeScaleForLemma(
+        learningFontSizeFromApi: null,
+        scriptCode: 'latin',
+        sizingContext: ctx,
+      ),
+      closeTo(1.25, 0.001),
     );
   });
 }
