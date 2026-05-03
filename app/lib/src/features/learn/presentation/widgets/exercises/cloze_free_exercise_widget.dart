@@ -503,16 +503,19 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       sessionLearningLanguageCode: widget.learningLanguage,
       sessionNativeLanguageCode: widget.nativeLanguage,
     );
+    final clozePhraseRichBaseStyle =
+        (Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16))
+            .copyWith(
+      fontFamily: learningEvForTyping ? 'TengwarAnnatar' : null,
+    );
     final clozeTypingStyle = scriptScaledLemmaTextStyle(
-      Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16),
+      clozePhraseRichBaseStyle,
       scriptName: learningScriptMeta.scriptName,
       scriptCode: learningScriptMeta.scriptCode,
       learningFontSizeFromApi: learningScriptMeta.learningFontSize,
       disableScaling: learningEvForTyping,
       applyDbScriptSizing: applyExerciseSizing,
       learningFontSizingContext: learningFontSizingContext,
-    ).copyWith(
-      fontFamily: learningEvForTyping ? 'TengwarAnnatar' : null,
     );
     final applyTranslationScriptSizing =
         applyExerciseSizing && nativeTranslation.isEmpty;
@@ -888,10 +891,26 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: canRenderEvaluationCard
                             ? buildEvaluationCard()
-                            : Text(
-                                _originalPhrase,
-                                style: clozeTypingStyle,
+                            : Text.rich(
+                                TextSpan(
+                                  children: textSpansForSingleScriptPhrase(
+                                    learningEvForTyping
+                                        ? transcribeToTengwar(_originalPhrase)
+                                        : _originalPhrase,
+                                    clozePhraseRichBaseStyle,
+                                    scriptName: learningScriptMeta.scriptName,
+                                    scriptCode: learningScriptMeta.scriptCode,
+                                    learningFontSizeFromApi:
+                                        learningScriptMeta.learningFontSize,
+                                    useTengwarFont: learningEvForTyping,
+                                    applyDbScriptSizing: applyExerciseSizing,
+                                    learningFontSizingContext:
+                                        learningFontSizingContext,
+                                  ),
+                                ),
                                 textAlign: TextAlign.center,
+                                textHeightBehavior:
+                                    kScriptAwareRichTextHeightBehavior,
                               ),
                       ),
                       if (_isFailureAttempt)

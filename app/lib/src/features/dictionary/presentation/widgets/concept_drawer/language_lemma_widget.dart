@@ -364,42 +364,69 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         double? learningFontSize,
       })> _lemmaTitleDbRows({
     required bool isPlaceholder,
-    required bool usePerRowDbScriptSizing,
-    required List<DictionaryCardScriptText> scriptTexts,
+    required bool useFullCardScriptRowsForTitle,
+    required List<DictionaryCardScriptText> displayScriptTexts,
+    required List<DictionaryCardScriptText> metaScriptTexts,
     required String displayPrimaryText,
     required List<String> displaySecondaryScriptTexts,
   }) {
-    if (!usePerRowDbScriptSizing) {
+    ({
+      String scriptName,
+      String scriptCode,
+      double? learningFontSize,
+    }) metaForSecondaryIndex(int secondaryIndex) {
+      if (metaScriptTexts.isEmpty) {
+        return (scriptName: '', scriptCode: '', learningFontSize: null);
+      }
+      final row = secondaryIndex + 1 < metaScriptTexts.length
+          ? metaScriptTexts[secondaryIndex + 1]
+          : metaScriptTexts.first;
+      return (
+        scriptName: row.scriptName.trim(),
+        scriptCode: row.scriptCode.trim(),
+        learningFontSize: row.learningFontSize,
+      );
+    }
+
+    if (!useFullCardScriptRowsForTitle || displayScriptTexts.isEmpty) {
       final out = <
           ({
             String text,
             String scriptName,
             String scriptCode,
             double? learningFontSize,
-          })>[
-        (text: displayPrimaryText, scriptName: '', scriptCode: '', learningFontSize: null),
-      ];
+          })>[];
+      if (metaScriptTexts.isEmpty) {
+        out.add((
+          text: displayPrimaryText,
+          scriptName: '',
+          scriptCode: '',
+          learningFontSize: null,
+        ));
+      } else {
+        final m0 = metaScriptTexts.first;
+        out.add((
+          text: displayPrimaryText,
+          scriptName: m0.scriptName.trim(),
+          scriptCode: m0.scriptCode.trim(),
+          learningFontSize: m0.learningFontSize,
+        ));
+      }
+      var i = 0;
       for (final s in displaySecondaryScriptTexts) {
-        out.add((text: s, scriptName: '', scriptCode: '', learningFontSize: null));
+        final m = metaForSecondaryIndex(i);
+        out.add((
+          text: s,
+          scriptName: m.scriptName,
+          scriptCode: m.scriptCode,
+          learningFontSize: m.learningFontSize,
+        ));
+        i++;
       }
       return out;
     }
-    if (scriptTexts.isEmpty) {
-      final out = <
-          ({
-            String text,
-            String scriptName,
-            String scriptCode,
-            double? learningFontSize,
-          })>[
-        (text: displayPrimaryText, scriptName: '', scriptCode: '', learningFontSize: null),
-      ];
-      for (final s in displaySecondaryScriptTexts) {
-        out.add((text: s, scriptName: '', scriptCode: '', learningFontSize: null));
-      }
-      return out;
-    }
-    final primaryRaw = HtmlEntityDecoder.decode(scriptTexts.first.text.trim());
+    final primaryRaw =
+        HtmlEntityDecoder.decode(displayScriptTexts.first.text.trim());
     final pDisplay =
         isPlaceholder ? primaryRaw : dictionaryLemmaSentenceCase(primaryRaw);
     final rows = <
@@ -411,12 +438,12 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         })>[
       (
         text: pDisplay,
-        scriptName: scriptTexts.first.scriptName,
-        scriptCode: scriptTexts.first.scriptCode,
-        learningFontSize: scriptTexts.first.learningFontSize,
+        scriptName: displayScriptTexts.first.scriptName,
+        scriptCode: displayScriptTexts.first.scriptCode,
+        learningFontSize: displayScriptTexts.first.learningFontSize,
       ),
     ];
-    for (final row in scriptTexts.skip(1)) {
+    for (final row in displayScriptTexts.skip(1)) {
       final dec = HtmlEntityDecoder.decode(row.text.trim());
       if (dec.isEmpty || dec == primaryRaw.trim()) continue;
       final d = isPlaceholder ? dec : dictionaryLemmaSentenceCase(dec);
@@ -432,9 +459,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
 
   LearningFontSizingContext? _learningFontSizingContext(
     BuildContext context, {
-    required bool usePerRowDbScriptSizing,
+    required bool enableForLearningLemma,
   }) {
-    if (!usePerRowDbScriptSizing) return null;
+    if (!enableForLearningLemma) return null;
     final learn = widget.targetLanguageCodeForScriptFilter?.trim();
     if (learn == null || learn.isEmpty) return null;
     final native = widget.nativeLanguageCodeForScriptSizing ??
@@ -449,9 +476,11 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     BuildContext context, {
     required bool isPlaceholder,
     required TextStyle? displayTitleStyle,
-    required bool usePerRowDbScriptSizing,
+    required bool applyLearningDbFontSizingToTitle,
+    required bool useFullCardScriptRowsForTitle,
     required LearningFontSizingContext? learningFontSizingContext,
-    required List<DictionaryCardScriptText> scriptTexts,
+    required List<DictionaryCardScriptText> displayScriptTexts,
+    required List<DictionaryCardScriptText> metaScriptTexts,
     required String displayPrimaryText,
     required List<String> displaySecondaryScriptTexts,
     required bool isPhraseOrSentence,
@@ -471,8 +500,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         baseTitleStyle;
     final rows = _lemmaTitleDbRows(
       isPlaceholder: isPlaceholder,
-      usePerRowDbScriptSizing: usePerRowDbScriptSizing,
-      scriptTexts: scriptTexts,
+      useFullCardScriptRowsForTitle: useFullCardScriptRowsForTitle,
+      displayScriptTexts: displayScriptTexts,
+      metaScriptTexts: metaScriptTexts,
       displayPrimaryText: displayPrimaryText,
       displaySecondaryScriptTexts: displaySecondaryScriptTexts,
     );
@@ -520,7 +550,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             scriptCode: row.scriptCode.isEmpty ? null : row.scriptCode,
             learningFontSizeFromApi: row.learningFontSize,
             disableScaling: useTengwar,
-            applyDbScriptSizing: usePerRowDbScriptSizing,
+            applyDbScriptSizing: applyLearningDbFontSizingToTitle,
             learningFontSizingContext: learningFontSizingContext,
           ).copyWith(
             color: rowColor,
@@ -625,11 +655,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         tFilter.isNotEmpty &&
         langNorm == tFilter &&
         widget.enabledLearningScriptCodes != null;
-    var scriptTexts = widget.suppressCardScriptTexts
-        ? <DictionaryCardScriptText>[]
-        : widget.card.scriptTexts
-            .where((row) => row.text.trim().isNotEmpty)
-            .toList()
+    var scriptTextsMeta = widget.card.scriptTexts
+        .where((row) => row.text.trim().isNotEmpty)
+        .toList()
       ..sort((a, b) {
         if (a.isDefault != b.isDefault) {
           return a.isDefault ? -1 : 1;
@@ -641,9 +669,13 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
           .map((c) => c.trim().toLowerCase())
           .where((c) => c.isNotEmpty)
           .toSet();
-      scriptTexts =
-          scriptTexts.where((row) => allow.contains(row.scriptCode)).toList();
+      scriptTextsMeta = scriptTextsMeta
+          .where((row) => allow.contains(row.scriptCode.trim().toLowerCase()))
+          .toList();
     }
+    final scriptTexts = widget.suppressCardScriptTexts
+        ? <DictionaryCardScriptText>[]
+        : List<DictionaryCardScriptText>.from(scriptTextsMeta);
     final primaryScriptText = widget.titlePrimaryOverride ??
         (scriptTexts.isNotEmpty
             ? HtmlEntityDecoder.decode(scriptTexts.first.text.trim())
@@ -706,12 +738,16 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final isLearningLanguageLemma = learnFilterNorm != null &&
         learnFilterNorm.isNotEmpty &&
         learnFilterNorm == langNorm;
-    final usePerRowDbScriptSizing = !isPlaceholder &&
+    final useFullCardScriptRowsForTitle = !isPlaceholder &&
         widget.titlePrimaryOverride == null &&
         widget.titleSecondaryOverride == null &&
         isLearningLanguageLemma;
-    final learningFontSizingContext =
-        _learningFontSizingContext(context, usePerRowDbScriptSizing: usePerRowDbScriptSizing);
+    final applyLearningDbFontSizingToTitle =
+        !isPlaceholder && isLearningLanguageLemma;
+    final learningFontSizingContext = _learningFontSizingContext(
+      context,
+      enableForLearningLemma: applyLearningDbFontSizingToTitle,
+    );
     final topLineText = widget.topLineOverride?.trim();
     final hasTopLine = topLineText != null && topLineText.isNotEmpty;
     final rawExamplePhrase =
@@ -721,6 +757,21 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.showDescription &&
         !widget.isEditing;
     final examplePhrase = hasExamplePhrase ? rawExamplePhrase : '';
+    final topLineScriptMetaRow =
+        scriptTextsMeta.isNotEmpty ? scriptTextsMeta.first : null;
+    final topLineScriptName = topLineScriptMetaRow == null
+        ? null
+        : () {
+            final n = topLineScriptMetaRow.scriptName.trim();
+            return n.isEmpty ? null : n;
+          }();
+    final topLineScriptCode = topLineScriptMetaRow == null
+        ? null
+        : () {
+            final c = topLineScriptMetaRow.scriptCode.trim();
+            return c.isEmpty ? null : c;
+          }();
+    final topLineLearningFontSize = topLineScriptMetaRow?.learningFontSize;
 
     final lemmaColumn = Column(
       crossAxisAlignment: isCenteredLayout
@@ -728,14 +779,48 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
           : CrossAxisAlignment.start,
       children: [
         if (hasTopLine && !widget.isEditing) ...[
-          Text(
-            topLineText,
-            textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
-            style: _getTitleTextStyle(context).copyWith(
-              color: widget.topLineColor ??
-                  Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
+          applyLearningDbFontSizingToTitle
+              ? Text.rich(
+                  TextSpan(
+                    children: [
+                      for (final span in textSpansForSingleScriptPhrase(
+                        langNorm == 'ev'
+                            ? transcribeToTengwar(topLineText)
+                            : topLineText,
+                        _getTitleTextStyle(context),
+                        scriptName: topLineScriptName,
+                        scriptCode: topLineScriptCode,
+                        learningFontSizeFromApi: topLineLearningFontSize,
+                        useTengwarFont: langNorm == 'ev',
+                        applyDbScriptSizing: applyLearningDbFontSizingToTitle,
+                        learningFontSizingContext: learningFontSizingContext,
+                      ))
+                        TextSpan(
+                          text: span.text,
+                          style: span.style?.copyWith(
+                                color: widget.topLineColor ??
+                                    Theme.of(context).colorScheme.onSurface,
+                              ) ??
+                              TextStyle(
+                                color: widget.topLineColor ??
+                                    Theme.of(context).colorScheme.onSurface,
+                              ),
+                        ),
+                    ],
+                  ),
+                  textAlign:
+                      isCenteredLayout ? TextAlign.center : TextAlign.start,
+                  textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+                )
+              : Text(
+                  topLineText,
+                  textAlign:
+                      isCenteredLayout ? TextAlign.center : TextAlign.start,
+                  style: _getTitleTextStyle(context).copyWith(
+                    color: widget.topLineColor ??
+                        Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
           const SizedBox(height: 2),
         ],
         widget.isEditing && widget.translationController != null
@@ -779,9 +864,13 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                             context,
                             isPlaceholder: isPlaceholder,
                             displayTitleStyle: displayTitleStyle,
-                            usePerRowDbScriptSizing: usePerRowDbScriptSizing,
+                            applyLearningDbFontSizingToTitle:
+                                applyLearningDbFontSizingToTitle,
+                            useFullCardScriptRowsForTitle:
+                                useFullCardScriptRowsForTitle,
                             learningFontSizingContext: learningFontSizingContext,
-                            scriptTexts: scriptTexts,
+                            displayScriptTexts: scriptTexts,
+                            metaScriptTexts: scriptTextsMeta,
                             displayPrimaryText: displayPrimaryText,
                             displaySecondaryScriptTexts:
                                 displaySecondaryScriptTexts,
