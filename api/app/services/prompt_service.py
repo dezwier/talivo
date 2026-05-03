@@ -227,6 +227,7 @@ def generate_word_grammar_features_prompt(
 Up to 3 bullets in {expl_lang_name} only. Choose what helps most (e.g. plural/inflection, verb pattern, gender/class, register, false friends, collocation, morphology)—omit the rest.
 
 Each "feature" is a short label; each "explanation" is one tight sentence (not a full dictionary entry).
+Never write {phrase_lang_name} prose inside "explanation" or {expl_lang_name} inside "feature".
 
 {json_footer}"""
 
@@ -262,9 +263,14 @@ Split by clause if there is more than one; inside each clause, group words that 
 
 Split into sensible grammatical groups (not necessarily by clause). Each "word_group" in {phrase_lang_name}. One short grammar note per group in {expl_lang_name}—keep explanations brief."""
 
+    swap_guard = (
+        f"Critical: do not swap JSON columns—\"word_group\" must be only {phrase_lang_name} "
+        f"(fragments from the phrase); \"explanation\" must be only {expl_lang_name}.\n\n"
+    )
+
     return f"""{task_block}
 
-{json_footer}"""
+{swap_guard}{json_footer}"""
 
 
 def generate_ipa_from_phrase_prompt(phrase: str, target_language: str) -> str:

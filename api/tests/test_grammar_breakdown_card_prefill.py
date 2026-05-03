@@ -55,7 +55,8 @@ def nl_language(client):
 
 
 @pytest.mark.usefixtures("client", "nl_language")
-def test_prefill_calls_get_or_create_for_native_and_learning_distinct():
+def test_prefill_calls_get_or_create_for_native_explanations_only():
+    """Only owner's native is used for explanation language (not lang_learning)."""
     suffix = "distinct01"
     with Session(engine) as session:
         owner = _create_user(
@@ -90,13 +91,13 @@ def test_prefill_calls_get_or_create_for_native_and_learning_distinct():
     ):
         prefill_grammar_breakdowns_for_lemma_owner(lemma_id)
 
-    assert mock_fn.call_count == 2
-    langs = {mock_fn.call_args_list[i][1]["explanation_language_code"] for i in range(2)}
-    assert langs == {"en", "fr"}
+    assert mock_fn.call_count == 1
+    assert mock_fn.call_args[1]["explanation_language_code"] == "en"
 
 
 @pytest.mark.usefixtures("client", "nl_language")
-def test_prefill_dedupes_when_native_equals_learning():
+def test_prefill_skips_when_lemma_language_equals_native():
+    """No prefill when phrase language and native explanation language are the same ISO code."""
     suffix = "dedupe01"
     with Session(engine) as session:
         owner = _create_user(
@@ -129,8 +130,7 @@ def test_prefill_dedupes_when_native_equals_learning():
     ):
         prefill_grammar_breakdowns_for_lemma_owner(lemma_id)
 
-    assert mock_fn.call_count == 1
-    assert mock_fn.call_args[1]["explanation_language_code"] == "nl"
+    mock_fn.assert_not_called()
 
 
 @pytest.mark.usefixtures("client")
@@ -178,12 +178,11 @@ def test_schedule_starts_thread_that_invokes_prefill():
     ):
         schedule_grammar_breakdown_prefill(lemma_id)
         deadline = time.monotonic() + 5.0
-        while mock_fn.call_count < 2 and time.monotonic() < deadline:
+        while mock_fn.call_count < 1 and time.monotonic() < deadline:
             time.sleep(0.05)
 
-    assert mock_fn.call_count == 2
-    langs = {mock_fn.call_args_list[i][1]["explanation_language_code"] for i in range(2)}
-    assert langs == {"de", "it"}
+    assert mock_fn.call_count == 1
+    assert mock_fn.call_args[1]["explanation_language_code"] == "de"
 
 
 @pytest.mark.usefixtures("client")

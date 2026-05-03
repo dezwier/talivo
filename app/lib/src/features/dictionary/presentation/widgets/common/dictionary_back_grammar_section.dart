@@ -124,7 +124,7 @@ class _DictionaryBackGrammarSectionState
       final user = auth?.currentUser;
       final isAdmin = user?.isAdmin ?? false;
       final lemmaId = card.id;
-      final explLang = user?.langNative.trim() ?? '';
+      final explLang = user?.langNative.trim().toLowerCase() ?? '';
       final bullets = GrammarBreakdownBulletsColumn(items: items);
       if (!isAdmin || user == null || explLang.isEmpty) {
         return bullets;
