@@ -887,6 +887,14 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             learningRaw,
             widget.targetLanguageCode,
           );
+          final userForScriptSizing =
+              context.read<AuthProvider?>()?.currentUser;
+          final learningRowFontSizingContext = scaleLearningRow
+              ? learningFontSizingContextFromSessionCodes(
+                  sessionLearningLanguageCode: widget.targetLanguageCode,
+                  sessionNativeLanguageCode: userForScriptSizing?.langNative,
+                )
+              : null;
 
           final learningMeta = dictionaryCardPrimaryScriptMeta(
             card: lc,
@@ -897,6 +905,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           );
           var learningScriptName = learningMeta.scriptName;
           var learningScriptCode = learningMeta.scriptCode;
+          var learningFontSizeFromApi = learningMeta.learningFontSize;
           if (evaluation != null &&
               learningApplies &&
               evaluation.scriptHint != null) {
@@ -904,6 +913,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             if (parsed != null && parsed.isNotEmpty) {
               learningScriptName = parsed;
               learningScriptCode = null;
+              learningFontSizeFromApi = null;
             }
           }
 
@@ -944,8 +954,11 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                                     learningStyle,
                                     scriptName: learningScriptName,
                                     scriptCode: learningScriptCode,
+                                    learningFontSizeFromApi: learningFontSizeFromApi,
                                     useTengwarFont: learningEv,
                                     applyDbScriptSizing: scaleLearningRow,
+                                    learningFontSizingContext:
+                                        learningRowFontSizingContext,
                                   ),
                                 ),
                                 textHeightBehavior:
@@ -1027,6 +1040,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               card: card,
               languageCode: languageCode,
               targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+              nativeLanguageCodeForScriptSizing:
+                  context.read<AuthProvider?>()?.currentUser?.langNative,
               enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
               showDescription: false,
               showExtraInfo: asymBackLemmaExtraInfo(languageCode),
@@ -1064,6 +1079,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               card: lc,
               languageCode: learningRaw,
               targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+              nativeLanguageCodeForScriptSizing:
+                  context.read<AuthProvider?>()?.currentUser?.langNative,
               enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
               showDescription: false,
               // No IPA/word-metadata strip under learning lemma on back (grammar breakdown follows).
@@ -1109,6 +1126,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             card: card,
             languageCode: languageCode,
             targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+            nativeLanguageCodeForScriptSizing:
+                context.read<AuthProvider?>()?.currentUser?.langNative,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
             showDescription: false,
             showExtraInfo: rowIsLearningOnly
@@ -1227,6 +1246,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             card: card,
             languageCode: languageCode,
             targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+            nativeLanguageCodeForScriptSizing:
+                context.read<AuthProvider?>()?.currentUser?.langNative,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
             showDescription: widget.showDescription,
             showExtraInfo: widget.showExtraInfo,

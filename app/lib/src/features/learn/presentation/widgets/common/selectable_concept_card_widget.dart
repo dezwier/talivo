@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 
 /// Display mode for the selectable concept card
@@ -153,6 +156,11 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
       learningLanguageCode,
       widget.sessionLearningLanguageCode,
     );
+    final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
+      sessionLearningLanguageCode: widget.sessionLearningLanguageCode,
+      sessionNativeLanguageCode:
+          context.read<AuthProvider?>()?.currentUser?.langNative,
+    );
 
     // Determine border color based on state
     Color borderColor;
@@ -259,8 +267,10 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
                                   ),
                               scriptName: learningScriptMeta.scriptName,
                               scriptCode: learningScriptMeta.scriptCode,
+                              learningFontSizeFromApi: learningScriptMeta.learningFontSize,
                               useTengwarFont: learningLanguageCode == 'ev',
                               applyDbScriptSizing: applyLearningScriptSizing,
+                              learningFontSizingContext: learningFontSizingContext,
                             ),
                           ],
                         ),
@@ -315,8 +325,10 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
                                   ),
                               scriptName: learningScriptMeta.scriptName,
                               scriptCode: learningScriptMeta.scriptCode,
+                              learningFontSizeFromApi: learningScriptMeta.learningFontSize,
                               useTengwarFont: learningLanguageCode == 'ev',
                               applyDbScriptSizing: applyLearningScriptSizing,
+                              learningFontSizingContext: learningFontSizingContext,
                             ),
                           ],
                         ),

@@ -185,6 +185,7 @@ def build_lemma_script_payloads(
             LanguageScript.is_default,
             LanguageScript.learning_order,
             LemmaScript.text,
+            Script.learning_font_size,
         )
         .select_from(Lemma)
         .join(
@@ -212,6 +213,7 @@ def build_lemma_script_payloads(
                 "is_default": bool(row[4]),
                 "learning_order": int(row[5]),
                 "text": str(row[6] or ""),
+                "learning_font_size": float(row[7] or 1.0),
             }
         )
     return payloads

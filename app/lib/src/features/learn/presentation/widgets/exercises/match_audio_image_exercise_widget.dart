@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/learn/domain/exercise_performance.dart'
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Widget that displays a Match Audio Image exercise
@@ -244,6 +245,10 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
       learningLanguageCode,
       widget.learningLanguage,
     );
+    final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
+      sessionLearningLanguageCode: widget.learningLanguage,
+      sessionNativeLanguageCode: widget.nativeLanguage,
+    );
     final learningAudioPath = learningLemma['audio_path'] as String?;
     final learningLemmaId = learningLemma['id'] as int?;
     final learningTerm = learningLemma['translation'] as String? ?? 'Unknown';
@@ -289,8 +294,11 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
                               ),
                           scriptName: learningScriptMeta.scriptName,
                           scriptCode: learningScriptMeta.scriptCode,
+                          learningFontSizeFromApi:
+                              learningScriptMeta.learningFontSize,
                           useTengwarFont: learningLanguageCode == 'ev',
                           applyDbScriptSizing: applyDescriptionSizing,
+                          learningFontSizingContext: learningFontSizingContext,
                         ),
                       ),
                       textHeightBehavior: kScriptAwareRichTextHeightBehavior,

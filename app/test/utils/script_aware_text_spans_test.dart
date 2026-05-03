@@ -6,59 +6,100 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const base = TextStyle(fontSize: 20, fontWeight: FontWeight.w600);
 
-  test('scriptFontSizeMultiplier uses Script.name', () {
+  test('learningFontSizeFromLanguageScriptRows reads script_code', () {
     expect(
-      scriptFontSizeMultiplier(scriptName: 'Arabic'),
-      kScriptFontSizeMultipliers['Arabic'],
-    );
-    expect(scriptFontSizeMultiplier(scriptName: 'Latin'), 1.0);
-  });
-
-  test('scriptFontSizeMultiplier resolves script_code to DB name', () {
-    expect(
-      scriptFontSizeMultiplier(scriptCode: 'arabic'),
-      kScriptFontSizeMultipliers['Arabic'],
+      learningFontSizeFromLanguageScriptRows(
+        scriptCode: 'arabic',
+        rows: [
+          {'script_code': 'latin', 'learning_font_size': 1.0},
+          {'script_code': 'arabic', 'learning_font_size': 1.35},
+        ],
+      ),
+      closeTo(1.35, 0.0001),
     );
     expect(
-      scriptFontSizeMultiplier(scriptCode: 'kanji'),
-      kScriptFontSizeMultipliers['Kanji'],
-    );
-    expect(
-      scriptFontSizeMultiplier(scriptCode: 'han_simplified'),
-      kScriptFontSizeMultipliers['Chinese Simplified'],
-    );
-    expect(
-      scriptFontSizeMultiplier(scriptName: 'Chinese Traditional'),
-      kScriptFontSizeMultipliers['Chinese Traditional'],
+      learningFontSizeFromLanguageScriptRows(
+        scriptCode: 'latin',
+        rows: const [
+          {'script_code': 'latin', 'learning_font_size': 1.0},
+        ],
+      ),
+      1.0,
     );
   });
 
-  test('textSpansForSingleScriptPhrase scales whole phrase by DB script', () {
+  test('textSpansForSingleScriptPhrase scales phrase from API learning_font_size', () {
     final spans = textSpansForSingleScriptPhrase(
       'مرحبا',
       base,
-      scriptName: 'Arabic',
+      scriptCode: 'arabic',
+      learningFontSizeFromApi: 1.35,
     );
     expect(spans, hasLength(1));
     expect(spans.single.text, 'مرحبا');
+    expect(spans.single.style?.fontSize, closeTo(20 * 1.35, 0.01));
+  });
+
+  test('learningFontSizeScale prefers API then cached language script rows', () {
+    final rows = [
+      {'script_code': 'kanji', 'learning_font_size': 1.38},
+    ];
     expect(
-      spans.single.style?.fontSize,
-      closeTo(20 * kScriptFontSizeMultipliers['Arabic']!, 0.01),
+      learningFontSizeScale(
+        learningFontSizeFromApi: 1.99,
+        scriptCode: 'kanji',
+        fallbackLanguageScriptRows: rows,
+      ),
+      1.99,
+    );
+    expect(
+      learningFontSizeScale(
+        learningFontSizeFromApi: null,
+        scriptCode: 'kanji',
+        fallbackLanguageScriptRows: rows,
+      ),
+      closeTo(1.38, 0.0001),
+    );
+    expect(
+      learningFontSizeScale(
+        learningFontSizeFromApi: null,
+        scriptCode: 'latin',
+        fallbackLanguageScriptRows: rows,
+      ),
+      1.0,
     );
   });
 
-  test('textSpansForLemmaScriptRows applies per-row multipliers', () {
+  test('textSpansForSingleScriptPhrase uses learningFontSizeFromApi when set', () {
+    final spans = textSpansForSingleScriptPhrase(
+      '犬',
+      base,
+      scriptName: 'Kanji',
+      scriptCode: 'kanji',
+      learningFontSizeFromApi: 1.25,
+    );
+    expect(spans.single.style?.fontSize, closeTo(25.0, 0.01));
+  });
+
+  test('textSpansForLemmaScriptRows applies per-row learning_font_size', () {
     final rows = [
-      (text: '犬', scriptName: 'Kanji', scriptCode: 'kanji'),
-      (text: 'neko', scriptName: 'Latin', scriptCode: 'latin'),
+      (
+        text: '犬',
+        scriptName: 'Kanji',
+        scriptCode: 'kanji',
+        learningFontSize: 1.5,
+      ),
+      (
+        text: 'neko',
+        scriptName: 'Latin',
+        scriptCode: 'latin',
+        learningFontSize: null,
+      ),
     ];
     final spans = textSpansForLemmaScriptRows(rows, base);
     expect(spans, hasLength(2));
     expect(spans[0].text, '犬');
-    expect(
-      spans[0].style?.fontSize,
-      closeTo(20 * kScriptFontSizeMultipliers['Kanji']!, 0.01),
-    );
+    expect(spans[0].style?.fontSize, closeTo(30.0, 0.01));
     expect(spans[1].text, 'neko');
     expect(spans[1].style?.fontSize, 20);
   });
@@ -67,7 +108,7 @@ void main() {
     final spans = textSpansForSingleScriptPhrase(
       'x',
       base,
-      scriptName: 'Arabic',
+      learningFontSizeFromApi: 1.35,
       useTengwarFont: true,
     );
     expect(spans.single.style?.fontSize, 20);
@@ -80,6 +121,16 @@ void main() {
     });
     expect(m.scriptName, 'Thai');
     expect(m.scriptCode, 'thai');
+    expect(m.learningFontSize, isNull);
+  });
+
+  test('scriptMetaFromLemmaJson reads learning_font_size', () {
+    final m = scriptMetaFromLemmaJson({
+      'script_name': 'Kanji',
+      'script_code': 'kanji',
+      'learning_font_size': 1.42,
+    });
+    expect(m.learningFontSize, closeTo(1.42, 0.0001));
   });
 
   test('scriptScaledLemmaTextStyle empty script uses multiplier 1', () {
@@ -100,9 +151,50 @@ void main() {
     final spans = textSpansForSingleScriptPhrase(
       'مرحبا',
       base,
-      scriptName: 'Arabic',
+      learningFontSizeFromApi: 1.35,
       applyDbScriptSizing: false,
     );
     expect(spans.single.style?.fontSize, 20);
+  });
+
+  test('learningFontSizeScaleForLemma floors values below 1.2 from cached rows', () {
+    final ctx = LearningFontSizingContext(
+      sessionLearningLanguageCode: 'jp',
+      sessionNativeLanguageCode: 'nl',
+      learningLanguageScripts: [
+        {'script_code': 'hiragana', 'learning_font_size': 1.12},
+      ],
+      nativeLanguageScripts: [
+        {'script_code': 'latin'},
+      ],
+    );
+    expect(
+      learningFontSizeScaleForLemma(
+        scriptCode: 'hiragana',
+        sizingContext: ctx,
+      ),
+      kMinimumTunedLearningScriptFontScale,
+    );
+  });
+
+  test('learningFontSizeScaleForLemma skips single-script shared with native', () {
+    final ctx = LearningFontSizingContext(
+      sessionLearningLanguageCode: 'it',
+      sessionNativeLanguageCode: 'nl',
+      learningLanguageScripts: [
+        {'script_code': 'latin'},
+      ],
+      nativeLanguageScripts: [
+        {'script_code': 'latin'},
+      ],
+    );
+    expect(
+      learningFontSizeScaleForLemma(
+        learningFontSizeFromApi: 1.5,
+        scriptCode: 'latin',
+        sizingContext: ctx,
+      ),
+      1.0,
+    );
   });
 }

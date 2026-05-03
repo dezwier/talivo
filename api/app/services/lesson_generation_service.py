@@ -525,6 +525,7 @@ def generate_lesson_concepts(
             script_id=learning_script.id,
             script_code=learning_script.code,
             script_name=script_names_by_id.get(learning_script.id),
+            learning_font_size=float(learning_script.learning_font_size),
             language_script_count=len(script_rows),
             user_lemma_script_id=unit["user_lemma_script"].id if unit["user_lemma_script"] is not None else None,
         )

@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/exercises/ex
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:provider/provider.dart';
 
@@ -498,12 +499,18 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       learningLanguageCode,
       widget.learningLanguage,
     );
+    final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
+      sessionLearningLanguageCode: widget.learningLanguage,
+      sessionNativeLanguageCode: widget.nativeLanguage,
+    );
     final clozeTypingStyle = scriptScaledLemmaTextStyle(
       Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16),
       scriptName: learningScriptMeta.scriptName,
       scriptCode: learningScriptMeta.scriptCode,
+      learningFontSizeFromApi: learningScriptMeta.learningFontSize,
       disableScaling: learningEvForTyping,
       applyDbScriptSizing: applyExerciseSizing,
+      learningFontSizingContext: learningFontSizingContext,
     ).copyWith(
       fontFamily: learningEvForTyping ? 'TengwarAnnatar' : null,
     );
@@ -818,8 +825,12 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                                       ),
                                   scriptName: translationLineMeta.scriptName,
                                   scriptCode: translationLineMeta.scriptCode,
+                                  learningFontSizeFromApi:
+                                      translationLineMeta.learningFontSize,
                                   useTengwarFont: translationLineEv,
                                   applyDbScriptSizing: applyTranslationScriptSizing,
+                                  learningFontSizingContext:
+                                      learningFontSizingContext,
                                 ),
                               ),
                               textHeightBehavior:

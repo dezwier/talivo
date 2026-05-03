@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/discovery_summary_flip_tile.dart';
+import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 
 /// Discovery summary: up to four compact turnable tiles (2×2).
 class DiscoverySummaryExerciseWidget extends StatelessWidget {
@@ -47,6 +48,11 @@ class DiscoverySummaryExerciseWidget extends StatelessWidget {
               1.0,
               (constraints.maxWidth - _crossAxisSpacing) / 2,
             );
+            final summaryFontSizingContext =
+                learningFontSizingContextFromSessionCodes(
+              sessionLearningLanguageCode: learningLanguage,
+              sessionNativeLanguageCode: nativeLanguage,
+            );
             var maxTileHeight = 0.0;
             for (final raw in conceptsToShow) {
               final concept = raw as Map<String, dynamic>;
@@ -60,6 +66,7 @@ class DiscoverySummaryExerciseWidget extends StatelessWidget {
                   item: item,
                   nativeLanguage: nativeLanguage,
                   learningLanguage: learningLanguage,
+                  learningFontSizingContext: summaryFontSizingContext,
                 ),
               );
             }
@@ -94,6 +101,7 @@ class DiscoverySummaryExerciseWidget extends StatelessWidget {
                   item: item,
                   nativeLanguage: nativeLanguage,
                   learningLanguage: learningLanguage,
+                  learningFontSizingContext: summaryFontSizingContext,
                 );
               },
             );

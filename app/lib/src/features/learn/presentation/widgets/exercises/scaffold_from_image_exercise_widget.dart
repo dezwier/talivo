@@ -6,6 +6,9 @@ import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/features/learn/utils/exercise_segmentation.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
+import 'package:archipelago/src/constants/script_font_scales.dart'
+    show LearningFontSizingContext;
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Widget that displays a Scaffold From Image exercise
@@ -277,7 +280,9 @@ class _ScaffoldFromImageExerciseWidgetState
     required String learningLanguageCode,
     required String? scriptName,
     required String? scriptCode,
+    required double? learningFontSizeFromApi,
     required bool applyDbScriptSizing,
+    LearningFontSizingContext? learningFontSizingContext,
   }) {
     final ev = learningLanguageCode == 'ev';
     final display = ev ? transcribeToTengwar(word) : word;
@@ -311,8 +316,10 @@ class _ScaffoldFromImageExerciseWidgetState
               base,
               scriptName: scriptName,
               scriptCode: scriptCode,
+              learningFontSizeFromApi: learningFontSizeFromApi,
               useTengwarFont: ev,
               applyDbScriptSizing: applyDbScriptSizing,
+              learningFontSizingContext: learningFontSizingContext,
             ),
           ),
           textHeightBehavior: kScriptAwareRichTextHeightBehavior,
@@ -328,7 +335,9 @@ class _ScaffoldFromImageExerciseWidgetState
     required String learningLanguageCode,
     required String? scriptName,
     required String? scriptCode,
+    required double? learningFontSizeFromApi,
     required bool applyDbScriptSizing,
+    LearningFontSizingContext? learningFontSizingContext,
   }) {
     final isCorrect =
         index < _wordCorrectness.length ? _wordCorrectness[index] : null;
@@ -378,8 +387,10 @@ class _ScaffoldFromImageExerciseWidgetState
               ),
               scriptName: scriptName,
               scriptCode: scriptCode,
+              learningFontSizeFromApi: learningFontSizeFromApi,
               useTengwarFont: learningLanguageCode == 'ev',
               applyDbScriptSizing: applyDbScriptSizing,
+              learningFontSizingContext: learningFontSizingContext,
             ),
           ),
           textHeightBehavior: kScriptAwareRichTextHeightBehavior,
@@ -465,6 +476,10 @@ class _ScaffoldFromImageExerciseWidgetState
     final applyLearningScriptSizing = applyDbScriptFontSizingForLemma(
       learningLanguageCode,
       widget.learningLanguage,
+    );
+    final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
+      sessionLearningLanguageCode: widget.learningLanguage,
+      sessionNativeLanguageCode: widget.nativeLanguage,
     );
 
     return Stack(
@@ -662,7 +677,10 @@ class _ScaffoldFromImageExerciseWidgetState
                             learningLanguageCode: learningLanguageCode,
                             scriptName: learningScriptMeta.scriptName,
                             scriptCode: learningScriptMeta.scriptCode,
+                            learningFontSizeFromApi:
+                                learningScriptMeta.learningFontSize,
                             applyDbScriptSizing: applyLearningScriptSizing,
+                            learningFontSizingContext: learningFontSizingContext,
                           );
                         }).toList(),
                       ),
@@ -702,7 +720,10 @@ class _ScaffoldFromImageExerciseWidgetState
                           learningLanguageCode: learningLanguageCode,
                           scriptName: learningScriptMeta.scriptName,
                           scriptCode: learningScriptMeta.scriptCode,
+                          learningFontSizeFromApi:
+                              learningScriptMeta.learningFontSize,
                           applyDbScriptSizing: applyLearningScriptSizing,
+                          learningFontSizingContext: learningFontSizingContext,
                         );
                       }).toList(),
                     ),

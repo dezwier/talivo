@@ -3,6 +3,7 @@ Script model.
 """
 from typing import List, Optional, TYPE_CHECKING
 
+from sqlalchemy import Column, Float as SAFloat
 from sqlmodel import Field, Relationship, SQLModel
 
 if TYPE_CHECKING:
@@ -19,6 +20,15 @@ class Script(SQLModel, table=True):
     code: str = Field(index=True, unique=True)
     name: str
     type: str
+    # Relative scale for lemma lines when the lemma language is the learning language.
+    learning_font_size: float = Field(
+        default=1.0,
+        sa_column=Column(
+            SAFloat(),
+            nullable=False,
+            server_default="1.0",
+        ),
+    )
 
     language_links: List["LanguageScript"] = Relationship(back_populates="script")
     lemma_links: List["LemmaScript"] = Relationship(back_populates="script")
