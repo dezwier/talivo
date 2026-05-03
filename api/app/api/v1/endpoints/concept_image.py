@@ -124,7 +124,7 @@ async def upload_concept_image(
     2. Optionally accepts a concept_id as a form field
     3. If concept_id is provided, saves the image as {concept_id}.jpg and updates the database
     4. If concept_id is not provided, saves the file with its original name
-    5. Crops to square and resizes the image to 800x800 for storage
+    5. Crops to square and saves JPEG up to 1024px edge (phone-targeted; downscales large uploads; does not upscale)
     6. Returns the saved image file
     
     Args:

@@ -316,6 +316,7 @@
   "grammarBreakdownTooltip": "Language feature breakdown",
   "grammarBreakdownSignInRequired": "Sign in to see language feature breakdown",
   "grammarBreakdownLoadError": "Could not load language feature breakdown",
+  "grammarBreakdownPhraseLanguageMismatch": "Add a lemma in your learning language so explanations can stay in your native language.",
   "grammarBreakdownDailyLimitReached": "Daily limit reached. Resets at midnight in your timezone.",
   "commonClose": "Close",
   "lemmaEditPhraseLabel": "Phrase",

@@ -5,6 +5,8 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';

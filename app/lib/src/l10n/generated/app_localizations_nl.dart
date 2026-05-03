@@ -439,6 +439,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Grammaticale ontleding kon niet worden geladen';
 
   @override
+  String get grammarBreakdownPhraseLanguageMismatch =>
+      'Voeg een lemma toe in je leertaal zodat uitleg in je moedertaal kan blijven.';
+
+  @override
   String get grammarBreakdownDailyLimitReached =>
       'Daglimiet bereikt. Wordt om middernacht (jouw tijdzone) gereset.';
 

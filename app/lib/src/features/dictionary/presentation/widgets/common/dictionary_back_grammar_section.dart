@@ -66,6 +66,17 @@ class _DictionaryBackGrammarSectionState
       return;
     }
 
+    final nativeNorm = user.langNative.trim().toLowerCase();
+    final phraseNorm = card.languageCode.trim().toLowerCase();
+    if (nativeNorm.isNotEmpty && phraseNorm == nativeNorm) {
+      AppSnackbar.showError(
+        context,
+        l10n?.grammarBreakdownPhraseLanguageMismatch ??
+            'Add a lemma in your learning language so explanations can stay in your native language.',
+      );
+      return;
+    }
+
     setState(() => _generating = true);
     try {
       final result = await GrammarBreakdownService.getBreakdown(

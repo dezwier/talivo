@@ -663,9 +663,9 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                                 child: Image.network(
                                   imageUrl,
                                   fit: BoxFit.cover,
-                                  cacheWidth: 600,
-                                  cacheHeight: 600,
-                                  filterQuality: FilterQuality.low,
+                                  cacheWidth: 1024,
+                                  cacheHeight: 1024,
+                                  filterQuality: FilterQuality.medium,
                                   errorBuilder: (context, error, stackTrace) {
                                     return Container(
                                       color: Theme.of(context)

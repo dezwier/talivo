@@ -25,6 +25,24 @@ from app.schemas.concept import GenerateImageRequest
 logger = logging.getLogger(__name__)
 
 
+def crop_to_square_resize_cap(img: PILImage.Image, max_edge: int) -> PILImage.Image:
+    """
+    Center-crop to square, then resize so the output edge is at most max_edge.
+    Never upscales: small sources stay at their native square edge (after crop).
+    """
+    width, height = img.size
+    crop_size = min(width, height)
+    left = (width - crop_size) // 2
+    top = (height - crop_size) // 2
+    right = left + crop_size
+    bottom = top + crop_size
+    img = img.crop((left, top, right, bottom))
+    out_edge = min(max_edge, crop_size)
+    if out_edge < crop_size:
+        img = img.resize((out_edge, out_edge), PILImage.Resampling.LANCZOS)
+    return img
+
+
 def crop_to_square_and_resize(img: PILImage.Image, target_size: int = 300) -> PILImage.Image:
     """
     Crop image to square (center crop, equally from both sides) and resize to target size.
@@ -72,7 +90,10 @@ def build_image_prompt(term: str, description: Optional[str] = None, topic_descr
     Returns:
         The formatted prompt string
     """
-    prompt = "Create a realistic square 800px image in the context of a language learning app. It should convey the meaning of this term as good as possible.\n\n"
+    prompt = (
+        "Create a sharp, highly detailed realistic square photograph in the context of a language learning app. "
+        "Use crisp focus and clean edges; convey the meaning of this term as clearly as possible.\n\n"
+    )
     prompt += f"Term or phrase: {term}\n"
     
     if description:
@@ -97,7 +118,7 @@ def generate_image_with_gemini(prompt: str) -> bytes:
         prompt: The image generation prompt
         
     Returns:
-        Image bytes (CONCEPT_IMAGE_SIZE x CONCEPT_IMAGE_SIZE JPEG)
+        Image bytes (JPEG, square; edge capped for phone-class screens — see CONCEPT_IMAGE_MAX_EDGE)
 
     Raises:
         HTTPException: If image generation fails
@@ -120,31 +141,28 @@ def generate_image_with_gemini(prompt: str) -> bytes:
         "Content-Type": "application/json"
     }
     
+    # 1024 = Imagen 1K square: matches CONCEPT_IMAGE_MAX_EDGE (tuned for ~3x iPhone card sizes; no wasteful 2K pipeline).
     payload = {
         "model": model_name,
         "prompt": prompt,
         "n": 1,
-        "response_format": "b64_json",  # Get base64 encoded image
-        "size": "1024x1024"  # Minimum supported size, will be resized to CONCEPT_IMAGE_SIZE
+        "response_format": "b64_json",
+        "size": "1024x1024",
     }
-    
+
     try:
         logger.info(f"Generating image with Gemini Imagen model: {model_name}")
         logger.info(f"Request URL: {base_url}?key=***")
-        logger.info(f"Request payload: {payload}")
-        # Use query parameter (standard Gemini auth) AND Authorization header (required by endpoint)
+        logger.info("Request payload: %s", {**payload, "prompt": f"{prompt[:120]}..."})
         response = requests.post(
             f"{base_url}?key={api_key}",
             json=payload,
             headers=headers,
-            timeout=60
+            timeout=60,
         )
-        
-        # Log response status and initial structure for debugging
         logger.info(f"Gemini API response status: {response.status_code}")
         logger.info(f"Gemini API response headers: {dict(response.headers)}")
-        
-        # Check for HTTP errors
+
         if not response.ok:
             try:
                 error_data = response.json()
@@ -156,9 +174,8 @@ def generate_image_with_gemini(prompt: str) -> bytes:
                     error_msg = str(error_info) if error_info else f"HTTP {response.status_code}: {response.text[:200]}"
                 raise Exception(f"Gemini API error: {error_msg}")
             except ValueError:
-                # Response is not JSON
-                raise Exception(f"Gemini API HTTP error {response.status_code}: {response.text[:500]}")
-        
+                raise Exception(f"Gemini API HTTP error {response.status_code}: {response.text[:500]}") from None
+
         response.raise_for_status()
         data = response.json()
         
@@ -206,15 +223,13 @@ def generate_image_with_gemini(prompt: str) -> bytes:
         
         image_b64 = data["data"][0]["b64_json"]
         image_bytes = base64.b64decode(image_b64)
-        
-        # Crop to square and resize for saved concept image
+
         img = PILImage.open(io.BytesIO(image_bytes))
-        img = crop_to_square_and_resize(img, target_size=CONCEPT_IMAGE_SIZE)
-        
-        # Convert to JPEG bytes
-        output = io.BytesIO()
-        img.save(output, format="JPEG", quality=95)
-        return output.getvalue()
+        img = ImageOps.exif_transpose(img)
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+        img = crop_to_square_resize_cap(img, CONCEPT_IMAGE_MAX_EDGE)
+        return encode_concept_jpeg(img)
         
     except requests.exceptions.RequestException as e:
         error_msg = f"Gemini API request failed: {str(e)}"
@@ -275,8 +290,17 @@ def extract_exif_photo_date(file_content: bytes) -> Optional[datetime]:
 # Size for images sent to Gemini caption API only (in-memory, not saved)
 CAPTION_IMAGE_SIZE = 200
 
-# Size for concept/card images when saved (upload or generated)
-CONCEPT_IMAGE_SIZE = 800
+# Max edge for stored concept images. 1024 covers ~340 logical px @ 3x (iPhone-class cards); larger uploads downscale.
+CONCEPT_IMAGE_MAX_EDGE = 1024
+
+
+def encode_concept_jpeg(img: PILImage.Image) -> bytes:
+    """Encode as JPEG tuned for sharpness on phone screens (4:4:4 chroma, moderate file size)."""
+    if img.mode != "RGB":
+        img = img.convert("RGB")
+    output = io.BytesIO()
+    img.save(output, format="JPEG", quality=92, subsampling=0, optimize=True)
+    return output.getvalue()
 
 
 def resize_image_for_caption(image_bytes: bytes) -> bytes:
@@ -303,13 +327,13 @@ def resize_image_for_caption(image_bytes: bytes) -> bytes:
 def process_uploaded_image(file_content: bytes) -> bytes:
     """
     Process an uploaded image file: validate, apply EXIF correction, and resize.
-    Result is saved as the concept image (CONCEPT_IMAGE_SIZE x CONCEPT_IMAGE_SIZE).
+    Result is saved as a square JPEG with edge length at most CONCEPT_IMAGE_MAX_EDGE.
 
     Args:
         file_content: Raw image file bytes
 
     Returns:
-        Processed image bytes (CONCEPT_IMAGE_SIZE x CONCEPT_IMAGE_SIZE JPEG)
+        Processed image bytes (square JPEG)
 
     Raises:
         HTTPException: If image processing fails
@@ -327,13 +351,8 @@ def process_uploaded_image(file_content: bytes) -> bytes:
             detail=f"Invalid image file: {str(e)}"
         )
     
-    # Crop to square and resize for saved concept image
-    img = crop_to_square_and_resize(img, target_size=CONCEPT_IMAGE_SIZE)
-    
-    # Convert to JPEG bytes
-    output = io.BytesIO()
-    img.save(output, format="JPEG", quality=95)
-    return output.getvalue()
+    img = crop_to_square_resize_cap(img, CONCEPT_IMAGE_MAX_EDGE)
+    return encode_concept_jpeg(img)
 
 
 # Report screenshots: preserve aspect ratio (no square crop). Only downscale if a side

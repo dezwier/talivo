@@ -66,6 +66,39 @@ class PairedDictionaryItem {
     }
   }
 
+  /// Lemma for language-feature breakdown: prefer [userLangLearning], then [targetLanguageCodeFallback].
+  /// If that lemma is in [userLangNative] and another lemma with a different language exists, returns
+  /// that other lemma so phrase language and explanation language (native) are not the same by mistake.
+  DictionaryCard? learningLemmaForGrammarBreakdown({
+    required String? userLangLearning,
+    required String? userLangNative,
+    String? targetLanguageCodeFallback,
+  }) {
+    final nativeNorm = (userLangNative ?? '').trim().toLowerCase();
+    final learnNorm = (userLangLearning ?? '').trim().toLowerCase();
+    final fallbackNorm = (targetLanguageCodeFallback ?? '').trim().toLowerCase();
+
+    DictionaryCard? pick(String code) {
+      if (code.isEmpty) return null;
+      return getCardByLanguage(code);
+    }
+
+    DictionaryCard? card = pick(learnNorm);
+    card ??= pick(fallbackNorm);
+
+    if (card != null &&
+        nativeNorm.isNotEmpty &&
+        card.languageCode.trim().toLowerCase() == nativeNorm) {
+      for (final c in cards) {
+        final cl = c.languageCode.trim().toLowerCase();
+        if (cl.isNotEmpty && cl != nativeNorm) {
+          return c;
+        }
+      }
+    }
+    return card;
+  }
+
   static int? _parseConceptId(Map<String, dynamic> concept) {
     final raw = concept['concept_id'] ?? concept['id'];
     if (raw == null) return null;

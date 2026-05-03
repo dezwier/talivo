@@ -267,6 +267,12 @@ def get_or_create_breakdown(
     if not lemma:
         raise ValueError(f"Lemma with ID {lemma_id} not found")
 
+    if lemma.language_code.lower().strip() == explanation_language_code:
+        raise ValueError(
+            "Lemma language and explanation language must differ: use the "
+            "learning-language lemma, not a lemma in your native language."
+        )
+
     entry_kind = lemma_entry_kind_str(lemma.entry_kind)
 
     # 1. Look up existing cache (kind-aware validation)

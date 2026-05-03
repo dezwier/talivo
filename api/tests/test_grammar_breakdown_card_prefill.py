@@ -12,6 +12,7 @@ from app.services.grammar_breakdown_card_prefill import (
     prefill_grammar_breakdowns_for_lemma_owner,
     schedule_grammar_breakdown_prefill,
 )
+from app.services.grammar_breakdown_service import get_or_create_breakdown
 
 
 def _create_user(
@@ -183,3 +184,39 @@ def test_schedule_starts_thread_that_invokes_prefill():
     assert mock_fn.call_count == 2
     langs = {mock_fn.call_args_list[i][1]["explanation_language_code"] for i in range(2)}
     assert langs == {"de", "it"}
+
+
+@pytest.mark.usefixtures("client")
+def test_get_or_create_rejects_when_lemma_language_equals_explanation_language():
+    """Phrase and explanation languages must differ (learning lemma + native explanations)."""
+    suffix = "same_lang01"
+    with Session(engine) as session:
+        owner = _create_user(
+            session,
+            lang_native="en",
+            lang_learning="fr",
+            suffix=suffix,
+        )
+        concept = Concept(user_id=owner.id, term="hello")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            entry_kind=LemmaEntryKind.WORD,
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        lemma_id = int(lemma.id)
+
+    with Session(engine) as session:
+        with pytest.raises(ValueError, match="must differ"):
+            get_or_create_breakdown(
+                session=session,
+                lemma_id=lemma_id,
+                explanation_language_code="en",
+            )
