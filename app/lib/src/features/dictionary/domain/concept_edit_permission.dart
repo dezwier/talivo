@@ -2,13 +2,15 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 
 /// Mirrors backend [user_can_edit_concept] / [user_can_edit_topic]: creator or topic
-/// owner (including co-owner via [Topic.userTopicOwner]).
+/// owner (including co-owner via [Topic.userTopicOwner]); admins may edit any card.
 bool userCanEditConcept(
   PairedDictionaryItem item,
   int? currentUserId,
-  List<Topic> topics,
-) {
+  List<Topic> topics, {
+  bool isAdmin = false,
+}) {
   if (currentUserId == null) return false;
+  if (isAdmin) return true;
   if (item.userId == currentUserId) return true;
 
   final byId = {for (final t in topics) t.id: t};

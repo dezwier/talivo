@@ -105,17 +105,18 @@ async def generate_lemma(
             select(func.count(Lemma.id)).where(Lemma.concept_id == request.concept_id)
         ).one()
         if (lemma_count or 0) > 0:
-            created_today = get_daily_concept_creation_count(
-                session, current_user.id, timezone_str=current_user.timezone
-            )
-            limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
-            if created_today >= limit:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+            if not getattr(current_user, "is_admin", False):
+                created_today = get_daily_concept_creation_count(
+                    session, current_user.id, timezone_str=current_user.timezone
                 )
-            log_concept_creation_for_quota(session, current_user.id)
-            session.commit()
+                limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
+                if created_today >= limit:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+                    )
+                log_concept_creation_for_quota(session, current_user.id)
+                session.commit()
     logger.info("Lemma generate: term=%r target_language=%s concept_id=%s", request.term, target_language_code, request.concept_id)
     job_id = await jq.enqueue_lemma_job(
         redis,
@@ -434,16 +435,17 @@ async def generate_lemmas_batch(
             select(func.count(Lemma.id)).where(Lemma.concept_id == request.concept_id)
         ).one()
         if (lemma_count or 0) > 0:
-            created_today = get_daily_concept_creation_count(
-                session, current_user.id, timezone_str=current_user.timezone
-            )
-            limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
-            if created_today >= limit:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+            if not getattr(current_user, "is_admin", False):
+                created_today = get_daily_concept_creation_count(
+                    session, current_user.id, timezone_str=current_user.timezone
                 )
-            user_id_for_quota = current_user.id
+                limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
+                if created_today >= limit:
+                    raise HTTPException(
+                        status_code=status.HTTP_403_FORBIDDEN,
+                        detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+                    )
+                user_id_for_quota = current_user.id
     logger.info(f"Batch lemma generation (thread): term='{request.term}', languages={target_language_codes}")
     return await asyncio.to_thread(
         _run_batch_lemma_generation_sync,

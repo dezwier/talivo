@@ -741,8 +741,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final uid = _controller.currentUser?.id;
     final l10n = AppLocalizations.of(context)!;
     final showLongPress = !isDummyItem && uid != null;
-    final editEnabled =
-        showLongPress && userCanEditConcept(item, uid, _allTopics);
+    final editEnabled = showLongPress &&
+        userCanEditConcept(
+          item,
+          uid,
+          _allTopics,
+          isAdmin: _controller.currentUser?.isAdmin == true,
+        );
     final learnAvail = learnCardAvailability(
       item: item,
       currentUserId: uid,
