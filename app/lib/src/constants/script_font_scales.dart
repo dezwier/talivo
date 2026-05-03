@@ -55,12 +55,17 @@ Set<String> canonicalScriptKeysFromLanguageScriptPayload(
   return out;
 }
 
-/// Skips learning-font boosts when the learning language is **single-script** and
-/// the native language is **single-script** for the same canonical script (e.g.
-/// both only Latin / Latin transliteration), so the alphabet is already familiar.
+/// Skips learning-font boosts when the learner already reads the same alphabet.
 ///
-/// [latin] and [latin_translit] share one canonical key; multi-script natives
-/// (e.g. Japanese) never skip on this path even if they list `latin_translit`.
+/// **Latin family** ([latin], [latin_translit]): skip if the native language is
+/// **Latin-only** (canonical script set is exactly `{_latin}`), e.g. English —
+/// even when the learning language is multi-script (Japanese romaji row).
+///
+/// **Other scripts:** skip only when both languages are **single-script** and
+/// that script matches the lemma (e.g. Italian + Dutch both only Latin).
+///
+/// Multi-script natives (e.g. Japanese) still get boosts on non-Latin rows and
+/// on Latin when learning a Latin-only language (Italian) from a Japanese native.
 ///
 /// When script lists are null/empty we do **not** skip.
 bool shouldSkipLearningFontSizingSharedSingleScriptWithNative({
@@ -84,12 +89,21 @@ bool shouldSkipLearningFontSizingSharedSingleScriptWithNative({
 
   final learningKeys =
       canonicalScriptKeysFromLanguageScriptPayload(learningLanguageScriptsRows);
+  final nativeKeys =
+      canonicalScriptKeysFromLanguageScriptPayload(nativeLanguageScriptsRows);
+  if (nativeKeys.isEmpty) return false;
+
+  // Romaji / Latin lemma: no boost when native reads Latin only (en, nl, …).
+  if (lemmaCanon == kLatinScriptSizingGroup) {
+    if (nativeKeys.length == 1 &&
+        nativeKeys.contains(kLatinScriptSizingGroup)) {
+      return true;
+    }
+  }
+
   if (learningKeys.length != 1 || !learningKeys.contains(lemmaCanon)) {
     return false;
   }
-
-  final nativeKeys =
-      canonicalScriptKeysFromLanguageScriptPayload(nativeLanguageScriptsRows);
   if (nativeKeys.length != 1 || !nativeKeys.contains(lemmaCanon)) {
     return false;
   }

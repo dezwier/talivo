@@ -261,4 +261,27 @@ void main() {
       closeTo(1.25, 0.001),
     );
   });
+
+  test('Latin-only native skips latin_translit even if learning is multi-script', () {
+    final ctx = LearningFontSizingContext(
+      sessionLearningLanguageCode: 'jp',
+      sessionNativeLanguageCode: 'en',
+      learningLanguageScripts: [
+        {'script_code': 'latin_translit', 'learning_font_size': 1.3},
+        {'script_code': 'hiragana', 'learning_font_size': 1.2},
+        {'script_code': 'kanji', 'learning_font_size': 1.38},
+      ],
+      nativeLanguageScripts: [
+        {'script_code': 'latin', 'learning_font_size': 1.2},
+      ],
+    );
+    expect(
+      learningFontSizeScaleForLemma(
+        learningFontSizeFromApi: 1.3,
+        scriptCode: 'latin_translit',
+        sizingContext: ctx,
+      ),
+      1.0,
+    );
+  });
 }
