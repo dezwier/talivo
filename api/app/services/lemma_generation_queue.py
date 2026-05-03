@@ -13,7 +13,7 @@ from app.core.database import engine
 from app.models.concept_topic import ConceptTopic
 from app.models.topic import Topic
 
-from app.services.llm_service import call_gemini_api
+from app.services.llm_service import call_gemini_api, LEMMA_GENERATION_MAX_OUTPUT_TOKENS
 from app.services.prompt_service import (
     generate_lemma_system_instruction,
     generate_lemma_user_prompt
@@ -93,7 +93,11 @@ async def run_lemma_generation(
             llm_data, token_usage = await asyncio.wait_for(
                 loop.run_in_executor(
                     None,
-                    lambda: call_gemini_api(prompt=user_prompt, system_instruction=system_instruction),
+                    lambda: call_gemini_api(
+                        prompt=user_prompt,
+                        system_instruction=system_instruction,
+                        max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
+                    ),
                 ),
                 timeout=LEMMA_GENERATION_TIMEOUT_SECONDS,
             )
