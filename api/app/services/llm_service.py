@@ -120,6 +120,10 @@ def calculate_gemini_cost(prompt_tokens: int, output_tokens: int, model_name: Op
 GEMINI_REQUEST_TIMEOUT_SECONDS = 60
 MAX_JSON_PARSE_ATTEMPTS = 3
 
+# Lemma JSON can include multiple scripts, IPA, long target-language descriptions, and
+# example sentences; default 4096 is too small for some concepts (truncation → invalid JSON).
+LEMMA_GENERATION_MAX_OUTPUT_TOKENS = 16384
+
 
 def _normalize_cache_tokens_details(raw: Any) -> list[dict[str, Any]]:
     """Map Gemini usageMetadata.cacheTokensDetails to plain dicts (camelCase in, snake_case out)."""
@@ -156,7 +160,8 @@ def call_gemini_api(
         prompt: The prompt to send to the LLM
         system_instruction: Optional system instruction to provide context (sent once, reused for multiple calls)
         model_name: If set, use this Gemini model id instead of settings.gemini_model
-        max_output_tokens: Override generation maxOutputTokens (default 4096)
+        max_output_tokens: Base generation maxOutputTokens (default 4096). On JSON parse
+            failure, retries double the cap (up to 65536) so truncated responses can recover.
         response_mime_type_json: If True, set responseMimeType to application/json (stricter JSON output)
         temperature: Override settings.gemini_temperature for this call
         timeout_seconds: HTTP timeout (default GEMINI_REQUEST_TIMEOUT_SECONDS)
@@ -179,13 +184,13 @@ def call_gemini_api(
     resolved_model = model_name or settings.gemini_model
     base_url = f"https://generativelanguage.googleapis.com/v1beta/models/{resolved_model}:generateContent"
 
-    out_cap = 4096 if max_output_tokens is None else int(max_output_tokens)
+    base_for_cap = 4096 if max_output_tokens is None else int(max_output_tokens)
     temp = settings.gemini_temperature if temperature is None else float(temperature)
     generation_config: dict[str, Any] = {
         "temperature": temp,
         "topK": 40,
         "topP": 0.95,
-        "maxOutputTokens": out_cap,
+        "maxOutputTokens": min(base_for_cap, 65536),
     }
     if response_mime_type_json:
         generation_config["responseMimeType"] = "application/json"
@@ -209,13 +214,11 @@ def call_gemini_api(
     last_json_error: Optional[Exception] = None
     extracted_text: Optional[str] = None
     req_timeout = int(timeout_seconds) if timeout_seconds is not None else GEMINI_REQUEST_TIMEOUT_SECONDS
-    custom_out = max_output_tokens is not None
-    base_out = int(max_output_tokens) if custom_out else 4096
     for attempt in range(1, MAX_JSON_PARSE_ATTEMPTS + 1):
         try:
-            if custom_out:
-                mult = 2 ** (attempt - 1)
-                payload["generationConfig"]["maxOutputTokens"] = min(base_out * mult, 65536)
+            # Escalate on each attempt so truncated JSON (MAX_TOKENS) can succeed on retry.
+            mult = 2 ** (attempt - 1)
+            payload["generationConfig"]["maxOutputTokens"] = min(base_for_cap * mult, 65536)
             extracted_text = None
             response = requests.post(
                 f"{base_url}?key={api_key}",
