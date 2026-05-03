@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/selectable_concept_card_widget.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Widget that displays a Match Description Phrase exercise
 /// Shows a description at the top and phrase cards below
@@ -200,7 +202,14 @@ class _MatchDescriptionPhraseExerciseWidgetState extends State<MatchDescriptionP
     }
 
     final learningDescription = learningLemma['description'] as String?;
-    
+    final learningLanguageCode =
+        (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
+    final applyDescriptionSizing = applyDbScriptFontSizingForLemma(
+      learningLanguageCode,
+      widget.learningLanguage,
+    );
+
     if (learningDescription == null || learningDescription.isEmpty) {
       return Center(
         child: Column(
@@ -259,12 +268,32 @@ class _MatchDescriptionPhraseExerciseWidgetState extends State<MatchDescriptionP
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 42.0, vertical: 24.0),
             child: Center(
-              child: Text(
-                learningDescription,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+              child: Text.rich(
+                TextSpan(
+                  children: textSpansForSingleScriptPhrase(
+                    learningLanguageCode == 'ev'
+                        ? transcribeToTengwar(learningDescription)
+                        : learningDescription,
+                    Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.8),
+                        ) ??
+                        TextStyle(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.8),
+                        ),
+                    scriptName: learningScriptMeta.scriptName,
+                    scriptCode: learningScriptMeta.scriptCode,
+                    useTengwarFont: learningLanguageCode == 'ev',
+                    applyDbScriptSizing: applyDescriptionSizing,
+                  ),
                 ),
+                textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+                textAlign: TextAlign.center,
               ),
             ),
           ),
@@ -299,6 +328,7 @@ class _MatchDescriptionPhraseExerciseWidgetState extends State<MatchDescriptionP
                   isCorrect: _isCorrect,
                   onTap: () => _handleCardTap(index),
                   displayMode: CardDisplayMode.phrase,
+                  sessionLearningLanguageCode: widget.learningLanguage,
                   // Only listen to playback complete for the correct answer when it's selected
                   onPlaybackComplete: (isSelected && isCorrectAnswer && _isCorrect && _waitingForAudio)
                       ? _handleCorrectAnswerAudioComplete

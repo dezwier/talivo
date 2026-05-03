@@ -80,6 +80,41 @@ class DictionaryCard {
     this.grammarBreakdown,
   });
 
+  /// Parses [script_texts]. When no row has non-empty [DictionaryCardScriptText.text]
+  /// (common on lesson/workout lemmas), builds one row from lemma-level [script_name],
+  /// [script_code], and [translation] so dictionary / discovery faces can apply
+  /// [scriptFontSizeMultiplier] like full dictionary payloads.
+  static List<DictionaryCardScriptText> scriptTextsFromLemmaJson(
+    Map<String, dynamic> json,
+  ) {
+    final parsed = (json['script_texts'] as List<dynamic>? ?? const [])
+        .map((row) =>
+            DictionaryCardScriptText.fromJson(row as Map<String, dynamic>))
+        .toList();
+    final hasRenderableText =
+        parsed.any((row) => row.text.trim().isNotEmpty);
+    if (hasRenderableText) return parsed;
+
+    final lemmaName = (json['script_name'] as String?)?.trim();
+    final lemmaCode = (json['script_code'] as String?)?.trim();
+    final translation = (json['translation'] as String? ?? '').trim();
+    final hasScriptMeta = (lemmaName != null && lemmaName.isNotEmpty) ||
+        (lemmaCode != null && lemmaCode.isNotEmpty);
+    if (translation.isNotEmpty && hasScriptMeta) {
+      return [
+        DictionaryCardScriptText(
+          scriptCode: lemmaCode ?? '',
+          scriptName: lemmaName ?? '',
+          scriptType: '',
+          isDefault: true,
+          learningOrder: 0,
+          text: translation,
+        ),
+      ];
+    }
+    return parsed;
+  }
+
   factory DictionaryCard.fromJson(Map<String, dynamic> json) {
     final gbRaw = json['grammar_breakdown'];
     return DictionaryCard(
@@ -100,10 +135,7 @@ class DictionaryCard {
               DictionaryCardGrammarTag.fromJson(tag as Map<String, dynamic>))
           .where((tag) => tag.title.isNotEmpty)
           .toList(),
-      scriptTexts: (json['script_texts'] as List<dynamic>? ?? const [])
-          .map((row) =>
-              DictionaryCardScriptText.fromJson(row as Map<String, dynamic>))
-          .toList(),
+      scriptTexts: scriptTextsFromLemmaJson(json),
       grammarBreakdown: gbRaw is Map<String, dynamic>
           ? GrammarBreakdownResult.fromJson(gbRaw)
           : null,

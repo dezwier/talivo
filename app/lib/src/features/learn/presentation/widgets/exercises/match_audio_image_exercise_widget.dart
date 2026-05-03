@@ -3,6 +3,8 @@ import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Widget that displays a Match Audio Image exercise
 /// Shows description + audio button at top and image grid below
@@ -237,6 +239,11 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
 
     final learningDescription = learningLemma['description'] as String?;
     final learningLanguageCode = (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
+    final applyDescriptionSizing = applyDbScriptFontSizingForLemma(
+      learningLanguageCode,
+      widget.learningLanguage,
+    );
     final learningAudioPath = learningLemma['audio_path'] as String?;
     final learningLemmaId = learningLemma['id'] as int?;
     final learningTerm = learningLemma['translation'] as String? ?? 'Unknown';
@@ -262,12 +269,32 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
                 if (learningDescription != null && learningDescription.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 18.0),
-                    child: Text(
-                      learningDescription,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
+                    child: Text.rich(
+                      TextSpan(
+                        children: textSpansForSingleScriptPhrase(
+                          learningLanguageCode == 'ev'
+                              ? transcribeToTengwar(learningDescription)
+                              : learningDescription,
+                          Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.8),
+                              ) ??
+                              TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.8),
+                              ),
+                          scriptName: learningScriptMeta.scriptName,
+                          scriptCode: learningScriptMeta.scriptCode,
+                          useTengwarFont: learningLanguageCode == 'ev',
+                          applyDbScriptSizing: applyDescriptionSizing,
+                        ),
                       ),
+                      textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+                      textAlign: TextAlign.center,
                     ),
                   ),
                 // Bigger centralized audio button

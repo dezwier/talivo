@@ -1,5 +1,7 @@
+import 'package:archipelago/src/constants/script_font_scales.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,6 +36,33 @@ void main() {
       expect(card.lemmaWord!.article, 'het');
       expect(card.lemmaWord!.pos, 'noun');
       expect(card.lemmaWord!.exampleSentence, 'Het huis is groot.');
+    });
+
+    test('synthesizes script_texts from lemma script_name when rows lack text', () {
+      final card = DictionaryCard.fromJson({
+        'id': 1,
+        'concept_id': 2,
+        'language_code': 'ja',
+        'translation': 'こんにちは',
+        'script_texts': <Map<String, dynamic>>[],
+        'script_name': 'Kanji',
+        'script_code': 'kanji',
+      });
+      expect(card.scriptTexts, hasLength(1));
+      expect(card.scriptTexts.single.text, 'こんにちは');
+      expect(card.scriptTexts.single.scriptName, 'Kanji');
+      expect(card.scriptTexts.single.scriptCode, 'kanji');
+      const base = TextStyle(fontSize: 20);
+      final spans = textSpansForSingleScriptPhrase(
+        'こんにちは',
+        base,
+        scriptName: card.scriptTexts.single.scriptName,
+        scriptCode: card.scriptTexts.single.scriptCode,
+      );
+      expect(
+        spans.single.style?.fontSize,
+        closeTo(20 * kScriptFontSizeMultipliers['Kanji']!, 0.01),
+      );
     });
   });
 
@@ -119,6 +148,7 @@ void main() {
               languageCode: 'ja',
               showAudio: false,
               showGrammarTags: false,
+              showGrammarBreakdownButton: false,
               showDescription: false,
               showExtraInfo: false,
             ),

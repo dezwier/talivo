@@ -4,6 +4,8 @@ import 'package:archipelago/src/features/learn/domain/exercise_performance.dart'
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Widget that displays a Match Image Audio exercise
 /// Shows an image at the top and audio buttons in a grid below
@@ -523,10 +525,29 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
                   if (description == null || description.isEmpty) {
                     return const SizedBox.shrink();
                   }
-                  
-                  return Text(
-                    description,
-                    style: Theme.of(context).textTheme.bodyLarge,
+
+                  final lang = (learningLemma?['language_code'] as String? ?? '')
+                      .toLowerCase();
+                  final meta = scriptMetaFromLemmaJson(learningLemma);
+                  final applyDescriptionSizing = applyDbScriptFontSizingForLemma(
+                    lang,
+                    widget.learningLanguage,
+                  );
+                  final display =
+                      lang == 'ev' ? transcribeToTengwar(description) : description;
+                  return Text.rich(
+                    TextSpan(
+                      children: textSpansForSingleScriptPhrase(
+                        display,
+                        Theme.of(context).textTheme.bodyLarge ??
+                            const TextStyle(),
+                        scriptName: meta.scriptName,
+                        scriptCode: meta.scriptCode,
+                        useTengwarFont: lang == 'ev',
+                        applyDbScriptSizing: applyDescriptionSizing,
+                      ),
+                    ),
+                    textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                     textAlign: TextAlign.center,
                   );
                 },

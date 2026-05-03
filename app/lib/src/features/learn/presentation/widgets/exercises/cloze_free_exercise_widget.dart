@@ -12,6 +12,8 @@ import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:provider/provider.dart';
 
 /// Intent for Next button action
@@ -480,6 +482,33 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
         : (scriptLabel == null || scriptLabel.isEmpty
             ? nativeTranslation
             : '$nativeTranslation ($scriptLabel)');
+    final translationLineMeta = nativeTranslation.isNotEmpty
+        ? scriptMetaFromLemmaJson(nativeLemma)
+        : scriptMetaFromLemmaJson(learningLemma);
+    final translationLineEv = nativeTranslation.isNotEmpty
+        ? (nativeLemma?['language_code'] as String? ?? '').toLowerCase() ==
+            'ev'
+        : learningLanguageCode == 'ev';
+    final translationDisplay = translationLineEv
+        ? transcribeToTengwar(translationWithScript)
+        : translationWithScript;
+    final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
+    final learningEvForTyping = learningLanguageCode == 'ev';
+    final applyExerciseSizing = applyDbScriptFontSizingForLemma(
+      learningLanguageCode,
+      widget.learningLanguage,
+    );
+    final clozeTypingStyle = scriptScaledLemmaTextStyle(
+      Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16),
+      scriptName: learningScriptMeta.scriptName,
+      scriptCode: learningScriptMeta.scriptCode,
+      disableScaling: learningEvForTyping,
+      applyDbScriptSizing: applyExerciseSizing,
+    ).copyWith(
+      fontFamily: learningEvForTyping ? 'TengwarAnnatar' : null,
+    );
+    final applyTranslationScriptSizing =
+        applyExerciseSizing && nativeTranslation.isEmpty;
     final evalItem = PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
     final entryKind = evalItem
         ?.getCardByLanguage(learningLanguageCode)
@@ -532,6 +561,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
           enteredText: _inputController.text.trim(),
           correctText: _originalPhrase,
           layout: evaluationLayout,
+          scriptHint: scriptHint,
         ),
       );
     }
@@ -767,17 +797,33 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                             horizontal: contentHorizontalPadding,
                           ),
                           child: Center(
-                            child: Text(
-                              translationWithScript,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyMedium
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.7),
-                                  ),
+                            child: Text.rich(
+                              TextSpan(
+                                children: textSpansForSingleScriptPhrase(
+                                  translationDisplay,
+                                  Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface
+                                                .withValues(alpha: 0.7),
+                                          ) ??
+                                      TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.7),
+                                      ),
+                                  scriptName: translationLineMeta.scriptName,
+                                  scriptCode: translationLineMeta.scriptCode,
+                                  useTengwarFont: translationLineEv,
+                                  applyDbScriptSizing: applyTranslationScriptSizing,
+                                ),
+                              ),
+                              textHeightBehavior:
+                                  kScriptAwareRichTextHeightBehavior,
                               textAlign: TextAlign.center,
                             ),
                           ),
@@ -797,6 +843,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                               autofocus: true,
                               onTap: _ensureInputFieldVisible,
                               textCapitalization: TextCapitalization.sentences,
+                              style: clozeTypingStyle,
                               scrollPadding: const EdgeInsets.fromLTRB(
                                 20,
                                 20,
@@ -832,7 +879,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                             ? buildEvaluationCard()
                             : Text(
                                 _originalPhrase,
-                                style: Theme.of(context).textTheme.bodyLarge,
+                                style: clozeTypingStyle,
                                 textAlign: TextAlign.center,
                               ),
                       ),

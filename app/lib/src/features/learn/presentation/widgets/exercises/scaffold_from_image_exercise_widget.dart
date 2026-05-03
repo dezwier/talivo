@@ -5,6 +5,8 @@ import 'package:archipelago/src/features/learn/domain/exercise_performance.dart'
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/features/learn/utils/exercise_segmentation.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Widget that displays a Scaffold From Image exercise
 /// Shows an image at the top, phrase builder in the middle, and shuffled word buttons at the bottom
@@ -267,8 +269,25 @@ class _ScaffoldFromImageExerciseWidgetState
     });
   }
 
-  Widget _buildWordButton(String word, bool isDisabled,
-      {required int availableIndex}) {
+  Widget _buildWordButton(
+    BuildContext context,
+    String word,
+    bool isDisabled, {
+    required int availableIndex,
+    required String learningLanguageCode,
+    required String? scriptName,
+    required String? scriptCode,
+    required bool applyDbScriptSizing,
+  }) {
+    final ev = learningLanguageCode == 'ev';
+    final display = ev ? transcribeToTengwar(word) : word;
+    final baseFs = Theme.of(context).textTheme.bodyLarge?.fontSize ?? 16;
+    final base = TextStyle(
+      color: isDisabled
+          ? Theme.of(context).colorScheme.onPrimaryContainer
+          : Theme.of(context).colorScheme.onSurface,
+      fontSize: baseFs,
+    );
     return GestureDetector(
       onTap: isDisabled ? null : () => _handleWordButtonTap(availableIndex),
       child: Container(
@@ -285,19 +304,32 @@ class _ScaffoldFromImageExerciseWidgetState
             width: 1,
           ),
         ),
-        child: Text(
-          word,
-          style: TextStyle(
-            color: isDisabled
-                ? Theme.of(context).colorScheme.onPrimaryContainer
-                : Theme.of(context).colorScheme.onSurface,
+        child: Text.rich(
+          TextSpan(
+            children: textSpansForSingleScriptPhrase(
+              display,
+              base,
+              scriptName: scriptName,
+              scriptCode: scriptCode,
+              useTengwarFont: ev,
+              applyDbScriptSizing: applyDbScriptSizing,
+            ),
           ),
+          textHeightBehavior: kScriptAwareRichTextHeightBehavior,
         ),
       ),
     );
   }
 
-  Widget _buildPhraseWordButton(String word, int index) {
+  Widget _buildPhraseWordButton(
+    BuildContext context,
+    String word,
+    int index, {
+    required String learningLanguageCode,
+    required String? scriptName,
+    required String? scriptCode,
+    required bool applyDbScriptSizing,
+  }) {
     final isCorrect =
         index < _wordCorrectness.length ? _wordCorrectness[index] : null;
     final showFeedback = isCorrect != null;
@@ -334,11 +366,23 @@ class _ScaffoldFromImageExerciseWidgetState
             width: 1,
           ),
         ),
-        child: Text(
-          word,
-          style: TextStyle(
-            color: textColor,
+        child: Text.rich(
+          TextSpan(
+            children: textSpansForSingleScriptPhrase(
+              learningLanguageCode == 'ev'
+                  ? transcribeToTengwar(word)
+                  : word,
+              TextStyle(
+                color: textColor,
+                fontSize: Theme.of(context).textTheme.bodyLarge?.fontSize ?? 16,
+              ),
+              scriptName: scriptName,
+              scriptCode: scriptCode,
+              useTengwarFont: learningLanguageCode == 'ev',
+              applyDbScriptSizing: applyDbScriptSizing,
+            ),
           ),
+          textHeightBehavior: kScriptAwareRichTextHeightBehavior,
         ),
       ),
     );
@@ -416,6 +460,12 @@ class _ScaffoldFromImageExerciseWidgetState
     final learningTerm = learningLemma['translation'] as String?;
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
+    final nativeScriptMeta = scriptMetaFromLemmaJson(nativeLemma);
+    final applyLearningScriptSizing = applyDbScriptFontSizingForLemma(
+      learningLanguageCode,
+      widget.learningLanguage,
+    );
 
     return Stack(
       children: [
@@ -473,14 +523,38 @@ class _ScaffoldFromImageExerciseWidgetState
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16.0),
                   child: Center(
-                    child: Text(
-                      nativeLemma['translation'] as String? ?? '',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.7),
-                          ),
+                    child: Text.rich(
+                      TextSpan(
+                        children: textSpansForSingleScriptPhrase(
+                          (nativeLemma['language_code'] as String? ?? '')
+                                      .toLowerCase() ==
+                                  'ev'
+                              ? transcribeToTengwar(
+                                  nativeLemma['translation'] as String? ?? '',
+                                )
+                              : nativeLemma['translation'] as String? ?? '',
+                          Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.7),
+                              ) ??
+                              TextStyle(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.7),
+                              ),
+                          scriptName: nativeScriptMeta.scriptName,
+                          scriptCode: nativeScriptMeta.scriptCode,
+                          useTengwarFont:
+                              (nativeLemma['language_code'] as String? ?? '')
+                                      .toLowerCase() ==
+                                  'ev',
+                          applyDbScriptSizing: false,
+                        ),
+                      ),
+                      textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -581,7 +655,15 @@ class _ScaffoldFromImageExerciseWidgetState
                         spacing: 8,
                         runSpacing: 8,
                         children: _selectedWords.asMap().entries.map((entry) {
-                          return _buildPhraseWordButton(entry.value, entry.key);
+                          return _buildPhraseWordButton(
+                            context,
+                            entry.value,
+                            entry.key,
+                            learningLanguageCode: learningLanguageCode,
+                            scriptName: learningScriptMeta.scriptName,
+                            scriptCode: learningScriptMeta.scriptCode,
+                            applyDbScriptSizing: applyLearningScriptSizing,
+                          );
                         }).toList(),
                       ),
                   ],
@@ -613,9 +695,14 @@ class _ScaffoldFromImageExerciseWidgetState
                       runSpacing: 8,
                       children: _availableWords.asMap().entries.map((entry) {
                         return _buildWordButton(
+                          context,
                           entry.value,
                           false,
                           availableIndex: entry.key,
+                          learningLanguageCode: learningLanguageCode,
+                          scriptName: learningScriptMeta.scriptName,
+                          scriptCode: learningScriptMeta.scriptCode,
+                          applyDbScriptSizing: applyLearningScriptSizing,
                         );
                       }).toList(),
                     ),

@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:provider/provider.dart';
 
 class MissingLemmaRow extends StatelessWidget {
@@ -346,6 +347,140 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         );
   }
 
+  /// One entry per visible script row; [scriptName]/[scriptCode] empty when unknown
+  /// or when title overrides disable DB-level sizing.
+  List<({String text, String scriptName, String scriptCode})> _lemmaTitleDbRows({
+    required bool isPlaceholder,
+    required bool usePerRowDbScriptSizing,
+    required List<DictionaryCardScriptText> scriptTexts,
+    required String displayPrimaryText,
+    required List<String> displaySecondaryScriptTexts,
+  }) {
+    if (!usePerRowDbScriptSizing) {
+      final out = <({String text, String scriptName, String scriptCode})>[
+        (text: displayPrimaryText, scriptName: '', scriptCode: ''),
+      ];
+      for (final s in displaySecondaryScriptTexts) {
+        out.add((text: s, scriptName: '', scriptCode: ''));
+      }
+      return out;
+    }
+    if (scriptTexts.isEmpty) {
+      final out = <({String text, String scriptName, String scriptCode})>[
+        (text: displayPrimaryText, scriptName: '', scriptCode: ''),
+      ];
+      for (final s in displaySecondaryScriptTexts) {
+        out.add((text: s, scriptName: '', scriptCode: ''));
+      }
+      return out;
+    }
+    final primaryRaw = HtmlEntityDecoder.decode(scriptTexts.first.text.trim());
+    final pDisplay =
+        isPlaceholder ? primaryRaw : dictionaryLemmaSentenceCase(primaryRaw);
+    final rows = <({String text, String scriptName, String scriptCode})>[
+      (
+        text: pDisplay,
+        scriptName: scriptTexts.first.scriptName,
+        scriptCode: scriptTexts.first.scriptCode,
+      ),
+    ];
+    for (final row in scriptTexts.skip(1)) {
+      final dec = HtmlEntityDecoder.decode(row.text.trim());
+      if (dec.isEmpty || dec == primaryRaw.trim()) continue;
+      final d = isPlaceholder ? dec : dictionaryLemmaSentenceCase(dec);
+      rows.add((
+        text: d,
+        scriptName: row.scriptName,
+        scriptCode: row.scriptCode,
+      ));
+    }
+    return rows;
+  }
+
+  List<InlineSpan> _buildLemmaTitleRichChildren(
+    BuildContext context, {
+    required bool isPlaceholder,
+    required TextStyle? displayTitleStyle,
+    required bool usePerRowDbScriptSizing,
+    required List<DictionaryCardScriptText> scriptTexts,
+    required String displayPrimaryText,
+    required List<String> displaySecondaryScriptTexts,
+    required bool isPhraseOrSentence,
+    required Color? titlePrimaryColor,
+    required Color? titleSecondaryColor,
+  }) {
+    final useTengwar =
+        widget.languageCode.toLowerCase() == 'ev' && !isPlaceholder;
+    final baseTitleStyle = _getTitleTextStyle(context);
+    final dotStyle = displayTitleStyle?.copyWith(
+          fontSize: baseTitleStyle.fontSize,
+          color: Theme.of(context)
+              .colorScheme
+              .onSurface
+              .withValues(alpha: 0.36),
+        ) ??
+        baseTitleStyle;
+    final rows = _lemmaTitleDbRows(
+      isPlaceholder: isPlaceholder,
+      usePerRowDbScriptSizing: usePerRowDbScriptSizing,
+      scriptTexts: scriptTexts,
+      displayPrimaryText: displayPrimaryText,
+      displaySecondaryScriptTexts: displaySecondaryScriptTexts,
+    );
+    final children = <InlineSpan>[
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 6.0),
+          child: LanguageFlagWidget(
+            languageCode: widget.languageCode,
+            size: 18,
+          ),
+        ),
+      ),
+    ];
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      if (i > 0) {
+        if (!isPhraseOrSentence || widget.forceSecondaryInline) {
+          if (!widget.forceSecondaryOnNewLine) {
+            children.add(TextSpan(text: '  ·  ', style: dotStyle));
+          }
+        }
+        if ((isPhraseOrSentence && !widget.forceSecondaryInline) ||
+            widget.forceSecondaryOnNewLine) {
+          children.add(const TextSpan(text: '\n'));
+        }
+      }
+      final rawText = row.text;
+      final showText =
+          useTengwar ? transcribeToTengwar(rawText) : rawText;
+      final secondaryIndex = i - 1;
+      final Color? rowColor = i == 0
+          ? titlePrimaryColor
+          : titleSecondaryColor ??
+              Theme.of(context).colorScheme.onSurface.withValues(
+                    alpha: (0.58 - (secondaryIndex * 0.10)).clamp(0.28, 0.58),
+                  );
+      children.add(
+        TextSpan(
+          text: showText,
+          style: scriptScaledLemmaTextStyle(
+            displayTitleStyle ?? baseTitleStyle,
+            scriptName: row.scriptName.isEmpty ? null : row.scriptName,
+            scriptCode: row.scriptCode.isEmpty ? null : row.scriptCode,
+            disableScaling: useTengwar,
+            applyDbScriptSizing: usePerRowDbScriptSizing,
+          ).copyWith(
+            color: rowColor,
+            fontFamily: useTengwar ? 'TengwarAnnatar' : null,
+          ),
+        ),
+      );
+    }
+    return children;
+  }
+
   double _badgeOpacityFromConfidence(double confidenceScore) {
     final clamped = confidenceScore.clamp(0.0, 1.0);
     return 0.12 + (clamped * 0.06);
@@ -515,6 +650,15 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         : widget.titleSecondaryOverride != null
             ? secondaryScriptTexts
             : secondaryScriptTexts.map(_toSentenceCase).toList(growable: false);
+    final learnFilterNorm =
+        widget.targetLanguageCodeForScriptFilter?.trim().toLowerCase();
+    final isLearningLanguageLemma = learnFilterNorm != null &&
+        learnFilterNorm.isNotEmpty &&
+        learnFilterNorm == langNorm;
+    final usePerRowDbScriptSizing = !isPlaceholder &&
+        widget.titlePrimaryOverride == null &&
+        widget.titleSecondaryOverride == null &&
+        isLearningLanguageLemma;
     final topLineText = widget.topLineOverride?.trim();
     final hasTopLine = topLineText != null && topLineText.isNotEmpty;
     final rawExamplePhrase =
@@ -578,68 +722,21 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                       )
                     : Text.rich(
                         TextSpan(
-                          children: [
-                            WidgetSpan(
-                              alignment: PlaceholderAlignment.middle,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 6.0),
-                                child: LanguageFlagWidget(
-                                  languageCode: widget.languageCode,
-                                  size: 18,
-                                ),
-                              ),
-                            ),
-                            TextSpan(
-                              text: widget.languageCode.toLowerCase() == 'ev' &&
-                                      !isPlaceholder
-                                  ? transcribeToTengwar(displayPrimaryText)
-                                  : displayPrimaryText,
-                              style: displayTitleStyle?.copyWith(
-                                color: widget.titlePrimaryColor,
-                                fontFamily:
-                                    widget.languageCode.toLowerCase() == 'ev' &&
-                                            !isPlaceholder
-                                        ? 'TengwarAnnatar'
-                                        : null,
-                              ),
-                            ),
-                            if (!isPlaceholder &&
-                                displaySecondaryScriptTexts.isNotEmpty)
-                              for (int i = 0;
-                                  i < displaySecondaryScriptTexts.length;
-                                  i++) ...[
-                                if (!isPhraseOrSentence ||
-                                    widget.forceSecondaryInline)
-                                  if (!widget.forceSecondaryOnNewLine)
-                                    TextSpan(
-                                      text: '  ·  ',
-                                      style: displayTitleStyle?.copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withValues(alpha: 0.36),
-                                      ),
-                                    ),
-                                if ((isPhraseOrSentence &&
-                                        !widget.forceSecondaryInline) ||
-                                    widget.forceSecondaryOnNewLine)
-                                  const TextSpan(text: '\n'),
-                                TextSpan(
-                                  text: displaySecondaryScriptTexts[i],
-                                  style: displayTitleStyle?.copyWith(
-                                    color: widget.titleSecondaryColor ??
-                                        Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withValues(
-                                              alpha: (0.58 - (i * 0.10))
-                                                  .clamp(0.28, 0.58),
-                                            ),
-                                  ),
-                                ),
-                              ],
-                          ],
+                          children: _buildLemmaTitleRichChildren(
+                            context,
+                            isPlaceholder: isPlaceholder,
+                            displayTitleStyle: displayTitleStyle,
+                            usePerRowDbScriptSizing: usePerRowDbScriptSizing,
+                            scriptTexts: scriptTexts,
+                            displayPrimaryText: displayPrimaryText,
+                            displaySecondaryScriptTexts:
+                                displaySecondaryScriptTexts,
+                            isPhraseOrSentence: isPhraseOrSentence,
+                            titlePrimaryColor: widget.titlePrimaryColor,
+                            titleSecondaryColor: widget.titleSecondaryColor,
+                          ),
                         ),
+                        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                         textAlign: isCenteredLayout
                             ? TextAlign.center
                             : TextAlign.start,
@@ -887,15 +984,14 @@ String dictionaryLemmaSentenceCase(String value) {
   return trimmed;
 }
 
-/// Primary visible lemma string (default script line or [translation]), matching [LanguageLemmaWidget] title logic.
-String dictionaryCardPrimaryTitleText({
+/// Ordered script rows for a card, matching [LanguageLemmaWidget] / primary title logic.
+List<DictionaryCardScriptText> dictionaryCardResolvedScriptTextRows({
   required DictionaryCard card,
   required String languageCode,
   bool suppressScriptTexts = false,
   String? targetLanguageCodeForScriptFilter,
   List<String>? enabledLearningScriptCodes,
 }) {
-  final titleText = HtmlEntityDecoder.decode(card.translation);
   final tFilter = targetLanguageCodeForScriptFilter?.trim().toLowerCase();
   final langNorm = languageCode.trim().toLowerCase();
   final applyScriptFilter = tFilter != null &&
@@ -922,8 +1018,49 @@ String dictionaryCardPrimaryTitleText({
         .where((row) => allow.contains(row.scriptCode.trim().toLowerCase()))
         .toList();
   }
+  return scriptTexts;
+}
+
+/// Primary visible lemma string (default script line or [translation]), matching [LanguageLemmaWidget] title logic.
+String dictionaryCardPrimaryTitleText({
+  required DictionaryCard card,
+  required String languageCode,
+  bool suppressScriptTexts = false,
+  String? targetLanguageCodeForScriptFilter,
+  List<String>? enabledLearningScriptCodes,
+}) {
+  final titleText = HtmlEntityDecoder.decode(card.translation);
+  final scriptTexts = dictionaryCardResolvedScriptTextRows(
+    card: card,
+    languageCode: languageCode,
+    suppressScriptTexts: suppressScriptTexts,
+    targetLanguageCodeForScriptFilter: targetLanguageCodeForScriptFilter,
+    enabledLearningScriptCodes: enabledLearningScriptCodes,
+  );
   if (scriptTexts.isNotEmpty) {
     return HtmlEntityDecoder.decode(scriptTexts.first.text.trim());
   }
   return titleText;
+}
+
+/// DB script metadata for the primary visible line (first resolved script row).
+({String? scriptName, String? scriptCode}) dictionaryCardPrimaryScriptMeta({
+  required DictionaryCard card,
+  required String languageCode,
+  bool suppressScriptTexts = false,
+  String? targetLanguageCodeForScriptFilter,
+  List<String>? enabledLearningScriptCodes,
+}) {
+  final scriptTexts = dictionaryCardResolvedScriptTextRows(
+    card: card,
+    languageCode: languageCode,
+    suppressScriptTexts: suppressScriptTexts,
+    targetLanguageCodeForScriptFilter: targetLanguageCodeForScriptFilter,
+    enabledLearningScriptCodes: enabledLearningScriptCodes,
+  );
+  if (scriptTexts.isEmpty) {
+    return (scriptName: null, scriptCode: null);
+  }
+  final r = scriptTexts.first;
+  return (scriptName: r.scriptName, scriptCode: r.scriptCode);
 }

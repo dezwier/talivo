@@ -239,6 +239,7 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
             conceptId: conceptId,
             autoPlay: shouldAutoPlay,
             showDescription: false,
+            sessionLearningLanguageCode: widget.learningLanguage,
           ),
 
           const SizedBox(height: 12),
@@ -272,6 +273,7 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
                   onTap: () => _handleCardTap(index),
                   displayMode: CardDisplayMode.description,
                   autoPlay: false, // Don't autoplay for description cards
+                  sessionLearningLanguageCode: widget.learningLanguage,
                 );
               }).toList(),
             ),

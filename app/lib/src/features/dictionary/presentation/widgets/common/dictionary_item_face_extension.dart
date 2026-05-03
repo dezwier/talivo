@@ -1,5 +1,12 @@
 part of 'dictionary_item.dart';
 
+String? _parsedScriptLabelFromHint(String? hint) {
+  if (hint == null) return null;
+  final t = hint.trim();
+  final m = RegExp(r'^script:\s*(.+)$', caseSensitive: false).firstMatch(t);
+  return m?.group(1)?.trim();
+}
+
 extension _DictionaryItemFace on _DictionaryItemWidgetState {
   static const Color _evaluationSuccessColor = Color(0xFF3B7A57);
   static const Color _evaluationErrorColor = Color(0xFF8C4A4A);
@@ -867,23 +874,46 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                   enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
                 ),
               );
-          if (languageCode.trim().toLowerCase() == 'ev') {
+          final learningEv = learningRaw.trim().toLowerCase() == 'ev';
+          final nativeEv = languageCode.trim().toLowerCase() == 'ev';
+          if (nativeEv) {
             nativeDisplayText = transcribeToTengwar(nativeDisplayText);
           }
-          if (learningRaw.trim().toLowerCase() == 'ev') {
+          if (learningEv) {
             learningDisplayText = transcribeToTengwar(learningDisplayText);
+          }
+
+          final scaleLearningRow = applyDbScriptFontSizingForLemma(
+            learningRaw,
+            widget.targetLanguageCode,
+          );
+
+          final learningMeta = dictionaryCardPrimaryScriptMeta(
+            card: lc,
+            languageCode: learningRaw,
+            suppressScriptTexts: learningApplies,
+            targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+            enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+          );
+          var learningScriptName = learningMeta.scriptName;
+          var learningScriptCode = learningMeta.scriptCode;
+          if (evaluation != null &&
+              learningApplies &&
+              evaluation.scriptHint != null) {
+            final parsed = _parsedScriptLabelFromHint(evaluation.scriptHint);
+            if (parsed != null && parsed.isNotEmpty) {
+              learningScriptName = parsed;
+              learningScriptCode = null;
+            }
           }
 
           final nativeStyle = baseStyle.copyWith(
             color: evalPrimaryColor(nativeApplies) ?? neutral,
-            fontFamily:
-                languageCode.trim().toLowerCase() == 'ev' ? 'TengwarAnnatar' : null,
+            fontFamily: nativeEv ? 'TengwarAnnatar' : null,
           );
           final learningStyle = baseStyle.copyWith(
             color: evalPrimaryColor(learningApplies) ?? neutral,
-            fontFamily: learningRaw.trim().toLowerCase() == 'ev'
-                ? 'TengwarAnnatar'
-                : null,
+            fontFamily: learningEv ? 'TengwarAnnatar' : null,
           );
 
           lemmaBlocks = [
@@ -907,9 +937,19 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                             ),
                             const SizedBox(width: 6),
                             Flexible(
-                              child: Text(
-                                learningDisplayText,
-                                style: learningStyle,
+                              child: Text.rich(
+                                TextSpan(
+                                  children: textSpansForSingleScriptPhrase(
+                                    learningDisplayText,
+                                    learningStyle,
+                                    scriptName: learningScriptName,
+                                    scriptCode: learningScriptCode,
+                                    useTengwarFont: learningEv,
+                                    applyDbScriptSizing: scaleLearningRow,
+                                  ),
+                                ),
+                                textHeightBehavior:
+                                    kScriptAwareRichTextHeightBehavior,
                                 textAlign: TextAlign.right,
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
@@ -939,9 +979,17 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                             ),
                             const SizedBox(width: 6),
                             Flexible(
-                              child: Text(
-                                nativeDisplayText,
-                                style: nativeStyle,
+                              child: Text.rich(
+                                TextSpan(
+                                  children: textSpansForSingleScriptPhrase(
+                                    nativeDisplayText,
+                                    nativeStyle,
+                                    useTengwarFont: nativeEv,
+                                    applyDbScriptSizing: false,
+                                  ),
+                                ),
+                                textHeightBehavior:
+                                    kScriptAwareRichTextHeightBehavior,
                                 textAlign: TextAlign.start,
                                 maxLines: 3,
                                 overflow: TextOverflow.ellipsis,
