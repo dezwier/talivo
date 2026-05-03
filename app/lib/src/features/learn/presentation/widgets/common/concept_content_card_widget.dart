@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
@@ -343,7 +346,9 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
   Widget _buildGrammarBullets(BuildContext context) {
     final theme = Theme.of(context);
     final items = _grammarItems!;
-    return Padding(
+    final user = context.watch<AuthProvider?>()?.currentUser;
+    final lemmaId = widget.learningLemma['id'] as int?;
+    final column = Padding(
       padding: const EdgeInsets.only(left: 24, right: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -391,6 +396,23 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
           );
         }).toList(),
       ),
+    );
+    final expl = user?.langNative.trim() ?? '';
+    if (user?.isAdmin != true ||
+        lemmaId == null ||
+        lemmaId == 0 ||
+        expl.isEmpty) {
+      return column;
+    }
+    return GrammarBreakdownAdminLongPressShell(
+      isAdmin: true,
+      lemmaId: lemmaId,
+      explanationLanguageCode: expl.toLowerCase(),
+      userId: user!.id,
+      onRegenerated: (r) {
+        setState(() => _grammarItems = r.breakdown);
+      },
+      child: column,
     );
   }
 }

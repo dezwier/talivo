@@ -12,7 +12,6 @@ from arq.connections import ArqRedis, RedisSettings
 from app.core.config import settings
 from app.core.database import engine
 from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
-from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
 from app.services.lemma_generation_queue import run_lemma_generation
 from app.services.image_service import generate_concept_image_logic, get_concept_image_url
 from app.schemas.concept import GenerateImageRequest
@@ -80,9 +79,6 @@ async def lemma_task(
                     send_card_ready_push(session, concept_id, term)
             except Exception as push_err:
                 logger.warning("Push after lemma completion failed: %s", push_err)
-            lemma_id = result.get("id") if result else None
-            if lemma_id is not None:
-                schedule_grammar_breakdown_prefill(lemma_id)
     except Exception as e:
         logger.exception(f"lemma_task {job_id} failed")
         completed_at = datetime.utcnow()

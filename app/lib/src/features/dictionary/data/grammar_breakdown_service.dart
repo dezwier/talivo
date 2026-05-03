@@ -259,5 +259,6 @@ class GrammarBreakdownService {
     } catch (_) {
       // Best-effort invalidation.
     }
+    await ApiResponseCache.instance.removeGrammarBreakdownForLemma(lemmaId);
   }
 }

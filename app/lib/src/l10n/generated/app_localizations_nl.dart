@@ -447,6 +447,17 @@ class AppLocalizationsNl extends AppLocalizations {
       'Daglimiet bereikt. Wordt om middernacht (jouw tijdzone) gereset.';
 
   @override
+  String get grammarBreakdownAdminRegenerateSheetTitle =>
+      'Ontleding opnieuw genereren';
+
+  @override
+  String get grammarBreakdownAdminRegenerateSheetBody =>
+      'Haalt een nieuwe ontleding van de server. Telt mee voor je daglimiet.';
+
+  @override
+  String get grammarBreakdownAdminRegenerateButton => 'Opnieuw genereren';
+
+  @override
   String get commonClose => 'Sluiten';
 
   @override

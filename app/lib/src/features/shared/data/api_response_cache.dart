@@ -77,6 +77,25 @@ class ApiResponseCache {
     }
   }
 
+  /// Removes entries whose cache [name] is `gb_<lemmaId>_<lang>` for any language and user suffix.
+  /// Used when lemma text changes so stale grammar breakdown is not read from disk.
+  Future<void> removeGrammarBreakdownForLemma(int lemmaId) async {
+    if (lemmaId <= 0) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final needle = '$_keyPrefix' 'gb_$lemmaId' '_';
+      for (final key in prefs.getKeys()) {
+        if (key.startsWith(needle)) {
+          await prefs.remove(key);
+        }
+      }
+    } catch (error, stackTrace) {
+      debugPrint(
+        'ApiResponseCache.removeGrammarBreakdownForLemma failed lemma=$lemmaId: $error\n$stackTrace',
+      );
+    }
+  }
+
   /// Removes all API cache entries (all users). Use for testing or global clear.
   Future<void> clearAll() async {
     try {

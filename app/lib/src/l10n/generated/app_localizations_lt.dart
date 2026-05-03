@@ -450,6 +450,17 @@ class AppLocalizationsLt extends AppLocalizations {
       'Dienos limitas pasiektas. Atnaujinama vidurnaktį (jūsų laiko juosta).';
 
   @override
+  String get grammarBreakdownAdminRegenerateSheetTitle =>
+      'Iš naujo generuoti analizę';
+
+  @override
+  String get grammarBreakdownAdminRegenerateSheetBody =>
+      'Gauna naują analizę iš serverio. Skaičiuojama į dienos limitą.';
+
+  @override
+  String get grammarBreakdownAdminRegenerateButton => 'Generuoti iš naujo';
+
+  @override
   String get commonClose => 'Uždaryti';
 
   @override

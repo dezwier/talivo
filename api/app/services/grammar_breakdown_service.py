@@ -139,6 +139,22 @@ def delete_breakdown(
         session.flush()
 
 
+def delete_all_breakdowns_for_lemma(session: Session, lemma_id: int) -> None:
+    """
+    Delete all cached grammar_breakdown rows for a lemma (every explanation_language).
+    Caller must commit. Used when lemma text / entry_kind changes so cache cannot stay stale.
+    """
+    if lemma_id <= 0:
+        return
+    rows = session.exec(
+        select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == lemma_id)
+    ).all()
+    for row in rows:
+        session.delete(row)
+    if rows:
+        session.flush()
+
+
 def get_existing_breakdown(
     session: Session,
     lemma_id: int,

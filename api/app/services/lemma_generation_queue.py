@@ -13,7 +13,6 @@ from app.core.database import engine
 from app.models.concept_topic import ConceptTopic
 from app.models.topic import Topic
 
-from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
 from app.services.llm_service import call_gemini_api
 from app.services.prompt_service import (
     generate_lemma_system_instruction,
@@ -276,9 +275,6 @@ class LemmaGenerationQueue:
                             send_card_ready_push(session, job.concept_id, job.term)
                     except Exception as push_err:
                         logger.warning("Push after lemma completion failed: %s", push_err)
-                    lemma_id = result.get("id") if result else None
-                    if lemma_id is not None:
-                        schedule_grammar_breakdown_prefill(lemma_id)
         except Exception as e:
             job.status = JobStatus.FAILED
             job.error = str(e)

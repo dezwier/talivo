@@ -585,24 +585,13 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          compactImageBack
-              ? Tooltip(
-                  message: () {
-                    final r = _asymComputedBackAspectRatio;
-                    return r != null
-                        ? 'Image aspect ${r.toStringAsFixed(2)} (width÷height, max ${_DictionaryItemWidgetState._kAsymBackImageAspectMax.toStringAsFixed(0)}). Sized so lemmas and grammar fit the front card height.'
-                        : 'Measuring the image aspect that fits grammar…';
-                  }(),
-                  child: AspectRatio(
-                    aspectRatio: _asymComputedBackAspectRatio ??
-                        _kAsymBackImageAspectBeforeMeasure,
-                    child: _buildCollectorImage(context),
-                  ),
-                )
-              : AspectRatio(
-                  aspectRatio: 1.0,
-                  child: _buildCollectorImage(context),
-                ),
+          AspectRatio(
+            aspectRatio: compactImageBack
+                ? (_asymComputedBackAspectRatio ??
+                    _kAsymBackImageAspectBeforeMeasure)
+                : 1.0,
+            child: _buildCollectorImage(context),
+          ),
           if (widget.showConceptInfo) ...[
             const SizedBox(height: 6),
             Center(

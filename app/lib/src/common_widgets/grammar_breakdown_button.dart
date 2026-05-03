@@ -9,6 +9,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
+import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 
 /// Button that fetches and shows a language-feature breakdown for a lemma in a bottom drawer.
@@ -37,10 +38,10 @@ class GrammarBreakdownButton extends StatefulWidget {
   static void showBreakdownDrawer(
     BuildContext context,
     GrammarBreakdownResult result, {
+    required int lemmaId,
     String? nativeLanguageCode,
+    required String explanationLanguageCode,
   }) {
-    final items = result.breakdown;
-    final fullSentence = items.map((e) => e.wordGroup).join(' ');
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -49,11 +50,12 @@ class GrammarBreakdownButton extends StatefulWidget {
       enableDrag: true,
       builder: (ctx) => DraggableSheetWrapper(
         childBuilder: (scrollController) => _GrammarBreakdownDrawer(
-          items: items,
-          fullSentence: fullSentence,
-          nativeTranslation: result.nativeTranslation,
-          phraseLanguageCode: result.phraseLanguageCode,
-          nativeLanguageCode: result.nativeTranslation != null ? (nativeLanguageCode ?? result.phraseLanguageCode) : null,
+          initialResult: result,
+          lemmaId: lemmaId,
+          explanationLanguageCode: explanationLanguageCode,
+          nativeLanguageCodeForFlag: result.nativeTranslation != null
+              ? (nativeLanguageCode ?? result.phraseLanguageCode)
+              : null,
           scrollController: scrollController,
         ),
       ),
@@ -65,26 +67,65 @@ class GrammarBreakdownButton extends StatefulWidget {
 }
 
 /// Bottom drawer for language-feature breakdown (same style as topic drawer).
-class _GrammarBreakdownDrawer extends StatelessWidget {
-  final List<GrammarBreakdownItem> items;
-  final String fullSentence;
-  final String? nativeTranslation;
-  final String? phraseLanguageCode;
-  final String? nativeLanguageCode;
-  final ScrollController scrollController;
-
+class _GrammarBreakdownDrawer extends StatefulWidget {
   const _GrammarBreakdownDrawer({
-    required this.items,
-    required this.fullSentence,
-    this.nativeTranslation,
-    this.phraseLanguageCode,
-    this.nativeLanguageCode,
+    required this.initialResult,
+    required this.lemmaId,
+    required this.explanationLanguageCode,
+    this.nativeLanguageCodeForFlag,
     required this.scrollController,
   });
+
+  final GrammarBreakdownResult initialResult;
+  final int lemmaId;
+  final String explanationLanguageCode;
+  final String? nativeLanguageCodeForFlag;
+  final ScrollController scrollController;
+
+  @override
+  State<_GrammarBreakdownDrawer> createState() => _GrammarBreakdownDrawerState();
+}
+
+class _GrammarBreakdownDrawerState extends State<_GrammarBreakdownDrawer> {
+  late GrammarBreakdownResult _result;
+
+  @override
+  void initState() {
+    super.initState();
+    _result = widget.initialResult;
+  }
+
+  String get _fullSentence =>
+      _result.breakdown.map((e) => e.wordGroup).join(' ');
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final nativeTranslation = _result.nativeTranslation;
+    final phraseLanguageCode = _result.phraseLanguageCode;
+    final nativeLanguageCode = widget.nativeLanguageCodeForFlag;
+    final user = context.watch<AuthProvider>().currentUser;
+    final isAdmin = user?.isAdmin ?? false;
+    final explNorm = widget.explanationLanguageCode.trim().toLowerCase();
+
+    final bullets = GrammarBreakdownBulletsColumn(
+      items: _result.breakdown,
+      padding: EdgeInsets.zero,
+    );
+    final bulletsChild = isAdmin &&
+            user != null &&
+            explNorm.isNotEmpty &&
+            widget.lemmaId > 0
+        ? GrammarBreakdownAdminLongPressShell(
+            isAdmin: true,
+            lemmaId: widget.lemmaId,
+            explanationLanguageCode: explNorm,
+            userId: user.id,
+            onRegenerated: (r) => setState(() => _result = r),
+            child: bullets,
+          )
+        : bullets;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final height = constraints.maxHeight;
@@ -111,7 +152,8 @@ class _GrammarBreakdownDrawer extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 0.0),
                 child: Text(
-                  AppLocalizations.of(context)?.grammarBreakdownTitle ?? 'Grammatical Breakdown',
+                  AppLocalizations.of(context)?.grammarBreakdownTitle ??
+                      'Grammatical Breakdown',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
@@ -121,24 +163,26 @@ class _GrammarBreakdownDrawer extends StatelessWidget {
               const Divider(height: 1),
               Flexible(
                 child: ListView(
-                  controller: scrollController,
+                  controller: widget.scrollController,
                   padding: const EdgeInsets.fromLTRB(16.0, 16.0, 16.0, 24.0),
                   children: [
-                    if (nativeTranslation != null && nativeTranslation!.isNotEmpty) ...[
+                    if (nativeTranslation != null &&
+                        nativeTranslation.isNotEmpty) ...[
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          if (nativeLanguageCode != null && nativeLanguageCode!.isNotEmpty)
+                          if (nativeLanguageCode != null &&
+                              nativeLanguageCode.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(right: 8.0),
                               child: LanguageFlagWidget(
-                                languageCode: nativeLanguageCode!,
+                                languageCode: nativeLanguageCode,
                                 size: 20,
                               ),
                             ),
                           Expanded(
                             child: Text(
-                              nativeTranslation!,
+                              nativeTranslation,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 fontWeight: FontWeight.w500,
                                 color: theme.colorScheme.onSurface,
@@ -152,17 +196,18 @@ class _GrammarBreakdownDrawer extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        if (phraseLanguageCode != null && phraseLanguageCode!.isNotEmpty)
+                        if (phraseLanguageCode != null &&
+                            phraseLanguageCode.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(right: 8.0),
                             child: LanguageFlagWidget(
-                              languageCode: phraseLanguageCode!,
+                              languageCode: phraseLanguageCode,
                               size: 20,
                             ),
                           ),
                         Expanded(
                           child: Text(
-                            fullSentence,
+                            _fullSentence,
                             style: theme.textTheme.bodyLarge?.copyWith(
                               fontWeight: FontWeight.w500,
                               color: theme.colorScheme.onSurface,
@@ -174,10 +219,7 @@ class _GrammarBreakdownDrawer extends StatelessWidget {
                     const SizedBox(height: 20),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20.0, 0, 20.0, 5.0),
-                      child: GrammarBreakdownBulletsColumn(
-                        items: items,
-                        padding: EdgeInsets.zero,
-                      ),
+                      child: bulletsChild,
                     ),
                   ],
                 ),
@@ -301,7 +343,17 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
   }
 
   void _showBreakdownDrawer(GrammarBreakdownResult result, {String? nativeLanguageCode}) {
-    GrammarBreakdownButton.showBreakdownDrawer(context, result, nativeLanguageCode: nativeLanguageCode);
+    final auth = context.read<AuthProvider>();
+    final user = auth.currentUser;
+    if (user == null) return;
+    final expl = (widget.explanationLanguageCode ?? user.langNative).trim();
+    GrammarBreakdownButton.showBreakdownDrawer(
+      context,
+      result,
+      lemmaId: widget.lemmaId,
+      nativeLanguageCode: nativeLanguageCode,
+      explanationLanguageCode: expl.isEmpty ? user.langNative.trim() : expl,
+    );
   }
 
   @override
