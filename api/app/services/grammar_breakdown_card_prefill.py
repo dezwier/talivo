@@ -1,10 +1,14 @@
 """
 Background prefill of grammar_breakdown for a lemma after card (lemma) creation.
 Uses the same get_or_create_breakdown path as the API and cron; does not consume daily quota.
+
+Explanations are always in the owner's **native** language; the lemma text is analysed in its
+own (typically learning) language. We do not prefill a second row keyed by lang_learning — that
+would store explanations in the learning language and confuse dictionary/lesson payloads, which
+only attach the native-explanation cache.
 """
 import logging
 import threading
-from typing import FrozenSet
 
 from sqlmodel import Session
 
@@ -16,19 +20,15 @@ from app.services.grammar_breakdown_service import get_or_create_breakdown
 logger = logging.getLogger(__name__)
 
 
-def _explanation_codes_for_owner(user: User) -> FrozenSet[str]:
-    codes: set[str] = set()
-    for raw in (user.lang_native, user.lang_learning):
-        c = (raw or "").strip().lower()
-        if c:
-            codes.add(c)
-    return frozenset(codes)
+def _native_explanation_code_for_prefill(user: User) -> str | None:
+    c = (user.lang_native or "").strip().lower()
+    return c or None
 
 
 def prefill_grammar_breakdowns_for_lemma_owner(lemma_id: int) -> None:
     """
-    Generate cached grammar breakdown rows for the concept owner's native and learning
-    explanation languages (deduplicated). Failures are logged; does not raise.
+    Generate a cached grammar_breakdown row for (lemma, owner's native explanation language)
+    when phrase language differs from native. Failures are logged; does not raise.
     """
     with Session(engine) as session:
         lemma = session.get(Lemma, lemma_id)
@@ -52,32 +52,40 @@ def prefill_grammar_breakdowns_for_lemma_owner(lemma_id: int) -> None:
             )
             return
 
-        codes = _explanation_codes_for_owner(owner)
-        if not codes:
+        code = _native_explanation_code_for_prefill(owner)
+        if not code:
             logger.info(
-                "grammar_breakdown prefill: no explanation languages for owner user_id=%s lemma_id=%s",
+                "grammar_breakdown prefill: no native language for owner user_id=%s lemma_id=%s",
                 owner.id,
                 lemma_id,
             )
             return
 
-        for code in sorted(codes):
-            try:
-                get_or_create_breakdown(
-                    session=session,
-                    lemma_id=lemma_id,
-                    explanation_language_code=code,
-                )
-                session.commit()
-            except Exception as e:
-                session.rollback()
-                logger.warning(
-                    "grammar_breakdown prefill failed lemma_id=%s explanation_lang=%s: %s",
-                    lemma_id,
-                    code,
-                    e,
-                    exc_info=True,
-                )
+        if lemma.language_code.strip().lower() == code:
+            logger.info(
+                "grammar_breakdown prefill skip: lemma language equals native "
+                "(cannot mix phrase and explanation) lemma_id=%s lang=%s",
+                lemma_id,
+                code,
+            )
+            return
+
+        try:
+            get_or_create_breakdown(
+                session=session,
+                lemma_id=lemma_id,
+                explanation_language_code=code,
+            )
+            session.commit()
+        except Exception as e:
+            session.rollback()
+            logger.warning(
+                "grammar_breakdown prefill failed lemma_id=%s explanation_lang=%s: %s",
+                lemma_id,
+                code,
+                e,
+                exc_info=True,
+            )
 
 
 def schedule_grammar_breakdown_prefill(lemma_id: int | None) -> None:
