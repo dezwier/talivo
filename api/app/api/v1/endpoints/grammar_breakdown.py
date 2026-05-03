@@ -7,6 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlmodel import Session, select
 
+from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import Lemma, User, GrammarBreakdown
@@ -87,7 +88,10 @@ async def get_grammar_breakdown_daily_quota(
         session, current_user.id, timezone_str=current_user.timezone
     )
     is_sub = is_user_subscriber(session, current_user.id)
-    limit = get_daily_grammar_breakdown_limit(is_sub)
+    if getattr(current_user, "is_admin", False):
+        limit = ADMIN_EFFECTIVE_DAILY_QUOTA
+    else:
+        limit = get_daily_grammar_breakdown_limit(is_sub)
     return GrammarBreakdownDailyQuotaResponse(
         used_today=used_today,
         limit=limit,
@@ -190,15 +194,19 @@ async def get_grammar_breakdown(
         )
 
     # No cache: enforce quota before generating
-    limit = get_daily_grammar_breakdown_limit(is_user_subscriber(session, current_user.id))
-    used_today = get_daily_grammar_breakdown_count(
-        session, current_user.id, timezone_str=current_user.timezone
-    )
-    if used_today >= limit:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Daily limit reached ({limit} per day). Resets at midnight in your timezone.",
+    is_admin = getattr(current_user, "is_admin", False)
+    if not is_admin:
+        limit = get_daily_grammar_breakdown_limit(
+            is_user_subscriber(session, current_user.id)
         )
+        used_today = get_daily_grammar_breakdown_count(
+            session, current_user.id, timezone_str=current_user.timezone
+        )
+        if used_today >= limit:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Daily limit reached ({limit} per day). Resets at midnight in your timezone.",
+            )
 
     try:
         items = get_or_create_breakdown(
@@ -212,7 +220,8 @@ async def get_grammar_breakdown(
             detail=str(e),
         ) from e
 
-    log_grammar_breakdown_for_quota(session, current_user.id)
+    if not is_admin:
+        log_grammar_breakdown_for_quota(session, current_user.id)
     session.commit()
 
     phrase_language_code = lemma.language_code

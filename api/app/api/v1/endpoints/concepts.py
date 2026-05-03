@@ -21,7 +21,7 @@ from app.services.filter_service import (
     parse_topic_ids,
     build_base_filtered_query,
 )
-from app.core.config import settings
+from app.core.config import settings, ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.services.subscription_service import is_user_subscriber
 from app.services.lemma_script_service import get_default_script_texts_for_lemmas
 from app.services.concept_service import (
@@ -80,7 +80,10 @@ async def get_daily_quota(
     created_today = get_daily_concept_creation_count(
         session, current_user.id, timezone_str=current_user.timezone
     )
-    limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
+    if getattr(current_user, "is_admin", False):
+        limit = ADMIN_EFFECTIVE_DAILY_QUOTA
+    else:
+        limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
     return DailyQuotaResponse(
         created_today=created_today,
         limit=limit,
@@ -100,11 +103,16 @@ async def create_concept_only(
 
     Returns created concept plus cards_created_today and cards_remaining_today.
     """
+    is_admin = getattr(current_user, "is_admin", False)
     created_today = get_daily_concept_creation_count(
         session, current_user.id, timezone_str=current_user.timezone
     )
-    limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
-    if created_today >= limit:
+    limit = (
+        ADMIN_EFFECTIVE_DAILY_QUOTA
+        if is_admin
+        else get_daily_concept_limit(is_user_subscriber(session, current_user.id))
+    )
+    if not is_admin and created_today >= limit:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
@@ -119,7 +127,8 @@ async def create_concept_only(
             topic_ids=request.topic_ids,
             photo_created_at=request.photo_created_at,
         )
-        log_concept_creation_for_quota(session, current_user.id)
+        if not is_admin:
+            log_concept_creation_for_quota(session, current_user.id)
         session.commit()
         concept_response = create_concept_response(concept, session, topic_ids=request.topic_ids or [])
         cards_created_today = created_today + 1

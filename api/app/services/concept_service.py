@@ -17,6 +17,7 @@ from app.models.models import (
     GrammarBreakdownUsageLog,
     GrammarCatalogLemma,
     Lemma,
+    User,
     UserLemmaScript,
     Exercise,
     Topic,
@@ -468,6 +469,9 @@ def user_can_edit_concept(session: Session, concept_id: int, user_id: int) -> bo
     concept = session.get(Concept, concept_id)
     if not concept:
         return False
+    user = session.get(User, user_id)
+    if user is not None and getattr(user, "is_admin", False):
+        return True
     if concept.user_id == user_id:
         return True
     topic_ids = [

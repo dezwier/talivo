@@ -483,19 +483,21 @@ async def _generate_lemmas_for_concepts_list(
         ).one()
         if (count or 0) > 0:
             concepts_that_need_quota.append(concept)
-    created_today = get_daily_concept_creation_count(
-        session, current_user.id, timezone_str=current_user.timezone
-    )
-    limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
-    if created_today + len(concepts_that_need_quota) > limit:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+    is_admin = getattr(current_user, "is_admin", False)
+    if not is_admin:
+        created_today = get_daily_concept_creation_count(
+            session, current_user.id, timezone_str=current_user.timezone
         )
-    for _ in concepts_that_need_quota:
-        log_concept_creation_for_quota(session, current_user.id)
-    if concepts_that_need_quota:
-        session.commit()
+        limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
+        if created_today + len(concepts_that_need_quota) > limit:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
+            )
+        for _ in concepts_that_need_quota:
+            log_concept_creation_for_quota(session, current_user.id)
+        if concepts_that_need_quota:
+            session.commit()
 
     # Enqueue jobs immediately without checking for existing lemmas
     # The worker will check for existing lemmas and skip if complete

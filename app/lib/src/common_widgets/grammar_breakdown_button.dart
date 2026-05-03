@@ -281,7 +281,9 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
     }
 
     // Quota exhausted and no cached breakdown: premium -> info message, free -> membership drawer
-    final quotaExhausted = _remainingToday != null && _remainingToday! == 0;
+    final quotaExhausted = !user.isAdmin &&
+        _remainingToday != null &&
+        _remainingToday! == 0;
     final hasCached = _cachedForThisLemma == true;
     if (quotaExhausted && !hasCached) {
       if (user.isSubscriber) {
@@ -316,7 +318,9 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      if (e.statusCode == 403 && (e.message.contains('Daily limit') || e.message.contains('limit reached'))) {
+      if (!user.isAdmin &&
+          e.statusCode == 403 &&
+          (e.message.contains('Daily limit') || e.message.contains('limit reached'))) {
         if (user.isSubscriber) {
           AppSnackbar.showWarning(
             context,
@@ -372,7 +376,9 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
     }
 
     final theme = Theme.of(context);
-    final quotaExhausted = _remainingToday != null && _remainingToday! == 0;
+    final quotaExhausted = user.isAdmin != true &&
+        _remainingToday != null &&
+        _remainingToday! == 0;
     final hasCached = _cachedForThisLemma == true;
     // Only disable when quota exhausted AND no cached breakdown for this lemma+language
     final showDisabledLook = _isLoading || (quotaExhausted && !hasCached);

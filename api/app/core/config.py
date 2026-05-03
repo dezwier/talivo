@@ -173,6 +173,9 @@ class Settings(BaseSettings):
         super().__init__(**kwargs)
 
 
+# Sentinel for admin "unlimited" daily quota API responses (JSON-safe).
+ADMIN_EFFECTIVE_DAILY_QUOTA = 1_000_000
+
 # Create settings instance
 settings = Settings()
 

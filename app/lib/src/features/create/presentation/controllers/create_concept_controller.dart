@@ -744,8 +744,12 @@ class CreateConceptController extends ChangeNotifier {
 
     if (cardsRemainingToday != null) {
       final user = _authProvider.currentUser;
-      final tierCap = user?.isSubscriber == true ? 100 : 5;
-      _cardsRemainingToday = min(cardsRemainingToday, tierCap);
+      if (user?.isAdmin == true) {
+        _cardsRemainingToday = cardsRemainingToday;
+      } else {
+        final tierCap = user?.isSubscriber == true ? 100 : 5;
+        _cardsRemainingToday = min(cardsRemainingToday, tierCap);
+      }
     }
 
     return CreateConceptResult(
@@ -787,8 +791,12 @@ class CreateConceptController extends ChangeNotifier {
           final remaining = data?['remaining_today'] as int?;
           if (remaining != null) {
             final user = _authProvider.currentUser!;
-            final tierCap = user.isSubscriber ? 100 : 5;
-            _cardsRemainingToday = min(remaining, tierCap);
+            if (user.isAdmin) {
+              _cardsRemainingToday = remaining;
+            } else {
+              final tierCap = user.isSubscriber ? 100 : 5;
+              _cardsRemainingToday = min(remaining, tierCap);
+            }
           }
         }
         _initializedQuotaUserId = userId;
