@@ -1062,15 +1062,11 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       applyDbScriptSizing: applyExerciseSizing,
       learningFontSizingContext: learningFontSizingContext,
     ).copyWith(fontFamily: closeLearningEv ? 'TengwarAnnatar' : null);
-    final closeRevealedWordStyle = scriptScaledLemmaTextStyle(
-      Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16),
-      scriptName: learningScriptMeta.scriptName,
-      scriptCode: learningScriptMeta.scriptCode,
-      learningFontSizeFromApi: learningScriptMeta.learningFontSize,
-      disableScaling: closeLearningEv,
-      applyDbScriptSizing: applyExerciseSizing,
-      learningFontSizingContext: learningFontSizingContext,
-    ).copyWith(fontFamily: closeLearningEv ? 'TengwarAnnatar' : null);
+    final closeRevealedPhraseRichBaseStyle =
+        (Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16))
+            .copyWith(
+      fontFamily: closeLearningEv ? 'TengwarAnnatar' : null,
+    );
     final applyTranslationScriptSizing =
         applyExerciseSizing && nativeTranslation.isEmpty;
     final evalItem =
@@ -1429,9 +1425,34 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                                             closeBlankTypingStyle,
                                       );
                                     }
-                                    return Text(
-                                      leading + _allWords[index] + trailing,
-                                      style: closeRevealedWordStyle,
+                                    final revealedSegment =
+                                        leading + _allWords[index] + trailing;
+                                    return Text.rich(
+                                      TextSpan(
+                                        children:
+                                            textSpansForSingleScriptPhrase(
+                                          closeLearningEv
+                                              ? transcribeToTengwar(
+                                                  revealedSegment,
+                                                )
+                                              : revealedSegment,
+                                          closeRevealedPhraseRichBaseStyle,
+                                          scriptName:
+                                              learningScriptMeta.scriptName,
+                                          scriptCode:
+                                              learningScriptMeta.scriptCode,
+                                          learningFontSizeFromApi:
+                                              learningScriptMeta
+                                                  .learningFontSize,
+                                          useTengwarFont: closeLearningEv,
+                                          applyDbScriptSizing:
+                                              applyExerciseSizing,
+                                          learningFontSizingContext:
+                                              learningFontSizingContext,
+                                        ),
+                                      ),
+                                      textHeightBehavior:
+                                          kScriptAwareRichTextHeightBehavior,
                                     );
                                   }),
                                 ),
@@ -1487,10 +1508,26 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         child: canRenderEvaluationCard
                             ? buildEvaluationCard()
-                            : Text(
-                                _originalPhrase,
-                                style: closeRevealedWordStyle,
+                            : Text.rich(
+                                TextSpan(
+                                  children: textSpansForSingleScriptPhrase(
+                                    closeLearningEv
+                                        ? transcribeToTengwar(_originalPhrase)
+                                        : _originalPhrase,
+                                    closeRevealedPhraseRichBaseStyle,
+                                    scriptName: learningScriptMeta.scriptName,
+                                    scriptCode: learningScriptMeta.scriptCode,
+                                    learningFontSizeFromApi:
+                                        learningScriptMeta.learningFontSize,
+                                    useTengwarFont: closeLearningEv,
+                                    applyDbScriptSizing: applyExerciseSizing,
+                                    learningFontSizingContext:
+                                        learningFontSizingContext,
+                                  ),
+                                ),
                                 textAlign: TextAlign.center,
+                                textHeightBehavior:
+                                    kScriptAwareRichTextHeightBehavior,
                               ),
                       ),
                       SizedBox(
