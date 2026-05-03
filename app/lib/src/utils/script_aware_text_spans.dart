@@ -2,16 +2,27 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/constants/script_font_scales.dart';
 
-/// [script_name] / [script_code] from API lemma JSON (e.g. lesson [learning_lemma]).
-({String? scriptName, String? scriptCode}) scriptMetaFromLemmaJson(
+/// [script_name] / [script_code] / optional [learning_font_size] from API lemma JSON.
+({String? scriptName, String? scriptCode, double? learningFontSize})
+    scriptMetaFromLemmaJson(
   Map<String, dynamic>? lemma,
 ) {
-  if (lemma == null) return (scriptName: null, scriptCode: null);
+  if (lemma == null) {
+    return (scriptName: null, scriptCode: null, learningFontSize: null);
+  }
   final name = lemma['script_name'];
   final code = lemma['script_code'];
+  final rawLf = lemma['learning_font_size'];
+  double? learningFontSize;
+  if (rawLf is num) {
+    learningFontSize = rawLf.toDouble();
+  } else if (rawLf is String) {
+    learningFontSize = double.tryParse(rawLf.trim());
+  }
   return (
     scriptName: name is String && name.trim().isNotEmpty ? name.trim() : null,
     scriptCode: code is String && code.trim().isNotEmpty ? code.trim() : null,
+    learningFontSize: learningFontSize,
   );
 }
 
@@ -42,20 +53,21 @@ TextStyle scriptScaledLemmaTextStyle(
   TextStyle base, {
   String? scriptName,
   String? scriptCode,
+  double? learningFontSizeFromApi,
   bool disableScaling = false,
   bool applyDbScriptSizing = true,
   double fallbackFontSize = 14,
-  Map<String, double>? multipliers,
+  LearningFontSizingContext? learningFontSizingContext,
 }) {
   final resolved =
       base.fontSize != null ? base : base.copyWith(fontSize: fallbackFontSize);
   if (disableScaling) return resolved;
   final baseSize = resolved.fontSize ?? fallbackFontSize;
   final mult = applyDbScriptSizing
-      ? scriptFontSizeMultiplier(
-          scriptName: scriptName,
+      ? learningFontSizeScaleForLemma(
+          learningFontSizeFromApi: learningFontSizeFromApi,
           scriptCode: scriptCode,
-          multipliers: multipliers,
+          sizingContext: learningFontSizingContext,
         )
       : 1.0;
   return resolved.copyWith(fontSize: baseSize * mult);
@@ -68,19 +80,21 @@ List<TextSpan> textSpansForSingleScriptPhrase(
   TextStyle baseStyle, {
   String? scriptName,
   String? scriptCode,
+  double? learningFontSizeFromApi,
   bool useTengwarFont = false,
   bool applyDbScriptSizing = true,
   double fallbackFontSize = 14,
-  Map<String, double>? multipliers,
+  LearningFontSizingContext? learningFontSizingContext,
 }) {
   final style = scriptScaledLemmaTextStyle(
     baseStyle,
     scriptName: scriptName,
     scriptCode: scriptCode,
+    learningFontSizeFromApi: learningFontSizeFromApi,
     disableScaling: useTengwarFont,
     applyDbScriptSizing: applyDbScriptSizing,
     fallbackFontSize: fallbackFontSize,
-    multipliers: multipliers,
+    learningFontSizingContext: learningFontSizingContext,
   );
   return [TextSpan(text: text, style: style)];
 }
@@ -88,12 +102,19 @@ List<TextSpan> textSpansForSingleScriptPhrase(
 /// One [TextSpan] per ordered lemma script row; entire row uses that row’s DB
 /// script multiplier (not per Unicode grapheme).
 List<TextSpan> textSpansForLemmaScriptRows(
-  List<({String text, String scriptName, String scriptCode})> rows,
+  List<
+          ({
+            String text,
+            String scriptName,
+            String scriptCode,
+            double? learningFontSize,
+          })>
+      rows,
   TextStyle baseStyle, {
   bool useTengwarFont = false,
   bool applyDbScriptSizing = true,
   double fallbackFontSize = 14,
-  Map<String, double>? multipliers,
+  LearningFontSizingContext? learningFontSizingContext,
 }) {
   if (rows.isEmpty) {
     return [TextSpan(text: '', style: baseStyle)];
@@ -106,10 +127,11 @@ List<TextSpan> textSpansForLemmaScriptRows(
           baseStyle,
           scriptName: r.scriptName,
           scriptCode: r.scriptCode,
+          learningFontSizeFromApi: r.learningFontSize,
           disableScaling: useTengwarFont,
           applyDbScriptSizing: applyDbScriptSizing,
           fallbackFontSize: fallbackFontSize,
-          multipliers: multipliers,
+          learningFontSizingContext: learningFontSizingContext,
         ),
       ),
   ];

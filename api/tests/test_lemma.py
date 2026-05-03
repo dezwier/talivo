@@ -19,6 +19,7 @@ from app.models.models import (
 from app.services.lemma_service import create_or_update_lemma_from_llm_data, validate_llm_lemma_data
 from app.services import audio_service
 from app.services.lemma_script_service import (
+    build_lemma_script_payloads,
     get_default_script_text_for_lemma,
     get_pronunciation_script_text_for_lemma,
 )
@@ -589,3 +590,52 @@ def test_generate_and_store_lemma_audio_prefers_pronunciation_and_fallbacks(
     assert spoken_inputs[0] == "あめ"
     assert spoken_inputs[1] == "雪"
     assert spoken_inputs[2] == "override reading"
+
+
+def test_build_lemma_script_payloads_includes_learning_font_size(test_user):
+    """script.learning_font_size is exposed on each script_text row for clients."""
+    user, _ = test_user
+    with Session(engine) as session:
+        latin_id = _ensure_language_has_latin_default_script(session, "nl")
+        latin = session.get(Script, latin_id)
+        assert latin is not None
+        latin.learning_font_size = 1.25
+        session.add(latin)
+        session.commit()
+
+        topic = Topic(name="FontSizeTestTopic")
+        session.add(topic)
+        session.commit()
+        session.refresh(topic)
+
+        concept = Concept(user_id=user.id, term="LfsTest")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+        session.commit()
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="nl",
+            entry_kind="sentence",
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+
+        session.add(
+            LemmaScript(lemma_id=lemma.id, script_id=latin_id, text="hallo")
+        )
+        session.commit()
+
+        payloads = build_lemma_script_payloads(session, [lemma.id])
+        rows = payloads[lemma.id]
+        assert any(
+            float(r["learning_font_size"]) == 1.25
+            for r in rows
+            if r["script_code"] == "latin"
+        )

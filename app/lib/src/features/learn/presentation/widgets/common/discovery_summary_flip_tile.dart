@@ -7,6 +7,8 @@ import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/constants/script_font_scales.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Compact turnable summary tile: learning (front) / native (back), image + flag + term [+ audio on front].
@@ -16,11 +18,13 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     required this.item,
     this.nativeLanguage,
     this.learningLanguage,
+    this.learningFontSizingContext,
   });
 
   final PairedDictionaryItem item;
   final String? nativeLanguage;
   final String? learningLanguage;
+  final LearningFontSizingContext? learningFontSizingContext;
 
   static const double _radius = 12;
 
@@ -71,6 +75,49 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     return base ?? const TextStyle();
   }
 
+  /// First script row with metadata (matches [DictionaryCard.scriptTextsFromLemmaJson] payloads).
+  static ({String? scriptName, String? scriptCode, double? learningFontSize})
+      primaryScriptMetaForCard(
+    DictionaryCard card,
+  ) {
+    for (final row in card.scriptTexts) {
+      final name = row.scriptName.trim();
+      final code = row.scriptCode.trim();
+      if (name.isEmpty && code.isEmpty) continue;
+      return (
+        scriptName: name.isEmpty ? null : name,
+        scriptCode: code.isEmpty ? null : code,
+        learningFontSize: row.learningFontSize,
+      );
+    }
+    return (scriptName: null, scriptCode: null, learningFontSize: null);
+  }
+
+  /// Base tile style with DB script multiplier when [card] is the session learning language.
+  static TextStyle termStyleForLayoutIntrinsic(
+    BuildContext context,
+    DictionaryCard card,
+    String? learningLanguage, {
+    LearningFontSizingContext? learningFontSizingContext,
+  }) {
+    final base = termStyleFor(context, card);
+    final ev = card.languageCode.toLowerCase() == 'ev';
+    final applySizing = applyDbScriptFontSizingForLemma(
+      card.languageCode.trim().toLowerCase(),
+      learningLanguage?.trim().toLowerCase(),
+    );
+    final m = primaryScriptMetaForCard(card);
+    return scriptScaledLemmaTextStyle(
+      base,
+      scriptName: m.scriptName,
+      scriptCode: m.scriptCode,
+      learningFontSizeFromApi: m.learningFontSize,
+      disableScaling: ev,
+      applyDbScriptSizing: applySizing,
+      learningFontSizingContext: learningFontSizingContext,
+    );
+  }
+
   /// Height of one face (padding + square image + gap + lemma row) for a given tile width.
   /// Used to size the summary grid so all four cells match the tallest content (no overflow).
   static double intrinsicTileHeightForCellWidth(
@@ -79,6 +126,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     required PairedDictionaryItem item,
     String? nativeLanguage,
     String? learningLanguage,
+    LearningFontSizingContext? learningFontSizingContext,
   }) {
     if (cellOuterWidth <= 1) return 200;
     const facePadding = 8.0;
@@ -102,7 +150,12 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
       // small widgets; over-narrow maxWidth inflates line count and total height.
       final maxTextW = math.max(40.0, innerW - layoutSlack);
       final term = displayTerm(card);
-      final style = termStyleFor(context, card);
+      final style = termStyleForLayoutIntrinsic(
+        context,
+        card,
+        learningLanguage,
+        learningFontSizingContext: learningFontSizingContext,
+      );
       final tp = TextPainter(
         text: TextSpan(text: term, style: style),
         textDirection: Directionality.of(context),
@@ -155,6 +208,22 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     required bool showAudio,
   }) {
     final termStyle = _termStyle(context, card);
+    final ev = card.languageCode.toLowerCase() == 'ev';
+    final applySizing = applyDbScriptFontSizingForLemma(
+      card.languageCode.trim().toLowerCase(),
+      learningLanguage?.trim().toLowerCase(),
+    );
+    final meta = DiscoverySummaryFlipTile.primaryScriptMetaForCard(card);
+    final termSpans = textSpansForSingleScriptPhrase(
+      _displayTerm(card),
+      termStyle,
+      scriptName: meta.scriptName,
+      scriptCode: meta.scriptCode,
+      learningFontSizeFromApi: meta.learningFontSize,
+      useTengwarFont: ev,
+      applyDbScriptSizing: applySizing,
+      learningFontSizingContext: learningFontSizingContext,
+    );
     final children = <InlineSpan>[
       WidgetSpan(
         alignment: PlaceholderAlignment.middle,
@@ -167,10 +236,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
         alignment: PlaceholderAlignment.middle,
         child: SizedBox(width: 6, height: 0),
       ),
-      TextSpan(
-        text: _displayTerm(card),
-        style: termStyle,
-      ),
+      ...termSpans,
     ];
     if (showAudio) {
       children.add(
@@ -196,6 +262,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     return Text.rich(
       TextSpan(children: children),
       textAlign: TextAlign.center,
+      textHeightBehavior: kScriptAwareRichTextHeightBehavior,
     );
   }
 

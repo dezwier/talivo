@@ -1,4 +1,3 @@
-import 'package:archipelago/src/constants/script_font_scales.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
@@ -47,21 +46,24 @@ void main() {
         'script_texts': <Map<String, dynamic>>[],
         'script_name': 'Kanji',
         'script_code': 'kanji',
+        'learning_font_size': 1.33,
       });
       expect(card.scriptTexts, hasLength(1));
       expect(card.scriptTexts.single.text, 'こんにちは');
       expect(card.scriptTexts.single.scriptName, 'Kanji');
       expect(card.scriptTexts.single.scriptCode, 'kanji');
+      expect(card.scriptTexts.single.learningFontSize, closeTo(1.33, 0.0001));
       const base = TextStyle(fontSize: 20);
       final spans = textSpansForSingleScriptPhrase(
         'こんにちは',
         base,
         scriptName: card.scriptTexts.single.scriptName,
         scriptCode: card.scriptTexts.single.scriptCode,
+        learningFontSizeFromApi: card.scriptTexts.single.learningFontSize,
       );
       expect(
         spans.single.style?.fontSize,
-        closeTo(20 * kScriptFontSizeMultipliers['Kanji']!, 0.01),
+        closeTo(20 * 1.33, 0.01),
       );
     });
   });

@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 
 /// Widget that displays concept content (term, IPA, description)
 /// with toggle functionality between learning and native language
@@ -118,6 +119,11 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
       learningLanguageCode,
       widget.sessionLearningLanguageCode,
     );
+    final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
+      sessionLearningLanguageCode: widget.sessionLearningLanguageCode,
+      sessionNativeLanguageCode:
+          context.read<AuthProvider?>()?.currentUser?.langNative,
+    );
 
     // Determine if we should autoplay for this build
     final shouldAutoPlay = widget.autoPlay && !_hasAutoPlayed && _showingLearningLanguage;
@@ -157,8 +163,10 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                           const TextStyle(fontWeight: FontWeight.bold),
                       scriptName: learningScriptMeta.scriptName,
                       scriptCode: learningScriptMeta.scriptCode,
+                      learningFontSizeFromApi: learningScriptMeta.learningFontSize,
                       useTengwarFont: learningLanguageCode == 'ev',
                       applyDbScriptSizing: applyLearningScriptSizing,
+                      learningFontSizingContext: learningFontSizingContext,
                     ),
                     if (learningLemmaId != null)
                       WidgetSpan(
@@ -238,8 +246,10 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                               ),
                           scriptName: learningScriptMeta.scriptName,
                           scriptCode: learningScriptMeta.scriptCode,
+                          learningFontSizeFromApi: learningScriptMeta.learningFontSize,
                           useTengwarFont: learningLanguageCode == 'ev',
                           applyDbScriptSizing: applyLearningScriptSizing,
+                          learningFontSizingContext: learningFontSizingContext,
                         ),
                       if (learningLemmaId != null)
                         WidgetSpan(

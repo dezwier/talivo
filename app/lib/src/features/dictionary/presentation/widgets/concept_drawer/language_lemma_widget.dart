@@ -15,6 +15,8 @@ import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
+import 'package:archipelago/src/constants/script_font_scales.dart';
 import 'package:provider/provider.dart';
 
 class MissingLemmaRow extends StatelessWidget {
@@ -116,6 +118,10 @@ class LanguageLemmaWidget extends StatefulWidget {
   /// When set and equals [languageCode], [enabledLearningScriptCodes] filters [card.scriptTexts].
   final String? targetLanguageCodeForScriptFilter;
 
+  /// Overrides native language for “shared single script” sizing (see [learningFontSizingContextFromSessionCodes]).
+  /// When null, uses [AuthProvider.currentUser.langNative].
+  final String? nativeLanguageCodeForScriptSizing;
+
   /// Non-null: only these script codes are shown for the learning language (see Cards filter).
   final List<String>? enabledLearningScriptCodes;
   final bool showDescription;
@@ -159,6 +165,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     required this.card,
     required this.languageCode,
     this.targetLanguageCodeForScriptFilter,
+    this.nativeLanguageCodeForScriptSizing,
     this.enabledLearningScriptCodes,
     this.showDescription = true,
     this.showExtraInfo = true,
@@ -349,7 +356,13 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
 
   /// One entry per visible script row; [scriptName]/[scriptCode] empty when unknown
   /// or when title overrides disable DB-level sizing.
-  List<({String text, String scriptName, String scriptCode})> _lemmaTitleDbRows({
+  List<
+      ({
+        String text,
+        String scriptName,
+        String scriptCode,
+        double? learningFontSize,
+      })> _lemmaTitleDbRows({
     required bool isPlaceholder,
     required bool usePerRowDbScriptSizing,
     required List<DictionaryCardScriptText> scriptTexts,
@@ -357,31 +370,50 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     required List<String> displaySecondaryScriptTexts,
   }) {
     if (!usePerRowDbScriptSizing) {
-      final out = <({String text, String scriptName, String scriptCode})>[
-        (text: displayPrimaryText, scriptName: '', scriptCode: ''),
+      final out = <
+          ({
+            String text,
+            String scriptName,
+            String scriptCode,
+            double? learningFontSize,
+          })>[
+        (text: displayPrimaryText, scriptName: '', scriptCode: '', learningFontSize: null),
       ];
       for (final s in displaySecondaryScriptTexts) {
-        out.add((text: s, scriptName: '', scriptCode: ''));
+        out.add((text: s, scriptName: '', scriptCode: '', learningFontSize: null));
       }
       return out;
     }
     if (scriptTexts.isEmpty) {
-      final out = <({String text, String scriptName, String scriptCode})>[
-        (text: displayPrimaryText, scriptName: '', scriptCode: ''),
+      final out = <
+          ({
+            String text,
+            String scriptName,
+            String scriptCode,
+            double? learningFontSize,
+          })>[
+        (text: displayPrimaryText, scriptName: '', scriptCode: '', learningFontSize: null),
       ];
       for (final s in displaySecondaryScriptTexts) {
-        out.add((text: s, scriptName: '', scriptCode: ''));
+        out.add((text: s, scriptName: '', scriptCode: '', learningFontSize: null));
       }
       return out;
     }
     final primaryRaw = HtmlEntityDecoder.decode(scriptTexts.first.text.trim());
     final pDisplay =
         isPlaceholder ? primaryRaw : dictionaryLemmaSentenceCase(primaryRaw);
-    final rows = <({String text, String scriptName, String scriptCode})>[
+    final rows = <
+        ({
+          String text,
+          String scriptName,
+          String scriptCode,
+          double? learningFontSize,
+        })>[
       (
         text: pDisplay,
         scriptName: scriptTexts.first.scriptName,
         scriptCode: scriptTexts.first.scriptCode,
+        learningFontSize: scriptTexts.first.learningFontSize,
       ),
     ];
     for (final row in scriptTexts.skip(1)) {
@@ -392,9 +424,25 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         text: d,
         scriptName: row.scriptName,
         scriptCode: row.scriptCode,
+        learningFontSize: row.learningFontSize,
       ));
     }
     return rows;
+  }
+
+  LearningFontSizingContext? _learningFontSizingContext(
+    BuildContext context, {
+    required bool usePerRowDbScriptSizing,
+  }) {
+    if (!usePerRowDbScriptSizing) return null;
+    final learn = widget.targetLanguageCodeForScriptFilter?.trim();
+    if (learn == null || learn.isEmpty) return null;
+    final native = widget.nativeLanguageCodeForScriptSizing ??
+        context.read<AuthProvider?>()?.currentUser?.langNative;
+    return learningFontSizingContextFromSessionCodes(
+      sessionLearningLanguageCode: learn,
+      sessionNativeLanguageCode: native,
+    );
   }
 
   List<InlineSpan> _buildLemmaTitleRichChildren(
@@ -402,6 +450,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     required bool isPlaceholder,
     required TextStyle? displayTitleStyle,
     required bool usePerRowDbScriptSizing,
+    required LearningFontSizingContext? learningFontSizingContext,
     required List<DictionaryCardScriptText> scriptTexts,
     required String displayPrimaryText,
     required List<String> displaySecondaryScriptTexts,
@@ -469,8 +518,10 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             displayTitleStyle ?? baseTitleStyle,
             scriptName: row.scriptName.isEmpty ? null : row.scriptName,
             scriptCode: row.scriptCode.isEmpty ? null : row.scriptCode,
+            learningFontSizeFromApi: row.learningFontSize,
             disableScaling: useTengwar,
             applyDbScriptSizing: usePerRowDbScriptSizing,
+            learningFontSizingContext: learningFontSizingContext,
           ).copyWith(
             color: rowColor,
             fontFamily: useTengwar ? 'TengwarAnnatar' : null,
@@ -659,6 +710,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.titlePrimaryOverride == null &&
         widget.titleSecondaryOverride == null &&
         isLearningLanguageLemma;
+    final learningFontSizingContext =
+        _learningFontSizingContext(context, usePerRowDbScriptSizing: usePerRowDbScriptSizing);
     final topLineText = widget.topLineOverride?.trim();
     final hasTopLine = topLineText != null && topLineText.isNotEmpty;
     final rawExamplePhrase =
@@ -727,6 +780,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                             isPlaceholder: isPlaceholder,
                             displayTitleStyle: displayTitleStyle,
                             usePerRowDbScriptSizing: usePerRowDbScriptSizing,
+                            learningFontSizingContext: learningFontSizingContext,
                             scriptTexts: scriptTexts,
                             displayPrimaryText: displayPrimaryText,
                             displaySecondaryScriptTexts:
@@ -1044,7 +1098,8 @@ String dictionaryCardPrimaryTitleText({
 }
 
 /// DB script metadata for the primary visible line (first resolved script row).
-({String? scriptName, String? scriptCode}) dictionaryCardPrimaryScriptMeta({
+({String? scriptName, String? scriptCode, double? learningFontSize})
+    dictionaryCardPrimaryScriptMeta({
   required DictionaryCard card,
   required String languageCode,
   bool suppressScriptTexts = false,
@@ -1059,8 +1114,12 @@ String dictionaryCardPrimaryTitleText({
     enabledLearningScriptCodes: enabledLearningScriptCodes,
   );
   if (scriptTexts.isEmpty) {
-    return (scriptName: null, scriptCode: null);
+    return (scriptName: null, scriptCode: null, learningFontSize: null);
   }
   final r = scriptTexts.first;
-  return (scriptName: r.scriptName, scriptCode: r.scriptCode);
+  return (
+    scriptName: r.scriptName,
+    scriptCode: r.scriptCode,
+    learningFontSize: r.learningFontSize,
+  );
 }

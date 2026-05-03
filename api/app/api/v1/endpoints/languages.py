@@ -49,6 +49,7 @@ async def get_language_scripts(
                 script_id=script.id,
                 script_code=script.code,
                 script_name=script.name,
+                learning_font_size=float(script.learning_font_size),
                 is_default=link.is_default,
                 learning_order=link.learning_order,
             )

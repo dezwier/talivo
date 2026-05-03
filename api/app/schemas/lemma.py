@@ -19,6 +19,7 @@ class LemmaScriptTextResponse(BaseModel):
     is_default: bool
     learning_order: int
     text: str
+    learning_font_size: float = 1.0
 
 
 class LemmaWordData(BaseModel):
@@ -39,6 +40,7 @@ class LemmaResponse(BaseModel):
     script_id: Optional[int] = None
     script_code: Optional[str] = None
     script_name: Optional[str] = None
+    learning_font_size: Optional[float] = None
     language_script_count: Optional[int] = None
     user_lemma_script_id: Optional[int] = None
     description: Optional[str] = None

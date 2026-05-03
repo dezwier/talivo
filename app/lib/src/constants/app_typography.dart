@@ -9,7 +9,7 @@ class AppTypography {
   static const double wideScreenBreakpoint = 1024.0;
 
   /// Font scale factor for small screens (10% smaller than default)
-  static const double smallScreenFontScale = 0.9;
+  static const double smallScreenFontScale = 0.95;
 
   /// Font scale factor for wide screens (no scaling)
   static const double wideScreenFontScale = 1.0;

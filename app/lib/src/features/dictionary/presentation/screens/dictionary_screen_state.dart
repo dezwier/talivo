@@ -217,6 +217,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     }
     unawaited(FilterSheetResourceCache.instance
         .prefetchLanguageScripts(_controller.targetLanguageCode));
+    final nativeCode = Provider.of<AuthProvider>(context, listen: false)
+        .currentUser
+        ?.langNative;
+    unawaited(
+        FilterSheetResourceCache.instance.prefetchLanguageScripts(nativeCode));
     _syncFilteredCardCountNotifier();
   }
 

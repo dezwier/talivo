@@ -264,6 +264,19 @@ def apply_sorting(
 # Response Building Helpers
 # ============================================================================
 
+
+def _root_learning_font_size_from_script_payloads(rows: list[dict]) -> Optional[float]:
+    """Default script row's learning_font_size for slim clients / synthetic script rows."""
+    if not rows:
+        return None
+    for row in rows:
+        if row.get("is_default") is True:
+            raw = row.get("learning_font_size")
+            return float(raw) if raw is not None else None
+    raw = rows[0].get("learning_font_size")
+    return float(raw) if raw is not None else None
+
+
 def build_lemma_response(
     lemma: Lemma,
     grammar_tags: Optional[List[LemmaGrammarTagResponse]] = None,
@@ -289,6 +302,9 @@ def build_lemma_response(
         "language_code": lemma.language_code,
         "translation": ensure_capitalized(default_text) if default_text else "",
         "script_texts": resolved_script_texts,
+        "learning_font_size": _root_learning_font_size_from_script_payloads(
+            resolved_script_texts
+        ),
         "description": lemma.description,
         "ipa": lemma.ipa,
         "notes": lemma.notes,

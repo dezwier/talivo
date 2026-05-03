@@ -82,8 +82,8 @@ class DictionaryCard {
 
   /// Parses [script_texts]. When no row has non-empty [DictionaryCardScriptText.text]
   /// (common on lesson/workout lemmas), builds one row from lemma-level [script_name],
-  /// [script_code], and [translation] so dictionary / discovery faces can apply
-  /// [scriptFontSizeMultiplier] like full dictionary payloads.
+  /// [script_code], [learning_font_size], and [translation] so dictionary / discovery
+  /// faces get the same scaling metadata as full dictionary payloads.
   static List<DictionaryCardScriptText> scriptTextsFromLemmaJson(
     Map<String, dynamic> json,
   ) {
@@ -101,6 +101,13 @@ class DictionaryCard {
     final hasScriptMeta = (lemmaName != null && lemmaName.isNotEmpty) ||
         (lemmaCode != null && lemmaCode.isNotEmpty);
     if (translation.isNotEmpty && hasScriptMeta) {
+      final rawLf = json['learning_font_size'];
+      double? learningFontSize;
+      if (rawLf is num) {
+        learningFontSize = rawLf.toDouble();
+      } else if (rawLf is String) {
+        learningFontSize = double.tryParse(rawLf.trim());
+      }
       return [
         DictionaryCardScriptText(
           scriptCode: lemmaCode ?? '',
@@ -109,6 +116,7 @@ class DictionaryCard {
           isDefault: true,
           learningOrder: 0,
           text: translation,
+          learningFontSize: learningFontSize,
         ),
       ];
     }
@@ -180,6 +188,8 @@ class DictionaryCardScriptText {
   final bool isDefault;
   final int learningOrder;
   final String text;
+  /// From API `script.learning_font_size`; null means use client map fallback.
+  final double? learningFontSize;
 
   DictionaryCardScriptText({
     required this.scriptCode,
@@ -188,9 +198,17 @@ class DictionaryCardScriptText {
     required this.isDefault,
     required this.learningOrder,
     required this.text,
+    this.learningFontSize,
   });
 
   factory DictionaryCardScriptText.fromJson(Map<String, dynamic> json) {
+    final rawLf = json['learning_font_size'];
+    double? learningFontSize;
+    if (rawLf is num) {
+      learningFontSize = rawLf.toDouble();
+    } else if (rawLf is String) {
+      learningFontSize = double.tryParse(rawLf.trim());
+    }
     return DictionaryCardScriptText(
       scriptCode: (json['script_code'] as String? ?? '').trim().toLowerCase(),
       scriptName: (json['script_name'] as String? ?? '').trim(),
@@ -198,6 +216,7 @@ class DictionaryCardScriptText {
       isDefault: json['is_default'] == true,
       learningOrder: (json['learning_order'] as num?)?.toInt() ?? 1,
       text: (json['text'] as String? ?? '').trim(),
+      learningFontSize: learningFontSize,
     );
   }
 }

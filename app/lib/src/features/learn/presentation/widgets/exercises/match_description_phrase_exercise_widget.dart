@@ -3,6 +3,7 @@ import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/selectable_concept_card_widget.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 
 /// Widget that displays a Match Description Phrase exercise
@@ -209,6 +210,10 @@ class _MatchDescriptionPhraseExerciseWidgetState extends State<MatchDescriptionP
       learningLanguageCode,
       widget.learningLanguage,
     );
+    final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
+      sessionLearningLanguageCode: widget.learningLanguage,
+      sessionNativeLanguageCode: widget.nativeLanguage,
+    );
 
     if (learningDescription == null || learningDescription.isEmpty) {
       return Center(
@@ -288,8 +293,10 @@ class _MatchDescriptionPhraseExerciseWidgetState extends State<MatchDescriptionP
                         ),
                     scriptName: learningScriptMeta.scriptName,
                     scriptCode: learningScriptMeta.scriptCode,
+                    learningFontSizeFromApi: learningScriptMeta.learningFontSize,
                     useTengwarFont: learningLanguageCode == 'ev',
                     applyDbScriptSizing: applyDescriptionSizing,
+                    learningFontSizingContext: learningFontSizingContext,
                   ),
                 ),
                 textHeightBehavior: kScriptAwareRichTextHeightBehavior,

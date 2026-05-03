@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/exercises/ex
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
+import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:provider/provider.dart';
 
@@ -1044,6 +1045,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       learningLanguageCode,
       widget.learningLanguage,
     );
+    final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
+      sessionLearningLanguageCode: widget.learningLanguage,
+      sessionNativeLanguageCode: widget.nativeLanguage,
+    );
     final closeBlankTypingStyle = scriptScaledLemmaTextStyle(
       Theme.of(context).textTheme.bodyLarge?.copyWith(
             fontWeight: FontWeight.bold,
@@ -1052,15 +1057,19 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
           const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
       scriptName: learningScriptMeta.scriptName,
       scriptCode: learningScriptMeta.scriptCode,
+      learningFontSizeFromApi: learningScriptMeta.learningFontSize,
       disableScaling: closeLearningEv,
       applyDbScriptSizing: applyExerciseSizing,
+      learningFontSizingContext: learningFontSizingContext,
     ).copyWith(fontFamily: closeLearningEv ? 'TengwarAnnatar' : null);
     final closeRevealedWordStyle = scriptScaledLemmaTextStyle(
       Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16),
       scriptName: learningScriptMeta.scriptName,
       scriptCode: learningScriptMeta.scriptCode,
+      learningFontSizeFromApi: learningScriptMeta.learningFontSize,
       disableScaling: closeLearningEv,
       applyDbScriptSizing: applyExerciseSizing,
+      learningFontSizingContext: learningFontSizingContext,
     ).copyWith(fontFamily: closeLearningEv ? 'TengwarAnnatar' : null);
     final applyTranslationScriptSizing =
         applyExerciseSizing && nativeTranslation.isEmpty;
@@ -1377,9 +1386,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                                             translationLineMeta.scriptName,
                                         scriptCode:
                                             translationLineMeta.scriptCode,
+                                        learningFontSizeFromApi:
+                                            translationLineMeta.learningFontSize,
                                         useTengwarFont: translationLineEv,
                                         applyDbScriptSizing:
                                             applyTranslationScriptSizing,
+                                        learningFontSizingContext:
+                                            learningFontSizingContext,
                                       ),
                                     ),
                                     textHeightBehavior:
