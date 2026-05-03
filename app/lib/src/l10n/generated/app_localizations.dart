@@ -874,6 +874,12 @@ abstract class AppLocalizations {
   /// **'Could not load language feature breakdown'**
   String get grammarBreakdownLoadError;
 
+  /// No description provided for @grammarBreakdownPhraseLanguageMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a lemma in your learning language so explanations can stay in your native language.'**
+  String get grammarBreakdownPhraseLanguageMismatch;
+
   /// No description provided for @grammarBreakdownDailyLimitReached.
   ///
   /// In en, this message translates to:

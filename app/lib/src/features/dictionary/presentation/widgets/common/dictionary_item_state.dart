@@ -218,8 +218,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _optimisticLearningGrammarBreakdown = null;
     }
     if (_optimisticLearningGrammarBreakdown != null) {
-      final lc = widget.item.getCardByLanguage(
-        (widget.targetLanguageCode ?? '').trim(),
+      final user = context.read<AuthProvider?>()?.currentUser;
+      final lc = widget.item.learningLemmaForGrammarBreakdown(
+        userLangLearning: user?.langLearning,
+        userLangNative: user?.langNative,
+        targetLanguageCodeFallback: widget.targetLanguageCode,
       );
       final gb = lc?.grammarBreakdown;
       if (gb != null && gb.breakdown.isNotEmpty) {

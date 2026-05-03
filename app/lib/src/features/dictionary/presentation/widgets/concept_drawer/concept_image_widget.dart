@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -369,6 +370,10 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
 
     if (hasImage) {
       final bytes = _fetchedImageBytes!;
+      // iPhone-class: decode at physical pixels (size × DPR), capped at saved asset edge (1024).
+      const maxDecode = 1024;
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      final decodeSide = math.min(maxDecode, (size * dpr).ceil()).clamp(1, maxDecode);
       final imageContent = Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
@@ -384,9 +389,9 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           fit: BoxFit.cover,
           width: double.infinity,
           height: double.infinity,
-          cacheWidth: (size * 2).round(),
-          cacheHeight: (size * 2).round(),
-          filterQuality: FilterQuality.low,
+          cacheWidth: decodeSide,
+          cacheHeight: decodeSide,
+          filterQuality: FilterQuality.medium,
           errorBuilder: (context, error, stackTrace) {
             return Container(
               color: Theme.of(context).colorScheme.surfaceContainerHighest,

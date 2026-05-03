@@ -1110,15 +1110,22 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         children: [
           ...lemmaBlocks,
           const SizedBox(height: 10),
-          DictionaryBackGrammarSection(
-            learningCard: widget.item.getCardByLanguage(
-              (widget.targetLanguageCode ?? '').trim(),
-            ),
-            optimisticBreakdown: _optimisticLearningGrammarBreakdown,
-            onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,
-            onRefreshConcept: () async {
-              final cb = widget.onRefreshConcept;
-              if (cb != null) await cb(widget.item.conceptId);
+          Builder(
+            builder: (context) {
+              final user = context.read<AuthProvider?>()?.currentUser;
+              return DictionaryBackGrammarSection(
+                learningCard: widget.item.learningLemmaForGrammarBreakdown(
+                  userLangLearning: user?.langLearning,
+                  userLangNative: user?.langNative,
+                  targetLanguageCodeFallback: widget.targetLanguageCode,
+                ),
+                optimisticBreakdown: _optimisticLearningGrammarBreakdown,
+                onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,
+                onRefreshConcept: () async {
+                  final cb = widget.onRefreshConcept;
+                  if (cb != null) await cb(widget.item.conceptId);
+                },
+              );
             },
           ),
           if (card.notes != null && card.notes!.isNotEmpty) ...[

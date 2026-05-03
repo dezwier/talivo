@@ -353,9 +353,9 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
                               ? Image.network(
                                   imageUrl,
                                   fit: BoxFit.cover,
-                                  cacheWidth: 400,
-                                  cacheHeight: 400,
-                                  filterQuality: FilterQuality.low,
+                                  cacheWidth: 768,
+                                  cacheHeight: 768,
+                                  filterQuality: FilterQuality.medium,
                                   errorBuilder: (context, error, stackTrace) {
                                     return Container(
                                       color: Theme.of(context).colorScheme.surfaceContainerHighest,

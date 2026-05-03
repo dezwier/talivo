@@ -441,6 +441,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not load language feature breakdown';
 
   @override
+  String get grammarBreakdownPhraseLanguageMismatch =>
+      'Add a lemma in your learning language so explanations can stay in your native language.';
+
+  @override
   String get grammarBreakdownDailyLimitReached =>
       'Daily limit reached. Resets at midnight in your timezone.';
 

@@ -296,6 +296,7 @@
   "grammarBreakdownTooltip": "Grammaticale ontleding",
   "grammarBreakdownSignInRequired": "Log in om de grammaticale ontleding te zien",
   "grammarBreakdownLoadError": "Grammaticale ontleding kon niet worden geladen",
+  "grammarBreakdownPhraseLanguageMismatch": "Voeg een lemma toe in je leertaal zodat uitleg in je moedertaal kan blijven.",
   "grammarBreakdownDailyLimitReached": "Daglimiet bereikt. Wordt om middernacht (jouw tijdzone) gereset.",
   "commonClose": "Sluiten",
   "lemmaEditPhraseLabel": "Zin",
