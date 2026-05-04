@@ -899,7 +899,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
               : null,
           onGeneratePressed:
               isOnline ? () => openGenerateLemmasDrawer(context) : null,
-          onExportPressed: null,
+          onExportPressed: isLoggedIn && isOnline
+              ? () => _exportHelper.showExportDrawer()
+              : null,
           onStartTutorial: compact ? () {} : _startDictionaryTutorial,
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
