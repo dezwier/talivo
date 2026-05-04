@@ -496,9 +496,10 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
         : translationWithScript;
     final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
     final learningEvForTyping = learningLanguageCode == 'ev';
-    final applyExerciseSizing = applyDbScriptFontSizingForLemma(
-      learningLanguageCode,
-      widget.learningLanguage,
+    final applyExerciseSizing = applyLearningScriptDbFontSizingForLemma(
+      lemmaLanguageCode: learningLanguageCode,
+      sessionLearningLanguageCode: widget.learningLanguage,
+      entryKind: entryKindFromLemmaJson(learningLemma),
     );
     final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
       sessionLearningLanguageCode: widget.learningLanguage,

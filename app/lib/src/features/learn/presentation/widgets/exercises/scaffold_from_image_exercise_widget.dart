@@ -473,9 +473,10 @@ class _ScaffoldFromImageExerciseWidgetState
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
     final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
     final nativeScriptMeta = scriptMetaFromLemmaJson(nativeLemma);
-    final applyLearningScriptSizing = applyDbScriptFontSizingForLemma(
-      learningLanguageCode,
-      widget.learningLanguage,
+    final applyLearningScriptSizing = applyLearningScriptDbFontSizingForLemma(
+      lemmaLanguageCode: learningLanguageCode,
+      sessionLearningLanguageCode: widget.learningLanguage,
+      entryKind: entryKindFromLemmaJson(learningLemma),
     );
     final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
       sessionLearningLanguageCode: widget.learningLanguage,

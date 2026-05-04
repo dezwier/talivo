@@ -102,9 +102,10 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
   }) {
     final base = termStyleFor(context, card);
     final ev = card.languageCode.toLowerCase() == 'ev';
-    final applySizing = applyDbScriptFontSizingForLemma(
-      card.languageCode.trim().toLowerCase(),
-      learningLanguage?.trim().toLowerCase(),
+    final applySizing = applyLearningScriptDbFontSizingForLemma(
+      lemmaLanguageCode: card.languageCode.trim().toLowerCase(),
+      sessionLearningLanguageCode: learningLanguage?.trim().toLowerCase(),
+      entryKind: card.entryKind,
     );
     final m = primaryScriptMetaForCard(card);
     return scriptScaledLemmaTextStyle(
@@ -209,9 +210,10 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
   }) {
     final termStyle = _termStyle(context, card);
     final ev = card.languageCode.toLowerCase() == 'ev';
-    final applySizing = applyDbScriptFontSizingForLemma(
-      card.languageCode.trim().toLowerCase(),
-      learningLanguage?.trim().toLowerCase(),
+    final applySizing = applyLearningScriptDbFontSizingForLemma(
+      lemmaLanguageCode: card.languageCode.trim().toLowerCase(),
+      sessionLearningLanguageCode: learningLanguage?.trim().toLowerCase(),
+      entryKind: card.entryKind,
     );
     final meta = DiscoverySummaryFlipTile.primaryScriptMetaForCard(card);
     final termSpans = textSpansForSingleScriptPhrase(

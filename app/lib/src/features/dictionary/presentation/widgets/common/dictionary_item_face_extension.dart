@@ -928,9 +928,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             learningDisplayText = transcribeToTengwar(learningDisplayText);
           }
 
-          final scaleLearningRow = applyDbScriptFontSizingForLemma(
-            learningRaw,
-            widget.targetLanguageCode,
+          final scaleLearningRow = applyLearningScriptDbFontSizingForLemma(
+            lemmaLanguageCode: learningRaw,
+            sessionLearningLanguageCode: widget.targetLanguageCode,
+            entryKind: lc.entryKind,
           );
           final userForScriptSizing =
               context.read<AuthProvider?>()?.currentUser;

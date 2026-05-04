@@ -752,7 +752,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.titleSecondaryOverride == null &&
         isLearningLanguageLemma;
     final applyLearningDbFontSizingToTitle =
-        !isPlaceholder && isLearningLanguageLemma;
+        !isPlaceholder && isLearningLanguageLemma && isWordLemma;
     final learningFontSizingContext = _learningFontSizingContext(
       context,
       enableForLearningLemma: applyLearningDbFontSizingToTitle,

@@ -168,6 +168,63 @@ void main() {
     expect(applyDbScriptFontSizingForLemma('ja', '   '), isFalse);
   });
 
+  test('lemmaEntryKindAllowsLearningScriptDbFontSizing is true only for word', () {
+    expect(lemmaEntryKindAllowsLearningScriptDbFontSizing('word'), isTrue);
+    expect(lemmaEntryKindAllowsLearningScriptDbFontSizing('WORD'), isTrue);
+    expect(lemmaEntryKindAllowsLearningScriptDbFontSizing(' phrase '), isFalse);
+    expect(lemmaEntryKindAllowsLearningScriptDbFontSizing('sentence'), isFalse);
+    expect(lemmaEntryKindAllowsLearningScriptDbFontSizing(null), isFalse);
+    expect(lemmaEntryKindAllowsLearningScriptDbFontSizing(''), isFalse);
+  });
+
+  test('entryKindFromLemmaJson reads entry_kind', () {
+    expect(entryKindFromLemmaJson(null), isNull);
+    expect(entryKindFromLemmaJson({}), isNull);
+    expect(
+      entryKindFromLemmaJson({'entry_kind': 'phrase'}),
+      'phrase',
+    );
+    expect(
+      entryKindFromLemmaJson({'entry_kind': '  word  '}),
+      'word',
+    );
+  });
+
+  test('applyLearningScriptDbFontSizingForLemma requires word entry_kind', () {
+    expect(
+      applyLearningScriptDbFontSizingForLemma(
+        lemmaLanguageCode: 'ja',
+        sessionLearningLanguageCode: 'ja',
+        entryKind: 'word',
+      ),
+      isTrue,
+    );
+    expect(
+      applyLearningScriptDbFontSizingForLemma(
+        lemmaLanguageCode: 'ja',
+        sessionLearningLanguageCode: 'ja',
+        entryKind: 'phrase',
+      ),
+      isFalse,
+    );
+    expect(
+      applyLearningScriptDbFontSizingForLemma(
+        lemmaLanguageCode: 'ja',
+        sessionLearningLanguageCode: 'ja',
+        entryKind: null,
+      ),
+      isFalse,
+    );
+    expect(
+      applyLearningScriptDbFontSizingForLemma(
+        lemmaLanguageCode: 'ja',
+        sessionLearningLanguageCode: 'nl',
+        entryKind: 'word',
+      ),
+      isFalse,
+    );
+  });
+
   test('textSpansForSingleScriptPhrase applyDbScriptSizing false uses multiplier 1', () {
     final spans = textSpansForSingleScriptPhrase(
       'مرحبا',
