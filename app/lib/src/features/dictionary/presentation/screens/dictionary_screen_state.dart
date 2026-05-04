@@ -589,12 +589,17 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       if (cardsProcessed > 0) {
         NotificationsService.ensureBatchReady(cardsProcessed).then((_) {
           if (mounted) {
+            final uid =
+                Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
             Provider.of<UserNotificationStore>(context, listen: false)
-                .refresh();
+                .refreshInBackground(authenticatedUserId: uid);
           }
         });
       } else {
-        Provider.of<UserNotificationStore>(context, listen: false).refresh();
+        final uid =
+            Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+        Provider.of<UserNotificationStore>(context, listen: false)
+            .refreshInBackground(authenticatedUserId: uid);
       }
     }
     // Refresh dictionary to show new cards
@@ -604,7 +609,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   void _addBatchCompleteNotification(int cardsProcessed) {
     // Server creates batch_ready notification; refresh so bell shows it.
-    Provider.of<UserNotificationStore>(context, listen: false).refresh();
+    final uid = Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+    Provider.of<UserNotificationStore>(context, listen: false)
+        .refreshInBackground(authenticatedUserId: uid);
   }
 
   // Open generate lemmas drawer

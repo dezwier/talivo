@@ -5,6 +5,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/domain/user_notification.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
@@ -110,9 +111,9 @@ class NotificationIconButton extends StatelessWidget {
   void _showNotificationList(
     BuildContext context,
     UserNotificationStore userStore,
-  ) async {
-    await userStore.refresh();
-    if (!context.mounted) return;
+  ) {
+    final uid = Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+    userStore.refreshInBackground(authenticatedUserId: uid);
     userStore.markCurrentAsSeenForBadge();
     if (!context.mounted) return;
     final box = context.findRenderObject() as RenderBox?;
@@ -231,7 +232,7 @@ class NotificationIconButton extends StatelessWidget {
                         });
                       },
                       onMarkAllRead: () => userStore.markAllRead(),
-                    )
+                    ),
                   ),
                 ),
               ),
@@ -316,7 +317,24 @@ class _NotificationListContent extends StatelessWidget {
               ],
             ),
           ),
-        if (merged.isEmpty)
+        if (merged.isEmpty && userStore.isRefreshingInBackground)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
+          )
+        else if (merged.isEmpty)
           Padding(
             padding: const EdgeInsets.all(24),
             child: Text(

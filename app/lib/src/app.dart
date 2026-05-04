@@ -40,8 +40,12 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
         try {
           final auth = Provider.of<AuthProvider>(context, listen: false);
           if (auth.isLoggedIn) {
-            Provider.of<UserNotificationStore>(context, listen: false)
-                .refresh();
+            final uid = auth.currentUser?.id;
+            final store =
+                Provider.of<UserNotificationStore>(context, listen: false);
+            if (uid != null) {
+              store.refreshInBackground(authenticatedUserId: uid);
+            }
           }
         } catch (error, stackTrace) {
           debugPrint(

@@ -6,12 +6,11 @@ from sqlmodel import Session, select
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
-from app.models.user_notification import UserNotification, UserNotificationType
+from app.models.user_notification import UserNotification
 from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.trophy import Trophy
 from app.schemas.notification import UserNotificationResponse, UserNotificationsResponse
-from app.services.lesson_generation_service import get_due_cards_count
 from app.services.push_service import send_card_ready_push, send_card_edit_push, send_batch_ready_push
 from app.services.concept_service import user_can_edit_concept
 
@@ -19,13 +18,50 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
 def _notifications_to_response(session: Session, notifications: list) -> list:
+    if not notifications:
+        return []
+
+    topic_ids = {n.topic_id for n in notifications if n.topic_id is not None}
+    actor_ids = {n.actor_user_id for n in notifications if n.actor_user_id is not None}
+    concept_ids = {
+        getattr(n, "concept_id", None)
+        for n in notifications
+        if getattr(n, "concept_id", None) is not None
+    }
+    trophy_ids = {
+        getattr(n, "trophy_id", None)
+        for n in notifications
+        if getattr(n, "trophy_id", None) is not None
+    }
+
+    topics: dict[int, Topic] = {}
+    if topic_ids:
+        rows = session.exec(select(Topic).where(Topic.id.in_(topic_ids))).all()
+        topics = {t.id: t for t in rows if t.id is not None}
+
+    actors: dict[int, User] = {}
+    if actor_ids:
+        rows = session.exec(select(User).where(User.id.in_(actor_ids))).all()
+        actors = {u.id: u for u in rows if u.id is not None}
+
+    concepts: dict[int, Concept] = {}
+    if concept_ids:
+        rows = session.exec(select(Concept).where(Concept.id.in_(concept_ids))).all()
+        concepts = {c.id: c for c in rows if c.id is not None}
+
+    trophies: dict[int, Trophy] = {}
+    if trophy_ids:
+        rows = session.exec(select(Trophy).where(Trophy.id.in_(trophy_ids))).all()
+        trophies = {t.id: t for t in rows if t.id is not None}
+
     result = []
     for n in notifications:
-        topic = session.get(Topic, n.topic_id) if n.topic_id is not None else None
-        actor = session.get(User, n.actor_user_id) if n.actor_user_id is not None else None
-        concept = session.get(Concept, n.concept_id) if getattr(n, "concept_id", None) is not None else None
+        topic = topics.get(n.topic_id) if n.topic_id is not None else None
+        actor = actors.get(n.actor_user_id) if n.actor_user_id is not None else None
+        concept_id = getattr(n, "concept_id", None)
+        concept = concepts.get(concept_id) if concept_id is not None else None
         trophy_id = getattr(n, "trophy_id", None)
-        trophy = session.get(Trophy, trophy_id) if trophy_id is not None else None
+        trophy = trophies.get(trophy_id) if trophy_id is not None else None
         trophy_category = trophy.category if trophy else None
         trophy_period_type = trophy.period_type if trophy else None
         trophy_language_code = trophy.language_code if trophy else None
@@ -40,7 +76,7 @@ def _notifications_to_response(session: Session, notifications: list) -> list:
                 actor_username=actor.username if actor else "",
                 title=(getattr(n, "title", None) or ""),
                 body=(getattr(n, "body", None) or ""),
-                concept_id=getattr(n, "concept_id", None),
+                concept_id=concept_id,
                 concept_term=concept.term if concept else "",
                 batch_count=getattr(n, "batch_count", None),
                 trophy_id=trophy_id,
@@ -60,39 +96,15 @@ async def get_notifications(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """List current user's notifications. Includes live cards_due_count for in-app display.
-    All in-app types use created_at as the displayed time for consistency across platforms.
-    When cards_due_count >= 10 and no cards_due notification exists yet, creates one so the UI can show when it occurred."""
-    cards_due_count = get_due_cards_count(session, current_user.id)
+    """List current user's notifications. Read-only; cards_due rows are created by cron, not here."""
     notifications = session.exec(
         select(UserNotification)
         .where(UserNotification.user_id == current_user.id)
         .order_by(UserNotification.created_at.desc())  # type: ignore[attr-defined]
     ).all()
 
-    has_cards_due = any(n.type == UserNotificationType.CARDS_DUE for n in notifications)
-    if cards_due_count >= 10 and not has_cards_due:
-        session.add(
-            UserNotification(
-                user_id=current_user.id,
-                type=UserNotificationType.CARDS_DUE,
-                topic_id=None,
-                actor_user_id=None,
-            )
-        )
-        user = session.get(User, current_user.id)
-        if user is not None:
-            user.last_known_due_cards_count = cards_due_count
-            session.add(user)
-        session.commit()
-        notifications = session.exec(
-            select(UserNotification)
-            .where(UserNotification.user_id == current_user.id)
-            .order_by(UserNotification.created_at.desc())  # type: ignore[attr-defined]
-        ).all()
-
     result = _notifications_to_response(session, notifications)
-    return UserNotificationsResponse(notifications=result, cards_due_count=cards_due_count)
+    return UserNotificationsResponse(notifications=result, cards_due_count=0)
 
 
 @router.post("/ensure-card-ready")

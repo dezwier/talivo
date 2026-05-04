@@ -83,6 +83,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _controller.loadStatistics(isRefresh: true);
   }
 
+  Future<void> _hydrateAndRefreshNotifications() async {
+    if (!mounted) return;
+    final uid = Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+    if (uid == null) return;
+    final store = Provider.of<UserNotificationStore>(context, listen: false);
+    await store.hydrate(uid);
+    store.refreshInBackground(authenticatedUserId: uid);
+  }
+
   static String _googleSignInErrorMessage(bool hasClientId) {
     if (hasClientId) {
       return 'Google sign-in failed (no token from Google). '
@@ -116,9 +125,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (result['success'] == true) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        Future.delayed(const Duration(milliseconds: 600), () {
+        Future.delayed(const Duration(milliseconds: 600), () async {
           if (!mounted) return;
-          Provider.of<UserNotificationStore>(context, listen: false).refresh();
+          await _hydrateAndRefreshNotifications();
         });
       });
     } else {
@@ -148,9 +157,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           setState(() => _isLoading = false);
-          Future.delayed(const Duration(milliseconds: 600), () {
+          Future.delayed(const Duration(milliseconds: 600), () async {
             if (!mounted) return;
-            Provider.of<UserNotificationStore>(context, listen: false).refresh();
+            await _hydrateAndRefreshNotifications();
           });
         });
       } else {
@@ -269,6 +278,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() => _isLoading = false);
         return;
       }
+      if (!mounted) return;
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       final loginResult = await authProvider.loginWithApple(
         idToken: result.idToken,
@@ -282,9 +292,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
           setState(() => _isLoading = false);
-          Future.delayed(const Duration(milliseconds: 600), () {
+          Future.delayed(const Duration(milliseconds: 600), () async {
             if (!mounted) return;
-            Provider.of<UserNotificationStore>(context, listen: false).refresh();
+            await _hydrateAndRefreshNotifications();
           });
         });
       } else {

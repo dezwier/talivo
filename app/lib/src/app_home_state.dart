@@ -16,6 +16,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _forceInitialCardsLoad = false;
   bool _didRunColdRestartCycle = false;
   bool _wasAuthInitializing = true;
+  StreamSubscription<RemoteMessage>? _foregroundPushSub;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey =
       GlobalKey<ScaffoldState>();
   final GlobalKey<ScaffoldState> _smallScreenScaffoldKey =
@@ -183,6 +184,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _loadThemePreference();
     _registerSessionExpiredHandler();
     _setupPushNotificationOpenHandling();
+    _setupForegroundNotificationRefresh();
     SingleConceptLessonNotifier().addListener(_onSingleConceptLessonRequested);
     _infoDrawerScrollController.addListener(_persistInfoScrollOffset);
     _grammarCatalogScrollController.addListener(_persistGrammarScrollOffset);
@@ -196,7 +198,43 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _grammarCatalogScrollController.removeListener(_persistGrammarScrollOffset);
     _grammarCatalogScrollController.dispose();
     _infoDrawerScrollController.dispose();
+    _foregroundPushSub?.cancel();
     super.dispose();
+  }
+
+  /// Foreground FCM: refresh notification store so the bell stays in sync without app restart.
+  void _setupForegroundNotificationRefresh() {
+    if (kIsWeb) return;
+    try {
+      _foregroundPushSub = FirebaseMessaging.onMessage.listen((RemoteMessage msg) {
+        final type = msg.data['type']?.toString() ?? '';
+        if (!_notificationPushTypeRefreshesStore(type)) return;
+        if (!mounted) return;
+        final auth = Provider.of<AuthProvider>(context, listen: false);
+        final uid = auth.currentUser?.id;
+        if (uid == null) return;
+        Provider.of<UserNotificationStore>(context, listen: false)
+            .refreshInBackground(authenticatedUserId: uid);
+      });
+    } catch (_) {
+      // Firebase not configured
+    }
+  }
+
+  static bool _notificationPushTypeRefreshesStore(String type) {
+    if (type == 'daily_reminder') return false;
+    if (type == 'cards_due' ||
+        type == 'card_ready' ||
+        type == 'card_edit' ||
+        type == 'batch_ready' ||
+        type == 'trophy_awarded') {
+      return true;
+    }
+    if (type.startsWith('topic_share_request_')) return true;
+    if (type == 'friend_request_received' || type == 'friend_request_accepted') {
+      return true;
+    }
+    return false;
   }
 
   List<Widget> _homeAppBarActions(BuildContext context, AuthProvider auth) {
@@ -655,6 +693,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           _previousUserIdForLogout = null;
           _previousUserIdForStartup = null;
           _didRunColdRestartCycle = false;
+          _didRefreshNotificationsOnColdStart = false;
           _forceInitialProfileLoad = false;
           _forceInitialLearnLoad = false;
           _forceInitialCardsLoad = false;
@@ -678,10 +717,16 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             !_didRefreshNotificationsOnColdStart) {
           _didRefreshNotificationsOnColdStart = true;
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              Provider.of<UserNotificationStore>(context, listen: false)
-                  .refresh();
-            }
+            if (!mounted) return;
+            final authNow = Provider.of<AuthProvider>(context, listen: false);
+            final uid = authNow.currentUser?.id;
+            if (uid == null) return;
+            final store =
+                Provider.of<UserNotificationStore>(context, listen: false);
+            Future.microtask(() async {
+              await store.hydrate(uid);
+              store.refreshInBackground(authenticatedUserId: uid);
+            });
           });
         }
         final l10n = AppLocalizations.of(context)!;

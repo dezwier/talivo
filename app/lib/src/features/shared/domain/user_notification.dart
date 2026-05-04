@@ -63,6 +63,30 @@ class UserNotificationItem {
       isTopicShareRequestRoleCoOwner ||
       isTopicShareRequestRoleViewer;
 
+  /// Serialize for local disk cache (same shape as API).
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'type': type,
+      'topic_id': topicId,
+      'topic_name': topicName,
+      'actor_user_id': actorUserId,
+      'actor_username': actorUsername,
+      'title': title,
+      'body': body,
+      'concept_id': conceptId,
+      'concept_term': conceptTerm,
+      'batch_count': batchCount,
+      'trophy_id': trophyId,
+      'trophy_category': trophyCategory,
+      'trophy_period_type': trophyPeriodType,
+      'trophy_language_code': trophyLanguageCode,
+      'trophy_period_start': trophyPeriodStart,
+      'read': read,
+      'created_at': createdAt.toUtc().toIso8601String(),
+    };
+  }
+
   factory UserNotificationItem.fromJson(Map<String, dynamic> json) {
     final createdAt = _parseUtcThenLocal(json['created_at'] as String);
     return UserNotificationItem(

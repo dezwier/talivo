@@ -273,7 +273,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
       ).whenComplete(() {
         processingStore.removeEditInProgress(item.conceptId);
         if (mounted) {
-          Provider.of<UserNotificationStore>(context, listen: false).refresh();
+          Provider.of<UserNotificationStore>(context, listen: false)
+              .refreshInBackground(
+                  authenticatedUserId: widget.currentUser.id);
           _loadDictionaryItems();
         }
       });
