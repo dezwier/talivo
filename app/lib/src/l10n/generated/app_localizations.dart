@@ -121,7 +121,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutCreateDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic decks, a description (to add context for translation), and an attribution (for quotes or citations).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.'**
+  /// **'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic decks, optional context (for more accurate translations), and an optional source (e.g. author, shown on the card).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.'**
   String get aboutCreateDrawerDescription;
 
   /// No description provided for @aboutDictionaryDrawerDescription.
@@ -1009,14 +1009,26 @@ abstract class AppLocalizations {
   /// No description provided for @createAttributionHint.
   ///
   /// In en, this message translates to:
-  /// **'e.g. photo credit'**
+  /// **'e.g. author or photo credit'**
   String get createAttributionHint;
 
   /// No description provided for @createAttributionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Attribution'**
+  /// **'Source'**
   String get createAttributionLabel;
+
+  /// No description provided for @createContextTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide some context to make more accurate translations. This can include gender, formality, register, etc.'**
+  String get createContextTooltip;
+
+  /// No description provided for @createSourceTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide a source when applicable, such as an author. This will show on the card and is only decorative.'**
+  String get createSourceTooltip;
 
   /// No description provided for @createCaptionHint.
   ///
@@ -1027,8 +1039,14 @@ abstract class AppLocalizations {
   /// No description provided for @createCaptionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Concept phrase'**
+  /// **'Word or sentence'**
   String get createCaptionLabel;
+
+  /// No description provided for @createConceptPhraseTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Provide a word or sentence to make a card. This can be in any language and will be translated to your learning language.'**
+  String get createConceptPhraseTooltip;
 
   /// No description provided for @createCaptionRequired.
   ///
@@ -1267,13 +1285,13 @@ abstract class AppLocalizations {
   /// No description provided for @createDescriptionHint.
   ///
   /// In en, this message translates to:
-  /// **'Optional concept description'**
+  /// **'Optional: gender, formality, register, etc.'**
   String get createDescriptionHint;
 
   /// No description provided for @createDescriptionLabel.
   ///
   /// In en, this message translates to:
-  /// **'Description'**
+  /// **'Context'**
   String get createDescriptionLabel;
 
   /// No description provided for @createEditConceptCaptionHint.
@@ -1285,7 +1303,7 @@ abstract class AppLocalizations {
   /// No description provided for @createEditConceptDescriptionHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter concept description'**
+  /// **'Gender, formality, register, etc.'**
   String get createEditConceptDescriptionHint;
 
   /// No description provided for @createEditConceptTitle.

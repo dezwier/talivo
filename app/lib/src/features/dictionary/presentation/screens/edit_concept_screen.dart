@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/common_widgets/form_field_info_icon.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
@@ -382,7 +383,6 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
   @override
   Widget build(BuildContext context) {
     final scrollController = widget.scrollController;
-    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
     if (scrollController != null) {
       // Bottom drawer layout (same pattern as other drawers)
       return LayoutBuilder(
@@ -447,7 +447,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                         .withValues(alpha: 0.55),
                   ),
                 ),
-                // Content
+                // Scrollable body (including actions) — keyboard resizes the sheet;
+                // scroll to reach fields and buttons instead of lifting the footer.
                 Flexible(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
@@ -458,13 +459,18 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                         16,
                         16,
                         16,
-                        16 + keyboardInset + 72,
+                        16 + MediaQuery.paddingOf(context).bottom,
                       ),
-                      child: _buildContent(context),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _buildContent(context),
+                          _buildFooter(context),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                _buildFooter(context),
               ],
             ),
           );
@@ -513,14 +519,19 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                     16,
                     16,
                     16,
-                    16 + keyboardInset + 72,
+                    16 + MediaQuery.paddingOf(context).bottom,
                   ),
-                  child: _buildContent(context),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildContent(context),
+                      const Divider(height: 1),
+                      _buildFooter(context),
+                    ],
+                  ),
                 ),
               ),
             ),
-            const Divider(height: 1),
-            _buildFooter(context),
           ],
         ),
       ),

@@ -23,7 +23,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get aboutCreateDrawerDescription =>
-      'Čia kuriate savo korteles.\n\nPasirinkite bet kurią nuotrauką iš galerijos ir sugalvokite antraštę bet kuria pasirinkta kalba. Rekomenduojame pradėti nuo trumpų frazių ir naujos žodyno dalies, kur įmanoma. Apribojimų beveik nėra – leiskite veikti kūrybai!\n\nKorteles galite praturtinti pasirinkdami temų salą (žr. skyrių apie temų salas), taip pat pridėdami aprašymą (papildomas vertimo kontekstas) ir citavimą (jei frazė yra citata).\n\nKai viskas paruošta, paspauskite „Kurti“ ir kortelė bus sukurta per kelias sekundes. Eikite į žodyną, kad ją pamatytumėte.';
+      'Čia kuriate savo korteles.\n\nPasirinkite bet kurią nuotrauką iš galerijos ir sugalvokite antraštę bet kuria pasirinkta kalba. Rekomenduojame pradėti nuo trumpų frazių ir naujos žodyno dalies, kur įmanoma. Apribojimų beveik nėra – leiskite veikti kūrybai!\n\nKorteles galite praturtinti pasirinkdami temų salą (žr. skyrių apie temų salas), taip pat pridėdami neprivalomą kontekstą (tiksliau vertimui) ir neprivalomą šaltinį (pvz. autorių, rodomą kortelėje).\n\nKai viskas paruošta, paspauskite „Kurti“ ir kortelė bus sukurta per kelias sekundes. Eikite į žodyną, kad ją pamatytumėte.';
 
   @override
   String get aboutDictionaryDrawerDescription =>
@@ -519,16 +519,28 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createAdvancedLabel => 'Išplėstiniai';
 
   @override
-  String get createAttributionHint => 'pvz. nuotraukos autorius';
+  String get createAttributionHint => 'pvz. autorius ar nuotraukos šaltinis';
 
   @override
-  String get createAttributionLabel => 'Autorystė';
+  String get createAttributionLabel => 'Šaltinis';
+
+  @override
+  String get createContextTooltip =>
+      'Pateikite kontekstą tikslesniams vertimams, pvz. giminę, formalumą, registrą ir pan.';
+
+  @override
+  String get createSourceTooltip =>
+      'Nurodykite šaltinį, jei tinka, pvz. autorių. Tai rodoma kortelėje ir skirta tik dekoracijai.';
 
   @override
   String get createCaptionHint => 'Įveskite bet kuria kalba';
 
   @override
-  String get createCaptionLabel => 'Antraštė';
+  String get createCaptionLabel => 'Žodis ar sakinys';
+
+  @override
+  String get createConceptPhraseTooltip =>
+      'Įveskite žodį ar sakinį kortelei. Galima bet kuria kalba; bus verčiama į jūsų mokymosi kalbą.';
 
   @override
   String get createCaptionRequired => 'Įveskite antraštę';
@@ -673,16 +685,18 @@ class AppLocalizationsLt extends AppLocalizations {
       'Kaip nemokamas vartotojas pasiekėte maksimalų 5 temų salų skaičių. Gauti premium – neribotas temų salų skaičius.';
 
   @override
-  String get createDescriptionHint => 'Pasirinktinas sąvokos aprašymas';
+  String get createDescriptionHint =>
+      'Neprivaloma: giminė, formalumas, registras ir pan.';
 
   @override
-  String get createDescriptionLabel => 'Aprašymas';
+  String get createDescriptionLabel => 'Kontekstas';
 
   @override
   String get createEditConceptCaptionHint => 'Įveskite sąvokos frazę';
 
   @override
-  String get createEditConceptDescriptionHint => 'Įveskite sąvokos aprašymą';
+  String get createEditConceptDescriptionHint =>
+      'Giminė, formalumas, registras ir pan.';
 
   @override
   String get createEditConceptTitle => 'Redaguoti sąvoką';

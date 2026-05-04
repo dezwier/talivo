@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/form_field_info_icon.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/image_selector_widget.dart';
@@ -248,8 +249,13 @@ class CreateSelectionCard extends StatelessWidget {
                   : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
             ),
           ),
+          isDense: true,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          suffixIcon: FormFieldInfoIcon(
+            message: AppLocalizations.of(context)!.createConceptPhraseTooltip,
+          ),
+          suffixIconConstraints: FormFieldInfoIcon.kSuffixAlignConstraints,
         ),
         child: Text(
           AppLocalizations.of(context)!.createLoggedOutCaptionPlaceholder,
@@ -288,50 +294,61 @@ class CreateSelectionCard extends StatelessWidget {
             labelText: AppLocalizations.of(context)!.createCaptionLabel,
             hintText: AppLocalizations.of(context)!.createCaptionHint,
             counterText: len >= _maxCaption ? '$len / $_maxCaption' : '',
-            suffixIcon: showSuffix
-                ? isGeneratingCaptionForThisSlot
-                    ? SizedBox(
-                        width: 28,
-                        height: 28,
-                        child: Center(
-                          child: SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Theme.of(context).colorScheme.primary,
+            isDense: true,
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                if (showSuffix)
+                  SizedBox(
+                    width: 32,
+                    height: 40,
+                    child: Center(
+                      child: isGeneratingCaptionForThisSlot
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .primary,
+                              ),
+                            )
+                          : Tooltip(
+                              message: l10n.createGenerateCaptions,
+                              child: Semantics(
+                                label: l10n.createGenerateCaptions,
+                                button: true,
+                                child: IconButton(
+                                  icon: Icon(
+                                    Icons.auto_awesome,
+                                    size: 18,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.8),
+                                  ),
+                                  onPressed: () =>
+                                      onGenerateCaptionTap?.call(slotIndex),
+                                  padding: EdgeInsets.zero,
+                                  constraints: const BoxConstraints(
+                                    minWidth: 28,
+                                    minHeight: 28,
+                                  ),
+                                  style: IconButton.styleFrom(
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap,
+                                  ),
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                      )
-                    : Tooltip(
-                        message: l10n.createGenerateCaptions,
-                        child: Semantics(
-                          label: l10n.createGenerateCaptions,
-                          button: true,
-                          child: IconButton(
-                            icon: Icon(
-                              Icons.auto_awesome,
-                              size: 18,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.8),
-                            ),
-                            onPressed: () =>
-                                onGenerateCaptionTap?.call(slotIndex),
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 28,
-                              minHeight: 28,
-                            ),
-                            style: IconButton.styleFrom(
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
-                          ),
-                        ),
-                      )
-                : null,
+                    ),
+                  ),
+                FormFieldInfoIcon(message: l10n.createConceptPhraseTooltip),
+              ],
+            ),
+            suffixIconConstraints: FormFieldInfoIcon.kSuffixAlignConstraints,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
               borderSide: BorderSide(
@@ -356,7 +373,7 @@ class CreateSelectionCard extends StatelessWidget {
               ),
             ),
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           ),
           minLines: 1,
           maxLines: 8,
@@ -443,15 +460,21 @@ class _AdvancedOptionsExpansionTileState extends State<_AdvancedOptionsExpansion
             valueListenable: widget.descriptionController,
             builder: (context, value, _) {
               final len = value.text.length;
+              final l10n = AppLocalizations.of(context)!;
               return TextFormField(
                 controller: widget.descriptionController,
                 enabled: widget.controller.isLoggedIn,
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: _maxDescription,
                 decoration: InputDecoration(
-                  labelText:
-                      AppLocalizations.of(context)!.createDescriptionLabel,
-                  hintText: AppLocalizations.of(context)!.createDescriptionHint,
+                  labelText: l10n.createDescriptionLabel,
+                  hintText: l10n.createDescriptionHint,
+                  hintMaxLines: 1,
+                  isDense: true,
+                  suffixIcon:
+                      FormFieldInfoIcon(message: l10n.createContextTooltip),
+                  suffixIconConstraints:
+                      FormFieldInfoIcon.kSuffixAlignConstraints,
                   counterText: len >= _maxDescription
                       ? '$len / $_maxDescription'
                       : '',
@@ -491,10 +514,12 @@ class _AdvancedOptionsExpansionTileState extends State<_AdvancedOptionsExpansion
                     ),
                   ),
                   contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
                 minLines: 1,
-                maxLines: 3,
+                maxLines: 8,
               );
             },
           ),
@@ -503,15 +528,21 @@ class _AdvancedOptionsExpansionTileState extends State<_AdvancedOptionsExpansion
             valueListenable: widget.attributionController,
             builder: (context, value, _) {
               final len = value.text.length;
+              final l10n = AppLocalizations.of(context)!;
               return TextFormField(
                 controller: widget.attributionController,
                 enabled: widget.controller.isLoggedIn,
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: _maxAttribution,
                 decoration: InputDecoration(
-                  labelText:
-                      AppLocalizations.of(context)!.createAttributionLabel,
-                  hintText: AppLocalizations.of(context)!.createAttributionHint,
+                  labelText: l10n.createAttributionLabel,
+                  hintText: l10n.createAttributionHint,
+                  hintMaxLines: 1,
+                  isDense: true,
+                  suffixIcon:
+                      FormFieldInfoIcon(message: l10n.createSourceTooltip),
+                  suffixIconConstraints:
+                      FormFieldInfoIcon.kSuffixAlignConstraints,
                   counterText: len >= _maxAttribution
                       ? '$len / $_maxAttribution'
                       : '',
@@ -551,10 +582,12 @@ class _AdvancedOptionsExpansionTileState extends State<_AdvancedOptionsExpansion
                     ),
                   ),
                   contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
                 minLines: 1,
-                maxLines: 2,
+                maxLines: 4,
               );
             },
           ),

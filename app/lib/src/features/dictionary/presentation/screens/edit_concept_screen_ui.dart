@@ -1,5 +1,28 @@
 part of 'edit_concept_screen.dart';
 
+OutlineInputBorder _editConceptInputBorder(BuildContext context) {
+  final light = Theme.of(context).brightness == Brightness.light;
+  final outline = Theme.of(context).colorScheme.outline;
+  return OutlineInputBorder(
+    borderRadius: BorderRadius.circular(8),
+    borderSide: BorderSide(
+      color: light
+          ? outline.withValues(alpha: 0.3)
+          : outline.withValues(alpha: 0.5),
+    ),
+  );
+}
+
+OutlineInputBorder _editConceptFocusedInputBorder(BuildContext context) {
+  return OutlineInputBorder(
+    borderRadius: BorderRadius.circular(8),
+    borderSide: BorderSide(
+      color: Theme.of(context).colorScheme.primary,
+      width: 2,
+    ),
+  );
+}
+
 extension _EditConceptScreenStateUi on _EditConceptScreenState {
   Widget _buildTopicButtons(BuildContext context) {
     if (_controller.isLoadingTopics) {
@@ -309,7 +332,15 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                           hintText: scriptState.isDefault
                               ? 'Default script text'
                               : 'Script text',
-                          border: const OutlineInputBorder(),
+                          border: _editConceptInputBorder(context),
+                          enabledBorder: _editConceptInputBorder(context),
+                          disabledBorder: _editConceptInputBorder(context),
+                          focusedBorder:
+                              _editConceptFocusedInputBorder(context),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           isDense: true,
                         ),
                       ),
@@ -370,6 +401,7 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
               builder: (context, value, _) {
                 const maxTerm = 200;
                 final len = value.text.length;
+                final l10n = AppLocalizations.of(context)!;
                 return TextField(
                   controller: _controller.termController,
                   maxLength: maxTerm,
@@ -377,10 +409,21 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                   minLines: 1,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.createCaptionLabel,
-                    hintText: AppLocalizations.of(context)!
-                        .createEditConceptCaptionHint,
-                    border: const OutlineInputBorder(),
+                    labelText: l10n.createCaptionLabel,
+                    hintText: l10n.createEditConceptCaptionHint,
+                    isDense: true,
+                    suffixIcon:
+                        FormFieldInfoIcon(message: l10n.createConceptPhraseTooltip),
+                    suffixIconConstraints:
+                        FormFieldInfoIcon.kSuffixAlignConstraints,
+                    border: _editConceptInputBorder(context),
+                    enabledBorder: _editConceptInputBorder(context),
+                    disabledBorder: _editConceptInputBorder(context),
+                    focusedBorder: _editConceptFocusedInputBorder(context),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
                     counterText: len >= maxTerm ? '$len / $maxTerm' : '',
                   ),
                   enabled: !_isBusy,
@@ -535,6 +578,7 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                     builder: (context, value, _) {
                       const maxDescription = 500;
                       final len = value.text.length;
+                      final l10n = AppLocalizations.of(context)!;
                       return TextField(
                         controller: _controller.descriptionController,
                         maxLength: maxDescription,
@@ -542,15 +586,30 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                         minLines: 1,
                         maxLines: 5,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!
-                              .createDescriptionLabel,
-                          hintText: AppLocalizations.of(context)!
-                              .createEditConceptDescriptionHint,
-                          border: const OutlineInputBorder(),
+                          labelText: l10n.createDescriptionLabel,
+                          hintText: l10n.createEditConceptDescriptionHint,
+                          hintMaxLines: 1,
+                          isDense: true,
+                          suffixIcon: FormFieldInfoIcon(
+                            message: l10n.createContextTooltip,
+                          ),
+                          suffixIconConstraints:
+                              FormFieldInfoIcon.kSuffixAlignConstraints,
+                          border: _editConceptInputBorder(context),
+                          enabledBorder: _editConceptInputBorder(context),
+                          disabledBorder: _editConceptInputBorder(context),
+                          focusedBorder:
+                              _editConceptFocusedInputBorder(context),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           counterText: len >= maxDescription
                               ? '$len / $maxDescription'
                               : '',
                         ),
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
                         enabled: !_isBusy,
                       );
                     },
@@ -561,6 +620,7 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                     builder: (context, value, _) {
                       const maxAttribution = 200;
                       final len = value.text.length;
+                      final l10n = AppLocalizations.of(context)!;
                       return TextField(
                         controller: _controller.attributionController,
                         maxLength: maxAttribution,
@@ -568,15 +628,30 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                         minLines: 1,
                         maxLines: 3,
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!
-                              .createAttributionLabel,
-                          hintText: AppLocalizations.of(context)!
-                              .createAttributionHint,
-                          border: const OutlineInputBorder(),
+                          labelText: l10n.createAttributionLabel,
+                          hintText: l10n.createAttributionHint,
+                          hintMaxLines: 1,
+                          isDense: true,
+                          suffixIcon: FormFieldInfoIcon(
+                            message: l10n.createSourceTooltip,
+                          ),
+                          suffixIconConstraints:
+                              FormFieldInfoIcon.kSuffixAlignConstraints,
+                          border: _editConceptInputBorder(context),
+                          enabledBorder: _editConceptInputBorder(context),
+                          disabledBorder: _editConceptInputBorder(context),
+                          focusedBorder:
+                              _editConceptFocusedInputBorder(context),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
                           counterText: len >= maxAttribution
                               ? '$len / $maxAttribution'
                               : '',
                         ),
+                        keyboardType: TextInputType.multiline,
+                        textInputAction: TextInputAction.newline,
                         enabled: !_isBusy,
                       );
                     },
@@ -623,11 +698,8 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
   }
 
   Widget _buildFooter(BuildContext context) {
-    final keyboardInset = MediaQuery.of(context).viewInsets.bottom;
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOut,
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + keyboardInset),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: ValueListenableBuilder<TextEditingValue>(
         valueListenable: _controller.termController,
         builder: (context, termValue, _) {
