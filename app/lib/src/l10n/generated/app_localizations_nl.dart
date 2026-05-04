@@ -779,6 +779,14 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryCardsFabTestingMode => 'Testmodus';
 
   @override
+  String get dictionaryCardsSnackbarComprehensionMode =>
+      'Kaarten worden getoond in begripsmodus';
+
+  @override
+  String get dictionaryCardsSnackbarReproductionMode =>
+      'Kaarten worden getoond in reproductiemodus';
+
+  @override
   String get dictionaryConceptCardDeletedHint => 'Ze is misschien verwijderd.';
 
   @override

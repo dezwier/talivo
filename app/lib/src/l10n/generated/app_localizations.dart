@@ -1450,6 +1450,18 @@ abstract class AppLocalizations {
   /// **'Testing mode'**
   String get dictionaryCardsFabTestingMode;
 
+  /// No description provided for @dictionaryCardsSnackbarComprehensionMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing cards in comprehension mode'**
+  String get dictionaryCardsSnackbarComprehensionMode;
+
+  /// No description provided for @dictionaryCardsSnackbarReproductionMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing cards in reproduction mode'**
+  String get dictionaryCardsSnackbarReproductionMode;
+
   /// No description provided for @dictionaryConceptCardDeletedHint.
   ///
   /// In en, this message translates to:

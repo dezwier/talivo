@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// Central snackbar styling: floating, consistent colors for success/warning/error.
+/// Central snackbar styling: floating, consistent colors for success, warning, error, and neutral.
 /// Shows messages in the root overlay so they appear above drawers and sheets.
 class AppSnackbar {
   AppSnackbar._();
@@ -16,21 +16,94 @@ class AppSnackbar {
   /// Dark pastel red for errors.
   static const Color errorBackground = Color(0xFF8B4A4A);
 
-  static const EdgeInsets _margin = EdgeInsets.only(top: 48, right: 16, left: 16, bottom: 16);
+  /// Matches Material 3 [FloatingActionButton.small] (dictionary hub FABs).
+  static const double _fabSmallCornerRadius = 12;
+  static const double _fabSmallMinHeight = 40;
+
+  static const double _horizontalInset = 16;
+
+  /// [DictionaryScreenBody] FAB: `right: 12`, [FloatingActionButton.small] width 40, tight gap to snackbar.
+  static const double _dictionaryHubFabRight = 28;
+  static const double _dictionaryHubFabColumnWidth = 40;
+  static const double _dictionaryHubSnackFabGap = 0;
+
+  /// Total `Positioned.right` / SnackBar margin so the snack ends left of the FAB column.
+  static double get _dictionaryHubSnackRightReserve =>
+      _dictionaryHubFabRight +
+      _dictionaryHubFabColumnWidth +
+      _dictionaryHubSnackFabGap;
+
   static const Duration _defaultDuration = Duration(seconds: 3);
   static const Duration _shortDuration = Duration(seconds: 2);
 
-  /// Builds a floating snackbar with the given content and style.
-  static SnackBar _buildSnackBar({
+  static const Color _onTintedSnackForeground = Colors.white;
+
+  /// Distance from the physical bottom of the screen so the bar clears the app bottom bar.
+  static double _bottomClearance(BuildContext context) {
+    return MediaQuery.viewPaddingOf(context).bottom +
+        kBottomNavigationBarHeight +
+        22;
+  }
+
+  /// Bottom edge aligned with [DictionaryScreenBody] FAB column (`bottom: padding.bottom + 12`
+  /// on the body stack): same baseline as [_bottomClearance] plus a bump for the app tab
+  /// bar being taller than [kBottomNavigationBarHeight] (Cupertino / padded nav).
+  static double _dictionaryHubFabAlignedBottom(BuildContext context) {
+    return _bottomClearance(context) + 20;
+  }
+
+  static EdgeInsets _floatingSnackMargin(BuildContext context) {
+    return EdgeInsets.fromLTRB(
+      _horizontalInset,
+      48,
+      _horizontalInset,
+      _bottomClearance(context),
+    );
+  }
+
+  static EdgeInsets _dictionaryHubFabSnackMargin(BuildContext context) {
+    return EdgeInsets.fromLTRB(
+      _horizontalInset,
+      48,
+      _dictionaryHubSnackRightReserve,
+      _dictionaryHubFabAlignedBottom(context),
+    );
+  }
+
+  static ShapeBorder get _fabLikeShape => RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(_fabSmallCornerRadius),
+      );
+
+  static SnackBar _buildSnackBar(
+    BuildContext context, {
     required String message,
     required Color backgroundColor,
+    required Color foregroundColor,
     Duration? duration,
+    bool dictionaryHubFabLayout = false,
   }) {
     return SnackBar(
-      content: Text(message),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: _fabSmallMinHeight),
+        child: Align(
+          alignment: Alignment.center,
+          child: SizedBox(
+            width: double.infinity,
+            child: Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: foregroundColor),
+            ),
+          ),
+        ),
+      ),
       backgroundColor: backgroundColor,
       behavior: SnackBarBehavior.floating,
-      margin: _margin,
+      margin: dictionaryHubFabLayout
+          ? _dictionaryHubFabSnackMargin(context)
+          : _floatingSnackMargin(context),
+      shape: _fabLikeShape,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       duration: duration ?? _defaultDuration,
     );
   }
@@ -40,28 +113,49 @@ class AppSnackbar {
     BuildContext context, {
     required String message,
     required Color backgroundColor,
+    required Color foregroundColor,
     required Duration duration,
+    bool dictionaryHubFabLayout = false,
   }) {
     if (!context.mounted) return;
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
-    final bottomPadding = MediaQuery.paddingOf(context).bottom;
+    final theme = Theme.of(context);
+    final bottom = dictionaryHubFabLayout
+        ? _dictionaryHubFabAlignedBottom(context)
+        : _bottomClearance(context);
+    final right = dictionaryHubFabLayout
+        ? _dictionaryHubSnackRightReserve
+        : _horizontalInset;
+    final elevation = theme.floatingActionButtonTheme.elevation ?? 3.0;
     late OverlayEntry entry;
     entry = OverlayEntry(
       builder: (_) => Positioned(
-        left: _margin.left,
-        right: _margin.right,
-        bottom: bottomPadding + _margin.bottom,
+        left: _horizontalInset,
+        right: right,
+        bottom: bottom,
         child: Material(
-          color: Colors.transparent,
-          child: Card(
-            margin: EdgeInsets.zero,
-            color: backgroundColor,
+          color: backgroundColor,
+          elevation: elevation,
+          borderRadius: BorderRadius.circular(_fabSmallCornerRadius),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _fabSmallMinHeight),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Text(
-                message,
-                style: const TextStyle(color: Colors.white),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Align(
+                alignment: Alignment.center,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: foregroundColor,
+                      fontSize: theme.textTheme.bodyMedium?.fontSize,
+                      height: theme.textTheme.bodyMedium?.height,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -103,15 +197,59 @@ class AppSnackbar {
         context,
         message: message,
         backgroundColor: successBackground,
+        foregroundColor: _onTintedSnackForeground,
         duration: d,
       );
     } else {
       final messenger = _messengerOf(context);
       if (messenger != null) {
         messenger.showSnackBar(_buildSnackBar(
+          context,
           message: message,
           backgroundColor: successBackground,
+          foregroundColor: _onTintedSnackForeground,
           duration: d,
+        ));
+      }
+    }
+  }
+
+  /// Same colors as dictionary hub [FloatingActionButton.small] (surface + on-surface).
+  ///
+  /// When [dictionaryHubFabLayout] is true, positions like [DictionaryScreenBody] FABs:
+  /// same bottom inset as `bottom: padding.bottom + 12` plus tab bar, and leaves the right
+  /// column clear for the FAB stack (`right: 12` + 40px FAB + gap).
+  static void showNeutral(
+    BuildContext context,
+    String message, {
+    Duration? duration,
+    bool dictionaryHubFabLayout = false,
+  }) {
+    if (!context.mounted) return;
+    final theme = Theme.of(context);
+    final bg = theme.colorScheme.surfaceContainerHighest;
+    final fg = theme.colorScheme.onSurface;
+    final d = duration ?? _defaultDuration;
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay != null) {
+      _showInRootOverlay(
+        context,
+        message: message,
+        backgroundColor: bg,
+        foregroundColor: fg,
+        duration: d,
+        dictionaryHubFabLayout: dictionaryHubFabLayout,
+      );
+    } else {
+      final messenger = _messengerOf(context);
+      if (messenger != null) {
+        messenger.showSnackBar(_buildSnackBar(
+          context,
+          message: message,
+          backgroundColor: bg,
+          foregroundColor: fg,
+          duration: d,
+          dictionaryHubFabLayout: dictionaryHubFabLayout,
         ));
       }
     }
@@ -131,14 +269,17 @@ class AppSnackbar {
         context,
         message: message,
         backgroundColor: warningBackground,
+        foregroundColor: _onTintedSnackForeground,
         duration: d,
       );
     } else {
       final messenger = _messengerOf(context);
       if (messenger != null) {
         messenger.showSnackBar(_buildSnackBar(
+          context,
           message: message,
           backgroundColor: warningBackground,
+          foregroundColor: _onTintedSnackForeground,
           duration: d,
         ));
       }
@@ -162,6 +303,7 @@ class AppSnackbar {
         context,
         message: message,
         backgroundColor: errorBackground,
+        foregroundColor: _onTintedSnackForeground,
         duration: d,
       );
       return;
@@ -169,8 +311,10 @@ class AppSnackbar {
     final messenger = _messengerOf(context);
     if (messenger != null) {
       messenger.showSnackBar(_buildSnackBar(
+        context,
         message: message,
         backgroundColor: errorBackground,
+        foregroundColor: _onTintedSnackForeground,
         duration: d,
       ));
       return;

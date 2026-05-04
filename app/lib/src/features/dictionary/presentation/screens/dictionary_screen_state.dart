@@ -473,6 +473,15 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       testing: next,
     );
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    AppSnackbar.showNeutral(
+      context,
+      next
+          ? l10n.dictionaryCardsSnackbarReproductionMode
+          : l10n.dictionaryCardsSnackbarComprehensionMode,
+      dictionaryHubFabLayout: true,
+      duration: const Duration(seconds: 1),
+    );
   }
 
   List<String> _orderedLanguagesForHubItem({
