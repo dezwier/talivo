@@ -1304,6 +1304,16 @@ class AppLocalizationsLt extends AppLocalizations {
       'Prisijunkite, kad matytumėte savo pažangą';
 
   @override
+  String learnClozeFreeInputHintFullSentence(String language) {
+    return 'Įveskite visą sakinį $language kalba';
+  }
+
+  @override
+  String learnClozeFreeInputHintWord(String language) {
+    return 'Įveskite žodį $language kalba';
+  }
+
+  @override
   String get navCreate => 'Kurti';
 
   @override

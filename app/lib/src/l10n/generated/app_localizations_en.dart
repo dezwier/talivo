@@ -1298,6 +1298,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnLogInToSeeProgress => 'Log in to start your learning';
 
   @override
+  String learnClozeFreeInputHintFullSentence(String language) {
+    return 'Type the full sentence in $language';
+  }
+
+  @override
+  String learnClozeFreeInputHintWord(String language) {
+    return 'Type the word in $language';
+  }
+
+  @override
   String get navCreate => 'Create';
 
   @override
