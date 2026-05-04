@@ -138,37 +138,59 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
     return LayoutBuilder(
       builder: (context, constraints) {
         final imageSize = math.min(constraints.maxWidth * 0.5, 300.0);
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: SizedBox(
-            width: imageSize,
-            height: imageSize,
-            child: Stack(
-              children: [
-                Positioned.fill(child: preview),
-                Positioned(
-                  top: 8,
-                  right: 4,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildImageOverlayButton(
-                        icon: Icons.auto_awesome,
-                        onTap: _isBusy ? null : _generateImageFromCaption,
-                        isLoading: _isGeneratingImage,
-                      ),
-                      const SizedBox(width: 4),
-                      _buildImageOverlayButton(
-                        icon: Icons.photo_library,
-                        onTap: _isBusy ? null : _pickImageFromGallery,
-                        isLoading: _isPickingImage,
-                      ),
-                    ],
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: imageSize,
+              height: imageSize,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: preview),
+                  Positioned(
+                    top: 8,
+                    right: 4,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildImageOverlayButton(
+                          icon: Icons.auto_awesome,
+                          onTap: _isBusy ? null : _generateImageFromCaption,
+                          isLoading: _isGeneratingImage,
+                        ),
+                        const SizedBox(width: 4),
+                        _buildImageOverlayButton(
+                          icon: Icons.photo_library,
+                          onTap: _isBusy ? null : _pickImageFromGallery,
+                          isLoading: _isPickingImage,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!.navTopicIslands,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.6),
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  _buildTopicButtons(context),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );
@@ -226,7 +248,7 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 72,
+                width: _EditConceptScreenState._languageAutogenerateRailWidth,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -302,7 +324,9 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
           const SizedBox(height: 8),
           if (state.hasMissingScriptText)
             Padding(
-              padding: const EdgeInsets.only(left: 78),
+              padding: const EdgeInsets.only(
+                left: _EditConceptScreenState._languageLemmaFieldInset,
+              ),
               child: Row(
                 children: [
                   Icon(
@@ -557,18 +581,6 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                       );
                     },
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    AppLocalizations.of(context)!.navTopicIslands,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.6),
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  _buildTopicButtons(context),
                   const SizedBox(height: 12),
                   Text(
                     AppLocalizations.of(context)!.createPhotoDateAndTimeLabel,

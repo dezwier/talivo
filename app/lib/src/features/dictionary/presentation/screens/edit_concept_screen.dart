@@ -125,6 +125,10 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
 
   static const double _topicButtonSize = 30;
   static const double _topicButtonGap = 8;
+  /// Flag + autogenerate checkbox + label; wide enough that “Autogenerate” stays on one line.
+  static const double _languageAutogenerateRailWidth = 80;
+  static const double _languageLemmaFieldInset =
+      _languageAutogenerateRailWidth + 6;
 
   void _mutateState(VoidCallback fn) => setState(fn);
 
