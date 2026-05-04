@@ -309,48 +309,33 @@ class _FilterSheetState extends State<FilterSheet> {
           final mq = MediaQuery.of(context);
           final isTop = widget.sheetAnchor == FilterSheetAnchor.top;
           final titleRow = Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 10.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 8.0, 5.0),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      AppLocalizations.of(context)!.filterCardFiltersTitle,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                    if (showCount) ...[
-                      const SizedBox(width: 10),
-                      FilterSheetHeaderCount(
-                        filtered: displayFiltered,
-                        total: displayTotal,
-                      ),
-                    ],
-                    const Spacer(),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(),
-                      onPressed: () {
-                        _applyPendingChanges();
-                        Navigator.of(context).pop();
-                      },
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 0),
                 Text(
-                  AppLocalizations.of(context)!.filterCardFiltersSubtitle,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  AppLocalizations.of(context)!.filterCardFiltersTitle,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
                 ),
-                const SizedBox(height: 8),
+                if (showCount) ...[
+                  const SizedBox(width: 10),
+                  FilterSheetHeaderCount(
+                    filtered: displayFiltered,
+                    total: displayTotal,
+                  ),
+                ],
+                const Spacer(),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  onPressed: () {
+                    _applyPendingChanges();
+                    Navigator.of(context).pop();
+                  },
+                ),
               ],
             ),
           );

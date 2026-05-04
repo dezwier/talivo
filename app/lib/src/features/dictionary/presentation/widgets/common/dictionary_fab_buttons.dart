@@ -42,8 +42,16 @@ class DictionaryFabButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final children = <Widget>[
-      if (showGenerateFab)
+    final children = <Widget>[];
+
+    void addSpacingBeforeNext() {
+      if (children.isNotEmpty) {
+        children.add(const SizedBox(height: 4));
+      }
+    }
+
+    if (showGenerateFab) {
+      children.add(
         FloatingActionButton.small(
           key: generateButtonKey,
           heroTag: 'generate_lemmas_fab',
@@ -62,10 +70,45 @@ class DictionaryFabButtons extends StatelessWidget {
                 )
               : const Icon(Icons.auto_awesome),
         ),
-    ];
-    // Export button (shown to all; hidden when onExportPressed is null)
+      );
+    }
+
+    // Filter (topics, status, search + sort/language visibility on dictionary)
+    if (showFilterFab && onFilteringPressed != null) {
+      addSpacingBeforeNext();
+      children.add(
+        FloatingActionButton.small(
+          key: filterButtonKey,
+          heroTag: 'filtering_fab',
+          onPressed: onFilteringPressed,
+          tooltip: 'Filter',
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          child: const Icon(Icons.filter_list),
+        ),
+      );
+    }
+
+    if (showFlashcardStackFab && onFlashcardStackModePressed != null) {
+      addSpacingBeforeNext();
+      final testing = flashcardsTestingMode;
+      children.add(
+        FloatingActionButton.small(
+          heroTag: 'flashcard_stack_mode_fab',
+          onPressed: onFlashcardStackModePressed,
+          tooltip: testing
+              ? flashcardStackFabLearningTooltip
+              : flashcardStackFabTestingTooltip,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          child: Icon(testing ? Icons.school : Icons.menu_book),
+        ),
+      );
+    }
+
+    // Export last (lowest on screen); hidden when onExportPressed is null
     if (onExportPressed != null) {
-      if (children.isNotEmpty) children.add(const SizedBox(height: 4));
+      addSpacingBeforeNext();
       children.add(
         FloatingActionButton.small(
           key: exportButtonKey,
@@ -86,38 +129,8 @@ class DictionaryFabButtons extends StatelessWidget {
               : const Icon(Icons.file_download),
         ),
       );
-      children.add(const SizedBox(height: 4));
     }
-    // Filter button (topics, status, search + sort/language visibility on dictionary)
-    if (showFilterFab && onFilteringPressed != null) {
-      children.add(
-        FloatingActionButton.small(
-          key: filterButtonKey,
-          heroTag: 'filtering_fab',
-          onPressed: onFilteringPressed,
-          tooltip: 'Filter',
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          child: const Icon(Icons.filter_list),
-        ),
-      );
-    }
-    if (showFlashcardStackFab && onFlashcardStackModePressed != null) {
-      if (children.isNotEmpty) children.add(const SizedBox(height: 4));
-      final testing = flashcardsTestingMode;
-      children.add(
-        FloatingActionButton.small(
-          heroTag: 'flashcard_stack_mode_fab',
-          onPressed: onFlashcardStackModePressed,
-          tooltip: testing
-              ? flashcardStackFabLearningTooltip
-              : flashcardStackFabTestingTooltip,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          child: Icon(testing ? Icons.school : Icons.menu_book),
-        ),
-      );
-    }
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: children,
