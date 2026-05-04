@@ -134,6 +134,9 @@ class LanguageLemmaWidget extends StatefulWidget {
   /// When false (e.g. native language in overview/drawer), audio and grammar buttons are hidden.
   final bool showAudio;
 
+  /// When true with [showAudio], [LemmaAudioPlayer] sits inline after the title phrase (same line).
+  final bool inlineLemmaAudioAfterTitle;
+
   /// Inline grammar-breakdown icon/button (phrase/sentence). Independent of [showAudio].
   final bool showGrammarBreakdownButton;
 
@@ -174,6 +177,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.mutedTitle = false,
     this.showGrammarTags = true,
     this.showAudio = true,
+    this.inlineLemmaAudioAfterTitle = false,
     this.showGrammarBreakdownButton = true,
     this.showIpa = true,
     this.centeredLayout = false,
@@ -724,6 +728,11 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.showExtraInfo &&
         (hasIpaString || hasWordMetadata);
     final showLemmaAudio = widget.card.id != 0 && widget.showAudio;
+    final inlineLemmaAudio = widget.inlineLemmaAudioAfterTitle &&
+        showLemmaAudio &&
+        !isPlaceholder &&
+        !widget.isEditing &&
+        !showIpaMetadataRow;
     final displayPrimaryText =
         (isPlaceholder || widget.titlePrimaryOverride != null)
             ? primaryScriptText
@@ -860,24 +869,46 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                       )
                     : Text.rich(
                         TextSpan(
-                          children: _buildLemmaTitleRichChildren(
-                            context,
-                            isPlaceholder: isPlaceholder,
-                            displayTitleStyle: displayTitleStyle,
-                            applyLearningDbFontSizingToTitle:
-                                applyLearningDbFontSizingToTitle,
-                            useFullCardScriptRowsForTitle:
-                                useFullCardScriptRowsForTitle,
-                            learningFontSizingContext: learningFontSizingContext,
-                            displayScriptTexts: scriptTexts,
-                            metaScriptTexts: scriptTextsMeta,
-                            displayPrimaryText: displayPrimaryText,
-                            displaySecondaryScriptTexts:
-                                displaySecondaryScriptTexts,
-                            isPhraseOrSentence: isPhraseOrSentence,
-                            titlePrimaryColor: widget.titlePrimaryColor,
-                            titleSecondaryColor: widget.titleSecondaryColor,
-                          ),
+                          children: [
+                            ..._buildLemmaTitleRichChildren(
+                              context,
+                              isPlaceholder: isPlaceholder,
+                              displayTitleStyle: displayTitleStyle,
+                              applyLearningDbFontSizingToTitle:
+                                  applyLearningDbFontSizingToTitle,
+                              useFullCardScriptRowsForTitle:
+                                  useFullCardScriptRowsForTitle,
+                              learningFontSizingContext:
+                                  learningFontSizingContext,
+                              displayScriptTexts: scriptTexts,
+                              metaScriptTexts: scriptTextsMeta,
+                              displayPrimaryText: displayPrimaryText,
+                              displaySecondaryScriptTexts:
+                                  displaySecondaryScriptTexts,
+                              isPhraseOrSentence: isPhraseOrSentence,
+                              titlePrimaryColor: widget.titlePrimaryColor,
+                              titleSecondaryColor: widget.titleSecondaryColor,
+                            ),
+                            if (inlineLemmaAudio) ...[
+                              const TextSpan(text: ' '),
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: LemmaAudioPlayer(
+                                  lemmaId: widget.card.id,
+                                  audioPath: widget.card.audioPath,
+                                  term: widget.card.translation,
+                                  description: widget.card.description,
+                                  languageCode: widget.card.languageCode,
+                                  onAudioUrlUpdated: widget.onAudioUrlUpdated,
+                                  iconSize: 16.0,
+                                  showLoadingIndicator: true,
+                                  alwaysShowVolumeIcon: true,
+                                  enableForceRefreshOnLongPress: isAdminUser,
+                                  autoPlay: widget.lemmaAudioAutoPlay,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                         textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                         textAlign: isCenteredLayout
@@ -885,7 +916,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                             : TextAlign.start,
                       ),
               ),
-        if (showIpaMetadataRow || showLemmaAudio) ...[
+        if (showIpaMetadataRow || (showLemmaAudio && !inlineLemmaAudio)) ...[
           const SizedBox(height: 1),
           if (showIpaMetadataRow)
             Text.rich(

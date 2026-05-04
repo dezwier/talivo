@@ -50,6 +50,10 @@ class DictionaryScreenBody extends StatelessWidget {
   /// Notifies parent when user starts/stops scrolling.
   final ValueChanged<bool>? onScrollActivityChanged;
 
+  /// Cards hub: learning vs testing flashcard stack toggle.
+  final bool flashcardsTestingMode;
+  final VoidCallback? onFlashcardStackModePressed;
+
   const DictionaryScreenBody({
     super.key,
     required this.scrollController,
@@ -80,6 +84,8 @@ class DictionaryScreenBody extends StatelessWidget {
     this.compactHubLayout = false,
     this.fabOpacity = 1.0,
     this.onScrollActivityChanged,
+    this.flashcardsTestingMode = false,
+    this.onFlashcardStackModePressed,
   });
 
   List<PairedDictionaryItem> _displayItems(DictionaryController controller) {
@@ -351,6 +357,15 @@ class DictionaryScreenBody extends StatelessWidget {
                       generatePreviewCardCount != null &&
                       generatePreviewCardCount! > 0,
                   showFilterFab: isLoggedIn && onFilterPressed != null,
+                  showFlashcardStackFab: compactHubLayout &&
+                      isLoggedIn &&
+                      onFlashcardStackModePressed != null,
+                  flashcardsTestingMode: flashcardsTestingMode,
+                  onFlashcardStackModePressed: onFlashcardStackModePressed,
+                  flashcardStackFabLearningTooltip:
+                      AppLocalizations.of(context)!.dictionaryCardsFabLearningMode,
+                  flashcardStackFabTestingTooltip:
+                      AppLocalizations.of(context)!.dictionaryCardsFabTestingMode,
                   onGenerateLemmasPressed: onGeneratePressed,
                   onExportPressed: onExportPressed,
                   isLoadingConcepts: isLoadingConcepts,

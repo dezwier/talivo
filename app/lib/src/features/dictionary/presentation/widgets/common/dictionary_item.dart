@@ -22,6 +22,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_overview_info.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_back_grammar_section.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 
 part 'dictionary_item_state.dart';
 part 'dictionary_item_face_extension.dart';
@@ -89,12 +90,15 @@ class DictionaryItemWidget extends StatefulWidget {
   final GlobalKey? tutorialConceptInfoKey;
   final GlobalKey? tutorialLemmasKey;
 
-  /// When true, the front-face lemma row enables one-shot audio autoplay (e.g. lesson discovery).
-  final bool autoPlayFrontFaceAudio;
+  /// When true, the face whose mode is [DictionaryFacePresentationMode.immersion] gets one-shot lemma audio autoplay.
+  final bool autoPlayImmersionFaceAudio;
   final DictionaryItemEvaluationData? evaluationData;
 
-  /// Learning-side title + description; back shows native title + embedded grammar breakdown (dictionary screen).
-  final bool asymmetricDictionaryFaces;
+  /// Scroll + off-screen measure layout used by dictionary hub and lesson cards.
+  final bool useHubScrollableFaces;
+
+  /// How each physical face presents (immersion / explanation / reproduction).
+  final DictionaryFlashcardFacePair flashcardFacePair;
 
   /// After generating or refetching grammar breakdown, refresh this concept from the server.
   final Future<void> Function(int conceptId)? onRefreshConcept;
@@ -135,9 +139,10 @@ class DictionaryItemWidget extends StatefulWidget {
     this.tutorialCardKey,
     this.tutorialConceptInfoKey,
     this.tutorialLemmasKey,
-    this.autoPlayFrontFaceAudio = false,
+    this.autoPlayImmersionFaceAudio = false,
     this.evaluationData,
-    this.asymmetricDictionaryFaces = false,
+    this.useHubScrollableFaces = false,
+    this.flashcardFacePair = DictionaryFlashcardFacePair.learning,
     this.onRefreshConcept,
   });
 

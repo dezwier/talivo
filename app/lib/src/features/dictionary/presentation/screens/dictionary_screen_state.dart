@@ -58,6 +58,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   List<String>? _frozenEffectiveLearningScriptCodes;
   bool _suppressGenerateFabDuringSwitch = false;
 
+  /// Cards hub only: testing stack (reproduction front / immersion back) vs learning.
+  bool _cardsTestingLayout = false;
+  final CardsFlashcardPrefsStore _cardsFlashcardPrefsStore =
+      CardsFlashcardPrefsStore();
+
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
   late final DictionaryScreenExportHelper _exportHelper;
@@ -166,6 +171,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
     // Listen to controller changes to update language visibility when user loads
     _controller.addListener(_onControllerChanged);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_reloadCardsFlashcardTestingPref());
+    });
 
     // Listen to lemma generation state changes
     _cardGenerationState.addListener(() {
@@ -341,6 +350,58 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     if (mounted) {
       setState(() {});
     }
+    unawaited(_reloadCardsFlashcardTestingPref());
+  }
+
+  Future<void> _reloadCardsFlashcardTestingPref() async {
+    if (!widget.compactHubLayout) return;
+    final auth = Provider.of<AuthProvider>(context, listen: false).currentUser;
+    final v = await _cardsFlashcardPrefsStore.loadTestingMode(
+      userId: auth?.id,
+      learningLanguageCode: auth?.langLearning,
+    );
+    if (!mounted) return;
+    if (v != _cardsTestingLayout) {
+      setState(() => _cardsTestingLayout = v);
+    }
+  }
+
+  Future<void> _toggleCardsFlashcardTestingMode() async {
+    final auth = Provider.of<AuthProvider>(context, listen: false).currentUser;
+    final uid = auth?.id;
+    final langLearning = auth?.langLearning?.trim();
+    if (uid == null || langLearning == null || langLearning.isEmpty) return;
+    final next = !_cardsTestingLayout;
+    setState(() => _cardsTestingLayout = next);
+    await _cardsFlashcardPrefsStore.saveTestingMode(
+      userId: uid,
+      learningLanguageCode: langLearning,
+      testing: next,
+    );
+    if (!mounted) return;
+  }
+
+  List<String> _orderedLanguagesForHubItem({
+    required List<String> base,
+    required bool testingMode,
+    required String? sourceCode,
+    required String? targetCode,
+  }) {
+    if (!testingMode) return base;
+    final nn = sourceCode?.trim().toLowerCase();
+    final nl = targetCode?.trim().toLowerCase();
+    if (nn == null || nl == null || nn.isEmpty || nl.isEmpty || nn == nl) {
+      return base;
+    }
+    String? nativeRaw;
+    String? learnRaw;
+    for (final entry in base) {
+      final t = entry.trim().toLowerCase();
+      if (t == nn) nativeRaw = entry.trim();
+      if (t == nl) learnRaw = entry.trim();
+    }
+    if (nativeRaw == null || learnRaw == null) return base;
+    return [learnRaw, nativeRaw];
   }
 
   void _onTopicsChanged() {
@@ -714,6 +775,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
             if (!mounted || _isDictionaryScrolling == isScrolling) return;
             setState(() => _isDictionaryScrolling = isScrolling);
           },
+          flashcardsTestingMode: _cardsTestingLayout,
+          onFlashcardStackModePressed:
+              compact && isLoggedIn ? _toggleCardsFlashcardTestingMode : null,
           itemBuilder: (item, isFirstCard) =>
               _buildDictionaryItem(item, isFirstCard: isFirstCard),
         );
@@ -769,7 +833,28 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         .where((language) => language.hasMultipleArticles)
         .map((language) => language.code.toLowerCase())
         .toSet();
+    final testingActive =
+        widget.compactHubLayout && _cardsTestingLayout && !isDummyItem;
+    final facePair = isDummyItem
+        ? DictionaryFlashcardFacePair.learning
+        : (testingActive
+            ? DictionaryFlashcardFacePair.testing
+            : DictionaryFlashcardFacePair.learning);
+    final languagesToShowResolved = isDummyItem
+        ? ['en', 'it'] // Dummy: hardcoded English and Italian lemmas
+        : (effectiveLanguagesToShow.isNotEmpty
+            ? _orderedLanguagesForHubItem(
+                base: effectiveLanguagesToShow,
+                testingMode: testingActive,
+                sourceCode: effectiveSourceCode,
+                targetCode: effectiveTargetCode,
+              )
+            : item.cards.map((c) => c.languageCode).toList());
+
     return DictionaryItemWidget(
+      key: ValueKey<String>(
+        'dict_item_${item.conceptId}_${widget.compactHubLayout}',
+      ),
       item: item,
       sourceLanguageCode: effectiveSourceCode,
       targetLanguageCode: effectiveTargetCode,
@@ -779,11 +864,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       languageVisibility: isDummyItem
           ? <String, bool>{} // Dummy: show both EN and IT, no visibility filter
           : effectiveLanguageVisibility,
-      languagesToShow: isDummyItem
-          ? ['en', 'it'] // Dummy: hardcoded English and Italian lemmas
-          : (effectiveLanguagesToShow.isNotEmpty
-              ? effectiveLanguagesToShow
-              : item.cards.map((c) => c.languageCode).toList()),
+      languagesToShow: languagesToShowResolved,
       showImage: true,
       showConceptInfo: true,
       showActionButtons: !isDummyItem,
@@ -812,7 +893,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       tutorialCardKey: isFirstCard ? _tutorialFirstCardKey : null,
       tutorialConceptInfoKey: isFirstCard ? _tutorialConceptInfoKey : null,
       tutorialLemmasKey: isFirstCard ? _tutorialLemmasKey : null,
-      asymmetricDictionaryFaces: !isDummyItem,
+      useHubScrollableFaces: !isDummyItem,
+      flashcardFacePair: facePair,
       onRefreshConcept:
           isDummyItem ? null : _controller.refreshConceptItem,
     );

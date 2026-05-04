@@ -390,6 +390,8 @@
   "dictionaryConceptCardBeingUpdated": "Kortelė atnaujinama…",
   "dictionaryCardShowMore": "Rodyti daugiau",
   "dictionaryCardShowLess": "Rodyti mažiau",
+  "dictionaryCardsFabLearningMode": "Mokymosi režimas",
+  "dictionaryCardsFabTestingMode": "Testavimo režimas",
   "dictionaryConceptCardDeletedHint": "Gali būti, kad ji ištrinta.",
   "dictionaryConceptCardNotFound": "Šios kortelės nepavyko rasti",
   "dictionaryConceptNotFound": "Sąvoka nerasta",

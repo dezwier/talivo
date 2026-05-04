@@ -1438,6 +1438,18 @@ abstract class AppLocalizations {
   /// **'Show less'**
   String get dictionaryCardShowLess;
 
+  /// No description provided for @dictionaryCardsFabLearningMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning mode'**
+  String get dictionaryCardsFabLearningMode;
+
+  /// No description provided for @dictionaryCardsFabTestingMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing mode'**
+  String get dictionaryCardsFabTestingMode;
+
   /// No description provided for @dictionaryConceptCardDeletedHint.
   ///
   /// In en, this message translates to:

@@ -3,6 +3,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/dictionary/domain/concept_edit_permission.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
@@ -193,7 +194,8 @@ class TopicDrawerContent extends StatelessWidget {
           onDelete: () => onDelete(item),
           onItemUpdated: onItemUpdated,
           currentUserId: currentUser.id,
-          asymmetricDictionaryFaces: true,
+          useHubScrollableFaces: true,
+          flashcardFacePair: DictionaryFlashcardFacePair.learning,
           onRefreshConcept: onRefreshConcept,
         );
       },

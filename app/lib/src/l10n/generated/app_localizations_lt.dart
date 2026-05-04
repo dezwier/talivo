@@ -777,6 +777,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryCardShowLess => 'Rodyti mažiau';
 
   @override
+  String get dictionaryCardsFabLearningMode => 'Mokymosi režimas';
+
+  @override
+  String get dictionaryCardsFabTestingMode => 'Testavimo režimas';
+
+  @override
   String get dictionaryConceptCardDeletedHint => 'Gali būti, kad ji ištrinta.';
 
   @override
