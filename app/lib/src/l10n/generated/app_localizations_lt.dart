@@ -426,7 +426,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get lemmaActionSoundLabel => 'Garsas';
 
   @override
-  String get lemmaActionGrammarLabel => 'Kalbos ypatybės';
+  String get lemmaActionGrammarLabel => 'Mikro straipsniai';
+
+  @override
+  String get learnHubOtherSectionTitle => 'Kitas turinys';
 
   @override
   String get grammarBreakdownTitle => 'Gramatinė analizė';

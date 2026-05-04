@@ -26,7 +26,7 @@ class LessonStartWidget extends StatefulWidget {
   final int? tutorialRunId;
   final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
-  /// Opens the language features catalog end drawer.
+  /// Opens the micro articles catalog end drawer.
   final VoidCallback? onGrammarPressed;
   final void Function(int cardsToLearn, String cardMode)? onSettingsChanged;
   final Future<void> Function(int cardsToLearn, String cardMode)? onGenerateAndStartLesson;
@@ -362,7 +362,18 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ],
           ],
         ),
-        if (grammarButton != null) const SizedBox(height: 16),
+        if (grammarButton != null) const SizedBox(height: 28),
+        if (grammarButton != null)
+          Text(
+            l10n.learnHubOtherSectionTitle,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontSize: AppTypography.scaleFontSize(13),
+                  fontWeight: FontWeight.w600,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+          ),
+        if (grammarButton != null) const SizedBox(height: 8),
         if (grammarButton != null)
           RepaintBoundary(
             key: _tutorialGrammarKey,

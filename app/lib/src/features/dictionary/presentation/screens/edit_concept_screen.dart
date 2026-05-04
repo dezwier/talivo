@@ -459,7 +459,9 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                         16,
                         16,
                         16,
-                        16 + MediaQuery.paddingOf(context).bottom,
+                        16 +
+                            MediaQuery.viewPaddingOf(context).bottom +
+                            MediaQuery.viewInsetsOf(context).bottom,
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -519,7 +521,9 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
                     16,
                     16,
                     16,
-                    16 + MediaQuery.paddingOf(context).bottom,
+                    16 +
+                        MediaQuery.viewPaddingOf(context).bottom +
+                        MediaQuery.viewInsetsOf(context).bottom,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
