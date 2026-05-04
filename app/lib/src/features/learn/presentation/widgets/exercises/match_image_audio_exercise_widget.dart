@@ -530,9 +530,11 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
                   final lang = (learningLemma?['language_code'] as String? ?? '')
                       .toLowerCase();
                   final meta = scriptMetaFromLemmaJson(learningLemma);
-                  final applyDescriptionSizing = applyDbScriptFontSizingForLemma(
-                    lang,
-                    widget.learningLanguage,
+                  final applyDescriptionSizing =
+                      applyLearningScriptDbFontSizingForLemma(
+                    lemmaLanguageCode: lang,
+                    sessionLearningLanguageCode: widget.learningLanguage,
+                    entryKind: entryKindFromLemmaJson(learningLemma),
                   );
                   final learningFontSizingContext =
                       learningFontSizingContextFromSessionCodes(

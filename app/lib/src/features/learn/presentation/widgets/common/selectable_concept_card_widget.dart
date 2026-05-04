@@ -152,9 +152,10 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
     final learningDescription = widget.learningLemma['description'] as String?;
     final learningLanguageCode = (widget.learningLemma['language_code'] as String? ?? '').toLowerCase();
     final learningScriptMeta = scriptMetaFromLemmaJson(widget.learningLemma);
-    final applyLearningScriptSizing = applyDbScriptFontSizingForLemma(
-      learningLanguageCode,
-      widget.sessionLearningLanguageCode,
+    final applyLearningScriptSizing = applyLearningScriptDbFontSizingForLemma(
+      lemmaLanguageCode: learningLanguageCode,
+      sessionLearningLanguageCode: widget.sessionLearningLanguageCode,
+      entryKind: entryKindFromLemmaJson(widget.learningLemma),
     );
     final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
       sessionLearningLanguageCode: widget.sessionLearningLanguageCode,

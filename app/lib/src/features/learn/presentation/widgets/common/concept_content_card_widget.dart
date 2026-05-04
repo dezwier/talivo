@@ -115,9 +115,10 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
 
     final canToggle = widget.nativeLemma != null;
     final learningScriptMeta = scriptMetaFromLemmaJson(widget.learningLemma);
-    final applyLearningScriptSizing = applyDbScriptFontSizingForLemma(
-      learningLanguageCode,
-      widget.sessionLearningLanguageCode,
+    final applyLearningScriptSizing = applyLearningScriptDbFontSizingForLemma(
+      lemmaLanguageCode: learningLanguageCode,
+      sessionLearningLanguageCode: widget.sessionLearningLanguageCode,
+      entryKind: entryKindFromLemmaJson(widget.learningLemma),
     );
     final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
       sessionLearningLanguageCode: widget.sessionLearningLanguageCode,

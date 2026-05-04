@@ -206,9 +206,10 @@ class _MatchDescriptionPhraseExerciseWidgetState extends State<MatchDescriptionP
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
     final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
-    final applyDescriptionSizing = applyDbScriptFontSizingForLemma(
-      learningLanguageCode,
-      widget.learningLanguage,
+    final applyDescriptionSizing = applyLearningScriptDbFontSizingForLemma(
+      lemmaLanguageCode: learningLanguageCode,
+      sessionLearningLanguageCode: widget.learningLanguage,
+      entryKind: entryKindFromLemmaJson(learningLemma),
     );
     final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
       sessionLearningLanguageCode: widget.learningLanguage,

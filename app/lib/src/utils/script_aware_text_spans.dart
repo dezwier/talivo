@@ -38,6 +38,31 @@ bool applyDbScriptFontSizingForLemma(
   return learn == lemmaLanguageCode.trim().toLowerCase();
 }
 
+/// Learning-script font boost applies only to single-word lemmas (`entry_kind` `word`).
+bool lemmaEntryKindAllowsLearningScriptDbFontSizing(String? entryKind) {
+  return entryKind?.trim().toLowerCase() == 'word';
+}
+
+String? entryKindFromLemmaJson(Map<String, dynamic>? lemma) {
+  if (lemma == null) return null;
+  final v = lemma['entry_kind'];
+  if (v is String && v.trim().isNotEmpty) return v.trim();
+  return null;
+}
+
+/// [applyDbScriptFontSizingForLemma] plus [lemmaEntryKindAllowsLearningScriptDbFontSizing].
+bool applyLearningScriptDbFontSizingForLemma({
+  required String lemmaLanguageCode,
+  String? sessionLearningLanguageCode,
+  String? entryKind,
+}) {
+  return applyDbScriptFontSizingForLemma(
+        lemmaLanguageCode,
+        sessionLearningLanguageCode,
+      ) &&
+      lemmaEntryKindAllowsLearningScriptDbFontSizing(entryKind);
+}
+
 /// Prefer on [Text.rich] that mixes script-scaled [TextSpan]s so each span’s
 /// ascent/descent contributes to the line (Material strut can visually flatten
 /// mixed sizes when both flags are true).

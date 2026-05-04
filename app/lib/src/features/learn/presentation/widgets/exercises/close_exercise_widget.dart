@@ -1042,9 +1042,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         : translationWithScript;
     final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
     final closeLearningEv = learningLanguageCode == 'ev';
-    final applyExerciseSizing = applyDbScriptFontSizingForLemma(
-      learningLanguageCode,
-      widget.learningLanguage,
+    final applyExerciseSizing = applyLearningScriptDbFontSizingForLemma(
+      lemmaLanguageCode: learningLanguageCode,
+      sessionLearningLanguageCode: widget.learningLanguage,
+      entryKind: entryKindFromLemmaJson(learningLemma),
     );
     final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
       sessionLearningLanguageCode: widget.learningLanguage,
