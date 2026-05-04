@@ -27,6 +27,7 @@ void showHydratingFilterSheet({
   int? appliedCountTotal,
   Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)?
       fetchCountPreview,
+  bool hideHeaderCountsUntilFirstPreview = false,
   required Future<Map<int, int>?> Function(
     List<Topic> topics,
     List<String> languageCodes,
@@ -48,6 +49,7 @@ void showHydratingFilterSheet({
         appliedCountFiltered: appliedCountFiltered,
         appliedCountTotal: appliedCountTotal,
         fetchCountPreview: fetchCountPreview,
+        hideHeaderCountsUntilFirstPreview: hideHeaderCountsUntilFirstPreview,
         loadTopicCounts: loadTopicCounts,
         sheetAnchor: sheetAnchor,
       );
@@ -108,6 +110,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
     this.appliedCountFiltered,
     this.appliedCountTotal,
     this.fetchCountPreview,
+    this.hideHeaderCountsUntilFirstPreview = false,
     required this.loadTopicCounts,
     this.sheetAnchor = FilterSheetAnchor.bottom,
   });
@@ -127,6 +130,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
   final int? appliedCountTotal;
   final Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)?
       fetchCountPreview;
+  final bool hideHeaderCountsUntilFirstPreview;
   final Future<Map<int, int>?> Function(
     List<Topic> topics,
     List<String> languageCodes,
@@ -263,6 +267,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         appliedCountFiltered: widget.appliedCountFiltered,
         appliedCountTotal: widget.appliedCountTotal,
         fetchCountPreview: widget.fetchCountPreview,
+        hideHeaderCountsUntilFirstPreview: widget.hideHeaderCountsUntilFirstPreview,
         stabilizeTopicOrderUntilFreshCounts: _stabilizeTopicOrder,
         sheetAnchor: FilterSheetAnchor.top,
       );
@@ -284,6 +289,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         appliedCountFiltered: widget.appliedCountFiltered,
         appliedCountTotal: widget.appliedCountTotal,
         fetchCountPreview: widget.fetchCountPreview,
+        hideHeaderCountsUntilFirstPreview: widget.hideHeaderCountsUntilFirstPreview,
         stabilizeTopicOrderUntilFreshCounts: _stabilizeTopicOrder,
         sheetAnchor: FilterSheetAnchor.bottom,
       ),

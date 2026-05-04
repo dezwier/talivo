@@ -2,12 +2,16 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/hydrating_filter_sheet_modal.dart';
+import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/learn_filter_script_trailing.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
-import 'package:archipelago/src/features/shared/presentation/card_learn_filter_host.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_filter_sheet_prefs_store.dart';
@@ -25,6 +29,7 @@ part 'learn_screen_leitner_extension.dart';
 part 'learn_screen_bootstrap_coordinator.dart';
 part 'learn_screen_filter_prefs_coordinator.dart';
 part 'learn_screen_lesson_lifecycle_coordinator.dart';
+part 'learn_screen_filter_sheet.dart';
 
 class LearnScreen extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).

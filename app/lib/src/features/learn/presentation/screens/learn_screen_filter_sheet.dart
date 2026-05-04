@@ -1,0 +1,232 @@
+part of 'learn_screen.dart';
+
+String? _learnFilterSheetLearningStatusParam(Set<String> selected) {
+  const allStatuses = {'new', 'due', 'practiced', 'graduated'};
+  if (selected.isEmpty) return null;
+  if (selected.length == allStatuses.length &&
+      selected.containsAll(allStatuses) &&
+      allStatuses.containsAll(selected)) {
+    return null;
+  }
+  return (selected.toList()..sort()).join(',');
+}
+
+extension _LearnScreenFilterSheet on _LearnScreenState {
+  void _showLearnFilterSheet() {
+    final learn = _controller;
+    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+    final userId = learn.currentUser?.id;
+    if (userId != null &&
+        (topicsProvider.topics.isEmpty ||
+            FilterSheetResourceCache.instance
+                .shouldBackgroundRefreshTopicsForLearn(userId))) {
+      unawaited(
+        topicsProvider.refresh().whenComplete(
+          () => FilterSheetResourceCache.instance
+              .markLearnTopicsRefreshCompleted(userId),
+        ),
+      );
+    }
+
+    Future<void> persistPrefs() async {
+      final user = learn.currentUser;
+      final lang = learn.learningLanguage;
+      final topics = topicsProvider.topics;
+      if (user == null || lang == null || lang.isEmpty || topics.isEmpty) {
+        return;
+      }
+      final snapshot = LearnFilterSheetPrefs.snapshot(
+        selectedTopicIds: Set<int>.from(learn.selectedTopicIds),
+        allAvailableTopicIds: topics.map((t) => t.id).toSet(),
+        includeWithoutTopic: learn.showLemmasWithoutTopic,
+        hasImages: learn.hasImages,
+        hasNoImages: learn.hasNoImages,
+        hasAudio: learn.hasAudio,
+        hasNoAudio: learn.hasNoAudio,
+        isComplete: learn.isComplete,
+        isIncomplete: learn.isIncomplete,
+        leitnerBins: learn.selectedLeitnerBins,
+        learningStatus: learn.selectedLearningStatus,
+        learningScriptCodes: learn.selectedLearningScriptCodes,
+      );
+      await _learnFilterSheetPrefsStore.save(
+        userId: user.id,
+        learningLanguageCode: lang,
+        prefs: snapshot,
+      );
+    }
+
+    Future<Map<int, int>?> loadTopicCounts(
+      List<Topic> topics,
+      List<String> languageCodes,
+    ) async {
+      final currentUserId = learn.currentUser?.id;
+      final topicUserPairs =
+          topics.map((topic) => MapEntry(topic.id, currentUserId)).toList();
+      if (topicUserPairs.isEmpty) return null;
+      final countsResult = await DictionaryService.instance.getTopicCounts(
+        topicUserPairs: topicUserPairs,
+        visibleLanguageCodes: languageCodes,
+      );
+      final counts = countsResult?['counts'] as Map<String, int>?;
+      if (counts == null) return null;
+      return Map<int, int>.fromEntries(
+        counts.entries
+            .map((entry) => MapEntry(int.parse(entry.key), entry.value)),
+      );
+    }
+
+    final languagesToShow = <String>[];
+    if (learn.nativeLanguage != null && learn.nativeLanguage!.isNotEmpty) {
+      languagesToShow.add(learn.nativeLanguage!);
+    }
+    if (learn.learningLanguage != null &&
+        learn.learningLanguage!.isNotEmpty &&
+        learn.learningLanguage != learn.nativeLanguage) {
+      languagesToShow.add(learn.learningLanguage!);
+    }
+    if (languagesToShow.isEmpty) {
+      languagesToShow.add('en');
+    }
+    final langs = [...languagesToShow]..sort();
+
+    final learningLang = learn.learningLanguage ?? '';
+    final peekList = learningLang.isNotEmpty
+        ? FilterSheetResourceCache.instance.peekLanguageScripts(learningLang)
+        : null;
+    final initialScriptOpts = _learningScriptOptions.isNotEmpty
+        ? _learningScriptOptions
+        : List<Map<String, dynamic>>.from(
+            peekList ?? const <Map<String, dynamic>>[],
+          );
+    final allCodes = initialScriptOpts
+        .map((r) => (r['script_code'] as String?)?.toLowerCase() ?? '')
+        .where((c) => c.isNotEmpty)
+        .toSet();
+    final scriptCodes = FilterSheetPendingScriptCodes(
+      learn.selectedLearningScriptCodes.isEmpty
+          ? (allCodes.length > 1 ? Set<String>.from(allCodes) : <String>{})
+          : Set<String>.from(learn.selectedLearningScriptCodes),
+    );
+    final scriptTrailing = learningLang.isEmpty
+        ? null
+        : LearnFilterScriptTrailing(
+            learningLanguageCode: learningLang,
+            scriptCodes: scriptCodes,
+            initialOptionsFromParent: initialScriptOpts,
+            onOptionsLoaded: (rows) {
+              _mutateState(() => _learningScriptOptions = rows);
+            },
+          );
+
+    showHydratingFilterSheet(
+      context: context,
+      filterState: learn,
+      onApplyFilters: ({
+        Set<int>? topicIds,
+        bool? showLemmasWithoutTopic,
+        Set<String>? learningStatus,
+      }) async {
+        final scriptsForState = learningLang.isEmpty || allCodes.length <= 1
+            ? <String>{}
+            : Set<String>.from(scriptCodes.codes);
+        learn.batchUpdateFilters(
+          topicIds: topicIds,
+          showLemmasWithoutTopic: showLemmasWithoutTopic,
+          learningStatus: learningStatus,
+          learningScriptCodes: learningLang.isEmpty ? null : scriptsForState,
+        );
+        await _afterShellSharedFilterApplyLearn();
+        await persistPrefs();
+      },
+      topics: topicsProvider.topics,
+      userId: learn.currentUser?.id,
+      topicCountsLanguageCodes: langs,
+      listenToTopicsProvider: topicsProvider,
+      searchQuery: learn.searchQuery,
+      onSearchQueryChanged: _handleSearchQueryChanged,
+      appliedCountFiltered: learn.filteredConceptsCount,
+      appliedCountTotal: learn.totalConceptsCount,
+      fetchCountPreview: (PendingFilterSnapshot pending) async {
+        try {
+          final user = learn.currentUser;
+          final lang = learn.learningLanguage;
+          if (user == null || lang == null || lang.isEmpty) return null;
+
+          const previewMaxN = 1;
+          final topicList =
+              pending.topicIds.isEmpty ? null : pending.topicIds.toList();
+          final learningStatus =
+              _learnFilterSheetLearningStatusParam(pending.learningStatus);
+          final List<String>? learningScriptCodesForPreview;
+          if (learningLang.isEmpty || allCodes.length <= 1) {
+            learningScriptCodesForPreview = null;
+          } else {
+            final c = scriptCodes.codes;
+            learningScriptCodesForPreview =
+                c.isEmpty ? null : (List<String>.from(c)..sort());
+          }
+
+          final cardMode = learn.cardMode;
+          final isAutoMode = cardMode == 'auto' || cardMode.isEmpty;
+          final Map<String, dynamic> result;
+          if (isAutoMode) {
+            // Omit card_mode=auto: that path clones filters to due-only and skews counts.
+            result = await LearnService.getNewCards(
+              userId: user.id,
+              language: lang,
+              nativeLanguage: user.langNative,
+              maxN: previewMaxN,
+              search: learn.searchQuery.trim().isNotEmpty
+                  ? learn.searchQuery.trim()
+                  : null,
+              topicIds: topicList,
+              includeWithoutTopic: pending.showLemmasWithoutTopic,
+              hasImages: learn.getEffectiveHasImages(),
+              hasAudio: learn.getEffectiveHasAudio(),
+              isComplete: learn.getEffectiveIsComplete(),
+              includeWithUserLemma: true,
+              includeWithoutUserLemma: true,
+              leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
+              learningStatus: learningStatus,
+              learningScriptCodes: learningScriptCodesForPreview,
+            );
+          } else {
+            final includeNewCards = cardMode == 'new';
+            final includeLearnedCards = cardMode == 'learned';
+            result = await LearnService.getNewCards(
+              userId: user.id,
+              language: lang,
+              nativeLanguage: user.langNative,
+              maxN: previewMaxN,
+              search: learn.searchQuery.trim().isNotEmpty
+                  ? learn.searchQuery.trim()
+                  : null,
+              topicIds: topicList,
+              includeWithoutTopic: pending.showLemmasWithoutTopic,
+              hasImages: learn.getEffectiveHasImages(),
+              hasAudio: learn.getEffectiveHasAudio(),
+              isComplete: learn.getEffectiveIsComplete(),
+              includeWithUserLemma: includeLearnedCards,
+              includeWithoutUserLemma: includeNewCards,
+              leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
+              learningStatus: learningStatus,
+              learningScriptCodes: learningScriptCodesForPreview,
+            );
+          }
+
+          if (result['success'] != true) return null;
+          final filtered = result['filtered_concepts_count'] as int?;
+          final total = result['total_concepts_count'] as int?;
+          if (filtered == null || total == null) return null;
+          return (filtered: filtered, total: total);
+        } catch (_) {
+          return null;
+        }
+      },
+      hideHeaderCountsUntilFirstPreview: true,
+      trailingContent: scriptTrailing,
+      loadTopicCounts: loadTopicCounts,
+    );
+  }
+}

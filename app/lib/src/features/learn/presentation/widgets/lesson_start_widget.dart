@@ -195,9 +195,10 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         isDark ? colorScheme.primary : colorScheme.primaryContainer;
     final learnForeground =
         isDark ? colorScheme.onPrimary : colorScheme.onSurface;
+    final l10n = AppLocalizations.of(context)!;
     final learnButtonLabel = activeScenario == LessonScenario.reviewCards
-        ? AppLocalizations.of(context)!.learnStartReview
-        : AppLocalizations.of(context)!.learnStartLesson;
+        ? l10n.learnStartReview
+        : l10n.learnStartLesson;
 
     final grammarFill = colorScheme.surfaceContainerHighest;
     final grammarOnFill = colorScheme.onSurface;
@@ -234,7 +235,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     }
 
     final Widget startLessonButton = Container(
-      width: double.infinity,
       height: buttonHeight,
       decoration: learnHubButtonShell(learnShellFillResolved),
       child: isDark
@@ -273,7 +273,33 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
               ),
             ),
     );
-    final l10n = AppLocalizations.of(context)!;
+
+    final Widget? filterHubButton = widget.onFilterPressed != null
+        ? Tooltip(
+            message: l10n.filterFiltersTitle,
+            waitDuration: Duration.zero,
+            child: SizedBox(
+              width: buttonHeight,
+              height: buttonHeight,
+              child: Container(
+                decoration: learnHubButtonShell(learnShellFillResolved),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    key: _tutorialFiltersKey,
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: widget.isOnline ? widget.onFilterPressed : null,
+                    child: Icon(
+                      Icons.filter_list,
+                      size: 22,
+                      color: learnForegroundResolved.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          )
+        : null;
     final grammarButton = widget.onGrammarPressed != null
         ? Container(
             width: double.infinity,
@@ -320,9 +346,21 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        RepaintBoundary(
-          key: _tutorialStartKey,
-          child: startLessonButton,
+        // Avoid stretch here: parent is inside a scroll view (unbounded height).
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: RepaintBoundary(
+                key: _tutorialStartKey,
+                child: startLessonButton,
+              ),
+            ),
+            if (filterHubButton != null) ...[
+              const SizedBox(width: 8),
+              filterHubButton,
+            ],
+          ],
         ),
         if (grammarButton != null) const SizedBox(height: 16),
         if (grammarButton != null)
@@ -473,7 +511,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                       ? LeitnerDistributionCard(
                           distribution: widget.leitnerDistribution!,
                           userId: widget.userId ?? 0,
-                          onFilterPressed: widget.onFilterPressed,
+                          onFilterPressed: null,
                           filterKey: _tutorialFiltersKey,
                         )
                       : showLeitnerPlaceholder
@@ -504,14 +542,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                       child: Row(
                                     children: [
                                       const Spacer(),
-                                      if (widget.onFilterPressed != null) ...[
-                                        Icon(
-                                          Icons.filter_list,
-                                          size: 15,
-                                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35),
-                                        ),
-                                        const SizedBox(width: 4),
-                                      ],
                                         Icon(
                                           Icons.zoom_in_map,
                                           size: 15,

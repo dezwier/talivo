@@ -71,6 +71,10 @@ class FilterSheet extends StatefulWidget {
   final Future<({int filtered, int total})?> Function(
       PendingFilterSnapshot pending)? fetchCountPreview;
 
+  /// When true with [fetchCountPreview], header counts stay hidden until the first preview completes
+  /// (avoids flashing stale or misleading applied numbers while the preview request runs).
+  final bool hideHeaderCountsUntilFirstPreview;
+
   /// When true, topic rows sort by name within group instead of by count until fresh counts load.
   final bool stabilizeTopicOrderUntilFreshCounts;
 
@@ -95,6 +99,7 @@ class FilterSheet extends StatefulWidget {
     this.appliedCountFiltered,
     this.appliedCountTotal,
     this.fetchCountPreview,
+    this.hideHeaderCountsUntilFirstPreview = false,
     this.stabilizeTopicOrderUntilFreshCounts = false,
     this.sheetAnchor = FilterSheetAnchor.bottom,
   });
@@ -117,6 +122,7 @@ class _FilterSheetState extends State<FilterSheet> {
   int _previewRequestId = 0;
   int? _previewFiltered;
   int? _previewTotal;
+  bool _headerPreviewSettled = false;
 
   /// True while the topic-island edit modal is open (nested over this sheet).
   /// Prevents [_runPreview] from calling [setState] while that route is active,
@@ -179,6 +185,9 @@ class _FilterSheetState extends State<FilterSheet> {
       return;
     }
     setState(() {
+      if (widget.hideHeaderCountsUntilFirstPreview) {
+        _headerPreviewSettled = true;
+      }
       if (pair != null) {
         _previewFiltered = pair.filtered;
         _previewTotal = pair.total;
@@ -291,8 +300,12 @@ class _FilterSheetState extends State<FilterSheet> {
           final displayFiltered =
               _previewFiltered ?? widget.appliedCountFiltered;
           final displayTotal = _previewTotal ?? widget.appliedCountTotal;
-          final showCount = widget.appliedCountFiltered != null &&
+          final baseShowCount = widget.appliedCountFiltered != null &&
               widget.appliedCountTotal != null;
+          final showCount = baseShowCount &&
+              (widget.fetchCountPreview == null ||
+                  !widget.hideHeaderCountsUntilFirstPreview ||
+                  _headerPreviewSettled);
           final mq = MediaQuery.of(context);
           final isTop = widget.sheetAnchor == FilterSheetAnchor.top;
           final titleRow = Padding(
@@ -425,6 +438,7 @@ void showFilterSheet({
   int? appliedCountTotal,
   Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)?
       fetchCountPreview,
+  bool hideHeaderCountsUntilFirstPreview = false,
   bool stabilizeTopicOrderUntilFreshCounts = false,
 }) {
   showModalBottomSheet(
@@ -450,6 +464,7 @@ void showFilterSheet({
         appliedCountFiltered: appliedCountFiltered,
         appliedCountTotal: appliedCountTotal,
         fetchCountPreview: fetchCountPreview,
+        hideHeaderCountsUntilFirstPreview: hideHeaderCountsUntilFirstPreview,
         stabilizeTopicOrderUntilFreshCounts: stabilizeTopicOrderUntilFreshCounts,
         sheetAnchor: FilterSheetAnchor.bottom,
       ),

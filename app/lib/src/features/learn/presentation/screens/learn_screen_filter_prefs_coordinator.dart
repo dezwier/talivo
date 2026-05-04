@@ -43,10 +43,6 @@ extension _LearnScreenStateFilterPrefsCoordinator on _LearnScreenState {
     if (prefs == null) {
       _controller.batchUpdateFilters(topicIds: allTopicIds);
       _topicFilterPrefsAppliedKey = sessionKey;
-      if (mounted) {
-        Provider.of<CardLearnFilterHost>(context, listen: false)
-            .syncDictionaryFromLearnIfPossible();
-      }
       if (mounted) _mutateState(() {});
       return;
     }
@@ -85,10 +81,6 @@ extension _LearnScreenStateFilterPrefsCoordinator on _LearnScreenState {
       learningScriptCodes: scriptCodes,
     );
     _topicFilterPrefsAppliedKey = sessionKey;
-    if (mounted) {
-      Provider.of<CardLearnFilterHost>(context, listen: false)
-          .syncDictionaryFromLearnIfPossible();
-    }
     if (mounted) _mutateState(() {});
   }
 
@@ -99,10 +91,6 @@ extension _LearnScreenStateFilterPrefsCoordinator on _LearnScreenState {
       final cur = _controller.selectedLearningScriptCodes;
       if (cur.isNotEmpty) {
         _controller.batchUpdateFilters(learningScriptCodes: <String>{});
-        if (mounted) {
-          Provider.of<CardLearnFilterHost>(context, listen: false)
-              .syncDictionaryFromLearnIfPossible();
-        }
         if (mounted && _controller.currentUser != null) {
           await _loadLeitnerDistribution();
         }
@@ -118,10 +106,6 @@ extension _LearnScreenStateFilterPrefsCoordinator on _LearnScreenState {
     _controller.batchUpdateFilters(
       learningScriptCodes: next.isEmpty ? <String>{} : next,
     );
-    if (mounted) {
-      Provider.of<CardLearnFilterHost>(context, listen: false)
-          .syncDictionaryFromLearnIfPossible();
-    }
     if (mounted && _controller.currentUser != null) {
       await _loadLeitnerDistribution();
     }

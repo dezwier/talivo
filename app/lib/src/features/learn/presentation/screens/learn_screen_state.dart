@@ -72,20 +72,11 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       authProvider.addListener(_onAuthInitialized);
     }
 
-    Provider.of<CardLearnFilterHost>(context, listen: false).bindLearn(
-      _controller,
-      afterSharedFilterApply: _afterShellSharedFilterApplyLearn,
-      learnFilterSheetSearchChanged: _handleSearchQueryChanged,
-      onLearnScriptOptionsLoaded: (rows) {
-        if (mounted) setState(() => _learningScriptOptions = rows);
-      },
-    );
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    Provider.of<CardLearnFilterHost>(context, listen: false).unbindLearn();
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider =
@@ -402,10 +393,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     setState(() {
       _learningScriptOptions = scripts;
     });
-    if (mounted) {
-      Provider.of<CardLearnFilterHost>(context, listen: false)
-          .cacheLearnScriptFilterOptionsOnly(scripts);
-    }
     unawaited(_clampLearningScriptCodesAfterScriptsLoaded());
   }
 
@@ -731,7 +718,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                           frozenStart?.cardsToLearn ?? _controller.cardsToLearn,
                       cardMode: frozenStart?.cardMode ?? _controller.cardMode,
                       onCardsToLearnChanged: _controller.setCardsToLearn,
-                      onFilterPressed: null,
+                      onFilterPressed: !effectiveIsLoggedOut && !freezeUi
+                          ? () => _showLearnFilterSheet()
+                          : null,
                       onGrammarPressed:
                           canShowGrammarButton ? _openGrammarCatalogDrawer : null,
                       onSettingsChanged: effectiveIsLoggedOut

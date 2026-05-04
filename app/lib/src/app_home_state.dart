@@ -23,8 +23,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   final GlobalKey<CardsScreenState> _cardsScreenKey =
       GlobalKey<CardsScreenState>();
 
-  final CardLearnFilterHost _cardLearnFilterHost = CardLearnFilterHost();
-
   final ScrollController _grammarCatalogScrollController = ScrollController();
   final ScrollController _infoDrawerScrollController = ScrollController();
   final GlobalKey<NavigatorState> _grammarDrawerNavigatorKey =
@@ -182,7 +180,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   @override
   void initState() {
     super.initState();
-    _cardLearnFilterHost.setCurrentTabIndexProvider(() => _currentIndex);
     _loadThemePreference();
     _registerSessionExpiredHandler();
     _setupPushNotificationOpenHandling();
@@ -199,7 +196,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _grammarCatalogScrollController.removeListener(_persistGrammarScrollOffset);
     _grammarCatalogScrollController.dispose();
     _infoDrawerScrollController.dispose();
-    _cardLearnFilterHost.dispose();
     super.dispose();
   }
 
@@ -227,20 +223,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     }
 
     return [
-      actionSlot(
-        IconButton(
-          key: _cardLearnFilterHost.filterButtonIconKey,
-          icon: const Icon(Icons.menu),
-          tooltip: AppLocalizations.of(context)!.filterFiltersTitle,
-          onPressed: () => showCardLearnShellFilterSheet(
-                context: context,
-                host: _cardLearnFilterHost,
-                shellTabIndex: _currentIndex,
-              ),
-        ),
-        horizontal: 0,
-      ),
-      separator(),
       actionSlot(const LearningLanguageAppBarMenu(), horizontal: 8),
       separator(),
       actionSlot(
@@ -762,9 +744,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           l10n: l10n,
         );
 
-        final content = ChangeNotifierProvider<CardLearnFilterHost>.value(
-          value: _cardLearnFilterHost,
-          child: PopScope(
+        final content = PopScope(
             canPop: false,
             child: Builder(
               builder: (context) {
@@ -925,7 +905,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                 );
               }
             },
-          ),
         ),
         );
         return Stack(

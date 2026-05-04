@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:provider/provider.dart';
@@ -54,6 +56,7 @@ class DictionaryScreenHandlersHelper {
     Widget? trailingContent,
     VoidCallback? onTrailingApplyPending,
     FilterSheetPendingScriptCodes? pendingScriptCodes,
+    Future<void> Function()? onApplied,
   }) {
     final langs = [...controller.visibleLanguageCodes]..sort();
     showHydratingFilterSheet(
@@ -88,6 +91,8 @@ class DictionaryScreenHandlersHelper {
           learningScriptCodes:
               pendingScripts == null ? null : Set<String>.from(pendingScripts),
         );
+        final f = onApplied;
+        if (f != null) unawaited(f());
       },
       topics: allTopics,
       userId: controller.currentUser?.id,
