@@ -296,7 +296,10 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     ) {
       processingStore.removeEditInProgress(conceptId);
       if (mounted) {
-        Provider.of<UserNotificationStore>(context, listen: false).refresh();
+        final uid =
+            Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+        Provider.of<UserNotificationStore>(context, listen: false)
+            .refreshInBackground(authenticatedUserId: uid);
         UserCardsDataRefreshNotifier().request();
       }
     };

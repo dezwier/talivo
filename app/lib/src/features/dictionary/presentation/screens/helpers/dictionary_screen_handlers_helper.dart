@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 
@@ -189,7 +190,10 @@ class DictionaryScreenHandlersHelper {
       ).whenComplete(() {
         processingStore.removeEditInProgress(item.conceptId);
         if (mounted()) {
-          Provider.of<UserNotificationStore>(context, listen: false).refresh();
+          final uid =
+              Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+          Provider.of<UserNotificationStore>(context, listen: false)
+              .refreshInBackground(authenticatedUserId: uid);
           controller.refreshConceptItem(item.conceptId);
         }
       });
