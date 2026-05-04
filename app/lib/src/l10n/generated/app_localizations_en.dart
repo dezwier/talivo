@@ -23,7 +23,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutCreateDrawerDescription =>
-      'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic decks, a description (to add context for translation), and an attribution (for quotes or citations).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.';
+      'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic decks, optional context (for more accurate translations), and an optional source (e.g. author, shown on the card).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.';
 
   @override
   String get aboutDictionaryDrawerDescription =>
@@ -518,16 +518,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createAdvancedLabel => 'Advanced';
 
   @override
-  String get createAttributionHint => 'e.g. photo credit';
+  String get createAttributionHint => 'e.g. author or photo credit';
 
   @override
-  String get createAttributionLabel => 'Attribution';
+  String get createAttributionLabel => 'Source';
+
+  @override
+  String get createContextTooltip =>
+      'Provide some context to make more accurate translations. This can include gender, formality, register, etc.';
+
+  @override
+  String get createSourceTooltip =>
+      'Provide a source when applicable, such as an author. This will show on the card and is only decorative.';
 
   @override
   String get createCaptionHint => 'Enter in any language';
 
   @override
-  String get createCaptionLabel => 'Concept phrase';
+  String get createCaptionLabel => 'Word or sentence';
+
+  @override
+  String get createConceptPhraseTooltip =>
+      'Provide a word or sentence to make a card. This can be in any language and will be translated to your learning language.';
 
   @override
   String get createCaptionRequired => 'Please enter a caption';
@@ -670,16 +682,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'As a free user you reached the maximum of owning 5 topic decks. Get premium for unlimited topic decks.';
 
   @override
-  String get createDescriptionHint => 'Optional concept description';
+  String get createDescriptionHint =>
+      'Optional: gender, formality, register, etc.';
 
   @override
-  String get createDescriptionLabel => 'Description';
+  String get createDescriptionLabel => 'Context';
 
   @override
   String get createEditConceptCaptionHint => 'Enter concept phrase';
 
   @override
-  String get createEditConceptDescriptionHint => 'Enter concept description';
+  String get createEditConceptDescriptionHint =>
+      'Gender, formality, register, etc.';
 
   @override
   String get createEditConceptTitle => 'Edit Card';

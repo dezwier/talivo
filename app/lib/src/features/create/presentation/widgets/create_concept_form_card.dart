@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/form_field_info_icon.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/create/presentation/controllers/create_concept_controller.dart';
@@ -212,8 +213,11 @@ class CreateConceptFormCard extends StatelessWidget {
                 : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5),
           ),
         ),
+        isDense: true,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        suffixIcon: FormFieldInfoIcon(message: l10n.createConceptPhraseTooltip),
+        suffixIconConstraints: FormFieldInfoIcon.kSuffixAlignConstraints,
       ),
       child: Text(
         l10n.createLoggedOutCaptionPlaceholder,
@@ -350,6 +354,7 @@ class CreateConceptFormCard extends StatelessWidget {
       valueListenable: termController,
       builder: (context, value, _) {
         final len = value.text.length;
+        final l10n = AppLocalizations.of(context)!;
         return TextFormField(
           controller: termController,
           focusNode: termFocusNode,
@@ -362,8 +367,12 @@ class CreateConceptFormCard extends StatelessWidget {
             termFocusNode.requestFocus();
           },
           decoration: InputDecoration(
-            labelText: AppLocalizations.of(context)!.createCaptionLabel,
-            hintText: AppLocalizations.of(context)!.createCaptionHint,
+            labelText: l10n.createCaptionLabel,
+            hintText: l10n.createCaptionHint,
+            isDense: true,
+            suffixIcon:
+                FormFieldInfoIcon(message: l10n.createConceptPhraseTooltip),
+            suffixIconConstraints: FormFieldInfoIcon.kSuffixAlignConstraints,
             counterText: len >= _maxCaption ? '$len / $_maxCaption' : '',
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(8),
@@ -389,13 +398,13 @@ class CreateConceptFormCard extends StatelessWidget {
               ),
             ),
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           ),
           minLines: 1,
           maxLines: 8,
           validator: (value) {
             if (value == null || value.trim().isEmpty) {
-              return AppLocalizations.of(context)!.createCaptionRequired;
+              return l10n.createCaptionRequired;
             }
             return null;
           },
@@ -428,15 +437,21 @@ class CreateConceptFormCard extends StatelessWidget {
             valueListenable: descriptionController,
             builder: (context, value, _) {
               final len = value.text.length;
+              final l10n = AppLocalizations.of(context)!;
               return TextFormField(
                 controller: descriptionController,
                 enabled: controller.isLoggedIn,
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: _maxDescription,
                 decoration: InputDecoration(
-                  labelText:
-                      AppLocalizations.of(context)!.createDescriptionLabel,
-                  hintText: AppLocalizations.of(context)!.createDescriptionHint,
+                  labelText: l10n.createDescriptionLabel,
+                  hintText: l10n.createDescriptionHint,
+                  hintMaxLines: 1,
+                  isDense: true,
+                  suffixIcon:
+                      FormFieldInfoIcon(message: l10n.createContextTooltip),
+                  suffixIconConstraints:
+                      FormFieldInfoIcon.kSuffixAlignConstraints,
                   counterText: len >= _maxDescription
                       ? '$len / $_maxDescription'
                       : '',
@@ -476,10 +491,12 @@ class CreateConceptFormCard extends StatelessWidget {
                     ),
                   ),
                   contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
                 minLines: 1,
-                maxLines: 3,
+                maxLines: 8,
               );
             },
           ),
@@ -488,15 +505,21 @@ class CreateConceptFormCard extends StatelessWidget {
             valueListenable: attributionController,
             builder: (context, value, _) {
               final len = value.text.length;
+              final l10n = AppLocalizations.of(context)!;
               return TextFormField(
                 controller: attributionController,
                 enabled: controller.isLoggedIn,
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: _maxAttribution,
                 decoration: InputDecoration(
-                  labelText:
-                      AppLocalizations.of(context)!.createAttributionLabel,
-                  hintText: AppLocalizations.of(context)!.createAttributionHint,
+                  labelText: l10n.createAttributionLabel,
+                  hintText: l10n.createAttributionHint,
+                  hintMaxLines: 1,
+                  isDense: true,
+                  suffixIcon:
+                      FormFieldInfoIcon(message: l10n.createSourceTooltip),
+                  suffixIconConstraints:
+                      FormFieldInfoIcon.kSuffixAlignConstraints,
                   counterText: len >= _maxAttribution
                       ? '$len / $_maxAttribution'
                       : '',
@@ -536,10 +559,12 @@ class CreateConceptFormCard extends StatelessWidget {
                     ),
                   ),
                   contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
+                keyboardType: TextInputType.multiline,
+                textInputAction: TextInputAction.newline,
                 minLines: 1,
-                maxLines: 2,
+                maxLines: 4,
               );
             },
           ),

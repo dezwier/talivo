@@ -23,7 +23,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aboutCreateDrawerDescription =>
-      'Hier maak je je kaarten.\n\nKies een afbeelding uit je galerij en bedenk een onderschrift in een taal naar keuze. We raden aan te beginnen met korte zinnen en nieuwe woordenschat te kiezen waar mogelijk. De mogelijkheden zijn bijna onbeperkt – laat je creativiteit de vrije loop!\n\nKaarten kun je verrijken door een topic eiland te kiezen (zie het hoofdstuk over topic eilanden), een beschrijving toe te voegen (voor extra context bij de vertaling) en een bronvermelding (als de zin een citaat is).\n\nAls je klaar bent, tik op de knop \'Aanmaken\' en je kaart wordt binnen enkele seconden gegenereerd. Ga naar het woordenboek om hem te bekijken.';
+      'Hier maak je je kaarten.\n\nKies een afbeelding uit je galerij en bedenk een onderschrift in een taal naar keuze. We raden aan te beginnen met korte zinnen en nieuwe woordenschat te kiezen waar mogelijk. De mogelijkheden zijn bijna onbeperkt – laat je creativiteit de vrije loop!\n\nKaarten kun je verrijken door een topic eiland te kiezen (zie het hoofdstuk over topic eilanden), optionele context (voor nauwkeurigere vertalingen) en een optionele bron (bijv. auteur, zichtbaar op de kaart).\n\nAls je klaar bent, tik op de knop \'Aanmaken\' en je kaart wordt binnen enkele seconden gegenereerd. Ga naar het woordenboek om hem te bekijken.';
 
   @override
   String get aboutDictionaryDrawerDescription =>
@@ -516,16 +516,28 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createAdvancedLabel => 'Geavanceerd';
 
   @override
-  String get createAttributionHint => 'bijv. fotocredit';
+  String get createAttributionHint => 'bijv. auteur of fotocredit';
 
   @override
-  String get createAttributionLabel => 'Bronvermelding';
+  String get createAttributionLabel => 'Bron';
+
+  @override
+  String get createContextTooltip =>
+      'Geef context voor nauwkeurigere vertalingen. Dat kan geslacht, formaliteit, register enz. zijn.';
+
+  @override
+  String get createSourceTooltip =>
+      'Voeg een bron toe waar dat past, bijvoorbeeld een auteur. Dit verschijnt op de kaart en is alleen decoratief.';
 
   @override
   String get createCaptionHint => 'Voer in, in elke taal';
 
   @override
-  String get createCaptionLabel => 'Onderschrift';
+  String get createCaptionLabel => 'Woord of zin';
+
+  @override
+  String get createConceptPhraseTooltip =>
+      'Voer een woord of zin in om een kaart te maken. Dit mag in elke taal; het wordt vertaald naar je leertaal.';
 
   @override
   String get createCaptionRequired => 'Voer een onderschrift in';
@@ -669,16 +681,18 @@ class AppLocalizationsNl extends AppLocalizations {
       'Als gratis gebruiker heb je het maximum van 5 topic eilanden bereikt. Word premium lid voor onbeperkte topic eilanden.';
 
   @override
-  String get createDescriptionHint => 'Optionele begripbeschrijving';
+  String get createDescriptionHint =>
+      'Optioneel: geslacht, formaliteit, register, enz.';
 
   @override
-  String get createDescriptionLabel => 'Beschrijving';
+  String get createDescriptionLabel => 'Context';
 
   @override
   String get createEditConceptCaptionHint => 'Voer de begripzin in';
 
   @override
-  String get createEditConceptDescriptionHint => 'Voer begripbeschrijving in';
+  String get createEditConceptDescriptionHint =>
+      'Geslacht, formaliteit, register, enz.';
 
   @override
   String get createEditConceptTitle => 'Begrip bewerken';
