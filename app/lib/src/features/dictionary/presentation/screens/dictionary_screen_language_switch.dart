@@ -84,6 +84,9 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
           _frozenEffectiveLearningScriptCodes = null;
         });
         unawaited(_releaseGenerateFabSuppression(switchToken));
+        if (widget.topicId == null) {
+          unawaited(_ensureCardsFilterSheetPrefsApplied());
+        }
       }
     }
   }

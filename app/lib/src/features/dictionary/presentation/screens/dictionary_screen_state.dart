@@ -62,6 +62,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   bool _cardsTestingLayout = false;
   final CardsFlashcardPrefsStore _cardsFlashcardPrefsStore =
       CardsFlashcardPrefsStore();
+  final GlobalKey _filterButtonKey = GlobalKey();
+  final CardsFilterSheetPrefsStore _cardsFilterPrefsStore =
+      CardsFilterSheetPrefsStore();
+  /// `"$userId|$targetLanguageCode"` after cards filter prefs were applied for this session.
+  String? _cardsFilterPrefsAppliedKey;
 
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
@@ -136,11 +141,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           ?.call(() => _exportHelper.showExportDrawer());
     });
 
-    Provider.of<CardLearnFilterHost>(context, listen: false).bindDictionary(
-      _controller,
-      visibilityContentKey: _visibilityContentKey,
-    );
-
     _handlersHelper = DictionaryScreenHandlersHelper(
       controller: _controller,
       getAllLanguages: () => _allLanguages,
@@ -206,6 +206,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         });
         _controller.endInitialization();
         if (mounted) setState(() {});
+        if (widget.topicId == null) {
+          unawaited(_ensureCardsFilterSheetPrefsApplied());
+        }
       });
     });
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -282,12 +285,14 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       Provider.of<CardProcessingStore>(context, listen: false)
           .setCurrentlyGeneratingConceptId(null);
       _needsResetOnLogin = false;
+      _cardsFilterPrefsAppliedKey = null;
     } else if (userSwitched) {
       // User switched: clear current display and load the new user's task if any
       _cardGenerationState.dismissProgress();
       Provider.of<CardProcessingStore>(context, listen: false)
           .setCurrentlyGeneratingConceptId(null);
       _attachGenerationStateAndResumeIfNeeded(currentUserId);
+      _cardsFilterPrefsAppliedKey = null;
     }
 
     // If user just logged in (including same user after logout), load their generation state so progress shows in drawer
@@ -323,6 +328,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
             currentUser?.langLearning != _previousLangLearning);
     bool didHandleLanguageSwitch = false;
     if (isNowLoggedIn && languagesChanged) {
+      _cardsFilterPrefsAppliedKey = null;
       final visibleCodes = _buildVisibleCodesForUser(currentUser);
       if (visibleCodes.isNotEmpty) {
         didHandleLanguageSwitch = true;
@@ -351,6 +357,94 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       setState(() {});
     }
     unawaited(_reloadCardsFlashcardTestingPref());
+    if (mounted &&
+        isNowLoggedIn &&
+        widget.topicId == null &&
+        (wasLoggedOut || userSwitched)) {
+      unawaited(_ensureCardsFilterSheetPrefsApplied());
+    }
+  }
+
+  String? _cardsPrefsSessionKey() {
+    final u = _controller.currentUser?.id;
+    final lang = _controller.targetLanguageCode?.trim();
+    if (u == null || lang == null || lang.isEmpty) return null;
+    return '$u|$lang';
+  }
+
+  Future<void> _persistCardsFilterPrefs() async {
+    final user = _controller.currentUser;
+    final lang = _controller.targetLanguageCode?.trim();
+    final topics = _allTopics;
+    if (user == null || lang == null || lang.isEmpty || topics.isEmpty) {
+      return;
+    }
+    final snapshot = ConceptFilterSheetPrefs.snapshot(
+      selectedTopicIds: Set<int>.from(_controller.selectedTopicIds),
+      allAvailableTopicIds: topics.map((t) => t.id).toSet(),
+      includeWithoutTopic: _controller.showLemmasWithoutTopic,
+      hasImages: _controller.hasImages,
+      hasNoImages: _controller.hasNoImages,
+      hasAudio: _controller.hasAudio,
+      hasNoAudio: _controller.hasNoAudio,
+      isComplete: _controller.isComplete,
+      isIncomplete: _controller.isIncomplete,
+      leitnerBins: _controller.selectedLeitnerBins,
+      learningStatus: _controller.selectedLearningStatus,
+      learningScriptCodes: _controller.selectedLearningScriptCodes,
+    );
+    await _cardsFilterPrefsStore.save(
+      userId: user.id,
+      learningLanguageCode: lang,
+      prefs: snapshot,
+    );
+  }
+
+  Future<void> _ensureCardsFilterSheetPrefsApplied() async {
+    if (widget.topicId != null) return;
+    final sessionKey = _cardsPrefsSessionKey();
+    if (sessionKey == null) return;
+    if (_cardsFilterPrefsAppliedKey == sessionKey) return;
+    final allTopicIds = _allTopics.map((t) => t.id).toSet();
+    if (allTopicIds.isEmpty) return;
+
+    final user = _controller.currentUser;
+    final lang = _controller.targetLanguageCode?.trim();
+    if (user == null || lang == null || lang.isEmpty) return;
+
+    final prefs = await _cardsFilterPrefsStore.load(user.id, lang);
+    if (!mounted) return;
+    if (_cardsPrefsSessionKey() != sessionKey) return;
+
+    if (prefs == null) {
+      _cardsFilterPrefsAppliedKey = sessionKey;
+      if (mounted) setState(() {});
+      return;
+    }
+
+    final Set<int> topicIdsToApply;
+    if (prefs.topicMode == ConceptTopicFilterMode.all) {
+      topicIdsToApply = allTopicIds;
+    } else {
+      final intersect = prefs.topicIds.intersection(allTopicIds);
+      topicIdsToApply = intersect.isEmpty ? allTopicIds : intersect;
+    }
+
+    _controller.batchUpdateFilters(
+      topicIds: topicIdsToApply,
+      showLemmasWithoutTopic: prefs.includeWithoutTopic,
+      hasImages: prefs.hasImages,
+      hasNoImages: prefs.hasNoImages,
+      hasAudio: prefs.hasAudio,
+      hasNoAudio: prefs.hasNoAudio,
+      isComplete: prefs.isComplete,
+      isIncomplete: prefs.isIncomplete,
+      leitnerBins: prefs.leitnerBins,
+      learningStatus: prefs.learningStatus,
+      learningScriptCodes: Set<String>.from(prefs.learningScriptCodes),
+    );
+    _cardsFilterPrefsAppliedKey = sessionKey;
+    if (mounted) setState(() {});
   }
 
   Future<void> _reloadCardsFlashcardTestingPref() async {
@@ -426,6 +520,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         _controller.refresh();
       }
       if (mounted) setState(() {});
+      if (_controller.currentUser != null && widget.topicId == null) {
+        unawaited(_ensureCardsFilterSheetPrefsApplied());
+      }
     });
   }
 
@@ -444,8 +541,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   @override
   void dispose() {
     _removeTutorialOverlay();
-    Provider.of<CardLearnFilterHost>(context, listen: false)
-        .bindDictionary(null);
     _scrollDebounceTimer?.cancel();
     _topicsDebounceTimer?.cancel();
     _generatePreviewDebounceTimer?.cancel();
@@ -547,6 +642,40 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _exportHelper.showExportDrawer();
   }
 
+  void showFilteringMenu(BuildContext context) {
+    final learning = _controller.targetLanguageCode;
+    final peekRows = (learning != null && learning.isNotEmpty)
+        ? (FilterSheetResourceCache.instance.peekLanguageScripts(learning) ??
+            <Map<String, dynamic>>[])
+        : <Map<String, dynamic>>[];
+    final allScriptCodesFromPeek = peekRows
+        .map((row) => (row['script_code'] as String?)?.toLowerCase() ?? '')
+        .where((code) => code.isNotEmpty)
+        .toSet();
+
+    final scriptCodes = FilterSheetPendingScriptCodes(
+      _controller.selectedLearningScriptCodes.isEmpty
+          ? Set<String>.from(allScriptCodesFromPeek)
+          : Set<String>.from(_controller.selectedLearningScriptCodes),
+    );
+
+    final trailing = DictionaryFilterSheetTrailingHost(
+      learningLanguageCode: learning,
+      scriptCodes: scriptCodes,
+      controller: _controller,
+      visibilityContentKey: _visibilityContentKey,
+    );
+
+    _handlersHelper.showFilteringMenu(
+      trailingContent: trailing,
+      onTrailingApplyPending: () =>
+          _visibilityContentKey.currentState?.applyPendingChanges(),
+      pendingScriptCodes:
+          (learning != null && learning.isNotEmpty) ? scriptCodes : null,
+      onApplied: _persistCardsFilterPrefs,
+    );
+  }
+
   void _removeTutorialOverlay() {
     _tutorialOverlayEntry?.remove();
     _tutorialOverlayEntry = null;
@@ -585,8 +714,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       messages.add(l10n.dictionaryTutorialGenerate);
       inflates.add(0.0);
     }
-    keys.add(Provider.of<CardLearnFilterHost>(context, listen: false)
-        .filterButtonIconKey);
+    keys.add(_filterButtonKey);
     messages.add(l10n.dictionaryTutorialFilter);
     inflates.add(0.0);
     return TutorialStepConfig(
@@ -748,8 +876,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           generatePreviewCardCount: _generatePreviewCardCount,
           isLoadingConcepts: _isLoadingConcepts,
           isLoadingExport: _isLoadingExport,
-          filterButtonKey: Provider.of<CardLearnFilterHost>(context, listen: false)
-              .filterButtonIconKey,
+          filterButtonKey: _filterButtonKey,
           tutorialFirstCardKey: _tutorialFirstCardKey,
           tutorialConceptInfoKey: _tutorialConceptInfoKey,
           tutorialLemmasKey: _tutorialLemmasKey,
@@ -758,7 +885,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           phraseCountText: isLoggedIn ? _buildPhraseCountText() : '',
           isLoggedIn: isLoggedIn,
           onRefresh: _controller.refresh,
-          onFilterPressed: null,
+          onFilterPressed: isLoggedIn
+              ? () => showFilteringMenu(context)
+              : null,
           onGeneratePressed:
               isOnline ? () => openGenerateLemmasDrawer(context) : null,
           onExportPressed: null,

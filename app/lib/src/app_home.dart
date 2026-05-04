@@ -32,8 +32,6 @@ import 'package:archipelago/src/common_widgets/learning_language_app_bar_menu.da
 import 'package:archipelago/src/common_widgets/notification_icon_button.dart';
 import 'package:archipelago/src/common_widgets/top_app_bar.dart';
 import 'package:archipelago/src/app_home_bottom_nav.dart';
-import 'package:archipelago/src/features/shared/presentation/card_learn_filter_host.dart';
-import 'package:archipelago/src/features/shared/presentation/show_card_learn_shell_filter.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
