@@ -780,6 +780,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryCardsFabTestingMode => 'Testing mode';
 
   @override
+  String get dictionaryCardsSnackbarComprehensionMode =>
+      'Showing cards in comprehension mode';
+
+  @override
+  String get dictionaryCardsSnackbarReproductionMode =>
+      'Showing cards in reproduction mode';
+
+  @override
   String get dictionaryConceptCardDeletedHint => 'It may have been deleted.';
 
   @override

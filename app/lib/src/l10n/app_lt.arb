@@ -392,6 +392,8 @@
   "dictionaryCardShowLess": "Rodyti mažiau",
   "dictionaryCardsFabLearningMode": "Mokymosi režimas",
   "dictionaryCardsFabTestingMode": "Testavimo režimas",
+  "dictionaryCardsSnackbarComprehensionMode": "Rodomos kortelės supratimo režimu",
+  "dictionaryCardsSnackbarReproductionMode": "Rodomos kortelės atkūrimo režimu",
   "dictionaryConceptCardDeletedHint": "Gali būti, kad ji ištrinta.",
   "dictionaryConceptCardNotFound": "Šios kortelės nepavyko rasti",
   "dictionaryConceptNotFound": "Sąvoka nerasta",

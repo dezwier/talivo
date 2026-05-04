@@ -392,6 +392,8 @@
   "dictionaryCardShowLess": "Minder tonen",
   "dictionaryCardsFabLearningMode": "Leermodus",
   "dictionaryCardsFabTestingMode": "Testmodus",
+  "dictionaryCardsSnackbarComprehensionMode": "Kaarten worden getoond in begripsmodus",
+  "dictionaryCardsSnackbarReproductionMode": "Kaarten worden getoond in reproductiemodus",
   "dictionaryConceptCardDeletedHint": "Ze is misschien verwijderd.",
   "dictionaryConceptCardNotFound": "Deze kaart is niet gevonden",
   "dictionaryConceptNotFound": "Begrip niet gevonden",
