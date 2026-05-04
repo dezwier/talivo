@@ -283,20 +283,41 @@ class _ScaffoldFromImageExerciseWidgetState
     required double? learningFontSizeFromApi,
     required bool applyDbScriptSizing,
     LearningFontSizingContext? learningFontSizingContext,
+    bool isGraphemeMode = false,
   }) {
     final ev = learningLanguageCode == 'ev';
     final display = ev ? transcribeToTengwar(word) : word;
-    final baseFs = Theme.of(context).textTheme.bodyLarge?.fontSize ?? 16;
+    final textTheme = Theme.of(context).textTheme;
+    final baseFs = textTheme.bodyLarge?.fontSize ?? 16;
+    final fontSize = isGraphemeMode
+        ? (textTheme.titleLarge?.fontSize ?? baseFs * 1.5)
+        : baseFs;
+    const padding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
     final base = TextStyle(
       color: isDisabled
           ? Theme.of(context).colorScheme.onPrimaryContainer
           : Theme.of(context).colorScheme.onSurface,
-      fontSize: baseFs,
+      fontSize: fontSize,
+    );
+    final text = Text.rich(
+      TextSpan(
+        children: textSpansForSingleScriptPhrase(
+          display,
+          base,
+          scriptName: scriptName,
+          scriptCode: scriptCode,
+          learningFontSizeFromApi: learningFontSizeFromApi,
+          useTengwarFont: ev,
+          applyDbScriptSizing: applyDbScriptSizing,
+          learningFontSizingContext: learningFontSizingContext,
+        ),
+      ),
+      textHeightBehavior: kScriptAwareRichTextHeightBehavior,
     );
     return GestureDetector(
       onTap: isDisabled ? null : () => _handleWordButtonTap(availableIndex),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: padding,
         decoration: BoxDecoration(
           color: isDisabled
               ? Theme.of(context).colorScheme.primaryContainer
@@ -309,21 +330,7 @@ class _ScaffoldFromImageExerciseWidgetState
             width: 1,
           ),
         ),
-        child: Text.rich(
-          TextSpan(
-            children: textSpansForSingleScriptPhrase(
-              display,
-              base,
-              scriptName: scriptName,
-              scriptCode: scriptCode,
-              learningFontSizeFromApi: learningFontSizeFromApi,
-              useTengwarFont: ev,
-              applyDbScriptSizing: applyDbScriptSizing,
-              learningFontSizingContext: learningFontSizingContext,
-            ),
-          ),
-          textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-        ),
+        child: text,
       ),
     );
   }
@@ -338,6 +345,7 @@ class _ScaffoldFromImageExerciseWidgetState
     required double? learningFontSizeFromApi,
     required bool applyDbScriptSizing,
     LearningFontSizingContext? learningFontSizingContext,
+    bool isGraphemeMode = false,
   }) {
     final isCorrect =
         index < _wordCorrectness.length ? _wordCorrectness[index] : null;
@@ -363,10 +371,36 @@ class _ScaffoldFromImageExerciseWidgetState
       textColor = Theme.of(context).colorScheme.onPrimaryContainer;
     }
 
+    final textTheme = Theme.of(context).textTheme;
+    final baseFs = textTheme.bodyLarge?.fontSize ?? 16;
+    final fontSize = isGraphemeMode
+        ? (textTheme.titleLarge?.fontSize ?? baseFs * 1.5)
+        : baseFs;
+    const padding = EdgeInsets.symmetric(horizontal: 12, vertical: 8);
+    final text = Text.rich(
+      TextSpan(
+        children: textSpansForSingleScriptPhrase(
+          learningLanguageCode == 'ev'
+              ? transcribeToTengwar(word)
+              : word,
+          TextStyle(
+            color: textColor,
+            fontSize: fontSize,
+          ),
+          scriptName: scriptName,
+          scriptCode: scriptCode,
+          learningFontSizeFromApi: learningFontSizeFromApi,
+          useTengwarFont: learningLanguageCode == 'ev',
+          applyDbScriptSizing: applyDbScriptSizing,
+          learningFontSizingContext: learningFontSizingContext,
+        ),
+      ),
+      textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+    );
     return GestureDetector(
       onTap: () => _handlePhraseWordTap(index),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: padding,
         decoration: BoxDecoration(
           color: backgroundColor,
           borderRadius: BorderRadius.circular(8),
@@ -375,26 +409,7 @@ class _ScaffoldFromImageExerciseWidgetState
             width: 1,
           ),
         ),
-        child: Text.rich(
-          TextSpan(
-            children: textSpansForSingleScriptPhrase(
-              learningLanguageCode == 'ev'
-                  ? transcribeToTengwar(word)
-                  : word,
-              TextStyle(
-                color: textColor,
-                fontSize: Theme.of(context).textTheme.bodyLarge?.fontSize ?? 16,
-              ),
-              scriptName: scriptName,
-              scriptCode: scriptCode,
-              learningFontSizeFromApi: learningFontSizeFromApi,
-              useTengwarFont: learningLanguageCode == 'ev',
-              applyDbScriptSizing: applyDbScriptSizing,
-              learningFontSizingContext: learningFontSizingContext,
-            ),
-          ),
-          textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-        ),
+        child: text,
       ),
     );
   }
@@ -482,6 +497,8 @@ class _ScaffoldFromImageExerciseWidgetState
       sessionLearningLanguageCode: widget.learningLanguage,
       sessionNativeLanguageCode: widget.nativeLanguage,
     );
+    final isGraphemeMode =
+        _segmentationMode == ExerciseSegmentationMode.grapheme;
 
     return Stack(
       children: [
@@ -682,6 +699,7 @@ class _ScaffoldFromImageExerciseWidgetState
                                 learningScriptMeta.learningFontSize,
                             applyDbScriptSizing: applyLearningScriptSizing,
                             learningFontSizingContext: learningFontSizingContext,
+                            isGraphemeMode: isGraphemeMode,
                           );
                         }).toList(),
                       ),
@@ -725,6 +743,7 @@ class _ScaffoldFromImageExerciseWidgetState
                               learningScriptMeta.learningFontSize,
                           applyDbScriptSizing: applyLearningScriptSizing,
                           learningFontSizingContext: learningFontSizingContext,
+                          isGraphemeMode: isGraphemeMode,
                         );
                       }).toList(),
                     ),
