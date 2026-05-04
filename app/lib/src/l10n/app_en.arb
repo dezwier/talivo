@@ -410,6 +410,8 @@
   "dictionaryConceptCardBeingUpdated": "Card is being updated…",
   "dictionaryCardShowMore": "Show more",
   "dictionaryCardShowLess": "Show less",
+  "dictionaryCardsFabLearningMode": "Learning mode",
+  "dictionaryCardsFabTestingMode": "Testing mode",
   "dictionaryConceptCardDeletedHint": "It may have been deleted.",
   "dictionaryConceptCardNotFound": "Couldn't find this card",
   "dictionaryConceptNotFound": "Concept not found",

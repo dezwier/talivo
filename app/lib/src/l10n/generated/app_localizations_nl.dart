@@ -773,6 +773,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryCardShowLess => 'Minder tonen';
 
   @override
+  String get dictionaryCardsFabLearningMode => 'Leermodus';
+
+  @override
+  String get dictionaryCardsFabTestingMode => 'Testmodus';
+
+  @override
   String get dictionaryConceptCardDeletedHint => 'Ze is misschien verwijderd.';
 
   @override

@@ -390,6 +390,8 @@
   "dictionaryConceptCardBeingUpdated": "Kaart wordt bijgewerkt…",
   "dictionaryCardShowMore": "Meer tonen",
   "dictionaryCardShowLess": "Minder tonen",
+  "dictionaryCardsFabLearningMode": "Leermodus",
+  "dictionaryCardsFabTestingMode": "Testmodus",
   "dictionaryConceptCardDeletedHint": "Ze is misschien verwijderd.",
   "dictionaryConceptCardNotFound": "Deze kaart is niet gevonden",
   "dictionaryConceptNotFound": "Begrip niet gevonden",

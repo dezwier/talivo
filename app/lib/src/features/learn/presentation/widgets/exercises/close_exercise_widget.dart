@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
@@ -1109,8 +1110,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         reportEnabled: false,
         reportDisabledMessage: '',
         onReportPressed: () {},
-        autoPlayFrontFaceAudio: false,
-        asymmetricDictionaryFaces: true,
+        autoPlayImmersionFaceAudio: false,
+        useHubScrollableFaces: true,
+        flashcardFacePair: DictionaryFlashcardFacePair.learning,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         evaluationData: DictionaryItemEvaluationData(

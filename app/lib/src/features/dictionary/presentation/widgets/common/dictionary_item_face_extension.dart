@@ -386,10 +386,33 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     return cardCodes.first;
   }
 
+  /// Learning-lemma breakdown on the explanation back (hub Cards learning stack).
+  Widget _hubLearningLemmaGrammarSection(BuildContext context) {
+    return Builder(
+      builder: (context) {
+        final user = context.read<AuthProvider?>()?.currentUser;
+        return DictionaryBackGrammarSection(
+          learningCard: widget.item.learningLemmaForGrammarBreakdown(
+            userLangLearning: user?.langLearning,
+            userLangNative: user?.langNative,
+            targetLanguageCodeFallback: widget.targetLanguageCode,
+          ),
+          optimisticBreakdown: _optimisticLearningGrammarBreakdown,
+          onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,
+          onRefreshConcept: () async {
+            final cb = widget.onRefreshConcept;
+            if (cb != null) await cb(widget.item.conceptId);
+          },
+        );
+      },
+    );
+  }
+
   Widget _buildCardFace(
     BuildContext context, {
     required String? languageCode,
     required bool isFrontFace,
+    required DictionaryFacePresentationMode presentationMode,
     required bool includeTutorialWrappers,
     bool includeAsymmetricExpandFooter = false,
     bool asymBackMeasureRestOnly = false,
@@ -400,11 +423,16 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       languageCode: languageCode,
       includeTutorialWrappers: includeTutorialWrappers,
       faceIdentity: faceIdentity,
+      presentationMode: presentationMode,
       asymBackMeasureRestOnly: asymBackMeasureRestOnly,
     );
 
+    final skipHubFaceScroll = widget.useHubScrollableFaces &&
+        includeTutorialWrappers &&
+        presentationMode == DictionaryFacePresentationMode.immersion;
+
     final Widget scrollOrPlain =
-        widget.asymmetricDictionaryFaces && includeTutorialWrappers
+        widget.useHubScrollableFaces && includeTutorialWrappers && !skipHubFaceScroll
             ? LayoutBuilder(
                 builder: (context, constraints) {
                   return SingleChildScrollView(
@@ -424,7 +452,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     // Asymmetric back: use a scroll viewport with [NeverScrollableScrollPhysics] so tall content
     // does not trigger RenderFlex overflow; gestures still do not scroll the face.
     // Overlays: bottom gradient (collapsed) and collapse control (expanded); show-more when needed.
-    final Widget paddedInner = widget.asymmetricDictionaryFaces &&
+    final Widget paddedInner = widget.useHubScrollableFaces &&
             includeTutorialWrappers &&
             includeAsymmetricExpandFooter &&
             !isFrontFace
@@ -530,7 +558,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     return Container(
       key: ValueKey<String>(
         'dictionary_face_${isFrontFace ? 'front' : 'back'}_'
-        '${languageCode ?? 'none'}_'
+        '${languageCode ?? 'none'}_${presentationMode.name}_'
         '${includeTutorialWrappers ? 'visible' : 'measure'}',
       ),
       margin: EdgeInsets.zero,
@@ -554,6 +582,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     required String? languageCode,
     required bool includeTutorialWrappers,
     required String faceIdentity,
+    required DictionaryFacePresentationMode presentationMode,
     bool asymBackMeasureRestOnly = false,
   }) {
     final languageSection = _buildSingleLanguageSection(
@@ -561,11 +590,17 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       languageCode: languageCode,
       faceIdentity: faceIdentity,
       includeTutorialWrappers: includeTutorialWrappers,
+      presentationMode: presentationMode,
     );
     if (widget.showImage) {
       final compactImageBack =
-          widget.asymmetricDictionaryFaces && faceIdentity == 'back';
-      if (compactImageBack && asymBackMeasureRestOnly) {
+          presentationMode == DictionaryFacePresentationMode.explanation &&
+              faceIdentity == 'back';
+      final testingImmersionBack = widget.flashcardFacePair.isTestingStack &&
+          presentationMode == DictionaryFacePresentationMode.immersion &&
+          faceIdentity == 'back';
+      final useCompactBackImageLayout = compactImageBack || testingImmersionBack;
+      if (useCompactBackImageLayout && asymBackMeasureRestOnly) {
         // Off-screen rest height for [avail = fh - hRest]; include concept when [showConceptInfo].
         final restMeasureMatchesImageTail = widget.showConceptInfo;
         final children = <Widget>[
@@ -589,16 +624,23 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           children: children,
         );
       }
+      final useExpandedHubImmersionImage = widget.useHubScrollableFaces &&
+          includeTutorialWrappers &&
+          presentationMode == DictionaryFacePresentationMode.immersion &&
+          !testingImmersionBack;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AspectRatio(
-            aspectRatio: compactImageBack
-                ? (_asymComputedBackAspectRatio ??
-                    _kAsymBackImageAspectBeforeMeasure)
-                : 1.0,
-            child: _buildCollectorImage(context),
-          ),
+          if (useExpandedHubImmersionImage)
+            Expanded(child: _buildCollectorImage(context))
+          else
+            AspectRatio(
+              aspectRatio: useCompactBackImageLayout
+                  ? (_asymComputedBackAspectRatio ??
+                      _kAsymBackImageAspectBeforeMeasure)
+                  : 1.0,
+              child: _buildCollectorImage(context),
+            ),
           if (widget.showConceptInfo) ...[
             const SizedBox(height: 6),
             Center(
@@ -641,6 +683,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     required String? languageCode,
     required String faceIdentity,
     required bool includeTutorialWrappers,
+    required DictionaryFacePresentationMode presentationMode,
   }) {
     if (languageCode == null || languageCode.trim().isEmpty) {
       return _buildMissingLanguageSection(context);
@@ -655,8 +698,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         languageCode: card.languageCode,
         faceIdentity: faceIdentity,
         includeTutorialWrappers: includeTutorialWrappers,
-        lemmaAudioAutoPlay:
-            faceIdentity == 'front' && widget.autoPlayFrontFaceAudio,
+        presentationMode: presentationMode,
+        lemmaAudioAutoPlay: widget.autoPlayImmersionFaceAudio &&
+            presentationMode == DictionaryFacePresentationMode.immersion,
       );
     }
     return _buildPlaceholderSection(
@@ -712,6 +756,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     required String languageCode,
     required String faceIdentity,
     required bool includeTutorialWrappers,
+    required DictionaryFacePresentationMode presentationMode,
     bool forceMutedTitle = false,
     bool lemmaAudioAutoPlay = false,
   }) {
@@ -802,10 +847,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       languageCode: languageCode,
       cardId: card.id,
     );
-    final isBackAsymmetric =
-        widget.asymmetricDictionaryFaces && faceIdentity == 'back';
+    final isExplanationFace =
+        presentationMode == DictionaryFacePresentationMode.explanation;
 
-    if (isBackAsymmetric) {
+    if (isExplanationFace) {
       // Hide IPA + word metadata strip for native-language lemmas on asymmetric back.
       bool asymBackLemmaExtraInfo(String rowLangCode) {
         final src = (widget.sourceLanguageCode ?? '').trim().toLowerCase();
@@ -1166,24 +1211,111 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         children: [
           ...lemmaBlocks,
           const SizedBox(height: 10),
-          Builder(
-            builder: (context) {
-              final user = context.read<AuthProvider?>()?.currentUser;
-              return DictionaryBackGrammarSection(
-                learningCard: widget.item.learningLemmaForGrammarBreakdown(
-                  userLangLearning: user?.langLearning,
-                  userLangNative: user?.langNative,
-                  targetLanguageCodeFallback: widget.targetLanguageCode,
-                ),
-                optimisticBreakdown: _optimisticLearningGrammarBreakdown,
-                onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,
-                onRefreshConcept: () async {
-                  final cb = widget.onRefreshConcept;
-                  if (cb != null) await cb(widget.item.conceptId);
-                },
-              );
-            },
+          _hubLearningLemmaGrammarSection(context),
+          if (card.notes != null && card.notes!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHighest
+                    .withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 14,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      HtmlEntityDecoder.decode(card.notes!),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            fontStyle: FontStyle.italic,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.7),
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    }
+
+    if (presentationMode == DictionaryFacePresentationMode.reproduction) {
+      final appliesEvaluationRepro = langMatchesEval(normalizedLanguageCode);
+      final evaluationPrimaryTextRepro = evalPrimary(appliesEvaluationRepro);
+      final evaluationPrimaryColorRepro =
+          evalPrimaryColor(appliesEvaluationRepro);
+      final evaluationSecondaryTextRepro =
+          evalSecondary(appliesEvaluationRepro);
+      final evaluationSecondaryColorRepro =
+          evalSecondaryColor(appliesEvaluationRepro);
+      final evaluationStackedRepro = evalStacked(appliesEvaluationRepro);
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LanguageLemmaWidget(
+            key: ValueKey<String>(
+              'dictionary_lemma_repro_${faceIdentity}_${languageCode.toLowerCase()}_${card.id}',
+            ),
+            card: card,
+            languageCode: languageCode,
+            targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
+            nativeLanguageCodeForScriptSizing:
+                context.read<AuthProvider?>()?.currentUser?.langNative,
+            enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+            showDescription: false,
+            showExtraInfo: false,
+            showIpa: false,
+            showGender: showGender,
+            showArticle: showArticle,
+            centeredLayout: true,
+            mutedTitle: forceMutedTitle,
+            showGrammarTags: false,
+            showAudio: true,
+            inlineLemmaAudioAfterTitle: true,
+            showGrammarBreakdownButton: !widget.useHubScrollableFaces,
+            lemmaAudioAutoPlay: false,
+            titlePrimaryOverride: evaluationPrimaryTextRepro,
+            titlePrimaryColor: evaluationPrimaryColorRepro,
+            titleSecondaryOverride: evaluationSecondaryTextRepro,
+            titleSecondaryColor: evaluationSecondaryColorRepro,
+            forceSecondaryOnNewLine: evaluationStackedRepro,
+            forceSecondaryInline:
+                evalForceSecondaryInline(appliesEvaluationRepro),
+            suppressCardScriptTexts: appliesEvaluationRepro,
+            topLineOverride: evalTopLine(appliesEvaluationRepro),
+            topLineColor: evalTopLineColor(appliesEvaluationRepro),
+            initialExpandedGrammarItems:
+                _grammarExpandedByFaceKey[grammarStateKey],
+            onGrammarExpandedItemsChanged: includeTutorialWrappers
+                ? (items) =>
+                    _storeGrammarExpandedItems(grammarStateKey, items)
+                : null,
           ),
+          if (faceIdentity != 'back' && card.grammarTags.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _buildGrammarTagsRow(
+              context,
+              grammarTags: card.grammarTags,
+              learningLanguageCode: languageCode,
+            ),
+          ],
           if (card.notes != null && card.notes!.isNotEmpty) ...[
             const SizedBox(height: 6),
             Container(
@@ -1234,7 +1366,12 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     final evaluationSecondaryColor = evalSecondaryColor(appliesEvaluation);
     final evaluationStacked = evalStacked(appliesEvaluation);
 
-    final showIpaAndAudioOnFace = faceIdentity != 'back';
+    final immersionRichLemma =
+        presentationMode == DictionaryFacePresentationMode.immersion;
+    final showIpaAndAudioOnFace = immersionRichLemma;
+    /// One-shot autoplay: only the physical front (first face shown) to avoid double play when both sides are immersion.
+    final lemmaAudioAutoPlayOnFace =
+        immersionRichLemma && lemmaAudioAutoPlay && faceIdentity == 'front';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1258,9 +1395,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             mutedTitle: forceMutedTitle,
             showGrammarTags: false,
             showAudio: showIpaAndAudioOnFace,
-            showGrammarBreakdownButton: !widget.asymmetricDictionaryFaces,
-            lemmaAudioAutoPlay:
-                lemmaAudioAutoPlay && showIpaAndAudioOnFace,
+            showGrammarBreakdownButton: !widget.useHubScrollableFaces,
+            lemmaAudioAutoPlay: lemmaAudioAutoPlayOnFace,
             titlePrimaryOverride: evaluationPrimaryText,
             titlePrimaryColor: evaluationPrimaryColor,
             titleSecondaryOverride: evaluationSecondaryText,
@@ -1276,7 +1412,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                 ? (items) => _storeGrammarExpandedItems(grammarStateKey, items)
                 : null,
           ),
-          if (faceIdentity != 'back' && card.grammarTags.isNotEmpty) ...[
+          if (immersionRichLemma && card.grammarTags.isNotEmpty) ...[
             const SizedBox(height: 8),
             _buildGrammarTagsRow(
               context,

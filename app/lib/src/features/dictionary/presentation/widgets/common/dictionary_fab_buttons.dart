@@ -6,6 +6,13 @@ class DictionaryFabButtons extends StatelessWidget {
   final bool showGenerateFab;
   /// When false, the filter FAB is hidden (e.g. when logged out).
   final bool showFilterFab;
+  /// Cards hub: toggle learning vs testing flashcard stack.
+  final bool showFlashcardStackFab;
+  /// When [showFlashcardStackFab], true means testing (reproduction front / immersion back).
+  final bool flashcardsTestingMode;
+  final VoidCallback? onFlashcardStackModePressed;
+  final String flashcardStackFabLearningTooltip;
+  final String flashcardStackFabTestingTooltip;
   final VoidCallback? onGenerateLemmasPressed;
   final VoidCallback? onExportPressed;
   final bool isLoadingConcepts;
@@ -19,6 +26,11 @@ class DictionaryFabButtons extends StatelessWidget {
     this.onFilteringPressed,
     this.showGenerateFab = true,
     this.showFilterFab = true,
+    this.showFlashcardStackFab = false,
+    this.flashcardsTestingMode = false,
+    this.onFlashcardStackModePressed,
+    this.flashcardStackFabLearningTooltip = '',
+    this.flashcardStackFabTestingTooltip = '',
     this.onGenerateLemmasPressed,
     this.onExportPressed,
     this.isLoadingConcepts = false,
@@ -36,6 +48,7 @@ class DictionaryFabButtons extends StatelessWidget {
           key: generateButtonKey,
           heroTag: 'generate_lemmas_fab',
           onPressed: onGenerateLemmasPressed,
+          tooltip: 'Generate Lemmas',
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           foregroundColor: Theme.of(context).colorScheme.onSurface,
           child: isLoadingConcepts
@@ -48,7 +61,6 @@ class DictionaryFabButtons extends StatelessWidget {
                   ),
                 )
               : const Icon(Icons.auto_awesome),
-          tooltip: 'Generate Lemmas',
         ),
     ];
     // Export button (shown to all; hidden when onExportPressed is null)
@@ -59,6 +71,7 @@ class DictionaryFabButtons extends StatelessWidget {
           key: exportButtonKey,
           heroTag: 'export_fab',
           onPressed: (isLoadingConcepts || isLoadingExport) ? null : onExportPressed,
+          tooltip: 'Export Flashcards',
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           foregroundColor: Theme.of(context).colorScheme.onSurface,
           child: isLoadingExport
@@ -71,7 +84,6 @@ class DictionaryFabButtons extends StatelessWidget {
                   ),
                 )
               : const Icon(Icons.file_download),
-          tooltip: 'Export Flashcards',
         ),
       );
       children.add(const SizedBox(height: 4));
@@ -83,10 +95,26 @@ class DictionaryFabButtons extends StatelessWidget {
           key: filterButtonKey,
           heroTag: 'filtering_fab',
           onPressed: onFilteringPressed,
+          tooltip: 'Filter',
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           foregroundColor: Theme.of(context).colorScheme.onSurface,
           child: const Icon(Icons.filter_list),
-          tooltip: 'Filter',
+        ),
+      );
+    }
+    if (showFlashcardStackFab && onFlashcardStackModePressed != null) {
+      if (children.isNotEmpty) children.add(const SizedBox(height: 4));
+      final testing = flashcardsTestingMode;
+      children.add(
+        FloatingActionButton.small(
+          heroTag: 'flashcard_stack_mode_fab',
+          onPressed: onFlashcardStackModePressed,
+          tooltip: testing
+              ? flashcardStackFabLearningTooltip
+              : flashcardStackFabTestingTooltip,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          child: Icon(testing ? Icons.school : Icons.menu_book),
         ),
       );
     }

@@ -217,6 +217,23 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _asymComputedBackAspectRatio = null;
       _optimisticLearningGrammarBreakdown = null;
     }
+    if (oldWidget.flashcardFacePair.frontMode !=
+            widget.flashcardFacePair.frontMode ||
+        oldWidget.flashcardFacePair.backMode !=
+            widget.flashcardFacePair.backMode) {
+      _flipController.value = 0;
+      _lastTapTargetAngle = 0;
+    }
+    if (oldWidget.flashcardFacePair.frontMode !=
+            widget.flashcardFacePair.frontMode ||
+        oldWidget.flashcardFacePair.backMode !=
+            widget.flashcardFacePair.backMode ||
+        oldWidget.useHubScrollableFaces != widget.useHubScrollableFaces) {
+      _asymFrontIntrinsicHeight = null;
+      _asymBackIntrinsicHeight = null;
+      _asymCardExpanded = false;
+      _asymComputedBackAspectRatio = null;
+    }
     if (_optimisticLearningGrammarBreakdown != null) {
       final user = context.read<AuthProvider?>()?.currentUser;
       final lc = widget.item.learningLemmaForGrammarBreakdown(
@@ -240,6 +257,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         oldWidget.showLongPressActions != widget.showLongPressActions ||
         oldWidget.sourceLanguageCode != widget.sourceLanguageCode ||
         oldWidget.targetLanguageCode != widget.targetLanguageCode ||
+        oldWidget.useHubScrollableFaces != widget.useHubScrollableFaces ||
+        oldWidget.flashcardFacePair.frontMode !=
+            widget.flashcardFacePair.frontMode ||
+        oldWidget.flashcardFacePair.backMode !=
+            widget.flashcardFacePair.backMode ||
         !mapEquals(oldWidget.languageVisibility, widget.languageVisibility) ||
         !listEquals(oldWidget.languagesToShow, widget.languagesToShow)) {
       // Face heights are now equalized by layout each frame.
@@ -415,12 +437,14 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   }
 
   void _scheduleAsymmetricMeasure() {
-    if (!widget.asymmetricDictionaryFaces) return;
+    if (!widget.useHubScrollableFaces) return;
     if (_asymMeasurePostFramePending) return;
     _asymMeasurePostFramePending = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _asymMeasurePostFramePending = false;
-      if (!mounted || !widget.asymmetricDictionaryFaces) return;
+      if (!mounted || !widget.useHubScrollableFaces) {
+        return;
+      }
       // Must not read the visible flip Stack: its height follows [asymH] and would
       // poison the baseline when the card is expanded.
       final fh = _renderBoxHeight(_asymFrontMeasureKey);
@@ -442,7 +466,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         _asymBackIntrinsicHeight = bh;
         changed = true;
       }
-      if (widget.showImage &&
+      final needsBackImageAspect = widget.flashcardFacePair
+              .useExplanationBackLayout ||
+          widget.flashcardFacePair.isTestingStack;
+      if (needsBackImageAspect &&
+          widget.showImage &&
           fh != null &&
           hRest != null &&
           fh > 0 &&
@@ -460,21 +488,26 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     });
   }
 
-  double? _asymmetricOuterHeight() {
-    if (!widget.asymmetricDictionaryFaces) return null;
+  /// Hub cards: height follows the front face; explanation back can expand with chrome.
+  double? _hubCardFixedHeight() {
+    if (!widget.useHubScrollableFaces) return null;
     final f = _asymFrontIntrinsicHeight;
-    final b = _asymBackIntrinsicHeight;
     if (f == null || f <= 0) return null;
-    if (_asymCardExpanded && b != null && b > f) {
-      // Sizing face omits the overlaid collapse strip; add it so the clip doesn’t cut it off.
-      return math.max(b, f) + _kAsymExpandStripHeight;
+    if (widget.flashcardFacePair.useExplanationBackLayout) {
+      final b = _asymBackIntrinsicHeight;
+      if (_asymCardExpanded && b != null && b > f) {
+        return math.max(b, f) + _kAsymExpandStripHeight;
+      }
     }
     return f;
   }
 
   /// Show more / less at bottom of back face (inside rotated card), when back is taller than front.
   Widget _buildAsymmetricExpandFooter(BuildContext context) {
-    if (!widget.asymmetricDictionaryFaces) return const SizedBox.shrink();
+    if (!widget.useHubScrollableFaces ||
+        !widget.flashcardFacePair.useExplanationBackLayout) {
+      return const SizedBox.shrink();
+    }
     final fh = _asymFrontIntrinsicHeight;
     final bh = _asymBackIntrinsicHeight;
     final tallEnough = fh != null && bh != null && bh > fh + 20;
@@ -551,36 +584,44 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   Widget build(BuildContext context) {
     final frontLanguageCode = _resolveFaceLanguageCode(isFront: true);
     final backLanguageCode = _resolveFaceLanguageCode(isFront: false);
+    final frontPresentation = widget.flashcardFacePair.frontMode;
+    final backPresentation = widget.flashcardFacePair.backMode;
     final visibleFrontFace = _buildCardFace(
       context,
       languageCode: frontLanguageCode,
       isFrontFace: true,
+      presentationMode: frontPresentation,
       includeTutorialWrappers: true,
     );
     final visibleBackFace = _buildCardFace(
       context,
       languageCode: backLanguageCode,
       isFrontFace: false,
+      presentationMode: backPresentation,
       includeTutorialWrappers: true,
-      includeAsymmetricExpandFooter: widget.asymmetricDictionaryFaces,
+      includeAsymmetricExpandFooter: widget.useHubScrollableFaces &&
+          widget.flashcardFacePair.useExplanationBackLayout,
     );
     // Hidden sizing faces must not include tutorial wrappers/GlobalKeys.
     final sizingFrontFace = _buildCardFace(
       context,
       languageCode: frontLanguageCode,
       isFrontFace: true,
+      presentationMode: frontPresentation,
       includeTutorialWrappers: false,
     );
     final sizingBackFace = _buildCardFace(
       context,
       languageCode: backLanguageCode,
       isFrontFace: false,
+      presentationMode: backPresentation,
       includeTutorialWrappers: false,
     );
     final sizingBackRestFace = _buildCardFace(
       context,
       languageCode: backLanguageCode,
       isFrontFace: false,
+      presentationMode: backPresentation,
       includeTutorialWrappers: false,
       asymBackMeasureRestOnly: true,
     );
@@ -589,7 +630,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         if (constraints.maxWidth.isFinite && constraints.maxWidth > 0) {
           _cardWidth = constraints.maxWidth;
         }
-        if (widget.asymmetricDictionaryFaces) {
+        if (widget.useHubScrollableFaces) {
           _scheduleAsymmetricMeasure();
         }
         // Keep logic unbounded for taps/swipes, but render with a wrapped angle
@@ -605,7 +646,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final flipStack = Stack(
           alignment: Alignment.topCenter,
           children: [
-            if (!widget.asymmetricDictionaryFaces) ...[
+            if (!widget.useHubScrollableFaces) ...[
               ExcludeSemantics(
                 child: IgnorePointer(
                   child: Opacity(
@@ -660,8 +701,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           ),
         );
 
-        final asymH = _asymmetricOuterHeight();
-        if (widget.asymmetricDictionaryFaces && asymH != null && asymH > 0) {
+        final hubH = _hubCardFixedHeight();
+        if (widget.useHubScrollableFaces && hubH != null && hubH > 0) {
           // Rectangular clips (ClipRect / AnimatedSize hardEdge) squared off the bottom
           // of the card and showed grey wedges beside the 16px radius.
           decorated = AnimatedSize(
@@ -669,7 +710,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             curve: Curves.easeInOutCubic,
             alignment: Alignment.topCenter,
             clipBehavior: Clip.none,
-            child: SizedBox(height: asymH, child: decorated),
+            child: SizedBox(height: hubH, child: decorated),
           );
         }
 
@@ -683,7 +724,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           child: decorated,
         );
 
-        if (!widget.asymmetricDictionaryFaces) {
+        if (!widget.useHubScrollableFaces) {
           return transformChild;
         }
 

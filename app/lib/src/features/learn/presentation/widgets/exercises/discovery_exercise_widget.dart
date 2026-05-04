@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -123,8 +124,9 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
                   reportEnabled: false,
                   reportDisabledMessage: '',
                   onReportPressed: () {},
-                  autoPlayFrontFaceAudio: shouldAutoPlay,
-                  asymmetricDictionaryFaces: true,
+                  autoPlayImmersionFaceAudio: shouldAutoPlay,
+                  useHubScrollableFaces: true,
+                  flashcardFacePair: DictionaryFlashcardFacePair.learning,
                 ),
               ),
             ),
