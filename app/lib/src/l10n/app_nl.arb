@@ -97,6 +97,16 @@
       "time": { "type": "Object" }
     }
   },
+  "@learnClozeFreeInputHintFullSentence": {
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
+  "@learnClozeFreeInputHintWord": {
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
   "@notificationFollowedTopic": {
     "placeholders": {
       "username": { "type": "Object" },
@@ -558,6 +568,8 @@
   "learnTutorialLanguageFeatures": "Tik hier om verschillende taalkenmerken te leren, zoals grammatica en uitspraaktips. Per taal is er een reeks artikelen die je kaarten ondersteunt.",
   "learnZoomToLearningBins": "Inzoomen op leerbakken (1–9)",
   "learnLogInToSeeProgress": "Log in om je eigen voortgang te zien",
+  "learnClozeFreeInputHintFullSentence": "Typ de volledige zin in {language}",
+  "learnClozeFreeInputHintWord": "Typ het woord in {language}",
   "navCreate": "Maken",
   "navCards": "Kaarten",
   "cardsScreenDescription": "Bekijk en beheer je flitskaarten, filter en exporteer, en organiseer topic eilanden voor je leerpad.",

@@ -12,7 +12,10 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
+import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
@@ -528,6 +531,25 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
         ?.trim()
         .toLowerCase();
     final evaluationLayout = exerciseEvaluationLayoutForEntryKind(entryKind);
+    final entryKindForHint = entryKind ??
+        entryKindFromLemmaJson(learningLemma)?.trim().toLowerCase();
+    final l10n = AppLocalizations.of(context)!;
+    final hintLangCode = learningLanguageCode.isNotEmpty
+        ? learningLanguageCode
+        : (widget.learningLanguage ?? '').toLowerCase();
+    Language? hintLanguageMeta;
+    for (final lg in languages) {
+      if (lg.code.toLowerCase() == hintLangCode) {
+        hintLanguageMeta = lg;
+        break;
+      }
+    }
+    final resolvedHintLanguageName = hintLanguageMeta != null
+        ? getLanguageDisplayName(context, hintLanguageMeta)
+        : (hintLangCode.isNotEmpty ? hintLangCode.toUpperCase() : '?');
+    final inputHintText = entryKindForHint == 'word'
+        ? l10n.learnClozeFreeInputHintWord(resolvedHintLanguageName)
+        : l10n.learnClozeFreeInputHintFullSentence(resolvedHintLanguageName);
 
     final userText = _inputController.text.trim();
     final canSubmit = userText.isNotEmpty || _hintUsed;
@@ -730,7 +752,91 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 4),
+                      if (translationWithScript.isNotEmpty)
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: contentHorizontalPadding,
+                          ),
+                          child: Center(
+                            child: Text.rich(
+                              TextSpan(
+                                children: textSpansForSingleScriptPhrase(
+                                  translationDisplay,
+                                  Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface
+                                                .withValues(alpha: 0.7),
+                                          ) ??
+                                      TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.7),
+                                      ),
+                                  scriptName: translationLineMeta.scriptName,
+                                  scriptCode: translationLineMeta.scriptCode,
+                                  learningFontSizeFromApi:
+                                      translationLineMeta.learningFontSize,
+                                  useTengwarFont: translationLineEv,
+                                  applyDbScriptSizing: applyTranslationScriptSizing,
+                                  learningFontSizingContext:
+                                      learningFontSizingContext,
+                                ),
+                              ),
+                              textHeightBehavior:
+                                  kScriptAwareRichTextHeightBehavior,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 16),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: contentHorizontalPadding,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextField(
+                              key: _textFieldKey,
+                              controller: _inputController,
+                              focusNode: _inputFocusNode,
+                              autofocus: true,
+                              onTap: _ensureInputFieldVisible,
+                              textCapitalization: TextCapitalization.sentences,
+                              style: clozeTypingStyle,
+                              scrollPadding: const EdgeInsets.fromLTRB(
+                                20,
+                                20,
+                                20,
+                                180,
+                              ),
+                              onChanged: (_) => setState(() {}),
+                              onSubmitted: (_) {
+                                if (showEnterButton) _evaluateAndComplete();
+                              },
+                              decoration: InputDecoration(
+                                hintText: inputHintText,
+                                border: const OutlineInputBorder(),
+                                filled: true,
+                                fillColor: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest
+                                    .withValues(alpha: 0.5),
+                              ),
+                              minLines: 1,
+                              maxLines: null,
+                              textInputAction: TextInputAction.done,
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(height: 16 + keyboardInset),
                       if (showActionButtons)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 60.0),
@@ -803,91 +909,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                             ],
                           ),
                         ),
-                      const SizedBox(height: 12),
-                      if (translationWithScript.isNotEmpty)
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: contentHorizontalPadding,
-                          ),
-                          child: Center(
-                            child: Text.rich(
-                              TextSpan(
-                                children: textSpansForSingleScriptPhrase(
-                                  translationDisplay,
-                                  Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface
-                                                .withValues(alpha: 0.7),
-                                          ) ??
-                                      TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withValues(alpha: 0.7),
-                                      ),
-                                  scriptName: translationLineMeta.scriptName,
-                                  scriptCode: translationLineMeta.scriptCode,
-                                  learningFontSizeFromApi:
-                                      translationLineMeta.learningFontSize,
-                                  useTengwarFont: translationLineEv,
-                                  applyDbScriptSizing: applyTranslationScriptSizing,
-                                  learningFontSizingContext:
-                                      learningFontSizingContext,
-                                ),
-                              ),
-                              textHeightBehavior:
-                                  kScriptAwareRichTextHeightBehavior,
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 20),
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: contentHorizontalPadding,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TextField(
-                              key: _textFieldKey,
-                              controller: _inputController,
-                              focusNode: _inputFocusNode,
-                              autofocus: true,
-                              onTap: _ensureInputFieldVisible,
-                              textCapitalization: TextCapitalization.sentences,
-                              style: clozeTypingStyle,
-                              scrollPadding: const EdgeInsets.fromLTRB(
-                                20,
-                                20,
-                                20,
-                                180,
-                              ),
-                              onChanged: (_) => setState(() {}),
-                              onSubmitted: (_) {
-                                if (showEnterButton) _evaluateAndComplete();
-                              },
-                              decoration: InputDecoration(
-                                hintText: 'Type the full sentence...',
-                                border: const OutlineInputBorder(),
-                                filled: true,
-                                fillColor: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest
-                                    .withValues(alpha: 0.5),
-                              ),
-                              minLines: 1,
-                              maxLines: null,
-                              textInputAction: TextInputAction.done,
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 24 + keyboardInset),
+                      const SizedBox(height: 16),
                     ] else ...[
                       const SizedBox(height: 8),
                       Padding(

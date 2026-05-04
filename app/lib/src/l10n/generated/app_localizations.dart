@@ -2362,6 +2362,18 @@ abstract class AppLocalizations {
   /// **'Log in to start your learning'**
   String get learnLogInToSeeProgress;
 
+  /// No description provided for @learnClozeFreeInputHintFullSentence.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the full sentence in {language}'**
+  String learnClozeFreeInputHintFullSentence(String language);
+
+  /// No description provided for @learnClozeFreeInputHintWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the word in {language}'**
+  String learnClozeFreeInputHintWord(String language);
+
   /// No description provided for @navCreate.
   ///
   /// In en, this message translates to:

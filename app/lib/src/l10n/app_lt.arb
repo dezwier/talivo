@@ -97,6 +97,16 @@
       "time": { "type": "Object" }
     }
   },
+  "@learnClozeFreeInputHintFullSentence": {
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
+  "@learnClozeFreeInputHintWord": {
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
   "@notificationFollowedTopic": {
     "placeholders": {
       "username": { "type": "Object" },
@@ -558,6 +568,8 @@
   "learnTutorialLanguageFeatures": "Spauskite čia, kad mokytumėtės įvairių kalbos ypatybių, pvz., gramatikos ir tarimo patarimų. Kiekvienai kalbai yra straipsnių serija, susieta su jūsų kortelėmis.",
   "learnZoomToLearningBins": "Priartinti prie mokymosi dėžučių (1–9)",
   "learnLogInToSeeProgress": "Prisijunkite, kad matytumėte savo pažangą",
+  "learnClozeFreeInputHintFullSentence": "Įveskite visą sakinį {language} kalba",
+  "learnClozeFreeInputHintWord": "Įveskite žodį {language} kalba",
   "navCreate": "Kurti",
   "navCards": "Kortelės",
   "cardsScreenDescription": "Naršykite ir tvarkykite korteles, filtruokite ir eksportuokite, organizuokite temų salas mokymuisi.",

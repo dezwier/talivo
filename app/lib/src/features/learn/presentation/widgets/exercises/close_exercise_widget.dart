@@ -1277,6 +1277,49 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                         ),
                       ),
                       const SizedBox(height: 8),
+                      if (translationWithScript.isNotEmpty)
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: contentHorizontalPadding,
+                          ),
+                          child: Center(
+                            child: Text.rich(
+                              TextSpan(
+                                children: textSpansForSingleScriptPhrase(
+                                  translationDisplay,
+                                  Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface
+                                                .withValues(alpha: 0.7),
+                                          ) ??
+                                      TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.7),
+                                      ),
+                                  scriptName: translationLineMeta.scriptName,
+                                  scriptCode: translationLineMeta.scriptCode,
+                                  learningFontSizeFromApi:
+                                      translationLineMeta.learningFontSize,
+                                  useTengwarFont: translationLineEv,
+                                  applyDbScriptSizing:
+                                      applyTranslationScriptSizing,
+                                  learningFontSizingContext:
+                                      learningFontSizingContext,
+                                ),
+                              ),
+                              textHeightBehavior:
+                                  kScriptAwareRichTextHeightBehavior,
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 12),
                       if (showActionButtons)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 60.0),
@@ -1361,45 +1404,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                             Widget leftContent = Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                if (translationWithScript.isNotEmpty) ...[
-                                  Text.rich(
-                                    TextSpan(
-                                      children: textSpansForSingleScriptPhrase(
-                                        translationDisplay,
-                                        Theme.of(context)
-                                                .textTheme
-                                                .bodyMedium
-                                                ?.copyWith(
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurface
-                                                      .withValues(alpha: 0.7),
-                                                ) ??
-                                            TextStyle(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface
-                                                  .withValues(alpha: 0.7),
-                                            ),
-                                        scriptName:
-                                            translationLineMeta.scriptName,
-                                        scriptCode:
-                                            translationLineMeta.scriptCode,
-                                        learningFontSizeFromApi:
-                                            translationLineMeta.learningFontSize,
-                                        useTengwarFont: translationLineEv,
-                                        applyDbScriptSizing:
-                                            applyTranslationScriptSizing,
-                                        learningFontSizingContext:
-                                            learningFontSizingContext,
-                                      ),
-                                    ),
-                                    textHeightBehavior:
-                                        kScriptAwareRichTextHeightBehavior,
-                                    textAlign: TextAlign.center,
-                                  ),
-                                  const SizedBox(height: 10),
-                                ],
                                 Wrap(
                                   spacing: 7,
                                   runSpacing: 6,

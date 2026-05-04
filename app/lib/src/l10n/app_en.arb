@@ -112,6 +112,16 @@
       "time": { "type": "Object" }
     }
   },
+  "@learnClozeFreeInputHintFullSentence": {
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
+  "@learnClozeFreeInputHintWord": {
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
   "@notificationBatchCardsUpdated": {
     "placeholders": {
       "count": { "type": "int" }
@@ -578,6 +588,8 @@
   "learnTutorialLanguageFeatures": "Tap here to learn various language features such as grammar and pronunciation tips. Per language there is a series of articles that accompany your cards.",
   "learnZoomToLearningBins": "Zoom to learning bins (1–9)",
   "learnLogInToSeeProgress": "Log in to start your learning",
+  "learnClozeFreeInputHintFullSentence": "Type the full sentence in {language}",
+  "learnClozeFreeInputHintWord": "Type the word in {language}",
   "navCreate": "Create",
   "navCards": "Cards",
   "cardsScreenDescription": "Browse and manage your flashcards, filter and export, and organize topic decks for your learning.",
