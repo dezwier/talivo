@@ -424,7 +424,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lemmaActionSoundLabel => 'Sound';
 
   @override
-  String get lemmaActionGrammarLabel => 'Language Features';
+  String get lemmaActionGrammarLabel => 'Micro Articles';
+
+  @override
+  String get learnHubOtherSectionTitle => 'Other content';
 
   @override
   String get grammarBreakdownTitle => 'Language feature breakdown';

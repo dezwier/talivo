@@ -422,7 +422,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get lemmaActionSoundLabel => 'Geluid';
 
   @override
-  String get lemmaActionGrammarLabel => 'Taalkenmerken';
+  String get lemmaActionGrammarLabel => 'Micro-artikelen';
+
+  @override
+  String get learnHubOtherSectionTitle => 'Overige inhoud';
 
   @override
   String get grammarBreakdownTitle => 'Grammaticale ontleding';

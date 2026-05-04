@@ -847,8 +847,14 @@ abstract class AppLocalizations {
   /// No description provided for @lemmaActionGrammarLabel.
   ///
   /// In en, this message translates to:
-  /// **'Language Features'**
+  /// **'Micro Articles'**
   String get lemmaActionGrammarLabel;
+
+  /// No description provided for @learnHubOtherSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Other content'**
+  String get learnHubOtherSectionTitle;
 
   /// No description provided for @grammarBreakdownTitle.
   ///
