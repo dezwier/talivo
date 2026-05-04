@@ -9,7 +9,7 @@ class AppTypography {
   static const double wideScreenBreakpoint = 1024.0;
 
   /// Font scale factor for small screens (10% smaller than default)
-  static const double smallScreenFontScale = 0.95;
+  static const double smallScreenFontScale = 1;
 
   /// Font scale factor for wide screens (no scaling)
   static const double wideScreenFontScale = 1.0;
@@ -17,7 +17,7 @@ class AppTypography {
   /// Relative font scale factor applied together with the device's font size setting.
   /// Multiply with device text scale; change this to make all app text relatively
   /// larger or smaller (e.g. 0.9 or 1.1). 1.0 = no relative adjustment.
-  static const double relativeFontScaleFactor = 1.0;
+  static const double relativeFontScaleFactor = 0.95;
 
   /// Gets the font scale factor based on screen width
   /// Returns 1.0 for wide screens (>= 1024px), 0.9 for smaller screens

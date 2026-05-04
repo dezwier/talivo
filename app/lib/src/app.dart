@@ -72,13 +72,17 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
               routerConfig: createAppRouter(),
               builder: (context, child) {
                 final mediaQuery = MediaQuery.of(context);
-                final deviceScale = mediaQuery.textScaler.scale(1.0);
-                final effectiveScale =
-                    deviceScale * AppTypography.relativeFontScaleFactor;
+                // Do not replace the platform TextScaler with TextScaler.linear:
+                // iOS Dynamic Type uses a nonlinear SystemTextScaler; using
+                // scale(1.0) as a single factor breaks real font sizes.
+                final textScaler = AppTypography.relativeFontScaleFactor == 1.0
+                    ? mediaQuery.textScaler
+                    : _AppRelativeTextScaler(
+                        mediaQuery.textScaler,
+                        AppTypography.relativeFontScaleFactor,
+                      );
                 return MediaQuery(
-                  data: mediaQuery.copyWith(
-                    textScaler: TextScaler.linear(effectiveScale),
-                  ),
+                  data: mediaQuery.copyWith(textScaler: textScaler),
                   child: child!,
                 );
               },
@@ -113,4 +117,36 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
       },
     );
   }
+}
+
+/// Applies [relative] on top of [parent] so iOS/Android accessibility text
+/// curves stay intact (unlike collapsing to [TextScaler.linear]).
+final class _AppRelativeTextScaler extends TextScaler {
+  const _AppRelativeTextScaler(this._parent, this._relative);
+
+  final TextScaler _parent;
+  final double _relative;
+
+  @override
+  double scale(double fontSize) => _parent.scale(fontSize) * _relative;
+
+  @override
+  double get textScaleFactor {
+    // Required by [TextScaler]; parent uses the same deprecated estimate as the SDK.
+    // ignore: deprecated_member_use
+    return _parent.textScaleFactor * _relative;
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is _AppRelativeTextScaler &&
+        other._relative == _relative &&
+        other._parent == _parent;
+  }
+
+  @override
+  int get hashCode => Object.hash(_parent, _relative);
+
+  @override
+  String toString() => 'AppRelativeTextScaler($_relative * $_parent)';
 }
