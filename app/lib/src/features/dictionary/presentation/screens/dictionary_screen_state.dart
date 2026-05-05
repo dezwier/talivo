@@ -39,6 +39,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   bool _initialLoadCompleted = false;
   bool _isDictionaryScrolling = false;
   bool _isLanguageSwitchInProgress = false;
+  bool _suppressGenerateFabDuringSwitch = false;
   int _activeLanguageSwitchToken = 0;
   List<PairedDictionaryItem>? _frozenLanguageSwitchItems;
   List<String>? _frozenLanguagesToShow;
@@ -705,7 +706,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           displayItemsOverride: _isLanguageSwitchInProgress
               ? _frozenLanguageSwitchItems
               : null,
-          fabOpacity: _isDictionaryScrolling ? 0.5 : 1.0,
+          fabOpacity: _suppressGenerateFabDuringSwitch
+              ? 0.0
+              : (_isDictionaryScrolling ? 0.5 : 1.0),
           onScrollActivityChanged: (isScrolling) {
             if (!mounted || _isDictionaryScrolling == isScrolling) return;
             setState(() => _isDictionaryScrolling = isScrolling);
