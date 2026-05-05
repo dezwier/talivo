@@ -2,6 +2,7 @@
 Lemma generation endpoint - unified endpoint for generating translations.
 """
 import asyncio
+import os
 # pyright: reportAttributeAccessIssue=false
 # pyright: reportCallIssue=false
 # pyright: reportArgumentType=false
@@ -58,6 +59,12 @@ from typing import Optional
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/lemma", tags=["lemma-generation"])
+
+
+def _should_generate_audio() -> bool:
+    """Generate audio only outside local/dev environments."""
+    env = (os.getenv("ENVIRONMENT", "production") or "").strip().lower()
+    return env not in ("development", "dev", "local")
 
 
 @router.post("/generate", response_model=GenerateLemmaJobResponse)
@@ -273,6 +280,7 @@ def _run_batch_lemma_generation_sync(
     concept_id: int | None,
     user_id: int | None = None,
     notify_card_ready: bool = True,
+    generate_audio: bool = True,
 ) -> GenerateLemmasBatchResponse:
     """Sync batch lemma generation (run in thread pool so API event loop is not blocked).
     Quota is only passed when concept already had lemmas (caller checks); initial fill is part of creation."""
@@ -359,14 +367,15 @@ def _run_batch_lemma_generation_sync(
                             llm_data=llm_data,
                             replace_existing=True
                         )
-                        try:
-                            from app.services.audio_service import generate_and_store_lemma_audio
-                            generate_and_store_lemma_audio(session, lemma)
-                        except Exception as audio_err:
-                            logger.warning(
-                                "Failed to generate audio for lemma %s (%s): %s",
-                                lemma.id, target_language_code, audio_err,
-                            )
+                        if generate_audio and _should_generate_audio():
+                            try:
+                                from app.services.audio_service import generate_and_store_lemma_audio
+                                generate_and_store_lemma_audio(session, lemma)
+                            except Exception as audio_err:
+                                logger.warning(
+                                    "Failed to generate audio for lemma %s (%s): %s",
+                                    lemma.id, target_language_code, audio_err,
+                                )
                     except HTTPException:
                         raise
                     except Exception as e:

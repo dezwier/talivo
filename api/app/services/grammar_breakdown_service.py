@@ -6,6 +6,7 @@ import json
 import logging
 from typing import List
 
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app.models.enums import LemmaEntryKind
@@ -375,6 +376,22 @@ def get_or_create_breakdown(
         explanation_language_code=explanation_language_code,
         explanation=explanation_json,
     )
-    session.add(row)
-    session.flush()
-    return items
+    try:
+        # Savepoint keeps caller transaction usable if concurrent writer inserted first.
+        with session.begin_nested():
+            session.add(row)
+            session.flush()
+        return items
+    except IntegrityError:
+        # Concurrent insert for the same (lemma_id, explanation_language_code): load canonical row.
+        existing_after_race = session.exec(stmt).first()
+        if existing_after_race:
+            parsed = _parse_valid_breakdown_items(existing_after_race.explanation, entry_kind)
+            if parsed is not None:
+                logger.info(
+                    "Concurrent grammar_breakdown insert detected; reusing existing row for lemma_id=%s lang=%s",
+                    lemma_id,
+                    explanation_language_code,
+                )
+                return parsed
+        raise

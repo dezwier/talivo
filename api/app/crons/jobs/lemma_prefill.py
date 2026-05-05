@@ -1,0 +1,427 @@
+"""
+Prefill missing/incomplete lemmas for concept-language combinations.
+
+Candidate unit: (concept_id, language_code) where language_code is a user's learning language and:
+- the user has dictionary visibility to the concept (owner/shared/public),
+- the lemma for that concept-language is missing or incomplete
+  (missing default script text, ipa, or description).
+
+Priority:
+1) number of distinct eligible users for that concept-language (desc)
+2) concept_id (asc)
+3) language_code (asc)
+
+Run from the api/ directory:
+  python -m app.crons.jobs.lemma_prefill
+  python -m app.crons.runner --job lemma_prefill
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from collections import Counter
+from typing import Any
+from urllib.parse import urlparse
+
+from sqlalchemy import and_, func, or_, select, true
+from sqlmodel import Session
+
+from app.api.v1.endpoints.lemma_generation import _run_batch_lemma_generation_sync
+from app.core.config import settings
+from app.core.database import engine
+from app.models.concept import Concept
+from app.models.concept_topic import ConceptTopic
+from app.models.lemma import Lemma
+from app.models.topic import Topic
+from app.models.user import User
+from app.models.enums import TopicVisibility
+from app.services.filter_service import concept_dictionary_visible_for_user
+from app.services.lemma_script_service import build_default_script_text_subquery
+
+logger = logging.getLogger(__name__)
+
+
+def _db_target_line(database_url: str) -> str:
+    if not database_url.strip():
+        return "DATABASE_URL is empty — set it (e.g. in api/.env)."
+    if database_url.strip().lower().startswith("sqlite"):
+        return f"SQLite: {database_url[:60]}{'…' if len(database_url) > 60 else ''}"
+    try:
+        normalized = database_url.replace("postgresql+asyncpg://", "postgresql://")
+        p = urlparse(normalized)
+        host = p.hostname or "?"
+        name = (p.path or "").lstrip("/") or "?"
+        return f"Postgres host={host!r} database={name!r}"
+    except Exception:
+        return "DATABASE_URL set (could not parse for display)."
+
+
+def _candidate_rows(
+    session: Session,
+    *,
+    language_filter: set[str] | None,
+) -> list[tuple[int, str, int, int, int]]:
+    """
+    Returns sorted rows:
+      (concept_id, language_code, total_priority_users, direct_users, public_deck_users)
+    where:
+    - direct_users counts users with concept visibility and language in {learning, native}
+    - public_deck_users counts users by learning language for concepts on public topics
+      (lower priority tie-breaker only)
+    """
+    default_text_subquery = build_default_script_text_subquery()
+    learning_lang = func.lower(func.trim(User.lang_learning))
+    native_lang = func.lower(func.trim(User.lang_native))
+
+    def _missing_or_incomplete_for(lang_expr: Any) -> Any:
+        return and_(
+            or_(
+                Lemma.id.is_(None),
+                default_text_subquery.c.default_text.is_(None),
+                func.trim(default_text_subquery.c.default_text) == "",
+                Lemma.ipa.is_(None),
+                func.trim(Lemma.ipa) == "",
+                Lemma.description.is_(None),
+                func.trim(Lemma.description) == "",
+            ),
+            lang_expr.isnot(None),
+            func.trim(lang_expr) != "",
+        )
+
+    learning_user_rows = (
+        select(
+            Concept.id.label("concept_id"),
+            learning_lang.label("language_code"),
+            User.id.label("user_id"),
+        )
+        .select_from(User)
+        .join(Concept, concept_dictionary_visible_for_user(User.id))
+        .outerjoin(
+            Lemma,
+            and_(
+                Lemma.concept_id == Concept.id,
+                func.lower(Lemma.language_code) == learning_lang,
+            ),
+        )
+        .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+        .where(_missing_or_incomplete_for(learning_lang))
+    )
+    if language_filter is not None:
+        learning_user_rows = learning_user_rows.where(learning_lang.in_(list(language_filter)))
+
+    native_user_rows = (
+        select(
+            Concept.id.label("concept_id"),
+            native_lang.label("language_code"),
+            User.id.label("user_id"),
+        )
+        .select_from(User)
+        .join(Concept, concept_dictionary_visible_for_user(User.id))
+        .outerjoin(
+            Lemma,
+            and_(
+                Lemma.concept_id == Concept.id,
+                func.lower(Lemma.language_code) == native_lang,
+            ),
+        )
+        .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+        .where(_missing_or_incomplete_for(native_lang))
+    )
+    if language_filter is not None:
+        native_user_rows = native_user_rows.where(native_lang.in_(list(language_filter)))
+
+    direct_union = learning_user_rows.union_all(native_user_rows).subquery()
+    direct_stmt = (
+        select(
+            direct_union.c.concept_id,
+            direct_union.c.language_code,
+            func.count(func.distinct(direct_union.c.user_id)).label("direct_users"),
+        )
+        .group_by(direct_union.c.concept_id, direct_union.c.language_code)
+    )
+
+    public_stmt = (
+        select(
+            Concept.id,
+            learning_lang.label("language_code"),
+            func.count(func.distinct(User.id)).label("public_users"),
+        )
+        .select_from(Concept)
+        .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
+        .join(Topic, Topic.id == ConceptTopic.topic_id)
+        .join(User, true())
+        .outerjoin(
+            Lemma,
+            and_(
+                Lemma.concept_id == Concept.id,
+                func.lower(Lemma.language_code) == learning_lang,
+            ),
+        )
+        .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+        .where(Topic.visibility == TopicVisibility.PUBLIC.value)
+        .where(_missing_or_incomplete_for(learning_lang))
+        .group_by(Concept.id, learning_lang)
+    )
+    if language_filter is not None:
+        public_stmt = public_stmt.where(learning_lang.in_(list(language_filter)))
+
+    direct_counts: dict[tuple[int, str], int] = {}
+    for concept_id_raw, language_code_raw, count_raw in session.exec(direct_stmt).all():
+        if concept_id_raw is None:
+            continue
+        language_code = str(language_code_raw or "").strip().lower()
+        if not language_code:
+            continue
+        direct_counts[(int(concept_id_raw), language_code)] = int(count_raw or 0)
+
+    public_counts: dict[tuple[int, str], int] = {}
+    for concept_id_raw, language_code_raw, count_raw in session.exec(public_stmt).all():
+        if concept_id_raw is None:
+            continue
+        language_code = str(language_code_raw or "").strip().lower()
+        if not language_code:
+            continue
+        public_counts[(int(concept_id_raw), language_code)] = int(count_raw or 0)
+
+    out: list[tuple[int, str, int, int, int]] = []
+    keys = set(direct_counts.keys()) | set(public_counts.keys())
+    for concept_id, language_code in keys:
+        direct_users = int(direct_counts.get((concept_id, language_code), 0))
+        public_users = int(public_counts.get((concept_id, language_code), 0))
+        total_priority_users = direct_users + public_users
+        if total_priority_users <= 0:
+            continue
+        out.append((concept_id, language_code, total_priority_users, direct_users, public_users))
+
+    # Priority:
+    # 1) direct users (learning/native with real concept visibility)
+    # 2) public-topic users (learning language only) as lowest-priority enrichment
+    # 3) stable tie-breakers
+    out.sort(key=lambda r: (-r[3], -r[4], r[0], r[1]))
+    return out
+
+
+def _print_language_breakdown(rows: list[tuple[int, str, int, int, int]]) -> None:
+    lang_counts: Counter[str] = Counter()
+    for _cid, lang, _total, _direct, _public in rows:
+        lang_counts[lang] += 1
+    if not lang_counts:
+        print("Candidates per language: (none)", flush=True)
+        logger.info("lemma_prefill candidates_per_language: empty")
+        return
+    print("Candidates per language:", flush=True)
+    payload: dict[str, int] = {}
+    for lang, count in sorted(lang_counts.items(), key=lambda x: (-x[1], x[0])):
+        payload[lang] = count
+        print(f"  {lang}: {count}", flush=True)
+    logger.info("lemma_prefill candidates_per_language: %s", payload)
+
+
+def run(
+    session: Session,
+    *,
+    max_items: int,
+    language_filter: set[str] | None,
+    dry_run: bool,
+) -> dict[str, Any]:
+    candidates = _candidate_rows(session, language_filter=language_filter)
+    n_candidates = len(candidates)
+
+    print("=== lemma_prefill: start overview ===", flush=True)
+    print(_db_target_line(settings.database_url), flush=True)
+    print(f"Candidates: {n_candidates}", flush=True)
+    _print_language_breakdown(candidates)
+    print(
+        f"Processing mode: {'dry-run' if dry_run else 'generate'}",
+        flush=True,
+    )
+    print(
+        f"Max items: {max_items} {'(listings)' if dry_run else '(successful generations)'} "
+        f"| dry_run={dry_run}",
+        flush=True,
+    )
+    print("=== lemma_prefill: begin items ===", flush=True)
+    logger.info(
+        "lemma_prefill starting: candidates=%s max_items=%s dry_run=%s",
+        n_candidates,
+        max_items,
+        dry_run,
+    )
+
+    stats: dict[str, Any] = {
+        "candidates": n_candidates,
+        "processed": 0,
+        "filled": 0,
+        "errors": 0,
+        "skipped": 0,
+        "dry_run_list_len": 0,
+    }
+
+    for concept_id, language_code, eligible_users, direct_users, public_users in candidates:
+        if stats["filled"] >= max_items and not dry_run:
+            break
+        if dry_run and stats["dry_run_list_len"] >= max_items:
+            break
+
+        stats["processed"] += 1
+        concept = session.get(Concept, concept_id)
+        if concept is None:
+            stats["skipped"] += 1
+            logger.warning("lemma_prefill skipped concept_id=%s: concept missing", concept_id)
+            continue
+
+        concept_term = (concept.term or "").strip() or "(empty concept term)"
+        if dry_run:
+            print(
+                f'[dry-run] "{concept_term}" -> {language_code} | users={eligible_users}',
+                flush=True,
+            )
+            logger.info(
+                "lemma_prefill dry-run: concept_id=%s language=%s eligible_users=%s direct_users=%s public_users=%s",
+                concept_id,
+                language_code,
+                eligible_users,
+                direct_users,
+                public_users,
+            )
+            stats["dry_run_list_len"] += 1
+            continue
+
+        try:
+            response = _run_batch_lemma_generation_sync(
+                term=concept_term,
+                target_language_codes=[language_code],
+                description=concept.description,
+                attribution=concept.attribution,
+                concept_id=concept_id,
+                user_id=None,
+                notify_card_ready=False,
+                generate_audio=False,
+            )
+            generated_count = len(response.lemmas or [])
+            if generated_count > 0:
+                stats["filled"] += 1
+                print(
+                    f'"{concept_term}" -> {language_code} | users={eligible_users} | OK',
+                    flush=True,
+                )
+            else:
+                stats["errors"] += 1
+                print(
+                    f'"{concept_term}" -> {language_code} | users={eligible_users} | ERROR: generation returned no lemmas',
+                    file=sys.stderr,
+                    flush=True,
+                )
+                logger.warning(
+                    "lemma_prefill failed concept_id=%s language=%s: generated zero lemmas",
+                    concept_id,
+                    language_code,
+                )
+        except Exception as e:
+            stats["errors"] += 1
+            print(
+                f'"{concept_term}" -> {language_code} | users={eligible_users} | ERROR: {type(e).__name__}: {e}',
+                file=sys.stderr,
+                flush=True,
+            )
+            logger.warning(
+                "lemma_prefill failed concept_id=%s language=%s: %s",
+                concept_id,
+                language_code,
+                e,
+            )
+
+    return stats
+
+
+def run_prefill_job(
+    *,
+    max_items: int = 100,
+    languages: list[str] | None = None,
+    dry_run: bool = False,
+) -> int:
+    if languages is not None and len(languages) == 0:
+        print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
+        return 1
+    filter_set: set[str] | None = None
+    if languages is not None:
+        filter_set = {c.lower() for c in languages}
+
+    # Keep cron terminal output clean: only warnings/errors from Python logging.
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
+    # Silence verbose service logs during bulk generation; cron prints its own concise lines.
+    for noisy_logger in (
+        "app.api.v1.endpoints.lemma_generation",
+        "app.services.audio_service",
+        "app.services.lemma_service",
+        "app.services.grammar_breakdown_card_prefill",
+        "app.services.grammar_breakdown_service",
+    ):
+        logging.getLogger(noisy_logger).setLevel(logging.ERROR)
+    try:
+        with Session(engine) as session:
+            stats = run(
+                session,
+                max_items=max_items,
+                language_filter=filter_set,
+                dry_run=dry_run,
+            )
+        print("=== lemma_prefill: end overview ===", flush=True)
+        print(
+            f"Candidates={stats.get('candidates', 0)} | Processed={stats.get('processed', 0)} | "
+            f"Done={stats.get('filled', 0)} | Failed={stats.get('errors', 0)} | "
+            f"Skipped={stats.get('skipped', 0)} | DryRunLines={stats.get('dry_run_list_len', 0)}",
+            flush=True,
+        )
+        logger.info(
+            "lemma_prefill done: candidates=%s processed=%s filled=%s errors=%s skipped=%s dry_run_lines=%s",
+            stats.get("candidates", 0),
+            stats.get("processed", 0),
+            stats.get("filled", 0),
+            stats.get("errors", 0),
+            stats.get("skipped", 0),
+            stats.get("dry_run_list_len", 0),
+        )
+    except Exception:
+        logger.exception("lemma_prefill job failed")
+        return 1
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Prefill missing/incomplete lemmas prioritized by eligible users",
+    )
+    parser.add_argument(
+        "--max-items",
+        type=int,
+        default=100,
+        help="Maximum successful lemma generations this run (default 100)",
+    )
+    parser.add_argument(
+        "--languages",
+        nargs="*",
+        default=None,
+        metavar="CODE",
+        help="Only candidates for these learning language codes (e.g. nl jp)",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="List prioritized work without generating lemmas",
+    )
+    args = parser.parse_args()
+    if args.languages is not None and len(args.languages) == 0:
+        print("ERROR: --languages requires at least one code", file=sys.stderr)
+        return 1
+    return run_prefill_job(
+        max_items=max(1, args.max_items),
+        languages=args.languages,
+        dry_run=args.dry_run,
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

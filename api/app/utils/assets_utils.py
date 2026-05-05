@@ -8,6 +8,8 @@ from typing import Optional, List
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+_resolved_assets_dir: Path | None = None
+_warned_assets_fallback = False
 
 
 def get_assets_directory() -> Path:
@@ -32,7 +34,11 @@ def get_assets_directory() -> Path:
     return assets_dir
 
 
-def ensure_assets_directory(subdirectories: Optional[List[str]] = None) -> Path:
+def ensure_assets_directory(
+    subdirectories: Optional[List[str]] = None,
+    *,
+    allow_local_fallback: bool = True,
+) -> Path:
     """
     Ensure the assets root exists (and optional subdirs) and return the **assets root** path.
 
@@ -41,14 +47,38 @@ def ensure_assets_directory(subdirectories: Optional[List[str]] = None) -> Path:
     
     Args:
         subdirectories: Optional list of subdirectory names to create (e.g., ["audio", "images"])
+        allow_local_fallback: If True and ASSETS_PATH is configured but not writable, fall back to
+            repo-local assets directory. If False, raise the original filesystem error.
     
     Returns:
         Path to the top-level assets directory (not the subdirectory)
     """
-    assets_dir = get_assets_directory()
-    
-    # Ensure main directory exists
-    assets_dir.mkdir(parents=True, exist_ok=True)
+    global _resolved_assets_dir, _warned_assets_fallback
+
+    assets_dir = _resolved_assets_dir or get_assets_directory()
+
+    try:
+        # Ensure main directory exists
+        assets_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        # Local fallback: when ASSETS_PATH points to a production mount (e.g. /data/assets)
+        # that is not writable in local/dev, fall back to repository assets directory.
+        if settings.assets_path and allow_local_fallback:
+            api_root = Path(__file__).parent.parent.parent.parent
+            fallback_assets_dir = api_root / "assets"
+            if not _warned_assets_fallback:
+                logger.warning(
+                    "ASSETS_PATH %s is not writable (%s). Falling back to local assets dir %s",
+                    assets_dir,
+                    exc,
+                    fallback_assets_dir,
+                )
+                _warned_assets_fallback = True
+            assets_dir = fallback_assets_dir
+            assets_dir.mkdir(parents=True, exist_ok=True)
+        else:
+            raise
+    _resolved_assets_dir = assets_dir
     
     # Ensure subdirectories exist if specified
     if subdirectories:
@@ -56,7 +86,7 @@ def ensure_assets_directory(subdirectories: Optional[List[str]] = None) -> Path:
             subdir_path = assets_dir / subdir
             subdir_path.mkdir(parents=True, exist_ok=True)
     
-    logger.info(f"Using assets directory: {assets_dir}")
+    logger.info("Using assets directory: %s", assets_dir)
     return assets_dir
 
 

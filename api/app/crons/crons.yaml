@@ -46,3 +46,11 @@ jobs:
       max_items: 100
       languages: null
       dry_run: false
+
+  - id: lemma_prefill
+    enabled: false
+    schedule: "0 8 * * 0"
+    params:
+      max_items: 100
+      languages: null
+      dry_run: false
