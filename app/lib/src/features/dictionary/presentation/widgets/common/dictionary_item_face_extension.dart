@@ -1273,6 +1273,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       final evaluationSecondaryColorRepro =
           evalSecondaryColor(appliesEvaluationRepro);
       final evaluationStackedRepro = evalStacked(appliesEvaluationRepro);
+      final showNativeDefinitionForWord =
+          card.entryKind?.trim().toLowerCase() == 'word';
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1287,7 +1289,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             nativeLanguageCodeForScriptSizing:
                 context.read<AuthProvider?>()?.currentUser?.langNative,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
-            showDescription: false,
+            showDescription: showNativeDefinitionForWord,
+            showExampleSentence: false,
             showExtraInfo: false,
             showIpa: false,
             showGender: showGender,
@@ -1295,8 +1298,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             centeredLayout: true,
             mutedTitle: forceMutedTitle,
             showGrammarTags: false,
-            showAudio: true,
-            inlineLemmaAudioAfterTitle: true,
+            showAudio: false,
             showGrammarBreakdownButton: !widget.useHubScrollableFaces,
             lemmaAudioAutoPlay: false,
             titlePrimaryOverride: evaluationPrimaryTextRepro,

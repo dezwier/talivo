@@ -64,10 +64,8 @@ class DictionaryFabButtons extends StatelessWidget {
         FloatingActionButton.small(
           heroTag: 'flashcard_stack_mode_fab',
           onPressed: onFlashcardStackModePressed,
-          tooltip: testing
-              ? flashcardStackFabLearningTooltip
-              : flashcardStackFabTestingTooltip,
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          backgroundColor:
+              Theme.of(context).colorScheme.surfaceContainerHighest,
           foregroundColor: Theme.of(context).colorScheme.onSurface,
           child: Icon(testing ? Icons.school : Icons.menu_book),
         ),

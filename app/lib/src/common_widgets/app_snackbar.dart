@@ -22,17 +22,6 @@ class AppSnackbar {
 
   static const double _horizontalInset = 16;
 
-  /// [DictionaryScreenBody] FAB: `right: 12`, [FloatingActionButton.small] width 40, tight gap to snackbar.
-  static const double _dictionaryHubFabRight = 28;
-  static const double _dictionaryHubFabColumnWidth = 40;
-  static const double _dictionaryHubSnackFabGap = 0;
-
-  /// Total `Positioned.right` / SnackBar margin so the snack ends left of the FAB column.
-  static double get _dictionaryHubSnackRightReserve =>
-      _dictionaryHubFabRight +
-      _dictionaryHubFabColumnWidth +
-      _dictionaryHubSnackFabGap;
-
   static const Duration _defaultDuration = Duration(seconds: 3);
   static const Duration _shortDuration = Duration(seconds: 2);
 
@@ -45,28 +34,12 @@ class AppSnackbar {
         22;
   }
 
-  /// Bottom edge aligned with [DictionaryScreenBody] FAB column (`bottom: padding.bottom + 12`
-  /// on the body stack): same baseline as [_bottomClearance] plus a bump for the app tab
-  /// bar being taller than [kBottomNavigationBarHeight] (Cupertino / padded nav).
-  static double _dictionaryHubFabAlignedBottom(BuildContext context) {
-    return _bottomClearance(context) + 20;
-  }
-
   static EdgeInsets _floatingSnackMargin(BuildContext context) {
     return EdgeInsets.fromLTRB(
       _horizontalInset,
       48,
       _horizontalInset,
       _bottomClearance(context),
-    );
-  }
-
-  static EdgeInsets _dictionaryHubFabSnackMargin(BuildContext context) {
-    return EdgeInsets.fromLTRB(
-      _horizontalInset,
-      48,
-      _dictionaryHubSnackRightReserve,
-      _dictionaryHubFabAlignedBottom(context),
     );
   }
 
@@ -80,7 +53,6 @@ class AppSnackbar {
     required Color backgroundColor,
     required Color foregroundColor,
     Duration? duration,
-    bool dictionaryHubFabLayout = false,
   }) {
     return SnackBar(
       content: ConstrainedBox(
@@ -99,9 +71,7 @@ class AppSnackbar {
       ),
       backgroundColor: backgroundColor,
       behavior: SnackBarBehavior.floating,
-      margin: dictionaryHubFabLayout
-          ? _dictionaryHubFabSnackMargin(context)
-          : _floatingSnackMargin(context),
+      margin: _floatingSnackMargin(context),
       shape: _fabLikeShape,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       duration: duration ?? _defaultDuration,
@@ -115,18 +85,13 @@ class AppSnackbar {
     required Color backgroundColor,
     required Color foregroundColor,
     required Duration duration,
-    bool dictionaryHubFabLayout = false,
   }) {
     if (!context.mounted) return;
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return;
     final theme = Theme.of(context);
-    final bottom = dictionaryHubFabLayout
-        ? _dictionaryHubFabAlignedBottom(context)
-        : _bottomClearance(context);
-    final right = dictionaryHubFabLayout
-        ? _dictionaryHubSnackRightReserve
-        : _horizontalInset;
+    final bottom = _bottomClearance(context);
+    const right = _horizontalInset;
     final elevation = theme.floatingActionButtonTheme.elevation ?? 3.0;
     late OverlayEntry entry;
     entry = OverlayEntry(
@@ -214,16 +179,11 @@ class AppSnackbar {
     }
   }
 
-  /// Same colors as dictionary hub [FloatingActionButton.small] (surface + on-surface).
-  ///
-  /// When [dictionaryHubFabLayout] is true, positions like [DictionaryScreenBody] FABs:
-  /// same bottom inset as `bottom: padding.bottom + 12` plus tab bar, and leaves the right
-  /// column clear for the FAB stack (`right: 12` + 40px FAB + gap).
+  /// Neutral snackbar (surface + on-surface).
   static void showNeutral(
     BuildContext context,
     String message, {
     Duration? duration,
-    bool dictionaryHubFabLayout = false,
   }) {
     if (!context.mounted) return;
     final theme = Theme.of(context);
@@ -238,7 +198,6 @@ class AppSnackbar {
         backgroundColor: bg,
         foregroundColor: fg,
         duration: d,
-        dictionaryHubFabLayout: dictionaryHubFabLayout,
       );
     } else {
       final messenger = _messengerOf(context);
@@ -249,7 +208,6 @@ class AppSnackbar {
           backgroundColor: bg,
           foregroundColor: fg,
           duration: d,
-          dictionaryHubFabLayout: dictionaryHubFabLayout,
         ));
       }
     }
