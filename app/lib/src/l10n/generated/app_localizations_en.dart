@@ -430,10 +430,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnHubOtherSectionTitle => 'Other content';
 
   @override
-  String get grammarBreakdownTitle => 'Language feature breakdown';
+  String get grammarBreakdownTitle => 'Grammar breakdown';
 
   @override
-  String get grammarBreakdownTooltip => 'Language feature breakdown';
+  String get grammarBreakdownTooltip => 'Grammar breakdown';
 
   @override
   String get grammarBreakdownSignInRequired =>

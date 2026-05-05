@@ -384,7 +384,7 @@ class _GrammarBreakdownButtonState extends State<GrammarBreakdownButton> {
     final showDisabledLook = _isLoading || (quotaExhausted && !hasCached);
 
     return Tooltip(
-      message: AppLocalizations.of(context)?.grammarBreakdownTooltip ?? 'Language feature breakdown',
+      message: AppLocalizations.of(context)?.grammarBreakdownTooltip ?? 'Grammar breakdown',
       child: Material(
         color: Colors.transparent,
         child: InkWell(

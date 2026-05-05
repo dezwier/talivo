@@ -166,7 +166,7 @@ class _DictionaryBackGrammarSectionState
                 ),
           label: Text(
             AppLocalizations.of(context)?.grammarBreakdownTitle ??
-                'Language feature breakdown',
+                'Grammar breakdown',
             style: theme.textTheme.labelLarge?.copyWith(
               color: loggedIn
                   ? theme.colorScheme.primary

@@ -859,13 +859,13 @@ abstract class AppLocalizations {
   /// No description provided for @grammarBreakdownTitle.
   ///
   /// In en, this message translates to:
-  /// **'Language feature breakdown'**
+  /// **'Grammar breakdown'**
   String get grammarBreakdownTitle;
 
   /// No description provided for @grammarBreakdownTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Language feature breakdown'**
+  /// **'Grammar breakdown'**
   String get grammarBreakdownTooltip;
 
   /// No description provided for @grammarBreakdownSignInRequired.
