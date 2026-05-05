@@ -498,6 +498,7 @@ def run(
     batch_n = min(max_items, n_candidates) if n_candidates else 0
     counts_this_batch = _combo_counts(ranked[:batch_n]) if batch_n else Counter()
 
+    print("=== grammar_breakdown_prefill: start overview ===", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
     if invalid_breakdown_pairs:
         print(
@@ -546,6 +547,7 @@ def run(
         f"| dry_run={dry_run}",
         flush=True,
     )
+    print("=== grammar_breakdown_prefill: begin items ===", flush=True)
     logger.info(
         "grammar_breakdown_prefill starting: candidates=%s max_items=%s dry_run=%s batch_slots=%s",
         n_candidates,
@@ -557,6 +559,7 @@ def run(
     stats: dict[str, Any] = {
         "candidates": n_candidates,
         "card_rows_missing_breakdown": total_card_rows,
+        "processed": 0,
         "filled": 0,
         "errors": 0,
         "dry_run_list_len": 0,
@@ -568,12 +571,12 @@ def run(
         if dry_run and stats["dry_run_list_len"] >= max_items:
             break
 
+        stats["processed"] += 1
         phrase = _phrase_for_log(session, lemma_id)
 
         if dry_run:
             print(
-                f'  [dry-run] "{phrase}" | lemma_id={lemma_id} target={target} native={native} '
-                f"lessons={lc} users_pair={uc}",
+                f'[dry-run] "{phrase}" -> {target} | explain={native} | users={uc} | lessons={lc}',
                 flush=True,
             )
             logger.info(
@@ -586,19 +589,6 @@ def run(
             stats["dry_run_list_len"] += 1
             continue
 
-        print(
-            f'-> Generating breakdown for "{phrase}" '
-            f"(lemma_id={lemma_id}, explain in {native}, target={target}) ...",
-            flush=True,
-        )
-        logger.info(
-            "grammar_breakdown_prefill generating: phrase=%r lemma_id=%s native=%s target=%s",
-            phrase,
-            lemma_id,
-            native,
-            target,
-        )
-
         try:
             get_or_create_breakdown(
                 session=session,
@@ -608,8 +598,7 @@ def run(
             session.commit()
             stats["filled"] += 1
             print(
-                f'  OK "{phrase}" lemma_id={lemma_id} native={native} '
-                f"lessons={lc} users_pair={uc}",
+                f'"{phrase}" -> {target} | explain={native} | users={uc} | lessons={lc} | OK',
                 flush=True,
             )
             logger.info(
@@ -629,8 +618,8 @@ def run(
                 e,
             )
             print(
-                f'  ERROR "{phrase}" lemma_id={lemma_id} native={native}: '
-                f"{type(e).__name__}: {e}",
+                f'"{phrase}" -> {target} | explain={native} | users={uc} | lessons={lc} | '
+                f"ERROR: {type(e).__name__}: {e}",
                 file=sys.stderr,
                 flush=True,
             )
@@ -651,7 +640,13 @@ def run_prefill_job(
     if languages is not None:
         filter_set = {c.lower() for c in languages}
 
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    # Keep cron output clean: terminal prints concise progress lines; logs only warn/error.
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
+    for noisy_logger in (
+        "app.services.grammar_breakdown_service",
+        "app.services.grammar_breakdown_card_prefill",
+    ):
+        logging.getLogger(noisy_logger).setLevel(logging.ERROR)
     try:
         with Session(engine) as session:
             stats = run(
@@ -660,16 +655,18 @@ def run_prefill_job(
                 language_filter=filter_set,
                 dry_run=dry_run,
             )
+        print("=== grammar_breakdown_prefill: end overview ===", flush=True)
         print(
-            f"Done. distinct_lemmas_queue={stats.get('candidates', 0)} "
-            f"card_rows_missing_breakdown={stats.get('card_rows_missing_breakdown', 0)} "
-            f"filled={stats['filled']} errors={stats['errors']} "
-            f"dry_run_lines={stats.get('dry_run_list_len', 0)}",
+            f"Candidates={stats.get('candidates', 0)} | Processed={stats.get('processed', 0)} | "
+            f"Done={stats['filled']} | Failed={stats['errors']} | "
+            f"CardRowsMissingBreakdown={stats.get('card_rows_missing_breakdown', 0)} | "
+            f"DryRunLines={stats.get('dry_run_list_len', 0)}",
             flush=True,
         )
         logger.info(
-            "grammar_breakdown_prefill done: candidates=%s card_rows=%s filled=%s errors=%s dry_run_lines=%s",
+            "grammar_breakdown_prefill done: candidates=%s processed=%s card_rows=%s filled=%s errors=%s dry_run_lines=%s",
             stats.get("candidates", 0),
+            stats.get("processed", 0),
             stats.get("card_rows_missing_breakdown", 0),
             stats["filled"],
             stats["errors"],

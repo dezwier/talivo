@@ -103,7 +103,11 @@ def build_image_prompt(term: str, description: Optional[str] = None, topic_descr
         prompt += f"\nConsider following context when illustrating the phrase above: {topic_description}"
     
     prompt += "IMPORTANT: The image must contain NO TEXT, NO WORDS, NO LETTERS, NO WRITING, NO LABELS, and NO WRITTEN SYMBOLS of any kind. The illustration should be purely visual and convey meaning through imagery only.\n\n"
-    prompt += "There should also be no borders, outlines, or other elements in the image that are not part of the concept or term.\n\n"
+    prompt += (
+        "Composition requirement: make this a full-bleed photo that reaches all four edges of the frame. "
+        "Do not add any border, frame, outline, margin, matte, vignette edge, white edge, black edge, colored edge, "
+        "letterboxing, or pillarboxing. The subject/background must extend to the very edge on every side.\n\n"
+    )
     prompt += "Make it realistic looking.\n\n"
     return prompt
 
