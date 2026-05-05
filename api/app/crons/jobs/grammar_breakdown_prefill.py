@@ -38,19 +38,22 @@ from collections import Counter
 from typing import Any
 from urllib.parse import urlparse
 
-from sqlalchemy import exists, func, or_, select, tuple_
+from sqlalchemy import exists, false, func, or_, select, true, tuple_
 from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
 from app.models.concept import Concept
+from app.models.concept_topic import ConceptTopic
 from app.models.exercise import Exercise
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.language import Language
 from app.models.lemma import Lemma
 from app.models.lesson import Lesson
+from app.models.topic import Topic
 from app.models.user import User
 from app.models.user_lemma_script import UserLemmaScript
+from app.models.enums import TopicVisibility
 from app.services.filter_service import concept_dictionary_visible_for_user
 from app.services.grammar_breakdown_service import (
     get_or_create_breakdown,
@@ -91,6 +94,30 @@ def _print_combo_breakdown(
         payload[key] = n
         print(f"  {target} -> {native}: {n}", flush=True)
     logger.info("grammar_breakdown_prefill %s: %s", log_key, payload)
+
+
+def _queue_combo_counts(
+    rows: list[tuple[int, str, str, int, int, int]],
+) -> Counter[tuple[str, str]]:
+    """Count queued candidate rows per (target_lang, explain_lang)."""
+    c: Counter[tuple[str, str]] = Counter()
+    for _lemma_id, target, explain, _lc, _uc, _source in rows:
+        c[(target, explain)] += 1
+    return c
+
+
+def _print_source_mix(rows: list[tuple[int, str, str, int, int, int]]) -> None:
+    direct = 0
+    public = 0
+    for _lemma_id, _target, _explain, _lc, _uc, source in rows:
+        if source == 0:
+            direct += 1
+        else:
+            public += 1
+    print(
+        f"Queue source mix: direct dictionary-visible={direct} | public enrichment={public}",
+        flush=True,
+    )
 
 
 def _phrase_for_log(session: Session, lemma_id: int, *, max_len: int = 200) -> str:
@@ -142,6 +169,39 @@ def _pair_user_counts(session: Session) -> dict[tuple[str, str], int]:
         if not t or not n:
             continue
         out[(str(t).strip().lower(), str(n).strip().lower())] = int(c or 0)
+    return out
+
+
+def _public_pair_user_counts(session: Session) -> dict[tuple[str, str], int]:
+    """
+    Distinct users per (target, explain) pair for public-deck enrichment.
+    Only learning -> native is allowed (same orientation as direct dictionary candidates).
+    """
+    learning = func.lower(func.trim(User.lang_learning))
+    native = func.lower(func.trim(User.lang_native))
+
+    stmt = (
+        select(
+            learning.label("target"),
+            native.label("explain"),
+            func.count(func.distinct(User.id)),
+        )
+        .select_from(User)
+        .where(User.lang_learning.isnot(None))
+        .where(func.trim(User.lang_learning) != "")
+        .where(User.lang_native.isnot(None))
+        .where(func.trim(User.lang_native) != "")
+        .where(learning != native)
+        .group_by(learning, native)
+    )
+
+    out: dict[tuple[str, str], int] = {}
+    for target_raw, explain_raw, cnt in session.exec(stmt).all():
+        target = str(target_raw or "").strip().lower()
+        explain = str(explain_raw or "").strip().lower()
+        if not target or not explain or target == explain:
+            continue
+        out[(target, explain)] = int(cnt or 0)
     return out
 
 
@@ -356,6 +416,96 @@ def _fetch_missing_candidates(
     return out
 
 
+def _fetch_public_deck_candidates(
+    session: Session,
+    *,
+    pair_user_counts: dict[tuple[str, str], int],
+    language_filter: set[str] | None,
+    invalid_breakdown_pairs: set[tuple[int, str]],
+) -> list[tuple[int, str, str]]:
+    """
+    Lowest-priority enrichment source: public-topic lemmas for learning->native only,
+    aggregated cohort-wide by pair_user_counts.
+    """
+    eligible_pairs = set(pair_user_counts.keys())
+    if not eligible_pairs:
+        return []
+
+    targets: set[str] = {t for t, _ in eligible_pairs}
+    if language_filter is not None:
+        targets &= language_filter
+    targets = {t for t in targets if t in LANGUAGE_CODE_TO_NAME}
+    if not targets:
+        return []
+
+    learning = func.lower(func.trim(User.lang_learning))
+    native = func.lower(func.trim(User.lang_native))
+
+    public_needs_breakdown_learning = or_(
+        ~exists(
+            select(1)
+            .select_from(GrammarBreakdown)
+            .where(
+                GrammarBreakdown.lemma_id == Lemma.id,
+                func.lower(GrammarBreakdown.explanation_language_code) == native,
+            )
+        ),
+        tuple_(Lemma.id, native).in_(list(invalid_breakdown_pairs)) if invalid_breakdown_pairs else false(),
+    )
+    public_rows = (
+        select(
+            Lemma.id,
+            func.lower(Lemma.language_code),
+            native,
+        )
+        .select_from(Lemma)
+        .join(Concept, Lemma.concept_id == Concept.id)
+        .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
+        .join(Topic, Topic.id == ConceptTopic.topic_id)
+        .join(User, true())
+        .where(Topic.visibility == TopicVisibility.PUBLIC.value)
+        .where(User.lang_learning.isnot(None))
+        .where(func.trim(User.lang_learning) != "")
+        .where(User.lang_native.isnot(None))
+        .where(func.trim(User.lang_native) != "")
+        .where(learning != native)
+        .where(func.lower(Lemma.language_code).in_(list(targets)))
+        .where(func.lower(Lemma.language_code) == learning)
+        .where(public_needs_breakdown_learning)
+        .distinct()
+    )
+
+    rows = list(session.exec(public_rows).all())
+    supported_cache: dict[str, bool] = {}
+
+    def native_ok(code: str) -> bool:
+        if code not in supported_cache:
+            supported_cache[code] = _native_language_supported(session, code)
+        return supported_cache[code]
+
+    out: list[tuple[int, str, str]] = []
+    seen: set[tuple[int, str]] = set()
+    for lemma_id_raw, target_raw, explain_raw in rows:
+        if lemma_id_raw is None:
+            continue
+        lemma_id = int(lemma_id_raw)
+        target = str(target_raw or "").strip().lower()
+        explain = str(explain_raw or "").strip().lower()
+        if not target or not explain or target == explain:
+            continue
+        if (target, explain) not in eligible_pairs:
+            continue
+        if not native_ok(explain):
+            continue
+        key = (lemma_id, explain)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append((lemma_id, target, explain))
+
+    return out
+
+
 def _lemma_and_card_counts_missing_by_combo(
     session: Session,
     *,
@@ -462,6 +612,7 @@ def run(
 ) -> dict[str, Any]:
     """Returns summary stats."""
     pair_user_counts = _pair_user_counts(session)
+    public_pair_user_counts = _public_pair_user_counts(session)
     lesson_counts = _lesson_counts_by_lemma_native(session)
     invalid_breakdown_pairs = _invalid_breakdown_pairs_accessible(
         session,
@@ -478,24 +629,43 @@ def run(
         language_filter=language_filter,
         invalid_breakdown_pairs=invalid_breakdown_pairs,
     )
+    public_candidates = _fetch_public_deck_candidates(
+        session,
+        pair_user_counts=public_pair_user_counts,
+        language_filter=language_filter,
+        invalid_breakdown_pairs=invalid_breakdown_pairs,
+    )
 
-    combo_lemma_card_rows, total_distinct_lemmas, total_card_rows = _lemma_and_card_counts_missing_by_combo(
+    combo_lemma_card_rows, _total_distinct_lemmas, total_card_rows = _lemma_and_card_counts_missing_by_combo(
         session,
         pair_user_counts=pair_user_counts,
         language_filter=language_filter,
         invalid_breakdown_pairs=invalid_breakdown_pairs,
     )
 
-    ranked: list[tuple[int, str, str, int, int]] = []
+    ranked: list[tuple[int, str, str, int, int, int]] = []
+    seen_ranked: set[tuple[int, str]] = set()
     for lemma_id, target, native in candidates:
         lc = lesson_counts.get((lemma_id, native), 0)
         uc = pair_user_counts.get((target, native), 0)
-        ranked.append((lemma_id, target, native, lc, uc))
+        ranked.append((lemma_id, target, native, lc, uc, 0))
+        seen_ranked.add((lemma_id, native))
 
-    ranked.sort(key=lambda r: (-r[3], -r[4], r[0]))
+    for lemma_id, target, native in public_candidates:
+        key = (lemma_id, native)
+        if key in seen_ranked:
+            continue
+        lc = lesson_counts.get((lemma_id, native), 0)
+        uc = public_pair_user_counts.get((target, native), 0)
+        ranked.append((lemma_id, target, native, lc, uc, 1))
+        seen_ranked.add(key)
+
+    # Lowest priority comes last: source=0 (dictionary-visible), source=1 (public-deck enrichment).
+    ranked.sort(key=lambda r: (r[5], -r[3], -r[4], r[0]))
 
     n_candidates = len(ranked)
     batch_n = min(max_items, n_candidates) if n_candidates else 0
+    queue_combo_rows = _queue_combo_counts(ranked) if ranked else Counter()
     counts_this_batch = _combo_counts(ranked[:batch_n]) if batch_n else Counter()
 
     print("=== grammar_breakdown_prefill: start overview ===", flush=True)
@@ -511,23 +681,22 @@ def run(
         flush=True,
     )
     print(
-        "Counts below: user–lemma rows = (user, lemma) pairs with dictionary access and missing cache, "
-        "summed over ALL users with that lang pair (not one account’s total).",
+        f"Work queue: {n_candidates} distinct lemma+native pair(s) to generate.",
         flush=True,
     )
-    if total_distinct_lemmas != n_candidates:
-        logger.warning(
-            "grammar_breakdown_prefill aggregate lemma total %s != candidate list %s",
-            total_distinct_lemmas,
-            n_candidates,
-        )
+    _print_source_mix(ranked)
+    _print_combo_breakdown(
+        "Per combo — queued rows as target_sentence_lang -> explanation_lang (all sources):",
+        queue_combo_rows,
+        log_key="queue_rows_by_combo",
+    )
     print(
-        f"Work queue: {n_candidates} distinct lemma+native pair(s) to generate "
-        f"({total_card_rows} user–lemma access row(s) system-wide for those lemmas).",
+        "Direct dictionary stats only (not public enrichment): user–lemma rows = (user, lemma) "
+        "visibility rows with missing/invalid cache, summed cohort-wide.",
         flush=True,
     )
     _print_lemma_vs_card_rows(
-        "Per combo — lemmas missing cache vs user–lemma access rows (dictionary visibility; cohort-wide):",
+        "Per combo — direct dictionary rows as target_sentence_lang -> explanation_lang:",
         combo_lemma_card_rows,
         log_key="lemmas_vs_card_rows_by_combo",
     )
@@ -538,7 +707,7 @@ def run(
             else f"non-dry-run keeps trying until {max_items} success(es); may exceed {batch_n} rows on failures"
         )
         _print_combo_breakdown(
-            f"This run — combo mix for the first {batch_n} priority row(s) ({note}):",
+            f"This run (first {batch_n} priority rows) as target_sentence_lang -> explanation_lang ({note}):",
             counts_this_batch,
             log_key="first_batch_per_combo",
         )
@@ -565,7 +734,7 @@ def run(
         "dry_run_list_len": 0,
     }
 
-    for lemma_id, target, native, lc, uc in ranked:
+    for lemma_id, target, native, lc, uc, _source in ranked:
         if stats["filled"] >= max_items and not dry_run:
             break
         if dry_run and stats["dry_run_list_len"] >= max_items:
