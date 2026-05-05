@@ -141,10 +141,11 @@ class DictionaryService {
     required int conceptId,
     List<String> visibleLanguageCodes = const [],
     int? userId,
+    String? nativeLanguageCode,
   }) async {
     // Fetch concept and lemmas separately and construct the PairedDictionaryItem
     return await _getConceptByIdFallback(conceptId, visibleLanguageCodes,
-        userId: userId);
+        userId: userId, nativeLanguageCode: nativeLanguageCode);
   }
 
   /// Get concept data only (for progressive loading).

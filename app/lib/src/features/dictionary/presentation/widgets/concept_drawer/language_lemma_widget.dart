@@ -21,6 +21,7 @@ import 'package:provider/provider.dart';
 
 class MissingLemmaRow extends StatelessWidget {
   static const String placeholderText = 'Lemma to be retrieved';
+  static const String generateButtonText = 'Generate';
 
   final String languageCode;
   final bool centeredLayout;
@@ -48,57 +49,66 @@ class MissingLemmaRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final showButton = showGenerateButton && onGeneratePressed != null;
+    final theme = Theme.of(context);
     final row = Row(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: LanguageFlagWidget(
-            languageCode: languageCode,
-            size: 18,
-          ),
+        LanguageFlagWidget(
+          languageCode: languageCode,
+          size: 18,
         ),
         const SizedBox(width: 8),
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Text(
-            placeholderText,
-            style: _placeholderStyle(context),
-            textAlign: centeredLayout ? TextAlign.center : TextAlign.start,
+        if (!showButton)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text(
+              placeholderText,
+              style: _placeholderStyle(context),
+              textAlign: centeredLayout ? TextAlign.center : TextAlign.start,
+            ),
           ),
-        ),
-        if (showButton) ...[
-          const SizedBox(width: 6),
-          SizedBox(
-            width: 28,
-            height: 28,
-            child: IgnorePointer(
-              ignoring: isGenerating,
-              child: IconButton(
-                onPressed: onGeneratePressed,
-                style: IconButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: const Size(28, 28),
-                ),
-                icon: isGenerating
-                    ? SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Theme.of(context).colorScheme.primary,
-                          backgroundColor: Colors.transparent,
-                        ),
-                      )
-                    : Icon(
-                        Icons.auto_awesome,
-                        size: 15,
+        if (showButton)
+          Flexible(
+            child: OutlinedButton.icon(
+              onPressed: isGenerating ? null : onGeneratePressed,
+              icon: isGenerating
+                  ? SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: theme.colorScheme.primary,
                       ),
+                    )
+                  : Icon(
+                      Icons.auto_awesome_rounded,
+                      size: 15,
+                      color: theme.colorScheme.primary,
+                    ),
+              label: Text(
+                generateButtonText,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: theme.colorScheme.primary,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+              style: OutlinedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                side: BorderSide(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.35),
+                ),
+                backgroundColor:
+                    theme.colorScheme.primary.withValues(alpha: 0.06),
+                shape: const StadiumBorder(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
               ),
             ),
           ),
-        ],
       ],
     );
     if (centeredLayout) {

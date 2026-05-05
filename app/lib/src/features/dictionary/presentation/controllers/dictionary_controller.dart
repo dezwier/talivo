@@ -509,6 +509,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         conceptId: conceptId,
         visibleLanguageCodes: _filterController.visibleLanguageCodes,
         userId: _authProvider.currentUser?.id,
+        nativeLanguageCode:
+            _authProvider.currentUser?.langNative.trim().toLowerCase(),
       );
       final itemJson = result['item'] as Map<String, dynamic>?;
       if (itemJson == null) {
