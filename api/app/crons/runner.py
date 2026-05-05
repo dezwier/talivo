@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import logging
-import sys
 from datetime import datetime, timezone
 from typing import Any, Callable
 
@@ -27,6 +26,7 @@ from app.crons.jobs import (
     grammar_breakdown_prefill,
     grammar_import,
     grammar_tag_lemmas,
+    lemma_prefill,
     notifications,
     trophies,
 )
@@ -113,6 +113,19 @@ def _run_grammar_breakdown_prefill(params: dict[str, Any]) -> int:
     )
 
 
+def _run_lemma_prefill(params: dict[str, Any]) -> int:
+    p = _coerce_params(params)
+    langs = p.get("languages")
+    if isinstance(langs, list):
+        langs = [str(x) for x in langs]
+    mi = p.get("max_items", 100)
+    return lemma_prefill.run_prefill_job(
+        max_items=int(mi) if mi is not None else 100,
+        languages=langs,
+        dry_run=bool(p.get("dry_run", False)),
+    )
+
+
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "notifications": _run_notifications,
     "trophies": _run_trophies,
@@ -120,6 +133,7 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "grammar_tag_lemmas": _run_grammar_tag_lemmas,
     "grammar_articles": _run_grammar_articles,
     "grammar_breakdown_prefill": _run_grammar_breakdown_prefill,
+    "lemma_prefill": _run_lemma_prefill,
 }
 
 
@@ -159,7 +173,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--job",
         metavar="ID",
-        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill.",
+        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill, lemma_prefill.",
     )
     args = parser.parse_args(argv)
 

@@ -5,7 +5,6 @@ import logging
 import os
 import base64
 import json
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional, Set
 
@@ -330,7 +329,10 @@ def get_audio_file_path(lemma_id: int) -> Path:
     Returns:
         Path to the audio file
     """
-    assets_dir = ensure_assets_directory(subdirectories=["audio"])
+    assets_dir = ensure_assets_directory(
+        subdirectories=["audio"],
+        allow_local_fallback=False,
+    )
     audio_dir = assets_dir / "audio"
     return audio_dir / f"{lemma_id}.mp3"
 
@@ -353,7 +355,10 @@ def get_lemma_ids_with_audio() -> Set[int]:
     """
     Return set of lemma IDs that have an audio file on disk (for has_audio filter).
     """
-    assets_dir = ensure_assets_directory(subdirectories=["audio"])
+    assets_dir = ensure_assets_directory(
+        subdirectories=["audio"],
+        allow_local_fallback=False,
+    )
     audio_dir = assets_dir / "audio"
     result: Set[int] = set()
     for p in audio_dir.glob("*.mp3"):
@@ -378,7 +383,10 @@ def get_audio_file_path_from_url(audio_url: str) -> Optional[Path]:
         return None
     
     audio_filename = audio_url.replace("/assets/audio/", "")
-    assets_dir = ensure_assets_directory(subdirectories=["audio"])
+    assets_dir = ensure_assets_directory(
+        subdirectories=["audio"],
+        allow_local_fallback=False,
+    )
     audio_dir = assets_dir / "audio"
     return audio_dir / audio_filename
 
