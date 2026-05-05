@@ -1,4 +1,4 @@
-"""Dictionary endpoints: POST dictionary, POST generate-preview."""
+"""Dictionary endpoint tests."""
 import json
 import uuid
 
@@ -22,20 +22,6 @@ FILTER_CONFIG = {
     "learning_status": None,
     "only_own_concepts": None,
 }
-
-
-def test_dictionary_generate_preview_returns_200(client: TestClient):
-    """POST /api/v1/dictionary/generate-preview returns 200 and counts."""
-    response = client.post(
-        "/api/v1/dictionary/generate-preview",
-        json={"filter_config": FILTER_CONFIG},
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert "total_affected_cards" in data
-    assert "lemmas_per_language" in data
-    assert isinstance(data["total_affected_cards"], int)
-    assert isinstance(data["lemmas_per_language"], list)
 
 
 def test_dictionary_post_returns_200(client: TestClient):

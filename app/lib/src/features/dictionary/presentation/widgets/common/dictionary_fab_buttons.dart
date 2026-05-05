@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 class DictionaryFabButtons extends StatelessWidget {
   final VoidCallback? onFilteringPressed;
-  /// When false, the generate lemmas FAB is hidden (e.g. when 0 cards would be impacted).
-  final bool showGenerateFab;
   /// When false, the filter FAB is hidden (e.g. when logged out).
   final bool showFilterFab;
   /// Cards hub: toggle learning vs testing flashcard stack.
@@ -13,30 +11,23 @@ class DictionaryFabButtons extends StatelessWidget {
   final VoidCallback? onFlashcardStackModePressed;
   final String flashcardStackFabLearningTooltip;
   final String flashcardStackFabTestingTooltip;
-  final VoidCallback? onGenerateLemmasPressed;
   final VoidCallback? onExportPressed;
-  final bool isLoadingConcepts;
   final bool isLoadingExport;
   final Key? filterButtonKey;
-  final Key? generateButtonKey;
   final Key? exportButtonKey;
 
   const DictionaryFabButtons({
     super.key,
     this.onFilteringPressed,
-    this.showGenerateFab = true,
     this.showFilterFab = true,
     this.showFlashcardStackFab = false,
     this.flashcardsTestingMode = false,
     this.onFlashcardStackModePressed,
     this.flashcardStackFabLearningTooltip = '',
     this.flashcardStackFabTestingTooltip = '',
-    this.onGenerateLemmasPressed,
     this.onExportPressed,
-    this.isLoadingConcepts = false,
     this.isLoadingExport = false,
     this.filterButtonKey,
-    this.generateButtonKey,
     this.exportButtonKey,
   });
 
@@ -48,29 +39,6 @@ class DictionaryFabButtons extends StatelessWidget {
       if (children.isNotEmpty) {
         children.add(const SizedBox(height: 4));
       }
-    }
-
-    if (showGenerateFab) {
-      children.add(
-        FloatingActionButton.small(
-          key: generateButtonKey,
-          heroTag: 'generate_lemmas_fab',
-          onPressed: onGenerateLemmasPressed,
-          tooltip: 'Generate Lemmas',
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          child: isLoadingConcepts
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                )
-              : const Icon(Icons.auto_awesome),
-        ),
-      );
     }
 
     // Filter (topics, status, search + sort/language visibility on dictionary)
@@ -113,7 +81,7 @@ class DictionaryFabButtons extends StatelessWidget {
         FloatingActionButton.small(
           key: exportButtonKey,
           heroTag: 'export_fab',
-          onPressed: (isLoadingConcepts || isLoadingExport) ? null : onExportPressed,
+          onPressed: isLoadingExport ? null : onExportPressed,
           tooltip: 'Export Flashcards',
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           foregroundColor: Theme.of(context).colorScheme.onSurface,

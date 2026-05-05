@@ -1,8 +1,5 @@
-import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
-import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/create/data/network_utils.dart';
 
 class ConceptService {
@@ -372,88 +369,5 @@ class ConceptService {
     }
   }
 
-  /// Get concepts that are missing cards for the given list of languages.
-  /// 
-  /// Returns a map with:
-  /// - 'success': bool
-  /// - 'message': String
-  /// - 'data': Map<String, dynamic> (if successful)
-  static Future<Map<String, dynamic>> getConceptsWithMissingLanguages({
-    required List<String> languages,
-    List<int>? topicIds,
-    bool includeWithoutTopic = false,
-    String? search,
-  }) async {
-    if (languages.isEmpty) {
-      return {
-        'success': false,
-        'message': 'At least one language is required',
-      };
-    }
-    
-    // Load user ID if available
-    int? userId;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final userJson = prefs.getString('current_user');
-      if (userJson != null) {
-        final userMap = jsonDecode(userJson) as Map<String, dynamic>;
-        final user = User.fromJson(userMap);
-        userId = user.id;
-      }
-    } catch (e) {
-      // If loading user fails, continue without user_id
-    }
-    
-    try {
-      final body = <String, dynamic>{
-        'languages': languages.map((lang) => lang.toLowerCase()).toList(),
-      };
-      
-      // Only include user_id if available
-      if (userId != null) {
-        body['user_id'] = userId;
-      }
-      
-      // Add topic_ids filter if provided
-      if (topicIds != null && topicIds.isNotEmpty) {
-        body['topic_ids'] = topicIds;
-      }
-      
-      // Add include_without_topic filter
-      if (includeWithoutTopic) {
-        body['include_without_topic'] = true;
-      }
-      
-      // Add search filter if provided
-      if (search != null && search.trim().isNotEmpty) {
-        body['search'] = search.trim();
-      }
-      
-      try {
-        final data = await ApiClient().post('/concepts/missing-languages', body: body) as Map<String, dynamic>;
-        return {
-          'success': true,
-          'message': 'Concepts retrieved successfully',
-          'data': data,
-        };
-      } on ApiException catch (e) {
-        return {
-          'success': false,
-          'message': e.message,
-        };
-      } catch (e) {
-        return {
-          'success': false,
-          'message': NetworkUtils.formatNetworkError(e),
-        };
-      }
-    } catch (e) {
-      return {
-        'success': false,
-        'message': NetworkUtils.formatNetworkError(e),
-      };
-    }
-  }
 }
 

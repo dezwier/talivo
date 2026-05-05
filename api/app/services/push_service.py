@@ -135,7 +135,6 @@ def remove_tokens(session: Session, tokens: List[str]) -> None:
 # Skip creating a second card_ready for the same concept within this many minutes.
 CARD_READY_DEDUPE_MINUTES = 15
 CARD_EDIT_DEDUPE_MINUTES = 15
-BATCH_READY_DEDUPE_MINUTES = 15
 
 
 def send_card_ready_push(session: Session, concept_id: int, term: str) -> None:
@@ -262,60 +261,6 @@ def send_card_edit_push(session: Session, concept_id: int, term: str) -> None:
         title=title,
         body=body,
         data={"type": "card_edit", "concept_id": str(concept_id)},
-        badge_count=badge_count,
-    )
-    if invalid:
-        remove_tokens(session, invalid)
-
-
-def send_batch_ready_push(session: Session, user_id: int, count: int) -> None:
-    """
-    When a generate-batch completes (all concepts in the batch done): create one in-app
-    batch_ready notification and optionally send push. At most one batch_ready per user
-    per BATCH_READY_DEDUPE_MINUTES.
-    """
-    from app.models.user import User
-    from app.models.user_notification import UserNotification, UserNotificationType
-
-    user = session.get(User, user_id)
-    if not user:
-        return
-
-    cutoff = datetime.utcnow() - timedelta(minutes=BATCH_READY_DEDUPE_MINUTES)
-    existing = session.exec(
-        select(UserNotification)
-        .where(UserNotification.user_id == user_id)
-        .where(UserNotification.type == UserNotificationType.BATCH_READY)
-        .where(UserNotification.created_at >= cutoff)
-    ).first()
-    if existing:
-        return
-
-    session.add(
-        UserNotification(
-            user_id=user_id,
-            type=UserNotificationType.BATCH_READY,
-            topic_id=None,
-            actor_user_id=None,
-            concept_id=None,
-            batch_count=count,
-        )
-    )
-    session.commit()
-
-    if not getattr(user, "push_card_creation_enabled", False):
-        return
-    tokens = get_device_tokens(session, user_id)
-    if not tokens:
-        return
-    title = "Talivo"
-    body = f"Your batch of {count} card{'s' if count != 1 else ''} is ready"
-    badge_count = _get_unread_notification_badge_count(session, user_id)
-    invalid = send_push_to_tokens(
-        tokens,
-        title=title,
-        body=body,
-        data={"type": "batch_ready", "count": str(count)},
         badge_count=badge_count,
     )
     if invalid:

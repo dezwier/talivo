@@ -14,16 +14,10 @@ from app.models.models import Concept, Lemma, User
 from app.schemas.concept import (
     ConceptResponse, ConceptCountResponse, CreateConceptOnlyRequest,
     CreateConceptOnlyResponse, DailyQuotaResponse,
-    GetConceptsWithMissingLanguagesRequest, ConceptsWithMissingLanguagesResponse,
-    ConceptWithMissingLanguages, UpdateConceptRequest
-)
-from app.services.filter_service import (
-    parse_topic_ids,
-    build_base_filtered_query,
+    UpdateConceptRequest
 )
 from app.core.config import settings, ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.services.subscription_service import is_user_subscriber
-from app.services.lemma_script_service import get_default_script_texts_for_lemmas
 from app.services.concept_service import (
     delete_concept_and_associated_resources,
     create_concept_with_topics,
@@ -34,7 +28,6 @@ from app.services.concept_service import (
     get_concepts_by_term as get_concepts_by_term_service,
     get_total_concept_count as get_total_concept_count_service,
     get_concept_count_with_lemmas_for_languages,
-    get_concepts_with_missing_languages_data,
     create_concept_response,
     get_daily_concept_creation_count,
     get_daily_concept_limit,
@@ -347,102 +340,3 @@ async def get_concept_count_with_lemmas_for_languages(
     return ConceptCountResponse(count=count)
 
 
-@router.post("/missing-languages", response_model=ConceptsWithMissingLanguagesResponse)
-async def get_concepts_with_missing_languages(
-    request: GetConceptsWithMissingLanguagesRequest,
-    session: Session = Depends(get_session)
-):
-    """
-    Get concepts that are missing lemmas or have incomplete lemmas (missing term/ipa/description) 
-    for the specified languages.
-    
-    This endpoint returns concepts that don't have complete lemmas for one or more of the
-    specified languages. It uses the exact same filters as the dictionary endpoint.
-    It's useful for identifying concepts that need lemma generation for specific languages.
-    
-    Args:
-        request: GetConceptsWithMissingLanguagesRequest with languages and filters
-    
-    Returns:
-        ConceptsWithMissingLanguagesResponse with list of concepts and their missing languages
-    """
-    # Validate languages
-    if not request.languages or len(request.languages) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one language must be specified"
-        )
-    
-    # Validate all language codes exist
-    from app.services.lemma_service import validate_language_codes
-    language_codes = [lang.lower() for lang in request.languages]
-    validate_language_codes(session, language_codes)
-    
-    # Parse filters using the same helper functions as dictionary endpoint
-    topic_id_list = parse_topic_ids(','.join(map(str, request.topic_ids)) if request.topic_ids else None)
-
-    # Build base filtered query using the exact same function as dictionary endpoint
-    concept_query = build_base_filtered_query(
-        user_id=request.user_id,
-        topic_id_list=topic_id_list,
-        include_without_topic=request.include_without_topic,
-        has_images=request.has_images,
-        has_audio=None,
-        is_complete=request.is_complete,
-        visible_language_codes=language_codes,
-        search=request.search,
-    )
-    
-    # Get all concepts and lemmas using service function
-    all_concepts, concept_lemmas_map = get_concepts_with_missing_languages_data(
-        session, concept_query, language_codes
-    )
-    
-    # Find concepts with missing or incomplete lemmas
-    all_lemmas = [
-        lemma
-        for language_map in concept_lemmas_map.values()
-        for lemma in language_map.values()
-        if lemma is not None and lemma.id is not None
-    ]
-    default_text_by_lemma_id = get_default_script_texts_for_lemmas(
-        session,
-        [lemma.id for lemma in all_lemmas if lemma.id is not None],
-    )
-    result_concepts = []
-    for concept in all_concepts:
-        # Get lemmas for this concept (if any)
-        concept_lemmas = concept_lemmas_map.get(concept.id, {})
-        
-        # Find which languages are missing or have incomplete data
-        missing_languages = []
-        for lang_code in language_codes:
-            lemma = concept_lemmas.get(lang_code)
-            
-            if lemma is None:
-                # Lemma doesn't exist at all
-                missing_languages.append(lang_code)
-            else:
-                # Helper function to check if a field is missing (None, empty, or whitespace only)
-                def is_missing(field_value):
-                    return field_value is None or (isinstance(field_value, str) and not field_value.strip())
-                
-                # Check if lemma is missing term, ipa, or description
-                has_missing_data = (
-                    is_missing(default_text_by_lemma_id.get(lemma.id, "") if lemma.id is not None else "") or
-                    is_missing(lemma.ipa) or
-                    is_missing(lemma.description)
-                )
-                if has_missing_data:
-                    missing_languages.append(lang_code)
-        
-        # Only include concepts that are missing at least one language or have incomplete lemmas
-        if missing_languages:
-            concept_response = create_concept_response(concept, session)
-            
-            result_concepts.append(ConceptWithMissingLanguages(
-                concept=concept_response,
-                missing_languages=missing_languages
-            ))
-    
-    return ConceptsWithMissingLanguagesResponse(concepts=result_concepts)

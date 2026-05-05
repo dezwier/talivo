@@ -144,28 +144,6 @@ class DailyQuotaResponse(BaseModel):
     remaining_today: int = Field(..., description="Remaining creations allowed today")
 
 
-class ConceptWithMissingLanguages(BaseModel):
-    """Schema for a concept with missing languages."""
-    concept: ConceptResponse
-    missing_languages: List[str] = Field(..., description="List of language codes that are missing lemmas for this concept")
-
-
-class ConceptsWithMissingLanguagesResponse(BaseModel):
-    """Response schema for concepts with missing languages."""
-    concepts: List[ConceptWithMissingLanguages]
-
-
-class GetConceptsWithMissingLanguagesRequest(BaseModel):
-    """Request schema for getting concepts with missing languages."""
-    languages: List[str] = Field(..., min_items=1, description="List of language codes to check for missing lemmas")
-    user_id: Optional[int] = Field(None, description="Optional user ID for prioritizing user's concepts in sorting")
-    topic_ids: Optional[List[int]] = Field(None, description="Optional list of topic IDs to filter by")
-    include_without_topic: bool = Field(False, description="Include concepts without a topic (topic_id is null)")
-    search: Optional[str] = Field(None, description="Optional search query to filter by concept.term and default lemma_script.text")
-    has_images: Optional[int] = Field(None, description="1 = include only concepts with images, 0 = include only concepts without images, null = include all")
-    is_complete: Optional[int] = Field(None, description="1 = include only complete concepts, 0 = include only incomplete concepts, null = include all")
-
-
 class GenerateLemmasForConceptsRequest(BaseModel):
     """Request schema for generating lemmas for concepts."""
     concept_ids: List[int] = Field(..., min_items=1, description="List of concept IDs to generate lemmas for")

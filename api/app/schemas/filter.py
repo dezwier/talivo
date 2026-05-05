@@ -53,18 +53,6 @@ class DictionaryFilterRequest(BaseModel):
     alphabetical_sort_language: Optional[str] = None
 
 
-class LemmaCountByLanguage(BaseModel):
-    """Count of lemmas to generate for one language."""
-    language_code: str = Field(..., description="Language code (e.g. en, fr)")
-    count: int = Field(..., description="Number of lemmas to generate for this language")
-
-
-class GeneratePreviewCountsResponse(BaseModel):
-    """Response for dictionary generate-preview: counts only, no item list."""
-    total_affected_cards: int = Field(..., description="Number of concepts (cards) that have at least one missing/incomplete lemma in visible languages")
-    lemmas_per_language: List[LemmaCountByLanguage] = Field(..., description="Per-language counts")
-
-
 class TopicCountsItem(BaseModel):
     """One topic to get concept count for (with user context for visibility)."""
     topic_id: int = Field(..., description="Topic ID")

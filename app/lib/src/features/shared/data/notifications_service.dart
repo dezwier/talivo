@@ -51,18 +51,6 @@ class NotificationsService {
     }
   }
 
-  /// Ensure a batch_ready notification exists (call when dictionary generate-batch has completed for all concepts).
-  static Future<bool> ensureBatchReady(int count) async {
-    try {
-      await ApiClient().post('/notifications/ensure-batch-ready', body: {'count': count});
-      return true;
-    } on ApiException {
-      return false;
-    } catch (e) {
-      return false;
-    }
-  }
-
   /// Mark a notification as read.
   static Future<bool> markRead(int notificationId) async {
     try {

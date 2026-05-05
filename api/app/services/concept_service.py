@@ -3,7 +3,7 @@ Concept service for business logic related to concept operations.
 """
 import logging
 from sqlmodel import Session, select
-from typing import Optional, List, Tuple, Any
+from typing import Optional, List, Any
 from datetime import datetime, time, timezone, timedelta
 from zoneinfo import ZoneInfo
 from sqlalchemy import func
@@ -30,13 +30,11 @@ from app.models.enums import TopicShareStatus
 NOT_GIVEN: Any = object()
 from app.models.concept_topic import ConceptTopic
 from app.services.image_service import get_concept_image_path
-from app.services.filter_service import apply_user_id_filter, build_filtered_query
+from app.services.filter_service import apply_user_id_filter
 from app.services.lemma_script_service import (
     build_default_script_text_subquery,
-    get_default_script_texts_for_lemmas,
 )
 from app.schemas.concept import ConceptResponse
-from app.schemas.filter import FilterConfig
 
 logger = logging.getLogger(__name__)
 
@@ -825,115 +823,6 @@ def get_concept_count_with_lemmas_for_languages(
             count += 1
     
     return count
-
-
-def get_concepts_with_missing_languages_data(
-    session: Session,
-    concept_query,
-    language_codes: List[str]
-) -> Tuple[List[Concept], dict]:
-    """
-    Get concepts and their lemmas for missing languages analysis.
-    
-    Args:
-        session: Database session
-        concept_query: Pre-built query for concepts (with filters applied)
-        language_codes: List of language codes to check
-    
-    Returns:
-        Tuple of (list of concepts, dict mapping concept_id to dict of language_code to lemma)
-    """
-    from sqlalchemy import func
-    
-    # Get all concepts with filters applied (no pagination)
-    all_concepts = session.exec(
-        concept_query.order_by(func.lower(Concept.term).asc())
-    ).all()
-    
-    # Get all lemmas for the specified languages
-    lemmas = session.exec(
-        select(Lemma).where(Lemma.language_code.in_(language_codes))
-    ).all()
-    
-    # Group lemmas by concept_id and language_code, storing the full lemma object
-    concept_lemmas_map = {}
-    for lemma in lemmas:
-        if lemma.concept_id not in concept_lemmas_map:
-            concept_lemmas_map[lemma.concept_id] = {}
-        concept_lemmas_map[lemma.concept_id][lemma.language_code.lower()] = lemma
-    
-    return all_concepts, concept_lemmas_map
-
-
-def _is_lemma_incomplete(default_text: Optional[str], ipa: Optional[str], description: Optional[str]) -> bool:
-    """True if lemma is considered incomplete (missing default script text, ipa, or description)."""
-    def empty(s: Optional[str]) -> bool:
-        return s is None or (isinstance(s, str) and not s.strip())
-    return empty(default_text) or empty(ipa) or empty(description)
-
-
-def get_generate_preview_counts(
-    session: Session,
-    filter_config: FilterConfig,
-    visible_language_codes: List[str],
-) -> Tuple[int, List[Tuple[str, int]]]:
-    """
-    Get counts of affected cards and lemmas per language for the generate-preview endpoint.
-    Uses the same filters as the dictionary. Two queries: distinct concept IDs, then lemmas.
-
-    Returns:
-        (total_affected_cards, [(language_code, count), ...])
-    """
-    if not visible_language_codes:
-        return 0, []
-
-    concept_query = build_filtered_query(filter_config)
-    concept_ids_subquery = concept_query.subquery()
-    distinct_ids_query = select(concept_ids_subquery.c.id).distinct()
-    concept_ids = list(session.exec(distinct_ids_query).all())
-
-    if not concept_ids:
-        return 0, [(lang, 0) for lang in visible_language_codes]
-
-    lang_lower = [c.lower() for c in visible_language_codes]
-    lemmas = session.exec(
-        select(Lemma).where(
-            Lemma.concept_id.in_(concept_ids),
-            Lemma.language_code.in_(lang_lower),
-        )
-    ).all()
-    default_text_by_lemma_id = get_default_script_texts_for_lemmas(
-        session,
-        [lemma.id for lemma in lemmas if lemma.id is not None],
-    )
-
-    # (concept_id, language_code) -> lemma (for completeness check)
-    lemma_map: dict[Tuple[int, str], Lemma] = {}
-    for lem in lemmas:
-        key = (lem.concept_id, lem.language_code.lower())
-        lemma_map[key] = lem
-
-    # For each (concept_id, lang): missing if no lemma or incomplete
-    missing_per_lang: dict[str, set[int]] = {lang: set() for lang in lang_lower}
-    affected_concept_ids = set()
-
-    for cid in concept_ids:
-        for lang in lang_lower:
-            lem = lemma_map.get((cid, lang))
-            if lem is None:
-                missing_per_lang[lang].add(cid)
-                affected_concept_ids.add(cid)
-            elif _is_lemma_incomplete(
-                default_text_by_lemma_id.get(lem.id, "") if lem.id is not None else "",
-                lem.ipa,
-                lem.description,
-            ):
-                missing_per_lang[lang].add(cid)
-                affected_concept_ids.add(cid)
-
-    total_affected = len(affected_concept_ids)
-    lemmas_per_language = [(lang, len(missing_per_lang[lang])) for lang in lang_lower]
-    return total_affected, lemmas_per_language
 
 
 def populate_concept_topic_ids(concept: Concept, session: Session) -> List[int]:

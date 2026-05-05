@@ -18,27 +18,22 @@ class DictionaryScreenBody extends StatelessWidget {
   final GlobalKey<ScaffoldState> scaffoldKey;
   final DictionaryController controller;
   final LanguageVisibilityManager languageVisibilityManager;
-  final int? generatePreviewCardCount;
-  final bool isLoadingConcepts;
   final bool isLoadingExport;
   final GlobalKey filterButtonKey;
   final GlobalKey tutorialFirstCardKey;
   final GlobalKey tutorialConceptInfoKey;
   final GlobalKey tutorialLemmasKey;
-  final GlobalKey tutorialGenerateKey;
   final GlobalKey tutorialExportKey;
   final String phraseCountText;
   final bool isLoggedIn;
   final RefreshCallback onRefresh;
   final VoidCallback? onFilterPressed;
-  final VoidCallback? onGeneratePressed;
   final VoidCallback? onExportPressed;
   final VoidCallback onStartTutorial;
   final VoidCallback? onNavigateToProfile;
   final Widget Function(PairedDictionaryItem item, bool isFirstCard)
       itemBuilder;
   final bool showLanguageSwitchIndicator;
-  final bool suppressGenerateFab;
   final List<PairedDictionaryItem>? displayItemsOverride;
 
   /// When true (Cards hub), omits [ScreenHeader] and title/counter/info row; parent supplies chrome.
@@ -60,26 +55,21 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.scaffoldKey,
     required this.controller,
     required this.languageVisibilityManager,
-    required this.generatePreviewCardCount,
-    required this.isLoadingConcepts,
     required this.isLoadingExport,
     required this.filterButtonKey,
     required this.tutorialFirstCardKey,
     required this.tutorialConceptInfoKey,
     required this.tutorialLemmasKey,
-    required this.tutorialGenerateKey,
     required this.tutorialExportKey,
     required this.phraseCountText,
     required this.isLoggedIn,
     required this.onRefresh,
     this.onFilterPressed,
-    this.onGeneratePressed,
     this.onExportPressed,
     required this.onStartTutorial,
     this.onNavigateToProfile,
     required this.itemBuilder,
     required this.showLanguageSwitchIndicator,
-    this.suppressGenerateFab = false,
     this.displayItemsOverride,
     this.compactHubLayout = false,
     this.fabOpacity = 1.0,
@@ -350,12 +340,8 @@ class DictionaryScreenBody extends StatelessWidget {
                 curve: Curves.easeInOut,
                 child: DictionaryFabButtons(
                   filterButtonKey: filterButtonKey,
-                  generateButtonKey: tutorialGenerateKey,
                   exportButtonKey: tutorialExportKey,
                   onFilteringPressed: onFilterPressed,
-                  showGenerateFab: !suppressGenerateFab &&
-                      generatePreviewCardCount != null &&
-                      generatePreviewCardCount! > 0,
                   showFilterFab: isLoggedIn && onFilterPressed != null,
                   showFlashcardStackFab: compactHubLayout &&
                       isLoggedIn &&
@@ -366,9 +352,7 @@ class DictionaryScreenBody extends StatelessWidget {
                       AppLocalizations.of(context)!.dictionaryCardsFabLearningMode,
                   flashcardStackFabTestingTooltip:
                       AppLocalizations.of(context)!.dictionaryCardsFabTestingMode,
-                  onGenerateLemmasPressed: onGeneratePressed,
                   onExportPressed: onExportPressed,
-                  isLoadingConcepts: isLoadingConcepts,
                   isLoadingExport: isLoadingExport,
                 ),
               ),

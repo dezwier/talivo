@@ -11,7 +11,7 @@ from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.trophy import Trophy
 from app.schemas.notification import UserNotificationResponse, UserNotificationsResponse
-from app.services.push_service import send_card_ready_push, send_card_edit_push, send_batch_ready_push
+from app.services.push_service import send_card_ready_push, send_card_edit_push
 from app.services.concept_service import user_can_edit_concept
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -138,19 +138,6 @@ async def ensure_card_edit_notification(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your concept")
     term = (concept.term or "").strip() or "Card"
     send_card_edit_push(session, concept_id, term)
-    return {"ok": True}
-
-
-@router.post("/ensure-batch-ready")
-async def ensure_batch_ready_notification(
-    count: int = Body(..., embed=True),
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Ensure a batch_ready in-app notification exists (when dictionary generate-batch has completed for all concepts). Creates one if none in dedupe window."""
-    if count < 1:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="count must be at least 1")
-    send_batch_ready_push(session, current_user.id, count)
     return {"ok": True}
 
 

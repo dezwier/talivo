@@ -122,67 +122,6 @@ class DictionaryService {
     }
   }
 
-  /// Get generate-preview counts (affected cards and lemmas per language). Same filters as dictionary.
-  /// When [onlyOwnConcepts] is true, only concepts owned by [userId] are counted (for generation).
-  /// Returns { total_affected_cards: int, lemmas_per_language: [ { language_code, count } ] } or null on error.
-  Future<Map<String, dynamic>?> getGeneratePreview({
-    int? userId,
-    List<String> visibleLanguageCodes = const [],
-    String? search,
-    List<int>? topicIds,
-    bool includeWithoutTopic = false,
-    int? hasImages,
-    int? hasAudio,
-    int? isComplete,
-    String? leitnerBins,
-    String? learningStatus,
-    bool onlyOwnConcepts = false,
-  }) async {
-    final filterConfig = FilterConfig(
-      userId: userId,
-      visibleLanguages: visibleLanguageCodes.isNotEmpty
-          ? visibleLanguageCodes.join(',')
-          : null,
-      topicIds:
-          (topicIds == null || topicIds.isEmpty) ? '' : topicIds.join(','),
-      includeWithoutTopic: includeWithoutTopic,
-      hasImages: hasImages,
-      hasAudio: hasAudio,
-      isComplete: isComplete,
-      search: search,
-      onlyOwnConcepts: onlyOwnConcepts ? true : null,
-    );
-    final requestBody = {
-      'filter_config': filterConfig.toJson(),
-      'page': 1,
-      'page_size': 1,
-      'sort_by': 'alphabetical',
-    };
-    try {
-      final data = await _apiClient.post('/dictionary/generate-preview',
-          body: requestBody) as Map<String, dynamic>;
-      final total = data['total_affected_cards'] as int? ?? 0;
-      final perLang = data['lemmas_per_language'] as List<dynamic>? ?? [];
-      final lemmasPerLanguage = <String, int>{};
-      for (final e in perLang) {
-        final m = e as Map<String, dynamic>;
-        final code = (m['language_code'] as String? ?? '').toLowerCase();
-        final count = m['count'] as int? ?? 0;
-        lemmasPerLanguage[code] = count;
-      }
-      return {
-        'total_affected_cards': total,
-        'cardCount': total,
-        'lemmas_per_language': perLang,
-        'lemmasPerLanguage': lemmasPerLanguage,
-      };
-    } on ApiException {
-      return null;
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// Get the total count of concepts visible to the user.
   ///
   /// Throws [ApiException] on error.
