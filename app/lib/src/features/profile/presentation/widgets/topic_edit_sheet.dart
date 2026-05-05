@@ -54,6 +54,55 @@ class TopicEditSheet extends StatelessWidget {
     this.topicIcon,
   });
 
+  InputDecoration _buildCreateStyleDecoration(
+    BuildContext context, {
+    required String labelText,
+    String? hintText,
+    String? counterText,
+  }) {
+    final outlineColor = Theme.of(context).brightness == Brightness.light
+        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5);
+
+    return InputDecoration(
+      labelText: labelText,
+      hintText: hintText,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      counterText: counterText,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: outlineColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: outlineColor),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: outlineColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 2,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.error,
+          width: 2,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
@@ -200,16 +249,12 @@ class TopicEditSheet extends StatelessWidget {
                                       FocusScope.of(context).unfocus(),
                                   textInputAction: TextInputAction.done,
                                   maxLength: maxIcon,
-                                  decoration: InputDecoration(
+                                  decoration: _buildCreateStyleDecoration(
+                                    context,
                                     labelText: AppLocalizations.of(context)!
                                         .topicsTopicIconLabel,
                                     hintText: AppLocalizations.of(context)!
                                         .topicsTopicIconHint,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 16, vertical: 14),
                                     counterText: '',
                                   ),
                                   textCapitalization: TextCapitalization.sentences,
@@ -231,16 +276,12 @@ class TopicEditSheet extends StatelessWidget {
                                       FocusScope.of(context).unfocus(),
                                   textInputAction: TextInputAction.done,
                                   maxLength: maxTitle,
-                                  decoration: InputDecoration(
+                                  decoration: _buildCreateStyleDecoration(
+                                    context,
                                     labelText: AppLocalizations.of(context)!
                                         .topicsTopicTitleLabel,
                                     hintText: AppLocalizations.of(context)!
                                         .topicsTopicTitleHint,
-                                    border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 16, vertical: 14),
                                     counterText:
                                         len >= maxTitle ? '$len / $maxTitle' : '',
                                   ),
@@ -263,16 +304,12 @@ class TopicEditSheet extends StatelessWidget {
                                 FocusScope.of(context).unfocus(),
                             textInputAction: TextInputAction.done,
                             maxLength: maxDescription,
-                            decoration: InputDecoration(
+                            decoration: _buildCreateStyleDecoration(
+                              context,
                               labelText: AppLocalizations.of(context)!
                                   .topicsTopicDescriptionLabel,
                               hintText: AppLocalizations.of(context)!
                                   .topicsTopicDescriptionHint,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16, vertical: 14),
                               counterText: len >= maxDescription
                                   ? '$len / $maxDescription'
                                   : '',
@@ -293,14 +330,10 @@ class TopicEditSheet extends StatelessWidget {
                             return DropdownButtonFormField<String>(
                               key: const ValueKey('topic_edit_visibility'),
                               value: v,
-                              decoration: InputDecoration(
+                              decoration: _buildCreateStyleDecoration(
+                                context,
                                 labelText: AppLocalizations.of(context)!
                                     .dictionaryVisibilityLabel,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 14),
                               ),
                               items: [
                                 DropdownMenuItem(

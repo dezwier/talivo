@@ -40,6 +40,36 @@ class SettingsAccountTab extends StatelessWidget {
   final VoidCallback onRequestDeleteAllData;
   final VoidCallback onRequestDeleteAccount;
 
+  InputDecoration _buildCreateStyleDecoration(
+    BuildContext context, {
+    required String labelText,
+  }) {
+    final outlineColor = Theme.of(context).brightness == Brightness.light
+        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5);
+
+    return InputDecoration(
+      labelText: labelText,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: outlineColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: outlineColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 2,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isFree = !currentUser.isSubscriber;
@@ -94,11 +124,9 @@ class SettingsAccountTab extends StatelessWidget {
           const SizedBox(height: 16),
           TextFormField(
             controller: emailController,
-            decoration: InputDecoration(
+            decoration: _buildCreateStyleDecoration(
+              context,
               labelText: l10n.authEmailLabel,
-              border: const OutlineInputBorder(),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             ),
             keyboardType: TextInputType.emailAddress,
             validator: emailValidator,
@@ -106,22 +134,18 @@ class SettingsAccountTab extends StatelessWidget {
           const SizedBox(height: 16),
           TextFormField(
             controller: currentPasswordController,
-            decoration: InputDecoration(
+            decoration: _buildCreateStyleDecoration(
+              context,
               labelText: l10n.profileCurrentPassword,
-              border: const OutlineInputBorder(),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             ),
             obscureText: true,
           ),
           const SizedBox(height: 16),
           TextFormField(
             controller: newPasswordController,
-            decoration: InputDecoration(
+            decoration: _buildCreateStyleDecoration(
+              context,
               labelText: l10n.profileNewPassword,
-              border: const OutlineInputBorder(),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             ),
             obscureText: true,
             validator: newPasswordValidator,
@@ -129,11 +153,9 @@ class SettingsAccountTab extends StatelessWidget {
           const SizedBox(height: 16),
           TextFormField(
             controller: confirmPasswordController,
-            decoration: InputDecoration(
+            decoration: _buildCreateStyleDecoration(
+              context,
               labelText: l10n.profileConfirmNewPassword,
-              border: const OutlineInputBorder(),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             ),
             obscureText: true,
             validator: confirmPasswordValidator,
