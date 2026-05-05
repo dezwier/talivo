@@ -28,6 +28,42 @@ class SettingsProfileTab extends StatelessWidget {
   final bool isUploadingImage;
   final VoidCallback onPickImage;
 
+  InputDecoration _buildCreateStyleDecoration(
+    BuildContext context, {
+    required String labelText,
+    Widget? suffixIcon,
+    String? errorText,
+    String? counterText,
+  }) {
+    final outlineColor = Theme.of(context).brightness == Brightness.light
+        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5);
+
+    return InputDecoration(
+      labelText: labelText,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      suffixIcon: suffixIcon,
+      errorText: errorText,
+      counterText: counterText,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: outlineColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: outlineColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 2,
+        ),
+      ),
+    );
+  }
+
   static String getImageUrl(String imageUrl) {
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;
@@ -128,11 +164,9 @@ class SettingsProfileTab extends StatelessWidget {
           const SizedBox(height: 18),
           TextFormField(
             controller: usernameController,
-            decoration: InputDecoration(
+            decoration: _buildCreateStyleDecoration(
+              context,
               labelText: l10n.profileUsernameLabel,
-              border: const OutlineInputBorder(),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               suffixIcon: isCheckingUsername
                   ? const Padding(
                       padding: EdgeInsets.all(12.0),
@@ -169,11 +203,9 @@ class SettingsProfileTab extends StatelessWidget {
           const SizedBox(height: 16),
           TextFormField(
             controller: fullNameController,
-            decoration: InputDecoration(
+            decoration: _buildCreateStyleDecoration(
+              context,
               labelText: l10n.profileFullNameLabel,
-              border: const OutlineInputBorder(),
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
               counterText: '',
             ),
             textCapitalization: TextCapitalization.words,

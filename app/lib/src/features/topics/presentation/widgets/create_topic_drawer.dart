@@ -46,6 +46,54 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
   String? _visibility = 'private';
   bool _isCreating = false;
 
+  InputDecoration _buildCreateStyleDecoration({
+    required String labelText,
+    String? hintText,
+    String? counterText,
+  }) {
+    final outlineColor = Theme.of(context).brightness == Brightness.light
+        ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+        : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5);
+
+    return InputDecoration(
+      labelText: labelText,
+      hintText: hintText,
+      isDense: true,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      counterText: counterText,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: outlineColor),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: outlineColor),
+      ),
+      disabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: outlineColor),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 2,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.error,
+          width: 2,
+        ),
+      ),
+    );
+  }
+
   bool _quotaLoading = true;
   int _ownedCount = 0;
   int? _limit;
@@ -217,16 +265,11 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                               controller: _iconController,
                               enabled: !_isCreating,
                               maxLength: maxIcon,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!
-                                    .topicsTopicIconLabel,
-                                hintText: AppLocalizations.of(context)!
-                                    .topicsTopicIconHint,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 14),
+                              decoration: _buildCreateStyleDecoration(
+                                labelText:
+                                    AppLocalizations.of(context)!.topicsTopicIconLabel,
+                                hintText:
+                                    AppLocalizations.of(context)!.topicsTopicIconHint,
                                 counterText: '',
                               ),
                               textCapitalization: TextCapitalization.sentences,
@@ -246,16 +289,11 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                               controller: _titleController,
                               enabled: !_isCreating,
                               maxLength: maxTitle,
-                              decoration: InputDecoration(
-                                labelText: AppLocalizations.of(context)!
-                                    .topicsTopicTitleLabel,
-                                hintText: AppLocalizations.of(context)!
-                                    .topicsTopicTitleHint,
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 16, vertical: 14),
+                              decoration: _buildCreateStyleDecoration(
+                                labelText:
+                                    AppLocalizations.of(context)!.topicsTopicTitleLabel,
+                                hintText:
+                                    AppLocalizations.of(context)!.topicsTopicTitleHint,
                                 counterText:
                                     len >= maxTitle ? '$len / $maxTitle' : '',
                               ),
@@ -276,14 +314,11 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                         controller: _descriptionController,
                         enabled: !_isCreating,
                         maxLength: maxDescription,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!.topicsTopicDescriptionLabel,
-                          hintText: AppLocalizations.of(context)!.topicsTopicDescriptionHint,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 14),
+                        decoration: _buildCreateStyleDecoration(
+                          labelText: AppLocalizations.of(context)!
+                              .topicsTopicDescriptionLabel,
+                          hintText: AppLocalizations.of(context)!
+                              .topicsTopicDescriptionHint,
                           counterText: len >= maxDescription ? '$len / $maxDescription' : '',
                         ),
                         textCapitalization: TextCapitalization.sentences,
@@ -299,13 +334,9 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                       if (!isAdmin) return const SizedBox.shrink();
                       return DropdownButtonFormField<String>(
                         value: _visibility,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context)!.dictionaryVisibilityLabel,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 14),
+                        decoration: _buildCreateStyleDecoration(
+                          labelText:
+                              AppLocalizations.of(context)!.dictionaryVisibilityLabel,
                         ),
                         items: [
                           DropdownMenuItem(

@@ -76,29 +76,30 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
   Widget _buildPhotoDateTimeField(BuildContext context) {
     final photoCreatedAt = _controller.photoCreatedAt;
     final formatter = DateFormat.yMd().add_Hm();
-    return Row(
-      children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: _controller.isLoading ? null : _pickPhotoDateTime,
-            icon: const Icon(Icons.calendar_today, size: 18),
-            label: Text(
-              photoCreatedAt != null
-                  ? formatter.format(photoCreatedAt)
-                  : AppLocalizations.of(context)!.createSetPhotoDateAndTime,
-            ),
-          ),
-        ),
-        if (photoCreatedAt != null) ...[
-          const SizedBox(width: 8),
-          IconButton(
-            onPressed:
-                _controller.isLoading ? null : _controller.clearPhotoCreatedAt,
-            icon: const Icon(Icons.clear),
-            tooltip: AppLocalizations.of(context)!.commonClearTooltip,
-          ),
-        ],
-      ],
+    return TextFormField(
+      key: ValueKey(photoCreatedAt?.millisecondsSinceEpoch),
+      initialValue: photoCreatedAt != null ? formatter.format(photoCreatedAt) : '',
+      readOnly: true,
+      onTap: _controller.isLoading ? null : _pickPhotoDateTime,
+      decoration: InputDecoration(
+        hintText: AppLocalizations.of(context)!.createSetPhotoDateAndTime,
+        isDense: true,
+        prefixIcon: const Icon(Icons.calendar_today, size: 18),
+        suffixIcon: photoCreatedAt != null
+            ? IconButton(
+                onPressed: _controller.isLoading
+                    ? null
+                    : _controller.clearPhotoCreatedAt,
+                icon: const Icon(Icons.clear),
+                tooltip: AppLocalizations.of(context)!.commonClearTooltip,
+              )
+            : null,
+        border: _editConceptInputBorder(context),
+        enabledBorder: _editConceptInputBorder(context),
+        disabledBorder: _editConceptInputBorder(context),
+        focusedBorder: _editConceptFocusedInputBorder(context),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      ),
     );
   }
 
@@ -657,16 +658,6 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                     },
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    AppLocalizations.of(context)!.createPhotoDateAndTimeLabel,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.6),
-                        ),
-                  ),
-                  const SizedBox(height: 8),
                   _buildPhotoDateTimeField(context),
                 ],
               ),
