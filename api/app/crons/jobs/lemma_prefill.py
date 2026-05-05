@@ -299,6 +299,7 @@ def run(
                 user_id=None,
                 notify_card_ready=False,
                 generate_audio=False,
+                schedule_grammar_breakdown_prefill_enabled=False,
             )
             generated_count = len(response.lemmas or [])
             if generated_count > 0:

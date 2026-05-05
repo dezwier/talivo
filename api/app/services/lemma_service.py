@@ -258,6 +258,7 @@ def create_or_update_lemma_from_llm_data(
     llm_data: Dict[str, Any],
     replace_existing: bool = True,
     updated_by_user_id: Optional[int] = None,
+    schedule_grammar_breakdown_prefill_enabled: bool = True,
 ) -> Lemma:
     """
     Create or update a lemma from LLM-generated data.
@@ -348,7 +349,8 @@ def create_or_update_lemma_from_llm_data(
                 topic_ids = [ct.topic_id for ct in concept_topics]
                 logger.info("Lemma updated for concept %d, language %s (topic_ids: %s)", 
                            concept_id, language_code, topic_ids)
-                _schedule_grammar_breakdown_prefill_after_commit(existing_lemma.id)
+                if schedule_grammar_breakdown_prefill_enabled:
+                    _schedule_grammar_breakdown_prefill_after_commit(existing_lemma.id)
                 return existing_lemma
             except Exception as e:
                 session.rollback()
@@ -385,7 +387,8 @@ def create_or_update_lemma_from_llm_data(
                 topic_ids = [ct.topic_id for ct in concept_topics]
                 logger.info("Lemma created for concept %d, language %s (topic_ids: %s)",
                            concept_id, language_code, topic_ids)
-                _schedule_grammar_breakdown_prefill_after_commit(lemma.id)
+                if schedule_grammar_breakdown_prefill_enabled:
+                    _schedule_grammar_breakdown_prefill_after_commit(lemma.id)
                 return lemma
             except Exception as e:
                 session.rollback()
@@ -451,7 +454,8 @@ def create_or_update_lemma_from_llm_data(
         session.commit()
         session.refresh(lemma)
         logger.info("Lemma created/updated for concept %d, language %s", concept_id, language_code)
-        _schedule_grammar_breakdown_prefill_after_commit(lemma.id)
+        if schedule_grammar_breakdown_prefill_enabled:
+            _schedule_grammar_breakdown_prefill_after_commit(lemma.id)
         return lemma
     except IntegrityError as e:
         session.rollback()

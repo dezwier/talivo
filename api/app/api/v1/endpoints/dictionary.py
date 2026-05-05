@@ -14,12 +14,9 @@ from app.schemas.concept import DictionaryResponse
 from app.schemas.filter import (
     DictionaryFilterRequest,
     FilterConfig,
-    GeneratePreviewCountsResponse,
-    LemmaCountByLanguage,
     TopicCountsRequest,
     TopicCountsResponse,
 )
-from app.services.concept_service import get_generate_preview_counts
 from app.services.grammar_breakdown_service import (
     batch_cached_breakdown_responses_for_dictionary,
 )
@@ -47,34 +44,6 @@ def _concept_id_column_or_none(subquery):
         if col is not None:
             return col
     return None
-
-
-@router.post("/generate-preview", response_model=GeneratePreviewCountsResponse)
-async def get_generate_preview(
-    request: DictionaryFilterRequest,
-    session: Session = Depends(get_session),
-):
-    """
-    Get counts of cards affected and lemmas per language for lemma generation.
-    Uses the same filters as the dictionary endpoint. Lightweight count-only queries.
-    """
-    visible_codes = get_visible_language_codes(request.filter_config)
-    if not visible_codes:
-        return GeneratePreviewCountsResponse(
-            total_affected_cards=0,
-            lemmas_per_language=[],
-        )
-    total, per_lang = get_generate_preview_counts(
-        session, request.filter_config, visible_codes
-    )
-    lemmas_per_language = [
-        LemmaCountByLanguage(language_code=lang, count=count)
-        for lang, count in per_lang
-    ]
-    return GeneratePreviewCountsResponse(
-        total_affected_cards=total,
-        lemmas_per_language=lemmas_per_language,
-    )
 
 
 @router.post("/topic-counts", response_model=TopicCountsResponse)

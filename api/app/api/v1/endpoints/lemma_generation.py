@@ -281,6 +281,7 @@ def _run_batch_lemma_generation_sync(
     user_id: int | None = None,
     notify_card_ready: bool = True,
     generate_audio: bool = True,
+    schedule_grammar_breakdown_prefill_enabled: bool = True,
 ) -> GenerateLemmasBatchResponse:
     """Sync batch lemma generation (run in thread pool so API event loop is not blocked).
     Quota is only passed when concept already had lemmas (caller checks); initial fill is part of creation."""
@@ -365,7 +366,8 @@ def _run_batch_lemma_generation_sync(
                             concept_id=concept_id,
                             language_code=target_language_code,
                             llm_data=llm_data,
-                            replace_existing=True
+                            replace_existing=True,
+                            schedule_grammar_breakdown_prefill_enabled=schedule_grammar_breakdown_prefill_enabled,
                         )
                         if generate_audio and _should_generate_audio():
                             try:
