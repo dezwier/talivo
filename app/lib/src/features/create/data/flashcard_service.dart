@@ -73,19 +73,6 @@ class FlashcardService {
         photoCreatedAt: photoCreatedAt,
       );
 
-  static Future<Map<String, dynamic>> getConceptsWithMissingLanguages({
-    required List<String> languages,
-    List<int>? topicIds,
-    bool includeWithoutTopic = false,
-    String? search,
-  }) =>
-      ConceptService.getConceptsWithMissingLanguages(
-        languages: languages,
-        topicIds: topicIds,
-        includeWithoutTopic: includeWithoutTopic,
-        search: search,
-      );
-
   // Lemma operations
   static Future<Map<String, dynamic>> generateLemma({
     required String term,
