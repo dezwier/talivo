@@ -50,6 +50,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   /// Cards hub only: testing stack (reproduction front / immersion back) vs learning.
   bool _cardsTestingLayout = false;
+  OverlayEntry? _cardsModeFeedbackEntry;
   final CardsFlashcardPrefsStore _cardsFlashcardPrefsStore =
       CardsFlashcardPrefsStore();
   final GlobalKey _filterButtonKey = GlobalKey();
@@ -381,6 +382,57 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     }
   }
 
+  void _showCardsModeFeedback(String message) {
+    if (!mounted) return;
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    if (overlay == null) return;
+    _cardsModeFeedbackEntry?.remove();
+    _cardsModeFeedbackEntry = null;
+    final theme = Theme.of(context);
+    final bottom = MediaQuery.viewPaddingOf(context).bottom +
+        kBottomNavigationBarHeight +
+        42;
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (_) => Positioned(
+        left: 16,
+        right: 16,
+        bottom: bottom,
+        child: Center(
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 280),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: theme.brightness == Brightness.dark
+                    ? Colors.grey.shade700.withValues(alpha: 0.9)
+                    : Colors.grey.shade800.withValues(alpha: 0.9),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: Colors.white,
+                  fontSize: 14,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    _cardsModeFeedbackEntry = entry;
+    overlay.insert(entry);
+    Future<void>.delayed(const Duration(seconds: 2), () {
+      if (_cardsModeFeedbackEntry == entry) {
+        entry.remove();
+        _cardsModeFeedbackEntry = null;
+      }
+    });
+  }
+
   Future<void> _toggleCardsFlashcardTestingMode() async {
     final auth = Provider.of<AuthProvider>(context, listen: false).currentUser;
     final uid = auth?.id;
@@ -395,14 +447,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
-    AppSnackbar.showNeutral(
-      context,
-      next
-          ? l10n.dictionaryCardsSnackbarReproductionMode
-          : l10n.dictionaryCardsSnackbarComprehensionMode,
-      dictionaryHubFabLayout: true,
-      duration: const Duration(seconds: 1),
-    );
+    final feedbackMessage = next
+        ? l10n.dictionaryCardsSnackbarReproductionMode
+        : l10n.dictionaryCardsSnackbarComprehensionMode;
+    _showCardsModeFeedback(feedbackMessage);
   }
 
   List<String> _orderedLanguagesForHubItem({
@@ -470,6 +518,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   @override
   void dispose() {
+    _cardsModeFeedbackEntry?.remove();
+    _cardsModeFeedbackEntry = null;
     _removeTutorialOverlay();
     _scrollDebounceTimer?.cancel();
     _topicsDebounceTimer?.cancel();

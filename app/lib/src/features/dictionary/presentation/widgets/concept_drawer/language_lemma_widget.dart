@@ -135,6 +135,7 @@ class LanguageLemmaWidget extends StatefulWidget {
   /// Non-null: only these script codes are shown for the learning language (see Cards filter).
   final List<String>? enabledLearningScriptCodes;
   final bool showDescription;
+  final bool showExampleSentence;
   final bool showExtraInfo;
   final bool showGender;
   final bool showArticle;
@@ -181,6 +182,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.nativeLanguageCodeForScriptSizing,
     this.enabledLearningScriptCodes,
     this.showDescription = true,
+    this.showExampleSentence = true,
     this.showExtraInfo = true,
     this.showGender = true,
     this.showArticle = true,
@@ -774,6 +776,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final hasExamplePhrase = rawExamplePhrase != null &&
         rawExamplePhrase.trim().isNotEmpty &&
         widget.showDescription &&
+        widget.showExampleSentence &&
         !widget.isEditing;
     final examplePhrase = hasExamplePhrase ? rawExamplePhrase : '';
     final topLineScriptMetaRow =
