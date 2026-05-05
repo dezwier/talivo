@@ -21,6 +21,7 @@ class DictionaryBackGrammarSection extends StatefulWidget {
     required this.optimisticBreakdown,
     required this.onBreakdownGenerated,
     required this.onRefreshConcept,
+    this.isAwaitingGeneratedLemma = false,
   });
 
   /// Target-language lemma (word/phrase/sentence); breakdown is keyed by this id.
@@ -32,6 +33,7 @@ class DictionaryBackGrammarSection extends StatefulWidget {
   final ValueChanged<GrammarBreakdownResult> onBreakdownGenerated;
 
   final Future<void> Function() onRefreshConcept;
+  final bool isAwaitingGeneratedLemma;
 
   @override
   State<DictionaryBackGrammarSection> createState() =>
@@ -41,6 +43,59 @@ class DictionaryBackGrammarSection extends StatefulWidget {
 class _DictionaryBackGrammarSectionState
     extends State<DictionaryBackGrammarSection> {
   bool _generating = false;
+  String? _lastAutoFetchKey;
+
+  @override
+  void didUpdateWidget(covariant DictionaryBackGrammarSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final finishedExternalGeneration =
+        oldWidget.isAwaitingGeneratedLemma && !widget.isAwaitingGeneratedLemma;
+    if (finishedExternalGeneration) {
+      unawaited(_autoFetchAndShowBreakdownIfReady());
+    }
+    if (oldWidget.learningCard?.id != widget.learningCard?.id) {
+      _lastAutoFetchKey = null;
+      unawaited(_autoFetchAndShowBreakdownIfReady());
+    }
+  }
+
+  bool _hasVisibleBreakdown() {
+    final effectiveBreakdown =
+        widget.optimisticBreakdown ?? widget.learningCard?.grammarBreakdown;
+    final items = effectiveBreakdown?.breakdown ?? const <GrammarBreakdownItem>[];
+    return items.isNotEmpty;
+  }
+
+  Future<void> _autoFetchAndShowBreakdownIfReady() async {
+    if (!mounted || widget.isAwaitingGeneratedLemma || _generating) return;
+    if (_hasVisibleBreakdown()) return;
+    final card = widget.learningCard;
+    if (card == null || card.id == 0 || !_isGrammarBreakdownEntryKind) return;
+    final auth = context.read<AuthProvider?>();
+    final user = auth?.currentUser;
+    if (user == null) return;
+    final nativeLanguageCode = user.langNative.trim().toLowerCase();
+    if (nativeLanguageCode.isEmpty) return;
+
+    final fetchKey = '${card.id}|${user.id}|$nativeLanguageCode';
+    if (_lastAutoFetchKey == fetchKey) return;
+    _lastAutoFetchKey = fetchKey;
+
+    try {
+      final result = await GrammarBreakdownService.getBreakdown(
+        lemmaId: card.id,
+        explanationLanguageCode: nativeLanguageCode,
+        userId: user.id,
+        forceRefresh: false,
+      );
+      if (!mounted) return;
+      if (result.breakdown.isNotEmpty) {
+        widget.onBreakdownGenerated(result);
+      }
+    } catch (_) {
+      // Best effort; user can still tap manually.
+    }
+  }
 
   /// Matches API [word, phrase, sentence] — same as backend grammar breakdown.
   bool get _isGrammarBreakdownEntryKind {
@@ -111,22 +166,31 @@ class _DictionaryBackGrammarSectionState
     final theme = Theme.of(context);
     final auth = context.watch<AuthProvider?>();
     final card = widget.learningCard;
-    if (card == null || !_isGrammarBreakdownEntryKind) {
-      return const SizedBox.shrink();
-    }
+    final loggedIn = auth?.currentUser != null;
+    final missingCardButAwaiting = card == null && widget.isAwaitingGeneratedLemma;
+    final hiddenForNonGrammarKind =
+        card != null && !_isGrammarBreakdownEntryKind && !widget.isAwaitingGeneratedLemma;
+    if (hiddenForNonGrammarKind) return const SizedBox.shrink();
+    if (card == null && !missingCardButAwaiting) return const SizedBox.shrink();
 
     final effectiveBreakdown =
-        widget.optimisticBreakdown ?? card.grammarBreakdown;
+        widget.optimisticBreakdown ?? card?.grammarBreakdown;
     final items =
         effectiveBreakdown?.breakdown ?? const <GrammarBreakdownItem>[];
+    final isBusy = _generating || widget.isAwaitingGeneratedLemma;
+    if (!isBusy && items.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_autoFetchAndShowBreakdownIfReady());
+      });
+    }
 
     if (items.isNotEmpty) {
       final user = auth?.currentUser;
       final isAdmin = user?.isAdmin ?? false;
-      final lemmaId = card.id;
+      final lemmaId = card?.id ?? 0;
       final explLang = user?.langNative.trim().toLowerCase() ?? '';
       final bullets = GrammarBreakdownBulletsColumn(items: items);
-      if (!isAdmin || user == null || explLang.isEmpty) {
+      if (!isAdmin || user == null || explLang.isEmpty || lemmaId == 0) {
         return bullets;
       }
       return GrammarBreakdownAdminLongPressShell(
@@ -140,17 +204,15 @@ class _DictionaryBackGrammarSectionState
       );
     }
 
-    final loggedIn = auth?.currentUser != null;
-
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Align(
         alignment: Alignment.center,
-        child: TextButton.icon(
-          onPressed: (!_generating && loggedIn)
+        child: OutlinedButton.icon(
+          onPressed: (!isBusy && loggedIn)
               ? () => _onGenerate(context)
               : null,
-          icon: _generating
+          icon: isBusy
               ? SizedBox(
                   width: 16,
                   height: 16,
@@ -160,17 +222,29 @@ class _DictionaryBackGrammarSectionState
                   ),
                 )
               : Icon(
-                  Icons.auto_awesome,
-                  size: 18,
+                  Icons.auto_awesome_rounded,
+                  size: 16,
                   color: theme.colorScheme.primary,
                 ),
           label: Text(
-            AppLocalizations.of(context)?.grammarBreakdownTitle ??
-                'Grammar breakdown',
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: loggedIn
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurface.withValues(alpha: 0.38),
+            AppLocalizations.of(context)?.createGenerateButtonLabel ??
+                'Generate',
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w500,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          style: OutlinedButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            side: BorderSide(
+              color: theme.colorScheme.primary.withValues(alpha: 0.35),
+            ),
+            backgroundColor:
+                theme.colorScheme.primary.withValues(alpha: 0.06),
+            shape: const StadiumBorder(),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 6,
             ),
           ),
         ),

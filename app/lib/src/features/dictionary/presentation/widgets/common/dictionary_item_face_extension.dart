@@ -391,6 +391,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     return Builder(
       builder: (context) {
         final user = context.read<AuthProvider?>()?.currentUser;
+        final isMissingLemmaGeneratingForConcept = _generatingMissingLemmaKeys
+            .any((key) => key.startsWith('${widget.item.conceptId}_'));
+        final isAwaitingAutoGrammarForConcept =
+            _isAwaitingAutoGrammarForConcept(widget.item.conceptId);
         return DictionaryBackGrammarSection(
           learningCard: widget.item.learningLemmaForGrammarBreakdown(
             userLangLearning: user?.langLearning,
@@ -398,6 +402,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             targetLanguageCodeFallback: widget.targetLanguageCode,
           ),
           optimisticBreakdown: _optimisticLearningGrammarBreakdown,
+          isAwaitingGeneratedLemma:
+              isMissingLemmaGeneratingForConcept ||
+              isAwaitingAutoGrammarForConcept,
           onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,
           onRefreshConcept: () async {
             final cb = widget.onRefreshConcept;
@@ -1502,6 +1509,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     _setMissingLemmaGeneration(stateKey, isGenerating: true);
     try {
       await callback(conceptId, languageCode);
+      if (!mounted) return;
+      _markAwaitingAutoGrammarForConcept(conceptId);
     } finally {
       if (!mounted) return;
       _setMissingLemmaGeneration(stateKey, isGenerating: false);

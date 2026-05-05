@@ -45,6 +45,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   double _cardWidth = 1;
   final Map<String, List<GrammarBreakdownItem>?> _grammarExpandedByFaceKey = {};
   final Set<String> _generatingMissingLemmaKeys = <String>{};
+  final Set<int> _awaitingAutoGrammarConceptIds = <int>{};
   bool _isDraggingHorizontally = false;
   double _lastTapTargetAngle = 0;
   final GlobalKey _asymBackMeasureKey = GlobalKey();
@@ -216,6 +217,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _asymCardExpanded = false;
       _asymComputedBackAspectRatio = null;
       _optimisticLearningGrammarBreakdown = null;
+      _awaitingAutoGrammarConceptIds.clear();
     }
     if (oldWidget.flashcardFacePair.frontMode !=
             widget.flashcardFacePair.frontMode ||
@@ -245,7 +247,10 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       if (gb != null && gb.breakdown.isNotEmpty) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          setState(() => _optimisticLearningGrammarBreakdown = null);
+          setState(() {
+            _optimisticLearningGrammarBreakdown = null;
+            _awaitingAutoGrammarConceptIds.remove(widget.item.conceptId);
+          });
         });
       }
     }
@@ -390,6 +395,20 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       }
     });
   }
+
+  void _markAwaitingAutoGrammarForConcept(int conceptId) {
+    if (!mounted) return;
+    setState(() => _awaitingAutoGrammarConceptIds.add(conceptId));
+    Future<void>.delayed(const Duration(seconds: 12), () {
+      if (!mounted) return;
+      if (_awaitingAutoGrammarConceptIds.contains(conceptId)) {
+        setState(() => _awaitingAutoGrammarConceptIds.remove(conceptId));
+      }
+    });
+  }
+
+  bool _isAwaitingAutoGrammarForConcept(int conceptId) =>
+      _awaitingAutoGrammarConceptIds.contains(conceptId);
 
   double _normalizedAngle(double angle) {
     final normalized = angle % _fullTurnRadians;
