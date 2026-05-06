@@ -547,6 +547,8 @@
   "leaderboardPremiumTrophiesMessage": "Visi gali varžytis lyderių lentelėse. Premium vartotojų trofėjos rodomos profilio puslapyje.",
   "learnDueForReview": "Laiku",
   "learnDueForReviewNextIn": "Laika kartoti (kitas {time})",
+  "learnBinWithNewCards": "Dėžutė su naujomis kortelėmis",
+  "learnReviewInTime": "Peržiūros laikas: {time}",
   "learnGraduatedCards": "Baigtos",
   "learnHowToUseLearn": "Kaip naudoti Mokymosi ekraną",
   "learnHowToUseGrammarCatalog": "Kaip veikia gramatikos katalogas",

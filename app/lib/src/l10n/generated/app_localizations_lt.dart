@@ -1230,6 +1230,14 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
+  String get learnBinWithNewCards => 'Dėžutė su naujomis kortelėmis';
+
+  @override
+  String learnReviewInTime(Object time) {
+    return 'Peržiūros laikas: $time';
+  }
+
+  @override
   String get learnGraduatedCards => 'Baigtos';
 
   @override

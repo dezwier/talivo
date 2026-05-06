@@ -11,8 +11,8 @@ import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:provider/provider.dart';
 
-/// Content section of the topic drawer: loading, error, empty, or list of dictionary items with load-more.
-class TopicDrawerContent extends StatelessWidget {
+/// Shared content section for drawers that show dictionary cards.
+class DictionaryItemsDrawerContent extends StatelessWidget {
   final bool isLoading;
   final String? errorMessage;
   final List<PairedDictionaryItem> items;
@@ -39,7 +39,7 @@ class TopicDrawerContent extends StatelessWidget {
   /// Refetch topic list after grammar breakdown / concept refresh (same as Cards tab).
   final Future<void> Function(int conceptId)? onRefreshConcept;
 
-  const TopicDrawerContent({
+  const DictionaryItemsDrawerContent({
     super.key,
     required this.isLoading,
     required this.errorMessage,
@@ -247,3 +247,5 @@ class TopicDrawerContent extends StatelessWidget {
     );
   }
 }
+
+typedef TopicDrawerContent = DictionaryItemsDrawerContent;

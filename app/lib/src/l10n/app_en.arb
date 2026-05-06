@@ -567,6 +567,8 @@
   "leaderboardPremiumTrophiesMessage": "Anyone can compete in the leaderboards. Premium users have their trophies shown on the profile page.",
   "learnDueForReview": "Due",
   "learnDueForReviewNextIn": "Due for review (next {time})",
+  "learnBinWithNewCards": "New cards",
+  "learnReviewInTime": "Review time: {time}",
   "learnGraduatedCards": "Graduated",
   "learnHowToUseLearn": "How to use the Learn screen",
   "learnHowToUseGrammarCatalog": "How the language features catalog works",
