@@ -317,6 +317,80 @@ class LearnController extends ChangeNotifier implements FilterState {
         failureReason: failureReason,
       );
 
+  /// Backfill generated lemma audio URL across all in-memory lesson exercises.
+  ///
+  /// This lets discovery prefetch update subsequent exercises immediately.
+  void backfillLemmaAudioInLesson({
+    required int lemmaId,
+    required String audioPath,
+  }) {
+    if (audioPath.trim().isEmpty) return;
+    final normalizedAudioPath = audioPath.trim();
+    var anyChanged = false;
+
+    Map<String, dynamic> updateLearningLemmaAudio(Map<String, dynamic> container) {
+      final learningLemma = container['learning_lemma'];
+      if (learningLemma is! Map<String, dynamic>) {
+        return container;
+      }
+      final currentLemmaId = learningLemma['id'] as int?;
+      if (currentLemmaId != lemmaId) {
+        return container;
+      }
+      final existingPath = (learningLemma['audio_path'] as String?)?.trim();
+      if (existingPath == normalizedAudioPath) {
+        return container;
+      }
+      anyChanged = true;
+      return {
+        ...container,
+        'learning_lemma': {
+          ...learningLemma,
+          'audio_path': normalizedAudioPath,
+        },
+      };
+    }
+
+    final updatedExercises = _stateController.exercises.map((exercise) {
+      final updatedConcept = updateLearningLemmaAudio(exercise.concept);
+      Map<String, dynamic>? updatedExerciseData = exercise.exerciseData;
+
+      final allConcepts = exercise.exerciseData?['all_concepts'];
+      if (allConcepts is List) {
+        var allConceptsChanged = false;
+        final updatedAllConcepts = allConcepts.map((rawConcept) {
+          if (rawConcept is! Map<String, dynamic>) {
+            return rawConcept;
+          }
+          final updatedConceptMap = updateLearningLemmaAudio(rawConcept);
+          if (!identical(updatedConceptMap, rawConcept)) {
+            allConceptsChanged = true;
+          }
+          return updatedConceptMap;
+        }).toList();
+        if (allConceptsChanged) {
+          updatedExerciseData = {
+            ...(exercise.exerciseData ?? <String, dynamic>{}),
+            'all_concepts': updatedAllConcepts,
+          };
+        }
+      }
+
+      if (!identical(updatedConcept, exercise.concept) ||
+          !identical(updatedExerciseData, exercise.exerciseData)) {
+        return exercise.copyWith(
+          concept: updatedConcept,
+          exerciseData: updatedExerciseData,
+        );
+      }
+      return exercise;
+    }).toList();
+
+    if (anyChanged) {
+      _stateController.setExercises(updatedExercises);
+    }
+  }
+
   // ============================================================================
   // Card loading and workout generation
   // ============================================================================

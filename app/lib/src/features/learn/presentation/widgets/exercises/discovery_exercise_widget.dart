@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
+import 'package:archipelago/src/features/learn/data/discovery_audio_prefetch_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -11,16 +15,23 @@ class DiscoveryExerciseWidget extends StatefulWidget {
   final Exercise exercise;
   final String? nativeLanguage;
   final String? learningLanguage;
+  final LessonScenario? lessonScenario;
   final bool autoPlay;
   final VoidCallback onComplete;
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onAudioBackfilled;
 
   const DiscoveryExerciseWidget({
     super.key,
     required this.exercise,
     this.nativeLanguage,
     this.learningLanguage,
+    this.lessonScenario,
     this.autoPlay = false,
     required this.onComplete,
+    this.onAudioBackfilled,
   });
 
   @override
@@ -29,16 +40,134 @@ class DiscoveryExerciseWidget extends StatefulWidget {
 
 class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
   bool _hasAutoPlayed = false;
+  bool _pendingAutoPlayAfterBackfill = false;
+  int _autoPlayRequestToken = 0;
+  final AudioPlayer _autoPlayAudioPlayer = AudioPlayer();
+  bool _isAutoPlayRunning = false;
+  static final Set<int> _prefetchedLemmaIds = <int>{};
+  static final Set<int> _prefetchInFlightLemmaIds = <int>{};
 
   @override
   void didUpdateWidget(DiscoveryExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.exercise.id != oldWidget.exercise.id) {
       _hasAutoPlayed = false;
+      _pendingAutoPlayAfterBackfill = false;
+      _maybePrefetchMissingAudio();
+      _maybeAutoPlayCurrentLemma();
     }
     if (widget.autoPlay && !oldWidget.autoPlay) {
       _hasAutoPlayed = false;
+      _maybeAutoPlayCurrentLemma();
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _maybePrefetchMissingAudio();
+    _maybeAutoPlayCurrentLemma();
+  }
+
+  @override
+  void dispose() {
+    _autoPlayAudioPlayer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _maybePrefetchMissingAudio() async {
+    if (widget.lessonScenario != LessonScenario.newCards) {
+      return;
+    }
+    final learningLemma = widget.exercise.concept['learning_lemma'];
+    if (learningLemma is! Map<String, dynamic>) {
+      return;
+    }
+    final lemmaId = learningLemma['id'] as int?;
+    if (lemmaId == null) {
+      return;
+    }
+    final existingAudioPath = (learningLemma['audio_path'] as String?)?.trim();
+    if (existingAudioPath != null && existingAudioPath.isNotEmpty) {
+      _prefetchedLemmaIds.add(lemmaId);
+      if (widget.onAudioBackfilled != null) {
+        await widget.onAudioBackfilled!(
+          lemmaId: lemmaId,
+          audioPath: existingAudioPath,
+        );
+      }
+      _maybeAutoPlayCurrentLemma();
+      return;
+    }
+    if (_prefetchedLemmaIds.contains(lemmaId) ||
+        _prefetchInFlightLemmaIds.contains(lemmaId)) {
+      return;
+    }
+
+    _prefetchInFlightLemmaIds.add(lemmaId);
+    try {
+      final result = await DiscoveryAudioPrefetchService.prefetchForExercise(
+        widget.exercise,
+      );
+      if (!mounted || result == null) return;
+      _prefetchedLemmaIds.add(result.lemmaId);
+      if (widget.onAudioBackfilled != null) {
+        await widget.onAudioBackfilled!(
+          lemmaId: result.lemmaId,
+          audioPath: result.audioPath,
+        );
+      }
+      if (mounted) {
+        setState(() {
+          _pendingAutoPlayAfterBackfill = true;
+          _autoPlayRequestToken++;
+        });
+      }
+      _maybeAutoPlayCurrentLemma(lemmaIdOverride: result.lemmaId);
+    } finally {
+      _prefetchInFlightLemmaIds.remove(lemmaId);
+    }
+  }
+
+  void _maybeAutoPlayCurrentLemma({int? lemmaIdOverride}) {
+    final shouldAutoPlayRequest = widget.autoPlay || _pendingAutoPlayAfterBackfill;
+    if (!shouldAutoPlayRequest || _isAutoPlayRunning || _hasAutoPlayed) {
+      return;
+    }
+
+    final learningLemma = widget.exercise.concept['learning_lemma'];
+    if (learningLemma is! Map<String, dynamic>) return;
+    final lemmaId = lemmaIdOverride ?? (learningLemma['id'] as int?);
+    if (lemmaId == null) return;
+
+    final audioPath = (learningLemma['audio_path'] as String?)?.trim();
+    if ((audioPath == null || audioPath.isEmpty) && lemmaIdOverride == null) {
+      // Wait for backfill completion; _maybePrefetchMissingAudio will retry.
+      return;
+    }
+
+    _isAutoPlayRunning = true;
+    _hasAutoPlayed = true;
+    _pendingAutoPlayAfterBackfill = false;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        if (!mounted) return;
+        if (!LemmaAudioService.tryAcquirePlay(lemmaId)) return;
+        await _autoPlayAudioPlayer.play(
+          UrlSource(
+            LemmaAudioService.getPlaybackUrl(lemmaId),
+            mimeType: LemmaAudioService.lemmaAudioMimeType,
+          ),
+        );
+        _autoPlayAudioPlayer.onPlayerComplete.first.then((_) {
+          LemmaAudioService.releasePlay(lemmaId);
+        });
+      } catch (_) {
+        LemmaAudioService.releasePlay(lemmaId);
+      } finally {
+        _isAutoPlayRunning = false;
+      }
+    });
   }
 
   static void _addLanguageCode(List<String> out, String? raw) {
@@ -77,11 +206,6 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
       );
     }
 
-    final shouldAutoPlay = widget.autoPlay && !_hasAutoPlayed;
-    if (shouldAutoPlay) {
-      _hasAutoPlayed = true;
-    }
-
     final languages =
         Provider.of<LanguagesProvider>(context, listen: false).languages;
     final languagesWithGender = languages
@@ -103,7 +227,9 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
               child: Align(
                 alignment: Alignment.topCenter,
                 child: DictionaryItemWidget(
-                  key: ValueKey<String>('discovery_${widget.exercise.id}'),
+                  key: ValueKey<String>(
+                    'discovery_${widget.exercise.id}_$_autoPlayRequestToken',
+                  ),
                   item: item,
                   sourceLanguageCode: widget.nativeLanguage,
                   targetLanguageCode: widget.learningLanguage,
@@ -124,7 +250,7 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
                   reportEnabled: false,
                   reportDisabledMessage: '',
                   onReportPressed: () {},
-                  autoPlayImmersionFaceAudio: shouldAutoPlay,
+                  autoPlayImmersionFaceAudio: false,
                   useHubScrollableFaces: true,
                   flashcardFacePair: DictionaryFlashcardFacePair.learning,
                 ),

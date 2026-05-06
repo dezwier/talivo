@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/discovery_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/discovery_summary_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_info_image_exercise_widget.dart';
@@ -27,6 +28,11 @@ class ExerciseWidget extends StatelessWidget {
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome,
       {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onDiscoveryAudioBackfilled;
+  final LessonScenario? lessonScenario;
 
   const ExerciseWidget({
     super.key,
@@ -38,6 +44,8 @@ class ExerciseWidget extends StatelessWidget {
     this.matchImageAudioKey,
     this.onExerciseStart,
     this.onExerciseComplete,
+    this.onDiscoveryAudioBackfilled,
+    this.lessonScenario,
   });
 
   @override
@@ -48,8 +56,10 @@ class ExerciseWidget extends StatelessWidget {
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,
+          lessonScenario: lessonScenario,
           autoPlay: autoPlay,
           onComplete: onComplete,
+          onAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.summary:
         return DiscoverySummaryExerciseWidget(

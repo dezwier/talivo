@@ -23,6 +23,10 @@ class ExerciseCarouselWidget extends StatefulWidget {
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome,
       {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onDiscoveryAudioBackfilled;
 
   const ExerciseCarouselWidget({
     super.key,
@@ -38,6 +42,7 @@ class ExerciseCarouselWidget extends StatefulWidget {
     this.onDismiss,
     this.onExerciseStart,
     this.onExerciseComplete,
+    this.onDiscoveryAudioBackfilled,
   });
 
   @override
@@ -272,6 +277,9 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                                 : null,
                         onExerciseStart: widget.onExerciseStart,
                         onExerciseComplete: widget.onExerciseComplete,
+                        onDiscoveryAudioBackfilled:
+                            widget.onDiscoveryAudioBackfilled,
+                        lessonScenario: widget.lessonScenario,
                       ),
                     ),
                   ],
