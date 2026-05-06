@@ -1249,6 +1249,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnReadyToLearn => 'Ready to Learn';
 
   @override
+  String get learnCardsPerBinTitle => 'Cards per Bin';
+
+  @override
   String get learnReviewBins => 'Review Bins';
 
   @override
@@ -1306,6 +1309,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get learnTutorialStart =>
       'Tap here to start lessons. Lessons are always either 1. learning new cards, 2. review cards that are due for learning or 3. practice other cards. The lesson type is selected automatically.';
+
+  @override
+  String get learnTutorialLearnBinButton =>
+      'Learn 4 new cards in a tailored lesson that maximises retention.';
+
+  @override
+  String get learnTutorialPracticeButton =>
+      'Practice freely your learned cards, without tracking results.';
+
+  @override
+  String get learnTutorialDueButton =>
+      'Test your retention by reviewing due cards at specific time intervals.';
+
+  @override
+  String get learnTutorialFilterButton =>
+      'Filter your lessons to focus learning on specific cards or topics.';
 
   @override
   String get learnTutorialLanguageFeatures =>

@@ -2278,6 +2278,12 @@ abstract class AppLocalizations {
   /// **'Ready to Learn'**
   String get learnReadyToLearn;
 
+  /// No description provided for @learnCardsPerBinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards per Bin'**
+  String get learnCardsPerBinTitle;
+
   /// No description provided for @learnReviewBins.
   ///
   /// In en, this message translates to:
@@ -2379,6 +2385,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap here to start lessons. Lessons are always either 1. learning new cards, 2. review cards that are due for learning or 3. practice other cards. The lesson type is selected automatically.'**
   String get learnTutorialStart;
+
+  /// No description provided for @learnTutorialLearnBinButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn 4 new cards in a tailored lesson that maximises retention.'**
+  String get learnTutorialLearnBinButton;
+
+  /// No description provided for @learnTutorialPracticeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice freely your learned cards, without tracking results.'**
+  String get learnTutorialPracticeButton;
+
+  /// No description provided for @learnTutorialDueButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Test your retention by reviewing due cards at specific time intervals.'**
+  String get learnTutorialDueButton;
+
+  /// No description provided for @learnTutorialFilterButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter your lessons to focus learning on specific cards or topics.'**
+  String get learnTutorialFilterButton;
 
   /// No description provided for @learnTutorialLanguageFeatures.
   ///

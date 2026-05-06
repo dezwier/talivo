@@ -77,6 +77,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   final _tutorialCountersKey = GlobalKey();
   final _tutorialFiltersKey = GlobalKey();
   final _tutorialStartKey = GlobalKey();
+  final _tutorialPracticeKey = GlobalKey();
+  final _tutorialDueKey = GlobalKey();
   final _tutorialGrammarKey = GlobalKey();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
@@ -111,13 +113,19 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         l10n.learnTutorialIntro,
         l10n.learnTutorialBins,
         l10n.learnTutorialCounters,
-        l10n.learnTutorialStart,
+        l10n.learnTutorialLearnBinButton,
+        l10n.learnTutorialPracticeButton,
+        l10n.learnTutorialDueButton,
+        l10n.learnTutorialFilterButton,
         l10n.learnTutorialLanguageFeatures,
       ],
       keys: [
         _tutorialLeitnerKey,
         _tutorialCountersKey,
         _tutorialStartKey,
+        _tutorialPracticeKey,
+        _tutorialDueKey,
+        _tutorialFiltersKey,
         _tutorialGrammarKey,
       ],
     );
@@ -348,14 +356,24 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
               ),
             ),
             const SizedBox(width: 8),
-            Expanded(child: practiceCardsButton),
+            Expanded(
+              child: RepaintBoundary(
+                key: _tutorialPracticeKey,
+                child: practiceCardsButton,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 8),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Expanded(child: reviewDueCardsButton),
+            Expanded(
+              child: RepaintBoundary(
+                key: _tutorialDueKey,
+                child: reviewDueCardsButton,
+              ),
+            ),
             const SizedBox(width: 8),
             filterHubButton,
           ],
@@ -422,6 +440,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+    final l10n = AppLocalizations.of(context)!;
 
     return Padding(
       padding: const EdgeInsets.all(16.0),
@@ -438,7 +457,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  'Cards per Bin',
+                  l10n.learnCardsPerBinTitle,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
