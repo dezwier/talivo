@@ -1225,6 +1225,14 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get learnBinWithNewCards => 'Nieuwe kaarten';
+
+  @override
+  String learnReviewInTime(Object time) {
+    return 'Herhalingstijd: $time';
+  }
+
+  @override
   String get learnGraduatedCards => 'Afgerond';
 
   @override

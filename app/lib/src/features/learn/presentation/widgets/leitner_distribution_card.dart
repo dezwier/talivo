@@ -8,6 +8,7 @@ class LeitnerDistributionCard extends StatefulWidget {
   final LeitnerDistribution distribution;
   final int userId;
   final VoidCallback? onFilterPressed;
+  final ValueChanged<LeitnerBinData>? onBinTap;
   /// For tutorial overlay targeting (e.g. filter control).
   final Key? filterKey;
 
@@ -16,6 +17,7 @@ class LeitnerDistributionCard extends StatefulWidget {
     required this.distribution,
     required this.userId,
     this.onFilterPressed,
+    this.onBinTap,
     this.filterKey,
   });
 
@@ -261,9 +263,15 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                   child: Tooltip(
                                     message: tooltipMessage(binData),
                                     waitDuration: Duration.zero,
-                                    child: Stack(
-                                      clipBehavior: Clip.none,
-                                      children: [
+                                    child: InkWell(
+                                      onTap: widget.onBinTap == null
+                                          ? null
+                                          : () => widget.onBinTap!(binData),
+                                      borderRadius: BorderRadius.circular(6),
+                                      child: SizedBox.expand(
+                                        child: Stack(
+                                          clipBehavior: Clip.none,
+                                          children: [
                                         if (binData.count > 0)
                                           Positioned(
                                             left: 0,
@@ -358,7 +366,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                             ),
                                           ),
                                         ),
-                                      ],
+                                          ],
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -395,35 +405,47 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                           child: Padding(
                                             padding: EdgeInsets.only(top: badgeTopOffsets[i]),
                                             child: Center(
-                                              child: Container(
-                                                width: 20,
-                                                height: 20,
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white.withValues(alpha: 0.94),
-                                                  shape: BoxShape.circle,
-                                                  border: Border.all(
-                                                    color: colorScheme.outline.withValues(alpha: 0.18),
-                                                    width: 0.8,
-                                                  ),
-                                                ),
-                                                child: Center(
+                                              child: Material(
+                                                color: Colors.transparent,
+                                                shape: const CircleBorder(),
+                                                child: InkWell(
+                                                  onTap: widget.onBinTap == null
+                                                      ? null
+                                                      : () => widget.onBinTap!(chartDistribution[i]),
+                                                  customBorder: const CircleBorder(),
                                                   child: Container(
-                                                    width: 15.5,
-                                                    height: 15.5,
+                                                    width: 20,
+                                                    height: 20,
                                                     decoration: BoxDecoration(
-                                                      color: axisBadgeColor(chartDistribution[i]),
+                                                      color: Colors.white.withValues(alpha: 0.94),
                                                       shape: BoxShape.circle,
+                                                      border: Border.all(
+                                                        color: colorScheme.outline.withValues(alpha: 0.18),
+                                                        width: 0.8,
+                                                      ),
                                                     ),
                                                     child: Center(
-                                                      child: Text(
-                                                        '${chartDistribution[i].bin}',
-                                                        textAlign: TextAlign.center,
-                                                        maxLines: 1,
-                                                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                                              color: Colors.white,
-                                                              fontSize: 9,
-                                                              fontWeight: FontWeight.w700,
-                                                            ),
+                                                      child: Container(
+                                                        width: 15.5,
+                                                        height: 15.5,
+                                                        decoration: BoxDecoration(
+                                                          color: axisBadgeColor(chartDistribution[i]),
+                                                          shape: BoxShape.circle,
+                                                        ),
+                                                        child: Center(
+                                                          child: Text(
+                                                            chartDistribution[i].bin == 0
+                                                                ? 'N'
+                                                                : '${chartDistribution[i].bin}',
+                                                            textAlign: TextAlign.center,
+                                                            maxLines: 1,
+                                                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                                                  color: Colors.white,
+                                                                  fontSize: 9,
+                                                                  fontWeight: FontWeight.w700,
+                                                                ),
+                                                          ),
+                                                        ),
                                                       ),
                                                     ),
                                                   ),

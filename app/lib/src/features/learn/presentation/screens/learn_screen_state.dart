@@ -123,6 +123,106 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     widget.onOpenGrammarCatalog?.call();
   }
 
+  Color _leitnerBinColor(int bin) {
+    if (bin == 0) return const Color(0xFF6B8E5A);
+    if (bin >= 10) return const Color.fromARGB(255, 243, 191, 19);
+    return const Color.fromARGB(255, 95, 172, 202);
+  }
+
+  int _calculateLeitnerIntervalHours(int binNumber, int intervalStartHours) {
+    if (binNumber <= 0) return intervalStartHours;
+    if (binNumber == 1 || binNumber == 2) return intervalStartHours;
+    int fibPrev = intervalStartHours;
+    int fibCurr = intervalStartHours;
+    for (int i = 3; i <= binNumber; i++) {
+      final fibNext = fibPrev + fibCurr;
+      fibPrev = fibCurr;
+      fibCurr = fibNext;
+    }
+    return fibCurr;
+  }
+
+  String _formatIntervalForBin(BuildContext context, int hours) {
+    final l10n = AppLocalizations.of(context)!;
+    final parts = <String>[];
+    final totalMonths = hours ~/ 720;
+    final remainingAfterMonths = hours % 720;
+    final totalWeeks = remainingAfterMonths ~/ 168;
+    final remainingAfterWeeks = remainingAfterMonths % 168;
+    final totalDays = remainingAfterWeeks ~/ 24;
+    final remainingHours = remainingAfterWeeks % 24;
+    if (totalMonths > 0) {
+      parts.add(
+          '$totalMonths ${totalMonths == 1 ? l10n.aboutTimeUnitMonth : l10n.aboutTimeUnitMonths}');
+      if (parts.length < 2 && totalWeeks > 0) {
+        parts.add(
+            '$totalWeeks ${totalWeeks == 1 ? l10n.aboutTimeUnitWeek : l10n.aboutTimeUnitWeeks}');
+      } else if (parts.length < 2 && totalDays > 0) {
+        parts.add(
+            '$totalDays ${totalDays == 1 ? l10n.aboutTimeUnitDay : l10n.aboutTimeUnitDays}');
+      } else if (parts.length < 2 && remainingHours > 0) {
+        parts.add(
+            '$remainingHours ${remainingHours == 1 ? l10n.aboutTimeUnitHour : l10n.aboutTimeUnitHours}');
+      }
+    } else if (totalWeeks > 0) {
+      parts.add(
+          '$totalWeeks ${totalWeeks == 1 ? l10n.aboutTimeUnitWeek : l10n.aboutTimeUnitWeeks}');
+      if (parts.length < 2 && totalDays > 0) {
+        parts.add(
+            '$totalDays ${totalDays == 1 ? l10n.aboutTimeUnitDay : l10n.aboutTimeUnitDays}');
+      } else if (parts.length < 2 && remainingHours > 0) {
+        parts.add(
+            '$remainingHours ${remainingHours == 1 ? l10n.aboutTimeUnitHour : l10n.aboutTimeUnitHours}');
+      }
+    } else if (totalDays > 0) {
+      parts.add(
+          '$totalDays ${totalDays == 1 ? l10n.aboutTimeUnitDay : l10n.aboutTimeUnitDays}');
+      if (parts.length < 2 && remainingHours > 0) {
+        parts.add(
+            '$remainingHours ${remainingHours == 1 ? l10n.aboutTimeUnitHour : l10n.aboutTimeUnitHours}');
+      }
+    } else {
+      parts.add(
+          '$hours ${hours == 1 ? l10n.aboutTimeUnitHour : l10n.aboutTimeUnitHours}');
+    }
+    return parts.take(2).join(' ');
+  }
+
+  void _openLeitnerBinDrawer(LeitnerBinData binData) {
+    final currentUser = _controller.currentUser;
+    if (currentUser == null) return;
+    final l10n = AppLocalizations.of(context)!;
+    final intervalStartHours = currentUser.leitnerIntervalStart;
+    final intervalHours =
+        _calculateLeitnerIntervalHours(binData.bin, intervalStartHours);
+    final reviewTimeLabel = binData.bin == 0
+        ? null
+        : l10n.learnReviewInTime(_formatIntervalForBin(context, intervalHours));
+    final drawerTitle = binData.bin == 0
+        ? l10n.learnBinWithNewCards
+        : l10n.aboutBinLabel(binData.bin.toString());
+    showDictionaryCardsDrawer(
+      context: context,
+      currentUser: currentUser,
+      title: drawerTitle,
+      totalItemsLabel: binData.count,
+      titleDotColor: _leitnerBinColor(binData.bin),
+      subtitle: reviewTimeLabel,
+      dictionaryUserId: currentUser.id,
+      topicIds: _controller.getEffectiveTopicIds() ?? const <int>[],
+      includeWithoutTopic: _controller.showLemmasWithoutTopic,
+      leitnerBins: '${binData.bin}',
+      learningStatus: _controller.getEffectiveLearningStatus(),
+      search: _controller.searchQuery.trim().isEmpty
+          ? null
+          : _controller.searchQuery.trim(),
+      hasImages: _controller.getEffectiveHasImages(),
+      hasAudio: _controller.getEffectiveHasAudio(),
+      isComplete: _controller.getEffectiveIsComplete(),
+      canEditCards: false,
+    );
+  }
+
   void _onAuthInitialized() {
     if (!_hasPerformedInitialLoad) return;
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -765,6 +865,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                     onCardsToLearnChanged: _controller.setCardsToLearn,
                     onFilterPressed: !effectiveIsLoggedOut && !freezeUi
                         ? () => _showLearnFilterSheet()
+                        : null,
+                    onLeitnerBinTap: !effectiveIsLoggedOut && !freezeUi
+                        ? _openLeitnerBinDrawer
                         : null,
                     onGrammarPressed:
                         canShowGrammarButton ? _openGrammarCatalogDrawer : null,

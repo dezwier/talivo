@@ -26,6 +26,7 @@ class LessonStartWidget extends StatefulWidget {
   final int? tutorialRunId;
   final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
+  final ValueChanged<LeitnerBinData>? onLeitnerBinTap;
   /// Opens the micro articles catalog end drawer.
   final VoidCallback? onGrammarPressed;
   final void Function(int cardsToLearn, String cardMode)? onSettingsChanged;
@@ -54,6 +55,7 @@ class LessonStartWidget extends StatefulWidget {
     this.tutorialRunId,
     this.onCardsToLearnChanged,
     this.onFilterPressed,
+    this.onLeitnerBinTap,
     this.onGrammarPressed,
     this.onSettingsChanged,
     this.onGenerateAndStartLesson,
@@ -216,7 +218,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       final scenarioConfig = LessonScenarioRegistry.configFor(scenario);
       final isEnabled = canStartAnyScenario && scenarioCount > 0;
       final backgroundColor = isEnabled
-          ? tintColor.withValues(alpha: 0.18)
+          ? tintColor.withValues(alpha: 0.30)
           : colorScheme.surfaceContainerHighest.withValues(alpha: 0.65);
       final foregroundColor = isEnabled
           ? colorScheme.onSurface
@@ -525,6 +527,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                           distribution: widget.leitnerDistribution!,
                           userId: widget.userId ?? 0,
                           onFilterPressed: widget.isOnline ? widget.onFilterPressed : null,
+                          onBinTap: widget.onLeitnerBinTap,
                           filterKey: _tutorialFiltersKey,
                         )
                       : showLeitnerPlaceholder

@@ -2236,6 +2236,18 @@ abstract class AppLocalizations {
   /// **'Due for review (next {time})'**
   String learnDueForReviewNextIn(Object time);
 
+  /// No description provided for @learnBinWithNewCards.
+  ///
+  /// In en, this message translates to:
+  /// **'New cards'**
+  String get learnBinWithNewCards;
+
+  /// No description provided for @learnReviewInTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Review time: {time}'**
+  String learnReviewInTime(Object time);
+
   /// No description provided for @learnGraduatedCards.
   ///
   /// In en, this message translates to:

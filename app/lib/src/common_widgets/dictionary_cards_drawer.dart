@@ -1,0 +1,328 @@
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/constants/app_colors.dart';
+import 'package:archipelago/src/core/api/network_error_message.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:flutter/material.dart';
+
+class DictionaryCardsDrawer extends StatefulWidget {
+  final String title;
+  final int? totalItemsLabel;
+  final String? subtitle;
+  final Color? titleDotColor;
+  final User currentUser;
+  final int? dictionaryUserId;
+  final List<int> topicIds;
+  final bool includeWithoutTopic;
+  final String? leitnerBins;
+  final String? learningStatus;
+  final String? search;
+  final int? hasImages;
+  final int? hasAudio;
+  final int? isComplete;
+  final bool canEditCards;
+  final ScrollController? scrollController;
+
+  const DictionaryCardsDrawer({
+    super.key,
+    required this.title,
+    required this.currentUser,
+    this.totalItemsLabel,
+    this.subtitle,
+    this.titleDotColor,
+    this.dictionaryUserId,
+    this.topicIds = const <int>[],
+    this.includeWithoutTopic = false,
+    this.leitnerBins,
+    this.learningStatus,
+    this.search,
+    this.hasImages,
+    this.hasAudio,
+    this.isComplete,
+    this.canEditCards = false,
+    this.scrollController,
+  });
+
+  @override
+  State<DictionaryCardsDrawer> createState() => _DictionaryCardsDrawerState();
+}
+
+class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
+  static const int _pageSize = 20;
+
+  final List<PairedDictionaryItem> _items = <PairedDictionaryItem>[];
+  bool _isLoading = true;
+  bool _isLoadingMore = false;
+  bool _hasNextPage = false;
+  int _currentPage = 1;
+  String? _errorMessage;
+  int? _totalItems;
+
+  late final Map<String, bool> _languageVisibility;
+  late final List<String> _languagesToShow;
+
+  @override
+  void initState() {
+    super.initState();
+    _setupLanguages();
+    _loadDictionaryItems();
+  }
+
+  void _setupLanguages() {
+    final nativeLang = widget.currentUser.langNative;
+    final learningLang = widget.currentUser.langLearning;
+    _languagesToShow = <String>[];
+    _languageVisibility = <String, bool>{};
+
+    if (nativeLang.isNotEmpty) {
+      _languagesToShow.add(nativeLang);
+      _languageVisibility[nativeLang] = true;
+    }
+    if (learningLang != null &&
+        learningLang.isNotEmpty &&
+        learningLang != nativeLang) {
+      _languagesToShow.add(learningLang);
+      _languageVisibility[learningLang] = true;
+    }
+    if (_languagesToShow.isEmpty) {
+      _languagesToShow.add('en');
+      _languageVisibility['en'] = true;
+    }
+  }
+
+  Future<void> _loadDictionaryItems({bool loadMore = false}) async {
+    if (loadMore && (!_hasNextPage || _isLoadingMore)) return;
+    setState(() {
+      if (loadMore) {
+        _isLoadingMore = true;
+      } else {
+        _isLoading = true;
+        _items.clear();
+        _currentPage = 1;
+      }
+      _errorMessage = null;
+    });
+
+    try {
+      final result = await DictionaryService.instance.getDictionary(
+        userId: widget.dictionaryUserId,
+        page: loadMore ? _currentPage + 1 : 1,
+        pageSize: _pageSize,
+        sortBy: 'alphabetical',
+        visibleLanguageCodes: _languagesToShow,
+        topicIds: widget.topicIds,
+        includeWithoutTopic: widget.includeWithoutTopic,
+        leitnerBins: widget.leitnerBins,
+        learningStatus: widget.learningStatus,
+        search: widget.search,
+        hasImages: widget.hasImages,
+        hasAudio: widget.hasAudio,
+        isComplete: widget.isComplete,
+      );
+      final itemsData = result['items'] as List<dynamic>;
+      final newItems = itemsData
+          .map((json) =>
+              PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+
+      setState(() {
+        if (loadMore) {
+          _items.addAll(newItems);
+          _currentPage += 1;
+        } else {
+          _items
+            ..clear()
+            ..addAll(newItems);
+          _totalItems = result['total'] as int?;
+          _currentPage = 1;
+        }
+        _hasNextPage = result['has_next'] as bool? ?? false;
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    } catch (e) {
+      setState(() {
+        _errorMessage = toFriendlyNetworkMessage(
+          e,
+          fallback: AppLocalizations.of(context)!.topicsErrorLoadingItems,
+        );
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = widget.scrollController != null
+            ? constraints.maxHeight
+            : MediaQuery.of(context).size.height * 0.9;
+        return Container(
+          height: height,
+          decoration: BoxDecoration(
+            color: Theme.of(context).brightness == Brightness.dark
+                ? AppColors.darkBackground
+                : AppColors.lightBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.3),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (widget.titleDotColor != null) ...[
+                          Container(
+                            width: 10,
+                            height: 10,
+                            margin: const EdgeInsets.only(right: 8),
+                            decoration: BoxDecoration(
+                              color: widget.titleDotColor,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ],
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  widget.title,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                (widget.totalItemsLabel ?? _totalItems ?? 0)
+                                    .toString(),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.55),
+                                    ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (widget.subtitle != null && widget.subtitle!.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        widget.subtitle!,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.7),
+                            ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Flexible(
+                child: DictionaryItemsDrawerContent(
+                  isLoading: _isLoading,
+                  errorMessage: _errorMessage,
+                  items: _items,
+                  hasNextPage: _hasNextPage,
+                  isLoadingMore: _isLoadingMore,
+                  languageVisibility: _languageVisibility,
+                  languagesToShow: _languagesToShow,
+                  scrollController: widget.scrollController,
+                  currentUser: widget.currentUser,
+                  onRetry: _loadDictionaryItems,
+                  onLoadMore: () => _loadDictionaryItems(loadMore: true),
+                  onEdit: (_, __) {},
+                  onDelete: (_) {},
+                  onItemUpdated: (_) {},
+                  onRefreshConcept: null,
+                  canEditCardsInTopic: widget.canEditCards,
+                  showShareRequestActions: false,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+void showDictionaryCardsDrawer({
+  required BuildContext context,
+  required String title,
+  required User currentUser,
+  int? totalItemsLabel,
+  String? subtitle,
+  Color? titleDotColor,
+  int? dictionaryUserId,
+  List<int> topicIds = const <int>[],
+  bool includeWithoutTopic = false,
+  String? leitnerBins,
+  String? learningStatus,
+  String? search,
+  int? hasImages,
+  int? hasAudio,
+  int? isComplete,
+  bool canEditCards = false,
+}) {
+  showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    isDismissible: true,
+    enableDrag: true,
+    builder: (context) => DraggableSheetWrapper(
+      childBuilder: (scrollController) => DictionaryCardsDrawer(
+        title: title,
+        currentUser: currentUser,
+        totalItemsLabel: totalItemsLabel,
+        subtitle: subtitle,
+        titleDotColor: titleDotColor,
+        dictionaryUserId: dictionaryUserId,
+        topicIds: topicIds,
+        includeWithoutTopic: includeWithoutTopic,
+        leitnerBins: leitnerBins,
+        learningStatus: learningStatus,
+        search: search,
+        hasImages: hasImages,
+        hasAudio: hasAudio,
+        isComplete: isComplete,
+        canEditCards: canEditCards,
+        scrollController: scrollController,
+      ),
+    ),
+  );
+}

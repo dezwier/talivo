@@ -1225,6 +1225,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get learnBinWithNewCards => 'New cards';
+
+  @override
+  String learnReviewInTime(Object time) {
+    return 'Review time: $time';
+  }
+
+  @override
   String get learnGraduatedCards => 'Graduated';
 
   @override
