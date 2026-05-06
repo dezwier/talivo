@@ -99,6 +99,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
         .where((d) => d.count > 0)
         .map((d) => d.count)
         .fold(0, (a, b) => a > b ? a : b);
+    final chartMaxY = maxCount > 0 ? maxCount * 1.2 : 10.0;
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 0.0),
@@ -118,110 +119,21 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+        padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 4.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                return Row(
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              child: SizedBox(
+                height: 200,
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    Text(
-                      AppLocalizations.of(context)!.learnCardsPerLeitnerBin,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                      ),
-                    ),
-                    const Spacer(),
-                    if (widget.onFilterPressed != null) ...[
-                      Tooltip(
-                        message: AppLocalizations.of(context)!.filterFiltersTitle,
-                        waitDuration: Duration.zero,
-                        excludeFromSemantics: true,
-                        child: Material(
-                          key: widget.filterKey,
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: widget.onFilterPressed,
-                            borderRadius: BorderRadius.circular(4),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 4),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Icon(
-                                Icons.filter_list,
-                                size: 15,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.6),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (canShowZoomToggle) const SizedBox(width: 2),
-                    ],
-                    if (canShowZoomToggle) ...[
-                      Tooltip(
-                        message: _zoomToLearning
-                            ? AppLocalizations.of(context)!.learnShowAllBins
-                            : AppLocalizations.of(context)!
-                                .learnZoomToLearningBins,
-                        waitDuration: Duration.zero,
-                        excludeFromSemantics: true,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () {
-                              setState(() => _zoomToLearning = !_zoomToLearning);
-                            },
-                            borderRadius: BorderRadius.circular(4),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 4, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: _zoomToLearning
-                                    ? Theme.of(context)
-                                        .colorScheme
-                                        .primaryContainer
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Icon(
-                                Icons.zoom_in_map,
-                                size: 15,
-                                color: _zoomToLearning
-                                    ? Theme.of(context)
-                                        .colorScheme
-                                        .onPrimaryContainer
-                                    : Theme.of(context)
-                                        .colorScheme
-                                        .onSurface
-                                        .withValues(alpha: 0.6),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 200,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  BarChart(
+                    BarChart(
                 BarChartData(
                   alignment: BarChartAlignment.spaceAround,
-                  maxY: maxCount > 0 ? maxCount * 1.1 : 10, // Add 10% padding
+                  maxY: chartMaxY, // Add headroom for subtle count labels
                   minY: 0,
                   groupsSpace: 4,
                   barTouchData: BarTouchData(
@@ -305,17 +217,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                     ),
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 30,
-                        getTitlesWidget: (value, meta) {
-                          if (value == meta.min || value == meta.max) {
-                            return const SizedBox.shrink();
-                          }
-                          return Text(
-                            value.toInt().toString(),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          );
-                        },
+                        showTitles: false,
                       ),
                     ),
                     topTitles: const AxisTitles(
@@ -326,7 +228,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                     ),
                   ),
                   gridData: FlGridData(
-                    show: true,
+                    show: false,
                     drawVerticalLine: false,
                     getDrawingHorizontalLine: (value) {
                       return FlLine(
@@ -336,17 +238,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                     },
                   ),
                   borderData: FlBorderData(
-                    show: true,
-                    border: Border(
-                      bottom: BorderSide(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
-                        width: 1,
-                      ),
-                      left: BorderSide(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.3),
-                        width: 1,
-                      ),
-                    ),
+                    show: false,
                   ),
                   barGroups: chartDistribution.map((binData) {
                     const pastelDarkGreen = Color(0xFF6B8E5A);
@@ -422,7 +314,136 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                   }).toList(),
                 ),
               ),
-                ],
+                    IgnorePointer(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          if (chartDistribution.isEmpty) return const SizedBox.shrink();
+
+                        const bottomTitlesReservedHeight = 35.0;
+                        const labelYOffset = 16.0;
+                        final chartWidth = constraints.maxWidth;
+                        final drawableHeight = (constraints.maxHeight - bottomTitlesReservedHeight).clamp(0.0, constraints.maxHeight);
+                        final slotWidth = chartWidth / chartDistribution.length;
+
+                          return Stack(
+                            children: [
+                              for (int index = 0; index < chartDistribution.length; index++)
+                                if (chartDistribution[index].count > 0) ...[
+                                  Builder(
+                                    builder: (context) {
+                                      final bin = chartDistribution[index];
+                                      final totalCount = bin.count.toDouble();
+                                      final countNotDue = bin.countNotDue.toDouble();
+                                      final countDue = bin.countDue.toDouble();
+                                      final effectiveCountNotDue = (countNotDue == 0 && countDue == 0 && totalCount > 0)
+                                          ? totalCount
+                                          : countNotDue;
+                                      final effectiveCountDue = (countNotDue == 0 && countDue == 0 && totalCount > 0)
+                                          ? 0.0
+                                          : countDue;
+                                      final barHeight = effectiveCountNotDue + effectiveCountDue;
+
+                                      final xCenter = (slotWidth * index) + (slotWidth / 2);
+                                      final top = (drawableHeight - ((barHeight / chartMaxY) * drawableHeight) - labelYOffset)
+                                          .clamp(0.0, constraints.maxHeight - 14);
+
+                                      return Positioned(
+                                        left: (xCenter - (slotWidth / 2)).clamp(0.0, chartWidth - slotWidth),
+                                        top: top,
+                                        width: slotWidth,
+                                        child: Center(
+                                          child: Text(
+                                            '${bin.count}',
+                                            textAlign: TextAlign.center,
+                                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurface
+                                                      .withValues(alpha: 0.28),
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    Positioned(
+                      top: 8,
+                      right: 0,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (widget.onFilterPressed != null) ...[
+                            Tooltip(
+                              message: AppLocalizations.of(context)!.filterFiltersTitle,
+                              waitDuration: Duration.zero,
+                              excludeFromSemantics: true,
+                              child: Material(
+                                key: widget.filterKey,
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: widget.onFilterPressed,
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Icon(
+                                      Icons.filter_list,
+                                      size: 15,
+                                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (canShowZoomToggle) const SizedBox(width: 2),
+                          ],
+                          if (canShowZoomToggle)
+                            Tooltip(
+                              message: _zoomToLearning
+                                  ? AppLocalizations.of(context)!.learnShowAllBins
+                                  : AppLocalizations.of(context)!.learnZoomToLearningBins,
+                              waitDuration: Duration.zero,
+                              excludeFromSemantics: true,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: () {
+                                    setState(() => _zoomToLearning = !_zoomToLearning);
+                                  },
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                                    decoration: BoxDecoration(
+                                      color: _zoomToLearning
+                                          ? Theme.of(context).colorScheme.primaryContainer
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Icon(
+                                      Icons.zoom_in_map,
+                                      size: 15,
+                                      color: _zoomToLearning
+                                          ? Theme.of(context).colorScheme.onPrimaryContainer
+                                          : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],

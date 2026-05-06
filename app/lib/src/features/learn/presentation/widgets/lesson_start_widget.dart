@@ -20,7 +20,7 @@ class LessonStartWidget extends StatefulWidget {
   final int dueCardsCount;
   final int cardsToLearn;
   final String cardMode; // 'new', 'learned', or 'auto'
-  /// When true, shows the "Ready to learn" heading + info icon above the Leitner chart.
+  /// When true, shows the "Cards per Bin" heading + info icon above the Leitner chart.
   final bool showReadyToLearnHeader;
   /// Monotonic run id used to trigger the tutorial overlay from outside.
   final int? tutorialRunId;
@@ -438,7 +438,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  AppLocalizations.of(context)!.learnReadyToLearn,
+                  'Cards per Bin',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -512,7 +512,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 // Keep the Leitner card footprint stable between placeholder and loaded states.
                 // Match the real card's intrinsic footprint to avoid tiny overflows
                 // while still keeping size fixed between loading and loaded states.
-                const leitnerCardFixedHeight = 256.0;
+                const leitnerCardFixedHeight = 216.0;
                 final showLeitnerPlaceholder = widget.leitnerDistribution == null;
                 final leitnerCard = SizedBox(
                   height: leitnerCardFixedHeight,
@@ -542,29 +542,18 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                               ],
                             ),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+                                padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 4.0),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    SizedBox(
-                                      height: 30,
-                                      child: Row(
-                                    children: [
-                                      const Spacer(),
-                                        Icon(
-                                          Icons.zoom_in_map,
-                                          size: 15,
-                                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35),
-                                        ),
-                                      ],
-                                    ),
-                                    ),
-                                    const SizedBox(height: 8),
                                     // Keep a fixed chart footprint while data loads.
                                     // Intentionally no spinner to avoid visual jitter.
-                                    SizedBox(
-                                      height: 200,
-                                      child: const SizedBox.expand(),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                                      child: SizedBox(
+                                        height: 200,
+                                        child: const SizedBox.expand(),
+                                      ),
                                     ),
                                   ],
                                 ),
