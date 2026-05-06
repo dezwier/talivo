@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -206,22 +204,33 @@ class _SwipeExerciseWidgetState extends State<SwipeExerciseWidget>
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
           child: Stack(
-            alignment: Alignment.center,
+            alignment: Alignment.topCenter,
             children: [
               Positioned(
                 left: 20,
                 child: Opacity(
                   opacity: showLeft ? confidence : 0,
-                  child: const Icon(Icons.close_rounded, size: 42),
+                  child: Icon(
+                    Icons.close_rounded,
+                    size: 42,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .error
+                        .withValues(alpha: 0.75),
+                  ),
                 ),
               ),
               Positioned(
                 right: 20,
                 child: Opacity(
                   opacity: showRight ? confidence : 0,
-                  child: const Icon(Icons.check_rounded, size: 42),
+                  child: Icon(
+                    Icons.check_rounded,
+                    size: 42,
+                    color: Colors.green.shade600.withValues(alpha: 0.75),
+                  ),
                 ),
               ),
               GestureDetector(
