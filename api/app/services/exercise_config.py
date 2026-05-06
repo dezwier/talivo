@@ -17,6 +17,8 @@ def get_exercise_config(card_mode: str, lesson_flow: Optional[str] = None) -> Li
     """
     if lesson_flow == 'drawer_single':
         return DRAWER_SINGLE_EXERCISE_CONFIG
+    if lesson_flow == 'practice_swipe':
+        return PRACTICE_SWIPE_EXERCISE_CONFIG
     if card_mode == 'new':
         return NEW_CARDS_EXERCISE_CONFIG
     elif card_mode == 'learned':
@@ -101,6 +103,17 @@ LEARNED_CARDS_EXERCISE_CONFIG: List[Dict[str, Any]] = [
     # Cloze free exercise: one per concept (user types full sentence)
     {
         'types': [ExerciseType.CLOSE_FREE_EXERCISE.value],
+        'per_concept': True,
+        'parameters': None
+    },
+]
+
+
+# Practice (non-SRS) exercise configuration
+# One swipe card per concept.
+PRACTICE_SWIPE_EXERCISE_CONFIG: List[Dict[str, Any]] = [
+    {
+        'types': [ExerciseType.SWIPE_EXERCISE.value],
         'per_concept': True,
         'parameters': None
     },

@@ -99,6 +99,7 @@ class DictionaryItemWidget extends StatefulWidget {
 
   /// How each physical face presents (immersion / explanation / reproduction).
   final DictionaryFlashcardFacePair flashcardFacePair;
+  final bool enableHorizontalFlipDrag;
 
   /// After generating or refetching grammar breakdown, refresh this concept from the server.
   final Future<void> Function(int conceptId)? onRefreshConcept;
@@ -143,6 +144,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.evaluationData,
     this.useHubScrollableFaces = false,
     this.flashcardFacePair = DictionaryFlashcardFacePair.learning,
+    this.enableHorizontalFlipDrag = true,
     this.onRefreshConcept,
   });
 

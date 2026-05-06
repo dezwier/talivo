@@ -10,7 +10,8 @@ enum ExerciseType {
   matchPhraseDescription,
   scaffoldFromImage,
   closeExercise,
-  closeFreeExercise;
+  closeFreeExercise,
+  swipeExercise;
 
   /// Get display name for the exercise type
   String get displayName {
@@ -37,6 +38,8 @@ enum ExerciseType {
         return '3.1 Close Exercise';
       case ExerciseType.closeFreeExercise:
         return '3.2 Cloze Free Exercise';
+      case ExerciseType.swipeExercise:
+        return '3.3 Swipe Exercise';
     }
   }
 
@@ -65,6 +68,8 @@ enum ExerciseType {
         return 'close_exercise';
       case ExerciseType.closeFreeExercise:
         return 'close_free_exercise';
+      case ExerciseType.swipeExercise:
+        return 'swipe_exercise';
     }
   }
 }

@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/exercises/ma
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/scaffold_from_image_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/close_exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_free_exercise_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/swipe_exercise_widget.dart';
 
 /// Base widget that routes to specific exercise type widgets
 class ExerciseWidget extends StatelessWidget {
@@ -197,6 +198,16 @@ class ExerciseWidget extends StatelessWidget {
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,
           autoPlay: autoPlay,
+          onComplete: onComplete,
+          onExerciseStart: onExerciseStart,
+          onExerciseComplete: onExerciseComplete,
+        );
+      case ExerciseType.swipeExercise:
+        return SwipeExerciseWidget(
+          key: ValueKey('swipe_${exercise.id}'),
+          exercise: exercise,
+          nativeLanguage: nativeLanguage,
+          learningLanguage: learningLanguage,
           onComplete: onComplete,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,

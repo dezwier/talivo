@@ -1272,6 +1272,23 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnStartReview => 'Pradėti kartojimą';
 
   @override
+  String get learnStartNewCards => 'Learn';
+
+  @override
+  String get learnStartPracticeLearnedCards => 'Practice';
+
+  @override
+  String get learnStartReviewDueCards => 'Review Due Cards';
+
+  @override
+  String learnStartReviewDueCardsNextIn(Object time) {
+    return 'Review Due Cards $time';
+  }
+
+  @override
+  String get learnFinishLesson => 'Finish lesson';
+
+  @override
   String get learnTotalLabel => 'Iš viso';
 
   @override

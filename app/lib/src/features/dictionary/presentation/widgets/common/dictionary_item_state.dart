@@ -3,8 +3,7 @@ part of 'dictionary_item.dart';
 /// Lays out child with full width but reports zero height to parent (for off-screen measurement).
 class _DictionaryZeroHeightMeasureDelegate extends SingleChildLayoutDelegate {
   @override
-  Size getSize(BoxConstraints constraints) =>
-      Size(constraints.maxWidth, 0);
+  Size getSize(BoxConstraints constraints) => Size(constraints.maxWidth, 0);
 
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
@@ -485,9 +484,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         _asymBackIntrinsicHeight = bh;
         changed = true;
       }
-      final needsBackImageAspect = widget.flashcardFacePair
-              .useExplanationBackLayout ||
-          widget.flashcardFacePair.isTestingStack;
+      final needsBackImageAspect =
+          widget.flashcardFacePair.useExplanationBackLayout ||
+              widget.flashcardFacePair.isTestingStack;
       if (needsBackImageAspect &&
           widget.showImage &&
           fh != null &&
@@ -536,8 +535,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     }
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
-    final subtleIcon =
-        theme.colorScheme.onSurface.withValues(alpha: 0.45);
+    final subtleIcon = theme.colorScheme.onSurface.withValues(alpha: 0.45);
     if (_asymCardExpanded) {
       return Tooltip(
         message: l10n?.dictionaryCardShowLess ?? 'Show less',
@@ -801,10 +799,14 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         _flipByOneFace(turnLeft: isLeftHalf);
       },
       onLongPress: _longPressEnabled ? _onLongPress : null,
-      onHorizontalDragStart: _onHorizontalDragStart,
-      onHorizontalDragUpdate: _onHorizontalDragUpdate,
-      onHorizontalDragEnd: _onHorizontalDragEnd,
-      onHorizontalDragCancel: _onHorizontalDragCancel,
+      onHorizontalDragStart:
+          widget.enableHorizontalFlipDrag ? _onHorizontalDragStart : null,
+      onHorizontalDragUpdate:
+          widget.enableHorizontalFlipDrag ? _onHorizontalDragUpdate : null,
+      onHorizontalDragEnd:
+          widget.enableHorizontalFlipDrag ? _onHorizontalDragEnd : null,
+      onHorizontalDragCancel:
+          widget.enableHorizontalFlipDrag ? _onHorizontalDragCancel : null,
       child: cardContent,
     );
 
@@ -817,5 +819,4 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       child: result,
     );
   }
-
 }

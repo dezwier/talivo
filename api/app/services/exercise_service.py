@@ -66,6 +66,8 @@ def _generate_exercise_data(
     elif exercise_type == ExerciseType.CLOSE_FREE_EXERCISE.value:
         # ClozeFree uses concept's learning_lemma only; no blank parameters
         return parameters
+    elif exercise_type == ExerciseType.SWIPE_EXERCISE.value:
+        return parameters
     else:
         return None
 
@@ -138,10 +140,14 @@ def generate_exercises(
 
     # Learned (review) cards: one exercise per concept, type and params decided by bin
     if card_mode == 'learned':
+        use_swipe_practice = lesson_flow == 'practice_swipe'
         for concept in concepts:
             concept_id = concept.get('id') or concept.get('concept_id') or concept.get('conceptId', 'unknown')
             bin_number = concept.get('leitner_bin') or concept.get('leitnerBin')
-            selected_type, parameters = _get_learned_exercise_for_bin(bin_number)
+            if use_swipe_practice:
+                selected_type, parameters = (ExerciseType.SWIPE_EXERCISE.value, None)
+            else:
+                selected_type, parameters = _get_learned_exercise_for_bin(bin_number)
             exercise_id = f'{concept_id}_{selected_type}_0'
             exercise_data = _generate_exercise_data(
                 selected_type,

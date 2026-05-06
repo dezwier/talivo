@@ -2314,6 +2314,36 @@ abstract class AppLocalizations {
   /// **'Learn Cards'**
   String get learnStartReview;
 
+  /// No description provided for @learnStartNewCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn'**
+  String get learnStartNewCards;
+
+  /// No description provided for @learnStartPracticeLearnedCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get learnStartPracticeLearnedCards;
+
+  /// No description provided for @learnStartReviewDueCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Due Cards'**
+  String get learnStartReviewDueCards;
+
+  /// No description provided for @learnStartReviewDueCardsNextIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Review Due Cards {time}'**
+  String learnStartReviewDueCardsNextIn(Object time);
+
+  /// No description provided for @learnFinishLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish lesson'**
+  String get learnFinishLesson;
+
   /// No description provided for @learnTotalLabel.
   ///
   /// In en, this message translates to:
