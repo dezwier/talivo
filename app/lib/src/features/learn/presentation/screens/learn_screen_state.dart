@@ -689,6 +689,15 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               onDismiss: _showDismissConfirmation,
               onExerciseStart: _controller.startExerciseTracking,
               onExerciseComplete: _controller.completeExerciseTracking,
+              onDiscoveryAudioBackfilled: ({
+                required int lemmaId,
+                required String audioPath,
+              }) async {
+                _controller.backfillLemmaAudioInLesson(
+                  lemmaId: lemmaId,
+                  audioPath: audioPath,
+                );
+              },
             );
           } else {
             // Show start screen if lesson is not active.
