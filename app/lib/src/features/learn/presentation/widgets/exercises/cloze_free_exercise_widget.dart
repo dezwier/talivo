@@ -938,7 +938,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                                     kScriptAwareRichTextHeightBehavior,
                               ),
                       ),
-                      if (_isFailureAttempt)
+                      if (_hasRedLetters)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
                           child: Align(
