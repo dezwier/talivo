@@ -272,7 +272,13 @@ def run(
         stats["processed"] += 1
 
         try:
-            concept = session.get(Concept, concept_id)
+            concept_row = session.exec(
+                select(
+                    Concept.term,
+                    Concept.description,
+                    Concept.attribution,
+                ).where(Concept.id == concept_id)
+            ).first()
         except OperationalError as e:
             logger.warning(
                 "lemma_prefill DB error reading concept_id=%s (attempt 1): %s",
@@ -281,7 +287,13 @@ def run(
             )
             session.rollback()
             try:
-                concept = session.get(Concept, concept_id)
+                concept_row = session.exec(
+                    select(
+                        Concept.term,
+                        Concept.description,
+                        Concept.attribution,
+                    ).where(Concept.id == concept_id)
+                ).first()
             except OperationalError as retry_error:
                 stats["errors"] += 1
                 print(
@@ -298,12 +310,17 @@ def run(
                 session.rollback()
                 continue
 
-        if concept is None:
+        # End read-only transaction before potentially long LLM call so the session
+        # does not hold a stale connection across 60s+ external requests.
+        session.rollback()
+
+        if concept_row is None:
             stats["skipped"] += 1
             logger.warning("lemma_prefill skipped concept_id=%s: concept missing", concept_id)
             continue
 
-        concept_term = (concept.term or "").strip() or "(empty concept term)"
+        concept_term_raw, concept_description, concept_attribution = concept_row
+        concept_term = (concept_term_raw or "").strip() or "(empty concept term)"
         if dry_run:
             print(
                 f'[dry-run] "{concept_term}" -> {language_code} | users={eligible_users}',
@@ -326,8 +343,8 @@ def run(
                 response = _run_batch_lemma_generation_sync(
                     term=concept_term,
                     target_language_codes=[language_code],
-                    description=concept.description,
-                    attribution=concept.attribution,
+                    description=concept_description,
+                    attribution=concept_attribution,
                     concept_id=concept_id,
                     user_id=None,
                     notify_card_ready=False,
