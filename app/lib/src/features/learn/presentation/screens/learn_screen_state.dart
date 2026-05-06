@@ -27,6 +27,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   bool? _frozenIsLoggedOut;
   bool _lockGrammarButtonVisibility = false;
   bool? _frozenCanShowGrammarButton;
+  _LearnStartSnapshot? _lessonStartSnapshotOverride;
 
   // Track previous user/languages to detect when learning language is changed in settings
   int? _previousUserId;
@@ -268,6 +269,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
 
   Future<void> _handleRefresh() async {
+    if (_lessonStartSnapshotOverride != null && mounted) {
+      setState(() => _lessonStartSnapshotOverride = null);
+    }
     // Get current widget settings if available, otherwise use controller's current state
     // Refresh uses current filter state (including Leitner bins and learning status)
     if (_getCurrentWidgetSettings != null) {
@@ -284,6 +288,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _handleConfigUpdated() async {
+    if (_lessonStartSnapshotOverride != null && mounted) {
+      setState(() => _lessonStartSnapshotOverride = null);
+    }
     // Reload user data from SharedPreferences to get updated Leitner config
     await _controller.refreshUser();
     // Refresh Leitner distribution with new config
@@ -430,6 +437,16 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     if (!hasProgress) {
       // No progress to save, just dismiss
       await _controller.dismissLesson();
+      if (mounted) {
+        setState(() {
+          // Keep start-screen counters/buttons stable after dismissing a lesson.
+          _lessonStartSnapshotOverride ??= _LearnStartSnapshot.fromState(
+            controller: _controller,
+            leitnerDistribution: _leitnerDistribution,
+            isLoadingLeitner: _isLoadingLeitner,
+          );
+        });
+      }
       return;
     }
 
@@ -505,6 +522,15 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       } else {
         // Discard progress
         await _controller.dismissLesson(saveProgress: false);
+        if (mounted) {
+          setState(() {
+            _lessonStartSnapshotOverride ??= _LearnStartSnapshot.fromState(
+              controller: _controller,
+              leitnerDistribution: _leitnerDistribution,
+              isLoadingLeitner: _isLoadingLeitner,
+            );
+          });
+        }
       }
     }
   }
@@ -583,6 +609,12 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               ? (_frozenCanShowGrammarButton ?? false)
               : (!effectiveIsLoggedOut && widget.onOpenGrammarCatalog != null);
           final frozenStart = freezeUi ? _frozenLearnStartSnapshot : null;
+          final lessonStartOverride = (!freezeUi &&
+                  !effectiveShowReportCard &&
+                  !effectiveIsLessonActive)
+              ? _lessonStartSnapshotOverride
+              : null;
+          final effectiveStartSnapshot = lessonStartOverride ?? frozenStart;
 
           // =========================
           // Main learn hub content
@@ -700,23 +732,27 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                     LessonStartWidget(
                       showReadyToLearnHeader: true,
                       tutorialRunId: _learnTutorialRunId,
-                      cardCount: frozenStart?.cardCount ?? _controller.concepts.length,
-                      totalConceptsCount: frozenStart?.totalConceptsCount ??
+                      cardCount: effectiveStartSnapshot?.cardCount ??
+                          _controller.concepts.length,
+                      totalConceptsCount: effectiveStartSnapshot?.totalConceptsCount ??
                           _controller.totalConceptsCount,
-                      filteredConceptsCount: frozenStart?.filteredConceptsCount ??
+                      filteredConceptsCount: effectiveStartSnapshot?.filteredConceptsCount ??
                           _controller.filteredConceptsCount,
                       conceptsWithBothLanguagesCount: effectiveIsLoggedOut
                           ? 85
-                          : (frozenStart?.conceptsWithBothLanguagesCount ??
+                          : (effectiveStartSnapshot?.conceptsWithBothLanguagesCount ??
                               _controller.conceptsWithBothLanguagesCount), // dummy sum when logged out
                       conceptsWithoutCardsCount:
-                          frozenStart?.conceptsWithoutCardsCount ??
+                          effectiveStartSnapshot?.conceptsWithoutCardsCount ??
                               _controller.conceptsWithoutCardsCount,
                       dueCardsCount:
-                          frozenStart?.dueCardsCount ?? _controller.dueCardsCount,
+                          effectiveStartSnapshot?.dueCardsCount ??
+                              _controller.dueCardsCount,
                       cardsToLearn:
-                          frozenStart?.cardsToLearn ?? _controller.cardsToLearn,
-                      cardMode: frozenStart?.cardMode ?? _controller.cardMode,
+                          effectiveStartSnapshot?.cardsToLearn ??
+                              _controller.cardsToLearn,
+                      cardMode: effectiveStartSnapshot?.cardMode ??
+                          _controller.cardMode,
                       onCardsToLearnChanged: _controller.setCardsToLearn,
                       onFilterPressed: !effectiveIsLoggedOut && !freezeUi
                           ? () => _showLearnFilterSheet()
@@ -734,6 +770,16 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                       onGenerateAndStartLesson: effectiveIsLoggedOut
                           ? null
                           : (cardsToLearn, cardMode) async {
+                              if (mounted) {
+                                setState(() {
+                                  _lessonStartSnapshotOverride ??=
+                                      _LearnStartSnapshot.fromState(
+                                    controller: _controller,
+                                    leitnerDistribution: _leitnerDistribution,
+                                    isLoadingLeitner: _isLoadingLeitner,
+                                  );
+                                });
+                              }
                               await _controller.generateWorkout(
                                 cardsToLearn: cardsToLearn,
                                 cardMode: cardMode,

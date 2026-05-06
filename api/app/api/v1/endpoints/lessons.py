@@ -57,7 +57,7 @@ LESSON_SCENARIOS = {
         "card_mode": "learned",
         "include_with_user_lemma": True,
         "include_without_user_lemma": False,
-        "learning_status": "practiced,graduated",
+        "learning_status": "practiced",
         "max_n_strategy": "request",
         "effective_card_mode": "learned",
     },
