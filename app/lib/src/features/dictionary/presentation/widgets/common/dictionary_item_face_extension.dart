@@ -1379,9 +1379,17 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     final immersionRichLemma =
         presentationMode == DictionaryFacePresentationMode.immersion;
     final showIpaAndAudioOnFace = immersionRichLemma;
-    /// One-shot autoplay: only the physical front (first face shown) to avoid double play when both sides are immersion.
+    /// One-shot autoplay:
+    /// - default stacks: front immersion face
+    /// - testing stack: back immersion face (so tap-to-flip can autoplay there)
+    final shouldAutoPlayOnThisFace = widget.flashcardFacePair.isTestingStack
+        ? faceIdentity == 'back'
+        : faceIdentity == 'front';
     final lemmaAudioAutoPlayOnFace =
-        immersionRichLemma && lemmaAudioAutoPlay && faceIdentity == 'front';
+        immersionRichLemma &&
+            lemmaAudioAutoPlay &&
+            includeTutorialWrappers &&
+            shouldAutoPlayOnThisFace;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
