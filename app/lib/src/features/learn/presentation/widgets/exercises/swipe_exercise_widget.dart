@@ -266,6 +266,7 @@ class _SwipeExerciseWidgetState extends State<SwipeExerciseWidget>
                       onReportPressed: () {},
                       useHubScrollableFaces: true,
                       flashcardFacePair: DictionaryFlashcardFacePair.testing,
+                      autoPlayImmersionFaceAudio: true,
                       enableHorizontalFlipDrag: false,
                     ),
                   ),
