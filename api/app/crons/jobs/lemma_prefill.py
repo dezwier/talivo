@@ -21,10 +21,12 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import time
 from collections import Counter
 from typing import Any
 from urllib.parse import urlparse
 
+from sqlalchemy.exc import OperationalError
 from sqlalchemy import and_, func, or_, select, true
 from sqlmodel import Session
 
@@ -41,6 +43,8 @@ from app.services.filter_service import concept_dictionary_visible_for_user
 from app.services.lemma_script_service import build_default_script_text_subquery
 
 logger = logging.getLogger(__name__)
+GENERATION_ATTEMPTS = 3
+GENERATION_RETRY_BACKOFF_SECONDS = 1.0
 
 
 def _db_target_line(database_url: str) -> str:
@@ -266,7 +270,34 @@ def run(
             break
 
         stats["processed"] += 1
-        concept = session.get(Concept, concept_id)
+
+        try:
+            concept = session.get(Concept, concept_id)
+        except OperationalError as e:
+            logger.warning(
+                "lemma_prefill DB error reading concept_id=%s (attempt 1): %s",
+                concept_id,
+                e,
+            )
+            session.rollback()
+            try:
+                concept = session.get(Concept, concept_id)
+            except OperationalError as retry_error:
+                stats["errors"] += 1
+                print(
+                    f'concept_id={concept_id} -> {language_code} | users={eligible_users} | '
+                    f"ERROR: database connection dropped while reading concept: {retry_error}",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                logger.warning(
+                    "lemma_prefill DB error reading concept_id=%s (attempt 2): %s",
+                    concept_id,
+                    retry_error,
+                )
+                session.rollback()
+                continue
+
         if concept is None:
             stats["skipped"] += 1
             logger.warning("lemma_prefill skipped concept_id=%s: concept missing", concept_id)
@@ -290,18 +321,32 @@ def run(
             continue
 
         try:
-            response = _run_batch_lemma_generation_sync(
-                term=concept_term,
-                target_language_codes=[language_code],
-                description=concept.description,
-                attribution=concept.attribution,
-                concept_id=concept_id,
-                user_id=None,
-                notify_card_ready=False,
-                generate_audio=False,
-                schedule_grammar_breakdown_prefill_enabled=False,
-            )
-            generated_count = len(response.lemmas or [])
+            generated_count = 0
+            for attempt in range(1, GENERATION_ATTEMPTS + 1):
+                response = _run_batch_lemma_generation_sync(
+                    term=concept_term,
+                    target_language_codes=[language_code],
+                    description=concept.description,
+                    attribution=concept.attribution,
+                    concept_id=concept_id,
+                    user_id=None,
+                    notify_card_ready=False,
+                    generate_audio=False,
+                    schedule_grammar_breakdown_prefill_enabled=False,
+                )
+                generated_count = len(response.lemmas or [])
+                if generated_count > 0:
+                    break
+                if attempt < GENERATION_ATTEMPTS:
+                    logger.warning(
+                        "lemma_prefill empty generation concept_id=%s language=%s attempt=%s/%s; retrying",
+                        concept_id,
+                        language_code,
+                        attempt,
+                        GENERATION_ATTEMPTS,
+                    )
+                    time.sleep(GENERATION_RETRY_BACKOFF_SECONDS * attempt)
+
             if generated_count > 0:
                 stats["filled"] += 1
                 print(
@@ -316,9 +361,10 @@ def run(
                     flush=True,
                 )
                 logger.warning(
-                    "lemma_prefill failed concept_id=%s language=%s: generated zero lemmas",
+                    "lemma_prefill failed concept_id=%s language=%s: generated zero lemmas after %s attempts",
                     concept_id,
                     language_code,
+                    GENERATION_ATTEMPTS,
                 )
         except Exception as e:
             stats["errors"] += 1
