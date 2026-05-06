@@ -124,6 +124,9 @@ MAX_TIMEOUT_RETRY_ATTEMPTS = 3
 # Lemma JSON can include multiple scripts, IPA, long target-language descriptions, and
 # example sentences; default 4096 is too small for some concepts (truncation → invalid JSON).
 LEMMA_GENERATION_MAX_OUTPUT_TOKENS = 16384
+# Lemma-only HTTP read timeout. Thinking-heavy completions (same model) can exceed the
+# default GEMINI_REQUEST_TIMEOUT_SECONDS (e.g. polysemous English verbs → French).
+LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS = 120
 
 
 def _normalize_cache_tokens_details(raw: Any) -> list[dict[str, Any]]:

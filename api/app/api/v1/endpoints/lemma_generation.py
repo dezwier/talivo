@@ -35,7 +35,11 @@ from app.schemas.lemma import (
 )
 import logging
 
-from app.services.llm_service import call_gemini_api, LEMMA_GENERATION_MAX_OUTPUT_TOKENS
+from app.services.llm_service import (
+    call_gemini_api,
+    LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
+    LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
+)
 from app.services.prompt_service import (
     generate_lemma_system_instruction,
     generate_lemma_user_prompt,
@@ -336,6 +340,7 @@ def _run_batch_lemma_generation_sync(
                 prompt=user_prompt,
                 system_instruction=system_instruction,
                 max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
+                timeout_seconds=LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
                 log_context=f"concept_id={concept_id} term={term!r} language={target_language_code}",
             )
             total_prompt_tokens += token_usage.get('prompt_tokens', 0)
