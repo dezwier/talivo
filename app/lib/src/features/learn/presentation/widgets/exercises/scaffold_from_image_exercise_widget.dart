@@ -128,7 +128,8 @@ class _ScaffoldFromImageExerciseWidgetState
     _originalPhrase = phrase.trim();
 
     final segmentation = segmentForScaffold(_originalPhrase);
-    _expectedWords = segmentation.units;
+    _expectedWords =
+        segmentation.units.map((unit) => unit.toLowerCase()).toList();
     _segmentationMode = segmentation.mode;
 
     // Shuffle words using exercise ID as seed for consistency
@@ -414,6 +415,21 @@ class _ScaffoldFromImageExerciseWidgetState
     );
   }
 
+  double _selectedUnitHeight(
+    BuildContext context, {
+    required bool isGraphemeMode,
+  }) {
+    final textTheme = Theme.of(context).textTheme;
+    final baseFs = textTheme.bodyLarge?.fontSize ?? 16;
+    final fontSize = isGraphemeMode
+        ? (textTheme.titleLarge?.fontSize ?? baseFs * 1.5)
+        : baseFs;
+    final lineHeight = textTheme.bodyLarge?.height ?? 1.2;
+    const verticalPadding = 8.0;
+    const borderWidth = 1.0;
+    return (fontSize * lineHeight) + (verticalPadding * 2) + (borderWidth * 2);
+  }
+
   @override
   Widget build(BuildContext context) {
     // Get the exercise concept
@@ -647,62 +663,73 @@ class _ScaffoldFromImageExerciseWidgetState
                       ],
                     ),
                     const SizedBox(height: 12),
-                    if (_selectedWords.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 8.0),
-                        width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest
-                              .withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .outline
-                                .withValues(alpha: 0.2),
-                            width: 1,
-                          ),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: _selectedUnitHeight(
+                          context,
+                          isGraphemeMode: isGraphemeMode,
                         ),
-                        child: Center(
-                          child: Text(
-                            _segmentationMode == ExerciseSegmentationMode.word
-                                ? 'Tap words below to build the phrase'
-                                : 'Tap units below to build the text',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
-                                ?.copyWith(
+                      ),
+                      child: _selectedWords.isEmpty
+                          ? Container(
+                              padding:
+                                  const EdgeInsets.symmetric(vertical: 8.0),
+                              width: double.infinity,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest
+                                    .withValues(alpha: 0.5),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
                                   color: Theme.of(context)
                                       .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.5),
-                                  fontStyle: FontStyle.italic,
+                                      .outline
+                                      .withValues(alpha: 0.2),
+                                  width: 1,
                                 ),
-                          ),
-                        ),
-                      )
-                    else
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: _selectedWords.asMap().entries.map((entry) {
-                          return _buildPhraseWordButton(
-                            context,
-                            entry.value,
-                            entry.key,
-                            learningLanguageCode: learningLanguageCode,
-                            scriptName: learningScriptMeta.scriptName,
-                            scriptCode: learningScriptMeta.scriptCode,
-                            learningFontSizeFromApi:
-                                learningScriptMeta.learningFontSize,
-                            applyDbScriptSizing: applyLearningScriptSizing,
-                            learningFontSizingContext: learningFontSizingContext,
-                            isGraphemeMode: isGraphemeMode,
-                          );
-                        }).toList(),
-                      ),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  _segmentationMode ==
+                                          ExerciseSegmentationMode.word
+                                      ? 'Tap words below to build the phrase'
+                                      : 'Tap units below to build the text',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodyMedium
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.5),
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                ),
+                              ),
+                            )
+                          : Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children:
+                                  _selectedWords.asMap().entries.map((entry) {
+                                return _buildPhraseWordButton(
+                                  context,
+                                  entry.value,
+                                  entry.key,
+                                  learningLanguageCode: learningLanguageCode,
+                                  scriptName: learningScriptMeta.scriptName,
+                                  scriptCode: learningScriptMeta.scriptCode,
+                                  learningFontSizeFromApi:
+                                      learningScriptMeta.learningFontSize,
+                                  applyDbScriptSizing: applyLearningScriptSizing,
+                                  learningFontSizingContext:
+                                      learningFontSizingContext,
+                                  isGraphemeMode: isGraphemeMode,
+                                );
+                              }).toList(),
+                            ),
+                    ),
                   ],
                 ),
               ),
