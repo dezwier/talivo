@@ -336,6 +336,7 @@ def _run_batch_lemma_generation_sync(
                 prompt=user_prompt,
                 system_instruction=system_instruction,
                 max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
+                log_context=f"concept_id={concept_id} term={term!r} language={target_language_code}",
             )
             total_prompt_tokens += token_usage.get('prompt_tokens', 0)
             total_output_tokens += token_usage.get('output_tokens', 0)

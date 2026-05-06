@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 from typing import Dict
 from datetime import datetime
 import logging
+from sqlalchemy.exc import IntegrityError
 
 from app.models.models import User, Lemma, LemmaScript, UserLemmaScript, Exercise, Lesson
 from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
@@ -83,7 +84,19 @@ def complete_lesson_logic(
         end_time=lesson_end_time
     )
     session.add(lesson)
-    session.flush()  # Flush to get the lesson ID
+    try:
+        session.flush()  # Flush to get the lesson ID
+    except IntegrityError as e:
+        session.rollback()
+        logger.error(
+            "Lesson creation failed for user %s with kind=%s: %s",
+            request.user_id,
+            request.kind,
+            str(e),
+        )
+        raise ValueError(
+            f"Invalid lesson kind '{request.kind}' for current database constraints"
+        ) from e
     
     # Get or create UserLemmaScript records for each (lemma_id, script_id)
     user_lemma_script_map: Dict[tuple[int, int], UserLemmaScript] = {}
