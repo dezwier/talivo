@@ -25,6 +25,8 @@ class DictionaryCardsDrawer extends StatefulWidget {
   final int? isComplete;
   final bool canEditCards;
   final ScrollController? scrollController;
+  final String? emptyTitle;
+  final String? emptyHint;
 
   const DictionaryCardsDrawer({
     super.key,
@@ -44,6 +46,8 @@ class DictionaryCardsDrawer extends StatefulWidget {
     this.isComplete,
     this.canEditCards = false,
     this.scrollController,
+    this.emptyTitle,
+    this.emptyHint,
   });
 
   @override
@@ -270,6 +274,8 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
                   onRefreshConcept: null,
                   canEditCardsInTopic: widget.canEditCards,
                   showShareRequestActions: false,
+                  emptyTitle: widget.emptyTitle,
+                  emptyHint: widget.emptyHint,
                 ),
               ),
             ],
@@ -297,6 +303,8 @@ void showDictionaryCardsDrawer({
   int? hasAudio,
   int? isComplete,
   bool canEditCards = false,
+  String? emptyTitle,
+  String? emptyHint,
 }) {
   showModalBottomSheet(
     context: context,
@@ -322,6 +330,8 @@ void showDictionaryCardsDrawer({
         isComplete: isComplete,
         canEditCards: canEditCards,
         scrollController: scrollController,
+        emptyTitle: emptyTitle,
+        emptyHint: emptyHint,
       ),
     ),
   );

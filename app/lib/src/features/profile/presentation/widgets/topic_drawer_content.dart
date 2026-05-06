@@ -39,6 +39,10 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
   /// Refetch topic list after grammar breakdown / concept refresh (same as Cards tab).
   final Future<void> Function(int conceptId)? onRefreshConcept;
 
+  /// When non-null, replaces the default topic-drawer empty copy (e.g. Leitner bin drawer).
+  final String? emptyTitle;
+  final String? emptyHint;
+
   const DictionaryItemsDrawerContent({
     super.key,
     required this.isLoading,
@@ -62,6 +66,8 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
     this.onAcceptShareRequest,
     this.onDeclineShareRequest,
     this.onRefreshConcept,
+    this.emptyTitle,
+    this.emptyHint,
   });
 
   @override
@@ -103,14 +109,15 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                AppLocalizations.of(context)!.topicsNoItemsInTopic,
+                emptyTitle ?? AppLocalizations.of(context)!.topicsNoItemsInTopic,
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
               ),
               const SizedBox(height: 8),
               Text(
-                AppLocalizations.of(context)!.topicsAddPhrasesToTopicHint,
+                emptyHint ??
+                    AppLocalizations.of(context)!.topicsAddPhrasesToTopicHint,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context)
                           .colorScheme

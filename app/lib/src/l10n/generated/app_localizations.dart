@@ -2242,6 +2242,18 @@ abstract class AppLocalizations {
   /// **'New cards'**
   String get learnBinWithNewCards;
 
+  /// No description provided for @learnBinDrawerEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No cards in this bin'**
+  String get learnBinDrawerEmptyTitle;
+
+  /// No description provided for @learnBinDrawerEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Review cards from the previous bin to see them here'**
+  String get learnBinDrawerEmptyHint;
+
   /// No description provided for @learnReviewInTime.
   ///
   /// In en, this message translates to:
@@ -2413,7 +2425,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnTutorialDueButton.
   ///
   /// In en, this message translates to:
-  /// **'Test your retention by reviewing due cards at specific time intervals.'**
+  /// **'Test your retention by reviewing due cards at specific time intervals. Succeeding reviews move your cards to the next bins.'**
   String get learnTutorialDueButton;
 
   /// No description provided for @learnTutorialFilterButton.
