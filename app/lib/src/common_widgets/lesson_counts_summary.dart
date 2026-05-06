@@ -54,19 +54,11 @@ class LessonCountsSummary extends StatelessWidget {
       null,
     ];
     final l10n = AppLocalizations.of(context)!;
-    final firstNextAt = leitnerDistribution?.firstNextReviewAt;
-    final showNextReviewInDueLabel =
-        dueCardsCount == 0 &&
-        firstNextAt != null &&
-        firstNextAt.isAfter(DateTime.now());
-    final dueLabel = showNextReviewInDueLabel
-        ? l10n.learnDueForReviewNextIn(_formatFirstNextReview(firstNextAt))
-        : l10n.learnDueForReview;
     final labels = [
       l10n.learnNewCards,
       l10n.learnLearningCards,
       l10n.learnGraduatedCards,
-      dueLabel,
+      l10n.learnDueForReview,
       l10n.learnTotalLabel,
     ];
 
@@ -97,7 +89,7 @@ class LessonCountsSummary extends StatelessWidget {
     );
   }
 
-  static String _formatFirstNextReview(DateTime? date) {
+  static String formatFirstNextReview(DateTime? date) {
     if (date == null) return 'in 1m';
     final now = DateTime.now();
     final difference = date.difference(now);

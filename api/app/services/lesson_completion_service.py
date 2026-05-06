@@ -199,6 +199,9 @@ def complete_lesson_logic(
     for unit_key in units_to_update:
         user_lemma_script = user_lemma_script_map.get(unit_key)
         if user_lemma_script:
+            if request.kind == "practice":
+                # Dedicated practice mode never mutates SRS.
+                continue
             if (
                 request.kind == "learned"
                 and user_lemma_script.next_review_at is not None

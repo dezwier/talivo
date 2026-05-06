@@ -4,29 +4,30 @@ import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 
 /// Controller for managing learn state: concepts, exercises, loading, counts, and lesson state.
 class LearnStateController extends ChangeNotifier {
-  List<Map<String, dynamic>> _concepts = []; // List of concepts, each with learning_lemma and native_lemma
+  List<Map<String, dynamic>> _concepts =
+      []; // List of concepts, each with learning_lemma and native_lemma
   List<Exercise> _exercises = []; // List of exercises generated from concepts
   bool _isLoading = true;
   bool _isRefreshing = false;
   String? _errorMessage;
   String? _learningLanguage;
   String? _nativeLanguage;
-  
+
   // Counts for cascading display
   int _totalConceptsCount = 0;
   int _filteredConceptsCount = 0;
   int _conceptsWithBothLanguagesCount = 0;
   int _conceptsWithoutCardsCount = 0;
   int _dueCardsCount = 0;
-  
+
   // Lesson state
   bool _isLessonActive = false;
   int _currentLessonIndex = 0; // Now tracks exercise index
   int _cardsToLearn = 10; // Number of cards to learn (fixed at 10)
   bool _showReportCard = false;
-  String _cardMode = 'auto'; // 'auto', 'new', or 'learned' - auto picks due cards first, then new
+  String _cardMode = 'auto'; // 'auto', 'new', 'learned', or 'practice'
   LessonScenario _activeLessonScenario = LessonScenario.reviewCards;
-  
+
   // Getters
   List<Map<String, dynamic>> get concepts => _concepts;
   List<Exercise> get exercises => _exercises;
@@ -35,14 +36,14 @@ class LearnStateController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   String? get learningLanguage => _learningLanguage;
   String? get nativeLanguage => _nativeLanguage;
-  
+
   // Count getters
   int get totalConceptsCount => _totalConceptsCount;
   int get filteredConceptsCount => _filteredConceptsCount;
   int get conceptsWithBothLanguagesCount => _conceptsWithBothLanguagesCount;
   int get conceptsWithoutCardsCount => _conceptsWithoutCardsCount;
   int get dueCardsCount => _dueCardsCount;
-  
+
   // Lesson state getters
   bool get isLessonActive => _isLessonActive;
   int get currentLessonIndex => _currentLessonIndex;
@@ -50,9 +51,10 @@ class LearnStateController extends ChangeNotifier {
   bool get showReportCard => _showReportCard;
   String get cardMode => _cardMode;
   bool get includeNewCards => _cardMode == 'new';
-  bool get includeLearnedCards => _cardMode == 'learned';
+  bool get includeLearnedCards =>
+      _cardMode == 'learned' || _cardMode == 'practice';
   LessonScenario get activeLessonScenario => _activeLessonScenario;
-  
+
   // Setters
   void setLoading(bool loading) {
     if (_isLoading != loading) {
@@ -60,45 +62,45 @@ class LearnStateController extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
+
   void setRefreshing(bool refreshing) {
     if (_isRefreshing != refreshing) {
       _isRefreshing = refreshing;
       notifyListeners();
     }
   }
-  
+
   void setErrorMessage(String? error) {
     if (_errorMessage != error) {
       _errorMessage = error;
       notifyListeners();
     }
   }
-  
+
   void setLearningLanguage(String? language) {
     if (_learningLanguage != language) {
       _learningLanguage = language;
       notifyListeners();
     }
   }
-  
+
   void setNativeLanguage(String? language) {
     if (_nativeLanguage != language) {
       _nativeLanguage = language;
       notifyListeners();
     }
   }
-  
+
   void setConcepts(List<Map<String, dynamic>> concepts) {
     _concepts = concepts;
     notifyListeners();
   }
-  
+
   void setExercises(List<Exercise> exercises) {
     _exercises = exercises;
     notifyListeners();
   }
-  
+
   void setCounts({
     int? totalConceptsCount,
     int? filteredConceptsCount,
@@ -107,19 +109,23 @@ class LearnStateController extends ChangeNotifier {
     int? dueCardsCount,
   }) {
     bool hasChanges = false;
-    if (totalConceptsCount != null && _totalConceptsCount != totalConceptsCount) {
+    if (totalConceptsCount != null &&
+        _totalConceptsCount != totalConceptsCount) {
       _totalConceptsCount = totalConceptsCount;
       hasChanges = true;
     }
-    if (filteredConceptsCount != null && _filteredConceptsCount != filteredConceptsCount) {
+    if (filteredConceptsCount != null &&
+        _filteredConceptsCount != filteredConceptsCount) {
       _filteredConceptsCount = filteredConceptsCount;
       hasChanges = true;
     }
-    if (conceptsWithBothLanguagesCount != null && _conceptsWithBothLanguagesCount != conceptsWithBothLanguagesCount) {
+    if (conceptsWithBothLanguagesCount != null &&
+        _conceptsWithBothLanguagesCount != conceptsWithBothLanguagesCount) {
       _conceptsWithBothLanguagesCount = conceptsWithBothLanguagesCount;
       hasChanges = true;
     }
-    if (conceptsWithoutCardsCount != null && _conceptsWithoutCardsCount != conceptsWithoutCardsCount) {
+    if (conceptsWithoutCardsCount != null &&
+        _conceptsWithoutCardsCount != conceptsWithoutCardsCount) {
       _conceptsWithoutCardsCount = conceptsWithoutCardsCount;
       hasChanges = true;
     }
@@ -131,35 +137,35 @@ class LearnStateController extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
+
   void setLessonActive(bool active) {
     if (_isLessonActive != active) {
       _isLessonActive = active;
       notifyListeners();
     }
   }
-  
+
   void setCurrentLessonIndex(int index) {
     if (_currentLessonIndex != index) {
       _currentLessonIndex = index;
       notifyListeners();
     }
   }
-  
+
   void setCardsToLearn(int count) {
     if (count != _cardsToLearn && count > 0) {
       _cardsToLearn = count;
       notifyListeners();
     }
   }
-  
+
   void setShowReportCard(bool show) {
     if (_showReportCard != show) {
       _showReportCard = show;
       notifyListeners();
     }
   }
-  
+
   void setCardMode(String mode) {
     if (_cardMode != mode) {
       _cardMode = mode;
@@ -173,14 +179,14 @@ class LearnStateController extends ChangeNotifier {
       notifyListeners();
     }
   }
-  
+
   void resetLessonState() {
     _isLessonActive = false;
     _currentLessonIndex = 0;
     _showReportCard = false;
     notifyListeners();
   }
-  
+
   void clearConceptsAndExercises() {
     _concepts = [];
     _exercises = [];

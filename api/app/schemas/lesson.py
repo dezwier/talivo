@@ -51,7 +51,7 @@ class UserLemmaUpdate(BaseModel):
 class CompleteLessonRequest(BaseModel):
     """Request to complete a lesson."""
     user_id: int = Field(..., description="User ID")
-    kind: str = Field(..., description="Lesson kind: 'new', 'learned', or 'all'")
+    kind: str = Field(..., description="Lesson kind: 'new', 'learned', 'practice', or 'all'")
     exercises: List[ExerciseData] = Field(..., description="List of exercises completed (excluding discovery/summary)")
     user_lemmas: Optional[List[UserLemmaUpdate]] = Field(
         default_factory=list,
@@ -62,8 +62,8 @@ class CompleteLessonRequest(BaseModel):
     @classmethod
     def validate_kind(cls, v: str) -> str:
         """Validate that kind is one of the allowed values."""
-        if v not in ('new', 'learned', 'all'):
-            raise ValueError("kind must be 'new', 'learned', or 'all'")
+        if v not in ('new', 'learned', 'practice', 'all'):
+            raise ValueError("kind must be 'new', 'learned', 'practice', or 'all'")
         return v
     
     class Config:

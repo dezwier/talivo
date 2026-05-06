@@ -6,12 +6,12 @@ import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 /// Service for lesson completion - syncing exercises and user lemma progress to backend
 class LessonService {
   /// Complete a lesson by syncing exercises and user lemma updates to the backend.
-  /// 
+  ///
   /// Args:
   ///   userId: User ID
   ///   kind: Lesson kind ('new', 'learned', or 'all')
   ///   performances: List of ExercisePerformance objects from the lesson
-  /// 
+  ///
   /// Returns a map with:
   ///   - 'success': bool
   ///   - 'message': String (if error)
@@ -23,10 +23,11 @@ class LessonService {
     required List<ExercisePerformance> performances,
   }) async {
     // Filter out discovery and summary exercises
-    final validPerformances = performances.where((p) => 
-      p.exerciseType != ExerciseType.discovery && 
-      p.exerciseType != ExerciseType.summary
-    ).toList();
+    final validPerformances = performances
+        .where((p) =>
+            p.exerciseType != ExerciseType.discovery &&
+            p.exerciseType != ExerciseType.summary)
+        .toList();
 
     if (validPerformances.isEmpty) {
       return {
@@ -38,9 +39,11 @@ class LessonService {
     }
 
     // Build exercises list (script-level progress requires learning script id)
-    final scriptReadyPerformances = validPerformances.where(
-      (p) => p.learningLemmaId != null && p.learningScriptId != null,
-    ).toList();
+    final scriptReadyPerformances = validPerformances
+        .where(
+          (p) => p.learningLemmaId != null && p.learningScriptId != null,
+        )
+        .toList();
     if (scriptReadyPerformances.isEmpty) {
       return {
         'success': true,
@@ -85,12 +88,16 @@ class LessonService {
     };
 
     try {
-      final responseData = await ApiClient().post('/lessons/complete', body: requestBody) as Map<String, dynamic>;
+      final responseData = await ApiClient()
+          .post('/lessons/complete', body: requestBody) as Map<String, dynamic>;
       return {
         'success': true,
-        'message': (responseData['message'] as String?) ?? 'Lesson completed successfully',
-        'created_exercises_count': responseData['created_exercises_count'] as int? ?? 0,
-        'updated_user_lemmas_count': responseData['updated_user_lemmas_count'] as int? ?? 0,
+        'message': (responseData['message'] as String?) ??
+            'Lesson completed successfully',
+        'created_exercises_count':
+            responseData['created_exercises_count'] as int? ?? 0,
+        'updated_user_lemmas_count':
+            responseData['updated_user_lemmas_count'] as int? ?? 0,
       };
     } on ApiException catch (e) {
       return {
@@ -105,4 +112,3 @@ class LessonService {
     }
   }
 }
-

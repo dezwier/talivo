@@ -57,6 +57,7 @@ class ExerciseType(str, Enum):
     SCAFFOLD_FROM_IMAGE = "scaffold_from_image"
     CLOSE_EXERCISE = "close_exercise"
     CLOSE_FREE_EXERCISE = "close_free_exercise"
+    SWIPE_EXERCISE = "swipe_exercise"
 
 
 class LemmaEntryKind(str, Enum):

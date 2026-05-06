@@ -3,6 +3,7 @@ import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -20,7 +21,8 @@ class ExerciseCarouselWidget extends StatefulWidget {
   final VoidCallback? onFinish;
   final VoidCallback? onDismiss;
   final Function(Exercise exercise)? onExerciseStart;
-  final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Function(Exercise exercise, ExerciseOutcome outcome,
+      {int? hintCount, String? failureReason})? onExerciseComplete;
 
   const ExerciseCarouselWidget({
     super.key,
@@ -71,7 +73,8 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
   void didUpdateWidget(ExerciseCarouselWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Check if we navigated forward (to next exercise)
-    if (widget.currentIndex > oldWidget.currentIndex && oldWidget.currentIndex >= 0) {
+    if (widget.currentIndex > oldWidget.currentIndex &&
+        oldWidget.currentIndex >= 0) {
       if (_lastAutoPlayedIndex != widget.currentIndex) {
         _shouldAutoPlay = true;
         _lastAutoPlayedIndex = widget.currentIndex;
@@ -115,7 +118,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
 
   void _handleNext() {
     final currentExercise = widget.exercises[widget.currentIndex];
-    
+
     // For matchImageAudio exercises, check answer first if not checked
     if (currentExercise.type == ExerciseType.matchImageAudio) {
       final state = _matchImageAudioKey.currentState;
@@ -132,7 +135,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
         }
       }
     }
-    
+
     // Move to next exercise
     if (widget.currentIndex < widget.exercises.length - 1) {
       if (widget.onNext != null) {
@@ -181,7 +184,8 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
           Icon(
             iconData,
             size: AppTypography.scaleFontSize(13),
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+            color:
+                Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
           ),
           const SizedBox(width: 6),
         ],
@@ -221,16 +225,19 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
       );
     }
 
-    if (widget.currentIndex < 0 || widget.currentIndex >= widget.exercises.length) {
+    if (widget.currentIndex < 0 ||
+        widget.currentIndex >= widget.exercises.length) {
       return const Center(
         child: Text('Invalid exercise index'),
       );
     }
 
     final currentExercise = widget.exercises[widget.currentIndex];
-    final metaPaddingBottom = currentExercise.type == ExerciseType.discovery
-        ? 8.0
-        : 8.0;
+    final metaPaddingBottom =
+        currentExercise.type == ExerciseType.discovery ? 8.0 : 8.0;
+
+    final isPracticeLesson =
+        widget.lessonScenario == LessonScenario.practiceCards;
 
     return Stack(
       children: [
@@ -242,7 +249,8 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                 child: Column(
                   children: [
                     Padding(
-                      padding: EdgeInsets.fromLTRB(16, 25, 16, metaPaddingBottom),
+                      padding:
+                          EdgeInsets.fromLTRB(16, 25, 16, metaPaddingBottom),
                       child: _buildMetaLine(
                         context,
                         exerciseTypeName: currentExercise.type.displayName,
@@ -258,7 +266,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                         learningLanguage: widget.learningLanguage,
                         autoPlay: shouldAutoPlayThisBuild,
                         onComplete: _handleExerciseComplete,
-                        matchImageAudioKey: currentExercise.type == ExerciseType.matchImageAudio ? _matchImageAudioKey : null,
+                        matchImageAudioKey:
+                            currentExercise.type == ExerciseType.matchImageAudio
+                                ? _matchImageAudioKey
+                                : null,
                         onExerciseStart: widget.onExerciseStart,
                         onExerciseComplete: widget.onExerciseComplete,
                       ),
@@ -282,8 +293,8 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                   Icons.arrow_back,
                   size: 18,
                   color: Theme.of(context).colorScheme.onSurface.withValues(
-                    alpha: isFirstExercise ? 0.2 : 0.4,
-                  ),
+                        alpha: isFirstExercise ? 0.2 : 0.4,
+                      ),
                 ),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
@@ -305,7 +316,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                   icon: Icon(
                     Icons.close,
                     size: 18,
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.4),
                   ),
                   padding: EdgeInsets.zero,
                   constraints: const BoxConstraints(),
@@ -322,7 +336,8 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
             currentExercise.type != ExerciseType.matchPhraseDescription &&
             currentExercise.type != ExerciseType.scaffoldFromImage &&
             currentExercise.type != ExerciseType.closeExercise &&
-            currentExercise.type != ExerciseType.closeFreeExercise)
+            currentExercise.type != ExerciseType.closeFreeExercise &&
+            currentExercise.type != ExerciseType.swipeExercise)
           Positioned(
             left: 16,
             right: 16,
@@ -336,8 +351,21 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
               ),
             ),
           ),
+        if (isPracticeLesson)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: SafeArea(
+              top: false,
+              child: ExerciseNextButton(
+                onPressed: widget.onFinish,
+                label: AppLocalizations.of(context)!.learnFinishLesson,
+                icon: Icons.flag_rounded,
+              ),
+            ),
+          ),
       ],
     );
   }
 }
-

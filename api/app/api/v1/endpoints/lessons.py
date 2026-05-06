@@ -332,6 +332,22 @@ async def generate_lesson(
             concept_id=request.concept_id,
             learning_script_codes=request.learning_script_codes,
         )
+    if card_mode == "practice":
+        practice_cfg = LESSON_SCENARIOS["practice_cards"]
+        return generate_lesson_concepts(
+            session=session,
+            user_id=user_id,
+            language=request.language,
+            native_language=request.native_language,
+            max_n=request.max_n,
+            filter_config=_clone_filter_for_learning_status(
+                request.filter_config, practice_cfg["learning_status"]
+            ),
+            include_with_user_lemma=practice_cfg["include_with_user_lemma"],
+            include_without_user_lemma=practice_cfg["include_without_user_lemma"],
+            concept_id=request.concept_id,
+            learning_script_codes=request.learning_script_codes,
+        )
     if card_mode == "new":
         max_n = request.max_n if request.max_n is not None else 4
         return generate_lesson_concepts(

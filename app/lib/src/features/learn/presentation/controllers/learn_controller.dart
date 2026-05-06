@@ -260,9 +260,8 @@ class LearnController extends ChangeNotifier implements FilterState {
 
   Future<void> _syncLessonToBackend() async {
     try {
-      // Determine lesson kind from cardMode (will be 'new' or 'learned' after auto mode resolves)
-      final kind = _stateController
-          .cardMode; // 'new' or 'learned' (auto mode resolves to one of these)
+      // Determine lesson kind from current mode.
+      final kind = _stateController.cardMode;
 
       final result = await LessonService.completeLesson(
         userId: _authProvider.currentUser!.id,
@@ -437,11 +436,11 @@ class LearnController extends ChangeNotifier implements FilterState {
       } else {
         // Use explicit mode
         final includeNewCards = requestedMode == 'new';
-        final includeLearnedCards = requestedMode == 'learned';
+        final includeLearnedCards =
+            requestedMode == 'learned' || requestedMode == 'practice';
         effectiveMode = requestedMode;
         _stateController.setCardMode(requestedMode);
 
-        // New cards should always be 4, learned cards should use cardsToLearn (10)
         final maxN = includeNewCards ? 4 : _stateController.cardsToLearn;
 
         result = await LearnService.getNewCards(
@@ -461,6 +460,7 @@ class LearnController extends ChangeNotifier implements FilterState {
           learningStatus: getEffectiveLearningStatus(),
           learningScriptCodes:
               _filterController.getEffectiveLearningScriptCodes(),
+          cardMode: requestedMode,
         );
       }
 
@@ -506,8 +506,9 @@ class LearnController extends ChangeNotifier implements FilterState {
 
           final exercisesResult = await LearnService.generateExercises(
             concepts: concepts,
-            cardMode: effectiveMode,
+            cardMode: effectiveMode == 'practice' ? 'learned' : effectiveMode,
             dueConceptIds: dueConceptIdsList,
+            lessonFlow: effectiveMode == 'practice' ? 'practice_swipe' : null,
           );
 
           if (exercisesResult['success'] == true) {
@@ -619,6 +620,9 @@ class LearnController extends ChangeNotifier implements FilterState {
     if (cardMode == 'new') {
       return LessonScenario.newCards;
     }
+    if (cardMode == 'practice') {
+      return LessonScenario.practiceCards;
+    }
     if (cardMode == 'learned') {
       return _stateController.dueCardsCount > 0
           ? LessonScenario.reviewCards
@@ -633,6 +637,9 @@ class LearnController extends ChangeNotifier implements FilterState {
   }) {
     if (cardMode == 'new') {
       return LessonScenario.newCards;
+    }
+    if (cardMode == 'practice') {
+      return LessonScenario.practiceCards;
     }
     if (cardMode == 'learned') {
       return dueCardsCount > 0
