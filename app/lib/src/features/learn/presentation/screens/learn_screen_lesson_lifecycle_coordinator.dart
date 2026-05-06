@@ -18,20 +18,23 @@ extension _LearnScreenStateLessonLifecycleCoordinator on _LearnScreenState {
 
   /// Refresh all Learn-tab data that depends on lesson sync results.
   Future<void> _refreshAfterLessonSync() async {
+    if (_lessonStartSnapshotOverride != null && mounted) {
+      _mutateState(() => _lessonStartSnapshotOverride = null);
+    }
     // Do not call authProvider.refreshUser() here: it would notify and trigger
     // _onAuthChanged -> _initializeController(), starting a second loadNewCards()
     // that races with the single refresh() below.
     await _controller.refreshUser();
     await _loadLeitnerDistribution();
-    if (_getCurrentWidgetSettings != null) {
-      final settings = _getCurrentWidgetSettings!();
-      await _controller.refresh(
-        cardsToLearn: settings['cardsToLearn'] as int,
-        cardMode: settings['cardMode'] as String,
-      );
-    } else {
-      await _controller.refresh();
-    }
+    final cardsToLearn = _getCurrentWidgetSettings != null
+        ? (_getCurrentWidgetSettings!()['cardsToLearn'] as int)
+        : _controller.cardsToLearn;
+    // Always restore Learn hub in auto mode after any lesson/report flow.
+    // This prevents practice-mode filters from leaking into counters/button enablement.
+    await _controller.refresh(
+      cardsToLearn: cardsToLearn,
+      cardMode: 'auto',
+    );
 
     // Single setState at the end to reduce "reloading multiple times" feeling
     if (mounted) {
