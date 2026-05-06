@@ -54,12 +54,20 @@ class LessonCountsSummary extends StatelessWidget {
       null,
     ];
     final l10n = AppLocalizations.of(context)!;
+    final cardsSuffix = l10n.leaderboardCountLabelCards;
+    final firstNextReviewAt = leitnerDistribution?.firstNextReviewAt;
+    final showDueTimeOnCounter = dueCardsCount == 0 &&
+        firstNextReviewAt != null &&
+        firstNextReviewAt.isAfter(DateTime.now());
+    final dueLabel = showDueTimeOnCounter
+        ? '${l10n.learnDueForReview} $cardsSuffix (${LessonCountsSummary.formatFirstNextReview(firstNextReviewAt)})'
+        : '${l10n.learnDueForReview} $cardsSuffix';
     final labels = [
-      l10n.learnNewCards,
-      l10n.learnLearningCards,
-      l10n.learnGraduatedCards,
-      l10n.learnDueForReview,
-      l10n.learnTotalLabel,
+      '${l10n.learnNewCards} $cardsSuffix',
+      '${l10n.learnLearningCards} $cardsSuffix',
+      '${l10n.learnGraduatedCards} $cardsSuffix',
+      dueLabel,
+      '${l10n.learnTotalLabel} $cardsSuffix',
     ];
 
     final counts = [
@@ -164,7 +172,7 @@ class _TextRow extends StatelessWidget {
                 child: Text(
                   label,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+                    color: colorScheme.onSurface.withValues(alpha: 0.9),
                     fontWeight: FontWeight.w500,
                     fontSize: AppTypography.scaleFontSize(13.5),
                   ),
@@ -176,7 +184,7 @@ class _TextRow extends StatelessWidget {
         Text(
           count.toString(),
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: colorScheme.onSurfaceVariant.withValues(alpha: 0.7),
+            color: colorScheme.onSurface.withValues(alpha: 0.92),
             fontWeight: FontWeight.w500,
             fontSize: AppTypography.scaleFontSize(13.5),
           ),

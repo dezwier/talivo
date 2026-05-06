@@ -73,6 +73,7 @@ class LessonStartWidget extends StatefulWidget {
 }
 
 class _LessonStartWidgetState extends State<LessonStartWidget> {
+  static const _learnHubBackgroundAsset = 'assets/images/learn_hub_background.png';
   final _tutorialLeitnerKey = GlobalKey();
   final _tutorialCountersKey = GlobalKey();
   final _tutorialFiltersKey = GlobalKey();
@@ -148,7 +149,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   }
 
   Widget _buildFilterAndStartRow(BuildContext context, {required bool isWideScreen}) {
-    const buttonHeight = 48.0;
+    const buttonHeight = 44.0;
+    const buttonSpacing = 6.0;
     final newCardsCount = widget.leitnerDistribution?.newConceptsCount ?? 0;
     final learningCardsCount =
         LessonCountsSummary.learningCount(widget.leitnerDistribution);
@@ -260,63 +262,24 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       label: l10n.learnStartNewCards,
       icon: Icons.view_carousel_rounded,
       scenarioCount: newCardsCount,
-      tintColor: const Color(0xFF6B8E5A),
+      tintColor: const Color(0xFF97B68A),
     );
     final Widget practiceCardsButton = buildScenarioButton(
       scenario: LessonScenario.practiceCards,
       label: l10n.learnStartPracticeLearnedCards,
       icon: Icons.fitness_center_rounded,
       scenarioCount: learningCardsCount,
-      tintColor: const Color.fromARGB(255, 95, 172, 202),
+      tintColor: const Color(0xFF9CC8DB),
     );
-    final firstNextReviewAt = widget.leitnerDistribution?.firstNextReviewAt;
-    final showDueTimeOnReviewButton = dueCardsCount == 0 &&
-        firstNextReviewAt != null &&
-        firstNextReviewAt.isAfter(DateTime.now());
     final Widget reviewDueCardsButton = buildScenarioButton(
       scenario: LessonScenario.reviewCards,
-      label: showDueTimeOnReviewButton
-          ? l10n.learnStartReviewDueCardsNextIn(
-              LessonCountsSummary.formatFirstNextReview(
-                firstNextReviewAt,
-              ),
-            )
-          : l10n.learnStartReviewDueCards,
+      label: l10n.learnStartReviewDueCards,
       icon: Icons.school_rounded,
       scenarioCount: dueCardsCount,
-      tintColor: const Color.fromARGB(255, 243, 191, 19),
+      tintColor: const Color(0xFFEACB79),
       isFullWidth: true,
     );
 
-    final isFilterEnabled = widget.isOnline && widget.onFilterPressed != null;
-    final Widget filterHubButton = Tooltip(
-      message: l10n.filterFiltersTitle,
-      waitDuration: Duration.zero,
-      child: SizedBox(
-        width: buttonHeight,
-        height: buttonHeight,
-        child: Container(
-          decoration: learnHubButtonShell(
-            colorScheme.surfaceContainerHighest.withValues(alpha: 0.8),
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              key: _tutorialFiltersKey,
-              borderRadius: BorderRadius.circular(10),
-              onTap: isFilterEnabled ? widget.onFilterPressed : null,
-              child: Icon(
-                Icons.filter_list,
-                size: 22,
-                color: colorScheme.onSurface.withValues(
-                  alpha: isFilterEnabled ? 0.9 : 0.45,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
     final grammarButton = widget.onGrammarPressed != null
         ? Container(
             width: double.infinity,
@@ -342,41 +305,104 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
           )
         : null;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+    final countersCard = RepaintBoundary(
+      key: _tutorialCountersKey,
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+            width: 1.0,
+            style: BorderStyle.solid,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Stack(
           children: [
-            Expanded(
-              child: RepaintBoundary(
-                key: _tutorialStartKey,
-                child: newCardsButton,
+            Positioned.fill(
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Opacity(
+                  opacity: 0.14,
+                  child: Transform.scale(
+                    scale: 1.45,
+                    alignment: Alignment.bottomLeft,
+                    child: Image.asset(
+                      _learnHubBackgroundAsset,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.bottomLeft,
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: RepaintBoundary(
-                key: _tutorialPracticeKey,
-                child: practiceCardsButton,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: LessonCountsSummary(
+                conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
+                dueCardsCount: widget.dueCardsCount,
+                leitnerDistribution: widget.leitnerDistribution,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: RepaintBoundary(
-                key: _tutorialDueKey,
-                child: reviewDueCardsButton,
+      ),
+    );
+
+    const panelHeight = (buttonHeight * 3) + (buttonSpacing * 2);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: panelHeight,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                flex: 11,
+                child: countersCard,
               ),
-            ),
-            const SizedBox(width: 8),
-            filterHubButton,
-          ],
+              const SizedBox(width: 10),
+              Flexible(
+                flex: 7,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: RepaintBoundary(
+                        key: _tutorialStartKey,
+                        child: newCardsButton,
+                      ),
+                    ),
+                    const SizedBox(height: buttonSpacing),
+                    Expanded(
+                      child: RepaintBoundary(
+                        key: _tutorialPracticeKey,
+                        child: practiceCardsButton,
+                      ),
+                    ),
+                    const SizedBox(height: buttonSpacing),
+                    Expanded(
+                      child: RepaintBoundary(
+                        key: _tutorialDueKey,
+                        child: reviewDueCardsButton,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         if (grammarButton != null) const SizedBox(height: 28),
         if (grammarButton != null)
@@ -487,47 +513,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 final screenWidth = MediaQuery.of(context).size.width;
                 final isWideScreen = screenWidth >= 1024;
 
-                final funnelCard = RepaintBoundary(
-                  key: _tutorialCountersKey,
-                  child: Container(
-                    width: double.infinity,
-                    margin: const EdgeInsets.symmetric(horizontal: 0.0),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-                        width: 1.0,
-                        style: BorderStyle.solid,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const SizedBox(height: 6.0),
-                          LessonCountsSummary(
-                            conceptsWithBothLanguagesCount:
-                                widget.conceptsWithBothLanguagesCount,
-                            dueCardsCount: widget.dueCardsCount,
-                            leitnerDistribution: widget.leitnerDistribution,
-                          ),
-                          const SizedBox(height: 6.0),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-
                 // Keep the Leitner card footprint stable between placeholder and loaded states.
                 // Match the real card's intrinsic footprint to avoid tiny overflows
                 // while still keeping size fixed between loading and loaded states.
@@ -539,7 +524,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                       ? LeitnerDistributionCard(
                           distribution: widget.leitnerDistribution!,
                           userId: widget.userId ?? 0,
-                          onFilterPressed: null,
+                          onFilterPressed: widget.isOnline ? widget.onFilterPressed : null,
                           filterKey: _tutorialFiltersKey,
                         )
                       : showLeitnerPlaceholder
@@ -597,8 +582,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            funnelCard,
-                            const SizedBox(height: 16),
                             _buildFilterAndStartRow(context, isWideScreen: true),
                             if (widget.userId == null) ...[
                               const SizedBox(height: 16),
@@ -622,8 +605,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                         key: _tutorialLeitnerKey,
                         child: leitnerCard,
                       ),
-                      const SizedBox(height: 16),
-                      funnelCard,
                     ],
                   );
                 }

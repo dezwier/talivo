@@ -2,6 +2,7 @@ part of 'learn_screen.dart';
 
 class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   late final LearnController _controller;
+  final ScrollController _learnScrollController = ScrollController();
   List<Topic> _topics = [];
   Map<String, dynamic> Function()? _getCurrentWidgetSettings;
   Set<int>? _previousTopicIds;
@@ -89,6 +90,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     languagesProvider.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
     _searchLeitnerDebounceTimer?.cancel();
+    _learnScrollController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -285,6 +287,15 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     }
     // Also refresh Leitner distribution when refreshing (with current filters)
     await _loadLeitnerDistribution();
+  }
+
+  Future<void> _handleRefreshAndScrollToTop() async {
+    await _handleRefresh();
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_learnScrollController.hasClients) return;
+      _learnScrollController.jumpTo(0);
+    });
   }
 
   Future<void> _handleConfigUpdated() async {
@@ -625,8 +636,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           // When logged in, show error state if there's an error.
           if (effectiveErrorMessage != null && !effectiveIsLoggedOut) {
             cardsTab = RefreshIndicator(
-              onRefresh: _handleRefresh,
+              onRefresh: _handleRefreshAndScrollToTop,
               child: SingleChildScrollView(
+                controller: _learnScrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: SizedBox(
                   height: MediaQuery.of(context).size.height * 0.7,
@@ -732,8 +744,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             }
 
             cardsTab = RefreshIndicator(
-              onRefresh: _handleRefresh,
+              onRefresh: _handleRefreshAndScrollToTop,
               child: SingleChildScrollView(
+                controller: _learnScrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

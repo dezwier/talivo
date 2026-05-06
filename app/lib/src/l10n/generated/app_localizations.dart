@@ -2227,7 +2227,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnDueForReview.
   ///
   /// In en, this message translates to:
-  /// **'Due for review'**
+  /// **'Due'**
   String get learnDueForReview;
 
   /// No description provided for @learnDueForReviewNextIn.
@@ -2239,7 +2239,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnGraduatedCards.
   ///
   /// In en, this message translates to:
-  /// **'Graduated cards'**
+  /// **'Graduated'**
   String get learnGraduatedCards;
 
   /// No description provided for @learnHowToUseLearn.
@@ -2257,13 +2257,13 @@ abstract class AppLocalizations {
   /// No description provided for @learnLearningCards.
   ///
   /// In en, this message translates to:
-  /// **'Learning cards'**
+  /// **'Learning'**
   String get learnLearningCards;
 
   /// No description provided for @learnNewCards.
   ///
   /// In en, this message translates to:
-  /// **'New cards'**
+  /// **'New'**
   String get learnNewCards;
 
   /// No description provided for @learnNextReviewAt.
@@ -2281,7 +2281,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnCardsPerBinTitle.
   ///
   /// In en, this message translates to:
-  /// **'Cards per Bin'**
+  /// **'Card and Bins'**
   String get learnCardsPerBinTitle;
 
   /// No description provided for @learnReviewBins.
@@ -2335,13 +2335,13 @@ abstract class AppLocalizations {
   /// No description provided for @learnStartReviewDueCards.
   ///
   /// In en, this message translates to:
-  /// **'Review Due Cards'**
+  /// **'Review'**
   String get learnStartReviewDueCards;
 
   /// No description provided for @learnStartReviewDueCardsNextIn.
   ///
   /// In en, this message translates to:
-  /// **'Review Due Cards {time}'**
+  /// **'Review {time}'**
   String learnStartReviewDueCardsNextIn(Object time);
 
   /// No description provided for @learnFinishLesson.
