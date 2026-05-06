@@ -119,6 +119,7 @@ def calculate_gemini_cost(prompt_tokens: int, output_tokens: int, model_name: Op
 
 GEMINI_REQUEST_TIMEOUT_SECONDS = 60
 MAX_JSON_PARSE_ATTEMPTS = 3
+MAX_TIMEOUT_RETRY_ATTEMPTS = 3
 
 # Lemma JSON can include multiple scripts, IPA, long target-language descriptions, and
 # example sentences; default 4096 is too small for some concepts (truncation → invalid JSON).
@@ -215,17 +216,39 @@ def call_gemini_api(
     extracted_text: Optional[str] = None
     req_timeout = int(timeout_seconds) if timeout_seconds is not None else GEMINI_REQUEST_TIMEOUT_SECONDS
     for attempt in range(1, MAX_JSON_PARSE_ATTEMPTS + 1):
+        timeout_tries = 0
         try:
-            # Escalate on each attempt so truncated JSON (MAX_TOKENS) can succeed on retry.
-            mult = 2 ** (attempt - 1)
-            payload["generationConfig"]["maxOutputTokens"] = min(base_for_cap * mult, 65536)
-            extracted_text = None
-            response = requests.post(
-                f"{base_url}?key={api_key}",
-                json=payload,
-                headers={"Content-Type": "application/json"},
-                timeout=req_timeout,
-            )
+            while True:
+                # Escalate on each attempt so truncated JSON (MAX_TOKENS) can succeed on retry.
+                mult = 2 ** (attempt - 1)
+                payload["generationConfig"]["maxOutputTokens"] = min(base_for_cap * mult, 65536)
+                extracted_text = None
+                try:
+                    response = requests.post(
+                        f"{base_url}?key={api_key}",
+                        json=payload,
+                        headers={"Content-Type": "application/json"},
+                        timeout=req_timeout,
+                    )
+                    break
+                except requests.exceptions.Timeout:
+                    timeout_tries += 1
+                    if timeout_tries >= MAX_TIMEOUT_RETRY_ATTEMPTS:
+                        logger.error(
+                            "Gemini did not respond within %s seconds after %s attempts",
+                            req_timeout,
+                            timeout_tries,
+                        )
+                        raise Exception(
+                            f"Gemini did not respond within {req_timeout} seconds"
+                        ) from None
+                    logger.warning(
+                        "Gemini timeout (%s/%s) after %ss; retrying request",
+                        timeout_tries,
+                        MAX_TIMEOUT_RETRY_ATTEMPTS,
+                        req_timeout,
+                    )
+                    time.sleep(0.7 * timeout_tries)
             response.raise_for_status()
             data = response.json()
 
@@ -282,11 +305,6 @@ def call_gemini_api(
             llm_data = json.loads(extracted_text)
             return llm_data, token_usage
 
-        except requests.exceptions.Timeout:
-            logger.error("Gemini did not respond within %s seconds", req_timeout)
-            raise Exception(
-                f"Gemini did not respond within {req_timeout} seconds"
-            ) from None
         except json.JSONDecodeError as e:
             last_json_error = e
             logger.error(
