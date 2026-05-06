@@ -531,7 +531,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 // Keep the Leitner card footprint stable between placeholder and loaded states.
                 // Match the real card's intrinsic footprint to avoid tiny overflows
                 // while still keeping size fixed between loading and loaded states.
-                const leitnerCardFixedHeight = 216.0;
+                const leitnerCardFixedHeight = 352.0;
                 final showLeitnerPlaceholder = widget.leitnerDistribution == null;
                 final leitnerCard = SizedBox(
                   height: leitnerCardFixedHeight,
@@ -570,7 +570,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                     Padding(
                                       padding: const EdgeInsets.symmetric(horizontal: 8.0),
                                       child: SizedBox(
-                                        height: 200,
+                                        height: 330,
                                         child: const SizedBox.expand(),
                                       ),
                                     ),

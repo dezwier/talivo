@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 
@@ -94,12 +93,17 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
       ...binsDistribution,
     ];
     
-    // Max count for scaling (include new bar and bin data)
-    final maxCount = chartDistribution
+    const maxVisualCardsPerBin = 100;
+
+    // Max visual count for scaling (cap each bin at 50 stripes)
+    final maxVisualCount = chartDistribution
         .where((d) => d.count > 0)
-        .map((d) => d.count)
+        .map((d) => d.count > maxVisualCardsPerBin ? maxVisualCardsPerBin : d.count)
         .fold(0, (a, b) => a > b ? a : b);
-    final chartMaxY = maxCount > 0 ? maxCount * 1.2 : 10.0;
+    const pastelDarkGreen = Color(0xFF6B8E5A);
+    const pastelDarkOrange = Color.fromARGB(255, 222, 222, 222);
+    const pastelBlue = Color.fromARGB(255, 86, 165, 197);
+    const gold = Color.fromARGB(255, 223, 175, 17);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 0.0),
@@ -119,259 +123,156 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 4.0),
+        padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 4.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              padding: const EdgeInsets.symmetric(horizontal: 0.0),
               child: SizedBox(
-                height: 200,
+                height: 330,
                 child: Stack(
-                  alignment: Alignment.center,
                   children: [
-                    BarChart(
-                BarChartData(
-                  alignment: BarChartAlignment.spaceAround,
-                  maxY: chartMaxY, // Add headroom for subtle count labels
-                  minY: 0,
-                  groupsSpace: 4,
-                  barTouchData: BarTouchData(
-                    enabled: true,
-                    touchTooltipData: BarTouchTooltipData(
-                      getTooltipColor: (_) => Theme.of(context).colorScheme.surface,
-                      tooltipRoundedRadius: 8,
-                      tooltipPadding: const EdgeInsets.all(8),
-                      tooltipMargin: 8,
-                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                        final binValue = group.x.toInt();
-                        final binData = chartDistribution.firstWhere(
-                          (d) => d.bin == binValue,
-                          orElse: () => LeitnerBinData(bin: binValue, count: 0),
-                        );
-                        
-                        final totalCount = binData.count;
-                        if (binValue == 0) {
-                          return BarTooltipItem(
-                            'New: $totalCount concepts',
-                            TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          );
-                        }
-                        
-                        final countNotDue = binData.countNotDue;
-                        final countDue = binData.countDue;
-                        final hasBreakdown = !(countNotDue == 0 && countDue == 0 && totalCount > 0);
-                        
-                        if (!hasBreakdown) {
-                          return BarTooltipItem(
-                            '$totalCount lemmas',
-                            TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          );
-                        }
-                        
-                        return BarTooltipItem(
-                          'Done: ${countNotDue}\nDue: ${countDue}\nTotal: $totalCount',
-                          TextStyle(
-                            color: Theme.of(context).colorScheme.onSurface,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  titlesData: FlTitlesData(
-                    show: true,
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        getTitlesWidget: (value, meta) {
-                          final binValue = value.toInt();
-                          if (binValue == 0) {
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 8.0),
-                              child: Text(
-                                'New',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            );
-                          }
-                          if (binValue >= effectiveMinBin && binValue <= effectiveMaxBin) {
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 8.0),
-                              child: Text(
-                                '$binValue',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            );
-                          }
-                          return const SizedBox.shrink();
-                        },
-                        reservedSize: 35,
-                      ),
-                    ),
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: false,
-                      ),
-                    ),
-                    topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                  ),
-                  gridData: FlGridData(
-                    show: false,
-                    drawVerticalLine: false,
-                    getDrawingHorizontalLine: (value) {
-                      return FlLine(
-                        color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
-                        strokeWidth: 1,
-                      );
-                    },
-                  ),
-                  borderData: FlBorderData(
-                    show: false,
-                  ),
-                  barGroups: chartDistribution.map((binData) {
-                    const pastelDarkGreen = Color(0xFF6B8E5A);
-                    const pastelDarkOrange = Color.fromARGB(255, 222, 222, 222);
-                    const pastelBlue = Color.fromARGB(255, 86, 165, 197); // New (concepts with no user_lemma_script row)
-                    const gold = Color.fromARGB(255, 223, 175, 17); // Bin 10+ "not due"
-                    
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                    if (chartDistribution.isEmpty) return const SizedBox.shrink();
+
+                    const bottomTitlesReservedHeight = 28.0;
+                    const topChartPadding = 16.0;
+                    const labelYOffset = 14.0;
+                    final chartHeight = (constraints.maxHeight - bottomTitlesReservedHeight).clamp(0.0, constraints.maxHeight);
+                    final drawableBarHeight = (chartHeight - topChartPadding).clamp(0.0, chartHeight);
+                    final unitHeight = maxVisualCount > 0 ? drawableBarHeight / maxVisualCount : 0.0;
                     final numBins = chartDistribution.length;
                     final barWidth = (32.0 - numBins).clamp(8.0, 28.0);
-                    
-                    // New bar (bin 0): solid pastel blue
-                    if (binData.bin == 0) {
-                      final h = binData.count.toDouble();
-                      return BarChartGroupData(
-                        x: 0,
-                        barRods: [
-                          BarChartRodData(
-                            toY: h,
-                            fromY: 0,
-                            width: barWidth,
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
-                            rodStackItems: [
-                              BarChartRodStackItem(0, h, pastelDarkGreen),
+                    final stripeHeight = (unitHeight * 0.85).clamp(1.0, 6.0);
+
+                    String tooltipMessage(LeitnerBinData binData) {
+                      final totalCount = binData.count;
+                      if (binData.bin == 0) return 'New: $totalCount concepts';
+                      final countNotDue = binData.countNotDue;
+                      final countDue = binData.countDue;
+                      final hasBreakdown = !(countNotDue == 0 && countDue == 0 && totalCount > 0);
+                      if (!hasBreakdown) return '$totalCount lemmas';
+                      return 'Done: $countNotDue\nDue: $countDue\nTotal: $totalCount';
+                    }
+
+                    return Stack(
+                      children: [
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: 0,
+                          bottom: bottomTitlesReservedHeight,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              for (final binData in chartDistribution)
+                                Expanded(
+                                  child: Tooltip(
+                                    message: tooltipMessage(binData),
+                                    waitDuration: Duration.zero,
+                                    child: Stack(
+                                      clipBehavior: Clip.none,
+                                      children: [
+                                        if (binData.count > 0)
+                                          Positioned(
+                                            left: 0,
+                                            right: 0,
+                                            top: (topChartPadding +
+                                                    (drawableBarHeight - ((binData.count > maxVisualCardsPerBin
+                                                                    ? maxVisualCardsPerBin
+                                                                    : binData.count) *
+                                                                unitHeight)) -
+                                                    labelYOffset)
+                                                .clamp(0.0, chartHeight - 14),
+                                            child: Center(
+                                              child: Text(
+                                                binData.count > maxVisualCardsPerBin ? '100+' : '${binData.count}',
+                                                textAlign: TextAlign.center,
+                                                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                                      color: Theme.of(context)
+                                                          .colorScheme
+                                                          .onSurface
+                                                          .withValues(alpha: 0.28),
+                                                      fontWeight: FontWeight.w500,
+                                                    ),
+                                              ),
+                                            ),
+                                          ),
+                                        Align(
+                                          alignment: Alignment.bottomCenter,
+                                          child: SizedBox(
+                                            width: barWidth,
+                                            height: (binData.count > maxVisualCardsPerBin ? maxVisualCardsPerBin : binData.count) * unitHeight,
+                                            child: Stack(
+                                              children: [
+                                                for (int cardIndex = 0;
+                                                    cardIndex < (binData.count > maxVisualCardsPerBin ? maxVisualCardsPerBin : binData.count);
+                                                    cardIndex++)
+                                                  Positioned(
+                                                    left: 0,
+                                                    right: 0,
+                                                    bottom: cardIndex * unitHeight,
+                                                    child: Container(
+                                                      height: stripeHeight,
+                                                      decoration: BoxDecoration(
+                                                        color: (() {
+                                                          if (binData.bin == 0) return pastelDarkGreen;
+                                                          final fallbackNotDue =
+                                                              (binData.countNotDue == 0 && binData.countDue == 0 && binData.count > 0)
+                                                                  ? binData.count
+                                                                  : binData.countNotDue;
+                                                          final visualCount = binData.count > maxVisualCardsPerBin
+                                                              ? maxVisualCardsPerBin
+                                                              : binData.count;
+                                                          final visualNotDueCount = binData.count > 0
+                                                              ? ((fallbackNotDue / binData.count) * visualCount).round().clamp(0, visualCount)
+                                                              : 0;
+                                                          final notDueColor = binData.bin >= 10 ? gold : pastelBlue;
+                                                          return cardIndex < visualNotDueCount ? notDueColor : pastelDarkOrange;
+                                                        })(),
+                                                        borderRadius: BorderRadius.circular(1.5),
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                             ],
-                            borderSide: const BorderSide(color: pastelDarkGreen, width: 1),
                           ),
-                        ],
-                      );
-                    }
-                    
-                    final totalCount = binData.count.toDouble();
-                    final countNotDue = binData.countNotDue.toDouble();
-                    final countDue = binData.countDue.toDouble();
-                    final effectiveCountNotDue = (countNotDue == 0 && countDue == 0 && totalCount > 0)
-                        ? totalCount
-                        : countNotDue;
-                    final effectiveCountDue = (countNotDue == 0 && countDue == 0 && totalCount > 0)
-                        ? 0.0
-                        : countDue;
-                    
-                    final rodStackItems = <BarChartRodStackItem>[];
-                    final notDueColor = binData.bin >= 10 ?  gold: pastelBlue;
-                    
-                    if (effectiveCountNotDue > 0) {
-                      rodStackItems.add(
-                        BarChartRodStackItem(0, effectiveCountNotDue, notDueColor),
-                      );
-                    }
-                    if (effectiveCountDue > 0) {
-                      rodStackItems.add(
-                        BarChartRodStackItem(
-                          effectiveCountNotDue,
-                          effectiveCountNotDue + effectiveCountDue,
-                          pastelDarkOrange,
                         ),
-                      );
-                    }
-                    
-                    final barHeight = effectiveCountNotDue + effectiveCountDue;
-                    return BarChartGroupData(
-                      x: binData.bin,
-                      barRods: [
-                        BarChartRodData(
-                          toY: barHeight,
-                          fromY: 0,
-                          width: barWidth,
-                          borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
-                          rodStackItems: rodStackItems,
-                          borderSide: BorderSide(color: notDueColor, width: 1),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: bottomTitlesReservedHeight,
+                          child: Row(
+                            children: [
+                              for (final binData in chartDistribution)
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 3.0),
+                                    child: Text(
+                                      binData.bin == 0 ? 'New' : '${binData.bin}',
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ],
                     );
-                  }).toList(),
-                ),
-              ),
-                    IgnorePointer(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          if (chartDistribution.isEmpty) return const SizedBox.shrink();
-
-                        const bottomTitlesReservedHeight = 35.0;
-                        const labelYOffset = 16.0;
-                        final chartWidth = constraints.maxWidth;
-                        final drawableHeight = (constraints.maxHeight - bottomTitlesReservedHeight).clamp(0.0, constraints.maxHeight);
-                        final slotWidth = chartWidth / chartDistribution.length;
-
-                          return Stack(
-                            children: [
-                              for (int index = 0; index < chartDistribution.length; index++)
-                                if (chartDistribution[index].count > 0) ...[
-                                  Builder(
-                                    builder: (context) {
-                                      final bin = chartDistribution[index];
-                                      final totalCount = bin.count.toDouble();
-                                      final countNotDue = bin.countNotDue.toDouble();
-                                      final countDue = bin.countDue.toDouble();
-                                      final effectiveCountNotDue = (countNotDue == 0 && countDue == 0 && totalCount > 0)
-                                          ? totalCount
-                                          : countNotDue;
-                                      final effectiveCountDue = (countNotDue == 0 && countDue == 0 && totalCount > 0)
-                                          ? 0.0
-                                          : countDue;
-                                      final barHeight = effectiveCountNotDue + effectiveCountDue;
-
-                                      final xCenter = (slotWidth * index) + (slotWidth / 2);
-                                      final top = (drawableHeight - ((barHeight / chartMaxY) * drawableHeight) - labelYOffset)
-                                          .clamp(0.0, constraints.maxHeight - 14);
-
-                                      return Positioned(
-                                        left: (xCenter - (slotWidth / 2)).clamp(0.0, chartWidth - slotWidth),
-                                        top: top,
-                                        width: slotWidth,
-                                        child: Center(
-                                          child: Text(
-                                            '${bin.count}',
-                                            textAlign: TextAlign.center,
-                                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                                  color: Theme.of(context)
-                                                      .colorScheme
-                                                      .onSurface
-                                                      .withValues(alpha: 0.28),
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ],
-                            ],
-                          );
-                        },
-                      ),
+                      },
                     ),
                     Positioned(
                       top: 8,
