@@ -1228,6 +1228,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnBinWithNewCards => 'New cards';
 
   @override
+  String get learnBinDrawerEmptyTitle => 'No cards in this bin';
+
+  @override
+  String get learnBinDrawerEmptyHint =>
+      'Review cards from the previous bin to see them here';
+
+  @override
   String learnReviewInTime(Object time) {
     return 'Review time: $time';
   }
@@ -1328,7 +1335,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnTutorialDueButton =>
-      'Test your retention by reviewing due cards at specific time intervals.';
+      'Test your retention by reviewing due cards at specific time intervals. Succeeding reviews move your cards to the next bins.';
 
   @override
   String get learnTutorialFilterButton =>

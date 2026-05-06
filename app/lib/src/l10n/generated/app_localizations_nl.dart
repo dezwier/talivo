@@ -1228,6 +1228,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnBinWithNewCards => 'Nieuwe kaarten';
 
   @override
+  String get learnBinDrawerEmptyTitle => 'Geen kaarten in deze bak';
+
+  @override
+  String get learnBinDrawerEmptyHint =>
+      'Herhaal kaarten uit de vorige bak om ze hier te zien';
+
+  @override
   String learnReviewInTime(Object time) {
     return 'Herhalingstijd: $time';
   }
@@ -1327,7 +1334,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get learnTutorialDueButton =>
-      'Test your retention by reviewing due cards at specific time intervals.';
+      'Test hoe goed je onthoudt door kaarten te herhalen die aan de beurt zijn, op vaste intervallen. Als je herhalingen goed gaan, schuiven je kaarten door naar de volgende bakken.';
 
   @override
   String get learnTutorialFilterButton =>

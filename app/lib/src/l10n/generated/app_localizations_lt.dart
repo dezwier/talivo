@@ -1233,6 +1233,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnBinWithNewCards => 'Dėžutė su naujomis kortelėmis';
 
   @override
+  String get learnBinDrawerEmptyTitle => 'Šioje dėžutėje nėra kortelių';
+
+  @override
+  String get learnBinDrawerEmptyHint =>
+      'Peržiūrėkite korteles iš ankstesnės dėžutės, kad jos čia atsirastų';
+
+  @override
   String learnReviewInTime(Object time) {
     return 'Peržiūros laikas: $time';
   }
@@ -1332,7 +1339,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get learnTutorialDueButton =>
-      'Test your retention by reviewing due cards at specific time intervals.';
+      'Tikrinkite įsiminimą kartodami korteles, kurių laikas atėjo, tam tikrais intervalais. Sėkmingi kartojimai perkelia korteles į kitas dėžutes.';
 
   @override
   String get learnTutorialFilterButton =>

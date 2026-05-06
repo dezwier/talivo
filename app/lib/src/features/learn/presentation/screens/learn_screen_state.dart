@@ -220,6 +220,8 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       hasAudio: _controller.getEffectiveHasAudio(),
       isComplete: _controller.getEffectiveIsComplete(),
       canEditCards: false,
+      emptyTitle: l10n.learnBinDrawerEmptyTitle,
+      emptyHint: l10n.learnBinDrawerEmptyHint,
     );
   }
 

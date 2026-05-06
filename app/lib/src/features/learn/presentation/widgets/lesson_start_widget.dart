@@ -115,20 +115,20 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       messages: [
         l10n.learnTutorialIntro,
         l10n.learnTutorialBins,
+        l10n.learnTutorialFilterButton,
         l10n.learnTutorialCounters,
         l10n.learnTutorialLearnBinButton,
         l10n.learnTutorialPracticeButton,
         l10n.learnTutorialDueButton,
-        l10n.learnTutorialFilterButton,
         l10n.learnTutorialLanguageFeatures,
       ],
       keys: [
         _tutorialLeitnerKey,
+        _tutorialFiltersKey,
         _tutorialCountersKey,
         _tutorialStartKey,
         _tutorialPracticeKey,
         _tutorialDueKey,
-        _tutorialFiltersKey,
         _tutorialGrammarKey,
       ],
     );
