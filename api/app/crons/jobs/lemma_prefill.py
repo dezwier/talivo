@@ -45,6 +45,35 @@ from app.services.lemma_script_service import build_default_script_text_subquery
 logger = logging.getLogger(__name__)
 GENERATION_ATTEMPTS = 3
 GENERATION_RETRY_BACKOFF_SECONDS = 1.0
+CANDIDATE_QUERY_ATTEMPTS = 3
+
+
+def _exec_rows_with_retry(
+    session: Session,
+    stmt: Any,
+    *,
+    label: str,
+    max_attempts: int = CANDIDATE_QUERY_ATTEMPTS,
+) -> list[Any]:
+    last_error: OperationalError | None = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return session.exec(stmt).all()
+        except OperationalError as e:
+            last_error = e
+            logger.warning(
+                "lemma_prefill DB error during %s (attempt %s/%s): %s",
+                label,
+                attempt,
+                max_attempts,
+                e,
+            )
+            session.rollback()
+            if attempt < max_attempts:
+                time.sleep(0.5 * attempt)
+    if last_error is not None:
+        raise last_error
+    return []
 
 
 def _db_target_line(database_url: str) -> str:
@@ -172,7 +201,11 @@ def _candidate_rows(
         public_stmt = public_stmt.where(learning_lang.in_(list(language_filter)))
 
     direct_counts: dict[tuple[int, str], int] = {}
-    for concept_id_raw, language_code_raw, count_raw in session.exec(direct_stmt).all():
+    for concept_id_raw, language_code_raw, count_raw in _exec_rows_with_retry(
+        session,
+        direct_stmt,
+        label="direct candidate aggregation",
+    ):
         if concept_id_raw is None:
             continue
         language_code = str(language_code_raw or "").strip().lower()
@@ -181,7 +214,19 @@ def _candidate_rows(
         direct_counts[(int(concept_id_raw), language_code)] = int(count_raw or 0)
 
     public_counts: dict[tuple[int, str], int] = {}
-    for concept_id_raw, language_code_raw, count_raw in session.exec(public_stmt).all():
+    try:
+        public_rows = _exec_rows_with_retry(
+            session,
+            public_stmt,
+            label="public candidate aggregation",
+        )
+    except OperationalError:
+        # Keep the cron useful even if enrichment query is too heavy/fragile.
+        logger.warning(
+            "lemma_prefill continuing without public-topic enrichment after repeated DB failures"
+        )
+        public_rows = []
+    for concept_id_raw, language_code_raw, count_raw in public_rows:
         if concept_id_raw is None:
             continue
         language_code = str(language_code_raw or "").strip().lower()
@@ -340,6 +385,14 @@ def run(
         try:
             generated_count = 0
             for attempt in range(1, GENERATION_ATTEMPTS + 1):
+                logger.info(
+                    "lemma_prefill generating concept_id=%s term=%r language=%s attempt=%s/%s",
+                    concept_id,
+                    concept_term,
+                    language_code,
+                    attempt,
+                    GENERATION_ATTEMPTS,
+                )
                 response = _run_batch_lemma_generation_sync(
                     term=concept_term,
                     target_language_codes=[language_code],
@@ -373,7 +426,8 @@ def run(
             else:
                 stats["errors"] += 1
                 print(
-                    f'"{concept_term}" -> {language_code} | users={eligible_users} | ERROR: generation returned no lemmas',
+                    f'concept_id={concept_id} "{concept_term}" -> {language_code} | '
+                    f"users={eligible_users} | ERROR: generation returned no lemmas",
                     file=sys.stderr,
                     flush=True,
                 )
@@ -386,7 +440,8 @@ def run(
         except Exception as e:
             stats["errors"] += 1
             print(
-                f'"{concept_term}" -> {language_code} | users={eligible_users} | ERROR: {type(e).__name__}: {e}',
+                f'concept_id={concept_id} "{concept_term}" -> {language_code} | '
+                f"users={eligible_users} | ERROR: {type(e).__name__}: {e}",
                 file=sys.stderr,
                 flush=True,
             )

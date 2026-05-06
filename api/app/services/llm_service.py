@@ -152,6 +152,7 @@ def call_gemini_api(
     response_mime_type_json: bool = False,
     temperature: Optional[float] = None,
     timeout_seconds: Optional[int] = None,
+    log_context: Optional[str] = None,
 ) -> tuple[dict, dict]:
     """
     Call Gemini API to generate concept and lemma data.
@@ -166,6 +167,7 @@ def call_gemini_api(
         response_mime_type_json: If True, set responseMimeType to application/json (stricter JSON output)
         temperature: Override settings.gemini_temperature for this call
         timeout_seconds: HTTP timeout (default GEMINI_REQUEST_TIMEOUT_SECONDS)
+        log_context: Optional short text appended to logs for traceability (e.g. concept/term/lang)
 
     Returns:
         Tuple of (parsed JSON response from the LLM, token usage dict with keys:
@@ -235,18 +237,20 @@ def call_gemini_api(
                     timeout_tries += 1
                     if timeout_tries >= MAX_TIMEOUT_RETRY_ATTEMPTS:
                         logger.error(
-                            "Gemini did not respond within %s seconds after %s attempts",
+                            "Gemini did not respond within %s seconds after %s attempts%s",
                             req_timeout,
                             timeout_tries,
+                            f" ({log_context})" if log_context else "",
                         )
                         raise Exception(
                             f"Gemini did not respond within {req_timeout} seconds"
                         ) from None
                     logger.warning(
-                        "Gemini timeout (%s/%s) after %ss; retrying request",
+                        "Gemini timeout (%s/%s) after %ss; retrying request%s",
                         timeout_tries,
                         MAX_TIMEOUT_RETRY_ATTEMPTS,
                         req_timeout,
+                        f" ({log_context})" if log_context else "",
                     )
                     time.sleep(0.7 * timeout_tries)
             response.raise_for_status()
