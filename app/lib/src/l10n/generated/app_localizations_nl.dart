@@ -1248,6 +1248,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnReadyToLearn => 'Klaar om te leren';
 
   @override
+  String get learnCardsPerBinTitle => 'Cards per Bin';
+
+  @override
   String get learnReviewBins => 'Herhalingsbakken';
 
   @override
@@ -1305,6 +1308,22 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get learnTutorialStart =>
       'Tik hier om lessen te starten. Lessen zijn altijd ofwel 1) nieuwe kaarten leren, 2) kaarten herhalen die aan de beurt zijn om te leren, of 3) andere kaarten oefenen. Het lestype wordt automatisch gekozen.';
+
+  @override
+  String get learnTutorialLearnBinButton =>
+      'Learn 4 new cards in a tailored lesson that maximises retention.';
+
+  @override
+  String get learnTutorialPracticeButton =>
+      'Practice freely your learned cards, without tracking results.';
+
+  @override
+  String get learnTutorialDueButton =>
+      'Test your retention by reviewing due cards at specific time intervals.';
+
+  @override
+  String get learnTutorialFilterButton =>
+      'Filter your lessons to focus learning on specific cards or topics.';
 
   @override
   String get learnTutorialLanguageFeatures =>

@@ -1253,6 +1253,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnReadyToLearn => 'Pasiruošę mokytis';
 
   @override
+  String get learnCardsPerBinTitle => 'Cards per Bin';
+
+  @override
   String get learnReviewBins => 'Kartojimo dėžutės';
 
   @override
@@ -1310,6 +1313,22 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get learnTutorialStart =>
       'Spauskite čia, kad pradėtumėte pamokas. Pamokos visada yra viena iš trijų: 1) naujų kortelių mokymasis, 2) kortelių, kurių kartojimo laikas atėjo, kartojimas arba 3) kitų kortelių praktika. Pamokos tipas parenkamas automatiškai.';
+
+  @override
+  String get learnTutorialLearnBinButton =>
+      'Learn 4 new cards in a tailored lesson that maximises retention.';
+
+  @override
+  String get learnTutorialPracticeButton =>
+      'Practice freely your learned cards, without tracking results.';
+
+  @override
+  String get learnTutorialDueButton =>
+      'Test your retention by reviewing due cards at specific time intervals.';
+
+  @override
+  String get learnTutorialFilterButton =>
+      'Filter your lessons to focus learning on specific cards or topics.';
 
   @override
   String get learnTutorialLanguageFeatures =>
