@@ -1222,7 +1222,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'Visi gali varžytis lyderių lentelėse. Premium vartotojų trofėjos rodomos profilio puslapyje.';
 
   @override
-  String get learnDueForReview => 'Laika kartoti';
+  String get learnDueForReview => 'Laiku';
 
   @override
   String learnDueForReviewNextIn(Object time) {
@@ -1230,7 +1230,7 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get learnGraduatedCards => 'Baigtos kortelės';
+  String get learnGraduatedCards => 'Baigtos';
 
   @override
   String get learnHowToUseLearn => 'Kaip naudoti Mokymosi ekraną';
@@ -1239,10 +1239,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnHowToUseGrammarCatalog => 'Kaip veikia gramatikos katalogas';
 
   @override
-  String get learnLearningCards => 'Mokomosios kortelės';
+  String get learnLearningCards => 'Mokomos';
 
   @override
-  String get learnNewCards => 'Naujos kortelės';
+  String get learnNewCards => 'Naujos';
 
   @override
   String learnNextReviewAt(Object time) {
@@ -1253,7 +1253,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnReadyToLearn => 'Pasiruošę mokytis';
 
   @override
-  String get learnCardsPerBinTitle => 'Cards per Bin';
+  String get learnCardsPerBinTitle => 'Card and Bins';
 
   @override
   String get learnReviewBins => 'Kartojimo dėžutės';
@@ -1281,11 +1281,11 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnStartPracticeLearnedCards => 'Practice';
 
   @override
-  String get learnStartReviewDueCards => 'Review Due Cards';
+  String get learnStartReviewDueCards => 'Kartoti';
 
   @override
   String learnStartReviewDueCardsNextIn(Object time) {
-    return 'Review Due Cards $time';
+    return 'Kartoti po $time';
   }
 
   @override

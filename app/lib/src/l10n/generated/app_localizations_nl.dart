@@ -1217,7 +1217,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Iedereen kan meedoen aan de ranglijsten. Premiumgebruikers zien hun trofeeën op de profielpagina.';
 
   @override
-  String get learnDueForReview => 'Te herhalen';
+  String get learnDueForReview => 'Te doen';
 
   @override
   String learnDueForReviewNextIn(Object time) {
@@ -1225,7 +1225,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get learnGraduatedCards => 'Afgestudeerde kaarten';
+  String get learnGraduatedCards => 'Afgerond';
 
   @override
   String get learnHowToUseLearn => 'Hoe gebruik je het Leerscherm';
@@ -1234,10 +1234,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnHowToUseGrammarCatalog => 'Hoe de grammaticacatalogus werkt';
 
   @override
-  String get learnLearningCards => 'Kaarten in opleiding';
+  String get learnLearningCards => 'Lerend';
 
   @override
-  String get learnNewCards => 'Nieuwe kaarten';
+  String get learnNewCards => 'Nieuw';
 
   @override
   String learnNextReviewAt(Object time) {
@@ -1248,7 +1248,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnReadyToLearn => 'Klaar om te leren';
 
   @override
-  String get learnCardsPerBinTitle => 'Cards per Bin';
+  String get learnCardsPerBinTitle => 'Card and Bins';
 
   @override
   String get learnReviewBins => 'Herhalingsbakken';
@@ -1276,11 +1276,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnStartPracticeLearnedCards => 'Practice';
 
   @override
-  String get learnStartReviewDueCards => 'Review Due Cards';
+  String get learnStartReviewDueCards => 'Herhaal';
 
   @override
   String learnStartReviewDueCardsNextIn(Object time) {
-    return 'Review Due Cards $time';
+    return 'Herhaal over $time';
   }
 
   @override

@@ -26,6 +26,8 @@ class LeitnerDistributionCard extends StatefulWidget {
 class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
   /// When false, show full range (New through 10 or max). When true, zoom to learning only (bins 1..9).
   bool _zoomToLearning = false;
+  static const _leitnerBackgroundAsset =
+      'assets/images/learn_hub_background.png';
 
   @override
   Widget build(BuildContext context) {
@@ -94,21 +96,69 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
     ];
     
     const maxVisualCardsPerBin = 100;
+    const minVisualScaleCards = 50;
 
     // Max visual count for scaling (cap each bin at 50 stripes)
-    final maxVisualCount = chartDistribution
+    final maxVisualCountFromData = chartDistribution
         .where((d) => d.count > 0)
         .map((d) => d.count > maxVisualCardsPerBin ? maxVisualCardsPerBin : d.count)
         .fold(0, (a, b) => a > b ? a : b);
+    final maxVisualCount = maxVisualCountFromData <= 0
+        ? 0
+        : maxVisualCountFromData < minVisualScaleCards
+            ? minVisualScaleCards
+            : maxVisualCountFromData;
     const pastelDarkGreen = Color(0xFF6B8E5A);
-    const pastelDarkOrange = Color.fromARGB(255, 222, 222, 222);
+    const pastelDarkOrange = Color.fromARGB(255, 190, 190, 190);
     const pastelBlue = Color.fromARGB(255, 86, 165, 197);
     const gold = Color.fromARGB(255, 223, 175, 17);
+    final colorScheme = Theme.of(context).colorScheme;
+
+    Widget buildMiniFabIconButton({
+      required IconData icon,
+      required VoidCallback? onTap,
+      required String tooltip,
+      required Color iconColor,
+      required Key? key,
+      Color? backgroundColor,
+    }) {
+      return Tooltip(
+        message: tooltip,
+        waitDuration: Duration.zero,
+        excludeFromSemantics: true,
+        child: Material(
+          key: key,
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: Ink(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: backgroundColor ?? colorScheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: colorScheme.outline.withValues(alpha: 0.28),
+                width: 0.8,
+              ),
+            ),
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(10),
+              child: Icon(
+                icon,
+                size: 16,
+                color: iconColor,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 0.0),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
@@ -122,24 +172,44 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
           ),
         ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 4.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 0.0),
-              child: SizedBox(
-                height: 330,
-                child: Stack(
-                  children: [
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Opacity(
+                opacity: 0.24,
+                child: Transform.scale(
+                  scale: 1.12,
+                  alignment: const Alignment(0.0, -0.55),
+                  child: Image.asset(
+                    _leitnerBackgroundAsset,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0.0, -0.55),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 4.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 0.0),
+                  child: SizedBox(
+                    height: 330,
+                    child: Stack(
+                      children: [
                     LayoutBuilder(
                       builder: (context, constraints) {
                     if (chartDistribution.isEmpty) return const SizedBox.shrink();
 
-                    const bottomTitlesReservedHeight = 28.0;
-                    const topChartPadding = 16.0;
-                    const labelYOffset = 14.0;
+                    const bottomTitlesReservedHeight = 38.0;
+                    const barsBottomReservedHeight = 25.0;
+                    const topChartPadding = 12.0;
+                    const labelYOffset = 3;
                     final chartHeight = (constraints.maxHeight - bottomTitlesReservedHeight).clamp(0.0, constraints.maxHeight);
                     final drawableBarHeight = (chartHeight - topChartPadding).clamp(0.0, chartHeight);
                     final unitHeight = maxVisualCount > 0 ? drawableBarHeight / maxVisualCount : 0.0;
@@ -157,13 +227,32 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                       return 'Done: $countNotDue\nDue: $countDue\nTotal: $totalCount';
                     }
 
+                    Color axisBadgeColor(LeitnerBinData binData) {
+                      if (binData.bin == 0) return pastelDarkGreen;
+                      final fallbackNotDue =
+                          (binData.countNotDue == 0 &&
+                                  binData.countDue == 0 &&
+                                  binData.count > 0)
+                              ? binData.count
+                              : binData.countNotDue;
+                      final dueCount = (binData.count - fallbackNotDue).clamp(0, binData.count);
+                      final notDueColor = binData.bin >= 10 ? gold : pastelBlue;
+                      return fallbackNotDue >= dueCount ? notDueColor : pastelDarkOrange;
+                    }
+
+                    // Small deterministic jitter so x-axis badges are not perfectly aligned.
+                    double axisBadgeJitterTop(LeitnerBinData binData) {
+                      final seed = (binData.bin * 37 + chartDistribution.length * 17) % 5;
+                      return seed.toDouble(); // 0..4 px
+                    }
+
                     return Stack(
                       children: [
                         Positioned(
                           left: 0,
                           right: 0,
                           top: 0,
-                          bottom: bottomTitlesReservedHeight,
+                          bottom: barsBottomReservedHeight,
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
@@ -190,11 +279,31 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                               child: Text(
                                                 binData.count > maxVisualCardsPerBin ? '100+' : '${binData.count}',
                                                 textAlign: TextAlign.center,
+                                                maxLines: 1,
+                                                softWrap: false,
+                                                overflow: TextOverflow.visible,
                                                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                                      color: Theme.of(context)
-                                                          .colorScheme
-                                                          .onSurface
-                                                          .withValues(alpha: 0.28),
+                                                      color: (() {
+                                                        if (binData.bin == 0) {
+                                                          return pastelDarkGreen.withValues(alpha: 0.85);
+                                                        }
+                                                        final fallbackNotDue =
+                                                            (binData.countNotDue == 0 &&
+                                                                    binData.countDue == 0 &&
+                                                                    binData.count > 0)
+                                                                ? binData.count
+                                                                : binData.countNotDue;
+                                                        final dueCount =
+                                                            (binData.count - fallbackNotDue)
+                                                                .clamp(0, binData.count);
+                                                        final notDueColor =
+                                                            binData.bin >= 10 ? gold : pastelBlue;
+                                                        final dominantColor =
+                                                            fallbackNotDue >= dueCount
+                                                                ? notDueColor
+                                                                : pastelDarkOrange;
+                                                        return dominantColor.withValues(alpha: 0.9);
+                                                      })(),
                                                       fontWeight: FontWeight.w500,
                                                     ),
                                               ),
@@ -230,7 +339,16 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                               ? ((fallbackNotDue / binData.count) * visualCount).round().clamp(0, visualCount)
                                                               : 0;
                                                           final notDueColor = binData.bin >= 10 ? gold : pastelBlue;
-                                                          return cardIndex < visualNotDueCount ? notDueColor : pastelDarkOrange;
+                                                          final baseColor = cardIndex < visualNotDueCount
+                                                              ? notDueColor
+                                                              : pastelDarkOrange;
+                                                          // Add a very subtle fade near the bottom of each bar.
+                                                          final bottomFadeAlpha = cardIndex == 0
+                                                              ? 0.42
+                                                              : (cardIndex == 1
+                                                                  ? 0.58
+                                                                  : (cardIndex == 2 ? 0.74 : 1.0));
+                                                          return baseColor.withValues(alpha: bottomFadeAlpha);
                                                         })(),
                                                         borderRadius: BorderRadius.circular(1.5),
                                                       ),
@@ -252,22 +370,73 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                           right: 0,
                           bottom: 0,
                           height: bottomTitlesReservedHeight,
-                          child: Row(
-                            children: [
-                              for (final binData in chartDistribution)
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.only(top: 3.0),
-                                    child: Text(
-                                      binData.bin == 0 ? 'New' : '${binData.bin}',
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                      softWrap: false,
-                                      style: Theme.of(context).textTheme.bodySmall,
+                          child: LayoutBuilder(
+                            builder: (context, constraints) {
+                              final badgeTopOffsets = <double>[
+                                for (final binData in chartDistribution)
+                                  2.0 + axisBadgeJitterTop(binData),
+                              ];
+                              return Stack(
+                                children: [
+                                  Positioned.fill(
+                                    child: CustomPaint(
+                                      painter: _AxisCenterConnectorPainter(
+                                        badgeTopOffsets: badgeTopOffsets,
+                                        lineColor: colorScheme.onSurface.withValues(alpha: 0.3),
+                                        badgeDiameter: 20,
+                                        lineYOffset: 7,
+                                      ),
                                     ),
                                   ),
-                                ),
-                            ],
+                                  Row(
+                                    children: [
+                                      for (int i = 0; i < chartDistribution.length; i++)
+                                        Expanded(
+                                          child: Padding(
+                                            padding: EdgeInsets.only(top: badgeTopOffsets[i]),
+                                            child: Center(
+                                              child: Container(
+                                                width: 20,
+                                                height: 20,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white.withValues(alpha: 0.94),
+                                                  shape: BoxShape.circle,
+                                                  border: Border.all(
+                                                    color: colorScheme.outline.withValues(alpha: 0.18),
+                                                    width: 0.8,
+                                                  ),
+                                                ),
+                                                child: Center(
+                                                  child: Container(
+                                                    width: 15.5,
+                                                    height: 15.5,
+                                                    decoration: BoxDecoration(
+                                                      color: axisBadgeColor(chartDistribution[i]),
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child: Center(
+                                                      child: Text(
+                                                        '${chartDistribution[i].bin}',
+                                                        textAlign: TextAlign.center,
+                                                        maxLines: 1,
+                                                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                                              color: Colors.white,
+                                                              fontSize: 9,
+                                                              fontWeight: FontWeight.w700,
+                                                            ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -281,76 +450,89 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (widget.onFilterPressed != null) ...[
-                            Tooltip(
-                              message: AppLocalizations.of(context)!.filterFiltersTitle,
-                              waitDuration: Duration.zero,
-                              excludeFromSemantics: true,
-                              child: Material(
-                                key: widget.filterKey,
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  onTap: widget.onFilterPressed,
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Icon(
-                                      Icons.filter_list,
-                                      size: 15,
-                                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                            buildMiniFabIconButton(
+                              icon: Icons.filter_list,
+                              onTap: widget.onFilterPressed,
+                              tooltip: AppLocalizations.of(context)!.filterFiltersTitle,
+                              iconColor: colorScheme.onSurface.withValues(alpha: 0.88),
+                              key: widget.filterKey,
                             ),
-                            if (canShowZoomToggle) const SizedBox(width: 2),
+                            if (canShowZoomToggle) const SizedBox(width: 6),
                           ],
                           if (canShowZoomToggle)
-                            Tooltip(
-                              message: _zoomToLearning
+                            buildMiniFabIconButton(
+                              icon: Icons.zoom_in_map,
+                              onTap: () {
+                                setState(() => _zoomToLearning = !_zoomToLearning);
+                              },
+                              tooltip: _zoomToLearning
                                   ? AppLocalizations.of(context)!.learnShowAllBins
                                   : AppLocalizations.of(context)!.learnZoomToLearningBins,
-                              waitDuration: Duration.zero,
-                              excludeFromSemantics: true,
-                              child: Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  onTap: () {
-                                    setState(() => _zoomToLearning = !_zoomToLearning);
-                                  },
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: _zoomToLearning
-                                          ? Theme.of(context).colorScheme.primaryContainer
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    child: Icon(
-                                      Icons.zoom_in_map,
-                                      size: 15,
-                                      color: _zoomToLearning
-                                          ? Theme.of(context).colorScheme.onPrimaryContainer
-                                          : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                                    ),
-                                  ),
-                                ),
-                              ),
+                              iconColor: _zoomToLearning
+                                  ? colorScheme.onPrimaryContainer
+                                  : colorScheme.onSurface.withValues(alpha: 0.88),
+                              key: null,
+                              backgroundColor: _zoomToLearning
+                                  ? colorScheme.primaryContainer
+                                  : colorScheme.surfaceContainerHighest,
                             ),
                         ],
                       ),
                     ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+  }
+}
+
+class _AxisCenterConnectorPainter extends CustomPainter {
+  final List<double> badgeTopOffsets;
+  final Color lineColor;
+  final double badgeDiameter;
+  final double lineYOffset;
+
+  const _AxisCenterConnectorPainter({
+    required this.badgeTopOffsets,
+    required this.lineColor,
+    required this.badgeDiameter,
+    this.lineYOffset = 0,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (badgeTopOffsets.length < 2) return;
+    final paint = Paint()
+      ..color = lineColor
+      ..strokeWidth = 1.3
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    final slotWidth = size.width / badgeTopOffsets.length;
+    final path = Path();
+    for (int i = 0; i < badgeTopOffsets.length; i++) {
+      final x = slotWidth * (i + 0.5);
+      final y = badgeTopOffsets[i] + (badgeDiameter / 2) + lineYOffset;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _AxisCenterConnectorPainter oldDelegate) {
+    return oldDelegate.badgeTopOffsets != badgeTopOffsets ||
+        oldDelegate.lineColor != lineColor ||
+        oldDelegate.badgeDiameter != badgeDiameter ||
+        oldDelegate.lineYOffset != lineYOffset;
   }
 }
 

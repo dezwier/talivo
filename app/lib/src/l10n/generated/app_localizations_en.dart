@@ -1217,7 +1217,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Anyone can compete in the leaderboards. Premium users have their trophies shown on the profile page.';
 
   @override
-  String get learnDueForReview => 'Due for review';
+  String get learnDueForReview => 'Due';
 
   @override
   String learnDueForReviewNextIn(Object time) {
@@ -1225,7 +1225,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get learnGraduatedCards => 'Graduated cards';
+  String get learnGraduatedCards => 'Graduated';
 
   @override
   String get learnHowToUseLearn => 'How to use the Learn screen';
@@ -1235,10 +1235,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'How the language features catalog works';
 
   @override
-  String get learnLearningCards => 'Learning cards';
+  String get learnLearningCards => 'Learning';
 
   @override
-  String get learnNewCards => 'New cards';
+  String get learnNewCards => 'New';
 
   @override
   String learnNextReviewAt(Object time) {
@@ -1249,7 +1249,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnReadyToLearn => 'Ready to Learn';
 
   @override
-  String get learnCardsPerBinTitle => 'Cards per Bin';
+  String get learnCardsPerBinTitle => 'Card and Bins';
 
   @override
   String get learnReviewBins => 'Review Bins';
@@ -1277,11 +1277,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnStartPracticeLearnedCards => 'Practice';
 
   @override
-  String get learnStartReviewDueCards => 'Review Due Cards';
+  String get learnStartReviewDueCards => 'Review';
 
   @override
   String learnStartReviewDueCardsNextIn(Object time) {
-    return 'Review Due Cards $time';
+    return 'Review $time';
   }
 
   @override
