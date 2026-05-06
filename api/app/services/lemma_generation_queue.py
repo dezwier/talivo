@@ -13,7 +13,11 @@ from app.core.database import engine
 from app.models.concept_topic import ConceptTopic
 from app.models.topic import Topic
 
-from app.services.llm_service import call_gemini_api, LEMMA_GENERATION_MAX_OUTPUT_TOKENS
+from app.services.llm_service import (
+    call_gemini_api,
+    LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
+    LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
+)
 from app.services.prompt_service import (
     generate_lemma_system_instruction,
     generate_lemma_user_prompt
@@ -30,8 +34,9 @@ from app.services.lemma_script_service import (
 
 logger = logging.getLogger(__name__)
 
-# Hard timeout for the blocking Gemini call (run in thread). Slightly above request timeout (60s).
-LEMMA_GENERATION_TIMEOUT_SECONDS = 90
+# asyncio.wait_for ceiling for one lemma generation: must exceed worst-case call_gemini_api
+# wall time (HTTP uses LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS per attempt; JSON-parse retries).
+LEMMA_GENERATION_TIMEOUT_SECONDS = 420
 
 
 class JobStatus(str, Enum):
@@ -97,6 +102,7 @@ async def run_lemma_generation(
                         prompt=user_prompt,
                         system_instruction=system_instruction,
                         max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
+                        timeout_seconds=LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
                     ),
                 ),
                 timeout=LEMMA_GENERATION_TIMEOUT_SECONDS,
