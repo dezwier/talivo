@@ -203,77 +203,97 @@ class _SwipeExerciseWidgetState extends State<SwipeExerciseWidget>
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-          child: Stack(
-            alignment: Alignment.topCenter,
-            children: [
-              Positioned(
-                left: 20,
-                child: Opacity(
-                  opacity: showLeft ? confidence : 0,
-                  child: Icon(
-                    Icons.close_rounded,
-                    size: 42,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .error
-                        .withValues(alpha: 0.75),
-                  ),
-                ),
-              ),
-              Positioned(
-                right: 20,
-                child: Opacity(
-                  opacity: showRight ? confidence : 0,
-                  child: Icon(
-                    Icons.check_rounded,
-                    size: 42,
-                    color: Colors.green.shade600.withValues(alpha: 0.75),
-                  ),
-                ),
-              ),
-              GestureDetector(
-                behavior: HitTestBehavior.translucent,
-                onHorizontalDragUpdate: _onPanUpdate,
-                onHorizontalDragEnd: (details) => _onPanEnd(details, width),
-                child: Transform.translate(
-                  offset: _dragOffset,
-                  child: Transform.rotate(
-                    angle: _rotation,
-                    child: DictionaryItemWidget(
-                      key: ValueKey('swipe_${widget.exercise.id}'),
-                      item: item,
-                      sourceLanguageCode: widget.nativeLanguage,
-                      targetLanguageCode: widget.learningLanguage,
-                      languagesWithGender: languagesWithGender,
-                      languagesWithMultipleArticles:
-                          languagesWithMultipleArticles,
-                      languageVisibility: _languageVisibility(languagesToShow),
-                      languagesToShow: languagesToShow,
-                      allItems: [item],
-                      showTopicIconsInCenteredMetadata: true,
-                      showLongPressActions: false,
-                      showActionButtons: false,
-                      editEnabled: false,
-                      editDisabledMessage: '',
-                      onEditPressed: () {},
-                      learnEnabled: false,
-                      learnDisabledMessage: '',
-                      onLearnPressed: () {},
-                      reportEnabled: false,
-                      reportDisabledMessage: '',
-                      onReportPressed: () {},
-                      useHubScrollableFaces: true,
-                      flashcardFacePair: DictionaryFlashcardFacePair.testing,
-                      autoPlayImmersionFaceAudio: true,
-                      enableHorizontalFlipDrag: false,
+        return Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            Positioned.fill(
+              child: IgnorePointer(
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 90),
+                  opacity: confidence > 0.02 ? confidence * 0.95 : 0,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                        colors: showRight
+                            ? [
+                                Colors.transparent,
+                                Colors.green.shade400.withValues(alpha: 0.08),
+                                Colors.green.shade500.withValues(alpha: 0.22),
+                              ]
+                            : showLeft
+                                ? [
+                                    Theme.of(context)
+                                        .colorScheme
+                                        .error
+                                        .withValues(alpha: 0.22),
+                                    Theme.of(context)
+                                        .colorScheme
+                                        .error
+                                        .withValues(alpha: 0.08),
+                                    Colors.transparent,
+                                  ]
+                                : [
+                                    Colors.transparent,
+                                    Colors.transparent,
+                                    Colors.transparent,
+                                  ],
+                      ),
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+              child: Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  GestureDetector(
+                    behavior: HitTestBehavior.translucent,
+                    onHorizontalDragUpdate: _onPanUpdate,
+                    onHorizontalDragEnd: (details) => _onPanEnd(details, width),
+                    child: Transform.translate(
+                      offset: _dragOffset,
+                      child: Transform.rotate(
+                        angle: _rotation,
+                        child: DictionaryItemWidget(
+                          key: ValueKey('swipe_${widget.exercise.id}'),
+                          item: item,
+                          sourceLanguageCode: widget.nativeLanguage,
+                          targetLanguageCode: widget.learningLanguage,
+                          languagesWithGender: languagesWithGender,
+                          languagesWithMultipleArticles:
+                              languagesWithMultipleArticles,
+                          languageVisibility:
+                              _languageVisibility(languagesToShow),
+                          languagesToShow: languagesToShow,
+                          allItems: [item],
+                          showTopicIconsInCenteredMetadata: true,
+                          showLongPressActions: false,
+                          showActionButtons: false,
+                          editEnabled: false,
+                          editDisabledMessage: '',
+                          onEditPressed: () {},
+                          learnEnabled: false,
+                          learnDisabledMessage: '',
+                          onLearnPressed: () {},
+                          reportEnabled: false,
+                          reportDisabledMessage: '',
+                          onReportPressed: () {},
+                          useHubScrollableFaces: true,
+                          flashcardFacePair: DictionaryFlashcardFacePair.testing,
+                          autoPlayImmersionFaceAudio: true,
+                          enableHorizontalFlipDrag: false,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );
