@@ -24,7 +24,7 @@ class DictionaryStateController extends ChangeNotifier {
   static const int _pageSize = 20;
   
   // Sort state
-  SortOption _sortOption = SortOption.alphabetical;
+  SortOption _sortOption = SortOption.random;
   String? _alphabeticalSortLanguageCode; // Language code to sort by when alphabetical is selected
 
   // Getters
