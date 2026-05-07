@@ -11,6 +11,8 @@ class LeitnerDistributionCard extends StatefulWidget {
   final ValueChanged<LeitnerBinData>? onBinTap;
   /// For tutorial overlay targeting (e.g. filter control).
   final Key? filterKey;
+  static const _leitnerBackgroundAsset =
+      'assets/images/learn_hub_background.png';
 
   const LeitnerDistributionCard({
     super.key,
@@ -26,39 +28,18 @@ class LeitnerDistributionCard extends StatefulWidget {
 }
 
 class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
-  /// When false, show full range (New through 10 or max). When true, zoom to learning only (bins 1..9).
-  bool _zoomToLearning = false;
-  static const _leitnerBackgroundAsset =
-      'assets/images/learn_hub_background.png';
-
   @override
   Widget build(BuildContext context) {
     final newConceptsCount = widget.distribution.newConceptsCount;
-    final hasGraduatedBins = widget.distribution.distribution.any((d) => d.bin >= 10 && d.count > 0);
-    final hasLearningBins = widget.distribution.distribution.any(
-      (d) => d.bin >= 1 && d.bin <= 9 && d.count > 0,
-    );
-    final canShowZoomToggle = hasGraduatedBins || hasLearningBins;
 
-    // Always show New (0) to 10 bins; if user has higher bins, show New to max. When zoomed: bins 1..9 only.
+    // Always show New (0) to 10 bins; if user has higher bins, show New to max.
     final maxBinFromData = widget.distribution.distribution.isEmpty
         ? 10
         : widget.distribution.distribution.map((d) => d.bin).reduce((a, b) => a > b ? a : b);
     const defaultMaxBin = 10;
     final fullRangeMaxBin = maxBinFromData < defaultMaxBin ? defaultMaxBin : maxBinFromData;
 
-    final int effectiveMinBin;
-    final int effectiveMaxBin;
-    final bool showNewBar;
-    if (_zoomToLearning) {
-      effectiveMinBin = 1;
-      effectiveMaxBin = 9;
-      showNewBar = false;
-    } else {
-      effectiveMinBin = 0;
-      effectiveMaxBin = fullRangeMaxBin;
-      showNewBar = true; // Always show New (0) slot when showing full range
-    }
+    final effectiveMaxBin = fullRangeMaxBin;
 
     // Create a map of bin -> LeitnerBinData for quick lookup
     final binDataMap = <int, LeitnerBinData>{};
@@ -68,7 +49,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
 
     // Bins effectiveMinBin..effectiveMaxBin (with placeholders for missing). When showing New bar, start at 1 to avoid duplicating bin 0.
     final binsDistribution = <LeitnerBinData>[];
-    final rangeStart = showNewBar ? 1 : effectiveMinBin;
+    const rangeStart = 1;
     for (int bin = rangeStart; bin <= effectiveMaxBin; bin++) {
       final existingBinData = binDataMap[bin];
       if (existingBinData != null) {
@@ -85,15 +66,14 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
       }
     }
 
-    // Chart data: optional "New" bar at x=0 when not zoomed, then bins
+    // Chart data: include "New" bar at x=0, then bins
     final chartDistribution = <LeitnerBinData>[
-      if (showNewBar)
-        LeitnerBinData(
-          bin: 0,
-          count: newConceptsCount,
-          countDue: 0,
-          countNotDue: 0,
-        ),
+      LeitnerBinData(
+        bin: 0,
+        count: newConceptsCount,
+        countDue: 0,
+        countNotDue: 0,
+      ),
       ...binsDistribution,
     ];
     
@@ -186,7 +166,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                   scale: 1.12,
                   alignment: const Alignment(0.0, -0.55),
                   child: Image.asset(
-                    _leitnerBackgroundAsset,
+                    LeitnerDistributionCard._leitnerBackgroundAsset,
                     fit: BoxFit.cover,
                     alignment: const Alignment(0.0, -0.55),
                   ),
@@ -480,25 +460,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                               iconColor: colorScheme.onSurface.withValues(alpha: 0.88),
                               key: widget.filterKey,
                             ),
-                            if (canShowZoomToggle) const SizedBox(width: 6),
                           ],
-                          if (canShowZoomToggle)
-                            buildMiniFabIconButton(
-                              icon: Icons.zoom_in_map,
-                              onTap: () {
-                                setState(() => _zoomToLearning = !_zoomToLearning);
-                              },
-                              tooltip: _zoomToLearning
-                                  ? AppLocalizations.of(context)!.learnShowAllBins
-                                  : AppLocalizations.of(context)!.learnZoomToLearningBins,
-                              iconColor: _zoomToLearning
-                                  ? colorScheme.onPrimaryContainer
-                                  : colorScheme.onSurface.withValues(alpha: 0.88),
-                              key: null,
-                              backgroundColor: _zoomToLearning
-                                  ? colorScheme.primaryContainer
-                                  : colorScheme.surfaceContainerHighest,
-                            ),
                         ],
                       ),
                     ),
