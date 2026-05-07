@@ -1307,6 +1307,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnFinishLesson => 'Finish lesson';
 
   @override
+  String get learnReportPerfectLessonMessage =>
+      'Puiki pamoka. Į visas korteles atsakei be užuominų ir klaidų.';
+
+  @override
   String get learnTotalLabel => 'Iš viso';
 
   @override

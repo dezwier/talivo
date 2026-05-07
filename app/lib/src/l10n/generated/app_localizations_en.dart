@@ -1303,6 +1303,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnFinishLesson => 'Finish lesson';
 
   @override
+  String get learnReportPerfectLessonMessage =>
+      'Perfect lesson. You completed every card without hints or mistakes.';
+
+  @override
   String get learnTotalLabel => 'Total';
 
   @override

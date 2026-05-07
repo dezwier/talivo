@@ -590,6 +590,7 @@
   "learnStartReviewDueCards": "Review",
   "learnStartReviewDueCardsNextIn": "Review {time}",
   "learnFinishLesson": "Finish lesson",
+  "learnReportPerfectLessonMessage": "Perfect lesson. You completed every card without hints or mistakes.",
   "learnTotalLabel": "Total",
   "learnTutorialBins": "These are your Leitner bins. Your cards start out in the new bin, and gradually move their way up as you learn them. Each bin has a longer review time. Reach bin 10 for a card to graduate it!",
   "learnTutorialCounters": "This gives you an overview of how many cards are new, how many you are learning, graduated and due for review.",
