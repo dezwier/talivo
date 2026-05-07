@@ -1,7 +1,7 @@
 name: archipelago
 description: A language learning app with flashcards
 publish_to: 'none'
-version: 1.0.15+31
+version: 1.0.16+32
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -67,6 +67,15 @@ flutter:
     - family: TengwarAnnatar
       fonts:
         - asset: assets/fonts/TengwarAnnatar.ttf
+    - family: tt_ramilas
+      fonts:
+        - asset: assets/fonts/tt_ramillas/TT Ramillas Trial Regular.ttf
+        - asset: assets/fonts/tt_ramillas/TT Ramillas Trial Medium.ttf
+          weight: 500
+        - asset: assets/fonts/tt_ramillas/TT Ramillas Trial Bold.ttf
+          weight: 700
+        - asset: assets/fonts/tt_ramillas/TT Ramillas Trial Italic.ttf
+          style: italic
 
 # Launcher: use square cover asset so Android circle is fully filled (no white). Generate with:
 #   dart run tool/generate_launcher_square.dart
