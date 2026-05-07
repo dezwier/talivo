@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 
 /// Widget displaying Leitner bin distribution as a bar chart.
@@ -7,10 +6,7 @@ import 'package:archipelago/src/features/profile/domain/statistics.dart';
 class LeitnerDistributionCard extends StatefulWidget {
   final LeitnerDistribution distribution;
   final int userId;
-  final VoidCallback? onFilterPressed;
   final ValueChanged<LeitnerBinData>? onBinTap;
-  /// For tutorial overlay targeting (e.g. filter control).
-  final Key? filterKey;
   static const _leitnerBackgroundAsset =
       'assets/images/learn_hub_background.png';
 
@@ -18,9 +14,7 @@ class LeitnerDistributionCard extends StatefulWidget {
     super.key,
     required this.distribution,
     required this.userId,
-    this.onFilterPressed,
     this.onBinTap,
-    this.filterKey,
   });
 
   @override
@@ -95,47 +89,6 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
     const pastelBlue = Color.fromARGB(255, 86, 165, 197);
     const gold = Color.fromARGB(255, 223, 175, 17);
     final colorScheme = Theme.of(context).colorScheme;
-
-    Widget buildMiniFabIconButton({
-      required IconData icon,
-      required VoidCallback? onTap,
-      required String tooltip,
-      required Color iconColor,
-      required Key? key,
-      Color? backgroundColor,
-    }) {
-      return Tooltip(
-        message: tooltip,
-        waitDuration: Duration.zero,
-        excludeFromSemantics: true,
-        child: Material(
-          key: key,
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
-          child: Ink(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: backgroundColor ?? colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: colorScheme.outline.withValues(alpha: 0.28),
-                width: 0.8,
-              ),
-            ),
-            child: InkWell(
-              onTap: onTap,
-              borderRadius: BorderRadius.circular(10),
-              child: Icon(
-                icon,
-                size: 16,
-                color: iconColor,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 0.0),
@@ -452,15 +405,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (widget.onFilterPressed != null) ...[
-                            buildMiniFabIconButton(
-                              icon: Icons.filter_list,
-                              onTap: widget.onFilterPressed,
-                              tooltip: AppLocalizations.of(context)!.filterFiltersTitle,
-                              iconColor: colorScheme.onSurface.withValues(alpha: 0.88),
-                              key: widget.filterKey,
-                            ),
-                          ],
+                          const SizedBox.shrink(),
                         ],
                       ),
                     ),

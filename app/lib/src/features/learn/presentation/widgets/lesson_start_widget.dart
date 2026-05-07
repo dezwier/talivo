@@ -495,6 +495,42 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (widget.isOnline && widget.onFilterPressed != null) ...[
+                  const SizedBox(width: 10),
+                  Align(
+                    alignment: Alignment.center,
+                    child: OutlinedButton.icon(
+                      key: _tutorialFiltersKey,
+                      onPressed: widget.onFilterPressed,
+                      style: OutlinedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        minimumSize: const Size(0, 32),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        side: BorderSide(
+                          color: colorScheme.outline.withValues(alpha: 0.35),
+                          width: 0.8,
+                        ),
+                        backgroundColor: colorScheme.surface.withValues(alpha: 0.55),
+                        foregroundColor: colorScheme.onSurface.withValues(alpha: 0.82),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                      ),
+                      icon: Icon(
+                        Icons.filter_list,
+                        size: 15,
+                        color: colorScheme.onSurface.withValues(alpha: 0.8),
+                      ),
+                      label: Text(
+                        l10n.filterFiltersTitle,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 const Spacer(),
                 IconButton(
                   icon: Icon(
@@ -531,9 +567,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                       ? LeitnerDistributionCard(
                           distribution: widget.leitnerDistribution!,
                           userId: widget.userId ?? 0,
-                          onFilterPressed: widget.isOnline ? widget.onFilterPressed : null,
                           onBinTap: widget.onLeitnerBinTap,
-                          filterKey: _tutorialFiltersKey,
                         )
                       : showLeitnerPlaceholder
                           ? Container(
