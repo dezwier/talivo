@@ -143,8 +143,8 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                     if (chartDistribution.isEmpty) return const SizedBox.shrink();
 
                     const bottomTitlesReservedHeight = 38.0;
-                    const barsBottomReservedHeight = 25.0;
-                    const topChartPadding = 12.0;
+                    const barsBottomReservedHeight = 26.0;
+                    const topChartPadding = 7.0;
                     const labelYOffset = 3;
                     final chartHeight = (constraints.maxHeight - bottomTitlesReservedHeight).clamp(0.0, constraints.maxHeight);
                     final drawableBarHeight = (chartHeight - topChartPadding).clamp(0.0, chartHeight);
@@ -180,6 +180,19 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                     double axisBadgeJitterTop(LeitnerBinData binData) {
                       final seed = (binData.bin * 37 + chartDistribution.length * 17) % 5;
                       return seed.toDouble(); // 0..4 px
+                    }
+
+                    // Deterministic per-card jitter so bars feel like stacked cards.
+                    double cardHorizontalJitter(LeitnerBinData binData, int cardIndex) {
+                      int seed = binData.bin * 73856093 ^
+                          cardIndex * 19349663 ^
+                          widget.userId * 83492791;
+                      // Mix bits to avoid obvious repeating patterns.
+                      seed ^= (seed >> 13);
+                      seed *= 1274126177;
+                      seed ^= (seed >> 16);
+                      final normalized = (seed & 0x7fffffff) / 0x7fffffff; // 0..1
+                      return (normalized * 2.0) - 1.0; // -2..+2 px
                     }
 
                     return Stack(
@@ -261,40 +274,47 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                 for (int cardIndex = 0;
                                                     cardIndex < (binData.count > maxVisualCardsPerBin ? maxVisualCardsPerBin : binData.count);
                                                     cardIndex++)
-                                                  Positioned(
-                                                    left: 0,
-                                                    right: 0,
-                                                    bottom: cardIndex * unitHeight,
-                                                    child: Container(
-                                                      height: stripeHeight,
-                                                      decoration: BoxDecoration(
-                                                        color: (() {
-                                                          if (binData.bin == 0) return pastelDarkGreen;
-                                                          final fallbackNotDue =
-                                                              (binData.countNotDue == 0 && binData.countDue == 0 && binData.count > 0)
-                                                                  ? binData.count
-                                                                  : binData.countNotDue;
-                                                          final visualCount = binData.count > maxVisualCardsPerBin
-                                                              ? maxVisualCardsPerBin
-                                                              : binData.count;
-                                                          final visualNotDueCount = binData.count > 0
-                                                              ? ((fallbackNotDue / binData.count) * visualCount).round().clamp(0, visualCount)
-                                                              : 0;
-                                                          final notDueColor = binData.bin >= 10 ? gold : pastelBlue;
-                                                          final baseColor = cardIndex < visualNotDueCount
-                                                              ? notDueColor
-                                                              : pastelDarkOrange;
-                                                          // Add a very subtle fade near the bottom of each bar.
-                                                          final bottomFadeAlpha = cardIndex == 0
-                                                              ? 0.42
-                                                              : (cardIndex == 1
-                                                                  ? 0.58
-                                                                  : (cardIndex == 2 ? 0.74 : 1.0));
-                                                          return baseColor.withValues(alpha: bottomFadeAlpha);
-                                                        })(),
-                                                        borderRadius: BorderRadius.circular(1.5),
-                                                      ),
-                                                    ),
+                                                  Builder(
+                                                    builder: (context) {
+                                                      final jitterX = cardHorizontalJitter(binData, cardIndex);
+                                                      return Positioned(
+                                                        left: jitterX > 0 ? jitterX : 0,
+                                                        right: jitterX < 0 ? -jitterX : 0,
+                                                        bottom: cardIndex * unitHeight,
+                                                        child: Container(
+                                                          height: stripeHeight,
+                                                          decoration: BoxDecoration(
+                                                            color: (() {
+                                                              final bottomFadeAlpha = cardIndex == 0
+                                                                  ? 0.42
+                                                                  : (cardIndex == 1
+                                                                      ? 0.58
+                                                                      : (cardIndex == 2 ? 0.74 : 1.0));
+                                                              if (binData.bin == 0) {
+                                                                return pastelDarkGreen.withValues(alpha: bottomFadeAlpha);
+                                                              }
+                                                              final fallbackNotDue =
+                                                                  (binData.countNotDue == 0 && binData.countDue == 0 && binData.count > 0)
+                                                                      ? binData.count
+                                                                      : binData.countNotDue;
+                                                              final visualCount = binData.count > maxVisualCardsPerBin
+                                                                  ? maxVisualCardsPerBin
+                                                                  : binData.count;
+                                                              final visualNotDueCount = binData.count > 0
+                                                                  ? ((fallbackNotDue / binData.count) * visualCount).round().clamp(0, visualCount)
+                                                                  : 0;
+                                                              final notDueColor = binData.bin >= 10 ? gold : pastelBlue;
+                                                              final baseColor = cardIndex < visualNotDueCount
+                                                                  ? notDueColor
+                                                                  : pastelDarkOrange;
+                                                              // Add a very subtle fade near the bottom of each bar.
+                                                              return baseColor.withValues(alpha: bottomFadeAlpha);
+                                                            })(),
+                                                            borderRadius: BorderRadius.circular(1.5),
+                                                          ),
+                                                        ),
+                                                      );
+                                                    },
                                                   ),
                                               ],
                                             ),

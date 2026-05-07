@@ -505,7 +505,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                       style: OutlinedButton.styleFrom(
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        minimumSize: const Size(0, 32),
+                        minimumSize: const Size(0, 40),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         side: BorderSide(
                           color: colorScheme.outline.withValues(alpha: 0.35),
@@ -519,7 +519,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                       ),
                       icon: Icon(
                         Icons.filter_list,
-                        size: 15,
+                        size: 16,
                         color: colorScheme.onSurface.withValues(alpha: 0.8),
                       ),
                       label: Text(
