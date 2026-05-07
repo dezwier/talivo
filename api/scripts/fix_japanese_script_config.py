@@ -2,8 +2,8 @@
 Normalize Japanese language_script rows to only kanji + latin_translit.
 
 Also enforces:
-- kanji: is_default=True, is_pronunciation=True, learning_order=1
-- latin_translit: is_default=False, is_pronunciation=False, learning_order=2
+- latin_translit: is_default=False, is_pronunciation=False, learning_order=1
+- kanji: is_default=True, is_pronunciation=True, learning_order=2
 
 Usage:
     cd api && python scripts/fix_japanese_script_config.py
@@ -27,8 +27,8 @@ from app.models.models import LanguageScript, Script
 LANGUAGE_CODE = "jp"
 ALLOWED_CODES = ("kanji", "latin_translit")
 TARGET_CONFIG = {
-    "kanji": {"is_default": True, "is_pronunciation": True, "learning_order": 1},
-    "latin_translit": {"is_default": False, "is_pronunciation": False, "learning_order": 2},
+    "latin_translit": {"is_default": False, "is_pronunciation": False, "learning_order": 1},
+    "kanji": {"is_default": True, "is_pronunciation": True, "learning_order": 2},
 }
 
 

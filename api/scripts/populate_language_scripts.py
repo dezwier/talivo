@@ -30,7 +30,7 @@ LANGUAGE_SCRIPT_CODES = {
     "tr": ["latin"],
     "ev": ["latin"],
     "ee": ["latin"],
-    "jp": ["kanji", "latin_translit"],
+    "jp": ["latin_translit", "kanji"],
     "zh": ["latin_translit", "han_simplified", "han_traditional"],
     "ar": ["latin_translit", "arabic"],
     "el": ["latin_translit", "greek"],
