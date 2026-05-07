@@ -620,25 +620,32 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       if (useCompactBackImageLayout && asymBackMeasureRestOnly) {
         // Off-screen rest height for [avail = fh - hRest]; include concept when [showConceptInfo].
         final restMeasureMatchesImageTail = widget.showConceptInfo;
-        final children = <Widget>[
-          if (restMeasureMatchesImageTail) ...[
-            const SizedBox(height: 6),
-            Center(
-              child: _buildCenteredConceptMetadata(
-                context,
+        return Padding(
+          // Must mirror visible compact-back tail exactly so asymmetric image height
+          // can shrink to keep the full content (including 16px bottom padding) in bounds.
+          padding: EdgeInsets.fromLTRB(
+            16,
+            restMeasureMatchesImageTail ? 6 : 10,
+            16,
+            16,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (restMeasureMatchesImageTail)
+                Center(
+                  child: _buildCenteredConceptMetadata(
+                    context,
+                    includeTutorialWrappers: includeTutorialWrappers,
+                  ),
+                ),
+              if (restMeasureMatchesImageTail) const SizedBox(height: 10),
+              ..._wrapLemmas(
+                [languageSection],
                 includeTutorialWrappers: includeTutorialWrappers,
               ),
-            ),
-          ],
-          const SizedBox(height: 10),
-          ..._wrapLemmas(
-            [languageSection],
-            includeTutorialWrappers: includeTutorialWrappers,
+            ],
           ),
-        ];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
         );
       }
       final useExpandedHubImmersionImage = widget.useHubScrollableFaces &&
@@ -659,7 +666,12 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               child: _buildCollectorImage(context),
             ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+            padding: EdgeInsets.fromLTRB(
+              16,
+              widget.showConceptInfo ? 6 : 10,
+              16,
+              16,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

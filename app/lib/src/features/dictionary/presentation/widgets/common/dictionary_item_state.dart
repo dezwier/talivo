@@ -474,7 +474,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       final fh = _renderBoxHeight(_asymFrontMeasureKey);
       final bh = _renderBoxHeight(_asymBackMeasureKey);
       final hRest = _renderBoxHeight(_asymBackRestMeasureKey);
-      final innerW = math.max(1.0, _cardWidth - 32.0);
+      final innerW = widget.showImage
+          ? math.max(1.0, _cardWidth)
+          : math.max(1.0, _cardWidth - 32.0);
       var changed = false;
       if (fh != null &&
           fh > 0 &&
