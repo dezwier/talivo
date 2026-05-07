@@ -5,7 +5,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 enum SortOption {
   alphabetical,
   timeCreatedRecentFirst,
-  topicIsland,
+  timeCreatedOldFirst,
   random,
 }
 
@@ -26,7 +26,6 @@ class DictionaryStateController extends ChangeNotifier {
   // Sort state
   SortOption _sortOption = SortOption.alphabetical;
   String? _alphabeticalSortLanguageCode; // Language code to sort by when alphabetical is selected
-  bool _sortReversed = false; // Reverse order for alphabetical, recent, or topic
 
   // Getters
   List<PairedDictionaryItem> get pairedItems => _pairedItems;
@@ -40,7 +39,6 @@ class DictionaryStateController extends ChangeNotifier {
   static int get pageSize => _pageSize;
   SortOption get sortOption => _sortOption;
   String? get alphabeticalSortLanguageCode => _alphabeticalSortLanguageCode;
-  bool get sortReversed => _sortReversed;
   
   // Setters
   void setLoading(bool loading) {
@@ -114,21 +112,14 @@ class DictionaryStateController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setSortReversed(bool reversed) {
-    if (_sortReversed != reversed) {
-      _sortReversed = reversed;
-      notifyListeners();
-    }
-  }
-
   String getSortByParameter() {
     switch (_sortOption) {
       case SortOption.alphabetical:
-        return _sortReversed ? 'alphabetical_desc' : 'alphabetical';
+        return 'alphabetical';
       case SortOption.timeCreatedRecentFirst:
-        return _sortReversed ? 'recent_asc' : 'recent';
-      case SortOption.topicIsland:
-        return _sortReversed ? 'topic_desc' : 'topic';
+        return 'recent';
+      case SortOption.timeCreatedOldFirst:
+        return 'recent_asc';
       case SortOption.random:
         return 'random';
     }
@@ -140,7 +131,7 @@ class DictionaryStateController extends ChangeNotifier {
     String? targetLanguageCode,
   }) {
     // Only apply client-side sorting for alphabetical sorts
-    // Recent, topic, and random sorts are handled server-side
+    // Recent and random sorts are handled server-side
     switch (_sortOption) {
       case SortOption.alphabetical:
         _alphabeticalSortLanguageCode = frontFaceLanguageForAlphabeticalSort(
@@ -152,7 +143,7 @@ class DictionaryStateController extends ChangeNotifier {
         // re-sort loaded pages here — that would only reorder within the client buffer.
         break;
       case SortOption.timeCreatedRecentFirst:
-      case SortOption.topicIsland:
+      case SortOption.timeCreatedOldFirst:
       case SortOption.random:
         // Server-side sorting - no client-side sorting needed
         break;

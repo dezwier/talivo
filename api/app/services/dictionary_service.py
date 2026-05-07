@@ -28,9 +28,8 @@ from app.services.lemma_script_service import build_default_script_text_subquery
 # ============================================================================
 
 VALID_SORT_BY = frozenset([
-    "alphabetical", "alphabetical_desc",
+    "alphabetical",
     "recent", "recent_asc",
-    "topic", "topic_desc",
     "random",
 ])
 
@@ -40,7 +39,7 @@ def validate_request_parameters(sort_by: str, page: int, page_size: int) -> None
     if sort_by not in VALID_SORT_BY:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="sort_by must be one of: alphabetical, alphabetical_desc, recent, recent_asc, topic, topic_desc, random"
+            detail="sort_by must be one of: alphabetical, recent, recent_asc, random"
         )
     
     if page < 1:
@@ -168,63 +167,6 @@ def apply_alphabetical_sorting(
         )
 
 
-def apply_topic_sorting(
-    query,
-    visible_language_codes: Optional[List[str]],
-    ascending: bool = True,
-    sort_language_code: Optional[str] = None,
-):
-    """Apply topic-island sorting: by topic name (min of topic names when concept has multiple),
-    then by lemma term within topic. Concepts with no topics use empty string and sort at start (asc) or end (desc).
-    """
-    # Subquery: per concept, min topic name (deterministic grouping for multi-topic concepts)
-    min_topic_subq = (
-        select(
-            ConceptTopic.concept_id,
-            func.min(Topic.name).label("min_topic_name"),
-        )
-        .select_from(ConceptTopic)
-        .join(Topic, ConceptTopic.topic_id == Topic.id)
-        .group_by(ConceptTopic.concept_id)
-        .subquery()
-    )
-    query = query.outerjoin(min_topic_subq, Concept.id == min_topic_subq.c.concept_id)
-    order_topic = func.coalesce(min_topic_subq.c.min_topic_name, "")
-
-    if visible_language_codes and len(visible_language_codes) > 0:
-        first_lang = _resolve_lemma_language_for_sort(visible_language_codes, sort_language_code)
-        default_text_subquery = build_default_script_text_subquery([first_lang])
-        lemma_sort_subquery = (
-            select(
-                default_text_subquery.c.concept_id,
-                func.min(default_text_subquery.c.lemma_id).label("min_lemma_id"),
-            )
-            .where(
-                default_text_subquery.c.language_code == first_lang,
-            )
-            .group_by(default_text_subquery.c.concept_id)
-            .subquery()
-        )
-        lemma_default_text_alias = default_text_subquery.alias("lemma_default_text_alias")
-        query = query.outerjoin(
-            lemma_sort_subquery, Concept.id == lemma_sort_subquery.c.concept_id
-        ).outerjoin(
-            lemma_default_text_alias,
-            lemma_default_text_alias.c.lemma_id == lemma_sort_subquery.c.min_lemma_id,
-        )
-        order_lemma = func.coalesce(
-            func.lower(lemma_default_text_alias.c.default_text), func.lower(Concept.term)
-        )
-    else:
-        order_lemma = func.lower(Concept.term)
-
-    return query.order_by(
-        order_topic.asc() if ascending else order_topic.desc(),
-        order_lemma.asc() if ascending else order_lemma.desc(),
-        Concept.id.asc(),
-    )
-
-
 def apply_sorting(
     query,
     sort_by: str,
@@ -239,18 +181,6 @@ def apply_sorting(
     if sort_by == "alphabetical":
         return apply_alphabetical_sorting(
             query, visible_language_codes, ascending=True, sort_language_code=alphabetical_sort_language
-        )
-    if sort_by == "alphabetical_desc":
-        return apply_alphabetical_sorting(
-            query, visible_language_codes, ascending=False, sort_language_code=alphabetical_sort_language
-        )
-    if sort_by == "topic":
-        return apply_topic_sorting(
-            query, visible_language_codes, ascending=True, sort_language_code=alphabetical_sort_language
-        )
-    if sort_by == "topic_desc":
-        return apply_topic_sorting(
-            query, visible_language_codes, ascending=False, sort_language_code=alphabetical_sort_language
         )
     if sort_by == "random":
         return query.order_by(func.random())

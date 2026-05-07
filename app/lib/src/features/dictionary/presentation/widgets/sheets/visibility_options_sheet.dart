@@ -22,14 +22,12 @@ class VisibilityOptionsContent extends StatefulWidget {
 
 class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
   SortOption? _pendingSortOption;
-  bool _pendingSortReversed = false;
   bool _isAdvancedExpanded = false;
 
   @override
   void initState() {
     super.initState();
     _pendingSortOption = widget.controller?.sortOption;
-    _pendingSortReversed = widget.controller?.sortReversed ?? false;
   }
 
   /// Apply pending sort changes. Call when parent sheet is dismissed.
@@ -38,9 +36,6 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
     final c = widget.controller!;
     if (_pendingSortOption != null && _pendingSortOption != c.sortOption) {
       c.setSortOption(_pendingSortOption!);
-    }
-    if (_pendingSortReversed != c.sortReversed) {
-      c.setSortReversed(_pendingSortReversed);
     }
   }
 
@@ -64,8 +59,8 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
     );
   }
 
-  Widget _buildSquareIconButton({
-    required IconData icon,
+  Widget _buildSquareTextButton({
+    required String label,
     required bool isSelected,
     required VoidCallback onTap,
   }) {
@@ -85,12 +80,13 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
             width: 1,
           ),
         ),
-        child: Icon(
-          icon,
-          size: 22,
-          color: isSelected
-              ? Theme.of(context).colorScheme.onPrimaryContainer
-              : Theme.of(context).colorScheme.onSurface,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected
+                ? Theme.of(context).colorScheme.onPrimaryContainer
+                : Theme.of(context).colorScheme.onSurface,
+          ),
         ),
       ),
     );
@@ -115,8 +111,8 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _buildSquareIconButton(
-                      icon: Icons.sort_by_alpha,
+                    _buildSquareTextButton(
+                      label: 'Alfa',
                       isSelected: currentSortOption == SortOption.alphabetical,
                       onTap: () {
                         setMenuState(() {
@@ -124,8 +120,8 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                         });
                       },
                     ),
-                    _buildSquareIconButton(
-                      icon: Icons.access_time,
+                    _buildSquareTextButton(
+                      label: 'Recent',
                       isSelected: currentSortOption ==
                           SortOption.timeCreatedRecentFirst,
                       onTap: () {
@@ -135,21 +131,22 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                         });
                       },
                     ),
-                    _buildSquareIconButton(
-                      icon: Icons.category,
-                      isSelected: currentSortOption == SortOption.topicIsland,
+                    _buildSquareTextButton(
+                      label: 'Oldest',
+                      isSelected:
+                          currentSortOption == SortOption.timeCreatedOldFirst,
                       onTap: () {
                         setMenuState(() {
-                          _pendingSortOption = SortOption.topicIsland;
+                          _pendingSortOption = SortOption.timeCreatedOldFirst;
                         });
                       },
                     ),
-                    _buildSquareIconButton(
-                      icon: Icons.swap_vert,
-                      isSelected: _pendingSortReversed,
+                    _buildSquareTextButton(
+                      label: 'Random',
+                      isSelected: currentSortOption == SortOption.random,
                       onTap: () {
                         setMenuState(() {
-                          _pendingSortReversed = !_pendingSortReversed;
+                          _pendingSortOption = SortOption.random;
                         });
                       },
                     ),
