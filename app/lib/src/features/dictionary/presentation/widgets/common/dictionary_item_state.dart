@@ -545,44 +545,50 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     final l10n = AppLocalizations.of(context);
     final subtleIcon = theme.colorScheme.onSurface.withValues(alpha: 0.45);
     if (_asymCardExpanded) {
-      return Tooltip(
-        message: l10n?.dictionaryCardShowLess ?? 'Show less',
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => setState(() => _asymCardExpanded = false),
-            borderRadius: BorderRadius.circular(12),
-            splashColor: theme.colorScheme.primary.withValues(alpha: 0.06),
-            highlightColor: theme.colorScheme.primary.withValues(alpha: 0.03),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 1, 10, 0),
-              child: Icon(
-                Icons.expand_less_rounded,
-                size: 20,
-                color: subtleIcon,
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 2),
+        child: Tooltip(
+          message: l10n?.dictionaryCardShowLess ?? 'Show less',
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => setState(() => _asymCardExpanded = false),
+              borderRadius: BorderRadius.circular(12),
+              splashColor: theme.colorScheme.primary.withValues(alpha: 0.06),
+              highlightColor: theme.colorScheme.primary.withValues(alpha: 0.03),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 1, 10, 2),
+                child: Icon(
+                  Icons.expand_less_rounded,
+                  size: 20,
+                  color: subtleIcon,
+                ),
               ),
             ),
           ),
         ),
       );
     }
-    return Tooltip(
-      message: l10n?.dictionaryCardShowMore ?? 'Show more',
-      child: Padding(
-        padding: const EdgeInsets.only(top: 1),
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: () => setState(() => _asymCardExpanded = true),
-            borderRadius: BorderRadius.circular(12),
-            splashColor: theme.colorScheme.primary.withValues(alpha: 0.06),
-            highlightColor: theme.colorScheme.primary.withValues(alpha: 0.03),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(10, 1, 10, 0),
-              child: Icon(
-                Icons.expand_more_rounded,
-                size: 20,
-                color: subtleIcon,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Tooltip(
+        message: l10n?.dictionaryCardShowMore ?? 'Show more',
+        child: Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => setState(() => _asymCardExpanded = true),
+              borderRadius: BorderRadius.circular(12),
+              splashColor: theme.colorScheme.primary.withValues(alpha: 0.06),
+              highlightColor: theme.colorScheme.primary.withValues(alpha: 0.03),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 1, 10, 2),
+                child: Icon(
+                  Icons.expand_more_rounded,
+                  size: 20,
+                  color: subtleIcon,
+                ),
               ),
             ),
           ),

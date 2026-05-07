@@ -81,31 +81,6 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               ),
             ),
           ),
-          if (widget.showConceptInfo)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      center: const Alignment(1.0, -1.0),
-                      radius: 0.72,
-                      colors: [
-                        Theme.of(context)
-                            .colorScheme
-                            .scrim
-                            .withValues(alpha: 0.66),
-                        Theme.of(context)
-                            .colorScheme
-                            .scrim
-                            .withValues(alpha: 0.34),
-                        Colors.transparent,
-                      ],
-                      stops: const [0.0, 0.24, 1.0],
-                    ),
-                  ),
-                ),
-              ),
-            ),
           if (_showActionOverlay)
             Positioned.fill(
               child: GestureDetector(
@@ -262,25 +237,58 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     if (!hasTopics && metaText == null) return const SizedBox.shrink();
 
     final baseColor = Theme.of(context).colorScheme.onSurface;
+    final metaStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: baseColor.withValues(alpha: 0.62),
+        );
+    final metaBaseline = (metaStyle?.fontSize ?? 12).toDouble();
     final topicWidgets = hasTopics
         ? widget.item.topics.map<Widget>((topic) {
             final icon =
                 topic['icon'] != null && (topic['icon'] as String).isNotEmpty
                     ? topic['icon'] as String
                     : '📁';
-            final iconWidget = Text(
-              icon,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontSize: 18,
-                  ),
+            final topicTitleRaw = (topic['title'] ??
+                    topic['name'] ??
+                    topic['label'] ??
+                    topic['topic'] ??
+                    '')
+                .toString()
+                .trim();
+            final showTitleWithIcon = metaText == null && topicTitleRaw.isNotEmpty;
+
+            final iconOnlyWidget = Baseline(
+              baseline: metaBaseline,
+              baselineType: TextBaseline.alphabetic,
+              child: Text(
+                icon,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 18,
+                    ),
+              ),
             );
-            if (widget.onTopicTap == null) return iconWidget;
+            final iconWithTitleWidget = Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                iconOnlyWidget,
+                const SizedBox(width: 2),
+                Baseline(
+                  baseline: metaBaseline,
+                  baselineType: TextBaseline.alphabetic,
+                  child: Text(topicTitleRaw, style: metaStyle),
+                ),
+              ],
+            );
+            final displayWidget =
+                showTitleWithIcon ? iconWithTitleWidget : iconOnlyWidget;
+            if (widget.onTopicTap == null) return displayWidget;
             return InkWell(
               onTap: () => widget.onTopicTap!(topic),
               borderRadius: BorderRadius.circular(8),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 1),
-                child: iconWidget,
+                child: displayWidget,
               ),
             );
           }).toList(growable: false)
@@ -293,56 +301,32 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           Wrap(
             alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 3,
-            runSpacing: 4,
+            spacing: 10,
+            runSpacing: 9,
             children: [
               ...topicWidgets,
               if (hasTopics && metaText != null)
-                Text(
-                  '•',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: baseColor.withValues(alpha: 0.62),
-                      ),
+                Baseline(
+                  baseline: metaBaseline,
+                  baselineType: TextBaseline.alphabetic,
+                  child: Text(
+                    '•',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: baseColor.withValues(alpha: 0.62),
+                        ),
+                  ),
                 ),
               if (metaText != null)
-                Text(
-                  metaText,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: baseColor.withValues(alpha: 0.62),
-                      ),
+                Baseline(
+                  baseline: metaBaseline,
+                  baselineType: TextBaseline.alphabetic,
+                  child: Text(
+                    metaText,
+                    textAlign: TextAlign.center,
+                    style: metaStyle,
+                  ),
                 ),
             ],
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            width: 180,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Divider(
-                    height: 1,
-                    thickness: 0.8,
-                    color: baseColor.withValues(alpha: 0.12),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Icon(
-                    Icons.circle,
-                    size: 4,
-                    color: baseColor.withValues(alpha: 0.2),
-                  ),
-                ),
-                Expanded(
-                  child: Divider(
-                    height: 1,
-                    thickness: 0.8,
-                    color: baseColor.withValues(alpha: 0.12),
-                  ),
-                ),
-              ],
-            ),
           ),
         ],
       ),
@@ -528,7 +512,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                                       end: Alignment.bottomCenter,
                                       colors: [
                                         surface.withValues(alpha: 0),
-                                        surface.withValues(alpha: 0.88),
+                                        surface.withValues(alpha: 0.98),
                                       ],
                                     ),
                                   ),
@@ -580,8 +564,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
+            blurRadius: 10,
+            spreadRadius: 0.2,
+            offset: const Offset(0, 0),
           ),
         ],
       ),
@@ -616,34 +601,84 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       final testingImmersionBack = widget.flashcardFacePair.isTestingStack &&
           presentationMode == DictionaryFacePresentationMode.immersion &&
           faceIdentity == 'back';
+      final testingImmersionBottomSpacing = testingImmersionBack ? 0.0 : 0.0;
       final useCompactBackImageLayout = compactImageBack || testingImmersionBack;
       if (useCompactBackImageLayout && asymBackMeasureRestOnly) {
-        // Off-screen rest height for [avail = fh - hRest]; include concept when [showConceptInfo].
-        final restMeasureMatchesImageTail = widget.showConceptInfo;
+        // Off-screen rest height for [avail = fh - hRest].
         return Padding(
           // Must mirror visible compact-back tail exactly so asymmetric image height
           // can shrink to keep the full content (including 16px bottom padding) in bounds.
           padding: EdgeInsets.fromLTRB(
             16,
-            restMeasureMatchesImageTail ? 6 : 10,
+            10,
             16,
-            16,
+            compactImageBack ? 0 : 16,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (restMeasureMatchesImageTail)
+              if (widget.showConceptInfo)
                 Center(
                   child: _buildCenteredConceptMetadata(
                     context,
                     includeTutorialWrappers: includeTutorialWrappers,
                   ),
                 ),
-              if (restMeasureMatchesImageTail) const SizedBox(height: 10),
+              if (widget.showConceptInfo)
+                SizedBox(
+                  height: presentationMode ==
+                          DictionaryFacePresentationMode.explanation
+                      ? 10
+                      : 10,
+                ),
+              if (widget.showConceptInfo)
+                Center(
+                  child: SizedBox(
+                    width: 180,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Divider(
+                            height: 1,
+                            thickness: 0.8,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.12),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Icon(
+                            Icons.circle,
+                            size: 4,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.22),
+                          ),
+                        ),
+                        Expanded(
+                          child: Divider(
+                            height: 1,
+                            thickness: 0.8,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.12),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              if (widget.showConceptInfo) const SizedBox(height: 10),
               ..._wrapLemmas(
                 [languageSection],
                 includeTutorialWrappers: includeTutorialWrappers,
               ),
+              if (testingImmersionBottomSpacing > 0)
+                SizedBox(height: testingImmersionBottomSpacing),
             ],
           ),
         );
@@ -656,21 +691,27 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (useExpandedHubImmersionImage)
-            Expanded(child: _buildCollectorImage(context))
+            Expanded(
+              child: _buildCollectorImage(
+                context,
+              ),
+            )
           else
             AspectRatio(
               aspectRatio: useCompactBackImageLayout
                   ? (_asymComputedBackAspectRatio ??
                       _kAsymBackImageAspectBeforeMeasure)
                   : 1.0,
-              child: _buildCollectorImage(context),
+              child: _buildCollectorImage(
+                context,
+              ),
             ),
           Padding(
             padding: EdgeInsets.fromLTRB(
               16,
-              widget.showConceptInfo ? 6 : 10,
+              0,
               16,
-              16,
+              compactImageBack ? 8 : 16,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -682,11 +723,67 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                       includeTutorialWrappers: includeTutorialWrappers,
                     ),
                   ),
-                if (widget.showConceptInfo) const SizedBox(height: 10),
+                if (widget.showConceptInfo)
+                  SizedBox(
+                    height: presentationMode ==
+                            DictionaryFacePresentationMode.explanation
+                        ? 10
+                        : 10,
+                  ),
+                if (widget.showConceptInfo)
+                  Center(
+                    child: SizedBox(
+                      width: 180,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              height: 1,
+                              thickness: 0.8,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.12),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            child: Icon(
+                              Icons.circle,
+                              size: 4,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.22),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              height: 1,
+                              thickness: 0.8,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                if (widget.showConceptInfo)
+                  SizedBox(
+                    height: presentationMode ==
+                            DictionaryFacePresentationMode.explanation
+                        ? 4
+                        : 10,
+                  ),
                 ..._wrapLemmas(
                   [languageSection],
                   includeTutorialWrappers: includeTutorialWrappers,
                 ),
+                if (testingImmersionBottomSpacing > 0)
+                  SizedBox(height: testingImmersionBottomSpacing),
               ],
             ),
           ),
@@ -906,6 +1003,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
 
       final learningApplies = langMatchesEval(learningNorm);
       final nativeApplies = langMatchesEval(normalizedLanguageCode);
+      final learningMutedColor =
+          Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.58);
 
       final learnShowGender =
           widget.languagesWithGender.contains(learningNorm);
@@ -921,16 +1020,21 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         if (bothWords) {
           final theme = Theme.of(context);
           final titleLarge = theme.textTheme.titleLarge;
+          final immersionWordSize = AppTypography.scaleFontSize(
+            (titleLarge?.fontSize ?? 22) * 0.95,
+          ) *
+              1.28;
           final baseStyle = titleLarge?.copyWith(
-                fontSize: AppTypography.scaleFontSize(
-                  (titleLarge.fontSize ?? 22) * 0.85,
-                ),
+                fontSize: immersionWordSize,
                 fontWeight: FontWeight.w700,
                 color: theme.colorScheme.onSurface,
+                fontFamily: 'tt_ramilas',
               ) ??
               TextStyle(
+                fontSize: immersionWordSize,
                 fontWeight: FontWeight.w700,
                 color: theme.colorScheme.onSurface,
+                fontFamily: 'tt_ramilas',
               );
           final neutral = theme.colorScheme.onSurface;
 
@@ -962,6 +1066,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           if (learningEv) {
             learningDisplayText = transcribeToTengwar(learningDisplayText);
           }
+          nativeDisplayText =
+              nativeDisplayText.replaceAll(RegExp(r'\s*\n+\s*'), ' ').trim();
+          learningDisplayText =
+              learningDisplayText.replaceAll(RegExp(r'\s*\n+\s*'), ' ').trim();
 
           final scaleLearningRow = applyLearningScriptDbFontSizingForLemma(
             lemmaLanguageCode: learningRaw,
@@ -1003,7 +1111,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             fontFamily: nativeEv ? 'TengwarAnnatar' : null,
           );
           final learningStyle = baseStyle.copyWith(
-            color: evalPrimaryColor(learningApplies) ?? neutral,
+            color: evalPrimaryColor(learningApplies) ??
+                neutral.withValues(alpha: 0.58),
             fontFamily: learningEv ? 'TengwarAnnatar' : null,
           );
 
@@ -1045,9 +1154,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                                 textHeightBehavior:
                                     kScriptAwareRichTextHeightBehavior,
                                 textAlign: TextAlign.right,
-                                maxLines: 3,
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                softWrap: true,
+                                softWrap: false,
                               ),
                             ),
                           ],
@@ -1085,9 +1194,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                                 textHeightBehavior:
                                     kScriptAwareRichTextHeightBehavior,
                                 textAlign: TextAlign.start,
-                                maxLines: 3,
+                                maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                softWrap: true,
+                                softWrap: false,
                               ),
                             ),
                           ],
@@ -1130,12 +1239,13 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               showGender: showGender,
               showArticle: showArticle,
               centeredLayout: true,
-              // Swapped vs learning row: native uses learning's muted styling on back.
-              mutedTitle: true,
+              mutedTitle: forceMutedTitle,
               showGrammarTags: false,
               showAudio: false,
               showGrammarBreakdownButton: false,
               lemmaAudioAutoPlay: false,
+              showTitle: true,
+              showTitleMetadataRow: true,
               titlePrimaryOverride: evalPrimary(nativeApplies),
               titlePrimaryColor: evalPrimaryColor(nativeApplies),
               titleSecondaryOverride: evalSecondary(nativeApplies),
@@ -1143,7 +1253,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               forceSecondaryOnNewLine: evalStacked(nativeApplies),
               forceSecondaryInline: evalForceSecondaryInline(nativeApplies),
               suppressCardScriptTexts: nativeApplies,
-              topLineOverride: evalTopLine(nativeApplies),
+              topLineOverride:
+                  card.entryKind?.trim().toLowerCase() == 'word'
+                      ? null
+                      : evalTopLine(nativeApplies),
               topLineColor: evalTopLineColor(nativeApplies),
               initialExpandedGrammarItems:
                   _grammarExpandedByFaceKey[grammarStateKey],
@@ -1176,14 +1289,20 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               showAudio: false,
               showGrammarBreakdownButton: false,
               lemmaAudioAutoPlay: false,
+              showTitle: true,
+              showTitleMetadataRow: true,
               titlePrimaryOverride: evalPrimary(learningApplies),
-              titlePrimaryColor: evalPrimaryColor(learningApplies),
+              titlePrimaryColor:
+                  evalPrimaryColor(learningApplies) ?? learningMutedColor,
               titleSecondaryOverride: evalSecondary(learningApplies),
               titleSecondaryColor: evalSecondaryColor(learningApplies),
               forceSecondaryOnNewLine: evalStacked(learningApplies),
               forceSecondaryInline: evalForceSecondaryInline(learningApplies),
               suppressCardScriptTexts: learningApplies,
-              topLineOverride: evalTopLine(learningApplies),
+              topLineOverride:
+                  lc.entryKind?.trim().toLowerCase() == 'word'
+                      ? null
+                      : evalTopLine(learningApplies),
               topLineColor: evalTopLineColor(learningApplies),
               initialExpandedGrammarItems:
                   _grammarExpandedByFaceKey[learnGrammarKey],
@@ -1218,11 +1337,13 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             showGender: showGender,
             showArticle: showArticle,
             centeredLayout: true,
-            mutedTitle: true,
+            mutedTitle: forceMutedTitle,
             showGrammarTags: false,
             showAudio: false,
             showGrammarBreakdownButton: false,
             lemmaAudioAutoPlay: false,
+            showTitle: true,
+            showTitleMetadataRow: true,
             titlePrimaryOverride: evalPrimary(applies),
             titlePrimaryColor: evalPrimaryColor(applies),
             titleSecondaryOverride: evalSecondary(applies),
@@ -1230,7 +1351,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             forceSecondaryOnNewLine: evalStacked(applies),
             forceSecondaryInline: evalForceSecondaryInline(applies),
             suppressCardScriptTexts: applies,
-            topLineOverride: evalTopLine(applies),
+            topLineOverride:
+                card.entryKind?.trim().toLowerCase() == 'word'
+                    ? null
+                    : evalTopLine(applies),
             topLineColor: evalTopLineColor(applies),
             initialExpandedGrammarItems:
                 _grammarExpandedByFaceKey[grammarStateKey],
@@ -1242,11 +1366,15 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         ];
       }
 
+      final explanationPhraseTopSpacing = widget.showImage ? 8.0 : 6.0;
+      final explanationPhraseBottomSpacing = widget.showImage ? 8.0 : 12.0;
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          SizedBox(height: explanationPhraseTopSpacing),
           ...lemmaBlocks,
-          const SizedBox(height: 10),
+          SizedBox(height: explanationPhraseBottomSpacing),
           _hubLearningLemmaGrammarSection(context),
           if (card.notes != null && card.notes!.isNotEmpty) ...[
             const SizedBox(height: 6),
@@ -1329,6 +1457,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             showAudio: false,
             showGrammarBreakdownButton: !widget.useHubScrollableFaces,
             lemmaAudioAutoPlay: false,
+            showTitle: true,
+            showTitleMetadataRow: true,
+            descriptionTopSpacing: 6,
             titlePrimaryOverride: evaluationPrimaryTextRepro,
             titlePrimaryColor: evaluationPrimaryColorRepro,
             titleSecondaryOverride: evaluationSecondaryTextRepro,
@@ -1440,9 +1571,11 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             centeredLayout: true,
             mutedTitle: forceMutedTitle,
             showGrammarTags: false,
-            showAudio: showIpaAndAudioOnFace,
+            showAudio: showIpaAndAudioOnFace && !widget.showImage,
             showGrammarBreakdownButton: !widget.useHubScrollableFaces,
             lemmaAudioAutoPlay: lemmaAudioAutoPlayOnFace,
+            showTitle: true,
+            showTitleMetadataRow: true,
             titlePrimaryOverride: evaluationPrimaryText,
             titlePrimaryColor: evaluationPrimaryColor,
             titleSecondaryOverride: evaluationSecondaryText,
