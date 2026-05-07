@@ -25,8 +25,8 @@ class DictionaryService {
     int? userId,
     int page = 1,
     int pageSize = 20,
-    String sortBy = 'alphabetical', // Options: 'alphabetical', 'recent'
-    /// When [sortBy] is alphabetical or topic, lemma language to sort by (card front language).
+    String sortBy = 'alphabetical', // Options: 'alphabetical', 'recent', 'recent_asc', 'random'
+    /// When [sortBy] is alphabetical, lemma language to sort by (card front language).
     String? alphabeticalSortLanguage,
     String? search,
     List<String> visibleLanguageCodes = const [],

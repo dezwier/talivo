@@ -109,7 +109,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   String? get targetLanguageCode => _targetLanguageCode;
   int get totalItems => _stateController.totalItems;
   SortOption get sortOption => _stateController.sortOption;
-  bool get sortReversed => _stateController.sortReversed;
   String getSortByParameter() => _stateController.getSortByParameter();
   bool get hasNextPage => _stateController.hasNextPage;
 
@@ -221,11 +220,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   void setSortOption(SortOption option) {
     _stateController.setSortOption(option);
-    _loadUserAndDictionary(reset: true);
-  }
-
-  void setSortReversed(bool reversed) {
-    _stateController.setSortReversed(reversed);
     _loadUserAndDictionary(reset: true);
   }
 
@@ -359,14 +353,13 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     notifyListeners();
   }
 
-  /// Lemma language for alphabetical / topic ordering on the API (same as card front).
+  /// Lemma language for alphabetical ordering on the API (same as card front).
   String? get sortLemmaLanguageForApiRequest =>
       _alphabeticalSortLanguageForRequest();
 
-  /// Lemma language the API should use for alphabetical / topic lemma ordering (card front).
+  /// Lemma language the API should use for alphabetical lemma ordering (card front).
   String? _alphabeticalSortLanguageForRequest() {
-    if (_stateController.sortOption != SortOption.alphabetical &&
-        _stateController.sortOption != SortOption.topicIsland) {
+    if (_stateController.sortOption != SortOption.alphabetical) {
       return null;
     }
     return frontFaceLanguageForAlphabeticalSort(
