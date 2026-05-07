@@ -122,7 +122,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                         required String enabledTooltip,
                         required String disabledHint,
                         required IconData icon,
-                        required VoidCallback onEnabled,
+                        required Future<void> Function(BuildContext buttonContext)
+                            onEnabled,
                         required void Function(BuildContext buttonContext)
                             onDisabled,
                       }) {
@@ -147,9 +148,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                                   shadowColor:
                                       Colors.black.withValues(alpha: 0.35),
                                   child: InkWell(
-                                    onTap: () {
+                                    onTap: () async {
                                       if (enabled) {
-                                        onEnabled();
+                                        await onEnabled(buttonContext);
                                       } else {
                                         onDisabled(buttonContext);
                                       }
@@ -183,7 +184,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                             enabledTooltip: l10n.commonEditButton,
                             disabledHint: widget.editDisabledMessage,
                             icon: Icons.settings_rounded,
-                            onEnabled: _onEditActionTap,
+                            onEnabled: (_) async => _onEditActionTap(),
                             onDisabled: (ctx) {
                               if (widget.editDisabledMessage.isNotEmpty) {
                                 _showNeutralTooltipAbove(
@@ -216,7 +217,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                             enabledTooltip: l10n.dictionaryLongPressReport,
                             disabledHint: widget.reportDisabledMessage,
                             icon: Icons.flag_outlined,
-                            onEnabled: _onReportActionTap,
+                            onEnabled: (_) async => _onReportActionTap(),
                             onDisabled: (ctx) {
                               if (widget.reportDisabledMessage.isNotEmpty) {
                                 _showNeutralTooltipAbove(

@@ -92,8 +92,14 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     }
   }
 
-  void _onLearnActionTap() {
+  Future<void> _onLearnActionTap(BuildContext anchorContext) async {
     if (widget.learnEnabled) {
+      final blockedMessage = await widget.onLearnBlockedMessage?.call();
+      if (!mounted) return;
+      if (blockedMessage != null && blockedMessage.trim().isNotEmpty) {
+        _showNeutralTooltipAbove(anchorContext, blockedMessage.trim());
+        return;
+      }
       _hideActionOverlay();
       widget.onLearnPressed();
     }

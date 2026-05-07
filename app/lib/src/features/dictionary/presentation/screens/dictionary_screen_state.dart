@@ -810,7 +810,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       currentUserId: uid,
       learningLanguageCode: _controller.targetLanguageCode,
     );
-    final learnEnabled = learnAvail == LearnCardAvailability.available;
+    final learnEnabled = showLongPress;
     final reportEnabled =
         showLongPress && _dictionaryItemCanReport(item);
     final languagesWithGender = _allLanguages
@@ -867,8 +867,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       onEditPressed: () => _handlersHelper.handleEdit(item, null),
       learnEnabled: learnEnabled,
       learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
-      onLearnPressed: () =>
-          SingleConceptLessonNotifier().request(item.conceptId),
+      onLearnPressed: () => SingleConceptLessonNotifier().request(item.conceptId),
+      onLearnBlockedMessage: () => _learnBlockedMessage(item),
       reportEnabled: reportEnabled,
       reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,
       onReportPressed: () => showReportContentDrawer(context, item: item),
@@ -886,6 +886,45 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       onRefreshConcept:
           isDummyItem ? null : _controller.refreshConceptItem,
     );
+  }
+
+  Future<String?> _learnBlockedMessage(PairedDictionaryItem item) async {
+    final user = _controller.currentUser;
+    final learningCode = (_controller.targetLanguageCode ?? '').trim().toLowerCase();
+    if (user == null || learningCode.isEmpty) return null;
+
+    final result = await LearnService.getNewCards(
+      userId: user.id,
+      language: learningCode,
+      nativeLanguage: user.langNative,
+      maxN: 1,
+      includeWithUserLemma: false,
+      includeWithoutUserLemma: true,
+      cardMode: 'new',
+      conceptId: item.conceptId,
+      learningScriptCodes: null,
+    );
+    if (!mounted) return null;
+
+    if (result['success'] != true) {
+      return result['message'] as String? ?? 'Could not check learning status';
+    }
+
+    final concepts = result['concepts'] as List<dynamic>? ?? const [];
+    if (concepts.isNotEmpty) {
+      return null;
+    }
+
+    var hasMultipleScripts = false;
+    try {
+      final scripts = await LearnService.getLanguageScripts(
+        languageCode: learningCode,
+      );
+      hasMultipleScripts = scripts.length >= 2;
+    } catch (_) {}
+    return hasMultipleScripts
+        ? 'You are already learning this card (all scripts).'
+        : 'You are already learning this card.';
   }
 
   Future<void> _handleGenerateMissingLemmaForLanguage(
