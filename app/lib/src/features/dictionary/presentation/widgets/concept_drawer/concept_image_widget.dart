@@ -18,6 +18,7 @@ class ConceptImageWidget extends StatefulWidget {
   final double? size;
   final bool showEditButtons;
   final VoidCallback? onEditButtonsChanged;
+  final bool edgeToEdge;
 
   const ConceptImageWidget({
     super.key,
@@ -27,6 +28,7 @@ class ConceptImageWidget extends StatefulWidget {
     this.size,
     this.showEditButtons = false,
     this.onEditButtonsChanged,
+    this.edgeToEdge = false,
   });
 
   @override
@@ -374,13 +376,19 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       const maxDecode = 1024;
       final dpr = MediaQuery.devicePixelRatioOf(context);
       final decodeSide = math.min(maxDecode, (size * dpr).ceil()).clamp(1, maxDecode);
+      final imageBorderRadius = widget.edgeToEdge
+          ? BorderRadius.zero
+          : BorderRadius.circular(8);
       final imageContent = Container(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
-            width: 1,
-          ),
+          borderRadius: imageBorderRadius,
+          border: widget.edgeToEdge
+              ? null
+              : Border.all(
+                  color:
+                      Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
+                  width: 1,
+                ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Image.memory(
@@ -463,11 +471,16 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         children: [
           Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
-                width: 1,
-              ),
+              borderRadius: widget.edgeToEdge
+                  ? BorderRadius.zero
+                  : BorderRadius.circular(8),
+              border: widget.edgeToEdge
+                  ? null
+                  : Border.all(
+                      color:
+                          Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
+                      width: 1,
+                    ),
               color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             ),
             child: (_isLoadingGallery || isLoading)

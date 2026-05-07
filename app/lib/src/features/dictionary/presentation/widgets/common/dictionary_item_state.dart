@@ -656,7 +656,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final normalizedAngle = _normalizedAngle(angle);
         final sideTilt = 0.01 * math.sin(angle);
         final shadowSideShift = 10.0 * math.sin(angle);
-        final shadowIntensity = 0.05 + (0.07 * math.sin(angle).abs());
+        final shadowIntensity = 0.12 + (0.10 * math.sin(angle).abs());
         final isBackVisible = normalizedAngle > (math.pi / 2) &&
             normalizedAngle < (3 * math.pi / 2);
 
@@ -707,8 +707,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: shadowIntensity),
-                blurRadius: 18,
-                offset: Offset(shadowSideShift, 6),
+                blurRadius: 24,
+                spreadRadius: 1.0,
+                offset: Offset(shadowSideShift, 8),
               ),
             ],
           ),
