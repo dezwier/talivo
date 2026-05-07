@@ -315,6 +315,7 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
                     term: learningTerm,
                     description: learningDescription,
                     languageCode: learningLanguageCode,
+                    useTermOverrideWhenGenerating: true,
                     iconSize: 24.0, // Bigger icon size
                     autoPlay: shouldAutoPlay,
                   ),

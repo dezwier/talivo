@@ -217,6 +217,7 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
         lemmaId: lemmaId,
         term: term,
         languageCode: languageCode,
+        useTermOverride: true,
       );
       
       if (!result['success']) {

@@ -681,6 +681,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                       audioPath: learningAudioPath,
                       term: learningTerm,
                       languageCode: learningLanguageCode,
+                      useTermOverrideWhenGenerating: true,
                       autoPlay: true,
                       onPlaybackComplete: () {
                         if (mounted &&
