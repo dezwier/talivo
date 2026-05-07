@@ -19,11 +19,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
   Widget _buildDummyCardImage(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
-          width: 1,
-        ),
+        borderRadius: BorderRadius.zero,
       ),
       clipBehavior: Clip.antiAlias,
       child: Image.asset(
@@ -43,7 +39,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         .toList(growable: false);
 
     final imageStack = ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+      clipBehavior: Clip.hardEdge,
       child: Stack(
         children: [
           Positioned.fill(
@@ -56,6 +53,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                     },
                     showEditButtons: false,
                     onEditButtonsChanged: () {},
+                    edgeToEdge: true,
                   ),
           ),
           Positioned.fill(
@@ -572,15 +570,26 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
-          width: 1,
-        ),
+        border: widget.showImage
+            ? null
+            : Border.all(
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
+                width: 1,
+              ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: paddedInner,
-      ),
+      child: widget.showImage
+          ? paddedInner
+          : Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: paddedInner,
+            ),
     );
   }
 
@@ -648,19 +657,25 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                   : 1.0,
               child: _buildCollectorImage(context),
             ),
-          if (widget.showConceptInfo) ...[
-            const SizedBox(height: 6),
-            Center(
-              child: _buildCenteredConceptMetadata(
-                context,
-                includeTutorialWrappers: includeTutorialWrappers,
-              ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.showConceptInfo)
+                  Center(
+                    child: _buildCenteredConceptMetadata(
+                      context,
+                      includeTutorialWrappers: includeTutorialWrappers,
+                    ),
+                  ),
+                if (widget.showConceptInfo) const SizedBox(height: 10),
+                ..._wrapLemmas(
+                  [languageSection],
+                  includeTutorialWrappers: includeTutorialWrappers,
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: 10),
-          ..._wrapLemmas(
-            [languageSection],
-            includeTutorialWrappers: includeTutorialWrappers,
           ),
         ],
       );
