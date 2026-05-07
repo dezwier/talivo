@@ -983,6 +983,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         presentationMode == DictionaryFacePresentationMode.explanation;
 
     if (isExplanationFace) {
+      const explanationWordTitleScale = 1.18;
       // Hide IPA + word metadata strip for native-language lemmas on asymmetric back.
       bool asymBackLemmaExtraInfo(String rowLangCode) {
         final src = (widget.sourceLanguageCode ?? '').trim().toLowerCase();
@@ -1023,7 +1024,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           final immersionWordSize = AppTypography.scaleFontSize(
             (titleLarge?.fontSize ?? 22) * 0.95,
           ) *
-              1.28;
+              explanationWordTitleScale;
           final baseStyle = titleLarge?.copyWith(
                 fontSize: immersionWordSize,
                 fontWeight: FontWeight.w700,
@@ -1036,6 +1037,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                 color: theme.colorScheme.onSurface,
                 fontFamily: 'tt_ramilas',
               );
+          final syncedFlagSize =
+              (baseStyle.fontSize ?? immersionWordSize).clamp(16.0, 34.0);
           final neutral = theme.colorScheme.onSurface;
 
           var nativeDisplayText = evalPrimary(nativeApplies) ??
@@ -1133,7 +1136,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                           children: [
                             LanguageFlagWidget(
                               languageCode: learningRaw,
-                              size: 18,
+                              size: syncedFlagSize,
                             ),
                             const SizedBox(width: 6),
                             Flexible(
@@ -1178,7 +1181,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                           children: [
                             LanguageFlagWidget(
                               languageCode: languageCode,
-                              size: 18,
+                              size: syncedFlagSize,
                             ),
                             const SizedBox(width: 6),
                             Flexible(
@@ -1222,6 +1225,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             languageCode: learningRaw,
             cardId: lc.id,
           );
+          final showInlineLearningAudio = lc.id != 0;
           lemmaBlocks = [
             LanguageLemmaWidget(
               key: ValueKey<String>(
@@ -1240,6 +1244,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               showArticle: showArticle,
               centeredLayout: true,
               mutedTitle: forceMutedTitle,
+              wordTitleScale: explanationWordTitleScale,
               showGrammarTags: false,
               showAudio: false,
               showGrammarBreakdownButton: false,
@@ -1285,8 +1290,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               centeredLayout: true,
               // Swapped vs native row: learning uses native's emphasis on back.
               mutedTitle: forceMutedTitle,
+              wordTitleScale: explanationWordTitleScale,
               showGrammarTags: false,
-              showAudio: false,
+              showAudio: showInlineLearningAudio,
+              inlineLemmaAudioAfterTitle: showInlineLearningAudio,
               showGrammarBreakdownButton: false,
               lemmaAudioAutoPlay: false,
               showTitle: true,
@@ -1318,6 +1325,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         final rowIsLearningOnly =
             learningNorm.isNotEmpty &&
                 normalizedLanguageCode == learningNorm;
+        final showInlineLearningOnlyAudio =
+            rowIsLearningOnly && card.id != 0;
         lemmaBlocks = [
           LanguageLemmaWidget(
             key: ValueKey<String>(
@@ -1338,8 +1347,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             showArticle: showArticle,
             centeredLayout: true,
             mutedTitle: forceMutedTitle,
+            wordTitleScale: explanationWordTitleScale,
             showGrammarTags: false,
-            showAudio: false,
+            showAudio: showInlineLearningOnlyAudio,
+            inlineLemmaAudioAfterTitle: showInlineLearningOnlyAudio,
             showGrammarBreakdownButton: false,
             lemmaAudioAutoPlay: false,
             showTitle: true,
@@ -1538,6 +1549,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     final immersionRichLemma =
         presentationMode == DictionaryFacePresentationMode.immersion;
     final showIpaAndAudioOnFace = immersionRichLemma;
+    final showInlineImmersionAudio = immersionRichLemma && card.id != 0;
+    final showAudioOnImmersion =
+        showInlineImmersionAudio ||
+            (showIpaAndAudioOnFace && !widget.showImage);
     /// One-shot autoplay:
     /// - default stacks: front immersion face
     /// - testing stack: back immersion face (so tap-to-flip can autoplay there)
@@ -1571,7 +1586,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             centeredLayout: true,
             mutedTitle: forceMutedTitle,
             showGrammarTags: false,
-            showAudio: showIpaAndAudioOnFace && !widget.showImage,
+            showAudio: showAudioOnImmersion,
+            inlineLemmaAudioAfterTitle: showInlineImmersionAudio,
             showGrammarBreakdownButton: !widget.useHubScrollableFaces,
             lemmaAudioAutoPlay: lemmaAudioAutoPlayOnFace,
             showTitle: true,
