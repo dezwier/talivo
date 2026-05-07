@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
+import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -168,7 +169,7 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
           currentUserId: currentUser.id,
           learningLanguageCode: currentUser.langLearning,
         );
-        final learnEnabled = learnAvail == LearnCardAvailability.available;
+        final learnEnabled = true;
         return DictionaryItemWidget(
           item: item,
           sourceLanguageCode: currentUser.langNative,
@@ -195,6 +196,39 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
           learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
           onLearnPressed: () =>
               SingleConceptLessonNotifier().request(item.conceptId),
+          onLearnBlockedMessage: () async {
+            final learningCode = currentUser.langLearning?.trim().toLowerCase() ?? '';
+            if (learningCode.isEmpty) return null;
+            final result = await LearnService.getNewCards(
+              userId: currentUser.id,
+              language: learningCode,
+              nativeLanguage: currentUser.langNative,
+              maxN: 1,
+              includeWithUserLemma: false,
+              includeWithoutUserLemma: true,
+              cardMode: 'new',
+              conceptId: item.conceptId,
+              learningScriptCodes: null,
+            );
+            if (!context.mounted) return null;
+            if (result['success'] != true) {
+              return result['message'] as String? ?? 'Could not check learning status';
+            }
+            final concepts = result['concepts'] as List<dynamic>? ?? const [];
+            if (concepts.isNotEmpty) {
+              return null;
+            }
+            var hasMultipleScripts = false;
+            try {
+              final scripts = await LearnService.getLanguageScripts(
+                languageCode: learningCode,
+              );
+              hasMultipleScripts = scripts.length >= 2;
+            } catch (_) {}
+            return hasMultipleScripts
+                ? 'You are already learning this card (all scripts).'
+                : 'You are already learning this card.';
+          },
           reportEnabled: false,
           reportDisabledMessage: '',
           onReportPressed: () {},

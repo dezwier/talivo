@@ -78,6 +78,7 @@ class DictionaryItemWidget extends StatefulWidget {
   final bool learnEnabled;
   final String learnDisabledMessage;
   final VoidCallback onLearnPressed;
+  final Future<String?> Function()? onLearnBlockedMessage;
   final bool reportEnabled;
   final String reportDisabledMessage;
   final VoidCallback onReportPressed;
@@ -130,6 +131,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.learnEnabled = false,
     this.learnDisabledMessage = '',
     required this.onLearnPressed,
+    this.onLearnBlockedMessage,
     this.reportEnabled = false,
     this.reportDisabledMessage = '',
     required this.onReportPressed,
