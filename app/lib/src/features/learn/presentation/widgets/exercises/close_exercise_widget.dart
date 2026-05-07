@@ -1202,6 +1202,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                       audioPath: learningAudioPath,
                       term: learningTerm,
                       languageCode: learningLanguageCode,
+                      useTermOverrideWhenGenerating: true,
                       autoPlay: true,
                       onPlaybackComplete: () {
                         if (mounted &&

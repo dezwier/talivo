@@ -795,6 +795,7 @@ class _ScaffoldFromImageExerciseWidgetState
               audioPath: learningAudioPath,
               term: learningTerm,
               languageCode: learningLanguageCode,
+              useTermOverrideWhenGenerating: true,
               autoPlay: true,
               onPlaybackComplete: () {
                 if (mounted && _isCorrect && _waitingForAudio) {

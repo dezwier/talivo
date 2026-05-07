@@ -45,6 +45,9 @@ class LemmaAudioPlayer extends StatefulWidget {
   /// When true, always show volume icon (Icons.volume_up) even when audio not yet retrieved
   final bool alwaysShowVolumeIcon;
 
+  /// When true, send [term] as explicit TTS input instead of server default script text.
+  final bool useTermOverrideWhenGenerating;
+
   /// When true, long press bypasses existing audio and forces API regeneration.
   final bool enableForceRefreshOnLongPress;
 
@@ -62,6 +65,7 @@ class LemmaAudioPlayer extends StatefulWidget {
     this.showLoadingIndicator = true,
     this.autoPlay = false,
     this.alwaysShowVolumeIcon = false,
+    this.useTermOverrideWhenGenerating = false,
     this.enableForceRefreshOnLongPress = false,
   });
 
@@ -263,7 +267,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         term: widget.term,
         description: widget.description,
         languageCode: widget.languageCode,
-        useTermOverride: false,
+        useTermOverride: widget.useTermOverrideWhenGenerating,
       );
 
       if (!mounted) return false;

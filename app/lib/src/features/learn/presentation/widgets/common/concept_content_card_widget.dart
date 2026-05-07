@@ -181,6 +181,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                             term: learningTerm,
                             description: learningDescription,
                             languageCode: learningLanguageCode,
+                            useTermOverrideWhenGenerating: true,
                             iconSize: 18.0,
                             autoPlay: shouldAutoPlay,
                           ),

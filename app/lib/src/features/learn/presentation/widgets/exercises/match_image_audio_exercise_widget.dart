@@ -198,6 +198,7 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
         term: term,
         description: description,
         languageCode: languageCode,
+        useTermOverride: true,
       );
 
       if (!result['success']) {

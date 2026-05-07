@@ -254,6 +254,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
               term: card.translation,
               description: card.description,
               languageCode: card.languageCode,
+              useTermOverrideWhenGenerating: true,
               iconSize: _inlineAudioIconSize,
               alwaysShowVolumeIcon: true,
             ),

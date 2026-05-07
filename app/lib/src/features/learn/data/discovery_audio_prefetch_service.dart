@@ -43,7 +43,7 @@ class DiscoveryAudioPrefetchService {
       term: term,
       description: description,
       languageCode: languageCode,
-      useTermOverride: false,
+      useTermOverride: true,
     );
 
     if (result['success'] != true) {
