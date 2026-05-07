@@ -30,7 +30,7 @@ LANGUAGE_SCRIPT_CODES = {
     "tr": ["latin"],
     "ev": ["latin"],
     "ee": ["latin"],
-    "jp": ["latin_translit", "hiragana", "katakana", "kanji"],
+    "jp": ["kanji", "latin_translit"],
     "zh": ["latin_translit", "han_simplified", "han_traditional"],
     "ar": ["latin_translit", "arabic"],
     "el": ["latin_translit", "greek"],
@@ -41,6 +41,18 @@ LANGUAGE_SCRIPT_CODES = {
 
 DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
     # Multi-script languages: default to the script typically used for native reading.
+    "jp": "kanji",
+    "zh": "han_simplified",
+    "ar": "arabic",
+    "el": "greek",
+    "uk": "cyrillic",
+    "hi": "devanagari",
+    "th": "thai",
+}
+
+PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
+    # Align pronunciation script with native script defaults.
+    # Japanese is intentionally set to kanji per product decision.
     "jp": "kanji",
     "zh": "han_simplified",
     "ar": "arabic",
@@ -76,23 +88,33 @@ def main() -> None:
             default_script_code = DEFAULT_SCRIPT_CODE_BY_LANGUAGE.get(
                 language_code, script_codes[0]
             )
+            pronunciation_script_code = PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE.get(
+                language_code, default_script_code
+            )
             for idx, script_code in enumerate(script_codes, start=1):
                 script_id = available_scripts[script_code]
                 existing = session.get(LanguageScript, (language_code, script_id))
                 is_default = script_code == default_script_code
+                is_pronunciation = script_code == pronunciation_script_code
                 if existing is None:
                     session.add(
                         LanguageScript(
                             language_code=language_code,
                             script_id=script_id,
                             is_default=is_default,
+                            is_pronunciation=is_pronunciation,
                             learning_order=idx,
                         )
                     )
                     inserted += 1
                 else:
-                    if existing.is_default != is_default or existing.learning_order != idx:
+                    if (
+                        existing.is_default != is_default
+                        or existing.is_pronunciation != is_pronunciation
+                        or existing.learning_order != idx
+                    ):
                         existing.is_default = is_default
+                        existing.is_pronunciation = is_pronunciation
                         existing.learning_order = idx
                         session.add(existing)
                         updated += 1
