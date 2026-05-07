@@ -1270,7 +1270,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                       _storeGrammarExpandedItems(grammarStateKey, items)
                   : null,
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 6),
             LanguageLemmaWidget(
               key: ValueKey<String>(
                 'dictionary_lemma_${faceIdentity}_learning_${learningRaw.toLowerCase()}_${lc.id}',
