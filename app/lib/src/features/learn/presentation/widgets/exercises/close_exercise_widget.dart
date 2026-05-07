@@ -88,6 +88,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   bool _outcomeReported = false;
   bool _hintUsed = false;
   bool _wasSkipped = false;
+  bool _markAsCorrectOverride = false;
   Timer? _cursorBlinkTimer;
   bool _showBlinkCursor = true;
 
@@ -168,6 +169,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         _outcomeReported = false;
         _hintUsed = false;
         _wasSkipped = false;
+        _markAsCorrectOverride = false;
       });
     } else {
       _isComplete = false;
@@ -180,6 +182,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       _outcomeReported = false;
       _hintUsed = false;
       _wasSkipped = false;
+      _markAsCorrectOverride = false;
     }
   }
 
@@ -461,6 +464,15 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final limitedValue =
         _truncateToGraphemeLength(valueWithoutWhitespace, maxLength);
 
+    // Keep the hidden TextField synchronized with the clamped value so extra
+    // keystrokes are rejected immediately (no queued characters to backspace).
+    if (limitedValue != value) {
+      _inputController?.value = TextEditingValue(
+        text: limitedValue,
+        selection: TextSelection.collapsed(offset: limitedValue.length),
+      );
+    }
+
     // Update input (no real-time evaluation)
     setState(() {
       _blankInputs[_currentBlankIndex] = limitedValue;
@@ -612,21 +624,21 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         final isCorrect = isClozeWordCorrect(input, expectedWord);
         _isCorrect[i] = isCorrect;
 
-        // If word is incorrect, check if it will show any red letters
+        // Any incorrect word is a failed attempt, even if letters are only
+        // out of order (orange) and none are red.
         if (!isCorrect) {
-          final letterColors = getClozeLetterColors(input, expectedWord);
-          if (letterColors.any((c) => c == Colors.red)) {
-            _hasRedLetters = true;
-          }
+          _hasRedLetters = true;
         }
       }
     });
   }
 
   bool get _isFailureAttempt => _hasRedLetters || _hintUsed || _wasSkipped;
+  bool get _isEffectiveFailureAttempt =>
+      _isFailureAttempt && !_markAsCorrectOverride;
 
   ExerciseOutcome _resolveOutcome() {
-    if (_isFailureAttempt) return ExerciseOutcome.failed;
+    if (_isEffectiveFailureAttempt) return ExerciseOutcome.failed;
     return ExerciseOutcome.succeeded;
   }
 
@@ -747,7 +759,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     final innerMin =
         _minBlankFieldInnerWidth(measureStyle, normalizedCharCount);
     final canEdit = !_hasAnswered && !_waitingForAudio.value;
-    final focusedOutline = canEdit && isCurrentBlank && !isFullyTyped;
+    final focusedOutline = canEdit && isCurrentBlank;
+    const borderWidth = 1.5;
 
     return Container(
       constraints: BoxConstraints(minWidth: innerMin + 8),
@@ -759,7 +772,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
           color: focusedOutline
               ? scheme.primary.withValues(alpha: 0.78)
               : scheme.outline.withValues(alpha: 0.3),
-          width: focusedOutline ? 1.5 : 1,
+          width: borderWidth,
         ),
       ),
       alignment: Alignment.center,
@@ -1539,6 +1552,28 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                                     kScriptAwareRichTextHeightBehavior,
                               ),
                       ),
+                      if (_hasRedLetters)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text('Mark as correct'),
+                                Checkbox(
+                                  value: _markAsCorrectOverride,
+                                  visualDensity: VisualDensity.compact,
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _markAsCorrectOverride = value ?? false;
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       SizedBox(
                         height: showEvaluationOnly
                             ? bottomNextButtonSlotHeight
