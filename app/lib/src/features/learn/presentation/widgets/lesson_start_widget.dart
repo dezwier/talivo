@@ -350,10 +350,13 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-              child: LessonCountsSummary(
-                conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
-                dueCardsCount: widget.dueCardsCount,
-                leitnerDistribution: widget.leitnerDistribution,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: LessonCountsSummary(
+                  conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
+                  dueCardsCount: widget.dueCardsCount,
+                  leitnerDistribution: widget.leitnerDistribution,
+                ),
               ),
             ),
           ],
