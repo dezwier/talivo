@@ -112,6 +112,15 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                   runSpacing: 8,
                   children: [
                     _buildSquareTextButton(
+                      label: 'Random',
+                      isSelected: currentSortOption == SortOption.random,
+                      onTap: () {
+                        setMenuState(() {
+                          _pendingSortOption = SortOption.random;
+                        });
+                      },
+                    ),
+                    _buildSquareTextButton(
                       label: 'Alfa',
                       isSelected: currentSortOption == SortOption.alphabetical,
                       onTap: () {
@@ -138,15 +147,6 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                       onTap: () {
                         setMenuState(() {
                           _pendingSortOption = SortOption.timeCreatedOldFirst;
-                        });
-                      },
-                    ),
-                    _buildSquareTextButton(
-                      label: 'Random',
-                      isSelected: currentSortOption == SortOption.random,
-                      onTap: () {
-                        setMenuState(() {
-                          _pendingSortOption = SortOption.random;
                         });
                       },
                     ),

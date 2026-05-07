@@ -553,7 +553,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   void initialize({void Function()? onFirstLoadComplete}) {
-    _stateController.setSortOption(SortOption.timeCreatedRecentFirst);
+    _stateController.setSortOption(SortOption.random);
     _loadConceptCountTotal();
     _loadUserAndDictionary(onComplete: onFirstLoadComplete);
   }
