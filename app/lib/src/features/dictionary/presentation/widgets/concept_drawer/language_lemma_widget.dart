@@ -441,6 +441,7 @@ class LanguageLemmaWidget extends StatefulWidget {
   final bool showTitle;
   final bool showTitleMetadataRow;
   final double descriptionTopSpacing;
+  final double wordTitleScale;
 
   const LanguageLemmaWidget({
     super.key,
@@ -480,6 +481,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.showTitle = true,
     this.showTitleMetadataRow = true,
     this.descriptionTopSpacing = 18,
+    this.wordTitleScale = 1.28,
   });
 
   @override
@@ -622,7 +624,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final baseSize =
         AppTypography.scaleFontSize((titleLarge?.fontSize ?? 22) * 0.95);
     final isWordLemma = widget.card.id != 0 && widget.card.entryKind == 'word';
-    final phraseSize = isWordLemma ? baseSize * 1.28 : baseSize * 1.00;
+    final phraseSize = isWordLemma ? baseSize * widget.wordTitleScale : baseSize * 1.00;
     final baseStyle = titleLarge?.copyWith(
       fontSize: phraseSize,
     );
@@ -939,10 +941,10 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         widget.showGrammarTags &&
         widget.card.id != 0 &&
         widget.card.grammarTags.isNotEmpty;
-    final isWordLemma = !isPlaceholder && widget.card.entryKind == 'word';
+    final entryKindNorm = widget.card.entryKind?.trim().toLowerCase();
+    final isWordLemma = !isPlaceholder && entryKindNorm == 'word';
     final isPhraseOrSentence = !isPlaceholder &&
-        (widget.card.entryKind == 'phrase' ||
-            widget.card.entryKind == 'sentence');
+        (entryKindNorm == 'phrase' || entryKindNorm == 'sentence');
     final showGrammarBreakdown =
         widget.showGrammarBreakdownButton && !isWordLemma;
     final effectiveForceSecondaryInline =
@@ -968,8 +970,10 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final inlineLemmaAudio = widget.inlineLemmaAudioAfterTitle &&
         showLemmaAudio &&
         !isPlaceholder &&
-        !widget.isEditing &&
-        !showIpaMetadataRow;
+        !widget.isEditing;
+    final baseTitleStyle = _getTitleTextStyle(context);
+    final syncedAudioIconSize =
+        ((displayTitleStyle ?? baseTitleStyle).fontSize ?? 22).clamp(16.0, 34.0);
     final displayPrimaryText =
         (isPlaceholder || widget.titlePrimaryOverride != null)
             ? primaryScriptText
@@ -1142,21 +1146,33 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                               titleSecondaryColor: widget.titleSecondaryColor,
                             ),
                             if (inlineLemmaAudio) ...[
-                              const TextSpan(text: ' '),
+                              const WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: SizedBox(width: 6),
+                              ),
                               WidgetSpan(
                                 alignment: PlaceholderAlignment.middle,
-                                child: LemmaAudioPlayer(
-                                  lemmaId: widget.card.id,
-                                  audioPath: widget.card.audioPath,
-                                  term: widget.card.translation,
-                                  description: widget.card.description,
-                                  languageCode: widget.card.languageCode,
-                                  onAudioUrlUpdated: widget.onAudioUrlUpdated,
-                                  iconSize: 16.0,
-                                  showLoadingIndicator: true,
-                                  alwaysShowVolumeIcon: true,
-                                  enableForceRefreshOnLongPress: isAdminUser,
-                                  autoPlay: widget.lemmaAudioAutoPlay,
+                                child: SizedBox(
+                                  width: syncedAudioIconSize,
+                                  height: syncedAudioIconSize,
+                                  child: Center(
+                                    child: Transform.translate(
+                                      offset: const Offset(0, -2),
+                                      child: LemmaAudioPlayer(
+                                        lemmaId: widget.card.id,
+                                        audioPath: widget.card.audioPath,
+                                        term: widget.card.translation,
+                                        description: widget.card.description,
+                                        languageCode: widget.card.languageCode,
+                                        onAudioUrlUpdated: widget.onAudioUrlUpdated,
+                                        iconSize: syncedAudioIconSize,
+                                        showLoadingIndicator: true,
+                                        alwaysShowVolumeIcon: true,
+                                        enableForceRefreshOnLongPress: isAdminUser,
+                                        autoPlay: widget.lemmaAudioAutoPlay,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -1194,25 +1210,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                               .withValues(alpha: 0.7),
                         ),
                   ),
-                  if (showLemmaAudio) ...[
-                    const TextSpan(text: ' '),
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: LemmaAudioPlayer(
-                        lemmaId: widget.card.id,
-                        audioPath: widget.card.audioPath,
-                        term: widget.card.translation,
-                        description: widget.card.description,
-                        languageCode: widget.card.languageCode,
-                        onAudioUrlUpdated: widget.onAudioUrlUpdated,
-                        iconSize: 16.0,
-                        showLoadingIndicator: true,
-                        alwaysShowVolumeIcon: true,
-                        enableForceRefreshOnLongPress: isAdminUser,
-                        autoPlay: widget.lemmaAudioAutoPlay,
-                      ),
-                    ),
-                  ],
                 ],
               ),
               softWrap: true,
@@ -1230,7 +1227,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                 description: widget.card.description,
                 languageCode: widget.card.languageCode,
                 onAudioUrlUpdated: widget.onAudioUrlUpdated,
-                iconSize: 16.0,
+                iconSize: syncedAudioIconSize,
                 showLoadingIndicator: true,
                 alwaysShowVolumeIcon: true,
                 enableForceRefreshOnLongPress: isAdminUser,

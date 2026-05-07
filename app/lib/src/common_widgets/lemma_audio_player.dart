@@ -355,26 +355,29 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
               ? null
               : _forceRefreshAudio,
           borderRadius: BorderRadius.circular(4),
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: isGenerating
-                ? SizedBox(
-                    width: widget.iconSize,
-                    height: widget.iconSize,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+          child: SizedBox(
+            width: widget.iconSize,
+            height: widget.iconSize,
+            child: Center(
+              child: isGenerating
+                  ? SizedBox(
+                      width: widget.iconSize,
+                      height: widget.iconSize,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                        ),
                       ),
+                    )
+                  : Icon(
+                      showVolumeIcon ? Icons.volume_up : Icons.auto_awesome,
+                      size: widget.iconSize,
+                      color: isDisabled
+                          ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)
+                          : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                     ),
-                  )
-                : Icon(
-                    showVolumeIcon ? Icons.volume_up : Icons.auto_awesome,
-                    size: widget.iconSize,
-                    color: isDisabled
-                        ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)
-                        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                  ),
+            ),
           ),
         ),
       ),
