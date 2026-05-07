@@ -72,7 +72,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     if (authProvider.isInitializing) {
       authProvider.addListener(_onAuthInitialized);
     }
-
   }
 
   @override
@@ -234,7 +233,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     }
   }
 
-
   void _onAuthChanged() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
@@ -301,7 +299,8 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       });
     }
     try {
-      final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+      final topicsProvider =
+          Provider.of<TopicsProvider>(context, listen: false);
       await _loadTopics(topicsProvider);
       if (!mounted || switchToken != _activeLanguageSwitchToken) return;
       await _loadLearningScriptsForFilter();
@@ -369,7 +368,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     _isStartingSingleConceptLesson = false;
   }
 
-
   Future<void> _handleRefresh() async {
     if (_lessonStartSnapshotOverride != null && mounted) {
       setState(() => _lessonStartSnapshotOverride = null);
@@ -412,7 +410,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       setState(() {});
     }
   }
-
 
   Future<void> _loadTopics(TopicsProvider topicsProvider) async {
     if (!mounted) return;
@@ -698,15 +695,16 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         builder: (context, _) {
           final l10n = AppLocalizations.of(context)!;
           final freezeUi = _isLanguageSwitchInProgress;
-          final effectiveIsLoggedOut = freezeUi
-              ? (_frozenIsLoggedOut ?? isLoggedOut)
-              : isLoggedOut;
+          final effectiveIsLoggedOut =
+              freezeUi ? (_frozenIsLoggedOut ?? isLoggedOut) : isLoggedOut;
           final effectiveErrorMessage =
               freezeUi ? _frozenErrorMessage : _controller.errorMessage;
-          final effectiveShowReportCard =
-              freezeUi ? (_frozenShowReportCard ?? false) : _controller.showReportCard;
-          final effectiveIsLessonActive =
-              freezeUi ? (_frozenIsLessonActive ?? false) : _controller.isLessonActive;
+          final effectiveShowReportCard = freezeUi
+              ? (_frozenShowReportCard ?? false)
+              : _controller.showReportCard;
+          final effectiveIsLessonActive = freezeUi
+              ? (_frozenIsLessonActive ?? false)
+              : _controller.isLessonActive;
           final canShowGrammarButton = _lockGrammarButtonVisibility
               ? (_frozenCanShowGrammarButton ?? false)
               : (!effectiveIsLoggedOut && widget.onOpenGrammarCatalog != null);
@@ -758,7 +756,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                                         .textTheme
                                         .bodyMedium
                                         ?.copyWith(
-                                          color: Theme.of(context).colorScheme.error,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .error,
                                         ),
                                     textAlign: TextAlign.center,
                                   ),
@@ -774,6 +774,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             // Show report card if lesson finished.
             cardsTab = LessonReportCardWidget(
               performances: _controller.exercisePerformances,
+              exercises: _controller.exercises,
+              nativeLanguageCode: _controller.nativeLanguage,
+              learningLanguageCode: _controller.learningLanguage,
               onDone: () async {
                 await _handleReportCardDone();
               },
@@ -845,23 +848,25 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                     tutorialRunId: _learnTutorialRunId,
                     cardCount: effectiveStartSnapshot?.cardCount ??
                         _controller.concepts.length,
-                    totalConceptsCount: effectiveStartSnapshot?.totalConceptsCount ??
-                        _controller.totalConceptsCount,
-                    filteredConceptsCount: effectiveStartSnapshot?.filteredConceptsCount ??
-                        _controller.filteredConceptsCount,
+                    totalConceptsCount:
+                        effectiveStartSnapshot?.totalConceptsCount ??
+                            _controller.totalConceptsCount,
+                    filteredConceptsCount:
+                        effectiveStartSnapshot?.filteredConceptsCount ??
+                            _controller.filteredConceptsCount,
                     conceptsWithBothLanguagesCount: effectiveIsLoggedOut
                         ? 85
-                        : (effectiveStartSnapshot?.conceptsWithBothLanguagesCount ??
-                            _controller.conceptsWithBothLanguagesCount), // dummy sum when logged out
+                        : (effectiveStartSnapshot
+                                ?.conceptsWithBothLanguagesCount ??
+                            _controller
+                                .conceptsWithBothLanguagesCount), // dummy sum when logged out
                     conceptsWithoutCardsCount:
                         effectiveStartSnapshot?.conceptsWithoutCardsCount ??
                             _controller.conceptsWithoutCardsCount,
-                    dueCardsCount:
-                        effectiveStartSnapshot?.dueCardsCount ??
-                            _controller.dueCardsCount,
-                    cardsToLearn:
-                        effectiveStartSnapshot?.cardsToLearn ??
-                            _controller.cardsToLearn,
+                    dueCardsCount: effectiveStartSnapshot?.dueCardsCount ??
+                        _controller.dueCardsCount,
+                    cardsToLearn: effectiveStartSnapshot?.cardsToLearn ??
+                        _controller.cardsToLearn,
                     cardMode: effectiveStartSnapshot?.cardMode ??
                         _controller.cardMode,
                     onCardsToLearnChanged: _controller.setCardsToLearn,
@@ -906,8 +911,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                     leitnerDistribution: displayLeitnerDistribution,
                     userId: _controller.currentUser?.id,
                     onNavigateToProfile: widget.onNavigateToProfile,
-                    onRefreshLeitner:
-                        effectiveIsLoggedOut ? null : () => _loadLeitnerDistribution(),
+                    onRefreshLeitner: effectiveIsLoggedOut
+                        ? null
+                        : () => _loadLeitnerDistribution(),
                     isLoadingLeitner: effectiveIsLoggedOut
                         ? false
                         : (frozenStart?.isLoadingLeitner ?? _isLoadingLeitner),

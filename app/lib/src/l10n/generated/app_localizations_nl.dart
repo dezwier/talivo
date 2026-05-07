@@ -1302,6 +1302,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnFinishLesson => 'Finish lesson';
 
   @override
+  String get learnReportPerfectLessonMessage =>
+      'Perfecte les. Je hebt alle kaarten zonder hints of fouten beantwoord.';
+
+  @override
   String get learnTotalLabel => 'Totaal';
 
   @override

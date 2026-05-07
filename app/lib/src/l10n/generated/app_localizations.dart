@@ -2374,6 +2374,12 @@ abstract class AppLocalizations {
   /// **'Finish lesson'**
   String get learnFinishLesson;
 
+  /// No description provided for @learnReportPerfectLessonMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Perfect lesson. You completed every card without hints or mistakes.'**
+  String get learnReportPerfectLessonMessage;
+
   /// No description provided for @learnTotalLabel.
   ///
   /// In en, this message translates to:

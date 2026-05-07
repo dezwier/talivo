@@ -558,6 +558,7 @@
   "learnNewCards": "Nieuw",
   "learnStartReviewDueCards": "Herhaal",
   "learnStartReviewDueCardsNextIn": "Herhaal over {time}",
+  "learnReportPerfectLessonMessage": "Perfecte les. Je hebt alle kaarten zonder hints of fouten beantwoord.",
   "learnNextReviewAt": "Volgende herhaling: {time}",
   "learnReadyToLearn": "Klaar om te leren",
   "learnReviewBins": "Herhalingsbakken",

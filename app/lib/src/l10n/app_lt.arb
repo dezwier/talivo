@@ -558,6 +558,7 @@
   "learnNewCards": "Naujos",
   "learnStartReviewDueCards": "Kartoti",
   "learnStartReviewDueCardsNextIn": "Kartoti po {time}",
+  "learnReportPerfectLessonMessage": "Puiki pamoka. Į visas korteles atsakei be užuominų ir klaidų.",
   "learnNextReviewAt": "Kitas kartojimas: {time}",
   "learnReadyToLearn": "Pasiruošę mokytis",
   "learnReviewBins": "Kartojimo dėžutės",
