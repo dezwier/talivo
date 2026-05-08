@@ -29,6 +29,7 @@ from app.models.models import (
     Concept,
 )
 from app.schemas.user_lemma_script import (
+    LanguageActivityResponse,
     SummaryStatsResponse,
     LanguageStat,
     LeitnerDistributionResponse,
@@ -45,6 +46,38 @@ from app.services.user_lemma_stats_service import merge_time_by_language_and_dat
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/user-lemma-stats", tags=["user-lemma-script-stats"])
+
+
+@router.get("/language-activity", response_model=LanguageActivityResponse)
+async def get_language_activity(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """
+    Per-language practiced (leitner_bin >= 1) user_lemma_script counts for the current user.
+
+    Used to order learning-language pickers so the user's actively-learning languages
+    appear first, sorted by activity descending.
+    """
+    user_id = current_user.id
+    activity_query = (
+        select(
+            Lemma.language_code,
+            func.count(UserLemmaScript.id).label("count"),
+        )
+        .select_from(UserLemmaScript)
+        .join(Lemma, Lemma.id == UserLemmaScript.lemma_id)
+        .where(
+            UserLemmaScript.user_id == user_id,
+            UserLemmaScript.leitner_bin >= 1,
+        )
+        .group_by(Lemma.language_code)
+    )
+    results = session.exec(activity_query).all()
+    counts: Dict[str, int] = {
+        row.language_code: int(row.count or 0) for row in results
+    }
+    return LanguageActivityResponse(counts=counts)
 
 
 @router.post("/public/{user_id}/summary", response_model=SummaryStatsResponse)
