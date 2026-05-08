@@ -3,7 +3,12 @@ User lemma-script statistics schemas.
 """
 from pydantic import BaseModel
 from datetime import datetime
-from typing import List
+from typing import Dict, List
+
+
+class LanguageActivityResponse(BaseModel):
+    """Per-language practiced (leitner_bin >= 1) user_lemma_script counts for the current user."""
+    counts: Dict[str, int]
 
 
 class LanguageStat(BaseModel):
