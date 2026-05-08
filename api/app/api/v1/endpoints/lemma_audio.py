@@ -1,6 +1,7 @@
 """
 Endpoint for generating audio recordings for lemmas.
 """
+import asyncio
 import base64
 import logging
 
@@ -20,6 +21,18 @@ from app.services.lemma_script_service import get_default_script_text_for_lemma
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/lemma-audio", tags=["lemma-audio"])
+
+# Serialize lazy generation per lemma so concurrent GETs (e.g. AVPlayer probes)
+# do not each run TTS for the same missing file.
+_lemma_audio_lazy_locks: dict[int, asyncio.Lock] = {}
+
+
+def _lazy_generation_lock(lemma_id: int) -> asyncio.Lock:
+    lock = _lemma_audio_lazy_locks.get(lemma_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _lemma_audio_lazy_locks[lemma_id] = lock
+    return lock
 
 
 @router.post("/generate")
@@ -152,14 +165,27 @@ async def get_lemma_audio(
         )
 
     audio_path = get_audio_file_path(lemma_id)
-    if not audio_path.exists():
-        logger.info("Lazy-generating audio for lemma %s (missing or not on this volume)", lemma_id)
-        generate_and_store_lemma_audio(session, lemma)
+    if audio_path.exists():
+        return FileResponse(
+            path=str(audio_path),
+            media_type="audio/mpeg",
+            filename=audio_path.name,
+        )
+
+    lock = _lazy_generation_lock(lemma_id)
+    async with lock:
         audio_path = get_audio_file_path(lemma_id)
+        if not audio_path.exists():
+            logger.info(
+                "Lazy-generating audio for lemma %s (missing or not on this volume)",
+                lemma_id,
+            )
+            generate_and_store_lemma_audio(session, lemma)
+            audio_path = get_audio_file_path(lemma_id)
     if not audio_path.exists():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Audio file not found for lemma {lemma_id}"
+            detail=f"Audio file not found for lemma {lemma_id}",
         )
 
     return FileResponse(

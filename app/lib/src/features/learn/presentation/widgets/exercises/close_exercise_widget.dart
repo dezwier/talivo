@@ -44,6 +44,10 @@ class CloseExerciseWidget extends StatefulWidget {
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome,
       {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onLemmaAudioBackfilled;
 
   const CloseExerciseWidget({
     super.key,
@@ -54,6 +58,7 @@ class CloseExerciseWidget extends StatefulWidget {
     required this.onComplete,
     this.onExerciseStart,
     this.onExerciseComplete,
+    this.onLemmaAudioBackfilled,
   });
 
   @override
@@ -548,7 +553,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     // Audio will be played by LemmaAudioPlayer widget.
     // onPlaybackComplete only clears _waitingForAudio so the Next button appears;
     // user must press Next to continue (same as cloze free exercise).
-    Future.delayed(const Duration(seconds: 10), () {
+    Future.delayed(const Duration(seconds: 5), () {
       if (mounted && _isComplete && _waitingForAudio.value) {
         _waitingForAudio.value = false;
       }
@@ -1229,6 +1234,16 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                       languageCode: learningLanguageCode,
                       useTermOverrideWhenGenerating: true,
                       autoPlay: true,
+                      onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
+                          ? null
+                          : (String url) {
+                              unawaited(
+                                widget.onLemmaAudioBackfilled!(
+                                  lemmaId: learningLemmaId,
+                                  audioPath: url,
+                                ),
+                              );
+                            },
                       onPlaybackComplete: () {
                         if (mounted &&
                             _isComplete &&

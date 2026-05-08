@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -23,6 +24,10 @@ class ScaffoldFromImageExerciseWidget extends StatefulWidget {
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome,
       {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onLemmaAudioBackfilled;
 
   const ScaffoldFromImageExerciseWidget({
     super.key,
@@ -33,6 +38,7 @@ class ScaffoldFromImageExerciseWidget extends StatefulWidget {
     required this.onComplete,
     this.onExerciseStart,
     this.onExerciseComplete,
+    this.onLemmaAudioBackfilled,
   });
 
   @override
@@ -797,6 +803,16 @@ class _ScaffoldFromImageExerciseWidgetState
               languageCode: learningLanguageCode,
               useTermOverrideWhenGenerating: true,
               autoPlay: true,
+              onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
+                  ? null
+                  : (String url) {
+                      unawaited(
+                        widget.onLemmaAudioBackfilled!(
+                          lemmaId: learningLemmaId,
+                          audioPath: url,
+                        ),
+                      );
+                    },
               onPlaybackComplete: () {
                 if (mounted && _isCorrect && _waitingForAudio) {
                   setState(() {

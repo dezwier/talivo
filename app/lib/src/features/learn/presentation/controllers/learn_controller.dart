@@ -5,7 +5,6 @@ import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
-import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
@@ -774,9 +773,7 @@ class LearnController extends ChangeNotifier implements FilterState {
         return false;
       }
 
-      final conceptsWithPreparedAudio =
-          await _prepareSingleConceptLessonAudio(concepts);
-      _stateController.setConcepts(conceptsWithPreparedAudio);
+      _stateController.setConcepts(concepts);
       _stateController.setCardMode('new');
       _stateController.setNativeLanguage(result['native_language'] as String?);
       _stateController.setCounts(
@@ -790,7 +787,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       );
 
       final exercisesResult = await LearnService.generateExercises(
-        concepts: conceptsWithPreparedAudio,
+        concepts: concepts,
         cardMode: 'new',
         lessonFlow: 'drawer_single',
       );
@@ -837,55 +834,6 @@ class LearnController extends ChangeNotifier implements FilterState {
           .setErrorMessage('Error loading concept lesson: ${e.toString()}');
       return false;
     }
-  }
-
-  Future<List<Map<String, dynamic>>> _prepareSingleConceptLessonAudio(
-    List<Map<String, dynamic>> concepts,
-  ) async {
-    if (concepts.isEmpty) return concepts;
-    final prepared = <Map<String, dynamic>>[];
-
-    for (final concept in concepts) {
-      final conceptMap = Map<String, dynamic>.from(concept);
-      final learningLemmaRaw = conceptMap['learning_lemma'];
-      if (learningLemmaRaw is! Map<String, dynamic>) {
-        prepared.add(conceptMap);
-        continue;
-      }
-
-      final learningLemma = Map<String, dynamic>.from(learningLemmaRaw);
-      final existingAudioPath =
-          (learningLemma['audio_path'] as String?)?.trim() ?? '';
-      if (existingAudioPath.isNotEmpty) {
-        conceptMap['learning_lemma'] = learningLemma;
-        prepared.add(conceptMap);
-        continue;
-      }
-
-      final lemmaId = learningLemma['id'] as int?;
-      if (lemmaId == null) {
-        conceptMap['learning_lemma'] = learningLemma;
-        prepared.add(conceptMap);
-        continue;
-      }
-
-      final result = await LemmaAudioService.generateAudio(
-        lemmaId: lemmaId,
-        term: learningLemma['translation'] as String?,
-        description: learningLemma['description'] as String?,
-        languageCode: learningLemma['language_code'] as String?,
-        useTermOverride: true,
-      );
-      final generatedAudioPath = (result['audioUrl'] as String?)?.trim() ?? '';
-      if (result['success'] == true && generatedAudioPath.isNotEmpty) {
-        learningLemma['audio_path'] = generatedAudioPath;
-      }
-
-      conceptMap['learning_lemma'] = learningLemma;
-      prepared.add(conceptMap);
-    }
-
-    return prepared;
   }
 
   Future<bool> _hasAudibleDeviceVolume() async {

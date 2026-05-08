@@ -17,6 +17,10 @@ class MatchDescriptionPhraseExerciseWidget extends StatefulWidget {
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onLemmaAudioBackfilled;
 
   const MatchDescriptionPhraseExerciseWidget({
     super.key,
@@ -27,6 +31,7 @@ class MatchDescriptionPhraseExerciseWidget extends StatefulWidget {
     required this.onComplete,
     this.onExerciseStart,
     this.onExerciseComplete,
+    this.onLemmaAudioBackfilled,
   });
 
   @override
@@ -337,6 +342,7 @@ class _MatchDescriptionPhraseExerciseWidgetState extends State<MatchDescriptionP
                   onTap: () => _handleCardTap(index),
                   displayMode: CardDisplayMode.phrase,
                   sessionLearningLanguageCode: widget.learningLanguage,
+                  onLemmaAudioBackfilled: widget.onLemmaAudioBackfilled,
                   // Only listen to playback complete for the correct answer when it's selected
                   onPlaybackComplete: (isSelected && isCorrectAnswer && _isCorrect && _waitingForAudio)
                       ? _handleCorrectAnswerAudioComplete
