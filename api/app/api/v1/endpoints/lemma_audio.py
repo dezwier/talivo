@@ -41,60 +41,64 @@ async def generate_lemma_audio(
     session: Session = Depends(get_session)
 ):
     """
-    Generate an audio recording for a lemma.
-    
-    This endpoint:
-    1. Takes the lemma term (and optionally description for context)
-    2. Generates audio using Google Cloud Text-to-Speech API
-    3. Saves it to the assets/audio folder as {lemma_id}.mp3 (path generated on the fly)
-    4. Returns the audio file
-    
-    Args:
-        request: GenerateAudioRequest with lemma_id, optional term and description
-        session: Database session
-        
-    Returns:
-        The generated audio file
+    Ensure audio exists for a lemma and return its bytes.
+
+    - Fast path: file already exists and `force` is false → return it directly,
+      no TTS, no `X-TTS-Input-Text-Base64` header.
+    - Otherwise: generate via Google Cloud TTS (using `term`/`description`/
+      `language_code` overrides when supplied, falling back to lemma defaults),
+      store the file, return the bytes plus an `X-TTS-Input-Text-Base64` header
+      with the text TTS spoke.
     """
-    # Verify lemma exists and get lemma data
     lemma = session.get(Lemma, request.lemma_id)
     if not lemma:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Lemma with ID {request.lemma_id} not found"
         )
-    
-    # Use provided term or fall back to default script text.
-    default_term = (
-        get_default_script_text_for_lemma(session, lemma.id)
-        if lemma.id is not None
-        else None
-    )
-    term = request.term if request.term else (default_term or "")
-    if not term:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Term is required (either in request or default script text)"
-        )
-    
-    # Get language code from request or fall back to lemma
-    language_code = request.language_code if request.language_code else lemma.language_code
-    if not language_code:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Language code is required (either in request or lemma)"
-        )
-    
-    tts_input_text = generate_and_store_lemma_audio(session, lemma, term_override=request.term)
+
     audio_path = get_audio_file_path(request.lemma_id)
-    audio_filename = audio_path.name
-    tts_input_header = base64.b64encode(tts_input_text.encode("utf-8")).decode("ascii")
-    
-    # Return the audio file
+    if not request.force and audio_path.exists():
+        return FileResponse(
+            path=str(audio_path),
+            media_type="audio/mpeg",
+            filename=audio_path.name,
+        )
+
+    async with _lazy_generation_lock(request.lemma_id):
+        # Re-check after the lock — a concurrent request may have just generated.
+        if not request.force and audio_path.exists():
+            return FileResponse(
+                path=str(audio_path),
+                media_type="audio/mpeg",
+                filename=audio_path.name,
+            )
+
+        default_term = (
+            get_default_script_text_for_lemma(session, lemma.id)
+            if lemma.id is not None
+            else None
+        )
+        term = request.term if request.term else (default_term or "")
+        if not term:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Term is required (either in request or default script text)"
+            )
+        if not (request.language_code or lemma.language_code):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Language code is required (either in request or lemma)"
+            )
+
+        tts_input_text = generate_and_store_lemma_audio(session, lemma, term_override=request.term)
+        audio_path = get_audio_file_path(request.lemma_id)
+        tts_input_header = base64.b64encode(tts_input_text.encode("utf-8")).decode("ascii")
+
     return FileResponse(
         path=str(audio_path),
         media_type="audio/mpeg",
-        filename=audio_filename,
+        filename=audio_path.name,
         headers={"X-TTS-Input-Text-Base64": tts_input_header},
     )
 
