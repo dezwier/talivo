@@ -1,11 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
@@ -52,8 +50,6 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
   bool _hasAnswered = false;
   List<Map<String, dynamic>> _allConcepts = [];
   dynamic _exerciseConceptId;
-  final AudioPlayer _audioPlayer = AudioPlayer();
-  final Set<int> _lemmasWithKnownAudio = {};
   bool _hasStartedTracking = false;
   bool _hasWrongSelection = false;
 
@@ -67,12 +63,6 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
     super.initState();
     _resetState();
     _startTracking();
-  }
-
-  @override
-  void dispose() {
-    _audioPlayer.dispose();
-    super.dispose();
   }
 
   @override
@@ -101,7 +91,6 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
   void _resetState() {
     _exerciseConceptId = _getConceptId(widget.exercise.concept);
     _initializeConcepts();
-    _audioPlayer.stop();
     if (mounted) {
       setState(() {
         _selectedCardIndex = null;
@@ -109,16 +98,13 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
         _hasAnswered = false;
         _hasStartedTracking = false;
         _hasWrongSelection = false;
-        _lemmasWithKnownAudio.clear();
       });
     } else {
-      // If not mounted, set directly (shouldn't happen, but safe)
       _selectedCardIndex = null;
       _isCorrect = false;
       _hasAnswered = false;
       _hasStartedTracking = false;
       _hasWrongSelection = false;
-      _lemmasWithKnownAudio.clear();
     }
   }
 
@@ -173,40 +159,22 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
 
     if (LemmaAudioService.isLemmaCurrentlyPlaying(learningLemmaId)) return;
 
-    final learningAudioPath = learningLemma['audio_path'] as String?;
-    final hadPathBeforePlay =
-        (learningAudioPath ?? '').trim().isNotEmpty;
+    final hadPath =
+        ((learningLemma['audio_path'] as String?) ?? '').trim().isNotEmpty;
 
-    final ok = await LemmaAudioService.playLemma(
-      player: _audioPlayer,
-      lemmaId: learningLemmaId,
-      hasKnownAudioPath: hadPathBeforePlay,
-      term: learningLemma['translation'] as String?,
-      description: learningLemma['description'] as String?,
-      languageCode: learningLemma['language_code'] as String?,
-      useTermOverrideWhenGenerating: true,
-      onPlayStart: () {
-        if (!hadPathBeforePlay) {
-          final canonical =
-              LemmaAudioService.canonicalAudioPathForLemma(learningLemmaId);
-          if (mounted) {
-            setState(() => _lemmasWithKnownAudio.add(learningLemmaId));
-          }
-          final backfill = widget.onLemmaAudioBackfilled;
-          if (backfill != null) {
-            unawaited(
-              backfill(lemmaId: learningLemmaId, audioPath: canonical),
-            );
-          }
-        }
-      },
-      onPlaybackComplete: () {},
-    );
+    final ok = await LemmaAudioService.playLemma(learningLemmaId);
 
-    if (!ok && kDebugMode) {
-      debugPrint(
-        'MatchImageAudioExerciseWidget: playLemma failed for lemma $learningLemmaId',
-      );
+    if (ok && !hadPath) {
+      final backfill = widget.onLemmaAudioBackfilled;
+      if (backfill != null) {
+        unawaited(
+          backfill(
+            lemmaId: learningLemmaId,
+            audioPath:
+                LemmaAudioService.canonicalAudioPathForLemma(learningLemmaId),
+          ),
+        );
+      }
     }
   }
 
@@ -399,16 +367,10 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
                   return const SizedBox.shrink();
                 }
 
-                final learningLemmaId = learningLemma['id'] as int?;
-                final learningAudioPath = learningLemma['audio_path'] as String?;
                 final conceptId = _getConceptId(concept);
-                
+
                 final isSelected = _selectedCardIndex == index;
                 final isCorrectAnswer = _compareIds(conceptId, _exerciseConceptId);
-                final hasAudio = learningLemmaId != null &&
-                    ((learningAudioPath != null &&
-                            learningAudioPath.isNotEmpty) ||
-                        _lemmasWithKnownAudio.contains(learningLemmaId));
 
                 // Determine border color based on state
                 Color borderColor;
@@ -463,14 +425,16 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
                       borderRadius: BorderRadius.circular(12),
                       child: Stack(
                         children: [
-                          // Audio button icon
+                          // Audio button icon — always enabled; cache miss is
+                          // handled server-side by lazy TTS on GET.
                           Center(
                             child: Icon(
-                              hasAudio ? Icons.volume_up : Icons.volume_off,
+                              Icons.volume_up,
                               size: 24,
-                              color: hasAudio
-                                  ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7)
-                                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.7),
                             ),
                           ),
                           // Feedback icon (green for correct, red for incorrect)

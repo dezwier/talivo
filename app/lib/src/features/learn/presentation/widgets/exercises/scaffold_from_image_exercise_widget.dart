@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
-import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/utils/exercise_segmentation.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
@@ -55,10 +55,7 @@ class _ScaffoldFromImageExerciseWidgetState
   List<bool?> _wordCorrectness =
       []; // null = not checked, true = correct, false = incorrect
   String _originalPhrase = '';
-  bool _isCorrect = false;
-  bool _waitingForAudio = false;
   bool _hasAnswered = false;
-  dynamic _exerciseConceptId;
   bool _hasStartedTracking = false;
   bool _hasWrongOrder = false;
 
@@ -95,24 +92,19 @@ class _ScaffoldFromImageExerciseWidgetState
   }
 
   void _resetState() {
-    _exerciseConceptId = _getConceptId(widget.exercise.concept);
     _initializeWords();
     if (mounted) {
       setState(() {
         _selectedWords = [];
         _wordCorrectness = [];
-        _isCorrect = false;
         _hasAnswered = false;
-        _waitingForAudio = false;
         _hasStartedTracking = false;
         _hasWrongOrder = false;
       });
     } else {
       _selectedWords = [];
       _wordCorrectness = [];
-      _isCorrect = false;
       _hasAnswered = false;
-      _waitingForAudio = false;
       _hasStartedTracking = false;
       _hasWrongOrder = false;
     }
@@ -161,7 +153,7 @@ class _ScaffoldFromImageExerciseWidgetState
   }
 
   void _handleWordButtonTap(int availableIndex) {
-    if (_hasAnswered || _waitingForAudio) return;
+    if (_hasAnswered) return;
     if (availableIndex < 0 || availableIndex >= _availableWords.length) return;
     final word = _availableWords[availableIndex];
 
@@ -196,7 +188,7 @@ class _ScaffoldFromImageExerciseWidgetState
   }
 
   void _handlePhraseWordTap(int index) {
-    if (_hasAnswered || _waitingForAudio) return;
+    if (_hasAnswered) return;
 
     final word = _selectedWords[index];
     setState(() {
@@ -233,7 +225,7 @@ class _ScaffoldFromImageExerciseWidgetState
   }
 
   void _handleResetAll() {
-    if (_hasAnswered || _waitingForAudio) return;
+    if (_hasAnswered) return;
 
     setState(() {
       // Move all selected words back to available
@@ -248,9 +240,7 @@ class _ScaffoldFromImageExerciseWidgetState
 
   void _handleComplete() {
     setState(() {
-      _isCorrect = true;
       _hasAnswered = true;
-      _waitingForAudio = true;
     });
 
     // Determine outcome
@@ -266,17 +256,53 @@ class _ScaffoldFromImageExerciseWidgetState
       );
     }
 
-    // Audio will be played by LemmaAudioPlayer widget
-    // Add timeout fallback in case audio doesn't play or fails
-    Future.delayed(const Duration(seconds: 5), () {
-      if (mounted && _isCorrect && _waitingForAudio) {
-        // Audio didn't complete within timeout, proceed anyway
-        setState(() {
-          _waitingForAudio = false;
-        });
-        widget.onComplete();
+    _playCelebrationAudioThenAdvance();
+  }
+
+  /// Plays the lemma's pronunciation; advances exactly once when playback
+  /// completes (or fails fast). The 5s timeout is a safety net for unusual
+  /// platform stalls — it should rarely trigger now that [LemmaAudioService]
+  /// disposes its [AudioPlayer] and forwards completion synchronously.
+  void _playCelebrationAudioThenAdvance() {
+    final learningLemma =
+        widget.exercise.concept['learning_lemma'] as Map<String, dynamic>?;
+    final lemmaId = learningLemma?['id'] as int?;
+    final hadPath =
+        ((learningLemma?['audio_path'] as String?) ?? '').isNotEmpty;
+
+    var advanced = false;
+    void advanceOnce() {
+      if (advanced) return;
+      advanced = true;
+      if (mounted) widget.onComplete();
+    }
+
+    if (lemmaId == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => advanceOnce());
+      return;
+    }
+
+    unawaited(() async {
+      final ok = await LemmaAudioService.playLemma(
+        lemmaId,
+        onComplete: advanceOnce,
+      );
+      if (!mounted) return;
+      if (ok && !hadPath) {
+        final backfill = widget.onLemmaAudioBackfilled;
+        if (backfill != null) {
+          unawaited(
+            backfill(
+              lemmaId: lemmaId,
+              audioPath: LemmaAudioService.canonicalAudioPathForLemma(lemmaId),
+            ),
+          );
+        }
       }
-    });
+      if (!ok) advanceOnce();
+    }());
+
+    Future.delayed(const Duration(seconds: 5), advanceOnce);
   }
 
   Widget _buildWordButton(
@@ -502,10 +528,6 @@ class _ScaffoldFromImageExerciseWidgetState
       );
     }
 
-    // Hidden audio player for autoplay when correct
-    final learningLemmaId = learningLemma['id'] as int?;
-    final learningAudioPath = learningLemma['audio_path'] as String?;
-    final learningTerm = learningLemma['translation'] as String?;
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
     final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
@@ -522,12 +544,10 @@ class _ScaffoldFromImageExerciseWidgetState
     final isGraphemeMode =
         _segmentationMode == ExerciseSegmentationMode.grapheme;
 
-    return Stack(
-      children: [
-        SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
               // Image at the top (centered)
               Padding(
                 padding: const EdgeInsets.symmetric(
@@ -638,9 +658,7 @@ class _ScaffoldFromImageExerciseWidgetState
                                         .withValues(alpha: 0.7),
                                   ),
                         ),
-                        if (_selectedWords.isNotEmpty &&
-                            !_hasAnswered &&
-                            !_waitingForAudio)
+                        if (_selectedWords.isNotEmpty && !_hasAnswered)
                           TextButton(
                             onPressed: _handleResetAll,
                             style: TextButton.styleFrom(
@@ -787,43 +805,6 @@ class _ScaffoldFromImageExerciseWidgetState
               const SizedBox(height: 24),
             ],
           ),
-        ),
-        // Hidden audio player for autoplay
-        if (learningLemmaId != null &&
-            _isCorrect &&
-            _hasAnswered &&
-            _waitingForAudio)
-          Positioned(
-            left: -1000,
-            top: -1000,
-            child: LemmaAudioPlayer(
-              lemmaId: learningLemmaId,
-              audioPath: learningAudioPath,
-              term: learningTerm,
-              languageCode: learningLanguageCode,
-              useTermOverrideWhenGenerating: true,
-              autoPlay: true,
-              onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
-                  ? null
-                  : (String url) {
-                      unawaited(
-                        widget.onLemmaAudioBackfilled!(
-                          lemmaId: learningLemmaId,
-                          audioPath: url,
-                        ),
-                      );
-                    },
-              onPlaybackComplete: () {
-                if (mounted && _isCorrect && _waitingForAudio) {
-                  setState(() {
-                    _waitingForAudio = false;
-                  });
-                  widget.onComplete();
-                }
-              },
-            ),
-          ),
-      ],
     );
   }
 }
