@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
+import 'package:archipelago/src/common_widgets/compact_language_dropdown.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 
 /// App settings tab: appearance, app/native/learning language, notifications.
@@ -304,75 +306,35 @@ class SettingsAppTab extends StatelessWidget {
           label: l10n.settingsLanguageLabelLearning,
           description: l10n.settingsLearningLanguageDescription,
           finePrintStyle: finePrintStyle,
-          dropdown: Consumer<LanguagesProvider>(
-            builder: (context, langProvider, _) {
-              final languages = List<Language>.from(langProvider.languages)
-                ..sort((a, b) =>
-                    getLanguageDisplayName(context, a)
-                        .compareTo(getLanguageDisplayName(context, b)));
-              final idx = learningLanguageCode != null && learningLanguageCode!.isNotEmpty
-                  ? languages.indexWhere((l) => l.code == learningLanguageCode)
-                  : -1;
-              final value = idx >= 0 ? languages[idx] : null;
-              return DropdownButtonFormField<Language?>(
-                value: value,
-                itemHeight: _dropdownItemHeight,
-                decoration: InputDecoration(
-                  border: outlineBorder,
-                  enabledBorder: outlineBorder,
-                  focusedBorder: outlineBorder,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  isDense: true,
-                ),
-                isExpanded: true,
-                isDense: true,
-                hint: Text(
-                  '—',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurface.withValues(alpha: 0.5),
-                  ),
-                ),
-                items: [
-                  DropdownMenuItem<Language?>(
-                    value: null,
-                    child: Text(
-                      '—',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.5),
-                      ),
+          dropdown: Consumer2<LanguagesProvider, LanguageActivityProvider>(
+            builder: (context, langProvider, activityProvider, _) {
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border.fromBorderSide(
+                    BorderSide(
+                      color: scheme.outline.withValues(alpha: isLight ? 0.3 : 0.5),
                     ),
                   ),
-                  ...languages.map(
-                    (lang) => DropdownMenuItem<Language?>(
-                      value: lang,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          LanguageFlagWidget(
-                            languageCode: lang.code,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              getLanguageDisplayName(context, lang),
-                              style: theme.textTheme.bodyMedium,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: SizedBox(
+                  height: _dropdownItemHeight,
+                  child: CompactLanguageDropdown(
+                    selectedLanguageCode: learningLanguageCode,
+                    languages: langProvider.languages,
+                    onSelected: (code) => onLearningLanguageChanged(code),
+                    isLoading: langProvider.isLoading,
+                    showLanguageName: true,
+                    languageNameMaxWidth: 200,
+                    showTrailingChevron: true,
+                    triggerPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
                     ),
+                    activityCounts: activityProvider.counts,
+                    pinnedLanguageCode: learningLanguageCode,
                   ),
-                ],
-                onChanged: langProvider.isLoading
-                    ? null
-                    : (Language? lang) async {
-                        await onLearningLanguageChanged(lang?.code);
-                      },
+                ),
               );
             },
           ),

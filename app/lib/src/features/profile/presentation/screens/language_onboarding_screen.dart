@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_language_dropdown.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
@@ -82,6 +83,7 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
     final l10n = AppLocalizations.of(context)!;
     final auth = context.watch<AuthProvider>();
     final languagesProvider = context.watch<LanguagesProvider>();
+    final activityProvider = context.watch<LanguageActivityProvider>();
     final languages = languagesProvider.languages;
     final isLoading = auth.isLoading;
 
@@ -127,6 +129,8 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
                     onChanged: (lang) => setState(() => _learning = lang),
                     languages: languages,
                     isLoading: isLoading,
+                    activityCounts: activityProvider.counts,
+                    pinnedLanguageCode: auth.currentUser?.langLearning,
                   ),
                   const SizedBox(height: 48),
                   SizedBox(

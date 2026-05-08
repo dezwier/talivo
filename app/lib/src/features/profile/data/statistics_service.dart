@@ -224,6 +224,22 @@ class StatisticsService {
     }
   }
 
+  /// Get per-language practiced (leitner_bin >= 1) user_lemma_script counts for the current user.
+  ///
+  /// Used to order learning-language pickers so the user's actively-learning languages
+  /// appear first, sorted by activity descending.
+  static Future<Map<String, int>> getLanguageActivity() async {
+    try {
+      final data = await ApiClient().get('/user-lemma-stats/language-activity') as Map<String, dynamic>;
+      final raw = data['counts'] as Map<String, dynamic>? ?? const {};
+      return raw.map((key, value) => MapEntry(key, (value as num).toInt()));
+    } on ApiException {
+      return const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
   /// Recompute SRS for all user lemmas or a specific lemma.
   /// 
   /// Returns a map with:
