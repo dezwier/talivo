@@ -24,6 +24,7 @@ class TrophiesContent extends StatelessWidget {
   static const _periodOrder = ['year', 'month', 'week'];
   static const _categoryOrder = ['graduate', 'learn', 'write'];
 
+  // Sort by visual size first so larger trophies (yearly) appear first.
   static int _groupSortKey(List<Trophy> group) {
     final first = group.first;
     final p = _periodOrder.indexOf(first.periodType);

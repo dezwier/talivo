@@ -622,9 +622,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               showLogoutButton: false,
                               isReadOnly: false,
                               horizontalMargin: 0,
-                              trophies: _controller.trophies
-                                  .where((t) => t.languageCode == currentUser.langLearning)
-                                  .toList(),
+                              trophies: _controller.trophies,
                               isLoadingTrophies: _controller.isLoadingTrophies,
                               practiceDaily: _controller.practiceDaily,
                               usePublicEndpoint: false,

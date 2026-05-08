@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/summary_statistics_widget.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/trophies_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/trophy_detail_drawer.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
@@ -23,6 +22,7 @@ class ProfileHeaderCard extends StatelessWidget {
   final bool showLogoutButton;
   final bool isReadOnly;
   final List<Trophy> trophies;
+  final Set<String> visibleLanguageCodes;
   final bool isLoadingTrophies;
   final VoidCallback? onAddFriendTap;
   final VoidCallback? onAddFriendDisabledTap;
@@ -46,6 +46,7 @@ class ProfileHeaderCard extends StatelessWidget {
     this.showLogoutButton = true,
     this.isReadOnly = false,
     this.trophies = const [],
+    this.visibleLanguageCodes = const {},
     this.isLoadingTrophies = false,
     this.onAddFriendTap,
     this.onAddFriendDisabledTap,
@@ -67,6 +68,12 @@ class ProfileHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final filteredTrophies = visibleLanguageCodes.isEmpty
+        ? trophies
+        : trophies
+            .where((t) => t.languageCode != null && visibleLanguageCodes.contains(t.languageCode))
+            .toList();
+
     return Container(
       margin: EdgeInsets.symmetric(horizontal: horizontalMargin ?? 16.0),
       decoration: BoxDecoration(
@@ -238,45 +245,10 @@ class ProfileHeaderCard extends StatelessWidget {
                 ),
               ],
             ),
-            const Divider(height: 40),
-            // Summary statistics
-            if (statsError != null && !isRefreshingStats && summaryStats == null)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Error loading statistics',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    statsError!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                  ),
-                  const SizedBox(height: 8),
-                  if (onRetryStats != null)
-                    TextButton(
-                      onPressed: onRetryStats,
-                      child: const Text('Retry'),
-                    ),
-                ],
-              )
-            else
-              SummaryStatisticsWidget(
-                summaryStats: summaryStats,
-                learningLanguage: currentUser.langLearning,
-              ),
-              const SizedBox(height: 6),
             if (currentUser.isSubscriber) ...[
-              const SizedBox(height: 14),
-              const Divider(height: 1, thickness: 1),
               const SizedBox(height: 12),
               TrophiesContent(
-                trophies: trophies,
+                trophies: filteredTrophies,
                 isLoading: isLoadingTrophies,
                 trophyOwner: currentUser,
                 onTrophyGroupTap: (context, group, owner) {

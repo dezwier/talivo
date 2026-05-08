@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
+import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/utils/language_display_name.dart';
+import 'package:archipelago/src/utils/learning_language_ordering.dart';
 
 class SummaryStatisticsWidget extends StatelessWidget {
   final SummaryStats? summaryStats;
-  final String? learningLanguage;
+  final List<Language> languages;
+  final Map<String, int> activityCounts;
+  final double horizontalMargin;
 
   const SummaryStatisticsWidget({
     super.key,
     this.summaryStats,
-    this.learningLanguage,
+    required this.languages,
+    required this.activityCounts,
+    this.horizontalMargin = 0,
   });
 
   /// Format number with compact notation (e.g., 1.2k for 1200+)
@@ -44,223 +51,226 @@ class SummaryStatisticsWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // If stats is null or empty, show 0s for learning language if available
-    if (summaryStats == null || summaryStats!.languageStats.isEmpty) {
-      if (learningLanguage != null && learningLanguage!.isNotEmpty) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 0.0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: LanguageFlagWidget(
-                        languageCode: learningLanguage!,
-                        size: 40,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInlineStatItem(
-                      context: context,
-                      value: '0',
-                      label: AppLocalizations.of(context)!.commonSummaryCreated,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInlineStatItem(
-                      context: context,
-                      value: '0',
-                      label: AppLocalizations.of(context)!.commonSummaryLearning,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInlineStatItem(
-                      context: context,
-                      value: '0',
-                      label: AppLocalizations.of(context)!.commonSummaryGraduated,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInlineStatItem(
-                      context: context,
-                      value: '0',
-                      label: AppLocalizations.of(context)!.commonSummaryWords,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      }
-      return const SizedBox.shrink();
-    }
+    final statsByCode = <String, LanguageStat>{
+      for (final stat in summaryStats?.languageStats ?? const <LanguageStat>[])
+        stat.languageCode: stat,
+    };
 
-    // Only show current learning language in the summary chart
-    final statsForLearningLang = learningLanguage != null && learningLanguage!.isNotEmpty
-        ? summaryStats!.languageStats
-            .where((s) => s.languageCode == learningLanguage)
-            .toList()
-        : <LanguageStat>[];
-
-    if (statsForLearningLang.isEmpty) {
-      if (learningLanguage != null && learningLanguage!.isNotEmpty) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(bottom: 0.0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: LanguageFlagWidget(
-                        languageCode: learningLanguage!,
-                        size: 40,
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInlineStatItem(
-                      context: context,
-                      value: '0',
-                      label: AppLocalizations.of(context)!.commonSummaryCreated,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInlineStatItem(
-                      context: context,
-                      value: '0',
-                      label: AppLocalizations.of(context)!.commonSummaryLearning,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInlineStatItem(
-                      context: context,
-                      value: '0',
-                      label: AppLocalizations.of(context)!.commonSummaryGraduated,
-                    ),
-                  ),
-                  Expanded(
-                    child: _buildInlineStatItem(
-                      context: context,
-                      value: '0',
-                      label: AppLocalizations.of(context)!.commonSummaryWords,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      }
-      return const SizedBox.shrink();
-    }
-
-    // Single language (learning language only)
-    final sortedStats = List<LanguageStat>.from(statsForLearningLang)
-      ..sort((a, b) => b.lemmaCount.compareTo(a.lemmaCount));
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ...sortedStats.asMap().entries.map((entry) {
-          final index = entry.key;
-          final stat = entry.value;
-          final isLast = index == sortedStats.length - 1;
-
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 0.0),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: Center(
-                        child: LanguageFlagWidget(
-                          languageCode: stat.languageCode,
-                          size: 40,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildInlineStatItem(
-                        context: context,
-                        value: _formatCompactNumber(stat.cardsMade),
-                        label: AppLocalizations.of(context)!.commonSummaryCreated,
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildInlineStatItem(
-                        context: context,
-                        value: _formatCompactNumber(stat.lemmaCount),
-                        label: AppLocalizations.of(context)!.commonSummaryLearning,
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildInlineStatItem(
-                        context: context,
-                        value: _formatCompactNumber(stat.graduatedCount),
-                        label: AppLocalizations.of(context)!.commonSummaryGraduated,
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildInlineStatItem(
-                        context: context,
-                        value: _formatNumberWithDotSeparator(stat.uniqueWordsCount),
-                        label: AppLocalizations.of(context)!.commonSummaryWords,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (!isLast)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12.0),
-                  child: Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Theme.of(context).colorScheme.outline.withOpacity(0.1),
-                  ),
-                ),
-            ],
-          );
-        }).toList(),
-      ],
+    final orderedItems = buildLearningLanguageOrderedItems(
+      languages: languages,
+      activityCounts: activityCounts,
+      displayName: (l) => getLanguageDisplayName(context, l),
     );
-  }
 
-  Widget _buildInlineStatItem({
-    required BuildContext context,
-    required String value,
-    required String label,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          value,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-        ),
-      ],
+    final orderedLearningCodes = <String>[];
+    for (final item in orderedItems) {
+      if (item is Language && (activityCounts[item.code] ?? 0) > 0) {
+        orderedLearningCodes.add(item.code);
+      }
+    }
+
+    if (orderedLearningCodes.isEmpty && statsByCode.isNotEmpty) {
+      final statsCodes = (summaryStats?.languageStats ?? const <LanguageStat>[])
+          .where((s) => s.lemmaCount > 0)
+          .map((s) => s.languageCode)
+          .toList();
+      orderedLearningCodes.addAll(statsCodes);
+    }
+
+    if (orderedLearningCodes.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: horizontalMargin),
+      child: Column(
+        children: [
+          for (int i = 0; i < orderedLearningCodes.length; i++) ...[
+            () {
+              final code = orderedLearningCodes[i];
+              String languageName = code.toUpperCase();
+              for (final language in languages) {
+                if (language.code == code) {
+                  languageName = getLanguageDisplayName(context, language);
+                  break;
+                }
+              }
+              return _SummaryLanguageTile(
+                languageCode: code,
+                languageName: languageName,
+                cardsMade: statsByCode[code]?.cardsMade ?? 0,
+                lemmaCount: statsByCode[code]?.lemmaCount ?? 0,
+                graduatedCount: statsByCode[code]?.graduatedCount ?? 0,
+                uniqueWordsCount: statsByCode[code]?.uniqueWordsCount ?? 0,
+                formatCompactNumber: _formatCompactNumber,
+                formatNumberWithDotSeparator: _formatNumberWithDotSeparator,
+              );
+            }(),
+            if (i < orderedLearningCodes.length - 1) const SizedBox(height: 8),
+          ],
+        ],
+      ),
     );
   }
 }
 
+class _SummaryLanguageTile extends StatelessWidget {
+  final String languageCode;
+  final String languageName;
+  final int cardsMade;
+  final int lemmaCount;
+  final int graduatedCount;
+  final int uniqueWordsCount;
+  final String Function(int) formatCompactNumber;
+  final String Function(int) formatNumberWithDotSeparator;
+
+  const _SummaryLanguageTile({
+    required this.languageCode,
+    required this.languageName,
+    required this.cardsMade,
+    required this.lemmaCount,
+    required this.graduatedCount,
+    required this.uniqueWordsCount,
+    required this.formatCompactNumber,
+    required this.formatNumberWithDotSeparator,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          height: 60,
+          child: Row(
+            children: [
+              SizedBox(
+                width: 72,
+                height: double.infinity,
+                child: Tooltip(
+                  message: languageName,
+                  triggerMode: TooltipTriggerMode.tap,
+                  waitDuration: Duration.zero,
+                  showDuration: const Duration(seconds: 2),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        LanguageFlagWidget(languageCode: languageCode, size: 50),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _buildCounterItem(
+                          context: context,
+                          value: formatCompactNumber(cardsMade),
+                          label: l10n.commonSummaryCreated,
+                        ),
+                      ),
+                      Expanded(
+                        child: _buildCounterItem(
+                          context: context,
+                          value: formatCompactNumber(lemmaCount),
+                          label: l10n.commonSummaryLearning,
+                        ),
+                      ),
+                      Expanded(
+                        child: _buildCounterItem(
+                          context: context,
+                          value: formatCompactNumber(graduatedCount),
+                          label: l10n.commonSummaryGraduated,
+                        ),
+                      ),
+                      Expanded(
+                        child: _buildCounterItem(
+                          context: context,
+                          value: formatNumberWithDotSeparator(uniqueWordsCount),
+                          label: l10n.commonSummaryWords,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCounterItem({
+    required BuildContext context,
+    required String value,
+    required String label,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tight = constraints.maxHeight < 42 || constraints.maxWidth < 58;
+        final valueFontSize = tight ? 15.0 : 16.0;
+        final labelFontSize = tight ? 10.0 : 11.0;
+        final valueLabelGap = tight ? 2.0 : 3.0;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              value,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                    height: 1.0,
+                    fontSize: valueFontSize,
+                  ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: valueLabelGap),
+            Text(
+              label,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
+                    fontSize: labelFontSize,
+                    height: 1.0,
+                  ),
+              strutStyle: const StrutStyle(height: 1.0, forceStrutHeight: true),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
