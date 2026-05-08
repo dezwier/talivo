@@ -409,6 +409,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         _waitingForAudio.value ||
         _currentBlankIndex >= _blankIndices.length) return;
 
+    final isComposing = _inputController?.value.composing.isValid ?? false;
+
     // Ignore empty values (happens when controller is cleared programmatically)
     if (value.isEmpty && _previousInputLength == 0) {
       return;
@@ -456,6 +458,16 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
     final valueWithoutWhitespace = _removeWhitespace(value);
 
+    // While IME composition is active (e.g. handwriting -> Kanji conversion),
+    // avoid programmatic controller writes that would cancel the composition.
+    if (isComposing) {
+      setState(() {
+        _blankInputs[_currentBlankIndex] = valueWithoutWhitespace;
+      });
+      _previousInputLength = valueWithoutWhitespace.length;
+      return;
+    }
+
     // Limit input to the grapheme length of the expected word
     final wordIndex = _blankIndices[_currentBlankIndex];
     final expectedWord = _allWords[wordIndex];
@@ -466,7 +478,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
     // Keep the hidden TextField synchronized with the clamped value so extra
     // keystrokes are rejected immediately (no queued characters to backspace).
-    if (limitedValue != value) {
+    if (limitedValue != valueWithoutWhitespace) {
       _inputController?.value = TextEditingValue(
         text: limitedValue,
         selection: TextSelection.collapsed(offset: limitedValue.length),
@@ -1429,7 +1441,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                             cursorWidth: 0,
                             cursorOpacityAnimates: false,
                             autocorrect: false,
-                            enableSuggestions: false,
+                            enableSuggestions: true,
                             enableInteractiveSelection: false,
                             onChanged: _handleTextChange,
                             onSubmitted: (String value) {
