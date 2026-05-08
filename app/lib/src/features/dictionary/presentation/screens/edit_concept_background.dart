@@ -75,7 +75,7 @@ Future<void> runEditGenerationInBackground({
         generationData: generationData,
       );
       try {
-        await LemmaAudioService.generateAudio(
+        await LemmaAudioService.regenerateAudio(
           lemmaId: lemmaId,
           term: lemmaTerm,
           languageCode: languageCode,
@@ -147,7 +147,7 @@ Future<void> runEditGenerationInBackground({
       }
 
       try {
-        await LemmaAudioService.generateAudio(
+        await LemmaAudioService.regenerateAudio(
           lemmaId: lemmaId,
           term: manual.phrase,
           description: generatedDescription,
