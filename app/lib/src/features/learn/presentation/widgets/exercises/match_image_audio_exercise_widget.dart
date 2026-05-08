@@ -164,22 +164,20 @@ class _MatchImageAudioExerciseWidgetState
 
     if (LemmaAudioService.isLemmaCurrentlyPlaying(learningLemmaId)) return;
 
-    final hadPath =
-        ((learningLemma['audio_path'] as String?) ?? '').trim().isNotEmpty;
-
-    final ok = await LemmaAudioService.playLemma(learningLemmaId);
-
-    if (ok && !hadPath) {
-      final backfill = widget.onLemmaAudioBackfilled;
-      if (backfill != null) {
-        unawaited(
-          backfill(
-            lemmaId: learningLemmaId,
-            audioPath:
-                LemmaAudioService.canonicalAudioPathForLemma(learningLemmaId),
-          ),
-        );
-      }
+    try {
+      await LemmaAudioService.playLemma(
+        lemmaId: learningLemmaId,
+        audioPath: learningLemma['audio_path'] as String?,
+        onAudioBackfilled: (url) {
+          final backfill = widget.onLemmaAudioBackfilled;
+          if (backfill != null) {
+            unawaited(backfill(lemmaId: learningLemmaId, audioPath: url));
+          }
+        },
+      );
+    } catch (_) {
+      // Silent failure — the audio button is one of many tappable options;
+      // a snackbar would be noisy mid-exercise.
     }
   }
 

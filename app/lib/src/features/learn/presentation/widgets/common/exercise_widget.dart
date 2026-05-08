@@ -58,7 +58,7 @@ class ExerciseWidget extends StatelessWidget {
           learningLanguage: learningLanguage,
           autoPlay: autoPlay,
           onComplete: onComplete,
-          onAudioBackfilled: onDiscoveryAudioBackfilled,
+          onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.summary:
         return DiscoverySummaryExerciseWidget(
