@@ -22,9 +22,21 @@ class LemmaAudioService {
   static AudioPlayer? _activePlayer;
   static int? _activeLemmaId;
 
+  /// Notifies when the globally active lemma playback changes (null = idle).
+  ///
+  /// Used by exercise UIs to disable taps while any lemma audio is loading or
+  /// playing, without polling [isLemmaCurrentlyPlaying].
+  static final ValueNotifier<int?> playingLemmaIdNotifier =
+      ValueNotifier<int?>(null);
+
+  static void _syncPlayingLemmaNotifier() {
+    if (playingLemmaIdNotifier.value != _activeLemmaId) {
+      playingLemmaIdNotifier.value = _activeLemmaId;
+    }
+  }
+
   /// True when this lemma is the currently active playback.
-  static bool isLemmaCurrentlyPlaying(int lemmaId) =>
-      _activeLemmaId == lemmaId;
+  static bool isLemmaCurrentlyPlaying(int lemmaId) => _activeLemmaId == lemmaId;
 
   /// Canonical client-side path after audio exists on the server.
   static String canonicalAudioPathForLemma(int lemmaId) =>
@@ -34,9 +46,14 @@ class LemmaAudioService {
   /// MP3 doesn't exist yet. Stops/disposes any previously playing lemma first.
   ///
   /// Returns true if playback started successfully.
+  ///
+  /// [onComplete] runs only after normal playback completion (natural end).
+  /// [onPlaybackStopped] runs once when this session ends after a successful
+  /// [play] start: natural completion or stream error.
   static Future<bool> playLemma(
     int lemmaId, {
     VoidCallback? onComplete,
+    VoidCallback? onPlaybackStopped,
   }) async {
     if (_activeLemmaId == lemmaId) return false;
     await _stopActive();
@@ -44,23 +61,27 @@ class LemmaAudioService {
     final player = AudioPlayer();
     _activePlayer = player;
     _activeLemmaId = lemmaId;
+    _syncPlayingLemmaNotifier();
 
     try {
       await player.play(
         UrlSource(getPlaybackUrl(lemmaId), mimeType: lemmaAudioMimeType),
       );
+      var sessionFinished = false;
       StreamSubscription<void>? sub;
+
+      void finishSession({required bool naturalComplete}) {
+        if (sessionFinished) return;
+        sessionFinished = true;
+        sub?.cancel();
+        _retire(player, lemmaId);
+        if (naturalComplete) onComplete?.call();
+        onPlaybackStopped?.call();
+      }
+
       sub = player.onPlayerComplete.listen(
-        (_) {
-          sub?.cancel();
-          _retire(player, lemmaId);
-          onComplete?.call();
-        },
-        onError: (Object _) {
-          sub?.cancel();
-          _retire(player, lemmaId);
-        },
-        onDone: () => _retire(player, lemmaId),
+        (_) => finishSession(naturalComplete: true),
+        onError: (_) => finishSession(naturalComplete: false),
         cancelOnError: true,
       );
       return true;
@@ -77,6 +98,7 @@ class LemmaAudioService {
     final p = _activePlayer;
     _activePlayer = null;
     _activeLemmaId = null;
+    _syncPlayingLemmaNotifier();
     if (p == null) return;
     try {
       await p.stop();
@@ -90,6 +112,7 @@ class LemmaAudioService {
     if (identical(_activePlayer, player)) {
       _activePlayer = null;
       _activeLemmaId = null;
+      _syncPlayingLemmaNotifier();
     }
     unawaited(() async {
       try {
@@ -117,8 +140,9 @@ class LemmaAudioService {
   }) async {
     try {
       final normalizedTerm = term?.trim();
-      final shouldSendTermOverride =
-          useTermOverride && normalizedTerm != null && normalizedTerm.isNotEmpty;
+      final shouldSendTermOverride = useTermOverride &&
+          normalizedTerm != null &&
+          normalizedTerm.isNotEmpty;
       final body = <String, dynamic>{
         'lemma_id': lemmaId,
       };
@@ -178,7 +202,8 @@ class LemmaAudioService {
 
   /// Generate audio for all lemmas of a concept. Called after lemma jobs
   /// complete during the create flow.
-  static Future<Map<String, dynamic>> generateAudioForConcept(int conceptId) async {
+  static Future<Map<String, dynamic>> generateAudioForConcept(
+      int conceptId) async {
     try {
       final data = await ApiClient().post(
         '/lemma-audio/generate-for-concept',

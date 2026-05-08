@@ -14,8 +14,6 @@ class LemmaAudioPlayer extends StatefulWidget {
   final int lemmaId;
 
   /// The current audio path/URL (may be null if audio hasn't been generated yet).
-  /// Drives the cold/warm spinner: when null/empty, the spinner is shown while
-  /// the play call is in flight (server may be generating TTS).
   final String? audioPath;
 
   /// The lemma term (used for TTS generation on long-press refresh)
@@ -36,8 +34,11 @@ class LemmaAudioPlayer extends StatefulWidget {
   /// The icon size
   final double iconSize;
 
-  /// Whether to show a loading indicator when loading/playing audio
-  final bool showLoadingIndicator;
+  /// Whether to disable the button while loading or playing audio.
+  ///
+  /// When true, taps are ignored and the icon is rendered with reduced opacity
+  /// from tap until playback ends (or play fails to start). No spinner is shown.
+  final bool disableWhileLoading;
 
   /// Whether to automatically play audio when the widget is first built
   final bool autoPlay;
@@ -61,7 +62,7 @@ class LemmaAudioPlayer extends StatefulWidget {
     this.onAudioUrlUpdated,
     this.onPlaybackComplete,
     this.iconSize = 16.0,
-    this.showLoadingIndicator = true,
+    this.disableWhileLoading = true,
     this.autoPlay = false,
     this.alwaysShowVolumeIcon = false,
     this.useTermOverrideWhenGenerating = false,
@@ -72,22 +73,11 @@ class LemmaAudioPlayer extends StatefulWidget {
   State<LemmaAudioPlayer> createState() => _LemmaAudioPlayerState();
 }
 
-/// Visual mode for the in-flight loading indicator.
-///
-/// - [warm]: `audio_path` was set when play started — the file already exists
-///   on the server, we are just streaming it. Render a thin, dim ring.
-/// - [cold]: no `audio_path` — the server may lazy-generate TTS first
-///   (admin long-press refresh is treated the same). Render a thicker, more
-///   visible ring so the user knows generation is happening.
-enum _AudioLoadingMode { warm, cold }
-
 class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
-  _AudioLoadingMode? _loadingMode;
+  bool _isLoading = false;
   bool _hasAutoPlayed = false;
   OverlayEntry? _refreshTooltipEntry;
   String _lastTtsInputLabel = 'server pronunciation script';
-
-  bool get _isLoading => _loadingMode != null;
 
   @override
   void initState() {
@@ -122,39 +112,39 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     });
   }
 
+  void _clearPlayBusy() {
+    if (!mounted || !_isLoading) return;
+    setState(() => _isLoading = false);
+  }
+
   Future<void> _playAudio() async {
     if (!mounted) return;
     if (LemmaAudioService.isLemmaCurrentlyPlaying(widget.lemmaId)) return;
 
     final hadPath = (widget.audioPath ?? '').isNotEmpty;
-    if (widget.showLoadingIndicator) {
-      setState(() {
-        _loadingMode =
-            hadPath ? _AudioLoadingMode.warm : _AudioLoadingMode.cold;
-      });
+    if (widget.disableWhileLoading) {
+      setState(() => _isLoading = true);
     }
 
     final ok = await LemmaAudioService.playLemma(
       widget.lemmaId,
       onComplete: widget.onPlaybackComplete,
+      onPlaybackStopped: _clearPlayBusy,
     );
 
     if (!mounted) return;
-    if (_isLoading) {
-      setState(() => _loadingMode = null);
-    }
-    if (ok && !hadPath) {
-      widget.onAudioUrlUpdated
-          ?.call(LemmaAudioService.canonicalAudioPathForLemma(widget.lemmaId));
-    }
     if (!ok) {
-      // Playback never started; listeners waiting on completion (e.g. lesson
-      // flows) would otherwise stall until an unrelated timeout.
+      _clearPlayBusy();
       if (widget.autoPlay) {
         widget.onPlaybackComplete?.call();
       } else {
         AppSnackbar.showError(context, 'Could not play audio');
       }
+      return;
+    }
+    if (!hadPath) {
+      widget.onAudioUrlUpdated
+          ?.call(LemmaAudioService.canonicalAudioPathForLemma(widget.lemmaId));
     }
   }
 
@@ -162,8 +152,9 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     if (!mounted) return;
     if (LemmaAudioService.isLemmaCurrentlyPlaying(widget.lemmaId)) return;
 
-    // Force regenerate goes through TTS → cold mode.
-    setState(() => _loadingMode = _AudioLoadingMode.cold);
+    if (widget.disableWhileLoading) {
+      setState(() => _isLoading = true);
+    }
     try {
       final result = await LemmaAudioService.generateAudio(
         lemmaId: widget.lemmaId,
@@ -174,7 +165,7 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
       );
       if (!mounted) return;
       if (result['success'] != true) {
-        setState(() => _loadingMode = null);
+        _clearPlayBusy();
         AppSnackbar.showError(
           context,
           result['message'] as String? ?? 'Failed to generate audio',
@@ -196,17 +187,18 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
       final ok = await LemmaAudioService.playLemma(
         widget.lemmaId,
         onComplete: widget.onPlaybackComplete,
+        onPlaybackStopped: _clearPlayBusy,
       );
       if (!mounted) return;
-      setState(() => _loadingMode = null);
       if (!ok) {
+        _clearPlayBusy();
         AppSnackbar.showError(context, 'Could not play audio');
         return;
       }
       _showApiRefreshedTooltip(_lastTtsInputLabel);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loadingMode = null);
+      _clearPlayBusy();
       AppSnackbar.showError(context, 'Error generating audio: $e');
     }
   }
@@ -273,67 +265,53 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     });
   }
 
-  /// Subtle visual cue for which path is in flight.
-  ///
-  /// Cold (TTS generation): chunkier ring, full alpha — typically slow,
-  /// the user benefits from clear "something is happening" feedback.
-  /// Warm (already on disk): thin, dim ring — usually a brief network round
-  /// trip; we want to reassure the user the tap registered without dominating.
-  Widget _buildLoadingIndicator(
-    BuildContext context,
-    _AudioLoadingMode mode,
-  ) {
-    final isCold = mode == _AudioLoadingMode.cold;
-    final ringScale = isCold ? 0.55 : 0.42;
-    final strokeWidth = isCold ? 1.4 : 1.0;
-    final alpha = isCold ? 0.7 : 0.4;
-    return SizedBox(
-      width: widget.iconSize * ringScale,
-      height: widget.iconSize * ringScale,
-      child: CircularProgressIndicator(
-        strokeWidth: strokeWidth,
-        valueColor: AlwaysStoppedAnimation<Color>(
-          Theme.of(context).colorScheme.onSurface.withValues(alpha: alpha),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final hasAudio = (widget.audioPath ?? '').isNotEmpty;
     final showVolumeIcon = hasAudio || widget.alwaysShowVolumeIcon;
 
-    return Tooltip(
-      message: widget.enableForceRefreshOnLongPress
-          ? '${hasAudio ? 'Play audio' : 'Load and play audio'}\nLong press to refresh from API'
-          : (hasAudio ? 'Play audio' : 'Load and play audio'),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: _isLoading ? null : _playAudio,
-          onLongPress: (_isLoading || !widget.enableForceRefreshOnLongPress)
-              ? null
-              : _forceRefreshAudio,
-          borderRadius: BorderRadius.circular(4),
-          child: SizedBox(
-            width: widget.iconSize,
-            height: widget.iconSize,
-            child: Center(
-              child: _loadingMode != null
-                  ? _buildLoadingIndicator(context, _loadingMode!)
-                  : Icon(
-                      showVolumeIcon ? Icons.volume_up : Icons.auto_awesome,
-                      size: widget.iconSize,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.7),
-                    ),
+    // Also reflect the global playing-lemma so that rebuilds (e.g. parent
+    // backfilling `audioPath` mid-playback) cannot re-enable the control while
+    // this lemma is still loading or playing.
+    return ListenableBuilder(
+      listenable: LemmaAudioService.playingLemmaIdNotifier,
+      builder: (context, _) {
+        final lemmaActive =
+            LemmaAudioService.playingLemmaIdNotifier.value == widget.lemmaId;
+        final busy = _isLoading || lemmaActive;
+        // Dim the icon while audio is loading, generating, or playing.
+        final iconAlpha = busy ? 0.35 : 0.7;
+
+        return Tooltip(
+          message: widget.enableForceRefreshOnLongPress
+              ? '${hasAudio ? 'Play audio' : 'Load and play audio'}\nLong press to refresh from API'
+              : (hasAudio ? 'Play audio' : 'Load and play audio'),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: busy ? null : _playAudio,
+              onLongPress: (busy || !widget.enableForceRefreshOnLongPress)
+                  ? null
+                  : _forceRefreshAudio,
+              borderRadius: BorderRadius.circular(4),
+              child: SizedBox(
+                width: widget.iconSize,
+                height: widget.iconSize,
+                child: Center(
+                  child: Icon(
+                    showVolumeIcon ? Icons.volume_up : Icons.auto_awesome,
+                    size: widget.iconSize,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: iconAlpha),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

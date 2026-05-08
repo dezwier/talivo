@@ -19,7 +19,8 @@ class MatchImageAudioExerciseWidget extends StatefulWidget {
   final bool autoPlay;
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
-  final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Function(Exercise exercise, ExerciseOutcome outcome,
+      {int? hintCount, String? failureReason})? onExerciseComplete;
   final Future<void> Function({
     required int lemmaId,
     required String audioPath,
@@ -38,13 +39,16 @@ class MatchImageAudioExerciseWidget extends StatefulWidget {
   });
 
   @override
-  State<MatchImageAudioExerciseWidget> createState() => _MatchImageAudioExerciseWidgetState();
+  State<MatchImageAudioExerciseWidget> createState() =>
+      _MatchImageAudioExerciseWidgetState();
 }
 
 /// Global key type for accessing widget state
-typedef MatchImageAudioExerciseWidgetKey = GlobalKey<_MatchImageAudioExerciseWidgetState>;
+typedef MatchImageAudioExerciseWidgetKey
+    = GlobalKey<_MatchImageAudioExerciseWidgetState>;
 
-class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseWidget> {
+class _MatchImageAudioExerciseWidgetState
+    extends State<MatchImageAudioExerciseWidget> {
   int? _selectedCardIndex;
   bool _isCorrect = false;
   bool _hasAnswered = false;
@@ -80,7 +84,7 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
       if (mounted) setState(() {});
     }
   }
-  
+
   void _startTracking() {
     if (!_hasStartedTracking && widget.onExerciseStart != null) {
       _hasStartedTracking = true;
@@ -111,14 +115,14 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
   void _initializeConcepts() {
     // Clear existing concepts first
     _allConcepts = [];
-    
+
     // Get all concepts from exerciseData
     if (widget.exercise.exerciseData != null) {
-      final allConceptsData = widget.exercise.exerciseData!['all_concepts'] as List<dynamic>?;
+      final allConceptsData =
+          widget.exercise.exerciseData!['all_concepts'] as List<dynamic>?;
       if (allConceptsData != null) {
-        _allConcepts = allConceptsData
-            .map((c) => c as Map<String, dynamic>)
-            .toList();
+        _allConcepts =
+            allConceptsData.map((c) => c as Map<String, dynamic>).toList();
       }
     }
   }
@@ -135,13 +139,14 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
     if (imageUrl == null || imageUrl.isEmpty) {
       return null;
     }
-    
+
     // Build base URL
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;
     } else {
       // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+      final cleanUrl =
+          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
       return '${ApiConfig.baseUrl}/$cleanUrl';
     }
   }
@@ -205,7 +210,7 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
     setState(() {
       _isCorrect = isCorrect;
       _hasAnswered = true;
-      
+
       // Track wrong selection
       if (!isCorrect) {
         _hasWrongSelection = true;
@@ -215,14 +220,17 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
     if (_isCorrect) {
       // Report completion
       if (widget.onExerciseComplete != null) {
-        final outcome = _hasWrongSelection ? ExerciseOutcome.failed : ExerciseOutcome.succeeded;
+        final outcome = _hasWrongSelection
+            ? ExerciseOutcome.failed
+            : ExerciseOutcome.succeeded;
         widget.onExerciseComplete!(
           widget.exercise,
           outcome,
-          failureReason: _hasWrongSelection ? 'Wrong answer selected first' : null,
+          failureReason:
+              _hasWrongSelection ? 'Wrong answer selected first' : null,
         );
       }
-      
+
       // Show green feedback, wait 1 second, then proceed
       Future.delayed(const Duration(seconds: 1), () {
         if (mounted && _isCorrect) {
@@ -246,11 +254,10 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
 
   @override
   Widget build(BuildContext context) {
-    
     // Get the exercise concept (the one we're matching to)
     final exerciseConcept = widget.exercise.concept;
     final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
-    
+
     if (imageUrl == null || imageUrl.isEmpty) {
       return Center(
         child: Column(
@@ -259,7 +266,10 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
             Icon(
               Icons.image_not_supported,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -284,7 +294,10 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
             Icon(
               Icons.info_outline,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -307,7 +320,8 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
         children: [
           // Image at the top (centered)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 78.0, vertical: 24.0),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 78.0, vertical: 24.0),
             child: Center(
               child: Container(
                 constraints: const BoxConstraints(
@@ -329,11 +343,16 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
                       filterQuality: FilterQuality.medium,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
                           child: Icon(
                             Icons.broken_image,
                             size: 64,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.3),
                           ),
                         );
                       },
@@ -349,146 +368,169 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
           // Audio buttons in a grid
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 78.0),
-            child: GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                crossAxisSpacing: 12.0,
-                mainAxisSpacing: 12.0,
-                childAspectRatio: 1.0,
-              ),
-              itemCount: _allConcepts.length,
-              itemBuilder: (context, index) {
-                final concept = _allConcepts[index];
-                final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
-                
-                if (learningLemma == null) {
-                  return const SizedBox.shrink();
-                }
-
-                final conceptId = _getConceptId(concept);
-
-                final isSelected = _selectedCardIndex == index;
-                final isCorrectAnswer = _compareIds(conceptId, _exerciseConceptId);
-
-                // Determine border color based on state
-                Color borderColor;
-                Color backgroundColor;
-                
-                final defaultBorderColor = Theme.of(context).colorScheme.outline.withValues(alpha: 0.2);
-                final defaultBackgroundColor = Theme.of(context).colorScheme.surface;
-                
-                if (_hasAnswered) {
-                  if (_isCorrect) {
-                    // After correct answer, only highlight the correct one
-                    if (isCorrectAnswer) {
-                      borderColor = Colors.green;
-                      backgroundColor = Colors.green.withValues(alpha: 0.1);
-                    } else {
-                      borderColor = defaultBorderColor;
-                      backgroundColor = defaultBackgroundColor;
-                    }
-                  } else {
-                    // After wrong answer, only show red on selected wrong one
-                    if (isSelected) {
-                      borderColor = Colors.red;
-                      backgroundColor = Colors.red.withValues(alpha: 0.1);
-                    } else {
-                      borderColor = defaultBorderColor;
-                      backgroundColor = defaultBackgroundColor;
-                    }
-                  }
-                } else if (isSelected) {
-                  // Before answering, show primary color for selected
-                  borderColor = Theme.of(context).colorScheme.primary;
-                  backgroundColor = Theme.of(context).colorScheme.primaryContainer;
-                } else {
-                  borderColor = defaultBorderColor;
-                  backgroundColor = defaultBackgroundColor;
-                }
-
-                return AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  decoration: BoxDecoration(
-                    color: backgroundColor,
-                    border: Border.all(
-                      color: borderColor,
-                      width: (_hasAnswered && (isCorrectAnswer || (isSelected && !_isCorrect))) ? 2 : 1,
-                    ),
-                    borderRadius: BorderRadius.circular(12),
+            child: ListenableBuilder(
+              listenable: LemmaAudioService.playingLemmaIdNotifier,
+              builder: (context, _) {
+                final audioBusy =
+                    LemmaAudioService.playingLemmaIdNotifier.value != null;
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 4,
+                    crossAxisSpacing: 12.0,
+                    mainAxisSpacing: 12.0,
+                    childAspectRatio: 1.0,
                   ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => _handleButtonTap(index),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Stack(
-                        children: [
-                          // Audio button icon — always enabled; cache miss is
-                          // handled server-side by lazy TTS on GET.
-                          Center(
-                            child: Icon(
-                              Icons.volume_up,
-                              size: 24,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.7),
-                            ),
-                          ),
-                          // Feedback icon (green for correct, red for incorrect)
-                          if (_hasAnswered && isSelected)
-                            Positioned(
-                              right: 8,
-                              top: 8,
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: _isCorrect 
-                                      ? Colors.green.withValues(alpha: 0.9)
-                                      : Colors.red.withValues(alpha: 0.9),
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.2),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
+                  itemCount: _allConcepts.length,
+                  itemBuilder: (context, index) {
+                    final concept = _allConcepts[index];
+                    final learningLemma =
+                        concept['learning_lemma'] as Map<String, dynamic>?;
+
+                    if (learningLemma == null) {
+                      return const SizedBox.shrink();
+                    }
+
+                    final conceptId = _getConceptId(concept);
+
+                    final isSelected = _selectedCardIndex == index;
+                    final isCorrectAnswer =
+                        _compareIds(conceptId, _exerciseConceptId);
+
+                    // Determine border color based on state
+                    Color borderColor;
+                    Color backgroundColor;
+
+                    final defaultBorderColor = Theme.of(context)
+                        .colorScheme
+                        .outline
+                        .withValues(alpha: 0.2);
+                    final defaultBackgroundColor =
+                        Theme.of(context).colorScheme.surface;
+
+                    if (_hasAnswered) {
+                      if (_isCorrect) {
+                        // After correct answer, only highlight the correct one
+                        if (isCorrectAnswer) {
+                          borderColor = Colors.green;
+                          backgroundColor = Colors.green.withValues(alpha: 0.1);
+                        } else {
+                          borderColor = defaultBorderColor;
+                          backgroundColor = defaultBackgroundColor;
+                        }
+                      } else {
+                        // After wrong answer, only show red on selected wrong one
+                        if (isSelected) {
+                          borderColor = Colors.red;
+                          backgroundColor = Colors.red.withValues(alpha: 0.1);
+                        } else {
+                          borderColor = defaultBorderColor;
+                          backgroundColor = defaultBackgroundColor;
+                        }
+                      }
+                    } else if (isSelected) {
+                      // Before answering, show primary color for selected
+                      borderColor = Theme.of(context).colorScheme.primary;
+                      backgroundColor =
+                          Theme.of(context).colorScheme.primaryContainer;
+                    } else {
+                      borderColor = defaultBorderColor;
+                      backgroundColor = defaultBackgroundColor;
+                    }
+
+                    return AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      decoration: BoxDecoration(
+                        color: backgroundColor,
+                        border: Border.all(
+                          color: borderColor,
+                          width: (_hasAnswered &&
+                                  (isCorrectAnswer ||
+                                      (isSelected && !_isCorrect)))
+                              ? 2
+                              : 1,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: (_hasAnswered || audioBusy)
+                              ? null
+                              : () => _handleButtonTap(index),
+                          borderRadius: BorderRadius.circular(12),
+                          child: Stack(
+                            children: [
+                              Center(
                                 child: Icon(
-                                  _isCorrect ? Icons.check : Icons.close,
-                                  color: Colors.white,
-                                  size: 20,
+                                  Icons.volume_up,
+                                  size: 24,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(
+                                          alpha: audioBusy ? 0.35 : 0.7),
                                 ),
                               ),
-                            ),
-                        ],
+                              if (_hasAnswered && isSelected)
+                                Positioned(
+                                  right: 8,
+                                  top: 8,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: BoxDecoration(
+                                      color: _isCorrect
+                                          ? Colors.green.withValues(alpha: 0.9)
+                                          : Colors.red.withValues(alpha: 0.9),
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black
+                                              .withValues(alpha: 0.2),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Icon(
+                                      _isCorrect ? Icons.check : Icons.close,
+                                      color: Colors.white,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 );
               },
             ),
           ),
 
           // Description of selected button
-          if (_selectedCardIndex != null && _selectedCardIndex! < _allConcepts.length)
+          if (_selectedCardIndex != null &&
+              _selectedCardIndex! < _allConcepts.length)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 56.0, vertical: 26.0),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 56.0, vertical: 26.0),
               child: Builder(
                 builder: (context) {
                   final selectedConcept = _allConcepts[_selectedCardIndex!];
-                  final learningLemma = selectedConcept['learning_lemma'] as Map<String, dynamic>?;
+                  final learningLemma = selectedConcept['learning_lemma']
+                      as Map<String, dynamic>?;
                   final description = learningLemma?['description'] as String?;
-                  
+
                   if (description == null || description.isEmpty) {
                     return const SizedBox.shrink();
                   }
 
-                  final lang = (learningLemma?['language_code'] as String? ?? '')
-                      .toLowerCase();
+                  final lang =
+                      (learningLemma?['language_code'] as String? ?? '')
+                          .toLowerCase();
                   final meta = scriptMetaFromLemmaJson(learningLemma);
                   final applyDescriptionSizing =
                       applyLearningScriptDbFontSizingForLemma(
@@ -501,8 +543,9 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
                     sessionLearningLanguageCode: widget.learningLanguage,
                     sessionNativeLanguageCode: widget.nativeLanguage,
                   );
-                  final display =
-                      lang == 'ev' ? transcribeToTengwar(description) : description;
+                  final display = lang == 'ev'
+                      ? transcribeToTengwar(description)
+                      : description;
                   return Text.rich(
                     TextSpan(
                       children: textSpansForSingleScriptPhrase(

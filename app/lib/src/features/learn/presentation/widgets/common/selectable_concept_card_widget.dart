@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dar
 enum CardDisplayMode {
   /// Show phrase (term + IPA)
   phrase,
+
   /// Show description text
   description,
 }
@@ -60,10 +61,12 @@ class SelectableConceptCardWidget extends StatefulWidget {
   });
 
   @override
-  State<SelectableConceptCardWidget> createState() => _SelectableConceptCardWidgetState();
+  State<SelectableConceptCardWidget> createState() =>
+      _SelectableConceptCardWidgetState();
 }
 
-class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidget> {
+class _SelectableConceptCardWidgetState
+    extends State<SelectableConceptCardWidget> {
   bool _hasAutoPlayed = false;
 
   @override
@@ -115,10 +118,12 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
   @override
   Widget build(BuildContext context) {
     // Extract data from learning lemma
-    final learningTerm = widget.learningLemma['translation'] as String? ?? 'Unknown';
+    final learningTerm =
+        widget.learningLemma['translation'] as String? ?? 'Unknown';
     final learningIpa = widget.learningLemma['ipa'] as String?;
     final learningDescription = widget.learningLemma['description'] as String?;
-    final learningLanguageCode = (widget.learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningLanguageCode =
+        (widget.learningLemma['language_code'] as String? ?? '').toLowerCase();
     final learningScriptMeta = scriptMetaFromLemmaJson(widget.learningLemma);
     final applyLearningScriptSizing = applyLearningScriptDbFontSizingForLemma(
       lemmaLanguageCode: learningLanguageCode,
@@ -134,11 +139,12 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
     // Determine border color based on state
     Color borderColor;
     Color backgroundColor;
-    
+
     // Default state - subtle border like topic drawer (applies to all unselected cards)
-    final defaultBorderColor = Theme.of(context).colorScheme.outline.withValues(alpha: 0.2);
+    final defaultBorderColor =
+        Theme.of(context).colorScheme.outline.withValues(alpha: 0.2);
     final defaultBackgroundColor = Theme.of(context).colorScheme.surface;
-    
+
     if (widget.hasAnswered) {
       if (widget.isCorrect) {
         // After correct answer, only highlight the correct one
@@ -171,178 +177,254 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
       backgroundColor = defaultBackgroundColor;
     }
 
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: SizedBox(
         width: double.infinity,
-        child: InkWell(
-          onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: backgroundColor,
-              border: Border.all(
-                color: borderColor,
-                width: widget.isSelected || (widget.hasAnswered && (widget.isCorrectAnswer || (widget.isSelected && !widget.isCorrect))) ? 2 : 1,
-              ),
+        child: ListenableBuilder(
+          listenable: LemmaAudioService.playingLemmaIdNotifier,
+          builder: (context, _) {
+            final audioBusy =
+                LemmaAudioService.playingLemmaIdNotifier.value != null;
+            return InkWell(
+              onTap: audioBusy ? null : widget.onTap,
               borderRadius: BorderRadius.circular(12),
-            ),
-          child: Stack(
-            children: [
-              // Content
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16.0, horizontal: 20.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: backgroundColor,
+                  border: Border.all(
+                    color: borderColor,
+                    width: widget.isSelected ||
+                            (widget.hasAnswered &&
+                                (widget.isCorrectAnswer ||
+                                    (widget.isSelected && !widget.isCorrect)))
+                        ? 2
+                        : 1,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Stack(
                   children: [
-                    if (widget.displayMode == CardDisplayMode.phrase) ...[
-                      // Phrase mode: Title with flag inline at start
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            // Flag emoji at start
-                            TextSpan(
-                              text: '${LanguageEmoji.getEmoji(learningLanguageCode)} ',
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: widget.isSelected && !widget.hasAnswered
-                                    ? Theme.of(context).colorScheme.onPrimaryContainer
-                                    : Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                            // Title: Elvish = Tengwar only; else Latin. IPA stays IPA.
-                            ...textSpansForSingleScriptPhrase(
-                              learningLanguageCode == 'ev'
-                                  ? transcribeToTengwar(learningTerm)
-                                  : learningTerm,
-                              Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: learningLanguageCode == 'ev'
-                                        ? 'TengwarAnnatar'
-                                        : null,
-                                    color: widget.isSelected && !widget.hasAnswered
-                                        ? Theme.of(context).colorScheme.onPrimaryContainer
-                                        : Theme.of(context).colorScheme.onSurface,
-                                  ) ??
-                                  TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: widget.isSelected && !widget.hasAnswered
-                                        ? Theme.of(context).colorScheme.onPrimaryContainer
-                                        : Theme.of(context).colorScheme.onSurface,
+                    // Content
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 16.0, horizontal: 20.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (widget.displayMode == CardDisplayMode.phrase) ...[
+                            // Phrase mode: Title with flag inline at start
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  // Flag emoji at start
+                                  TextSpan(
+                                    text:
+                                        '${LanguageEmoji.getEmoji(learningLanguageCode)} ',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: widget.isSelected &&
+                                                  !widget.hasAnswered
+                                              ? Theme.of(context)
+                                                  .colorScheme
+                                                  .onPrimaryContainer
+                                              : Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
+                                        ),
                                   ),
-                              scriptName: learningScriptMeta.scriptName,
-                              scriptCode: learningScriptMeta.scriptCode,
-                              learningFontSizeFromApi: learningScriptMeta.learningFontSize,
-                              useTengwarFont: learningLanguageCode == 'ev',
-                              applyDbScriptSizing: applyLearningScriptSizing,
-                              learningFontSizingContext: learningFontSizingContext,
+                                  // Title: Elvish = Tengwar only; else Latin. IPA stays IPA.
+                                  ...textSpansForSingleScriptPhrase(
+                                    learningLanguageCode == 'ev'
+                                        ? transcribeToTengwar(learningTerm)
+                                        : learningTerm,
+                                    Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                              fontFamily:
+                                                  learningLanguageCode == 'ev'
+                                                      ? 'TengwarAnnatar'
+                                                      : null,
+                                              color: widget.isSelected &&
+                                                      !widget.hasAnswered
+                                                  ? Theme.of(context)
+                                                      .colorScheme
+                                                      .onPrimaryContainer
+                                                  : Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurface,
+                                            ) ??
+                                        TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: widget.isSelected &&
+                                                  !widget.hasAnswered
+                                              ? Theme.of(context)
+                                                  .colorScheme
+                                                  .onPrimaryContainer
+                                              : Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
+                                        ),
+                                    scriptName: learningScriptMeta.scriptName,
+                                    scriptCode: learningScriptMeta.scriptCode,
+                                    learningFontSizeFromApi:
+                                        learningScriptMeta.learningFontSize,
+                                    useTengwarFont:
+                                        learningLanguageCode == 'ev',
+                                    applyDbScriptSizing:
+                                        applyLearningScriptSizing,
+                                    learningFontSizingContext:
+                                        learningFontSizingContext,
+                                  ),
+                                ],
+                              ),
+                              textHeightBehavior:
+                                  kScriptAwareRichTextHeightBehavior,
+                              textAlign: TextAlign.left,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            // IPA (IPA symbols only)
+                            if (learningIpa != null &&
+                                learningIpa.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                '/$learningIpa/',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.5),
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                              ),
+                            ],
+                          ] else ...[
+                            // Description mode: Flag emoji + description text
+                            Text.rich(
+                              TextSpan(
+                                children: [
+                                  // Flag emoji at start
+                                  TextSpan(
+                                    text:
+                                        '${LanguageEmoji.getEmoji(learningLanguageCode)} ',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                          color: widget.isSelected &&
+                                                  !widget.hasAnswered
+                                              ? Theme.of(context)
+                                                  .colorScheme
+                                                  .onPrimaryContainer
+                                              : Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
+                                        ),
+                                  ),
+                                  // Description: Elvish = Tengwar only; else Latin
+                                  ...textSpansForSingleScriptPhrase(
+                                    learningLanguageCode == 'ev'
+                                        ? transcribeToTengwar(
+                                            learningDescription ?? '')
+                                        : (learningDescription ??
+                                            'No description'),
+                                    Theme.of(context)
+                                            .textTheme
+                                            .bodyMedium
+                                            ?.copyWith(
+                                              fontFamily:
+                                                  learningLanguageCode == 'ev'
+                                                      ? 'TengwarAnnatar'
+                                                      : null,
+                                              color: widget.isSelected &&
+                                                      !widget.hasAnswered
+                                                  ? Theme.of(context)
+                                                      .colorScheme
+                                                      .onPrimaryContainer
+                                                  : Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurface,
+                                            ) ??
+                                        TextStyle(
+                                          color: widget.isSelected &&
+                                                  !widget.hasAnswered
+                                              ? Theme.of(context)
+                                                  .colorScheme
+                                                  .onPrimaryContainer
+                                              : Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
+                                        ),
+                                    scriptName: learningScriptMeta.scriptName,
+                                    scriptCode: learningScriptMeta.scriptCode,
+                                    learningFontSizeFromApi:
+                                        learningScriptMeta.learningFontSize,
+                                    useTengwarFont:
+                                        learningLanguageCode == 'ev',
+                                    applyDbScriptSizing:
+                                        applyLearningScriptSizing,
+                                    learningFontSizingContext:
+                                        learningFontSizingContext,
+                                  ),
+                                ],
+                              ),
+                              textHeightBehavior:
+                                  kScriptAwareRichTextHeightBehavior,
+                              textAlign: TextAlign.left,
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
-                        ),
-                        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-                        textAlign: TextAlign.left,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        ],
                       ),
-                      // IPA (IPA symbols only)
-                      if (learningIpa != null && learningIpa.isNotEmpty) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          '/$learningIpa/',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-                            fontStyle: FontStyle.italic,
+                    ),
+                    // Feedback icon (green for correct, red for incorrect)
+                    if (widget.hasAnswered && widget.isSelected)
+                      Positioned(
+                        right: 12,
+                        top: 12,
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: widget.isCorrect
+                                ? Colors.green.withValues(alpha: 0.9)
+                                : Colors.red.withValues(alpha: 0.9),
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.2),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            widget.isCorrect ? Icons.check : Icons.close,
+                            color: Colors.white,
+                            size: 20,
                           ),
                         ),
-                      ],
-                    ] else ...[
-                      // Description mode: Flag emoji + description text
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            // Flag emoji at start
-                            TextSpan(
-                              text: '${LanguageEmoji.getEmoji(learningLanguageCode)} ',
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: widget.isSelected && !widget.hasAnswered
-                                    ? Theme.of(context).colorScheme.onPrimaryContainer
-                                    : Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                            // Description: Elvish = Tengwar only; else Latin
-                            ...textSpansForSingleScriptPhrase(
-                              learningLanguageCode == 'ev'
-                                  ? transcribeToTengwar(learningDescription ?? '')
-                                  : (learningDescription ?? 'No description'),
-                              Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    fontFamily: learningLanguageCode == 'ev'
-                                        ? 'TengwarAnnatar'
-                                        : null,
-                                    color: widget.isSelected && !widget.hasAnswered
-                                        ? Theme.of(context).colorScheme.onPrimaryContainer
-                                        : Theme.of(context).colorScheme.onSurface,
-                                  ) ??
-                                  TextStyle(
-                                    color: widget.isSelected && !widget.hasAnswered
-                                        ? Theme.of(context).colorScheme.onPrimaryContainer
-                                        : Theme.of(context).colorScheme.onSurface,
-                                  ),
-                              scriptName: learningScriptMeta.scriptName,
-                              scriptCode: learningScriptMeta.scriptCode,
-                              learningFontSizeFromApi: learningScriptMeta.learningFontSize,
-                              useTengwarFont: learningLanguageCode == 'ev',
-                              applyDbScriptSizing: applyLearningScriptSizing,
-                              learningFontSizingContext: learningFontSizingContext,
-                            ),
-                          ],
-                        ),
-                        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-                        textAlign: TextAlign.left,
-                        maxLines: 4,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
                   ],
                 ),
               ),
-              // Feedback icon (green for correct, red for incorrect)
-              if (widget.hasAnswered && widget.isSelected)
-                Positioned(
-                  right: 12,
-                  top: 12,
-                  child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: widget.isCorrect 
-                          ? Colors.green.withValues(alpha: 0.9)
-                          : Colors.red.withValues(alpha: 0.9),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          blurRadius: 4,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      widget.isCorrect ? Icons.check : Icons.close,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          ),
+            );
+          },
         ),
       ),
     );
   }
 }
-
