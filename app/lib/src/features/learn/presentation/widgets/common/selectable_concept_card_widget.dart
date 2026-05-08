@@ -1,8 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
@@ -66,78 +64,51 @@ class SelectableConceptCardWidget extends StatefulWidget {
 }
 
 class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidget> {
-  final AudioPlayer _audioPlayer = AudioPlayer();
   bool _hasAutoPlayed = false;
-  String? _generatedAudioPath;
-
-  @override
-  void dispose() {
-    _audioPlayer.dispose();
-    super.dispose();
-  }
 
   @override
   void didUpdateWidget(SelectableConceptCardWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Play audio when card becomes selected (only if autoPlay is enabled)
-    if (widget.autoPlay && widget.isSelected && !oldWidget.isSelected && !_hasAutoPlayed) {
+    if (widget.autoPlay &&
+        widget.isSelected &&
+        !oldWidget.isSelected &&
+        !_hasAutoPlayed) {
       _hasAutoPlayed = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _playAudio();
-        }
+        if (mounted) _playAudio();
       });
     }
-    // Reset autoplay flag when card becomes unselected
     if (!widget.isSelected && oldWidget.isSelected) {
       _hasAutoPlayed = false;
     }
   }
 
   Future<void> _playAudio() async {
-    final learningAudioPath = widget.learningLemma['audio_path'] as String?;
     final learningLemmaId = widget.learningLemma['id'] as int?;
-
     if (learningLemmaId == null) return;
     if (LemmaAudioService.isLemmaCurrentlyPlaying(learningLemmaId)) return;
 
-    final audioPath = learningAudioPath ?? _generatedAudioPath;
-    final hadPathBeforePlay = audioPath != null && audioPath.isNotEmpty;
+    final hadPath =
+        ((widget.learningLemma['audio_path'] as String?) ?? '').isNotEmpty;
 
     final ok = await LemmaAudioService.playLemma(
-      player: _audioPlayer,
-      lemmaId: learningLemmaId,
-      hasKnownAudioPath: hadPathBeforePlay,
-      term: widget.learningLemma['translation'] as String?,
-      description: widget.learningLemma['description'] as String?,
-      languageCode: widget.learningLemma['language_code'] as String?,
-      useTermOverrideWhenGenerating: true,
-      onPlayStart: () {
-        if (!hadPathBeforePlay) {
-          final canonical =
-              LemmaAudioService.canonicalAudioPathForLemma(learningLemmaId);
-          if (mounted) {
-            setState(() => _generatedAudioPath = canonical);
-          }
-          final backfill = widget.onLemmaAudioBackfilled;
-          if (backfill != null) {
-            unawaited(
-              backfill(lemmaId: learningLemmaId, audioPath: canonical),
-            );
-          }
-        }
-      },
-      onPlaybackComplete: () {
-        if (mounted) {
-          widget.onPlaybackComplete?.call();
-        }
+      learningLemmaId,
+      onComplete: () {
+        if (mounted) widget.onPlaybackComplete?.call();
       },
     );
 
-    if (!ok && kDebugMode) {
-      debugPrint(
-        'SelectableConceptCardWidget: playLemma failed for lemma $learningLemmaId',
-      );
+    if (ok && !hadPath) {
+      final backfill = widget.onLemmaAudioBackfilled;
+      if (backfill != null) {
+        unawaited(
+          backfill(
+            lemmaId: learningLemmaId,
+            audioPath:
+                LemmaAudioService.canonicalAudioPathForLemma(learningLemmaId),
+          ),
+        );
+      }
     }
   }
 

@@ -255,6 +255,8 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
             conceptId: conceptId,
             autoPlay: shouldAutoPlay,
             sessionLearningLanguageCode: widget.learningLanguage,
+            alwaysShowVolumeIconForAudio: true,
+            showGrammarBreakdown: false,
           ),
 
           const SizedBox(height: 12),

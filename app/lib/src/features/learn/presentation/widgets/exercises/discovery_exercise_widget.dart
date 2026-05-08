@@ -1,9 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:audioplayers/audioplayers.dart';
-import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
@@ -38,89 +35,6 @@ class DiscoveryExerciseWidget extends StatefulWidget {
 }
 
 class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
-  bool _hasAutoPlayed = false;
-  final AudioPlayer _autoPlayAudioPlayer = AudioPlayer();
-  bool _isAutoPlayRunning = false;
-
-  @override
-  void didUpdateWidget(DiscoveryExerciseWidget oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.exercise.id != oldWidget.exercise.id) {
-      _hasAutoPlayed = false;
-      _maybeAutoPlayCurrentLemma();
-    }
-    if (widget.autoPlay && !oldWidget.autoPlay) {
-      _hasAutoPlayed = false;
-      _maybeAutoPlayCurrentLemma();
-    }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _maybeAutoPlayCurrentLemma();
-  }
-
-  @override
-  void dispose() {
-    _autoPlayAudioPlayer.dispose();
-    super.dispose();
-  }
-
-  Future<void> _maybeAutoPlayCurrentLemma() async {
-    if (!widget.autoPlay || _isAutoPlayRunning || _hasAutoPlayed) {
-      return;
-    }
-
-    final learningLemma = widget.exercise.concept['learning_lemma'];
-    if (learningLemma is! Map<String, dynamic>) return;
-    final lemmaId = learningLemma['id'] as int?;
-    if (lemmaId == null) return;
-
-    final trimmedPath = (learningLemma['audio_path'] as String?)?.trim();
-    final hadPath = trimmedPath != null && trimmedPath.isNotEmpty;
-
-    _isAutoPlayRunning = true;
-    _hasAutoPlayed = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        if (!mounted) return;
-        final ok = await LemmaAudioService.playLemma(
-          player: _autoPlayAudioPlayer,
-          lemmaId: lemmaId,
-          hasKnownAudioPath: hadPath,
-          term: learningLemma['translation'] as String?,
-          description: learningLemma['description'] as String?,
-          languageCode: learningLemma['language_code'] as String?,
-          useTermOverrideWhenGenerating: true,
-          onPlayStart: () {
-            if (!hadPath && widget.onAudioBackfilled != null) {
-              unawaited(
-                widget.onAudioBackfilled!(
-                  lemmaId: lemmaId,
-                  audioPath:
-                      LemmaAudioService.canonicalAudioPathForLemma(lemmaId),
-                ),
-              );
-            }
-          },
-          onPlaybackComplete: () {},
-        );
-        if (!ok && kDebugMode) {
-          debugPrint(
-            'DiscoveryExerciseWidget: autoplay failed for lemma $lemmaId',
-          );
-        }
-      } finally {
-        if (mounted) {
-          setState(() => _isAutoPlayRunning = false);
-        } else {
-          _isAutoPlayRunning = false;
-        }
-      }
-    });
-  }
-
   static void _addLanguageCode(List<String> out, String? raw) {
     final n = raw?.trim().toLowerCase();
     if (n == null || n.isEmpty) return;
@@ -199,7 +113,17 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
                   reportEnabled: false,
                   reportDisabledMessage: '',
                   onReportPressed: () {},
-                  autoPlayImmersionFaceAudio: false,
+                  autoPlayImmersionFaceAudio: widget.autoPlay,
+                  onLemmaAudioUrlUpdated: widget.onAudioBackfilled == null
+                      ? null
+                      : (lemmaId, audioUrl) {
+                          unawaited(
+                            widget.onAudioBackfilled!(
+                              lemmaId: lemmaId,
+                              audioPath: audioUrl,
+                            ),
+                          );
+                        },
                   useHubScrollableFaces: true,
                   flashcardFacePair: DictionaryFlashcardFacePair.learning,
                 ),

@@ -1296,6 +1296,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               inlineLemmaAudioAfterTitle: showInlineLearningAudio,
               showGrammarBreakdownButton: false,
               lemmaAudioAutoPlay: false,
+              onAudioUrlUpdated: widget.onLemmaAudioUrlUpdated == null
+                  ? null
+                  : (url) => widget.onLemmaAudioUrlUpdated!(lc.id, url),
               showTitle: true,
               showTitleMetadataRow: true,
               titlePrimaryOverride: evalPrimary(learningApplies),
@@ -1353,6 +1356,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             inlineLemmaAudioAfterTitle: showInlineLearningOnlyAudio,
             showGrammarBreakdownButton: false,
             lemmaAudioAutoPlay: false,
+            onAudioUrlUpdated: widget.onLemmaAudioUrlUpdated == null
+                ? null
+                : (url) => widget.onLemmaAudioUrlUpdated!(card.id, url),
             showTitle: true,
             showTitleMetadataRow: true,
             titlePrimaryOverride: evalPrimary(applies),
@@ -1590,6 +1596,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             inlineLemmaAudioAfterTitle: showInlineImmersionAudio,
             showGrammarBreakdownButton: !widget.useHubScrollableFaces,
             lemmaAudioAutoPlay: lemmaAudioAutoPlayOnFace,
+            onAudioUrlUpdated: widget.onLemmaAudioUrlUpdated == null
+                ? null
+                : (url) => widget.onLemmaAudioUrlUpdated!(card.id, url),
             showTitle: true,
             showTitleMetadataRow: true,
             titlePrimaryOverride: evaluationPrimaryText,

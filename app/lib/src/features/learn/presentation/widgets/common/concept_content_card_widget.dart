@@ -24,6 +24,13 @@ class ConceptContentCardWidget extends StatefulWidget {
   /// learning language code (e.g. lesson [learningLanguage]).
   final String? sessionLearningLanguageCode;
 
+  /// When true, [LemmaAudioPlayer] shows the volume icon even before `audio_path` exists
+  /// (avoids the “load audio” sparkle in compact lesson layouts).
+  final bool alwaysShowVolumeIconForAudio;
+
+  /// When false, hides the grammar breakdown control and inline expansion (e.g. match info → image).
+  final bool showGrammarBreakdown;
+
   const ConceptContentCardWidget({
     super.key,
     required this.learningLemma,
@@ -33,6 +40,8 @@ class ConceptContentCardWidget extends StatefulWidget {
     this.showNativeByDefault = false,
     this.showDescription = true,
     this.sessionLearningLanguageCode,
+    this.alwaysShowVolumeIconForAudio = false,
+    this.showGrammarBreakdown = true,
   });
 
   @override
@@ -184,6 +193,8 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                             useTermOverrideWhenGenerating: true,
                             iconSize: 18.0,
                             autoPlay: shouldAutoPlay,
+                            alwaysShowVolumeIcon:
+                                widget.alwaysShowVolumeIconForAudio,
                           ),
                         ),
                       ),
@@ -220,8 +231,11 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                 ),
               ],
               
-              // Learning Description: Elvish = Tengwar only; else Latin; grammar button inline at end
-              if (widget.showDescription && (learningDescription != null && learningDescription.isNotEmpty || learningLemmaId != null)) ...[
+              // Learning Description: Elvish = Tengwar only; else Latin; optional grammar button inline at end
+              if (widget.showDescription &&
+                  ((learningDescription != null &&
+                          learningDescription.isNotEmpty) ||
+                      (widget.showGrammarBreakdown && learningLemmaId != null))) ...[
                 const SizedBox(height: 12),
                 Text.rich(
                   TextSpan(
@@ -253,7 +267,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                           applyDbScriptSizing: applyLearningScriptSizing,
                           learningFontSizingContext: learningFontSizingContext,
                         ),
-                      if (learningLemmaId != null)
+                      if (widget.showGrammarBreakdown && learningLemmaId != null)
                         WidgetSpan(
                           alignment: PlaceholderAlignment.middle,
                           child: Padding(
@@ -273,35 +287,36 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                 ),
               ],
               // Grammar breakdown unfolds below description (height + fade)
-              AnimatedSize(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOut,
-                alignment: Alignment.topCenter,
-                child: _grammarItems == null
-                    ? const SizedBox.shrink()
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SizedBox(height: 6),
-                          AnimatedBuilder(
-                            animation: _grammarAnimation,
-                            builder: (context, child) => ClipRect(
-                              child: Align(
-                                alignment: Alignment.topCenter,
-                                heightFactor: _grammarAnimation.value,
-                                child: child,
+              if (widget.showGrammarBreakdown)
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.topCenter,
+                  child: _grammarItems == null
+                      ? const SizedBox.shrink()
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SizedBox(height: 6),
+                            AnimatedBuilder(
+                              animation: _grammarAnimation,
+                              builder: (context, child) => ClipRect(
+                                child: Align(
+                                  alignment: Alignment.topCenter,
+                                  heightFactor: _grammarAnimation.value,
+                                  child: child,
+                                ),
+                              ),
+                              child: FadeTransition(
+                                opacity: _grammarAnimation,
+                                child: _buildGrammarBullets(context),
                               ),
                             ),
-                            child: FadeTransition(
-                              opacity: _grammarAnimation,
-                              child: _buildGrammarBullets(context),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
-                      ),
-              ),
+                            const SizedBox(height: 12),
+                          ],
+                        ),
+                ),
             ] else ...[
               // Native Term: Elvish = Tengwar only; else Latin
               if (nativeLanguageCode != null)

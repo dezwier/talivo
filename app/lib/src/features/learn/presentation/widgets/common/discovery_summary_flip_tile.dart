@@ -130,14 +130,17 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     LearningFontSizingContext? learningFontSizingContext,
   }) {
     if (cellOuterWidth <= 1) return 200;
-    const facePadding = 8.0;
+    // Image is flush with the top/left/right edges; only the lemma row gets
+    // horizontal padding and a bottom inset.
+    const horizontalTextPadding = 8.0;
     const gapBelowImage = 8.0;
+    const bottomPadding = 8.0;
     // Small slack so real Text.rich (flag + inline audio) does not overflow; avoid
     // over-reserving width which inflates wrapped line count and total height.
     const layoutSlack = 3.0;
 
-    final innerW = cellOuterWidth - 2 * facePadding;
-    final imageH = innerW;
+    final imageH = cellOuterWidth;
+    final innerW = cellOuterWidth - 2 * horizontalTextPadding;
 
     final learning = learningCardFor(item, learningLanguage);
     final native = nativeCardFor(item, nativeLanguage);
@@ -171,7 +174,8 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
         // add one line-height to avoid underestimating and bottom overflow.
         final firstLineBudget = math.max(
           24.0,
-          maxTextW - (_inlineFlagSize + 6 + 2 + _inlineAudioIconSize),
+          maxTextW -
+              (_inlineFlagSize + 6 + _termToAudioGap + _inlineAudioIconSize),
         );
         final lines = tp.computeLineMetrics();
         if (lines.isNotEmpty) {
@@ -188,7 +192,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
       textBlockHeight(learning, showAudio: true),
       textBlockHeight(native, showAudio: false),
     );
-    return 2 * facePadding + imageH + gapBelowImage + textH + layoutSlack;
+    return imageH + gapBelowImage + textH + bottomPadding + layoutSlack;
   }
 
   DictionaryCard? _learningCard() => learningCardFor(item, learningLanguage);
@@ -202,6 +206,8 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
 
   static const double _inlineFlagSize = 16;
   static const double _inlineAudioIconSize = 16;
+  /// Visual breathing room between the lemma term and the inline audio button.
+  static const double _termToAudioGap = 8;
 
   Widget _inlineLemmaLine(
     BuildContext context, {
@@ -245,7 +251,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
           child: Padding(
-            padding: const EdgeInsets.only(left: 0),
+            padding: const EdgeInsets.only(left: _termToAudioGap),
             child: LemmaAudioPlayer(
               key: ValueKey<String>(
                   'summary_audio_${item.conceptId}_${card.id}'),
@@ -276,53 +282,59 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     required bool fillCellHeight,
   }) {
     final theme = Theme.of(context);
+    // [TurnableYAxisCard] already clips the face with [_radius]. The image must
+    // not add its own inner radius ([ConceptImageWidget] default r=8) or the
+    // top looks misaligned and the bottom keeps unwanted rounding.
     final imageBlock = AspectRatio(
       aspectRatio: 1,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: ConceptImageWidget(
-          item: item,
-          showEditButtons: false,
-          onEditButtonsChanged: () {},
-        ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final side = constraints.maxWidth;
+          return ConceptImageWidget(
+            item: item,
+            showEditButtons: false,
+            onEditButtonsChanged: () {},
+            edgeToEdge: true,
+            size: side > 0 ? side : 185.0,
+          );
+        },
       ),
     );
-    return Container(
+    return DecoratedBox(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(_radius),
         border: Border.all(
           color: theme.colorScheme.outline.withValues(alpha: 0.12),
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(8.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: fillCellHeight ? MainAxisSize.max : MainAxisSize.min,
-          children: [
-            imageBlock,
-            const SizedBox(height: 8),
-            if (card != null)
-              _inlineLemmaLine(
-                context,
-                card: card,
-                showAudio: showAudio,
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4.0),
-                child: Text(
-                  '—',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: fillCellHeight ? MainAxisSize.max : MainAxisSize.min,
+        children: [
+          imageBlock,
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            child: card != null
+                ? _inlineLemmaLine(
+                    context,
+                    card: card,
+                    showAudio: showAudio,
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4.0),
+                    child: Text(
+                      '—',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color:
+                            theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            if (fillCellHeight) const Spacer(),
-          ],
-        ),
+          ),
+          if (fillCellHeight) const Spacer(),
+        ],
       ),
     );
   }

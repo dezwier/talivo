@@ -93,6 +93,12 @@ class DictionaryItemWidget extends StatefulWidget {
 
   /// When true, the face whose mode is [DictionaryFacePresentationMode.immersion] gets one-shot lemma audio autoplay.
   final bool autoPlayImmersionFaceAudio;
+
+  /// Fires whenever an inline `LemmaAudioPlayer` finishes generating audio for a card.
+  /// Receives the card's lemma id and the new audio URL/path. Use to backfill
+  /// `audio_path` in lesson state so subsequent exercises can skip generation.
+  final void Function(int lemmaId, String audioUrl)? onLemmaAudioUrlUpdated;
+
   final DictionaryItemEvaluationData? evaluationData;
 
   /// Scroll + off-screen measure layout used by dictionary hub and lesson cards.
@@ -143,6 +149,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.tutorialConceptInfoKey,
     this.tutorialLemmasKey,
     this.autoPlayImmersionFaceAudio = false,
+    this.onLemmaAudioUrlUpdated,
     this.evaluationData,
     this.useHubScrollableFaces = false,
     this.flashcardFacePair = DictionaryFlashcardFacePair.learning,
