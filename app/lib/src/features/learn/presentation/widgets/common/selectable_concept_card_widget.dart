@@ -91,27 +91,21 @@ class _SelectableConceptCardWidgetState
     if (learningLemmaId == null) return;
     if (LemmaAudioService.isLemmaCurrentlyPlaying(learningLemmaId)) return;
 
-    final hadPath =
-        ((widget.learningLemma['audio_path'] as String?) ?? '').isNotEmpty;
-
-    final ok = await LemmaAudioService.playLemma(
-      learningLemmaId,
-      onComplete: () {
-        if (mounted) widget.onPlaybackComplete?.call();
-      },
-    );
-
-    if (ok && !hadPath) {
-      final backfill = widget.onLemmaAudioBackfilled;
-      if (backfill != null) {
-        unawaited(
-          backfill(
-            lemmaId: learningLemmaId,
-            audioPath:
-                LemmaAudioService.canonicalAudioPathForLemma(learningLemmaId),
-          ),
-        );
-      }
+    try {
+      await LemmaAudioService.playLemma(
+        lemmaId: learningLemmaId,
+        audioPath: widget.learningLemma['audio_path'] as String?,
+        onAudioBackfilled: (url) {
+          final backfill = widget.onLemmaAudioBackfilled;
+          if (backfill != null) {
+            unawaited(backfill(lemmaId: learningLemmaId, audioPath: url));
+          }
+        },
+      );
+      if (mounted) widget.onPlaybackComplete?.call();
+    } catch (_) {
+      // Fail silently here — option cards autoplay on selection and a snackbar
+      // would compete with the exercise feedback.
     }
   }
 

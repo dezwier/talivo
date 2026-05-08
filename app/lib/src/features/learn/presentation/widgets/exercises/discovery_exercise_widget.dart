@@ -18,7 +18,7 @@ class DiscoveryExerciseWidget extends StatefulWidget {
   final Future<void> Function({
     required int lemmaId,
     required String audioPath,
-  })? onAudioBackfilled;
+  })? onLemmaAudioBackfilled;
 
   const DiscoveryExerciseWidget({
     super.key,
@@ -27,11 +27,12 @@ class DiscoveryExerciseWidget extends StatefulWidget {
     this.learningLanguage,
     this.autoPlay = false,
     required this.onComplete,
-    this.onAudioBackfilled,
+    this.onLemmaAudioBackfilled,
   });
 
   @override
-  State<DiscoveryExerciseWidget> createState() => _DiscoveryExerciseWidgetState();
+  State<DiscoveryExerciseWidget> createState() =>
+      _DiscoveryExerciseWidgetState();
 }
 
 class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
@@ -57,7 +58,8 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
 
   @override
   Widget build(BuildContext context) {
-    final item = PairedDictionaryItem.tryFromWorkoutConcept(widget.exercise.concept);
+    final item =
+        PairedDictionaryItem.tryFromWorkoutConcept(widget.exercise.concept);
     if (item == null) {
       return const Center(
         child: Text('Invalid concept data'),
@@ -114,11 +116,11 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
                   reportDisabledMessage: '',
                   onReportPressed: () {},
                   autoPlayImmersionFaceAudio: widget.autoPlay,
-                  onLemmaAudioUrlUpdated: widget.onAudioBackfilled == null
+                  onLemmaAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
                       ? null
                       : (lemmaId, audioUrl) {
                           unawaited(
-                            widget.onAudioBackfilled!(
+                            widget.onLemmaAudioBackfilled!(
                               lemmaId: lemmaId,
                               audioPath: audioUrl,
                             ),

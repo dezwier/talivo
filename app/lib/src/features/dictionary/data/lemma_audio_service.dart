@@ -4,195 +4,185 @@ import 'dart:convert';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
-import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 
-/// Service for retrieving and playing lemma audio recordings.
-///
-/// Single flow: [playLemma] streams `GET /lemma-audio/{id}`. The server
-/// lazy-generates TTS on miss (per-lemma asyncio lock prevents duplicate work).
-/// A fresh [AudioPlayer] is created per call and disposed when playback ends —
-/// this avoids the audioplayers iOS race in `_completePrepared.firstWhere(...)`
-/// that throws "Bad state: No element" when a player instance is reused.
-class LemmaAudioService {
-  /// MIME type for lemma audio (MP3). Pass to [UrlSource] so AVPlayer on Darwin
-  /// can set the source correctly; otherwise playback may fail with "Unknown error".
-  static const String lemmaAudioMimeType = 'audio/mpeg';
+/// Result of a successful TTS generation request.
+typedef GeneratedAudio = ({
+  String audioUrl,
+  String? ttsInputText,
+  String? termOverrideSent,
+});
 
-  static AudioPlayer? _activePlayer;
+/// Service for retrieving and playing lemma audio.
+///
+/// One shared [AudioPlayer] handles all playback. The single public play
+/// method is [playLemma]: it generates TTS first when the lemma's
+/// `audio_path` is empty (or [forceRegenerate] is true), notifies the caller
+/// of the new URL via [onAudioBackfilled], then plays. Calling it for a new
+/// lemma replaces the source, automatically interrupting whatever was playing.
+class LemmaAudioService {
+  // MIME hint so AVPlayer on Darwin sets the source correctly.
+  static const String _audioMimeType = 'audio/mpeg';
+
+  // Safety net for audioplayers `setSource` hangs (no `prepared` event ever
+  // arrives on iOS, e.g. after a network blip immediately post-generation).
+  static const Duration _playStartTimeout = Duration(seconds: 8);
+
+  static final AudioPlayer _player = AudioPlayer();
+  static bool _listening = false;
+  static Completer<void>? _completer;
   static int? _activeLemmaId;
 
-  /// Notifies when the globally active lemma playback changes (null = idle).
-  ///
-  /// Used by exercise UIs to disable taps while any lemma audio is loading or
-  /// playing, without polling [isLemmaCurrentlyPlaying].
+  /// Currently playing lemma id (null = idle). UIs listen to disable audio
+  /// buttons while any lemma is loading or playing.
   static final ValueNotifier<int?> playingLemmaIdNotifier =
       ValueNotifier<int?>(null);
 
-  static void _syncPlayingLemmaNotifier() {
-    if (playingLemmaIdNotifier.value != _activeLemmaId) {
-      playingLemmaIdNotifier.value = _activeLemmaId;
-    }
-  }
+  /// True iff [lemmaId] is the currently active playback.
+  static bool isLemmaCurrentlyPlaying(int lemmaId) =>
+      _activeLemmaId == lemmaId;
 
-  /// True when this lemma is the currently active playback.
-  static bool isLemmaCurrentlyPlaying(int lemmaId) => _activeLemmaId == lemmaId;
+  static String _audioPathFor(int lemmaId) => '/assets/audio/$lemmaId.mp3';
 
-  /// Canonical client-side path after audio exists on the server.
-  static String canonicalAudioPathForLemma(int lemmaId) =>
-      '/assets/audio/$lemmaId.mp3';
-
-  /// Stream and play `GET /lemma-audio/{id}`. Server lazy-generates TTS if the
-  /// MP3 doesn't exist yet. Stops/disposes any previously playing lemma first.
+  /// Plays the lemma's audio. Calls `POST /lemma-audio/generate` only when
+  /// strictly required ([forceRegenerate], or empty [audioPath] together with
+  /// [useTermOverride] so we can pass an explicit term); otherwise the
+  /// server's `GET /lemma-audio/{id}` lazy-generates on demand, which avoids
+  /// a redundant TTS round-trip and the parent rebuild that competed with
+  /// audioplayers' prepared event on the UI thread.
   ///
-  /// Returns true if playback started successfully.
+  /// [onAudioBackfilled] fires with the predictable storage URL once playback
+  /// ends, so the caller can update its lemma model without disturbing the
+  /// in-flight audio load.
   ///
-  /// [onComplete] runs only after normal playback completion (natural end).
-  /// [onPlaybackStopped] runs once when this session ends after a successful
-  /// [play] start: natural completion or stream error.
-  static Future<bool> playLemma(
-    int lemmaId, {
-    VoidCallback? onComplete,
-    VoidCallback? onPlaybackStopped,
+  /// Returns the [GeneratedAudio] if [generateAudio] ran (else null), so
+  /// callers that need TTS metadata (e.g. admin tooltip) can inspect it.
+  /// The future resolves when playback ends naturally OR when interrupted by
+  /// another [playLemma] call. Throws if generation or playback start fail.
+  static Future<GeneratedAudio?> playLemma({
+    required int lemmaId,
+    String? audioPath,
+    String? term,
+    String? description,
+    String? languageCode,
+    bool useTermOverride = false,
+    bool forceRegenerate = false,
+    void Function(String url)? onAudioBackfilled,
   }) async {
-    if (_activeLemmaId == lemmaId) return false;
-    await _stopActive();
+    GeneratedAudio? generated;
+    final trimmed = audioPath?.trim() ?? '';
+    if (forceRegenerate || (trimmed.isEmpty && useTermOverride)) {
+      generated = await generateAudio(
+        lemmaId: lemmaId,
+        term: term,
+        description: description,
+        languageCode: languageCode,
+        useTermOverride: useTermOverride,
+      );
+    }
+    await _play(lemmaId);
+    if (trimmed.isEmpty) {
+      onAudioBackfilled?.call(_audioPathFor(lemmaId));
+    }
+    return generated;
+  }
 
-    final player = AudioPlayer();
-    _activePlayer = player;
+  static Future<void> _play(int lemmaId) async {
+    _ensureListener();
+    _resolve(); // interrupt prior session (not an error)
+
+    final completer = Completer<void>();
+    _completer = completer;
     _activeLemmaId = lemmaId;
-    _syncPlayingLemmaNotifier();
+    playingLemmaIdNotifier.value = lemmaId;
 
     try {
-      await player.play(
-        UrlSource(getPlaybackUrl(lemmaId), mimeType: lemmaAudioMimeType),
-      );
-      var sessionFinished = false;
-      StreamSubscription<void>? sub;
-
-      void finishSession({required bool naturalComplete}) {
-        if (sessionFinished) return;
-        sessionFinished = true;
-        sub?.cancel();
-        _retire(player, lemmaId);
-        if (naturalComplete) onComplete?.call();
-        onPlaybackStopped?.call();
-      }
-
-      sub = player.onPlayerComplete.listen(
-        (_) => finishSession(naturalComplete: true),
-        onError: (_) => finishSession(naturalComplete: false),
-        cancelOnError: true,
-      );
-      return true;
+      await _player
+          .play(UrlSource(_playbackUrlFor(lemmaId), mimeType: _audioMimeType))
+          .timeout(_playStartTimeout);
     } catch (e, st) {
-      _retire(player, lemmaId);
+      // If we've been preempted by another playLemma() call, audioplayers'
+      // benign "Bad state: No element" from our abandoned setSource is
+      // expected — the new session owns the player now.
+      if (!identical(_completer, completer)) return completer.future;
       if (kDebugMode) {
-        debugPrint('LemmaAudioService.playLemma error: $e\n$st');
+        debugPrint('LemmaAudioService.play error: $e\n$st');
       }
-      return false;
+      _resolve(error: e);
     }
+    return completer.future;
   }
 
-  static Future<void> _stopActive() async {
-    final p = _activePlayer;
-    _activePlayer = null;
+  static void _ensureListener() {
+    if (_listening) return;
+    _listening = true;
+    _player.onPlayerComplete.listen((_) => _resolve());
+    _player.eventStream.listen(
+      (_) {},
+      onError: (Object e, [StackTrace? st]) {
+        if (kDebugMode) {
+          debugPrint('LemmaAudioService event error: $e');
+        }
+        _resolve(error: e);
+      },
+    );
+  }
+
+  static void _resolve({Object? error}) {
+    final c = _completer;
+    if (c == null) return;
+    _completer = null;
     _activeLemmaId = null;
-    _syncPlayingLemmaNotifier();
-    if (p == null) return;
-    try {
-      await p.stop();
-    } catch (_) {}
-    try {
-      await p.dispose();
-    } catch (_) {}
-  }
-
-  static void _retire(AudioPlayer player, int lemmaId) {
-    if (identical(_activePlayer, player)) {
-      _activePlayer = null;
-      _activeLemmaId = null;
-      _syncPlayingLemmaNotifier();
+    playingLemmaIdNotifier.value = null;
+    if (c.isCompleted) return;
+    if (error != null) {
+      c.completeError(error);
+    } else {
+      c.complete();
     }
-    unawaited(() async {
-      try {
-        await player.dispose();
-      } catch (_) {}
-    }());
   }
 
-  /// Force-regenerate audio for a lemma via TTS (POST `/lemma-audio/generate`).
-  /// Used by the admin long-press refresh; the lazy-gen path on GET is the
-  /// normal flow.
-  ///
-  /// Returns a map with:
-  /// - 'success': bool
-  /// - 'audioUrl': String? (if successful) — the audio URL path
-  /// - 'ttsInputText': String? (if successful) — the text sent to TTS
-  /// - 'termOverrideSent': String? (if a term override was sent)
-  /// - 'message': String (if error)
-  static Future<Map<String, dynamic>> generateAudio({
+  /// POST `/lemma-audio/generate` to (re)create TTS for a single lemma.
+  /// Throws on failure.
+  static Future<GeneratedAudio> generateAudio({
     required int lemmaId,
     String? term,
     String? description,
     String? languageCode,
     bool useTermOverride = false,
   }) async {
-    try {
-      final normalizedTerm = term?.trim();
-      final shouldSendTermOverride = useTermOverride &&
-          normalizedTerm != null &&
-          normalizedTerm.isNotEmpty;
-      final body = <String, dynamic>{
-        'lemma_id': lemmaId,
-      };
-      if (shouldSendTermOverride) {
-        body['term'] = normalizedTerm;
-      }
-      if (description != null) {
-        body['description'] = description;
-      }
-      if (languageCode != null) {
-        body['language_code'] = languageCode;
-      }
+    final normalizedTerm = term?.trim();
+    final shouldSendTermOverride =
+        useTermOverride && normalizedTerm != null && normalizedTerm.isNotEmpty;
+    final body = <String, dynamic>{'lemma_id': lemmaId};
+    if (shouldSendTermOverride) body['term'] = normalizedTerm;
+    if (description != null) body['description'] = description;
+    if (languageCode != null) body['language_code'] = languageCode;
 
-      final response = await ApiClient().postBytesWithHeaders(
-        '/lemma-audio/generate',
-        body: body,
-      );
-      final ttsInputBase64 = response.headers['x-tts-input-text-base64'];
-      String? ttsInputText;
-      if (ttsInputBase64 != null && ttsInputBase64.isNotEmpty) {
-        try {
-          ttsInputText = utf8.decode(base64Decode(ttsInputBase64));
-        } catch (_) {
-          ttsInputText = null;
-        }
+    final response = await ApiClient().postBytesWithHeaders(
+      '/lemma-audio/generate',
+      body: body,
+    );
+    final ttsInputBase64 = response.headers['x-tts-input-text-base64'];
+    String? ttsInputText;
+    if (ttsInputBase64 != null && ttsInputBase64.isNotEmpty) {
+      try {
+        ttsInputText = utf8.decode(base64Decode(ttsInputBase64));
+      } catch (_) {
+        ttsInputText = null;
       }
-      return {
-        'success': true,
-        'audioUrl': canonicalAudioPathForLemma(lemmaId),
-        'ttsInputText': ttsInputText,
-        'termOverrideSent': shouldSendTermOverride ? normalizedTerm : null,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error generating audio: ${e.toString()}',
-      };
     }
+    return (
+      audioUrl: _audioPathFor(lemmaId),
+      ttsInputText: ttsInputText,
+      termOverrideSent: shouldSendTermOverride ? normalizedTerm : null,
+    );
   }
 
-  /// Playback URL for a lemma by ID. Streams the file via the API so it works
-  /// when static `/assets` isn't reachable (e.g. worker vs web on Railway).
-  /// Appends `api_key` query param when set, since AVPlayer cannot send custom
-  /// headers.
-  static String getPlaybackUrl(int lemmaId) {
+  // Streams via the API so it works when static `/assets` isn't reachable.
+  // Appends `api_key` query param when set, since AVPlayer cannot send
+  // custom headers.
+  static String _playbackUrlFor(int lemmaId) {
     final base = '${ApiConfig.apiBaseUrl}/lemma-audio/$lemmaId';
     final key = ApiConfig.apiClientKey;
     if (key.isEmpty) return base;
@@ -200,25 +190,18 @@ class LemmaAudioService {
     return '$base${separator}api_key=${Uri.encodeComponent(key)}';
   }
 
-  /// Generate audio for all lemmas of a concept. Called after lemma jobs
-  /// complete during the create flow.
-  static Future<Map<String, dynamic>> generateAudioForConcept(
-      int conceptId) async {
+  /// Fire-and-forget bulk TTS generation for every lemma of a concept.
+  /// Called after lemma jobs complete during the create flow.
+  static Future<void> generateAudioForConcept(int conceptId) async {
     try {
-      final data = await ApiClient().post(
+      await ApiClient().post(
         '/lemma-audio/generate-for-concept',
         body: {'concept_id': conceptId},
-      ) as Map<String, dynamic>?;
-      return {
-        'success': true,
-        'generated': data?['generated'] as int? ?? 0,
-        'total': data?['total'] as int? ?? 0,
-        'errors': data?['errors'] as List<dynamic>?,
-      };
-    } on ApiException catch (e) {
-      return {'success': false, 'message': e.message};
-    } catch (e) {
-      return {'success': false, 'message': 'Error: ${e.toString()}'};
+      );
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('LemmaAudioService.generateAudioForConcept error: $e\n$st');
+      }
     }
   }
 }

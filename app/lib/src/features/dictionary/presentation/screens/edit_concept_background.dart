@@ -74,11 +74,15 @@ Future<void> runEditGenerationInBackground({
         lemmaId: lemmaId,
         generationData: generationData,
       );
-      await LemmaAudioService.generateAudio(
-        lemmaId: lemmaId,
-        term: lemmaTerm,
-        languageCode: languageCode,
-      );
+      try {
+        await LemmaAudioService.generateAudio(
+          lemmaId: lemmaId,
+          term: lemmaTerm,
+          languageCode: languageCode,
+        );
+      } catch (_) {
+        // Background regen — skip this lemma if TTS gen fails, keep the loop.
+      }
     }
 
     for (final manual in result.manualLemmaUpdates) {
@@ -142,12 +146,16 @@ Future<void> runEditGenerationInBackground({
         );
       }
 
-      await LemmaAudioService.generateAudio(
-        lemmaId: lemmaId,
-        term: manual.phrase,
-        description: generatedDescription,
-        languageCode: manual.languageCode,
-      );
+      try {
+        await LemmaAudioService.generateAudio(
+          lemmaId: lemmaId,
+          term: manual.phrase,
+          description: generatedDescription,
+          languageCode: manual.languageCode,
+        );
+      } catch (_) {
+        // Background regen — skip this lemma if TTS gen fails, keep the loop.
+      }
     }
   } finally {
     await NotificationsService.ensureCardEdit(conceptId);
