@@ -44,7 +44,6 @@ class ProfileController extends ChangeNotifier {
 
   // Track previous user ID to detect login
   int? _previousUserId;
-  String? _previousLearningLanguage;
 
   // Coalesce stats loading to a single run (avoid duplicate loads on login/reopen)
   bool _isLoadingStatistics = false;
@@ -61,7 +60,6 @@ class ProfileController extends ChangeNotifier {
   ]) : _isCurrentTabNotifier = isCurrentTabNotifier {
     // Initialize previous user ID
     _previousUserId = _authProvider.currentUser?.id;
-    _previousLearningLanguage = _authProvider.currentUser?.langLearning;
     // Listen to provider changes
     _authProvider.addListener(_onAuthChanged);
     _topicsProvider.addListener(_onTopicsChanged);
@@ -106,10 +104,8 @@ class ProfileController extends ChangeNotifier {
   void _onAuthChanged() {
     // Track previous user ID to detect login
     final previousUserId = _previousUserId;
-    final previousLearningLanguage = _previousLearningLanguage;
     final currentUser = _authProvider.currentUser;
     final currentUserId = currentUser?.id;
-    final currentLearningLanguage = currentUser?.langLearning;
     
     if (_authProvider.isLoggedIn) {
       // If user changed (different user ID), reset filters to default
@@ -120,14 +116,6 @@ class ProfileController extends ChangeNotifier {
       
       _syncFilterStateFromTopics();
 
-      // When the same user switches learning language (e.g. in Learn/settings),
-      // refresh profile stats so summary counters match the newly selected language.
-      final didSwitchLearningLanguage =
-          previousUserId == currentUserId &&
-          previousLearningLanguage != currentLearningLanguage;
-      if (didSwitchLearningLanguage && _hasStartedInitialLoad) {
-        loadStatistics(isRefresh: true);
-      }
     } else {
       // Clear statistics when logged out
       _summaryStats = null;
@@ -140,7 +128,6 @@ class ProfileController extends ChangeNotifier {
     }
     
     _previousUserId = currentUserId;
-    _previousLearningLanguage = currentLearningLanguage;
   }
 
   /// Schedules one stats load after a short delay.
@@ -275,15 +262,9 @@ class ProfileController extends ChangeNotifier {
     if (isRefresh) notifyListeners();
 
     try {
-      final learningLangOnly = currentUser.langLearning != null &&
-          currentUser.langLearning!.isNotEmpty
-          ? [currentUser.langLearning!]
-          : null;
-
       // Step 1: Summary first so the summary section paints immediately
       final summaryResult = await StatisticsService.getLanguageSummaryStats(
         userId: currentUser.id,
-        visibleLanguageCodes: learningLangOnly,
       );
       if (summaryResult['success'] == true) {
         _summaryStats = summaryResult['data'] as SummaryStats;
@@ -353,13 +334,8 @@ class ProfileController extends ChangeNotifier {
     final currentUser = _authProvider.currentUser;
     if (currentUser == null || currentUser.id != userId) return;
     try {
-      final learningLangOnly = currentUser.langLearning != null &&
-          currentUser.langLearning!.isNotEmpty
-          ? [currentUser.langLearning!]
-          : null;
       final summaryResult = await StatisticsService.getLanguageSummaryStats(
         userId: currentUser.id,
-        visibleLanguageCodes: learningLangOnly,
       );
       if (summaryResult['success'] == true) {
         _summaryStats = summaryResult['data'] as SummaryStats;
