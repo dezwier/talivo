@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
@@ -19,6 +22,10 @@ class MatchImageAudioExerciseWidget extends StatefulWidget {
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onLemmaAudioBackfilled;
 
   const MatchImageAudioExerciseWidget({
     super.key,
@@ -29,6 +36,7 @@ class MatchImageAudioExerciseWidget extends StatefulWidget {
     required this.onComplete,
     this.onExerciseStart,
     this.onExerciseComplete,
+    this.onLemmaAudioBackfilled,
   });
 
   @override
@@ -45,7 +53,7 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
   List<Map<String, dynamic>> _allConcepts = [];
   dynamic _exerciseConceptId;
   final AudioPlayer _audioPlayer = AudioPlayer();
-  String? _generatedAudioPath;
+  final Set<int> _lemmasWithKnownAudio = {};
   bool _hasStartedTracking = false;
   bool _hasWrongSelection = false;
 
@@ -73,10 +81,13 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
     // Reset state when exercise changes (check both ID and concept ID)
     final oldConceptId = _getConceptId(oldWidget.exercise.concept);
     final newConceptId = _getConceptId(widget.exercise.concept);
-    if (oldWidget.exercise.id != widget.exercise.id || 
+    if (oldWidget.exercise.id != widget.exercise.id ||
         oldConceptId != newConceptId) {
       _resetState();
       _startTracking();
+    } else if (!identical(oldWidget.exercise, widget.exercise)) {
+      _initializeConcepts();
+      if (mounted) setState(() {});
     }
   }
   
@@ -98,6 +109,7 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
         _hasAnswered = false;
         _hasStartedTracking = false;
         _hasWrongSelection = false;
+        _lemmasWithKnownAudio.clear();
       });
     } else {
       // If not mounted, set directly (shouldn't happen, but safe)
@@ -106,6 +118,7 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
       _hasAnswered = false;
       _hasStartedTracking = false;
       _hasWrongSelection = false;
+      _lemmasWithKnownAudio.clear();
     }
   }
 
@@ -150,70 +163,50 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
   /// Play audio for a specific button index
   Future<void> _playAudioForButton(int index) async {
     if (index < 0 || index >= _allConcepts.length) return;
-    
+
     final concept = _allConcepts[index];
     final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
     if (learningLemma == null) return;
-    
+
     final learningLemmaId = learningLemma['id'] as int?;
     if (learningLemmaId == null) return;
-    
-    // Stop any currently playing audio
-    await _audioPlayer.stop();
-    
+
+    if (LemmaAudioService.isLemmaCurrentlyPlaying(learningLemmaId)) return;
+
     final learningAudioPath = learningLemma['audio_path'] as String?;
-    final learningTerm = learningLemma['translation'] as String?;
-    final learningDescription = learningLemma['description'] as String?;
-    final learningLanguageCode = (learningLemma['language_code'] as String? ?? '').toLowerCase();
-    
-    // Check if audio already exists
-    final audioPath = learningAudioPath ?? _generatedAudioPath;
-    if (audioPath != null && audioPath.isNotEmpty) {
-      // Audio exists, play via API stream URL (works in production; AVPlayer can't send headers)
-      await _playExistingAudio(learningLemmaId, audioPath);
-    } else {
-      // No audio, generate it first
-      await _generateAndPlayAudio(learningLemmaId, learningTerm, learningDescription, learningLanguageCode);
-    }
-  }
+    final hadPathBeforePlay =
+        (learningAudioPath ?? '').trim().isNotEmpty;
 
-  Future<void> _playExistingAudio(int lemmaId, String audioPath) async {
-    if (!LemmaAudioService.tryAcquirePlay(lemmaId)) return;
-    try {
-      final audioUrl = LemmaAudioService.getPlaybackUrl(lemmaId);
-      await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
-      _audioPlayer.onPlayerComplete.first.then((_) {
-        LemmaAudioService.releasePlay(lemmaId);
-      });
-    } catch (e) {
-      LemmaAudioService.releasePlay(lemmaId);
-      // Silently fail - don't show errors for audio playback
-    }
-  }
+    final ok = await LemmaAudioService.playLemma(
+      player: _audioPlayer,
+      lemmaId: learningLemmaId,
+      hasKnownAudioPath: hadPathBeforePlay,
+      term: learningLemma['translation'] as String?,
+      description: learningLemma['description'] as String?,
+      languageCode: learningLemma['language_code'] as String?,
+      useTermOverrideWhenGenerating: true,
+      onPlayStart: () {
+        if (!hadPathBeforePlay) {
+          final canonical =
+              LemmaAudioService.canonicalAudioPathForLemma(learningLemmaId);
+          if (mounted) {
+            setState(() => _lemmasWithKnownAudio.add(learningLemmaId));
+          }
+          final backfill = widget.onLemmaAudioBackfilled;
+          if (backfill != null) {
+            unawaited(
+              backfill(lemmaId: learningLemmaId, audioPath: canonical),
+            );
+          }
+        }
+      },
+      onPlaybackComplete: () {},
+    );
 
-  Future<void> _generateAndPlayAudio(int lemmaId, String? term, String? description, String? languageCode) async {
-    try {
-      final result = await LemmaAudioService.generateAudio(
-        lemmaId: lemmaId,
-        term: term,
-        description: description,
-        languageCode: languageCode,
-        useTermOverride: true,
+    if (!ok && kDebugMode) {
+      debugPrint(
+        'MatchImageAudioExerciseWidget: playLemma failed for lemma $learningLemmaId',
       );
-
-      if (!result['success']) {
-        return;
-      }
-
-      final audioUrl = result['audioUrl'] as String?;
-      if (audioUrl == null) {
-        return;
-      }
-
-      _generatedAudioPath = audioUrl;
-      await _playExistingAudio(lemmaId, audioUrl);
-    } catch (e) {
-      // Silently fail - don't show errors for audio generation
     }
   }
 
@@ -412,8 +405,10 @@ class _MatchImageAudioExerciseWidgetState extends State<MatchImageAudioExerciseW
                 
                 final isSelected = _selectedCardIndex == index;
                 final isCorrectAnswer = _compareIds(conceptId, _exerciseConceptId);
-                final hasAudio = learningLemmaId != null && 
-                    (learningAudioPath != null && learningAudioPath.isNotEmpty);
+                final hasAudio = learningLemmaId != null &&
+                    ((learningAudioPath != null &&
+                            learningAudioPath.isNotEmpty) ||
+                        _lemmasWithKnownAudio.contains(learningLemmaId));
 
                 // Determine border color based on state
                 Color borderColor;

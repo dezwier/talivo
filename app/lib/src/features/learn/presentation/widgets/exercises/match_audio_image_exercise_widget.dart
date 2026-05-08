@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
@@ -18,6 +20,10 @@ class MatchAudioImageExerciseWidget extends StatefulWidget {
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onLemmaAudioBackfilled;
 
   const MatchAudioImageExerciseWidget({
     super.key,
@@ -28,6 +34,7 @@ class MatchAudioImageExerciseWidget extends StatefulWidget {
     required this.onComplete,
     this.onExerciseStart,
     this.onExerciseComplete,
+    this.onLemmaAudioBackfilled,
   });
 
   @override
@@ -318,6 +325,16 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
                     useTermOverrideWhenGenerating: true,
                     iconSize: 24.0, // Bigger icon size
                     autoPlay: shouldAutoPlay,
+                    onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
+                        ? null
+                        : (String url) {
+                            unawaited(
+                              widget.onLemmaAudioBackfilled!(
+                                lemmaId: learningLemmaId,
+                                audioPath: url,
+                              ),
+                            );
+                          },
                   ),
               ],
             ),

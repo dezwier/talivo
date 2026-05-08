@@ -6,42 +6,42 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 /// Widget for playing lemma audio recordings.
 ///
 /// Handles the flow:
-/// - **Tap**: If audio exists in storage → play it; if first time (no audio) → generate via API, then play.
-/// - **Long press** (opt-in): Force refresh from API, then play refreshed audio.
+/// - **Tap**: Stream via `GET /lemma-audio/{id}` (server serves file or lazy-generates).
+/// - **Long press** (opt-in): Force refresh via `POST /lemma-audio/generate`, then play.
 class LemmaAudioPlayer extends StatefulWidget {
   /// The lemma ID
   final int lemmaId;
-  
+
   /// The current audio path/URL (may be null if audio hasn't been generated yet)
   final String? audioPath;
-  
-  /// The lemma term (used for TTS generation if audio doesn't exist)
+
+  /// The lemma term (used for TTS generation on long-press refresh)
   final String? term;
-  
-  /// Optional description (used for TTS context if audio doesn't exist)
+
+  /// Optional description (used for TTS context on long-press refresh)
   final String? description;
-  
-  /// The language code (used for TTS generation - helps Google TTS with proper pronunciation)
+
+  /// The language code (used for TTS on long-press refresh)
   final String? languageCode;
-  
+
   /// Callback when audio URL is updated (so parent can refresh lemma data)
   final void Function(String audioUrl)? onAudioUrlUpdated;
-  
+
   /// Callback when audio playback completes
   final VoidCallback? onPlaybackComplete;
-  
+
   /// Callback when audio playback starts
   final VoidCallback? onPlayStart;
-  
+
   /// The icon size
   final double iconSize;
-  
-  /// Whether to show a loading indicator when generating/playing audio
+
+  /// Whether to show a loading indicator when loading/playing audio
   final bool showLoadingIndicator;
-  
+
   /// Whether to automatically play audio when the widget is first built
   final bool autoPlay;
-  
+
   /// When true, always show volume icon (Icons.volume_up) even when audio not yet retrieved
   final bool alwaysShowVolumeIcon;
 
@@ -77,8 +77,8 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   bool _isPlayingAudio = false;
   bool _isGeneratingAudio = false;
-  String? _generatedAudioPath; // Track generated audio path internally
-  bool _hasAutoPlayed = false; // Track if we've already autoplayed for this widget instance
+  String? _generatedAudioPath;
+  bool _hasAutoPlayed = false;
   OverlayEntry? _refreshTooltipEntry;
   String _lastTtsInputLabel = 'server pronunciation script';
 
@@ -94,7 +94,6 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   void initState() {
     super.initState();
     LemmaAudioService.registerStopCallback(widget.lemmaId, _stopAndRelease);
-    // Auto-play audio if requested (only once per widget instance)
     if (widget.autoPlay && !_hasAutoPlayed) {
       _hasAutoPlayed = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -108,14 +107,11 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   @override
   void didUpdateWidget(LemmaAudioPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // If parent updated audioPath, clear internal generated path (parent now has it)
-    if (widget.audioPath != null && 
-        widget.audioPath!.isNotEmpty && 
+    if (widget.audioPath != null &&
+        widget.audioPath!.isNotEmpty &&
         widget.audioPath != oldWidget.audioPath) {
       _generatedAudioPath = null;
     }
-    // Auto-play if autoPlay changed from false to true and we haven't autoplayed yet
-    // This handles the case when navigating to a new card
     if (widget.autoPlay && !oldWidget.autoPlay && !_hasAutoPlayed) {
       _hasAutoPlayed = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -124,7 +120,6 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         }
       });
     }
-    // Reset autoplay flag if autoPlay becomes false (e.g., when navigating backward)
     if (!widget.autoPlay && oldWidget.autoPlay) {
       _hasAutoPlayed = false;
     }
@@ -140,26 +135,141 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     super.dispose();
   }
 
-  /// Use API endpoint for playback so the server streams the file (works when
-  /// static /assets is not reachable, e.g. worker vs web on Railway).
-  String _getPlaybackUrl() => LemmaAudioService.getPlaybackUrl(widget.lemmaId);
-
   Future<void> _playAudio() async {
-    // Check if audio already exists (from widget prop or internally generated)
+    if (!mounted) return;
+    if (LemmaAudioService.isLemmaCurrentlyPlaying(widget.lemmaId)) return;
+
     final audioPath = widget.audioPath ?? _generatedAudioPath;
-    if (audioPath != null && audioPath.isNotEmpty) {
-      // Audio exists, play via API so storage is found (e.g. Railway)
-      await _playExistingAudio();
+    final hadPathBeforePlay = audioPath != null && audioPath.isNotEmpty;
+    final needsFirstLoadSpinner =
+        !hadPathBeforePlay && widget.showLoadingIndicator;
+
+    if (needsFirstLoadSpinner) {
+      setState(() => _isGeneratingAudio = true);
     } else {
-      // No audio, generate it first
-      await _generateAndPlayAudio();
+      setState(() => _isPlayingAudio = true);
+    }
+
+    final ok = await LemmaAudioService.playLemma(
+      player: _audioPlayer,
+      lemmaId: widget.lemmaId,
+      hasKnownAudioPath: hadPathBeforePlay,
+      term: widget.term,
+      description: widget.description,
+      languageCode: widget.languageCode,
+      useTermOverrideWhenGenerating: widget.useTermOverrideWhenGenerating,
+      onPlayStart: () {
+        if (!mounted) return;
+        if (!hadPathBeforePlay) {
+          final canonical =
+              LemmaAudioService.canonicalAudioPathForLemma(widget.lemmaId);
+          setState(() {
+            _generatedAudioPath = canonical;
+            _isGeneratingAudio = false;
+            _isPlayingAudio = true;
+          });
+          widget.onAudioUrlUpdated?.call(canonical);
+        }
+        widget.onPlayStart?.call();
+      },
+      onPlaybackComplete: () {
+        if (!mounted) return;
+        setState(() {
+          _isPlayingAudio = false;
+        });
+        widget.onPlaybackComplete?.call();
+      },
+    );
+
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        _isGeneratingAudio = false;
+        _isPlayingAudio = false;
+      });
+      AppSnackbar.showError(context, 'Could not play audio');
     }
   }
 
   Future<void> _forceRefreshAudio() async {
-    final refreshed = await _generateAndPlayAudio();
-    if (!mounted || !refreshed) return;
-    _showApiRefreshedTooltip(_lastTtsInputLabel);
+    if (!mounted) return;
+    if (LemmaAudioService.isLemmaCurrentlyPlaying(widget.lemmaId)) return;
+
+    setState(() {
+      _isGeneratingAudio = true;
+    });
+
+    try {
+      final result = await LemmaAudioService.generateAudio(
+        lemmaId: widget.lemmaId,
+        term: widget.term,
+        description: widget.description,
+        languageCode: widget.languageCode,
+        useTermOverride: widget.useTermOverrideWhenGenerating,
+      );
+
+      if (!mounted) return;
+      if (!result['success']) {
+        setState(() => _isGeneratingAudio = false);
+        AppSnackbar.showError(
+          context,
+          result['message'] as String? ?? 'Failed to generate audio',
+        );
+        return;
+      }
+
+      final audioUrl = result['audioUrl'] as String?;
+      final ttsInputText = (result['ttsInputText'] as String?)?.trim();
+      final termOverrideSent = (result['termOverrideSent'] as String?)?.trim();
+      _lastTtsInputLabel = (ttsInputText != null && ttsInputText.isNotEmpty)
+          ? ttsInputText
+          : ((termOverrideSent != null && termOverrideSent.isNotEmpty)
+              ? termOverrideSent
+              : 'server pronunciation script');
+      if (audioUrl == null) {
+        setState(() => _isGeneratingAudio = false);
+        AppSnackbar.showError(context, 'Failed to generate audio');
+        return;
+      }
+
+      setState(() {
+        _generatedAudioPath = audioUrl;
+        _isGeneratingAudio = false;
+        _isPlayingAudio = true;
+      });
+      widget.onAudioUrlUpdated?.call(audioUrl);
+
+      final ok = await LemmaAudioService.playLemma(
+        player: _audioPlayer,
+        lemmaId: widget.lemmaId,
+        hasKnownAudioPath: true,
+        onPlayStart: () {
+          widget.onPlayStart?.call();
+        },
+        onPlaybackComplete: () {
+          if (!mounted) return;
+          setState(() => _isPlayingAudio = false);
+          widget.onPlaybackComplete?.call();
+        },
+      );
+
+      if (!mounted) return;
+      if (!ok) {
+        setState(() => _isPlayingAudio = false);
+        AppSnackbar.showError(context, 'Could not play audio');
+        return;
+      }
+      _showApiRefreshedTooltip(_lastTtsInputLabel);
+    } catch (e) {
+      LemmaAudioService.releasePlay(widget.lemmaId);
+      if (mounted) {
+        setState(() {
+          _isGeneratingAudio = false;
+          _isPlayingAudio = false;
+        });
+        AppSnackbar.showError(context, 'Error generating audio: $e');
+      }
+    }
   }
 
   void _showApiRefreshedTooltip(String ttsInputLabel) {
@@ -175,7 +285,8 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
       builder: (ctx) {
         final screenWidth = MediaQuery.of(ctx).size.width;
         final rawLeft = globalOffset.dx + (size.width / 2) - (badgeWidth / 2);
-        final left = rawLeft.clamp(8.0, screenWidth - badgeWidth - 8.0).toDouble();
+        final left =
+            rawLeft.clamp(8.0, screenWidth - badgeWidth - 8.0).toDouble();
         return Positioned(
           left: left,
           top: globalOffset.dy - 52,
@@ -223,130 +334,18 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     });
   }
 
-  Future<void> _playExistingAudio() async {
-    if (!mounted) return;
-    if (!LemmaAudioService.tryAcquirePlay(widget.lemmaId)) return; // Dedupe: already playing this lemma
-    setState(() {
-      _isPlayingAudio = true;
-    });
-
-    try {
-      final audioUrl = _getPlaybackUrl();
-      await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
-      if (!mounted) return;
-      widget.onPlayStart?.call();
-      _audioPlayer.onPlayerComplete.listen((_) {
-        LemmaAudioService.releasePlay(widget.lemmaId);
-        if (mounted) {
-          setState(() {
-            _isPlayingAudio = false;
-          });
-          widget.onPlaybackComplete?.call();
-        }
-      });
-    } catch (e) {
-      LemmaAudioService.releasePlay(widget.lemmaId);
-      if (mounted) {
-        setState(() {
-          _isPlayingAudio = false;
-        });
-        AppSnackbar.showError(context, 'Error playing audio: $e');
-      }
-    }
-  }
-
-  Future<bool> _generateAndPlayAudio() async {
-    if (!mounted) return false;
-    setState(() {
-      _isGeneratingAudio = true;
-    });
-
-    try {
-      final result = await LemmaAudioService.generateAudio(
-        lemmaId: widget.lemmaId,
-        term: widget.term,
-        description: widget.description,
-        languageCode: widget.languageCode,
-        useTermOverride: widget.useTermOverrideWhenGenerating,
-      );
-
-      if (!mounted) return false;
-      if (!result['success']) {
-        setState(() {
-          _isGeneratingAudio = false;
-        });
-        AppSnackbar.showError(context, result['message'] ?? 'Failed to generate audio');
-        return false;
-      }
-
-      final audioUrl = result['audioUrl'] as String?;
-      final ttsInputText = (result['ttsInputText'] as String?)?.trim();
-      final termOverrideSent = (result['termOverrideSent'] as String?)?.trim();
-      _lastTtsInputLabel = (ttsInputText != null && ttsInputText.isNotEmpty)
-          ? ttsInputText
-          : ((termOverrideSent != null && termOverrideSent.isNotEmpty)
-                ? termOverrideSent
-                : 'server pronunciation script');
-      if (audioUrl == null) {
-        setState(() {
-          _isGeneratingAudio = false;
-        });
-        AppSnackbar.showError(context, 'Failed to generate audio');
-        return false;
-      }
-
-      setState(() {
-        _generatedAudioPath = audioUrl;
-        _isGeneratingAudio = false;
-        _isPlayingAudio = true;
-      });
-      widget.onAudioUrlUpdated?.call(audioUrl);
-
-      if (!LemmaAudioService.tryAcquirePlay(widget.lemmaId)) {
-        if (mounted) setState(() => _isPlayingAudio = false);
-        return true;
-      }
-      final playbackUrl = _getPlaybackUrl();
-      await _audioPlayer.play(UrlSource(playbackUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
-      if (!mounted) return false;
-      widget.onPlayStart?.call();
-      _audioPlayer.onPlayerComplete.listen((_) {
-        LemmaAudioService.releasePlay(widget.lemmaId);
-        if (mounted) {
-          setState(() {
-            _isPlayingAudio = false;
-          });
-          widget.onPlaybackComplete?.call();
-        }
-      });
-      return true;
-    } catch (e) {
-      LemmaAudioService.releasePlay(widget.lemmaId);
-      if (mounted) {
-        setState(() {
-          _isGeneratingAudio = false;
-        });
-        AppSnackbar.showError(context, 'Error generating audio: $e');
-      }
-      return false;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    // Only show spinner when generating, not when playing
     final isGenerating = _isGeneratingAudio;
-    // Button is disabled when generating or playing
     final isDisabled = _isGeneratingAudio || _isPlayingAudio;
-    // Check if audio exists (from widget prop or internally generated)
     final hasAudio = (widget.audioPath != null && widget.audioPath!.isNotEmpty) ||
-                     (_generatedAudioPath != null && _generatedAudioPath!.isNotEmpty);
+        (_generatedAudioPath != null && _generatedAudioPath!.isNotEmpty);
     final showVolumeIcon = hasAudio || widget.alwaysShowVolumeIcon;
 
     return Tooltip(
       message: widget.enableForceRefreshOnLongPress
-          ? '${hasAudio ? 'Play audio' : 'Generate and play audio'}\nLong press to refresh from API'
-          : (hasAudio ? 'Play audio' : 'Generate and play audio'),
+          ? '${hasAudio ? 'Play audio' : 'Load and play audio'}\nLong press to refresh from API'
+          : (hasAudio ? 'Play audio' : 'Load and play audio'),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -366,7 +365,10 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
                         valueColor: AlwaysStoppedAnimation<Color>(
-                          Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                          Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.7),
                         ),
                       ),
                     )
@@ -374,8 +376,14 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
                       showVolumeIcon ? Icons.volume_up : Icons.auto_awesome,
                       size: widget.iconSize,
                       color: isDisabled
-                          ? Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)
-                          : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                          ? Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.4)
+                          : Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.7),
                     ),
             ),
           ),
@@ -384,4 +392,3 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
     );
   }
 }
-

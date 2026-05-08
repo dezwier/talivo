@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
@@ -38,6 +41,70 @@ class LemmaAudioService {
   static void releasePlay(int lemmaId) {
     if (_currentPlayingLemmaId == lemmaId) {
       _currentPlayingLemmaId = null;
+    }
+  }
+
+  /// True when this lemma is already the active playback (second tap should no-op).
+  static bool isLemmaCurrentlyPlaying(int lemmaId) =>
+      _currentPlayingLemmaId == lemmaId;
+
+  /// Canonical client-side path after audio exists on the server (matches generate response).
+  static String canonicalAudioPathForLemma(int lemmaId) =>
+      '/assets/audio/$lemmaId.mp3';
+
+  /// Play lemma audio: `GET /lemma-audio/{id}`.
+  ///
+  /// When [hasKnownAudioPath] is false (client has no `audio_path` yet), runs
+  /// [POST /lemma-audio/generate] first so the file exists before AVPlayer opens
+  /// the URL — same effective path as long-press, avoids slow/blocking cold GET
+  /// from the media stack. When true, GET only (file should already exist on server).
+  static Future<bool> playLemma({
+    required AudioPlayer player,
+    required int lemmaId,
+    required bool hasKnownAudioPath,
+    String? term,
+    String? description,
+    String? languageCode,
+    bool useTermOverrideWhenGenerating = false,
+    VoidCallback? onPlayStart,
+    VoidCallback? onPlaybackComplete,
+  }) async {
+    if (!tryAcquirePlay(lemmaId)) return false;
+    try {
+      await player.stop();
+      if (!hasKnownAudioPath) {
+        final gen = await generateAudio(
+          lemmaId: lemmaId,
+          term: term,
+          description: description,
+          languageCode: languageCode,
+          useTermOverride: useTermOverrideWhenGenerating,
+        );
+        if (gen['success'] != true) {
+          releasePlay(lemmaId);
+          return false;
+        }
+      }
+      await player.play(
+        UrlSource(
+          getPlaybackUrl(lemmaId),
+          mimeType: lemmaAudioMimeType,
+        ),
+      );
+      onPlayStart?.call();
+      unawaited(
+        player.onPlayerComplete.first.then((_) {
+          releasePlay(lemmaId);
+          onPlaybackComplete?.call();
+        }),
+      );
+      return true;
+    } catch (e, st) {
+      releasePlay(lemmaId);
+      if (kDebugMode) {
+        debugPrint('LemmaAudioService.playLemma error: $e\n$st');
+      }
+      return false;
     }
   }
 

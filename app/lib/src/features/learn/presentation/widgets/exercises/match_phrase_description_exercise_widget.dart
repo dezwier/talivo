@@ -15,6 +15,10 @@ class MatchPhraseDescriptionExerciseWidget extends StatefulWidget {
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onLemmaAudioBackfilled;
 
   const MatchPhraseDescriptionExerciseWidget({
     super.key,
@@ -25,6 +29,7 @@ class MatchPhraseDescriptionExerciseWidget extends StatefulWidget {
     required this.onComplete,
     this.onExerciseStart,
     this.onExerciseComplete,
+    this.onLemmaAudioBackfilled,
   });
 
   @override
@@ -274,6 +279,7 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
                   displayMode: CardDisplayMode.description,
                   autoPlay: false, // Don't autoplay for description cards
                   sessionLearningLanguageCode: widget.learningLanguage,
+                  onLemmaAudioBackfilled: widget.onLemmaAudioBackfilled,
                 );
               }).toList(),
             ),

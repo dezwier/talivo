@@ -45,6 +45,10 @@ class ClozeFreeExerciseWidget extends StatefulWidget {
   final Function(Exercise exercise)? onExerciseStart;
   final Function(Exercise exercise, ExerciseOutcome outcome,
       {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onLemmaAudioBackfilled;
 
   const ClozeFreeExerciseWidget({
     super.key,
@@ -55,6 +59,7 @@ class ClozeFreeExerciseWidget extends StatefulWidget {
     required this.onComplete,
     this.onExerciseStart,
     this.onExerciseComplete,
+    this.onLemmaAudioBackfilled,
   });
 
   @override
@@ -367,7 +372,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
 
     _inputFocusNode.unfocus();
 
-    Future.delayed(const Duration(seconds: 10), () {
+    Future.delayed(const Duration(seconds: 5), () {
       if (mounted && _hasAnswered && _waitingForAudio.value) {
         _waitingForAudio.value = false;
       }
@@ -683,6 +688,16 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                       languageCode: learningLanguageCode,
                       useTermOverrideWhenGenerating: true,
                       autoPlay: true,
+                      onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
+                          ? null
+                          : (String url) {
+                              unawaited(
+                                widget.onLemmaAudioBackfilled!(
+                                  lemmaId: learningLemmaId,
+                                  audioPath: url,
+                                ),
+                              );
+                            },
                       onPlaybackComplete: () {
                         if (mounted &&
                             _hasAnswered &&

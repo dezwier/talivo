@@ -56,7 +56,6 @@ class ExerciseWidget extends StatelessWidget {
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,
-          lessonScenario: lessonScenario,
           autoPlay: autoPlay,
           onComplete: onComplete,
           onAudioBackfilled: onDiscoveryAudioBackfilled,
@@ -97,6 +96,7 @@ class ExerciseWidget extends StatelessWidget {
           onComplete: onComplete,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
+          onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.matchImageInfo:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
@@ -112,6 +112,7 @@ class ExerciseWidget extends StatelessWidget {
           onComplete: onComplete,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
+          onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.matchImageAudio:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
@@ -129,6 +130,7 @@ class ExerciseWidget extends StatelessWidget {
           onComplete: onComplete,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
+          onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.matchDescriptionPhrase:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
@@ -144,6 +146,7 @@ class ExerciseWidget extends StatelessWidget {
           onComplete: onComplete,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
+          onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.matchPhraseDescription:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
@@ -159,6 +162,7 @@ class ExerciseWidget extends StatelessWidget {
           onComplete: onComplete,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
+          onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.scaffoldFromImage:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
@@ -174,6 +178,7 @@ class ExerciseWidget extends StatelessWidget {
           onComplete: onComplete,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
+          onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.closeExercise:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
@@ -193,6 +198,7 @@ class ExerciseWidget extends StatelessWidget {
           onComplete: onComplete,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
+          onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.closeFreeExercise:
         final conceptIdClozeFree =
@@ -211,6 +217,7 @@ class ExerciseWidget extends StatelessWidget {
           onComplete: onComplete,
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
+          onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.swipeExercise:
         return SwipeExerciseWidget(

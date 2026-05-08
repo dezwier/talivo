@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:provider/provider.dart';
@@ -35,6 +38,12 @@ class SelectableConceptCardWidget extends StatefulWidget {
   /// When set, script font multipliers apply only if [learningLemma] matches this code.
   final String? sessionLearningLanguageCode;
 
+  /// When audio is first confirmed via playback, notifies lesson to backfill [audio_path] in memory.
+  final Future<void> Function({
+    required int lemmaId,
+    required String audioPath,
+  })? onLemmaAudioBackfilled;
+
   const SelectableConceptCardWidget({
     super.key,
     required this.learningLemma,
@@ -49,6 +58,7 @@ class SelectableConceptCardWidget extends StatefulWidget {
     this.displayMode = CardDisplayMode.phrase,
     this.autoPlay = true,
     this.sessionLearningLanguageCode,
+    this.onLemmaAudioBackfilled,
   });
 
   @override
@@ -87,61 +97,47 @@ class _SelectableConceptCardWidgetState extends State<SelectableConceptCardWidge
   Future<void> _playAudio() async {
     final learningAudioPath = widget.learningLemma['audio_path'] as String?;
     final learningLemmaId = widget.learningLemma['id'] as int?;
-    final learningTerm = widget.learningLemma['translation'] as String?;
-    final learningLanguageCode = (widget.learningLemma['language_code'] as String? ?? '').toLowerCase();
 
     if (learningLemmaId == null) return;
+    if (LemmaAudioService.isLemmaCurrentlyPlaying(learningLemmaId)) return;
 
-    // Check if audio already exists
     final audioPath = learningAudioPath ?? _generatedAudioPath;
-    if (audioPath != null && audioPath.isNotEmpty) {
-      // Audio exists, play via API stream URL (works in production; AVPlayer can't send headers)
-      await _playExistingAudio(learningLemmaId, audioPath);
-    } else {
-      // No audio, generate it first
-      await _generateAndPlayAudio(learningLemmaId, learningTerm, learningLanguageCode);
-    }
-  }
+    final hadPathBeforePlay = audioPath != null && audioPath.isNotEmpty;
 
-  Future<void> _playExistingAudio(int lemmaId, String audioPath) async {
-    if (!LemmaAudioService.tryAcquirePlay(lemmaId)) return;
-    try {
-      final audioUrl = LemmaAudioService.getPlaybackUrl(lemmaId);
-      await _audioPlayer.play(UrlSource(audioUrl, mimeType: LemmaAudioService.lemmaAudioMimeType));
-      _audioPlayer.onPlayerComplete.first.then((_) {
-        LemmaAudioService.releasePlay(lemmaId);
+    final ok = await LemmaAudioService.playLemma(
+      player: _audioPlayer,
+      lemmaId: learningLemmaId,
+      hasKnownAudioPath: hadPathBeforePlay,
+      term: widget.learningLemma['translation'] as String?,
+      description: widget.learningLemma['description'] as String?,
+      languageCode: widget.learningLemma['language_code'] as String?,
+      useTermOverrideWhenGenerating: true,
+      onPlayStart: () {
+        if (!hadPathBeforePlay) {
+          final canonical =
+              LemmaAudioService.canonicalAudioPathForLemma(learningLemmaId);
+          if (mounted) {
+            setState(() => _generatedAudioPath = canonical);
+          }
+          final backfill = widget.onLemmaAudioBackfilled;
+          if (backfill != null) {
+            unawaited(
+              backfill(lemmaId: learningLemmaId, audioPath: canonical),
+            );
+          }
+        }
+      },
+      onPlaybackComplete: () {
         if (mounted) {
           widget.onPlaybackComplete?.call();
         }
-      });
-    } catch (e) {
-      LemmaAudioService.releasePlay(lemmaId);
-      // Silently fail - don't show errors for audio playback
-    }
-  }
+      },
+    );
 
-  Future<void> _generateAndPlayAudio(int lemmaId, String? term, String? languageCode) async {
-    try {
-      final result = await LemmaAudioService.generateAudio(
-        lemmaId: lemmaId,
-        term: term,
-        languageCode: languageCode,
-        useTermOverride: true,
+    if (!ok && kDebugMode) {
+      debugPrint(
+        'SelectableConceptCardWidget: playLemma failed for lemma $learningLemmaId',
       );
-
-      if (!result['success']) {
-        return;
-      }
-
-      final audioUrl = result['audioUrl'] as String?;
-      if (audioUrl == null) {
-        return;
-      }
-
-      _generatedAudioPath = audioUrl;
-      await _playExistingAudio(lemmaId, audioUrl);
-    } catch (e) {
-      // Silently fail - don't show errors for audio generation
     }
   }
 
