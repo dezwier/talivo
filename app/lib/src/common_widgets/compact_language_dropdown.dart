@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
+import 'package:archipelago/src/utils/learning_language_ordering.dart';
 
 /// Compact language dropdown matching the leaderboard drawer style.
 /// Single selection only (no "All languages" option).
 class CompactLanguageDropdown extends StatelessWidget {
   static const double _menuItemHeight = 40;
+  static const double _dividerMenuHeight = 18;
 
   final String? selectedLanguageCode;
   final List<Language> languages;
@@ -22,6 +24,15 @@ class CompactLanguageDropdown extends StatelessWidget {
   /// Extra padding around the trigger content to increase tap area.
   final EdgeInsetsGeometry triggerPadding;
 
+  /// Per-language practiced (`leitner_bin >= 1`) `user_lemma_script` counts
+  /// for the current user. When provided, languages with a positive count are
+  /// shown first (sorted by count desc), separated from the rest by a divider.
+  final Map<String, int>? activityCounts;
+
+  /// Language code that should always appear at the top of the learning-languages
+  /// section, even if it has zero activity (typically `user.langLearning`).
+  final String? pinnedLanguageCode;
+
   const CompactLanguageDropdown({
     super.key,
     required this.selectedLanguageCode,
@@ -34,13 +45,25 @@ class CompactLanguageDropdown extends StatelessWidget {
     this.showTrailingChevron = true,
     this.triggerFlagSize = 20,
     this.triggerPadding = const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+    this.activityCounts,
+    this.pinnedLanguageCode,
   });
 
   @override
   Widget build(BuildContext context) {
-    final sortedLanguages = List<Language>.from(languages)
-      ..sort((a, b) =>
-          getLanguageDisplayName(context, a).compareTo(getLanguageDisplayName(context, b)));
+    final orderedItems = activityCounts != null
+        ? buildLearningLanguageOrderedItems(
+            languages: languages,
+            activityCounts: activityCounts!,
+            pinnedLanguageCode: pinnedLanguageCode,
+            displayName: (l) => getLanguageDisplayName(context, l),
+          )
+        : (List<Language>.from(languages)
+              ..sort((a, b) => getLanguageDisplayName(context, a)
+                  .compareTo(getLanguageDisplayName(context, b))))
+            .cast<LearningLanguageOrderedItem>();
+
+    final sortedLanguages = orderedItems.whereType<Language>().toList();
 
     if (isLoading) {
       return const Padding(
@@ -72,31 +95,61 @@ class CompactLanguageDropdown extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       onSelected: onSelected,
-      itemBuilder: (BuildContext context) => sortedLanguages
-          .map(
-            (lang) => PopupMenuItem<String>(
-              value: lang.code,
-              height: _menuItemHeight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  LanguageFlagWidget(
-                    languageCode: lang.code,
-                    size: 20,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      getLanguageDisplayName(context, lang),
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
+      itemBuilder: (BuildContext context) => orderedItems.map<PopupMenuEntry<String>>(
+        (item) {
+          if (item is LearningLanguageDividerItem) {
+            final dividerColor = Theme.of(context)
+                .colorScheme
+                .outline
+                .withValues(alpha: 0.28);
+            return PopupMenuItem<String>(
+              enabled: false,
+              height: _dividerMenuHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Container(
+                height: 1,
+                decoration: BoxDecoration(
+                  color: dividerColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
+            );
+          }
+          final lang = item as Language;
+          final isSelected = selectedLanguageCode == lang.code;
+          return PopupMenuItem<String>(
+            value: lang.code,
+            height: _menuItemHeight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LanguageFlagWidget(
+                  languageCode: lang.code,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    getLanguageDisplayName(context, lang),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: isSelected ? FontWeight.w700 : null,
+                        ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.check_rounded,
+                  size: 16,
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.transparent,
+                ),
+              ],
             ),
-          )
-          .toList(),
+          );
+        },
+      ).toList(),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final maxWidth = constraints.maxWidth;

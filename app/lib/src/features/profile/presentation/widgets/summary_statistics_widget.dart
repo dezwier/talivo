@@ -26,6 +26,22 @@ class SummaryStatisticsWidget extends StatelessWidget {
     return value.toString();
   }
 
+  /// Format number with dot group separator (e.g., 1405 -> 1.405)
+  String _formatNumberWithDotSeparator(int value) {
+    final digits = value.toString();
+    final buffer = StringBuffer();
+
+    for (int i = 0; i < digits.length; i++) {
+      buffer.write(digits[i]);
+      final remaining = digits.length - i - 1;
+      if (remaining > 0 && remaining % 3 == 0) {
+        buffer.write('.');
+      }
+    }
+
+    return buffer.toString();
+  }
+
   @override
   Widget build(BuildContext context) {
     // If stats is null or empty, show 0s for learning language if available
@@ -197,7 +213,7 @@ class SummaryStatisticsWidget extends StatelessWidget {
                     Expanded(
                       child: _buildInlineStatItem(
                         context: context,
-                        value: _formatCompactNumber(stat.uniqueWordsCount),
+                        value: _formatNumberWithDotSeparator(stat.uniqueWordsCount),
                         label: AppLocalizations.of(context)!.commonSummaryWords,
                       ),
                     ),

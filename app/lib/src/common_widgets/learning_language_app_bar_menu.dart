@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/compact_language_dropdown.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -41,6 +42,7 @@ class _LearningLanguageAppBarMenuState extends State<LearningLanguageAppBarMenu>
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final languagesProvider = context.watch<LanguagesProvider>();
+    final activityProvider = context.watch<LanguageActivityProvider>();
     final languages = languagesProvider.languages;
 
     if (languages.isEmpty) {
@@ -58,6 +60,8 @@ class _LearningLanguageAppBarMenuState extends State<LearningLanguageAppBarMenu>
       showTrailingChevron: false,
       triggerFlagSize: 22,
       triggerPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+      activityCounts: activityProvider.counts,
+      pinnedLanguageCode: auth.currentUser?.langLearning,
     );
   }
 }

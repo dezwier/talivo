@@ -15,6 +15,7 @@ import 'package:archipelago/src/features/shared/providers/app_locale_provider.da
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
+import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
@@ -59,6 +60,15 @@ void main() async {
         },
       ),
       ChangeNotifierProvider(create: (_) => LanguagesProvider()),
+      ChangeNotifierProxyProvider<AuthProvider, LanguageActivityProvider>(
+        create: (context) {
+          final authProvider = Provider.of<AuthProvider>(context, listen: false);
+          return LanguageActivityProvider(authProvider);
+        },
+        update: (context, authProvider, previous) {
+          return previous ?? LanguageActivityProvider(authProvider);
+        },
+      ),
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),
       ChangeNotifierProvider(create: (_) => UserNotificationStore()),
       ChangeNotifierProvider(create: (_) => SplashHoldProvider()),
