@@ -157,6 +157,15 @@ class LemmaAudioService {
     );
   }
 
+  /// Stops any currently playing lemma audio immediately. Safe to call when
+  /// nothing is playing. Resolves the in-flight `playLemma` future so its
+  /// caller's `if (!mounted) return;` guards run normally on the next
+  /// microtask, then halts the platform player.
+  static Future<void> stop() async {
+    _resolve();
+    await _player.stop();
+  }
+
   static void _resolve({Object? error}) {
     final c = _completer;
     if (c == null) return;
