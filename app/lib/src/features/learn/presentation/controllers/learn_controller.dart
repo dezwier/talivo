@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
@@ -231,6 +232,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   void nextCard() {
     if (_stateController.currentLessonIndex <
         _stateController.exercises.length - 1) {
+      unawaited(LemmaAudioService.stop());
       _stateController
           .setCurrentLessonIndex(_stateController.currentLessonIndex + 1);
     }
@@ -238,12 +240,14 @@ class LearnController extends ChangeNotifier implements FilterState {
 
   void previousCard() {
     if (_stateController.currentLessonIndex > 0) {
+      unawaited(LemmaAudioService.stop());
       _stateController
           .setCurrentLessonIndex(_stateController.currentLessonIndex - 1);
     }
   }
 
   Future<void> finishLesson() async {
+    unawaited(LemmaAudioService.stop());
     // Show report card immediately (offline-first approach)
     _stateController.setShowReportCard(true);
     _stateController.setLessonActive(false);
@@ -281,6 +285,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   }
 
   Future<void> dismissLesson({bool saveProgress = false}) async {
+    unawaited(LemmaAudioService.stop());
     if (saveProgress &&
         _authProvider.currentUser != null &&
         _lessonController.exercisePerformances.isNotEmpty) {

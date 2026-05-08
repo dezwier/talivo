@@ -71,16 +71,22 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   }
 
   void _maybeAutoPlay() {
-    if (!widget.autoPlay || _hasAutoPlayed) return;
+    if (!widget.autoPlay || _hasAutoPlayed || _isBusy) return;
     _hasAutoPlayed = true;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _play();
-    });
+    // Mark busy synchronously so the first frame draws the disabled state —
+    // skipping `setState` and the post-frame indirection avoids a 1-frame
+    // "enabled flicker" before the autoplay handler kicks in.
+    _isBusy = true;
+    _runPlay();
   }
 
   Future<void> _play({bool forceGenerate = false}) async {
     if (!mounted || _isBusy) return;
     setState(() => _isBusy = true);
+    await _runPlay(forceGenerate: forceGenerate);
+  }
+
+  Future<void> _runPlay({bool forceGenerate = false}) async {
     try {
       final generated = await LemmaAudioService.playLemma(
         lemmaId: widget.lemmaId,
