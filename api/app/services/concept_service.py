@@ -17,6 +17,8 @@ from app.models.models import (
     GrammarBreakdownUsageLog,
     GrammarCatalogLemma,
     Lemma,
+    LemmaScript,
+    LemmaWord,
     User,
     UserLemmaScript,
     Exercise,
@@ -49,6 +51,7 @@ def delete_concept_and_associated_resources(
     This function deletes:
     - All ConceptTopic records for this concept
     - All user progress rows that reference lemmas for this concept
+    - LemmaScript and LemmaWord rows for those lemmas (must precede Lemma delete)
     - All Lemmas for this concept
     - The concept's image file (if it exists)
     - The Concept itself
@@ -119,6 +122,17 @@ def delete_concept_and_associated_resources(
                 session.add(exercise)
         for user_lemma_script in user_lemma_scripts:
             session.delete(user_lemma_script)
+
+        # LemmaScript / LemmaWord use lemma_id in composite PK; delete rows before Lemma
+        # or SQLAlchemy tries to null FK columns when deleting Lemma (AssertionError).
+        for ls in session.exec(
+            select(LemmaScript).where(LemmaScript.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all():
+            session.delete(ls)
+        for lw in session.exec(
+            select(LemmaWord).where(LemmaWord.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all():
+            session.delete(lw)
     
     # Delete all lemmas
     for lemma in lemmas:
@@ -193,6 +207,15 @@ def delete_concept_and_associated_resources_no_commit(
         for user_lemma_script in user_lemma_scripts:
             session.delete(user_lemma_script)
 
+        for ls in session.exec(
+            select(LemmaScript).where(LemmaScript.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all():
+            session.delete(ls)
+        for lw in session.exec(
+            select(LemmaWord).where(LemmaWord.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all():
+            session.delete(lw)
+
     for lemma in lemmas:
         session.delete(lemma)
 
@@ -247,6 +270,15 @@ def delete_concept_owned_resources_only(session: Session, concept_id: int) -> No
         ).all()
         for grammar_breakdown in grammar_breakdowns:
             session.delete(grammar_breakdown)
+
+        for ls in session.exec(
+            select(LemmaScript).where(LemmaScript.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all():
+            session.delete(ls)
+        for lw in session.exec(
+            select(LemmaWord).where(LemmaWord.lemma_id.in_(lemma_ids))  # type: ignore
+        ).all():
+            session.delete(lw)
 
     for lemma in lemmas:
         session.delete(lemma)
