@@ -19,6 +19,8 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   bool _hasPerformedInitialLoad = false;
   bool _hasSignalledSplashReady = false;
   bool _isLanguageSwitchInProgress = false;
+  /// True from language-switch until post-switch `_handleRefresh` completes; lesson scenario buttons stay off until then.
+  bool _learnHubLessonActionsPending = false;
   int _activeLanguageSwitchToken = 0;
   _LearnStartSnapshot? _frozenLearnStartSnapshot;
   String? _frozenErrorMessage;
@@ -99,7 +101,11 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     if (!_hasPerformedInitialLoad) return;
     if (_controller.currentUser == null) return;
     if (_controller.isLessonActive) return;
-    if (_isLanguageSwitchInProgress || _isInitializingController) return;
+    if (_isLanguageSwitchInProgress ||
+        _learnHubLessonActionsPending ||
+        _isInitializingController) {
+      return;
+    }
     unawaited(_handleRefresh());
   }
 
@@ -279,6 +285,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       setState(() {
         _isLanguageSwitchInProgress = true;
+        _learnHubLessonActionsPending = true;
         _lockGrammarButtonVisibility = true;
         _frozenIsLoggedOut = !authProvider.isLoggedIn;
         _frozenCanShowGrammarButton =
@@ -298,6 +305,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         _learningScriptOptions = [];
       });
     }
+    var scheduledPostSwitchRefresh = false;
     try {
       final topicsProvider =
           Provider.of<TopicsProvider>(context, listen: false);
@@ -316,6 +324,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       // Keep language-switch lock scoped to state reconfiguration only.
       // Full lesson refresh can be expensive for some languages (exercise generation),
       // so run it after unlock to avoid blocking "start lesson" interactions.
+      scheduledPostSwitchRefresh = true;
       unawaited(_refreshAfterLanguageSwitchUnlock(switchToken));
       await _waitForNextFrame();
     } finally {
@@ -327,6 +336,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           _frozenShowReportCard = null;
           _frozenIsLessonActive = null;
           _frozenIsLoggedOut = null;
+          if (!scheduledPostSwitchRefresh) {
+            _learnHubLessonActionsPending = false;
+          }
         });
         unawaited(_releaseGrammarButtonVisibilityLock(switchToken));
       }
@@ -334,9 +346,14 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _refreshAfterLanguageSwitchUnlock(int switchToken) async {
-    await Future<void>.delayed(const Duration(milliseconds: 1));
-    if (!mounted || switchToken != _activeLanguageSwitchToken) return;
-    await _handleRefresh();
+    try {
+      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      await _handleRefresh();
+    } finally {
+      if (mounted && switchToken == _activeLanguageSwitchToken) {
+        setState(() => _learnHubLessonActionsPending = false);
+      }
+    }
   }
 
   Future<void> _releaseGrammarButtonVisibilityLock(int switchToken) async {
@@ -703,6 +720,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         builder: (context, _) {
           final l10n = AppLocalizations.of(context)!;
           final freezeUi = _isLanguageSwitchInProgress;
+          final showLearnHubProgress =
+              _isLanguageSwitchInProgress || _learnHubLessonActionsPending;
+          final lessonActionsLocked = _learnHubLessonActionsPending;
           final effectiveIsLoggedOut =
               freezeUi ? (_frozenIsLoggedOut ?? isLoggedOut) : isLoggedOut;
           final effectiveErrorMessage =
@@ -894,7 +914,8 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                               cardMode: cardMode,
                             );
                           },
-                    onGenerateAndStartLesson: effectiveIsLoggedOut
+                    onGenerateAndStartLesson: effectiveIsLoggedOut ||
+                            lessonActionsLocked
                         ? null
                         : (cardsToLearn, cardMode) async {
                             if (mounted) {
@@ -955,7 +976,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 right: 0,
                 child: IgnorePointer(
                   child: AnimatedOpacity(
-                    opacity: _isLanguageSwitchInProgress ? 1 : 0,
+                    opacity: showLearnHubProgress ? 1 : 0,
                     duration: const Duration(milliseconds: 120),
                     child: const SafeArea(
                       bottom: false,
