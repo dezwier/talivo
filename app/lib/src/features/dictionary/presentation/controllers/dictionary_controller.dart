@@ -465,6 +465,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     return _loadUserAndDictionary(reset: true, isRefresh: true);
   }
 
+  /// Updates filters for the new native/learning pair. Does not fetch the dictionary;
+  /// [DictionaryScreenState] runs one [refresh] after topics are synced under initialization.
   Future<void> applyLanguageSwitchAndRefresh({
     required List<String> visibleLanguageCodes,
   }) async {
@@ -479,12 +481,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     } finally {
       endInitialization();
     }
-    await _loadConceptCountTotal();
-    await _loadUserAndDictionary(
-      reset: true,
-      isRefresh: true,
-      showLoading: false,
-    );
   }
 
   /// Refreshes a single concept item in-place so only that card updates.
