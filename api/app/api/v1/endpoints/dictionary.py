@@ -1,9 +1,6 @@
 """
 Dictionary endpoints for retrieving paired dictionary items.
 """
-# pyright: reportAttributeAccessIssue=false
-# pyright: reportCallIssue=false
-# pyright: reportArgumentType=false
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 from sqlalchemy import func, or_

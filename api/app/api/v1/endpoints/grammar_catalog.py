@@ -4,10 +4,6 @@ Grammar catalog endpoints for listing grammar features and fetching localized ar
 This is used by the Learn tab Grammar catalog UI.
 """
 
-# pyright: reportAttributeAccessIssue=false
-# pyright: reportCallIssue=false
-# pyright: reportArgumentType=false
-
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlmodel import Session, select
 from sqlalchemy import func

@@ -11,7 +11,7 @@ import 'package:archipelago/src/features/shared/data/token_storage.dart';
 /// Provides:
 /// - Automatic token management
 /// - Consistent error handling
-/// - Retry logic for transient failures
+/// - Retry logic for transient failures (idempotent verbs only)
 /// - Optional global 401 handler: when set, called before throwing [AuthenticationException]
 class ApiClient {
   static final ApiClient _instance = ApiClient._internal();
@@ -38,7 +38,6 @@ class ApiClient {
   /// Base URL for API requests
   String get baseUrl => ApiConfig.apiBaseUrl;
 
-  /// Get default headers (Content-Type and X-API-Key from ApiConfig when set)
   Map<String, String> _getDefaultHeaders() {
     return Map<String, String>.from(ApiConfig.getDefaultHeaders());
   }
@@ -93,6 +92,103 @@ class ApiClient {
     }
   }
 
+  /// Build a URI for [path], optionally adding query parameters.
+  Uri _buildUri(String path, {Map<String, String>? queryParameters}) {
+    var uri = Uri.parse('$baseUrl$path');
+    if (queryParameters != null && queryParameters.isNotEmpty) {
+      uri = uri.replace(queryParameters: queryParameters);
+    }
+    return uri;
+  }
+
+  /// Decode a 2xx JSON response body, returning `null` for empty bodies.
+  ///
+  /// When [requireJsonContentType] is true (POST), bodies whose Content-Type does
+  /// not contain `application/json` are returned as `null` (caller treats as binary).
+  dynamic _decodeJsonResponse(
+    http.Response response, {
+    bool requireJsonContentType = false,
+  }) {
+    if (response.body.isEmpty) return null;
+    if (requireJsonContentType) {
+      final contentType = response.headers['content-type']?.toLowerCase() ?? '';
+      if (!contentType.contains('application/json')) return null;
+    }
+    return jsonDecode(response.body);
+  }
+
+  /// Issue a single HTTP request with the given [method] and JSON [body].
+  Future<http.Response> _dispatch(
+    String method,
+    Uri uri,
+    Map<String, String> headers,
+    Object? body,
+  ) {
+    final encodedBody = body != null ? jsonEncode(body) : null;
+    switch (method) {
+      case 'GET':
+        return http.get(uri, headers: headers);
+      case 'POST':
+        return http.post(uri, headers: headers, body: encodedBody);
+      case 'PUT':
+        return http.put(uri, headers: headers, body: encodedBody);
+      case 'PATCH':
+        return http.patch(uri, headers: headers, body: encodedBody);
+      case 'DELETE':
+        return http.delete(uri, headers: headers);
+      default:
+        throw StateError('Unsupported HTTP method: $method');
+    }
+  }
+
+  /// Shared JSON request pipeline.
+  ///
+  /// Wraps body encoding, header assembly, dispatch, decoding, and error mapping.
+  /// When [retry] is true, the request is wrapped in [_withRetry] (use only for
+  /// idempotent verbs).
+  Future<dynamic> _send(
+    String method,
+    String path, {
+    Map<String, String>? queryParameters,
+    Object? body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+    String? authTokenOverride,
+    bool retry = false,
+    bool requireJsonContentType = false,
+  }) {
+    Future<dynamic> once() async {
+      try {
+        final uri = _buildUri(path, queryParameters: queryParameters);
+        final headers = await _getHeaders(
+          additionalHeaders: additionalHeaders,
+          skipAuth: skipAuth,
+          authTokenOverride: authTokenOverride,
+        );
+
+        final response = await _dispatch(method, uri, headers, body);
+
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return _decodeJsonResponse(
+            response,
+            requireJsonContentType: requireJsonContentType,
+          );
+        }
+        _handleError(response, skipSessionExpiredOn401: skipAuth);
+      } on ApiException {
+        rethrow;
+      } catch (e) {
+        if (e is ApiException) rethrow;
+        throw NetworkException(
+          'Network error: ${e.toString()}',
+          originalError: e,
+        );
+      }
+    }
+
+    return retry ? _withRetry(once) : once();
+  }
+
   /// Perform GET request
   ///
   /// [path] - API endpoint path (e.g., '/topics' or '/concepts/123')
@@ -110,48 +206,144 @@ class ApiClient {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
     String? authTokenOverride,
-  }) async {
-    return _withRetry(() => _getOnce(
-          path,
-          queryParameters: queryParameters,
-          additionalHeaders: additionalHeaders,
-          skipAuth: skipAuth,
-          authTokenOverride: authTokenOverride,
-        ));
+  }) {
+    return _send(
+      'GET',
+      path,
+      queryParameters: queryParameters,
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
+      retry: true,
+    );
   }
 
-  Future<dynamic> _getOnce(
+  /// Perform POST request
+  ///
+  /// Returns decoded JSON response (or `null` for empty / non-JSON bodies).
+  /// Throws [ApiException] on error.
+  Future<dynamic> post(
     String path, {
-    Map<String, String>? queryParameters,
+    dynamic body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+    String? authTokenOverride,
+  }) {
+    return _send(
+      'POST',
+      path,
+      body: body,
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
+      requireJsonContentType: true,
+    );
+  }
+
+  /// Perform PUT request
+  Future<dynamic> put(
+    String path, {
+    dynamic body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+    String? authTokenOverride,
+  }) {
+    return _send(
+      'PUT',
+      path,
+      body: body,
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
+    );
+  }
+
+  /// Perform PATCH request
+  Future<dynamic> patch(
+    String path, {
+    dynamic body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+    String? authTokenOverride,
+  }) {
+    return _send(
+      'PATCH',
+      path,
+      body: body,
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
+    );
+  }
+
+  /// Perform DELETE request
+  Future<dynamic> delete(
+    String path, {
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+    String? authTokenOverride,
+  }) {
+    return _send(
+      'DELETE',
+      path,
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
+    );
+  }
+
+  /// Perform multipart POST request (for file uploads)
+  ///
+  /// [files] entries can be [File], `({List<int> bytes, String filename})`, or a list of those records.
+  ///
+  /// Returns decoded JSON response, or `{'success': true}` for binary responses.
+  /// Throws [ApiException] on error.
+  Future<dynamic> postMultipart(
+    String path, {
+    Map<String, String>? fields,
+    Map<String, dynamic>? files,
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
     try {
-      var uri = Uri.parse('$baseUrl$path');
-      if (queryParameters != null && queryParameters.isNotEmpty) {
-        uri = uri.replace(queryParameters: queryParameters);
-      }
-
+      final uri = _buildUri(path);
       final headers = await _getHeaders(
         additionalHeaders: additionalHeaders,
         skipAuth: skipAuth,
         authTokenOverride: authTokenOverride,
       );
+      headers.remove('Content-Type');
 
-      final response = await http.get(uri, headers: headers);
+      final request = http.MultipartRequest('POST', uri)
+        ..headers.addAll(headers);
+
+      if (fields != null) {
+        request.fields.addAll(fields);
+      }
+
+      if (files != null) {
+        for (final entry in files.entries) {
+          await _addMultipartFiles(request, entry.key, entry.value);
+        }
+      }
+
+      final response = await http.Response.fromStream(await request.send());
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        if (response.body.isEmpty) {
-          return null;
+        if (response.body.isEmpty) return null;
+        final contentType = response.headers['content-type'] ?? '';
+        if (contentType.startsWith('image/') ||
+            contentType.startsWith('application/octet-stream') ||
+            contentType.startsWith('application/pdf') ||
+            !contentType.contains('application/json')) {
+          return {'success': true};
         }
-        return jsonDecode(response.body);
-      }
-      if (response.statusCode >= 500) {
-        throw ServerException(
-          parseApiErrorResponse(response),
-          response.statusCode,
-        );
+        try {
+          return jsonDecode(response.body);
+        } catch (_) {
+          return {'success': true};
+        }
       }
       _handleError(response, skipSessionExpiredOn401: skipAuth);
     } on ApiException {
@@ -165,334 +357,31 @@ class ApiClient {
     }
   }
 
-  /// Perform POST request
-  ///
-  /// [path] - API endpoint path
-  /// [body] - Request body (will be JSON encoded)
-  /// [additionalHeaders] - Optional additional headers
-  /// [skipAuth] - If true, skip adding authentication token
-  /// [authTokenOverride] - If set, use this token instead of TokenStorage
-  ///
-  /// Returns decoded JSON response
-  /// Throws [ApiException] on error
-  Future<dynamic> post(
-    String path, {
-    dynamic body,
-    Map<String, String>? additionalHeaders,
-    bool skipAuth = false,
-    String? authTokenOverride,
-  }) async {
-    try {
-      final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(
-        additionalHeaders: additionalHeaders,
-        skipAuth: skipAuth,
-        authTokenOverride: authTokenOverride,
+  Future<void> _addMultipartFiles(
+    http.MultipartRequest request,
+    String field,
+    Object? value,
+  ) async {
+    if (value is File) {
+      request.files.add(
+        await http.MultipartFile.fromPath(field, value.path),
       );
-
-      final response = await http.post(
-        uri,
-        headers: headers,
-        body: body != null ? jsonEncode(body) : null,
+    } else if (value is ({List<int> bytes, String filename})) {
+      request.files.add(
+        http.MultipartFile.fromBytes(field, value.bytes, filename: value.filename),
       );
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        if (response.body.isEmpty) {
-          return null;
+    } else if (value is List) {
+      for (final item in value) {
+        if (item is ({List<int> bytes, String filename})) {
+          request.files.add(
+            http.MultipartFile.fromBytes(field, item.bytes, filename: item.filename),
+          );
         }
-        // Check Content-Type header - only parse as JSON if it's application/json
-        final contentType = response.headers['content-type']?.toLowerCase() ?? '';
-        if (contentType.contains('application/json')) {
-          return jsonDecode(response.body);
-        } else {
-          // For non-JSON responses (like binary files), return null
-          // The caller should handle binary responses differently
-          return null;
-        }
-      } else {
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
       }
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw NetworkException(
-        'Network error: ${e.toString()}',
-        originalError: e,
-      );
     }
   }
 
-  /// Perform PUT request
-  /// 
-  /// [path] - API endpoint path
-  /// [body] - Request body (will be JSON encoded)
-  /// [additionalHeaders] - Optional additional headers
-  /// [skipAuth] - If true, skip adding authentication token
-  /// 
-  /// Returns decoded JSON response
-  /// Throws [ApiException] on error
-  Future<dynamic> put(
-    String path, {
-    dynamic body,
-    Map<String, String>? additionalHeaders,
-    bool skipAuth = false,
-    String? authTokenOverride,
-  }) async {
-    try {
-      final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(
-        additionalHeaders: additionalHeaders,
-        skipAuth: skipAuth,
-        authTokenOverride: authTokenOverride,
-      );
-
-      final response = await http.put(
-        uri,
-        headers: headers,
-        body: body != null ? jsonEncode(body) : null,
-      );
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        if (response.body.isEmpty) {
-          return null;
-        }
-        return jsonDecode(response.body);
-      } else {
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
-      }
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw NetworkException(
-        'Network error: ${e.toString()}',
-        originalError: e,
-      );
-    }
-  }
-
-  /// Perform PATCH request
-  /// 
-  /// [path] - API endpoint path
-  /// [body] - Request body (will be JSON encoded)
-  /// [additionalHeaders] - Optional additional headers
-  /// [skipAuth] - If true, skip adding authentication token
-  /// 
-  /// Returns decoded JSON response
-  /// Throws [ApiException] on error
-  Future<dynamic> patch(
-    String path, {
-    dynamic body,
-    Map<String, String>? additionalHeaders,
-    bool skipAuth = false,
-    String? authTokenOverride,
-  }) async {
-    try {
-      final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(
-        additionalHeaders: additionalHeaders,
-        skipAuth: skipAuth,
-        authTokenOverride: authTokenOverride,
-      );
-
-      final response = await http.patch(
-        uri,
-        headers: headers,
-        body: body != null ? jsonEncode(body) : null,
-      );
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        if (response.body.isEmpty) {
-          return null;
-        }
-        return jsonDecode(response.body);
-      } else {
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
-      }
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw NetworkException(
-        'Network error: ${e.toString()}',
-        originalError: e,
-      );
-    }
-  }
-
-  /// Perform DELETE request
-  /// 
-  /// [path] - API endpoint path
-  /// [additionalHeaders] - Optional additional headers
-  /// [skipAuth] - If true, skip adding authentication token
-  /// 
-  /// Returns decoded JSON response (if any)
-  /// Throws [ApiException] on error
-  Future<dynamic> delete(
-    String path, {
-    Map<String, String>? additionalHeaders,
-    bool skipAuth = false,
-    String? authTokenOverride,
-  }) async {
-    try {
-      final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(
-        additionalHeaders: additionalHeaders,
-        skipAuth: skipAuth,
-        authTokenOverride: authTokenOverride,
-      );
-
-      final response = await http.delete(uri, headers: headers);
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        if (response.body.isEmpty) {
-          return null;
-        }
-        return jsonDecode(response.body);
-      } else {
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
-      }
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw NetworkException(
-        'Network error: ${e.toString()}',
-        originalError: e,
-      );
-    }
-  }
-
-  /// Perform multipart POST request (for file uploads)
-  /// 
-  /// [path] - API endpoint path
-  /// [fields] - Form fields
-  /// [files] - Map of field name to file bytes and filename, or File object
-  /// [additionalHeaders] - Optional additional headers
-  /// [skipAuth] - If true, skip adding authentication token
-  /// 
-  /// Returns decoded JSON response
-  /// Throws [ApiException] on error
-  Future<dynamic> postMultipart(
-    String path, {
-    Map<String, String>? fields,
-    Map<String, dynamic>? files, // Can be ({List<int> bytes, String filename}) or File
-    Map<String, String>? additionalHeaders,
-    bool skipAuth = false,
-    String? authTokenOverride,
-  }) async {
-    try {
-      final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(
-        additionalHeaders: additionalHeaders,
-        skipAuth: skipAuth,
-        authTokenOverride: authTokenOverride,
-      );
-      
-      // Remove Content-Type header for multipart (http package will set it)
-      headers.remove('Content-Type');
-
-      final request = http.MultipartRequest('POST', uri);
-      request.headers.addAll(headers);
-
-      // Add fields
-      if (fields != null) {
-        request.fields.addAll(fields);
-      }
-
-      // Add files
-      if (files != null) {
-        for (final entry in files.entries) {
-          final value = entry.value;
-          if (value is File) {
-            request.files.add(
-              await http.MultipartFile.fromPath(entry.key, value.path),
-            );
-          } else if (value is ({List<int> bytes, String filename})) {
-            request.files.add(
-              http.MultipartFile.fromBytes(
-                entry.key,
-                value.bytes,
-                filename: value.filename,
-              ),
-            );
-          } else if (value is List) {
-            // Multiple files under the same field name (e.g. for batch uploads)
-            for (final item in value) {
-              if (item is ({List<int> bytes, String filename})) {
-                request.files.add(
-                  http.MultipartFile.fromBytes(
-                    entry.key,
-                    item.bytes,
-                    filename: item.filename,
-                  ),
-                );
-              }
-            }
-          }
-        }
-      }
-
-      final streamedResponse = await request.send();
-      final response = await http.Response.fromStream(streamedResponse);
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        if (response.body.isEmpty) {
-          return null;
-        }
-        
-        // Check if response is binary (image, file, etc.)
-        final contentType = response.headers['content-type'] ?? '';
-        if (contentType.startsWith('image/') || 
-            contentType.startsWith('application/octet-stream') ||
-            contentType.startsWith('application/pdf') ||
-            !contentType.contains('application/json')) {
-          // For binary responses, return success indicator
-          // The actual file data isn't needed for upload endpoints
-          return {'success': true};
-        }
-        
-        // Try to parse as JSON
-        try {
-          return jsonDecode(response.body);
-        } catch (e) {
-          // If JSON parsing fails but status is success, assume it's binary
-          return {'success': true};
-        }
-      } else {
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
-      }
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw NetworkException(
-        'Network error: ${e.toString()}',
-        originalError: e,
-      );
-    }
-  }
-
-  /// Perform POST request and return raw bytes (for binary responses like images)
-  /// 
-  /// [path] - API endpoint path
-  /// [body] - Request body (will be JSON encoded)
-  /// [additionalHeaders] - Optional additional headers
-  /// [skipAuth] - If true, skip adding authentication token
-  /// 
-  /// Returns raw response bytes
-  /// Throws [ApiException] on error
+  /// Perform POST request and return raw bytes (for binary responses like images).
   Future<List<int>> postBytes(
     String path, {
     dynamic body,
@@ -518,73 +407,36 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    try {
-      final uri = Uri.parse('$baseUrl$path');
-      final requestHeaders = await _getHeaders(
-        additionalHeaders: additionalHeaders,
-        skipAuth: skipAuth,
-        authTokenOverride: authTokenOverride,
-      );
-
-      final response = await http.post(
-        uri,
-        headers: requestHeaders,
-        body: body != null ? jsonEncode(body) : null,
-      );
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        final headers = <String, String>{};
-        response.headers.forEach((k, v) {
-          headers[k.toLowerCase()] = v;
-        });
-        return (bytes: response.bodyBytes, headers: headers);
-      } else {
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
-      }
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      if (e is ApiException) {
-        rethrow;
-      }
-      throw NetworkException(
-        'Network error: ${e.toString()}',
-        originalError: e,
-      );
-    }
+    final response = await _sendBytes(
+      'POST',
+      _buildUri(path),
+      body: body,
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
+    );
+    final headers = <String, String>{};
+    response.headers.forEach((k, v) {
+      headers[k.toLowerCase()] = v;
+    });
+    return (bytes: response.bodyBytes, headers: headers);
   }
 
   /// Perform GET request and return raw bytes (e.g. for images).
-  /// [path] - API path (e.g. '/assets/123.jpg')
-  /// [additionalHeaders] - e.g. {'Cache-Control': 'no-cache'} to bypass cache
   Future<List<int>> getBytes(
     String path, {
     Map<String, String>? additionalHeaders,
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
-    try {
-      final uri = Uri.parse('$baseUrl$path');
-      final headers = await _getHeaders(
-        additionalHeaders: additionalHeaders,
-        skipAuth: skipAuth,
-        authTokenOverride: authTokenOverride,
-      );
-      final response = await http.get(uri, headers: headers);
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        return response.bodyBytes;
-      } else {
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
-      }
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      if (e is ApiException) rethrow;
-      throw NetworkException(
-        'Network error: ${e.toString()}',
-        originalError: e,
-      );
-    }
+    final response = await _sendBytes(
+      'GET',
+      _buildUri(path),
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
+    );
+    return response.bodyBytes;
   }
 
   /// GET raw bytes from a full URL (e.g. for assets served at app root, not under /api/v1).
@@ -594,19 +446,36 @@ class ApiClient {
     bool skipAuth = false,
     String? authTokenOverride,
   }) async {
+    final response = await _sendBytes(
+      'GET',
+      Uri.parse(fullUrl),
+      additionalHeaders: additionalHeaders,
+      skipAuth: skipAuth,
+      authTokenOverride: authTokenOverride,
+    );
+    return response.bodyBytes;
+  }
+
+  /// Shared raw-bytes pipeline used by [getBytes], [postBytes], [getBytesFromUrl], etc.
+  Future<http.Response> _sendBytes(
+    String method,
+    Uri uri, {
+    Object? body,
+    Map<String, String>? additionalHeaders,
+    bool skipAuth = false,
+    String? authTokenOverride,
+  }) async {
     try {
-      final uri = Uri.parse(fullUrl);
       final headers = await _getHeaders(
         additionalHeaders: additionalHeaders,
         skipAuth: skipAuth,
         authTokenOverride: authTokenOverride,
       );
-      final response = await http.get(uri, headers: headers);
+      final response = await _dispatch(method, uri, headers, body);
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        return response.bodyBytes;
-      } else {
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
+        return response;
       }
+      _handleError(response, skipSessionExpiredOn401: skipAuth);
     } on ApiException {
       rethrow;
     } catch (e) {

@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/close_exercise_intents.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -18,19 +19,6 @@ import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:provider/provider.dart';
-
-/// Intent for Next button action
-class _NextButtonIntent extends Intent {
-  const _NextButtonIntent();
-}
-
-class _SkipButtonIntent extends Intent {
-  const _SkipButtonIntent();
-}
-
-class _HintButtonIntent extends Intent {
-  const _HintButtonIntent();
-}
 
 /// Widget that displays a Close Exercise
 /// Shows an image at the top, native phrase below, and learning phrase with random words replaced by input fields
@@ -1168,11 +1156,11 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         return Shortcuts(
           shortcuts: {
             if (showEnterShortcut || showContinueButton)
-              const SingleActivator(LogicalKeyboardKey.enter): _NextButtonIntent(),
+              const SingleActivator(LogicalKeyboardKey.enter): const CloseExerciseNextIntent(),
           },
           child: Actions(
             actions: {
-              _NextButtonIntent: CallbackAction<_NextButtonIntent>(
+              CloseExerciseNextIntent: CallbackAction<CloseExerciseNextIntent>(
                 onInvoke: (_) {
                   if (_hasAnswered && !waitingAudio) {
                     _handleSecondNext();
@@ -1183,13 +1171,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                   return null;
                 },
               ),
-              _SkipButtonIntent: CallbackAction<_SkipButtonIntent>(
+              CloseExerciseSkipIntent: CallbackAction<CloseExerciseSkipIntent>(
                 onInvoke: (_) {
                   _handleSkip();
                   return null;
                 },
               ),
-              _HintButtonIntent: CallbackAction<_HintButtonIntent>(
+              CloseExerciseHintIntent: CallbackAction<CloseExerciseHintIntent>(
                 onInvoke: (_) {
                   _handleHint();
                   return null;

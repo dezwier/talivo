@@ -1,9 +1,6 @@
 """
 Users endpoint for community features.
 """
-# pyright: reportAttributeAccessIssue=false
-# pyright: reportCallIssue=false
-# pyright: reportArgumentType=false
 from fastapi import APIRouter, Depends, Query
 from sqlmodel import Session
 from typing import Optional

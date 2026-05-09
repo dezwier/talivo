@@ -1,9 +1,6 @@
 """
 Lemma CRUD endpoints.
 """
-# pyright: reportAttributeAccessIssue=false
-# pyright: reportCallIssue=false
-# pyright: reportArgumentType=false
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlmodel import Session, select
 from sqlalchemy.exc import IntegrityError
@@ -19,7 +16,6 @@ from app.models.grammar_article import GrammarArticle
 from app.services.dictionary_service import fetch_cefr_by_grammar_catalog_ids
 from app.schemas.lemma import (
     LemmaResponse,
-    LemmaWordData,
     LemmaWithUserDataResponse,
     LemmaGrammarTagResponse,
     CreateLemmaRequest,
@@ -40,6 +36,7 @@ from app.services.lemma_service import (
     validate_language_codes,
     find_concept_by_term,
 )
+from app.services.lemma_response_service import build_lemma_response
 from app.services.lemma_script_service import upsert_default_script_text_for_language
 from app.services.lemma_script_service import (
     build_default_script_text_subquery,
@@ -64,42 +61,6 @@ from app.core.dependencies import get_redis
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/lemmas", tags=["lemmas"])
-
-
-def _build_lemma_response(
-    lemma: Lemma,
-    script_texts: list[dict[str, object]] | None = None,
-) -> LemmaResponse:
-    resolved_script_texts = script_texts or []
-    default_text = ""
-    for row in resolved_script_texts:
-        if row.get("is_default") is True:
-            default_text = str(row.get("text") or "").strip()
-            break
-    if not default_text and resolved_script_texts:
-        default_text = str(resolved_script_texts[0].get("text") or "").strip()
-
-    return LemmaResponse(
-        id=lemma.id,
-        concept_id=lemma.concept_id,
-        language_code=lemma.language_code,
-        translation=ensure_capitalized(default_text) if default_text else "",
-        script_texts=resolved_script_texts,
-        description=lemma.description,
-        ipa=lemma.ipa,
-        notes=lemma.notes,
-        entry_kind=lemma.entry_kind,
-        lemma_word=(
-            LemmaWordData(
-                pos=lemma.word_features.pos,
-                gender=lemma.word_features.gender,
-                article=lemma.word_features.article,
-                example_sentence=lemma.word_features.example_sentence,
-            )
-            if lemma.word_features is not None
-            else None
-        ),
-    )
 
 
 @router.get("", response_model=List[LemmaResponse])
@@ -135,7 +96,7 @@ async def get_lemmas(
     ).all()
     script_payloads = build_lemma_script_payloads(session, [lemma.id for lemma in lemmas if lemma.id is not None])
 
-    return [_build_lemma_response(lemma, script_payloads.get(lemma.id, [])) for lemma in lemmas]
+    return [build_lemma_response(lemma, script_payloads.get(lemma.id, [])) for lemma in lemmas]
 
 
 @router.get("/concept/{concept_id}", response_model=List[LemmaWithUserDataResponse])
@@ -235,7 +196,7 @@ async def get_lemmas_by_concept_id(
     # Build response without progress payload (cards are independent from lesson progress)
     result = []
     for lemma in lemmas:
-        base_response = _build_lemma_response(
+        base_response = build_lemma_response(
             lemma,
             script_payloads.get(lemma.id, []),
         )
@@ -307,7 +268,7 @@ async def create_lemma(
         ) from e
     if lemma.id is not None:
         schedule_grammar_breakdown_prefill(lemma.id)
-    return _build_lemma_response(
+    return build_lemma_response(
         lemma,
         build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
     )
@@ -664,7 +625,7 @@ async def get_lemma(
             detail="Lemma not found"
         )
     
-    return _build_lemma_response(
+    return build_lemma_response(
         lemma,
         build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
     )
@@ -787,7 +748,7 @@ async def update_lemma(
     if grammar_breakdown_surface_changed and lemma.id is not None:
         schedule_grammar_breakdown_prefill(lemma.id)
     
-    return _build_lemma_response(
+    return build_lemma_response(
         lemma,
         build_lemma_script_payloads(session, [lemma.id]).get(lemma.id, []),
     )

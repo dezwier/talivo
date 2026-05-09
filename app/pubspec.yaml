@@ -42,8 +42,8 @@ dependencies:
   connectivity_plus: ^6.1.4
   volume_controller: ^3.4.0
 
-  image_picker_android: any
-  image_picker_platform_interface: any
+  image_picker_android: ^0.8.13+13
+  image_picker_platform_interface: ^2.11.1
 dev_dependencies:
   sentry_dart_plugin: ^3.2.1
   flutter_test:

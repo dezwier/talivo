@@ -8,7 +8,6 @@ requests
 pydantic-settings
 email-validator
 python-dotenv
-nltk
 pillow
 jinja2
 arabic-reshaper
@@ -17,7 +16,6 @@ google-cloud-texttospeech
 google-auth
 google-api-python-client
 PyJWT
-python-jose[cryptography]
 passlib[bcrypt]
 redis
 arq

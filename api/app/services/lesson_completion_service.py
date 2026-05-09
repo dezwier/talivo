@@ -1,9 +1,6 @@
 """
 Lesson completion service for completing lessons and updating SRS.
 """
-# pyright: reportAttributeAccessIssue=false
-# pyright: reportCallIssue=false
-# pyright: reportArgumentType=false
 from sqlmodel import Session, select
 from typing import Dict
 from datetime import datetime

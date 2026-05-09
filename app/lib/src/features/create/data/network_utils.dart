@@ -1,22 +1,14 @@
 import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/core/api/network_error_message.dart';
 
 class NetworkUtils {
   /// Formats network error messages with helpful connection troubleshooting.
   static String formatNetworkError(dynamic error) {
-    String errorMessage = 'Network error: ${error.toString()}';
-    
-    final errorStr = error.toString();
-    if (errorStr.contains('Connection refused') || 
-        errorStr.contains('Failed host lookup') ||
-        errorStr.contains('SocketException')) {
-      final baseUrl = ApiConfig.baseUrl;
-      errorMessage = 'Cannot connect to server at $baseUrl.\n\n'
-          'Please ensure:\n'
-          '• The API server is running\n'
-          '• You are using the correct API URL for your platform';
-    }
-    
-    return errorMessage;
+    return formatNetworkConnectivityMessage(
+      error as Object,
+      baseUrl: ApiConfig.baseUrl,
+      fallback: 'Network error: ${error.toString()}',
+    );
   }
 
   /// Parses error response from API and returns a formatted error message.

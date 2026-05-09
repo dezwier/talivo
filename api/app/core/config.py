@@ -1,50 +1,85 @@
-from pydantic import Field
-from pydantic_settings import BaseSettings
+from __future__ import annotations
+
+import logging
 import os
 from pathlib import Path
+from typing import Any
 
-# Try to load .env file explicitly before creating Settings
+from pydantic import AliasChoices, Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_logger = logging.getLogger(__name__)
+
+# Try to load the .env file explicitly before constructing Settings so that
+# values present in `.env` override anything previously set in the process
+# environment (e.g. shell exports). Pydantic-settings would otherwise prefer
+# os.environ values.
 try:
     from dotenv import load_dotenv
-    import logging
-    _logger = logging.getLogger(__name__)
-    
-    # Look for .env in api directory (parent of app directory)
-    api_dir = Path(__file__).parent.parent.parent
-    env_path = api_dir / ".env"
-    
-    if env_path.exists():
-        load_dotenv(env_path, override=True)
-        _logger.info(f"Loaded .env file from: {env_path}")
+
+    _api_dir = Path(__file__).parent.parent.parent
+    _env_path = _api_dir / ".env"
+    if _env_path.exists():
+        load_dotenv(_env_path, override=True)
+        _logger.info("Loaded .env file from: %s", _env_path)
     else:
-        # Fallback to current directory
-        current_env = Path(".env")
-        if current_env.exists():
-            load_dotenv(current_env, override=True)
-            _logger.info(f"Loaded .env file from: {current_env.absolute()}")
+        _current_env = Path(".env")
+        if _current_env.exists():
+            load_dotenv(_current_env, override=True)
+            _logger.info("Loaded .env file from: %s", _current_env.absolute())
         else:
             # In production (e.g. Railway) env vars are injected; no .env file. Log at DEBUG only.
-            _logger.debug("No .env file at %s or %s; using environment variables.", env_path, current_env.absolute())
+            _logger.debug(
+                "No .env file at %s or %s; using environment variables.",
+                _env_path,
+                _current_env.absolute(),
+            )
 except ImportError:
-    # dotenv not installed, will rely on environment variables
-    import logging
-    _logger = logging.getLogger(__name__)
-    _logger.warning("python-dotenv not installed. Install it with: pip install python-dotenv")
-except Exception as e:
-    import logging
-    _logger = logging.getLogger(__name__)
-    _logger.warning(f"Error loading .env file: {e}")
+    _logger.warning(
+        "python-dotenv not installed. Install it with: pip install python-dotenv"
+    )
+except Exception as e:  # pragma: no cover - defensive
+    _logger.warning("Error loading .env file: %s", e)
+
+
+def _strip_str(value: Any) -> Any:
+    """Strip whitespace from string values (used as a `before` validator)."""
+    if isinstance(value, str):
+        return value.strip()
+    return value
+
+
+def _coerce_temperature(value: Any) -> Any:
+    """Coerce GEMINI_TEMPERATURE to float; fall back to 0.0 on bad input."""
+    if value is None or value == "":
+        return 0.0
+    if isinstance(value, (int, float)):
+        return float(value)
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _generate_secret_key() -> str:
+    return os.urandom(32).hex()
 
 
 class Settings(BaseSettings):
-    """Application settings loaded from environment variables."""
-    
+    """Application settings loaded from environment variables and `.env`."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        case_sensitive=False,
+        extra="ignore",
+    )
+
     # Database - Railway provides DATABASE_URL (uppercase)
     database_url: str = ""
-    
+
     # API
     api_v1_prefix: str = "/api/v1"
-    
+
     # CORS - set via CORS_ORIGINS env var as comma-separated (e.g. "https://a.com,https://b.com")
     # Stored as str to avoid pydantic JSON parse; parsed to list via property
     cors_origins_str: str = Field(default="*", validation_alias="CORS_ORIGINS")
@@ -52,29 +87,30 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.cors_origins_str.split(",") if o.strip()]
-    
+
     # Google Cloud Translation API
     google_translate_api_key: str = ""
-    
+
     # Google Generative AI (Gemini) API
     google_gemini_api_key: str = ""
     # Gemini model name for text generation (e.g. gemini-3-flash-preview, gemini-2.5-pro). Override with GEMINI_MODEL.
     gemini_model: str = "gemini-3-flash-preview"
     # Gemini generation temperature (0.0–2.0). Lower = more predictable/accurate (e.g. for translations). Default 0.0 for deterministic output.
     gemini_temperature: float = 0.0
-    
+
     # Google Custom Search API (for image retrieval)
     google_custom_search_api_key: str = ""
     google_custom_search_engine_id: str = ""
-    
+
     # Assets storage path (for Railway volumes, set ASSETS_PATH env var)
     assets_path: str = ""
-    
+
     # Redis URL for job queue (set REDIS_URL on Railway; leave empty for local in-process queue)
     redis_url: str = ""
-    
-    # JWT Authentication
-    secret_key: str = ""
+
+    # JWT Authentication. SECRET_KEY falls back to a random hex string when unset
+    # so local dev still works; production enforcement happens below.
+    secret_key: str = Field(default_factory=_generate_secret_key)
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24 * 7  # 7 days
 
@@ -87,7 +123,14 @@ class Settings(BaseSettings):
 
     # OAuth (Google & Apple)
     # Google: comma-separated client IDs (iOS + Android) e.g. "ios-id.apps.googleusercontent.com,android-id.apps.googleusercontent.com"
-    google_oauth_client_ids: str = ""
+    # Accept both GOOGLE_OAUTH_CLIENT_IDS and the singular GOOGLE_OAUTH_CLIENT_ID for backward compatibility.
+    google_oauth_client_ids: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "GOOGLE_OAUTH_CLIENT_IDS",
+            "GOOGLE_OAUTH_CLIENT_ID",
+        ),
+    )
     # Apple: comma-separated audiences for JWT verification — native iOS uses bundle ID; web uses Services ID.
     apple_client_id: str = ""
     # App Store receipt verification (subscriptions). Set APPLE_SHARED_SECRET and APPLE_BUNDLE_ID.
@@ -118,59 +161,23 @@ class Settings(BaseSettings):
     grammar_breakdown_limit_free: int = 1
     grammar_breakdown_limit_subscriber: int = 50
 
-    class Config:
-        env_file = ".env"
-        case_sensitive = False
-        extra = "ignore"  # Ignore extra environment variables
-    
-    def __init__(self, **kwargs):
-        # Ensure we read DATABASE_URL from environment (Railway provides it uppercase)
-        if not kwargs.get("database_url"):
-            kwargs["database_url"] = os.getenv("DATABASE_URL", "")
-        # Read Google API keys from environment (check both env var and .env file)
-        if not kwargs.get("google_translate_api_key"):
-            kwargs["google_translate_api_key"] = os.getenv("GOOGLE_TRANSLATE_API_KEY", "")
-        if not kwargs.get("google_gemini_api_key"):
-            kwargs["google_gemini_api_key"] = os.getenv("GOOGLE_GEMINI_API_KEY", "")
-        gemini_model_env = os.getenv("GEMINI_MODEL", "").strip()
-        if gemini_model_env and "gemini_model" not in kwargs:
-            kwargs["gemini_model"] = gemini_model_env
-        gemini_temp = os.getenv("GEMINI_TEMPERATURE")
-        if gemini_temp is not None and gemini_temp != "" and "gemini_temperature" not in kwargs:
-            try:
-                kwargs["gemini_temperature"] = float(gemini_temp)
-            except ValueError:
-                pass  # keep default if invalid
-        if not kwargs.get("google_custom_search_api_key"):
-            kwargs["google_custom_search_api_key"] = os.getenv("GOOGLE_CUSTOM_SEARCH_API_KEY", "")
-        if not kwargs.get("google_custom_search_engine_id"):
-            kwargs["google_custom_search_engine_id"] = os.getenv("GOOGLE_CUSTOM_SEARCH_ENGINE_ID", "")
-        if not kwargs.get("assets_path"):
-            kwargs["assets_path"] = os.getenv("ASSETS_PATH", "")
-        if not kwargs.get("redis_url"):
-            kwargs["redis_url"] = os.getenv("REDIS_URL", "")
-        if not kwargs.get("secret_key"):
-            kwargs["secret_key"] = os.getenv("SECRET_KEY", os.urandom(32).hex())
-        if not kwargs.get("google_oauth_client_ids"):
-            kwargs["google_oauth_client_ids"] = os.getenv("GOOGLE_OAUTH_CLIENT_IDS", "") or os.getenv("GOOGLE_OAUTH_CLIENT_ID", "")
-        if not kwargs.get("google_play_package_name"):
-            kwargs["google_play_package_name"] = (os.getenv("GOOGLE_PLAY_PACKAGE_NAME", "") or "").strip()
-        if not kwargs.get("google_play_credentials_json"):
-            kwargs["google_play_credentials_json"] = (os.getenv("GOOGLE_PLAY_CREDENTIALS_JSON", "") or "").strip()
-        if not kwargs.get("apple_client_id"):
-            kwargs["apple_client_id"] = os.getenv("APPLE_CLIENT_ID", "")
-        if not kwargs.get("apple_shared_secret"):
-            kwargs["apple_shared_secret"] = (os.getenv("APPLE_SHARED_SECRET", "") or "").strip()
-        if not kwargs.get("apple_bundle_id"):
-            kwargs["apple_bundle_id"] = (os.getenv("APPLE_BUNDLE_ID", "") or "").strip()
-        if not kwargs.get("api_client_secret"):
-            kwargs["api_client_secret"] = (os.getenv("API_CLIENT_SECRET", "") or "").strip()
-        if "sentry_dsn" not in kwargs or not kwargs.get("sentry_dsn"):
-            kwargs["sentry_dsn"] = (os.getenv("SENTRY_DSN", "") or "").strip()
-        cors_env = os.getenv("CORS_ORIGINS", "").strip()
-        if cors_env:
-            kwargs["cors_origins_str"] = cors_env
-        super().__init__(**kwargs)
+    # Strip whitespace from string-typed fields where the previous manual loader did so.
+    _strip_strings = field_validator(
+        "gemini_model",
+        "google_play_package_name",
+        "google_play_credentials_json",
+        "apple_shared_secret",
+        "apple_bundle_id",
+        "api_client_secret",
+        "sentry_dsn",
+        mode="before",
+    )(_strip_str)
+
+    # GEMINI_TEMPERATURE: silently fall back to 0.0 on parse failure (preserves
+    # previous behavior of `try: float(env) except ValueError: pass`).
+    _coerce_temp = field_validator("gemini_temperature", mode="before")(
+        _coerce_temperature
+    )
 
 
 # Sentinel for admin "unlimited" daily quota API responses (JSON-safe).
@@ -201,8 +208,6 @@ if _is_production:
         )
 else:
     if not os.getenv("SECRET_KEY"):
-        import logging
-        _logger = logging.getLogger(__name__)
         _logger.warning(
             "SECRET_KEY environment variable is not set. "
             "A random key will be generated; tokens will be invalidated on server restart. "

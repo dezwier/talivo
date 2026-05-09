@@ -1,9 +1,6 @@
 """
 Lesson completion endpoints.
 """
-# pyright: reportAttributeAccessIssue=false
-# pyright: reportCallIssue=false
-# pyright: reportArgumentType=false
 # pylint: disable=unexpected-keyword-arg
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session
