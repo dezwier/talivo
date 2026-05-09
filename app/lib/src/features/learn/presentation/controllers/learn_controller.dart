@@ -681,6 +681,17 @@ class LearnController extends ChangeNotifier implements FilterState {
     required int cardsToLearn,
     required String cardMode,
   }) async {
+    final normalizedMode = cardMode.trim().isEmpty ? 'auto' : cardMode;
+    // Review scenario uses card_mode=auto with the hub's batch size — same request as
+    // Learn hub refresh. Skip a duplicate getNewCards + generateExercises round-trip.
+    if (normalizedMode == 'auto' &&
+        cardsToLearn == _stateController.cardsToLearn &&
+        _stateController.exercises.isNotEmpty &&
+        !_stateController.isRefreshing &&
+        !_stateController.isLoading) {
+      return;
+    }
+
     final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
     _stateController.setActiveLessonScenario(requestedScenario);
     _stateController.setCardsToLearn(cardsToLearn);
