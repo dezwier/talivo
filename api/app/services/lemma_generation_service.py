@@ -21,6 +21,7 @@ from app.models.topic import Topic
 from app.schemas.lemma import (
     GenerateLemmaResponse,
     GenerateLemmasBatchResponse,
+    JobStatusResponse,
 )
 from app.services.concept_service import log_concept_creation_for_quota
 from app.services.lemma_script_service import (
@@ -48,6 +49,55 @@ def should_generate_audio() -> bool:
     """Generate audio only outside local/dev environments."""
     env = (os.getenv("ENVIRONMENT", "production") or "").strip().lower()
     return env not in ("development", "dev", "local")
+
+
+def _result_to_generate_lemma_response(result_data: dict) -> GenerateLemmaResponse:
+    """Map a job-store ``result`` dict back into the schema model."""
+    return GenerateLemmaResponse(
+        term=result_data.get("term"),
+        ipa=result_data.get("ipa"),
+        description=result_data.get("description"),
+        entry_kind=result_data.get("entry_kind"),
+        lemma_word=result_data.get("lemma_word"),
+        token_usage=result_data.get("token_usage"),
+    )
+
+
+def job_record_to_response(job_status: dict) -> JobStatusResponse:
+    """Convert a single ``app.services.job_queue`` record into a ``JobStatusResponse``.
+
+    ``status == "not_found"`` records are reported via empty ``term`` /
+    ``target_language`` / ``created_at`` strings to match historical behavior
+    of the batch-status endpoint.
+    """
+    if job_status.get("status") == "not_found":
+        return JobStatusResponse(
+            job_id=job_status["job_id"],
+            status="not_found",
+            term="",
+            target_language="",
+            created_at="",
+            started_at=None,
+            completed_at=None,
+            result=None,
+            error=None,
+        )
+
+    result = None
+    if job_status.get("result"):
+        result = _result_to_generate_lemma_response(job_status["result"])
+
+    return JobStatusResponse(
+        job_id=job_status["job_id"],
+        status=job_status["status"],
+        term=job_status["term"],
+        target_language=job_status["target_language"],
+        created_at=job_status["created_at"],
+        started_at=job_status.get("started_at"),
+        completed_at=job_status.get("completed_at"),
+        result=result,
+        error=job_status.get("error"),
+    )
 
 
 def run_batch_lemma_generation_sync(

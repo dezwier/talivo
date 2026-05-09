@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart' show SortOption;
 
 /// Embeddable sort options for the dictionary filter sheet trailing area.
 class VisibilityOptionsContent extends StatefulWidget {

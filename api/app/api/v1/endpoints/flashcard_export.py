@@ -18,7 +18,7 @@ from app.services.concept_service import (
     get_weekly_export_count,
     get_weekly_export_limit,
     log_flashcard_export,
-    _user_this_week_utc_range,
+    user_this_week_utc_range,
 )
 from app.services.flashcard_html_export_service import build_sides, export_flashcards
 
@@ -47,7 +47,7 @@ async def get_export_quota(
     )
     limit = get_weekly_export_limit(False)
     assert limit is not None
-    start_naive, end_naive = _user_this_week_utc_range(current_user.timezone)
+    start_naive, end_naive = user_this_week_utc_range(current_user.timezone)
     resets_at = end_naive.isoformat() + "Z"
     return ExportQuotaResponse(
         exported_this_week=exported,
@@ -91,7 +91,7 @@ async def export_flashcards_pdf(
         )
         limit = get_weekly_export_limit(False)
         if limit is not None and exported >= limit:
-            _, end_naive = _user_this_week_utc_range(current_user.timezone)
+            _, end_naive = user_this_week_utc_range(current_user.timezone)
             resets_at_str = end_naive.isoformat() + "Z"
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,

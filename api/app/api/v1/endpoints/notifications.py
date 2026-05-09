@@ -10,6 +10,7 @@ from app.models.user_notification import UserNotification
 from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.trophy import Trophy
+from app.schemas.common import OkResponse
 from app.schemas.notification import UserNotificationResponse, UserNotificationsResponse
 from app.services.push_service import send_card_ready_push, send_card_edit_push
 from app.services.concept_service import user_can_edit_concept
@@ -107,7 +108,7 @@ async def get_notifications(
     return UserNotificationsResponse(notifications=result, cards_due_count=0)
 
 
-@router.post("/ensure-card-ready")
+@router.post("/ensure-card-ready", response_model=OkResponse)
 async def ensure_card_ready_notification(
     concept_id: int = Body(..., embed=True),
     current_user: User = Depends(get_current_user),
@@ -121,10 +122,10 @@ async def ensure_card_ready_notification(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your concept")
     term = (concept.term or "").strip() or "Card"
     send_card_ready_push(session, concept_id, term)
-    return {"ok": True}
+    return OkResponse()
 
 
-@router.post("/ensure-card-edit")
+@router.post("/ensure-card-edit", response_model=OkResponse)
 async def ensure_card_edit_notification(
     concept_id: int = Body(..., embed=True),
     current_user: User = Depends(get_current_user),
@@ -138,10 +139,10 @@ async def ensure_card_edit_notification(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your concept")
     term = (concept.term or "").strip() or "Card"
     send_card_edit_push(session, concept_id, term)
-    return {"ok": True}
+    return OkResponse()
 
 
-@router.patch("/{notification_id}/read")
+@router.patch("/{notification_id}/read", response_model=OkResponse)
 async def mark_notification_read(
     notification_id: int,
     current_user: User = Depends(get_current_user),
@@ -162,4 +163,4 @@ async def mark_notification_read(
     notification.read = True
     session.add(notification)
     session.commit()
-    return {"ok": True}
+    return OkResponse()

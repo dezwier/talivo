@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/profile/data/auth_service.dart';
-import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/features/profile/data/auth_oauth_actions.dart';
+import 'package:archipelago/src/features/profile/data/auth_profile_api.dart';
+import 'package:archipelago/src/features/profile/data/auth_token_exchange.dart';
 import 'package:archipelago/src/features/shared/data/auth_local_store.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
-import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+import 'package:archipelago/src/features/shared/providers/auth_session_policy.dart';
 // Using stub so app runs without valid Firebase config (avoids iOS crash on invalid GOOGLE_APP_ID).
 // To enable push: use push_notification_service_firebase.dart and valid GoogleService-Info.plist.
 import 'package:archipelago/src/features/shared/services/push_notification_service_firebase.dart' as push;
@@ -12,6 +13,7 @@ import 'package:archipelago/src/features/shared/services/push_notification_servi
 /// Global state provider for authentication and user data
 class AuthProvider extends ChangeNotifier {
   final AuthLocalStore _localStore = AuthLocalStore();
+  final AuthSessionPolicy _sessionPolicy = AuthSessionPolicy();
 
   User? _currentUser;
   bool _isLoading = false;
@@ -23,11 +25,8 @@ class AuthProvider extends ChangeNotifier {
   bool get isInitializing => _isInitializing;
 
   /// After account deletion, 401s are expected; do not show "Session expired" (misleading).
-  DateTime? _suppressSessionExpiredSnackUntil;
-
   bool get shouldSuppressSessionExpiredSnack =>
-      _suppressSessionExpiredSnackUntil != null &&
-      DateTime.now().isBefore(_suppressSessionExpiredSnackUntil!);
+      _sessionPolicy.shouldSuppressSessionExpiredSnack;
 
   AuthProvider() {
     _loadSavedUser();
@@ -52,7 +51,7 @@ class AuthProvider extends ChangeNotifier {
 
   /// Save user to SharedPreferences
   Future<void> _saveUser(User user) async {
-    _suppressSessionExpiredSnackUntil = null;
+    _sessionPolicy.clearSuppression();
     try {
       await _localStore.saveUser(user);
       push.PushNotificationService.registerTokenIfLoggedIn();
@@ -76,7 +75,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await AuthService.login(email, password);
+      final result = await AuthTokenExchange.login(email, password);
       
       if (result['success'] == true) {
         final user = result['user'] as User;
@@ -121,7 +120,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _isLoading = true;
     try {
-      final result = await AuthService.loginWithGoogle(
+      final result = await AuthOAuthActions.loginWithGoogle(
         idToken,
         accessToken ?? '',
         nativeLanguage: nativeLanguage,
@@ -163,7 +162,7 @@ class AuthProvider extends ChangeNotifier {
   }) async {
     _isLoading = true;
     try {
-      final result = await AuthService.loginWithApple(
+      final result = await AuthOAuthActions.loginWithApple(
         appleIdToken: idToken,
         appleRawNonce: rawNonce,
         appleAuthorizationCode: authorizationCode,
@@ -204,7 +203,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await AuthService.register(
+      final result = await AuthTokenExchange.register(
         username,
         email,
         password,
@@ -233,7 +232,7 @@ class AuthProvider extends ChangeNotifier {
   /// Send password reset email (Firebase). Returns success/error map.
   Future<Map<String, dynamic>> sendPasswordResetEmail(String email) async {
     try {
-      final result = await AuthService.sendPasswordResetEmail(email);
+      final result = await AuthTokenExchange.sendPasswordResetEmail(email);
       return result;
     } catch (e) {
       return {'success': false, 'message': 'Error: ${e.toString()}'};
@@ -245,7 +244,7 @@ class AuthProvider extends ChangeNotifier {
     final userId = _currentUser?.id;
     _currentUser = null;
     await _clearSavedUser();
-    await ApiResponseCache.instance.clearForUser(userId);
+    await _sessionPolicy.clearResponseCacheForUser(userId);
     notifyListeners();
   }
 
@@ -265,7 +264,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await AuthService.updateUserLanguages(
+      final result = await AuthProfileApi.updateUserLanguages(
         _currentUser!.id,
         langNative,
         langLearning,
@@ -304,7 +303,7 @@ class AuthProvider extends ChangeNotifier {
       return {'success': false, 'message': 'No user logged in'};
     }
     try {
-      final result = await AuthService.updatePushPreferences(
+      final result = await AuthProfileApi.updatePushPreferences(
         pushCardCreationEnabled: pushCardCreationEnabled,
         pushCardsDueEnabled: pushCardsDueEnabled,
         pushDailyReminderEnabled: pushDailyReminderEnabled,
@@ -340,7 +339,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await AuthService.updateLeitnerConfig(
+      final result = await AuthProfileApi.updateLeitnerConfig(
         _currentUser!.id,
         intervalStartHours,
       );
@@ -377,7 +376,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await AuthService.uploadUserProfileImage(
+      final result = await AuthProfileApi.uploadUserProfileImage(
         imageFile,
       );
       
@@ -413,7 +412,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await AuthService.deleteUserData(_currentUser!.id);
+      final result = await AuthProfileApi.deleteUserData(_currentUser!.id);
       
       if (result['success'] == true) {
         // Don't logout, just refresh user data
@@ -446,7 +445,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await AuthService.deleteAllDataKeepAccount();
+      final result = await AuthProfileApi.deleteAllDataKeepAccount();
       if (result['success'] == true) {
         await _loadSavedUser();
       }
@@ -476,14 +475,9 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await AuthService.deleteAccount();
+      final result = await AuthProfileApi.deleteAccount();
       if (result['success'] == true) {
-        // Drop JWT immediately so in-flight requests stop using a token the server
-        // no longer accepts (avoids a 401 storm and many "Session expired" snackbars).
-        await TokenStorage.clearToken();
-        _suppressSessionExpiredSnackUntil =
-            DateTime.now().add(const Duration(seconds: 8));
-        ApiClient.beginSuppressSessionExpired();
+        await _sessionPolicy.beginAccountDeletionWindow();
         // Defer full logout so route/sheet teardown and dependents fully settle (avoids
         // brief red screen / "dependent.EMPTY" when switching profile → auth view).
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -492,7 +486,7 @@ class AuthProvider extends ChangeNotifier {
               _isLoading = false;
               await logout();
             } finally {
-              ApiClient.endSuppressSessionExpired();
+              _sessionPolicy.endAccountDeletionWindow();
             }
           });
         });
@@ -524,7 +518,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await AuthService.updateDailyGoal(
+      final result = await AuthProfileApi.updateDailyGoal(
         _currentUser!.id,
         dailyGoal,
       );
@@ -568,7 +562,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await AuthService.updateUserProfile(
+      final result = await AuthProfileApi.updateUserProfile(
         userId: _currentUser!.id,
         username: username,
         email: email,
@@ -608,7 +602,7 @@ class AuthProvider extends ChangeNotifier {
     }
 
     try {
-      final result = await AuthService.checkUsernameAvailability(username);
+      final result = await AuthProfileApi.checkUsernameAvailability(username);
       return result;
     } catch (e) {
       return {
@@ -623,7 +617,7 @@ class AuthProvider extends ChangeNotifier {
   void syncTimezone() {
     if (_currentUser == null) return;
     final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
-    AuthService.updateUserProfile(timezone: 'offset:$offsetMinutes').then((result) {
+    AuthProfileApi.updateUserProfile(timezone: 'offset:$offsetMinutes').then((result) {
       if (result['success'] == true && result['user'] != null) {
         _currentUser = result['user'] as User;
         _saveUser(_currentUser!);
@@ -639,7 +633,7 @@ class AuthProvider extends ChangeNotifier {
   /// Get linked auth providers for the current user
   Future<List<String>> getLinkedAccounts() async {
     if (_currentUser == null) return [];
-    final result = await AuthService.getLinkedAccounts();
+    final result = await AuthOAuthActions.getLinkedAccounts();
     if (result['success'] == true && result['providers'] != null) {
       return result['providers'] as List<String>;
     }
@@ -651,7 +645,7 @@ class AuthProvider extends ChangeNotifier {
     if (_currentUser == null) {
       return {'success': false, 'message': 'No user logged in'};
     }
-    return AuthService.linkGoogle(idToken, accessToken);
+    return AuthOAuthActions.linkGoogle(idToken, accessToken);
   }
 
   /// Link Apple account (requires current user). Pass [rawNonce] and [authorizationCode] from Apple sign-in (same as login).
@@ -665,7 +659,7 @@ class AuthProvider extends ChangeNotifier {
     if (_currentUser == null) {
       return {'success': false, 'message': 'No user logged in'};
     }
-    return AuthService.linkApple(
+    return AuthOAuthActions.linkApple(
       idToken: idToken,
       rawNonce: rawNonce,
       authorizationCode: authorizationCode,
@@ -679,7 +673,7 @@ class AuthProvider extends ChangeNotifier {
     if (_currentUser == null) {
       return {'success': false, 'message': 'No user logged in'};
     }
-    return AuthService.unlinkProvider(provider);
+    return AuthOAuthActions.unlinkProvider(provider);
   }
 
   /// Register subscription from store purchase (e.g. after Google Play buy). Updates current user on success.
@@ -692,7 +686,7 @@ class AuthProvider extends ChangeNotifier {
       return {'success': false, 'message': 'No user logged in'};
     }
     try {
-      final result = await AuthService.registerSubscription(
+      final result = await AuthProfileApi.registerSubscription(
         store: store,
         purchaseToken: purchaseToken,
         productId: productId,

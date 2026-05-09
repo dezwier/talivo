@@ -33,7 +33,12 @@ from datetime import datetime, timezone, timedelta
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.services.user_service import award_trophies_for_period, clear_all_trophies, get_period_end
+from app.services.user_service import (
+    TrophyAwardOptions,
+    award_trophies_for_period,
+    clear_all_trophies,
+    get_period_end,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -115,8 +120,7 @@ def run_for_period_backfill(session: Session, period_type: str, period_start: da
         session,
         period_type,
         period_start,
-        send_notifications=False,
-        send_push=False,
+        options=TrophyAwardOptions(send_notifications=False, send_push=False),
     )
 
 

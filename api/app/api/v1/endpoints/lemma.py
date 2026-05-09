@@ -11,13 +11,9 @@ import logging
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Lemma, Concept, User, Exercise, UserLemmaScript
-from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.models.grammar_article import GrammarArticle
-from app.services.dictionary_service import fetch_cefr_by_grammar_catalog_ids
 from app.schemas.lemma import (
     LemmaResponse,
     LemmaWithUserDataResponse,
-    LemmaGrammarTagResponse,
     CreateLemmaRequest,
     UpdateLemmaRequest,
     JobStatusResponse,
@@ -36,7 +32,11 @@ from app.services.lemma_service import (
     validate_language_codes,
     find_concept_by_term,
 )
-from app.services.lemma_response_service import build_lemma_response
+from app.services.lemma_generation_service import job_record_to_response
+from app.services.lemma_response_service import (
+    attach_grammar_tags,
+    build_lemma_response,
+)
 from app.services.lemma_script_service import upsert_default_script_text_for_language
 from app.services.lemma_script_service import (
     build_default_script_text_subquery,
@@ -116,96 +116,24 @@ async def get_lemmas_by_concept_id(
     Returns:
         List of lemmas associated with the concept, with optional user progress data
     """
-    # Verify that the concept exists
     concept = session.get(Concept, concept_id)
     if not concept:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Concept not found"
+            detail="Concept not found",
         )
-    
-    # Get all lemmas for this concept
+
     lemmas = session.exec(
         select(Lemma).where(Lemma.concept_id == concept_id).order_by(Lemma.created_at.desc())
     ).all()
-    script_payloads = build_lemma_script_payloads(session, [lemma.id for lemma in lemmas if lemma.id is not None])
-    
-    # Fetch grammar tags per lemma and map catalog IDs to localized article titles.
-    grammar_tags_by_lemma_id: dict[int, list[LemmaGrammarTagResponse]] = {}
+
     native_code = (native_language_code or "").strip().lower()
     if native_code:
         validate_language_codes(session, [native_code])
     elif current_user is not None:
         native_code = (current_user.lang_native or "").strip().lower()
-    lemma_ids = [lemma.id for lemma in lemmas]
-    if lemma_ids and native_code:
-        tag_rows = session.exec(
-            select(
-                GrammarCatalogLemma.lemma_id,
-                GrammarCatalogLemma.grammar_catalog_id,
-                GrammarCatalogLemma.confidence_score,
-                GrammarCatalogLemma.is_primary,
-            )
-            .where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore[arg-type]
-            .order_by(
-                GrammarCatalogLemma.lemma_id.asc(),
-                GrammarCatalogLemma.is_primary.desc(),
-                GrammarCatalogLemma.confidence_score.desc(),
-            )
-        ).all()
 
-        catalog_ids = sorted({
-            int(row.grammar_catalog_id)
-            for row in tag_rows
-            if row.grammar_catalog_id is not None
-        })
-        article_title_by_catalog_id: dict[int, str] = {}
-        if catalog_ids:
-            articles = session.exec(
-                select(GrammarArticle.grammar_catalog_id, GrammarArticle.title)
-                .where(GrammarArticle.language_code == native_code)
-                .where(GrammarArticle.grammar_catalog_id.in_(catalog_ids))
-            ).all()
-            article_title_by_catalog_id = {
-                int(row.grammar_catalog_id): str(row.title or "").strip()
-                for row in articles
-            }
-
-        cefr_by_catalog_id = fetch_cefr_by_grammar_catalog_ids(
-            session, catalog_ids
-        )
-
-        for row in tag_rows:
-            grammar_catalog_id = int(row.grammar_catalog_id)
-            title = article_title_by_catalog_id.get(grammar_catalog_id, "").strip()
-            if not title:
-                # Skip unlabeled badges when no localized grammar article exists.
-                continue
-            lemma_id = int(row.lemma_id)
-            cefr_val = cefr_by_catalog_id.get(grammar_catalog_id, "").strip()
-            grammar_tags_by_lemma_id.setdefault(lemma_id, []).append(
-                LemmaGrammarTagResponse(
-                    grammar_catalog_id=grammar_catalog_id,
-                    title=title,
-                    confidence_score=float(row.confidence_score),
-                    is_primary=bool(row.is_primary),
-                    cefr=cefr_val or None,
-                )
-            )
-    
-    # Build response without progress payload (cards are independent from lesson progress)
-    result = []
-    for lemma in lemmas:
-        base_response = build_lemma_response(
-            lemma,
-            script_payloads.get(lemma.id, []),
-        )
-        lemma_data = base_response.model_dump()
-        lemma_data['grammar_tags'] = grammar_tags_by_lemma_id.get(lemma.id, [])
-
-        result.append(LemmaWithUserDataResponse(**lemma_data))
-    
-    return result
+    return attach_grammar_tags(session, lemmas, native_code)
 
 
 @router.post("", response_model=LemmaResponse, status_code=status.HTTP_201_CREATED)
@@ -512,38 +440,14 @@ async def get_lemma_generation_status(
         Job status including result if completed
     """
     job_status = await jq.get_job_status(redis, job_id)
-    
+
     if not job_status:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Job {job_id} not found"
-        )
-    
-    # Convert result dict to GenerateLemmaResponse if present
-    from app.schemas.lemma import GenerateLemmaResponse
-    result = None
-    if job_status.get('result'):
-        result_data = job_status['result']
-        result = GenerateLemmaResponse(
-            term=result_data.get('term'),
-            ipa=result_data.get('ipa'),
-            description=result_data.get('description'),
-            entry_kind=result_data.get('entry_kind'),
-            lemma_word=result_data.get('lemma_word'),
-            token_usage=result_data.get('token_usage'),
+            detail=f"Job {job_id} not found",
         )
 
-    return JobStatusResponse(
-        job_id=job_status['job_id'],
-        status=job_status['status'],
-        term=job_status['term'],
-        target_language=job_status['target_language'],
-        created_at=job_status['created_at'],
-        started_at=job_status.get('started_at'),
-        completed_at=job_status.get('completed_at'),
-        result=result,
-        error=job_status.get('error'),
-    )
+    return job_record_to_response(job_status)
 
 
 @router.post("/status-batch", response_model=BatchJobStatusResponse)
@@ -560,48 +464,10 @@ async def get_batch_lemma_generation_status(
     Returns:
         List of job statuses
     """
-    from app.schemas.lemma import GenerateLemmaResponse
-
     job_statuses_data = await jq.get_batch_status(redis, request.job_ids)
-    job_statuses = []
-    for job_status in job_statuses_data:
-        if job_status.get("status") == "not_found":
-            job_statuses.append(JobStatusResponse(
-                job_id=job_status["job_id"],
-                status="not_found",
-                term="",
-                target_language="",
-                created_at="",
-                started_at=None,
-                completed_at=None,
-                result=None,
-                error=None,
-            ))
-            continue
-        # Convert result dict to GenerateLemmaResponse if present
-        result = None
-        if job_status.get('result'):
-                result_data = job_status['result']
-                result = GenerateLemmaResponse(
-                    term=result_data.get('term'),
-                    ipa=result_data.get('ipa'),
-                    description=result_data.get('description'),
-                    entry_kind=result_data.get('entry_kind'),
-                    lemma_word=result_data.get('lemma_word'),
-                    token_usage=result_data.get('token_usage'),
-                )
-        job_statuses.append(JobStatusResponse(
-                job_id=job_status['job_id'],
-                status=job_status['status'],
-                term=job_status['term'],
-                target_language=job_status['target_language'],
-                created_at=job_status['created_at'],
-                started_at=job_status.get('started_at'),
-                completed_at=job_status.get('completed_at'),
-            result=result,
-            error=job_status.get('error'),
-        ))
-    return BatchJobStatusResponse(jobs=job_statuses)
+    return BatchJobStatusResponse(
+        jobs=[job_record_to_response(record) for record in job_statuses_data]
+    )
 
 
 @router.get("/{lemma_id}", response_model=LemmaResponse)

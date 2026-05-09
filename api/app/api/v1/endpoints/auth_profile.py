@@ -20,6 +20,7 @@ from app.schemas.auth import (
     UpdatePushPreferencesRequest,
     UpdateUserLanguagesRequest,
 )
+from app.schemas.common import AvailabilityResponse
 from app.services.image_service import delete_user_image_file, process_user_profile_image, save_user_image
 from app.services.user_service import delete_all_user_data_keep_account, delete_user_account, delete_user_data
 
@@ -146,7 +147,7 @@ async def update_daily_goal(
     )
 
 
-@router.get("/check-username")
+@router.get("/check-username", response_model=AvailabilityResponse)
 async def check_username(
     username: str = Query(..., min_length=3, max_length=50, description="Username to check"),
     current_user: User = Depends(get_current_user),
@@ -154,9 +155,9 @@ async def check_username(
 ):
     """Check if a username is available (excluding current user's username)."""
     if username == current_user.username:
-        return {"available": True}
+        return AvailabilityResponse(available=True)
     existing_user = session.exec(select(User).where(User.username == username)).first()
-    return {"available": existing_user is None}
+    return AvailabilityResponse(available=existing_user is None)
 
 
 @router.patch("/update-profile", response_model=AuthResponse)

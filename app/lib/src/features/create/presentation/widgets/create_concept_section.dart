@@ -17,6 +17,7 @@ import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/core/api/run_with_error_snackbar.dart';
 import 'package:archipelago/src/features/create/data/image_service.dart';
 import 'package:archipelago/src/features/create/domain/selected_image_data.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/create_concept_title_row.dart';
@@ -830,54 +831,50 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         'Output ONLY this one sentence—no quotes, no prefix, no suffix, no numbering, no extra text.'
         '$topicContext';
 
-    try {
-      if (indices.length == 1) {
-        final image = _controller.getSlotImage(indices[0])!;
-        final caption = await ImageService.generateCaption(
-          contextPrompt: contextPrompt,
-          bytes: image.bytes,
-          filename: image.filename,
-        );
-        if (!mounted) return;
-        final text = caption.trim();
-        _slotControllers[indices[0]].term.text = text;
-        _slotControllers[indices[0]].term.selection = TextSelection(
-          baseOffset: text.length,
-          extentOffset: text.length,
-        );
-      } else {
-        final imageList = <({List<int> bytes, String filename})>[];
-        for (final i in indices) {
-          final image = _controller.getSlotImage(i)!;
-          imageList.add((bytes: image.bytes, filename: image.filename));
-        }
-        final captions = await ImageService.generateCaptions(
-          contextPrompt: contextPrompt,
-          images: imageList,
-        );
-        if (!mounted) return;
-        for (var j = 0; j < captions.length && j < indices.length; j++) {
-          final text = captions[j].trim();
-          _slotControllers[indices[j]].term.text = text;
-          _slotControllers[indices[j]].term.selection = TextSelection(
+    await runWithErrorSnackbar(
+      context,
+      () async {
+        if (indices.length == 1) {
+          final image = _controller.getSlotImage(indices[0])!;
+          final caption = await ImageService.generateCaption(
+            contextPrompt: contextPrompt,
+            bytes: image.bytes,
+            filename: image.filename,
+          );
+          if (!mounted) return;
+          final text = caption.trim();
+          _slotControllers[indices[0]].term.text = text;
+          _slotControllers[indices[0]].term.selection = TextSelection(
             baseOffset: text.length,
             extentOffset: text.length,
           );
+        } else {
+          final imageList = <({List<int> bytes, String filename})>[];
+          for (final i in indices) {
+            final image = _controller.getSlotImage(i)!;
+            imageList.add((bytes: image.bytes, filename: image.filename));
+          }
+          final captions = await ImageService.generateCaptions(
+            contextPrompt: contextPrompt,
+            images: imageList,
+          );
+          if (!mounted) return;
+          for (var j = 0; j < captions.length && j < indices.length; j++) {
+            final text = captions[j].trim();
+            _slotControllers[indices[j]].term.text = text;
+            _slotControllers[indices[j]].term.selection = TextSelection(
+              baseOffset: text.length,
+              extentOffset: text.length,
+            );
+          }
         }
-      }
-    } on NetworkException catch (e) {
-      if (mounted) {
-        AppSnackbar.showError(context, e.message);
-      }
-    } on ApiException catch (e) {
-      if (mounted) {
-        AppSnackbar.showError(context, e.message);
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _generatingCaptionSlotIndices.clear());
-      }
-    }
+      },
+      onSettle: () {
+        if (mounted) {
+          setState(() => _generatingCaptionSlotIndices.clear());
+        }
+      },
+    );
   }
 
   Future<void> _handleGenerateImageFromCaption(int slotIndex) async {

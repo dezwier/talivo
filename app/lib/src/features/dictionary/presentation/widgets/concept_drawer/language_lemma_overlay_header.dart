@@ -1,0 +1,237 @@
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/utils/html_entity_decoder.dart';
+import 'package:archipelago/src/utils/tengwar_transcribe.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart'
+    show
+        dictionaryCardResolvedScriptTextRows,
+        dictionaryCardPrimaryTitleText,
+        dictionaryLemmaSentenceCase,
+        dictionaryCardWordMetadataLine;
+
+/// Glassy translucent header used by the dictionary concept drawer when
+/// hovering a card image. Renders the primary lemma phrase (with optional
+/// secondary language phrase, flag, audio button) and the IPA / word metadata
+/// line below.
+class LanguageLemmaOverlayHeader extends StatelessWidget {
+  final DictionaryCard card;
+  final String languageCode;
+  final DictionaryCard? secondaryCard;
+  final String? secondaryLanguageCode;
+  final bool showIpaAndWordInfo;
+  final bool showGender;
+  final bool showArticle;
+  final bool includeFlag;
+  final bool centered;
+  final bool showAudioButton;
+  final bool autoPlayAudio;
+
+  const LanguageLemmaOverlayHeader({
+    super.key,
+    required this.card,
+    required this.languageCode,
+    this.secondaryCard,
+    this.secondaryLanguageCode,
+    this.showIpaAndWordInfo = false,
+    this.showGender = true,
+    this.showArticle = true,
+    this.includeFlag = true,
+    this.centered = false,
+    this.showAudioButton = false,
+    this.autoPlayAudio = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final langNorm = languageCode.trim().toLowerCase();
+    final isWordLemma = card.id != 0 && card.entryKind == 'word';
+    final scriptRows = dictionaryCardResolvedScriptTextRows(
+      card: card,
+      languageCode: languageCode,
+      suppressScriptTexts: false,
+    );
+    final displayTitleLines = <String>[];
+    if (scriptRows.isNotEmpty) {
+      for (final row in scriptRows) {
+        final text = HtmlEntityDecoder.decode(row.text.trim());
+        if (text.isEmpty) continue;
+        final display = card.id == 0 ? text : dictionaryLemmaSentenceCase(text);
+        if (!displayTitleLines.contains(display)) {
+          displayTitleLines.add(display);
+        }
+      }
+    }
+    if (displayTitleLines.isEmpty) {
+      final fallback = dictionaryCardPrimaryTitleText(
+        card: card,
+        languageCode: languageCode,
+      );
+      displayTitleLines.add(
+        card.id == 0 ? fallback : dictionaryLemmaSentenceCase(fallback),
+      );
+    }
+    final secondaryLangNorm =
+        secondaryLanguageCode?.trim().toLowerCase() ?? '';
+    final secondaryRawTitle = secondaryCard == null || secondaryLanguageCode == null
+        ? null
+        : dictionaryCardPrimaryTitleText(
+            card: secondaryCard!,
+            languageCode: secondaryLanguageCode!,
+          );
+    final secondaryDisplayTitle = secondaryRawTitle == null
+        ? null
+        : (secondaryCard!.id == 0
+            ? secondaryRawTitle
+            : dictionaryLemmaSentenceCase(secondaryRawTitle));
+    final baseTitle = Theme.of(context).textTheme.titleLarge;
+    final baseSize = AppTypography.scaleFontSize((baseTitle?.fontSize ?? 22) * 0.95);
+    final phraseSize = isWordLemma ? baseSize * 1.28 : baseSize * 1.00;
+    final overlayFlagSize = phraseSize.clamp(20.0, 36.0);
+    final titleStyle = (baseTitle ?? const TextStyle()).copyWith(
+      fontSize: phraseSize,
+      fontWeight: FontWeight.w700,
+      color: Theme.of(context).colorScheme.onSurface,
+      fontFamily: 'tt_ramilas',
+      height: 1.05,
+      shadows: const [
+        Shadow(
+          color: Color.fromRGBO(255, 255, 255, 0.56),
+          blurRadius: 1.8,
+          offset: Offset(0, 0.5),
+        ),
+      ],
+    );
+    final wordMetadataLine = isWordLemma
+        ? dictionaryCardWordMetadataLine(
+            card.lemmaWord,
+            showGender: showGender,
+            showArticle: showArticle,
+          )
+        : null;
+    final hasIpa = showIpaAndWordInfo &&
+        card.ipa != null &&
+        card.ipa!.trim().isNotEmpty;
+    final hasWordMeta = showIpaAndWordInfo &&
+        wordMetadataLine != null &&
+        wordMetadataLine.isNotEmpty;
+    final metaText = [
+      if (hasIpa) '/${card.ipa}/',
+      if (hasWordMeta) wordMetadataLine,
+    ].join(' · ');
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment:
+          centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              if (includeFlag) ...[
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8.0),
+                    child: Transform.translate(
+                      offset: const Offset(0, -3),
+                      child: LanguageFlagWidget(
+                        languageCode: languageCode,
+                        size: overlayFlagSize,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+              TextSpan(
+                text: (langNorm == 'ev'
+                        ? displayTitleLines.map(transcribeToTengwar)
+                        : displayTitleLines)
+                    .join(isWordLemma ? '  ·  ' : '\n'),
+                style: titleStyle.copyWith(
+                  fontFamily: langNorm == 'ev' ? 'TengwarAnnatar' : 'tt_ramilas',
+                ),
+              ),
+              if (secondaryDisplayTitle != null) ...[
+                TextSpan(
+                  text: '  ·  ',
+                  style: titleStyle.copyWith(
+                    fontFamily: 'tt_ramilas',
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.72),
+                  ),
+                ),
+                if (includeFlag)
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8.0),
+                      child: Transform.translate(
+                        offset: const Offset(0, -3),
+                        child: LanguageFlagWidget(
+                          languageCode: secondaryLanguageCode!,
+                          size: overlayFlagSize,
+                        ),
+                      ),
+                    ),
+                  ),
+                TextSpan(
+                  text: secondaryLangNorm == 'ev'
+                      ? transcribeToTengwar(secondaryDisplayTitle)
+                      : secondaryDisplayTitle,
+                  style: titleStyle.copyWith(
+                    fontFamily:
+                        secondaryLangNorm == 'ev' ? 'TengwarAnnatar' : 'tt_ramilas',
+                  ),
+                ),
+              ],
+              if (showAudioButton && card.id != 0) ...[
+                const TextSpan(text: ' '),
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: LemmaAudioPlayer(
+                    lemmaId: card.id,
+                    audioPath: card.audioPath,
+                    term: card.translation,
+                    description: card.description,
+                    languageCode: card.languageCode,
+                    iconSize: 18.0,
+                    alwaysShowVolumeIcon: true,
+                    autoPlay: autoPlayAudio,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          textAlign: centered ? TextAlign.center : TextAlign.start,
+        ),
+        if (metaText.isNotEmpty) ...[
+          const SizedBox(height: 1),
+          Text(
+            metaText,
+            textAlign: centered ? TextAlign.center : TextAlign.start,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  fontFamily: 'monospace',
+                  fontSize: AppTypography.scaleFontSize(13),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.78),
+                  shadows: const [
+                    Shadow(
+                      color: Color.fromRGBO(255, 255, 255, 0.48),
+                      blurRadius: 1.5,
+                      offset: Offset(0, 0.45),
+                    ),
+                  ],
+                ),
+          ),
+        ],
+      ],
+    );
+  }
+}
