@@ -272,7 +272,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       _dataHelper.loadTopics();
     }
     final shouldRefreshNow = widget.isCurrentTab || widget.forceInitialLoad;
-    if (shouldRefreshNow && !didHandleLanguageSwitch) {
+    // Skip while auth is loading: [AuthProvider.updateUserLanguages] notifies twice
+    // (spinner on, then off with new user) — the first would refresh with stale languages
+    // before the atomic language switch runs on the second.
+    if (shouldRefreshNow &&
+        !didHandleLanguageSwitch &&
+        !authProvider.isLoading) {
       _controller.refresh();
     }
     if (mounted) {

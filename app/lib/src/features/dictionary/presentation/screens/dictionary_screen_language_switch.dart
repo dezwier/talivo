@@ -62,6 +62,9 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
       _dataHelper.loadTopics();
       await _waitForNextFrame();
       await _waitForNextFrame();
+      if (widget.topicId == null) {
+        await _ensureCardsFilterSheetPrefsApplied();
+      }
       _controller.endInitialization();
       await _controller.refresh();
       if (!mounted || switchToken != _activeLanguageSwitchToken) return;
@@ -74,6 +77,10 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
     } finally {
       _controller.endInitialization();
       if (mounted && switchToken == _activeLanguageSwitchToken) {
+        final topicsProvider =
+            Provider.of<TopicsProvider>(context, listen: false);
+        _previousTopicIds =
+            topicsProvider.topics.map((t) => t.id).toSet();
         _updateDictionaryScreenState(() {
           _isLanguageSwitchInProgress = false;
           _frozenLanguageSwitchItems = null;
@@ -84,9 +91,6 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
           _frozenEffectiveLearningScriptCodes = null;
         });
         unawaited(_releaseGenerateFabSuppression(switchToken));
-        if (widget.topicId == null) {
-          unawaited(_ensureCardsFilterSheetPrefsApplied());
-        }
       }
     }
   }
