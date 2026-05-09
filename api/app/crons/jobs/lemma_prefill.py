@@ -30,7 +30,7 @@ from sqlalchemy.exc import OperationalError
 from sqlalchemy import and_, func, or_, select, true
 from sqlmodel import Session
 
-from app.api.v1.endpoints.lemma_generation import _run_batch_lemma_generation_sync
+from app.services.lemma_generation_service import run_batch_lemma_generation_sync
 from app.core.config import settings
 from app.core.database import engine
 from app.models.concept import Concept
@@ -393,7 +393,7 @@ def run(
                     attempt,
                     GENERATION_ATTEMPTS,
                 )
-                response = _run_batch_lemma_generation_sync(
+                response = run_batch_lemma_generation_sync(
                     term=concept_term,
                     target_language_codes=[language_code],
                     description=concept_description,
@@ -473,6 +473,7 @@ def run_prefill_job(
     # Silence verbose service logs during bulk generation; cron prints its own concise lines.
     for noisy_logger in (
         "app.api.v1.endpoints.lemma_generation",
+        "app.services.lemma_generation_service",
         "app.services.audio_service",
         "app.services.lemma_service",
         "app.services.grammar_breakdown_card_prefill",

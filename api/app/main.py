@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
@@ -20,6 +21,10 @@ from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError
 )
+from app.core.rate_limit import RateLimitMiddleware
+from app.core.api_key_middleware import APIKeyMiddleware
+from app.core.request_id_middleware import RequestIDMiddleware
+from app.core.logging_config import configure_logging
 
 # Import models to register them with SQLModel
 from app.models import models  # noqa: F401
@@ -27,7 +32,12 @@ from app.models import models  # noqa: F401
 # Import API router
 from app.api.v1 import api_router
 
+# Apply logging config early (text by default; JSON when LOG_FORMAT=json).
+configure_logging()
 logger = logging.getLogger(__name__)
+
+# Single source of truth for the API version (also used for Sentry release tag).
+API_VERSION = os.getenv("API_VERSION", "1.0.0")
 
 # Check if we're in development mode
 IS_DEVELOPMENT = os.getenv("ENVIRONMENT", "production").lower() in ("development", "dev", "local")
@@ -36,12 +46,81 @@ if settings.sentry_dsn:
     sentry_sdk.init(
         dsn=settings.sentry_dsn,
         environment=os.getenv("ENVIRONMENT", "production"),
-        release="talivo-api@1.0.0",
+        release=f"talivo-api@{API_VERSION}",
         traces_sample_rate=0,
         integrations=[FastApiIntegration()],
     )
 
-app = FastAPI(title="Talivo API", version="1.0.0")
+
+# OpenAPI tag groups so /docs and /redoc render the API by feature area.
+# Per-route tags on each router are kept; this only adds metadata/order.
+OPENAPI_TAGS = [
+    {"name": "auth", "description": "Authentication, OAuth linking, profile, subscriptions."},
+    {"name": "users", "description": "User profiles and community features."},
+    {"name": "user-relationships", "description": "Friend/follow relationships."},
+    {"name": "topics", "description": "Topics CRUD, social, and sharing."},
+    {"name": "concepts", "description": "Concept CRUD and image generation."},
+    {"name": "lemmas", "description": "Lemmas, generation, and audio."},
+    {"name": "dictionary", "description": "Dictionary lookup and pairing."},
+    {"name": "languages", "description": "Languages and scripts."},
+    {"name": "lessons", "description": "Lesson completion and SRS updates."},
+    {"name": "grammar", "description": "Grammar catalog and breakdowns."},
+    {"name": "flashcards", "description": "Flashcard exports."},
+    {"name": "stats", "description": "User lemma-script statistics."},
+    {"name": "notifications", "description": "Push and in-app notifications."},
+    {"name": "content-reports", "description": "User-generated content reports."},
+    {"name": "admin", "description": "Admin-only endpoints."},
+]
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Startup and shutdown hooks for the FastAPI app."""
+    # Ensure Firebase Admin credentials are available (API process).
+    configure_firebase_credentials_from_env()
+
+    init_db()
+    # When REDIS_URL is set, use Redis/ARQ (worker runs in separate process). Otherwise use in-process lemma queue.
+    if settings.redis_url:
+        from arq.connections import create_pool, RedisSettings
+        redis_settings = RedisSettings.from_dsn(settings.redis_url)
+        app.state.arq_redis = await create_pool(redis_settings)
+        logger.info("Connected to Redis for job queue (worker runs separately)")
+        print("[Talivo] Queue: Redis (worker runs separately)", flush=True)
+        # Separate Redis client for rate limiting (shared across replicas when scaling)
+        from redis.asyncio import Redis
+        app.state.redis_rate_limit = Redis.from_url(settings.redis_url, decode_responses=True)
+        logger.info("Redis rate limiting enabled")
+    else:
+        app.state.arq_redis = None
+        app.state.redis_rate_limit = None
+        from app.services.lemma_generation_queue import get_lemma_queue
+        get_lemma_queue()  # In-process workers for local dev
+        logger.info("Using in-process lemma queue (no REDIS_URL)")
+        print("[Talivo] Queue: in-process (no REDIS_URL)", flush=True)
+
+    # Rate limit debug: when True, middleware logs every rate-limited request (key, path, remaining). Set RATE_LIMIT_DEBUG=1.
+    app.state.rate_limit_debug = getattr(settings, "rate_limit_debug", False)
+
+    yield
+
+    if getattr(app.state, "arq_redis", None) is not None:
+        await app.state.arq_redis.close()
+        logger.info("Closed Redis pool")
+    if getattr(app.state, "redis_rate_limit", None) is not None:
+        await app.state.redis_rate_limit.aclose()
+        logger.info("Closed Redis rate limit client")
+    if getattr(app.state, "arq_redis", None) is None:
+        from app.services.lemma_generation_queue import stop_lemma_queue
+        stop_lemma_queue()
+
+
+app = FastAPI(
+    title="Talivo API",
+    version=API_VERSION,
+    openapi_tags=OPENAPI_TAGS,
+    lifespan=lifespan,
+)
 
 # Add exception handler for validation errors to log details
 @app.exception_handler(RequestValidationError)
@@ -128,43 +207,15 @@ app.add_middleware(
 )
 
 # Rate limiting middleware (add before CORS to catch rate limit errors)
-from app.core.rate_limit import RateLimitMiddleware
 app.add_middleware(RateLimitMiddleware, default_limit=300, default_window=60)
 
 # API key middleware: when API_CLIENT_SECRET is set, only requests with X-API-Key are allowed (except /, /health, /assets).
 # Added last so it runs first (before rate limit).
-from app.core.api_key_middleware import APIKeyMiddleware
 app.add_middleware(APIKeyMiddleware)
 
-
-@app.on_event("startup")
-async def startup_event():
-    """Initialize database on startup."""
-    # Ensure Firebase Admin credentials are available (API process).
-    configure_firebase_credentials_from_env()
-
-    init_db()
-    # When REDIS_URL is set, use Redis/ARQ (worker runs in separate process). Otherwise use in-process lemma queue.
-    if settings.redis_url:
-        from arq.connections import create_pool, RedisSettings
-        redis_settings = RedisSettings.from_dsn(settings.redis_url)
-        app.state.arq_redis = await create_pool(redis_settings)
-        logger.info("Connected to Redis for job queue (worker runs separately)")
-        print("[Talivo] Queue: Redis (worker runs separately)", flush=True)
-        # Separate Redis client for rate limiting (shared across replicas when scaling)
-        from redis.asyncio import Redis
-        app.state.redis_rate_limit = Redis.from_url(settings.redis_url, decode_responses=True)
-        logger.info("Redis rate limiting enabled")
-    else:
-        app.state.arq_redis = None
-        app.state.redis_rate_limit = None
-        from app.services.lemma_generation_queue import get_lemma_queue
-        get_lemma_queue()  # In-process workers for local dev
-        logger.info("Using in-process lemma queue (no REDIS_URL)")
-        print("[Talivo] Queue: in-process (no REDIS_URL)", flush=True)
-
-    # Rate limit debug: when True, middleware logs every rate-limited request (key, path, remaining). Set RATE_LIMIT_DEBUG=1.
-    app.state.rate_limit_debug = getattr(settings, "rate_limit_debug", False)
+# Request-ID middleware (added last so it runs first): mints/echoes X-Request-ID
+# and binds it to log records and Sentry scope for the whole request.
+app.add_middleware(RequestIDMiddleware)
 
 
 @app.get("/")
@@ -204,20 +255,6 @@ async def ready():
     if not ok:
         raise HTTPException(status_code=503, detail=msg)
     return {"status": "ready"}
-
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    """Cleanup on shutdown."""
-    if getattr(app.state, "arq_redis", None) is not None:
-        await app.state.arq_redis.close()
-        logger.info("Closed Redis pool")
-    if getattr(app.state, "redis_rate_limit", None) is not None:
-        await app.state.redis_rate_limit.aclose()
-        logger.info("Closed Redis rate limit client")
-    if getattr(app.state, "arq_redis", None) is None:
-        from app.services.lemma_generation_queue import stop_lemma_queue
-        stop_lemma_queue()
 
 
 # Include API router

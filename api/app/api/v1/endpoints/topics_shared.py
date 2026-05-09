@@ -1,8 +1,5 @@
 """Shared helpers for split topics endpoints."""
 
-# pyright: reportAttributeAccessIssue=false
-# pyright: reportCallIssue=false
-# pyright: reportArgumentType=false
 # pylint: disable=no-member,not-callable
 
 from dataclasses import dataclass

@@ -4,9 +4,19 @@ import 'package:firebase_auth/firebase_auth.dart' hide User;
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/contracts/auth_contracts.dart';
+import 'package:archipelago/src/core/api/network_error_message.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
+
+String _authConnectivityMessage(NetworkException e) {
+  return formatNetworkConnectivityMessage(
+    e,
+    baseUrl: ApiConfig.baseUrl,
+    fallback: e.message,
+    includePhysicalDeviceHint: true,
+  );
+}
 
 class AuthService {
   /// Ensure Firebase is initialized (required for auth). Initialization happens in main.dart with options.
@@ -69,18 +79,7 @@ class AuthService {
       }
       return {'success': false, 'message': msg};
     } on NetworkException catch (e) {
-      String errorMessage = e.message;
-      final errorStr = e.toString();
-      if (errorStr.contains('Connection refused') ||
-          errorStr.contains('Failed host lookup') ||
-          errorStr.contains('SocketException')) {
-        final baseUrl = ApiConfig.baseUrl;
-        errorMessage = 'Cannot connect to server at $baseUrl.\n\n'
-            'Please ensure:\n'
-            '• The API server is running\n'
-            '• You are using the correct API URL for your platform\n'
-            '• For physical devices, set hostIp in api_config.dart';
-      }
+      final errorMessage = _authConnectivityMessage(e);
       return {'success': false, 'message': errorMessage};
     } on ApiException catch (e) {
       return {'success': false, 'message': e.message};
@@ -138,18 +137,7 @@ class AuthService {
       }
       return {'success': false, 'message': msg};
     } on NetworkException catch (e) {
-      String errorMessage = e.message;
-      final errorStr = e.toString();
-      if (errorStr.contains('Connection refused') ||
-          errorStr.contains('Failed host lookup') ||
-          errorStr.contains('SocketException')) {
-        final baseUrl = ApiConfig.baseUrl;
-        errorMessage = 'Cannot connect to server at $baseUrl.\n\n'
-            'Please ensure:\n'
-            '• The API server is running\n'
-            '• You are using the correct API URL for your platform\n'
-            '• For physical devices, set hostIp in api_config.dart';
-      }
+      final errorMessage = _authConnectivityMessage(e);
       return {'success': false, 'message': errorMessage};
     } on ApiException catch (e) {
       return {'success': false, 'message': e.message};
@@ -504,18 +492,7 @@ class AuthService {
         'message': data['message'] as String? ?? 'Profile image uploaded successfully',
       };
     } on NetworkException catch (e) {
-      String errorMessage = e.message;
-      final errorStr = e.toString();
-      if (errorStr.contains('Connection refused') || 
-          errorStr.contains('Failed host lookup') ||
-          errorStr.contains('SocketException')) {
-        final baseUrl = ApiConfig.baseUrl;
-        errorMessage = 'Cannot connect to server at $baseUrl.\n\n'
-            'Please ensure:\n'
-            '• The API server is running\n'
-            '• You are using the correct API URL for your platform\n'
-            '• For physical devices, set hostIp in api_config.dart';
-      }
+      final errorMessage = _authConnectivityMessage(e);
       return {
         'success': false,
         'message': errorMessage,
@@ -721,18 +698,7 @@ class AuthService {
         };
       }
     } on NetworkException catch (e) {
-      String errorMessage = e.message;
-      final errorStr = e.toString();
-      if (errorStr.contains('Connection refused') || 
-          errorStr.contains('Failed host lookup') ||
-          errorStr.contains('SocketException')) {
-        final baseUrl = ApiConfig.baseUrl;
-        errorMessage = 'Cannot connect to server at $baseUrl.\n\n'
-            'Please ensure:\n'
-            '• The API server is running\n'
-            '• You are using the correct API URL for your platform\n'
-            '• For physical devices, set hostIp in api_config.dart';
-      }
+      final errorMessage = _authConnectivityMessage(e);
       return {
         'success': false,
         'message': errorMessage,
@@ -757,18 +723,7 @@ class AuthService {
       await ApiClient().delete('/auth/all-data');
       return {'success': true};
     } on NetworkException catch (e) {
-      String errorMessage = e.message;
-      final errorStr = e.toString();
-      if (errorStr.contains('Connection refused') ||
-          errorStr.contains('Failed host lookup') ||
-          errorStr.contains('SocketException')) {
-        final baseUrl = ApiConfig.baseUrl;
-        errorMessage = 'Cannot connect to server at $baseUrl.\n\n'
-            'Please ensure:\n'
-            '• The API server is running\n'
-            '• You are using the correct API URL for your platform\n'
-            '• For physical devices, set hostIp in api_config.dart';
-      }
+      final errorMessage = _authConnectivityMessage(e);
       return {
         'success': false,
         'message': errorMessage,
@@ -793,18 +748,7 @@ class AuthService {
       await ApiClient().delete('/auth/account');
       return {'success': true};
     } on NetworkException catch (e) {
-      String errorMessage = e.message;
-      final errorStr = e.toString();
-      if (errorStr.contains('Connection refused') ||
-          errorStr.contains('Failed host lookup') ||
-          errorStr.contains('SocketException')) {
-        final baseUrl = ApiConfig.baseUrl;
-        errorMessage = 'Cannot connect to server at $baseUrl.\n\n'
-            'Please ensure:\n'
-            '• The API server is running\n'
-            '• You are using the correct API URL for your platform\n'
-            '• For physical devices, set hostIp in api_config.dart';
-      }
+      final errorMessage = _authConnectivityMessage(e);
       return {
         'success': false,
         'message': errorMessage,

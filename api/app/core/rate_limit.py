@@ -163,7 +163,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "/api/v1/concept-image/upload": (200, 60),  # 200 requests per minute (increased for image uploads)
             "/api/v1/lemma/audio/generate": (30, 60),  # 30 requests per minute
             "/api/v1/grammar-breakdown": (60, 60),  # 60 per minute; daily quota (10/1) enforced by endpoint
-            "/api/v1/flashcards/export": (30, 60),  # 10 requests per minute
+            "/api/v1/flashcards/export": (30, 60),  # 30 requests per minute
             "/api/v1/dictionary": (300, 60),  # 300 requests per minute (read-only, paginated, users may scroll through many pages)
         }
     

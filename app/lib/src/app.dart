@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
@@ -19,6 +20,9 @@ class TalivoApp extends StatefulWidget {
 class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
+
+  // Build the router once so navigation state persists across theme/locale rebuilds.
+  late final GoRouter _router = createAppRouter();
 
   @override
   void initState() {
@@ -73,7 +77,7 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
               locale: locale,
               supportedLocales: AppLocalizations.supportedLocales,
               localizationsDelegates: AppLocalizations.localizationsDelegates,
-              routerConfig: createAppRouter(),
+              routerConfig: _router,
               builder: (context, child) {
                 final mediaQuery = MediaQuery.of(context);
                 // Do not replace the platform TextScaler with TextScaler.linear:

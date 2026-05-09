@@ -3,7 +3,7 @@ Security utilities for JWT authentication.
 """
 from datetime import datetime, timedelta, timezone
 from typing import Optional
-from jose import JWTError, jwt
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlmodel import Session, select
@@ -51,16 +51,12 @@ def verify_token(token: str) -> Optional[dict]:
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[settings.algorithm])
         return payload
-    except JWTError as e:
-        # Log the error for debugging
+    except jwt.PyJWTError as e:
+        # Failed verification is expected on stale or tampered tokens; log at WARN
+        # without exposing token bytes (previews can leak in shared log sinks).
         import logging
-        logger = logging.getLogger(__name__)
-        error_type = type(e).__name__
-        error_msg = str(e)
-        logger.error(
-            f"JWT verification failed: {error_type}: {error_msg}\n"
-            f"Token length: {len(token)}, Secret key length: {len(settings.secret_key)}\n"
-            f"Token preview: {token[:20]}...{token[-20:] if len(token) > 40 else ''}"
+        logging.getLogger(__name__).warning(
+            "JWT verification failed: %s: %s", type(e).__name__, e
         )
         return None
 
@@ -86,10 +82,7 @@ async def get_current_user(
     payload = verify_token(token)
     
     if payload is None:
-        # Log for debugging
-        import logging
-        logger = logging.getLogger(__name__)
-        logger.warning(f"Token verification failed for token (length: {len(token)})")
+        # verify_token already logs the underlying jwt error at WARN.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid authentication credentials",

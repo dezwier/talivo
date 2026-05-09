@@ -1,9 +1,6 @@
 """
 Lesson generation service for creating lessons with concepts and lemmas.
 """
-# pyright: reportAttributeAccessIssue=false
-# pyright: reportCallIssue=false
-# pyright: reportArgumentType=false
 from sqlmodel import Session, select
 from sqlalchemy import func, and_, or_
 from typing import Optional
