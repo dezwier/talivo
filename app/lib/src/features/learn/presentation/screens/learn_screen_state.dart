@@ -245,19 +245,23 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     final currentUserId = currentUser?.id;
 
     if (authProvider.isLoggedIn) {
-      await _controller.refreshUser();
-      // Only init when we have no lesson data yet (avoids 2nd/3rd init when auth notifies again on restart)
-      if (_controller.concepts.isEmpty && _controller.totalConceptsCount == 0) {
-        _initializeController();
-      }
-
-      // When same user changes native/learning language in settings, full refresh so Leitner + counters update.
-      // Run even when Learn tab is not visible (user changed language from Profile); data will be ready when they open Learn.
       final sameUser =
           currentUserId != null && currentUserId == _previousUserId;
       final languagesChanged = sameUser &&
           (currentUser?.langNative != _previousLangNative ||
               currentUser?.langLearning != _previousLangLearning);
+
+      await _controller.refreshUser();
+      // Only init when we have no lesson data yet (avoids 2nd/3rd init when auth notifies again on restart).
+      // Skip when languages changed: [_runLanguageSwitchRefresh] reloads everything (avoids racing duplicate inits).
+      if (_controller.concepts.isEmpty &&
+          _controller.totalConceptsCount == 0 &&
+          !languagesChanged) {
+        _initializeController();
+      }
+
+      // When same user changes native/learning language (app bar or profile), full refresh so counters + lessons match.
+      // Run even when Learn tab is not visible; data will be ready when they open Learn.
       if (sameUser && languagesChanged && mounted) {
         await _runLanguageSwitchRefresh(++_activeLanguageSwitchToken);
       }
@@ -497,10 +501,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     // Only refresh Learn when this tab is current (avoids lessons/generate when user refreshed Topics tab)
     if (!widget.isCurrentTab) return;
     if (_controller.currentUser != null && !_controller.isLoading) {
-      if (_controller.concepts.isNotEmpty ||
-          _controller.totalConceptsCount > 0) {
-        _controller.refresh();
-      }
+      unawaited(_handleRefresh());
     }
   }
 
@@ -691,6 +692,12 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         final topicsProvider =
             Provider.of<TopicsProvider>(context, listen: false);
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
+        await _loadTopics(topicsProvider);
+        if (!mounted) return;
+        // Wait so [_loadTopics] can apply filter prefs once topics are loaded (not still spinning).
+        await topicsProvider.whenFirstLoadCompleted
+            .timeout(const Duration(seconds: 15), onTimeout: () {});
+        if (!mounted) return;
         await _loadTopics(topicsProvider);
         if (!mounted) return;
         if (!authProvider.isInitializing) {

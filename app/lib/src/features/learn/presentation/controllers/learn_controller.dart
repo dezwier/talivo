@@ -53,8 +53,29 @@ class LearnController extends ChangeNotifier implements FilterState {
   void _onAuthChanged() {
     final previousUserId = _previousUserId;
     final currentUserId = _authProvider.currentUser?.id;
+    final learningBefore = _stateController.learningLanguage;
 
     _updateUserDependentState();
+
+    final learningAfter = _stateController.learningLanguage;
+
+    // Same user switched learning language (app bar / profile): drop cached workout so
+    // [generateWorkout] cannot skip reload while old-language exercises are still loaded.
+    if (previousUserId != null &&
+        currentUserId != null &&
+        previousUserId == currentUserId &&
+        learningBefore != learningAfter) {
+      _stateController.clearConceptsAndExercises();
+      _stateController.resetLessonState();
+      _stateController.setCounts(
+        totalConceptsCount: 0,
+        filteredConceptsCount: 0,
+        conceptsWithBothLanguagesCount: 0,
+        conceptsWithoutCardsCount: 0,
+        dueCardsCount: 0,
+      );
+      _lessonController.clearPerformance();
+    }
 
     if (previousUserId == null && currentUserId != null) {
       resetFiltersToDefault();
