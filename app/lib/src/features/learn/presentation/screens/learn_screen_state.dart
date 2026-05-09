@@ -313,8 +313,10 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         validScriptCodes: _scriptCodesForPrefsClamp(),
       );
       if (!mounted || switchToken != _activeLanguageSwitchToken) return;
-      await _handleRefresh();
-      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      // Keep language-switch lock scoped to state reconfiguration only.
+      // Full lesson refresh can be expensive for some languages (exercise generation),
+      // so run it after unlock to avoid blocking "start lesson" interactions.
+      unawaited(_refreshAfterLanguageSwitchUnlock(switchToken));
       await _waitForNextFrame();
     } finally {
       if (mounted && switchToken == _activeLanguageSwitchToken) {
@@ -329,6 +331,12 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         unawaited(_releaseGrammarButtonVisibilityLock(switchToken));
       }
     }
+  }
+
+  Future<void> _refreshAfterLanguageSwitchUnlock(int switchToken) async {
+    await Future<void>.delayed(const Duration(milliseconds: 1));
+    if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+    await _handleRefresh();
   }
 
   Future<void> _releaseGrammarButtonVisibilityLock(int switchToken) async {
