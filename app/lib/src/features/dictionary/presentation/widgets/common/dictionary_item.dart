@@ -26,6 +26,9 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 
 part 'dictionary_item_state.dart';
 part 'dictionary_item_face_extension.dart';
+part 'dictionary_item_face_image.dart';
+part 'dictionary_item_face_actions.dart';
+part 'dictionary_item_face_placeholders.dart';
 
 enum DictionaryItemEvaluationLayout { sideBySide, stacked }
 

@@ -8,8 +8,21 @@ spinning up a TestClient.
 """
 from __future__ import annotations
 
+from typing import Iterable, List, Sequence
+
+from sqlmodel import Session, select
+
+from app.models.grammar_article import GrammarArticle
+from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.models import Lemma
-from app.schemas.lemma import LemmaResponse, LemmaWordData
+from app.schemas.lemma import (
+    LemmaGrammarTagResponse,
+    LemmaResponse,
+    LemmaWithUserDataResponse,
+    LemmaWordData,
+)
+from app.services.dictionary_service import fetch_cefr_by_grammar_catalog_ids
+from app.services.lemma_script_service import build_lemma_script_payloads
 from app.utils.text_utils import ensure_capitalized
 
 
@@ -53,3 +66,106 @@ def build_lemma_response(
             else None
         ),
     )
+
+
+def _grammar_tags_by_lemma_id(
+    session: Session,
+    *,
+    lemma_ids: Sequence[int],
+    native_code: str,
+) -> dict[int, list[LemmaGrammarTagResponse]]:
+    """Build the per-lemma grammar-tag list, localized to ``native_code``.
+
+    Skips badges whose grammar article has no localized title (avoids
+    surfacing untranslated identifiers to clients).
+    """
+    if not lemma_ids or not native_code:
+        return {}
+
+    tag_rows = session.exec(
+        select(
+            GrammarCatalogLemma.lemma_id,
+            GrammarCatalogLemma.grammar_catalog_id,
+            GrammarCatalogLemma.confidence_score,
+            GrammarCatalogLemma.is_primary,
+        )
+        .where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore[arg-type]
+        .order_by(
+            GrammarCatalogLemma.lemma_id.asc(),
+            GrammarCatalogLemma.is_primary.desc(),
+            GrammarCatalogLemma.confidence_score.desc(),
+        )
+    ).all()
+
+    catalog_ids = sorted(
+        {
+            int(row.grammar_catalog_id)
+            for row in tag_rows
+            if row.grammar_catalog_id is not None
+        }
+    )
+    article_title_by_catalog_id: dict[int, str] = {}
+    if catalog_ids:
+        articles = session.exec(
+            select(GrammarArticle.grammar_catalog_id, GrammarArticle.title)
+            .where(GrammarArticle.language_code == native_code)
+            .where(GrammarArticle.grammar_catalog_id.in_(catalog_ids))
+        ).all()
+        article_title_by_catalog_id = {
+            int(row.grammar_catalog_id): str(row.title or "").strip()
+            for row in articles
+        }
+
+    cefr_by_catalog_id = fetch_cefr_by_grammar_catalog_ids(session, catalog_ids)
+
+    by_lemma: dict[int, list[LemmaGrammarTagResponse]] = {}
+    for row in tag_rows:
+        grammar_catalog_id = int(row.grammar_catalog_id)
+        title = article_title_by_catalog_id.get(grammar_catalog_id, "").strip()
+        if not title:
+            # Skip unlabeled badges when no localized grammar article exists.
+            continue
+        lemma_id = int(row.lemma_id)
+        cefr_val = cefr_by_catalog_id.get(grammar_catalog_id, "").strip()
+        by_lemma.setdefault(lemma_id, []).append(
+            LemmaGrammarTagResponse(
+                grammar_catalog_id=grammar_catalog_id,
+                title=title,
+                confidence_score=float(row.confidence_score),
+                is_primary=bool(row.is_primary),
+                cefr=cefr_val or None,
+            )
+        )
+    return by_lemma
+
+
+def attach_grammar_tags(
+    session: Session,
+    lemmas: Iterable[Lemma],
+    native_code: str,
+) -> List[LemmaWithUserDataResponse]:
+    """Build per-concept lemma responses with localized grammar tags.
+
+    One DB roundtrip for script texts, one for grammar-catalog rows, one for
+    grammar-article titles, one for CEFR. Empty result for an empty
+    ``native_code`` (still attaches script texts so callers can fall back).
+    """
+    lemmas_list = list(lemmas)
+    script_payloads = build_lemma_script_payloads(
+        session, [lemma.id for lemma in lemmas_list if lemma.id is not None]
+    )
+    tags_by_lemma = _grammar_tags_by_lemma_id(
+        session,
+        lemma_ids=[lemma.id for lemma in lemmas_list if lemma.id is not None],
+        native_code=native_code,
+    )
+
+    result: List[LemmaWithUserDataResponse] = []
+    for lemma in lemmas_list:
+        base_response = build_lemma_response(
+            lemma, script_payloads.get(lemma.id, [])
+        )
+        lemma_data = base_response.model_dump()
+        lemma_data["grammar_tags"] = tags_by_lemma.get(lemma.id, [])
+        result.append(LemmaWithUserDataResponse(**lemma_data))
+    return result

@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
+import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
@@ -373,15 +374,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _handleImageUpload() async {
-    final result = await _controller.pickProfileImage();
-    if (result['success'] == true) {
-      _showSuccess(result['message'] as String? ?? 'Profile image uploaded successfully');
-    } else {
-      _showError(result['message'] as String? ?? 'Failed to upload profile image');
-    }
-  }
-
   Future<void> _showAccountSettings() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
@@ -584,7 +576,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       listenable: _controller,
       builder: (context, _) {
         return Scaffold(
-          body: RefreshIndicator(
+          body: AppRefreshIndicator(
             onRefresh: _controller.refreshProfile,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),

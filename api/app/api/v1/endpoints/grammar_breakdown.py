@@ -11,6 +11,7 @@ from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import Lemma, User, GrammarBreakdown
+from app.schemas.common import ExistsResponse
 from app.schemas.grammar_breakdown import (
     GrammarBreakdownResponse,
     GrammarBreakdownDailyQuotaResponse,
@@ -100,7 +101,7 @@ async def get_grammar_breakdown_daily_quota(
     )
 
 
-@router.get("/{lemma_id}/exists")
+@router.get("/{lemma_id}/exists", response_model=ExistsResponse)
 async def get_grammar_breakdown_exists(
     lemma_id: int,
     session: Session = Depends(get_session),
@@ -115,9 +116,9 @@ async def get_grammar_breakdown_exists(
     """Return whether a cached breakdown exists for this lemma + language (no quota consumed)."""
     lang = (explanation_language or current_user.lang_native or "").strip().lower()
     if not lang:
-        return {"exists": False}
+        return ExistsResponse(exists=False)
     existing = get_existing_breakdown(session, lemma_id, lang)
-    return {"exists": existing is not None}
+    return ExistsResponse(exists=existing is not None)
 
 
 @router.get("/{lemma_id}", response_model=GrammarBreakdownResponse)

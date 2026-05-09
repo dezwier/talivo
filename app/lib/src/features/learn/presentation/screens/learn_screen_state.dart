@@ -752,7 +752,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           // When logged out, skip error state and show layout with empty data.
           // When logged in, show error state if there's an error.
           if (effectiveErrorMessage != null && !effectiveIsLoggedOut) {
-            cardsTab = RefreshIndicator(
+            cardsTab = AppRefreshIndicator(
               onRefresh: _handleRefresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -866,7 +866,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                   frozenStart?.leitnerDistribution ?? _leitnerDistribution;
             }
 
-            cardsTab = RefreshIndicator(
+            cardsTab = AppRefreshIndicator(
               onRefresh: _handleRefresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),

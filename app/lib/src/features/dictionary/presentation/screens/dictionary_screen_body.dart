@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/states/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/states/dictionary_empty_search_state.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
+import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
@@ -99,7 +100,7 @@ class DictionaryScreenBody extends StatelessWidget {
         onTap: () => FocusScope.of(context).unfocus(),
         child: Stack(
           children: [
-            RefreshIndicator(
+            AppRefreshIndicator(
               onRefresh: onRefresh,
               child: NotificationListener<ScrollNotification>(
                 onNotification: (notification) {

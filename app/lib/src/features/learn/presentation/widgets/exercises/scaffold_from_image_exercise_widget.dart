@@ -59,9 +59,10 @@ class _ScaffoldFromImageExerciseWidgetState
   bool _hasStartedTracking = false;
   bool _hasWrongOrder = false;
 
-  /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields
-  dynamic _getConceptId(Map<String, dynamic> concept) {
-    return concept['id'] ?? concept['concept_id'];
+  /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields.
+  /// API always returns ints; null only when neither key is present.
+  int? _getConceptId(Map<String, dynamic> concept) {
+    return (concept['id'] ?? concept['concept_id']) as int?;
   }
 
   @override

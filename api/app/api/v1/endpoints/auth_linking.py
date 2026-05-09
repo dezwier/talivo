@@ -16,6 +16,7 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User, UserAuthIdentity
 from app.schemas.auth import LinkAppleRequest, LinkGoogleRequest
+from app.schemas.common import LinkedAccountsMessageResponse, LinkedAccountsResponse
 from app.services.firebase_auth import (
     get_apple_sub_from_firebase_user,
     get_firebase_user_providers,
@@ -27,16 +28,18 @@ from app.services.oauth_verification import verify_apple_id_token, verify_google
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.get("/linked-accounts")
+@router.get("/linked-accounts", response_model=LinkedAccountsResponse)
 async def get_linked_accounts(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
     """Return linked auth providers for the current user."""
-    return {"providers": linked_providers_response(session, current_user)}
+    return LinkedAccountsResponse(
+        providers=linked_providers_response(session, current_user)
+    )
 
 
-@router.post("/link/google")
+@router.post("/link/google", response_model=LinkedAccountsMessageResponse)
 async def link_google(
     body: LinkGoogleRequest,
     current_user: User = Depends(get_current_user),
@@ -63,7 +66,10 @@ async def link_google(
                 remove_unlinked_firebase_provider(current_user, "google")
                 session.add(current_user)
                 session.commit()
-                return {"message": "Google account linked", "providers": linked_providers_response(session, current_user)}
+                return LinkedAccountsMessageResponse(
+                    message="Google account linked",
+                    providers=linked_providers_response(session, current_user),
+                )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Google is not linked on this Firebase user. Complete Google sign-in in the app first.",
@@ -94,7 +100,10 @@ async def link_google(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="This Google account is already linked to another user",
             )
-        return {"message": "Google account is already linked", "providers": get_providers(session, current_user)}
+        return LinkedAccountsMessageResponse(
+            message="Google account is already linked",
+            providers=get_providers(session, current_user),
+        )
 
     session.add(
         UserAuthIdentity(
@@ -107,10 +116,13 @@ async def link_google(
     remove_unlinked_firebase_provider(current_user, "google")
     session.add(current_user)
     session.commit()
-    return {"message": "Google account linked", "providers": linked_providers_response(session, current_user)}
+    return LinkedAccountsMessageResponse(
+        message="Google account linked",
+        providers=linked_providers_response(session, current_user),
+    )
 
 
-@router.post("/link/apple")
+@router.post("/link/apple", response_model=LinkedAccountsMessageResponse)
 async def link_apple(
     body: LinkAppleRequest,
     current_user: User = Depends(get_current_user),
@@ -166,7 +178,10 @@ async def link_apple(
                 status_code=status.HTTP_409_CONFLICT,
                 detail="This Apple account is already linked to another user",
             )
-        return {"message": "Apple account is already linked", "providers": linked_providers_response(session, current_user)}
+        return LinkedAccountsMessageResponse(
+            message="Apple account is already linked",
+            providers=linked_providers_response(session, current_user),
+        )
 
     session.add(
         UserAuthIdentity(
@@ -179,10 +194,13 @@ async def link_apple(
     remove_unlinked_firebase_provider(current_user, "apple")
     session.add(current_user)
     session.commit()
-    return {"message": "Apple account linked", "providers": linked_providers_response(session, current_user)}
+    return LinkedAccountsMessageResponse(
+        message="Apple account linked",
+        providers=linked_providers_response(session, current_user),
+    )
 
 
-@router.delete("/link/{provider}")
+@router.delete("/link/{provider}", response_model=LinkedAccountsMessageResponse)
 async def unlink_provider(
     provider: str,
     current_user: User = Depends(get_current_user),
@@ -240,4 +258,7 @@ async def unlink_provider(
         providers_after = [p for p in providers_after if p not in unlinked]
     else:
         providers_after = get_providers(session, current_user)
-    return {"message": f"{provider} unlinked", "providers": providers_after}
+    return LinkedAccountsMessageResponse(
+        message=f"{provider} unlinked",
+        providers=providers_after,
+    )

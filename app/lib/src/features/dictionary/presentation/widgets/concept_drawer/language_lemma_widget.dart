@@ -10,14 +10,21 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/constants/script_font_scales.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_grammar_tags.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/missing_lemma_row.dart';
 import 'package:provider/provider.dart';
+
+// Re-export sibling widgets so existing call sites that import this hub keep
+// resolving symbols without having to chase the new files.
+export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_overlay_header.dart';
+export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/missing_lemma_row.dart';
+export 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_grammar_tags.dart';
 
 String? dictionaryCardWordMetadataLine(
   DictionaryCardLemmaWord? lemmaWord, {
@@ -61,328 +68,6 @@ String? dictionaryCardWordMetadataLine(
   }
   if (metaSegments.isEmpty) return null;
   return metaSegments.join(' · ');
-}
-
-class LanguageLemmaOverlayHeader extends StatelessWidget {
-  final DictionaryCard card;
-  final String languageCode;
-  final DictionaryCard? secondaryCard;
-  final String? secondaryLanguageCode;
-  final bool showIpaAndWordInfo;
-  final bool showGender;
-  final bool showArticle;
-  final bool includeFlag;
-  final bool centered;
-  final bool showAudioButton;
-  final bool autoPlayAudio;
-
-  const LanguageLemmaOverlayHeader({
-    super.key,
-    required this.card,
-    required this.languageCode,
-    this.secondaryCard,
-    this.secondaryLanguageCode,
-    this.showIpaAndWordInfo = false,
-    this.showGender = true,
-    this.showArticle = true,
-    this.includeFlag = true,
-    this.centered = false,
-    this.showAudioButton = false,
-    this.autoPlayAudio = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final langNorm = languageCode.trim().toLowerCase();
-    final isWordLemma = card.id != 0 && card.entryKind == 'word';
-    final scriptRows = dictionaryCardResolvedScriptTextRows(
-      card: card,
-      languageCode: languageCode,
-      suppressScriptTexts: false,
-    );
-    final displayTitleLines = <String>[];
-    if (scriptRows.isNotEmpty) {
-      for (final row in scriptRows) {
-        final text = HtmlEntityDecoder.decode(row.text.trim());
-        if (text.isEmpty) continue;
-        final display = card.id == 0 ? text : dictionaryLemmaSentenceCase(text);
-        if (!displayTitleLines.contains(display)) {
-          displayTitleLines.add(display);
-        }
-      }
-    }
-    if (displayTitleLines.isEmpty) {
-      final fallback = dictionaryCardPrimaryTitleText(
-        card: card,
-        languageCode: languageCode,
-      );
-      displayTitleLines.add(
-        card.id == 0 ? fallback : dictionaryLemmaSentenceCase(fallback),
-      );
-    }
-    final secondaryLangNorm =
-        secondaryLanguageCode?.trim().toLowerCase() ?? '';
-    final secondaryRawTitle = secondaryCard == null || secondaryLanguageCode == null
-        ? null
-        : dictionaryCardPrimaryTitleText(
-            card: secondaryCard!,
-            languageCode: secondaryLanguageCode!,
-          );
-    final secondaryDisplayTitle = secondaryRawTitle == null
-        ? null
-        : (secondaryCard!.id == 0
-            ? secondaryRawTitle
-            : dictionaryLemmaSentenceCase(secondaryRawTitle));
-    final baseTitle = Theme.of(context).textTheme.titleLarge;
-    final baseSize = AppTypography.scaleFontSize((baseTitle?.fontSize ?? 22) * 0.95);
-    final phraseSize = isWordLemma ? baseSize * 1.28 : baseSize * 1.00;
-    final overlayFlagSize = phraseSize.clamp(20.0, 36.0);
-    final titleStyle = (baseTitle ?? const TextStyle()).copyWith(
-      fontSize: phraseSize,
-      fontWeight: FontWeight.w700,
-      color: Theme.of(context).colorScheme.onSurface,
-      fontFamily: 'tt_ramilas',
-      height: 1.05,
-      shadows: const [
-        Shadow(
-          color: Color.fromRGBO(255, 255, 255, 0.56),
-          blurRadius: 1.8,
-          offset: Offset(0, 0.5),
-        ),
-      ],
-    );
-    final wordMetadataLine = isWordLemma
-        ? dictionaryCardWordMetadataLine(
-            card.lemmaWord,
-            showGender: showGender,
-            showArticle: showArticle,
-          )
-        : null;
-    final hasIpa = showIpaAndWordInfo &&
-        card.ipa != null &&
-        card.ipa!.trim().isNotEmpty;
-    final hasWordMeta = showIpaAndWordInfo &&
-        wordMetadataLine != null &&
-        wordMetadataLine.isNotEmpty;
-    final metaText = [
-      if (hasIpa) '/${card.ipa}/',
-      if (hasWordMeta) wordMetadataLine,
-    ].join(' · ');
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment:
-          centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-      children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              if (includeFlag) ...[
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: Transform.translate(
-                      offset: const Offset(0, -3),
-                      child: LanguageFlagWidget(
-                        languageCode: languageCode,
-                        size: overlayFlagSize,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              TextSpan(
-                text: (langNorm == 'ev'
-                        ? displayTitleLines.map(transcribeToTengwar)
-                        : displayTitleLines)
-                    .join(isWordLemma ? '  ·  ' : '\n'),
-                style: titleStyle.copyWith(
-                  fontFamily: langNorm == 'ev' ? 'TengwarAnnatar' : 'tt_ramilas',
-                ),
-              ),
-              if (secondaryDisplayTitle != null) ...[
-                TextSpan(
-                  text: '  ·  ',
-                  style: titleStyle.copyWith(
-                    fontFamily: 'tt_ramilas',
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.72),
-                  ),
-                ),
-                if (includeFlag)
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 8.0),
-                      child: Transform.translate(
-                        offset: const Offset(0, -3),
-                        child: LanguageFlagWidget(
-                          languageCode: secondaryLanguageCode!,
-                          size: overlayFlagSize,
-                        ),
-                      ),
-                    ),
-                  ),
-                TextSpan(
-                  text: secondaryLangNorm == 'ev'
-                      ? transcribeToTengwar(secondaryDisplayTitle)
-                      : secondaryDisplayTitle,
-                  style: titleStyle.copyWith(
-                    fontFamily:
-                        secondaryLangNorm == 'ev' ? 'TengwarAnnatar' : 'tt_ramilas',
-                  ),
-                ),
-              ],
-              if (showAudioButton && card.id != 0) ...[
-                const TextSpan(text: ' '),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: LemmaAudioPlayer(
-                    lemmaId: card.id,
-                    audioPath: card.audioPath,
-                    term: card.translation,
-                    description: card.description,
-                    languageCode: card.languageCode,
-                    iconSize: 18.0,
-                    alwaysShowVolumeIcon: true,
-                    autoPlay: autoPlayAudio,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          textAlign: centered ? TextAlign.center : TextAlign.start,
-        ),
-        if (metaText.isNotEmpty) ...[
-          const SizedBox(height: 1),
-          Text(
-            metaText,
-            textAlign: centered ? TextAlign.center : TextAlign.start,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontFamily: 'monospace',
-                  fontSize: AppTypography.scaleFontSize(13),
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.78),
-                  shadows: const [
-                    Shadow(
-                      color: Color.fromRGBO(255, 255, 255, 0.48),
-                      blurRadius: 1.5,
-                      offset: Offset(0, 0.45),
-                    ),
-                  ],
-                ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class MissingLemmaRow extends StatelessWidget {
-  static const String placeholderText = 'Lemma to be retrieved';
-  static const String generateButtonText = 'Generate';
-
-  final String languageCode;
-  final bool centeredLayout;
-  final bool showGenerateButton;
-  final bool isGenerating;
-  final VoidCallback? onGeneratePressed;
-
-  const MissingLemmaRow({
-    super.key,
-    required this.languageCode,
-    this.centeredLayout = false,
-    this.showGenerateButton = false,
-    this.isGenerating = false,
-    this.onGeneratePressed,
-  });
-
-  TextStyle? _placeholderStyle(BuildContext context) {
-    return Theme.of(context).textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w400,
-          fontStyle: FontStyle.italic,
-          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
-        );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final showButton = showGenerateButton && onGeneratePressed != null;
-    final theme = Theme.of(context);
-    final row = Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        LanguageFlagWidget(
-          languageCode: languageCode,
-          size: 18,
-        ),
-        const SizedBox(width: 8),
-        if (!showButton)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              placeholderText,
-              style: _placeholderStyle(context),
-              textAlign: centeredLayout ? TextAlign.center : TextAlign.start,
-            ),
-          ),
-        if (showButton)
-          Flexible(
-            child: OutlinedButton.icon(
-              onPressed: isGenerating ? null : onGeneratePressed,
-              icon: isGenerating
-                  ? SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: theme.colorScheme.primary,
-                      ),
-                    )
-                  : Icon(
-                      Icons.auto_awesome_rounded,
-                      size: 15,
-                      color: theme.colorScheme.primary,
-                    ),
-              label: Text(
-                generateButtonText,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: theme.colorScheme.primary,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-              style: OutlinedButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                side: BorderSide(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.35),
-                ),
-                backgroundColor:
-                    theme.colorScheme.primary.withValues(alpha: 0.06),
-                shape: const StadiumBorder(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-    if (centeredLayout) {
-      return Align(
-        alignment: Alignment.center,
-        child: row,
-      );
-    }
-    return row;
-  }
 }
 
 class LanguageLemmaWidget extends StatefulWidget {
@@ -860,17 +545,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
       );
     }
     return children;
-  }
-
-  double _badgeOpacityFromConfidence(double confidenceScore) {
-    final clamped = confidenceScore.clamp(0.0, 1.0);
-    return 0.12 + (clamped * 0.06);
-  }
-
-  String _badgeTitleWithEllipsis(String title) {
-    final trimmed = title.trim();
-    if (trimmed.length <= 50) return trimmed;
-    return '${trimmed.substring(0, 50)}...';
   }
 
   String _toSentenceCase(String value) => dictionaryLemmaSentenceCase(value);
@@ -1367,25 +1041,14 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         lemmaColumn,
         if (showGrammarTags) ...[
           const SizedBox(height: 8),
-          _buildGrammarTags(context, centered: isCenteredLayout),
+          LanguageLemmaGrammarTags(
+            grammarTags: widget.card.grammarTags,
+            learningLanguageCode: widget.languageCode,
+          ),
         ],
       ],
     );
   }
-
-  Widget _buildGrammarTags(
-    BuildContext context, {
-    required bool centered,
-  }) {
-    final sortedTags = grammarTagsSortedForDisplay(widget.card.grammarTags);
-    return DictionaryItemFadingTagsRow(
-      sortedTags: sortedTags,
-      learningLanguageCode: widget.languageCode,
-      badgeOpacityFromConfidence: _badgeOpacityFromConfidence,
-      badgeTitleWithEllipsis: _badgeTitleWithEllipsis,
-    );
-  }
-
 }
 
 /// Sentence-case the first cased letter (same behavior as the lemma title line).

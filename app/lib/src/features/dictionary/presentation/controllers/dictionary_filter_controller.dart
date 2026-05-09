@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
-import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart' show DictionaryStateController, SortOption;
 
 /// Controller for managing dictionary filter state and logic.
 class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixin implements FilterState {
   final AuthProvider _authProvider;
-  final DictionaryStateController _stateController;
   
   // Language filter state - used only for limiting search (does not filter which concepts are shown)
   List<String> _languageCodes = []; // Languages to limit search to (does not filter which concepts are shown)
@@ -59,15 +57,16 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   /// When true, filter changes do not trigger a reload (used during initial setup).
   bool _isInitializing = false;
 
-  DictionaryFilterController(this._authProvider, this._stateController) {
+  DictionaryFilterController(this._authProvider) {
     _authProvider.addListener(_onAuthChanged);
     _updateUserDependentState();
   }
-  
-  // Factory constructor for when state controller is not yet available
+
+  // Factory constructor preserved for callers that previously passed a state
+  // controller; the controller is no longer used (the field was unused) but
+  // the factory shape is kept so the call sites stay readable.
   factory DictionaryFilterController.create(AuthProvider authProvider) {
-    final stateController = DictionaryStateController();
-    return DictionaryFilterController(authProvider, stateController);
+    return DictionaryFilterController(authProvider);
   }
   
   void _onAuthChanged() {

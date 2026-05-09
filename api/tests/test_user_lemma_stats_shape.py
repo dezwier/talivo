@@ -117,6 +117,34 @@ def test_summary_stats_shape(client, test_user):
         assert not missing, f"missing language_stat keys: {missing}"
 
 
+def test_summary_stats_public_and_auth_share_row_shape(client, test_user):
+    """Public + auth summary endpoints expose identical per-row keys.
+
+    They differ in ``cards_made`` semantics and which languages are surfaced
+    (see :class:`CardsMadeStrategy`), but every present row must always carry
+    the same key set; the wire contract is shared.
+    """
+    user, headers = test_user
+
+    auth = client.post(
+        "/api/v1/user-lemma-stats/summary",
+        headers=headers,
+        json={"filter_config": {}},
+    )
+    assert auth.status_code == 200
+
+    public = client.post(
+        f"/api/v1/user-lemma-stats/public/{user.id}/summary",
+        json={"filter_config": {}},
+    )
+    assert public.status_code == 200
+
+    assert set(auth.json().keys()) == set(public.json().keys()) == _SUMMARY_TOP_KEYS
+    for row in auth.json()["language_stats"] + public.json()["language_stats"]:
+        missing = _SUMMARY_ROW_REQUIRED_KEYS - row.keys()
+        assert not missing, f"missing language_stat keys: {missing}"
+
+
 _LEITNER_TOP_KEYS = {
     "language_code",
     "distribution",

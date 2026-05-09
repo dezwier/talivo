@@ -12,10 +12,6 @@ import 'package:archipelago/src/features/dictionary/presentation/controllers/dic
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_search_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_description_controller.dart';
 
-// Re-export SortOption for backward compatibility
-export 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart'
-    show SortOption;
-
 /// Main dictionary controller that coordinates between focused sub-controllers.
 /// Maintains backward compatibility with existing DictionaryScreen.
 class DictionaryController extends ChangeNotifier implements FilterState {
@@ -38,8 +34,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     _stateController = DictionaryStateController();
 
     // Then initialize filter controller with the same state controller instance
-    _filterController =
-        DictionaryFilterController(_authProvider, _stateController);
+    _filterController = DictionaryFilterController(_authProvider);
 
     // Set up filter controller callback
     _filterController.onFiltersChanged =

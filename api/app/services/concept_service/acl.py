@@ -1,0 +1,93 @@
+"""
+Authorization helpers for concepts and topics.
+
+Edit access for a topic = the user is a UserTopic owner whose share has either
+not been requested by another user, or has been ACCEPTED. Edit access for a
+concept = ownership, admin, or edit access on at least one of its topics.
+"""
+from __future__ import annotations
+
+from typing import List
+
+from sqlmodel import Session, select
+
+from app.models.concept_topic import ConceptTopic
+from app.models.enums import TopicShareStatus
+from app.models.models import Concept, Topic, User
+from app.models.user_topic import UserTopic
+
+
+def user_can_edit_topic(session: Session, topic_id: int, user_id: int) -> bool:
+    """True if user has UserTopic.owner for the topic (can edit / assign concepts)."""
+    return (
+        session.exec(
+            select(1).where(
+                UserTopic.topic_id == topic_id,
+                UserTopic.user_id == user_id,
+                UserTopic.owner == True,  # noqa: E712
+                (
+                    (UserTopic.share_requested_by_user_id.is_(None))
+                    | (UserTopic.share_status == TopicShareStatus.ACCEPTED.value)
+                ),
+            )
+        ).first()
+        is not None
+    )
+
+
+def user_can_edit_concept(session: Session, concept_id: int, user_id: int) -> bool:
+    """True if user owns the concept or can edit at least one topic the concept belongs to."""
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        return False
+    user = session.get(User, user_id)
+    if user is not None and getattr(user, "is_admin", False):
+        return True
+    if concept.user_id == user_id:
+        return True
+    topic_ids = [
+        ct.topic_id
+        for ct in session.exec(
+            select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
+        ).all()
+    ]
+    return any(user_can_edit_topic(session, tid, user_id) for tid in topic_ids)
+
+
+def validate_user_can_assign_to_topics(
+    session: Session, topic_ids: List[int], user_id: int
+) -> None:
+    """Raise ``ValueError`` if user cannot assign concepts to all provided topics."""
+    for topic_id in topic_ids:
+        topic = session.get(Topic, topic_id)
+        if not topic:
+            raise ValueError(f"Topic with ID {topic_id} not found")
+        if not user_can_edit_topic(session, topic_id, user_id):
+            raise ValueError(
+                f"Cannot assign concept to topic {topic_id} - you do not have edit access to this topic"
+            )
+
+
+def validate_user_owns_topics(
+    session: Session, topic_ids: List[int], user_id: int
+) -> None:
+    """Raise ``ValueError`` if user is not the owner of all provided topics.
+
+    Stricter than :func:`validate_user_can_assign_to_topics`: shared topics with
+    ``ACCEPTED`` status do not satisfy this check.
+    """
+    for topic_id in topic_ids:
+        topic = session.get(Topic, topic_id)
+        if not topic:
+            raise ValueError(f"Topic with ID {topic_id} not found")
+        owner_row = session.exec(
+            select(1).where(
+                UserTopic.topic_id == topic_id,
+                UserTopic.user_id == user_id,
+                UserTopic.owner == True,  # noqa: E712
+            )
+        ).first()
+        if not owner_row:
+            raise ValueError(
+                f"Cannot assign concept to topic {topic_id} - you are not an owner of this topic"
+            )
