@@ -37,12 +37,16 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator> {
     if (existing != null) return existing;
     final next = widget.onRefresh().whenComplete(() {
       if (mounted) {
-        setState(() => _inFlight = null);
+        setState(() {
+          _inFlight = null;
+        });
       } else {
         _inFlight = null;
       }
     });
-    setState(() => _inFlight = next);
+    setState(() {
+      _inFlight = next;
+    });
     return next;
   }
 
