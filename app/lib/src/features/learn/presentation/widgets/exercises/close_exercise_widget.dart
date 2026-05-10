@@ -2,6 +2,7 @@ import 'dart:math';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
@@ -71,6 +72,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   int _blankAdvanceToken = 0; // Cancels stale delayed "next blank" callbacks
   String _originalPhrase = '';
   bool _isComplete = false;
+
   /// Updates without [setState] when autoplay finishes so the evaluation card is not rebuilt
   /// (avoids [DictionaryItemWidget] face re-measure / [AnimatedSize] jump).
   final ValueNotifier<bool> _waitingForAudio = ValueNotifier<bool>(false);
@@ -85,12 +87,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   bool _markAsCorrectOverride = false;
   Timer? _cursorBlinkTimer;
   bool _showBlinkCursor = true;
-
-  /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields.
-  /// API always returns ints; null only when neither key is present.
-  int? _getConceptId(Map<String, dynamic> concept) {
-    return (concept['id'] ?? concept['concept_id']) as int?;
-  }
 
   dynamic _getLearningScriptIdentity(Map<String, dynamic> concept) {
     final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
@@ -115,8 +111,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   void didUpdateWidget(CloseExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Reset state when exercise changes (check both ID and concept ID)
-    final oldConceptId = _getConceptId(oldWidget.exercise.concept);
-    final newConceptId = _getConceptId(widget.exercise.concept);
+    final oldConceptId = oldWidget.exercise.concept.conceptIdAsInt;
+    final newConceptId = widget.exercise.concept.conceptIdAsInt;
     final oldScriptIdentity =
         _getLearningScriptIdentity(oldWidget.exercise.concept);
     final newScriptIdentity =
@@ -567,8 +563,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   /// Handle tap on a blank word
   void _handleBlankTap(int blankIndex) {
-    if (_hasAnswered || _waitingForAudio.value || blankIndex >= _blankIndices.length)
-      return;
+    if (_hasAnswered ||
+        _waitingForAudio.value ||
+        blankIndex >= _blankIndices.length) return;
     _blankAdvanceToken++;
 
     final existingInput =
@@ -1039,14 +1036,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         .map((lg) => lg.code.toLowerCase())
         .toSet();
     final scriptHint = _buildScriptHint(learningLemma);
-    final scriptLabel =
-        scriptHint?.replaceFirst(RegExp(r'^Script:\s*', caseSensitive: false), '');
+    final scriptLabel = scriptHint?.replaceFirst(
+        RegExp(r'^Script:\s*', caseSensitive: false), '');
     final nativeTranslation =
         (nativeLemma?['translation'] as String? ?? '').trim();
     final translationWithScript = nativeTranslation.isEmpty
-        ? (scriptLabel == null || scriptLabel.isEmpty
-            ? ''
-            : '($scriptLabel)')
+        ? (scriptLabel == null || scriptLabel.isEmpty ? '' : '($scriptLabel)')
         : (scriptLabel == null || scriptLabel.isEmpty
             ? nativeTranslation
             : '$nativeTranslation ($scriptLabel)');
@@ -1054,8 +1049,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         ? scriptMetaFromLemmaJson(nativeLemma)
         : scriptMetaFromLemmaJson(learningLemma);
     final translationLineEv = nativeTranslation.isNotEmpty
-        ? (nativeLemma?['language_code'] as String? ?? '').toLowerCase() ==
-            'ev'
+        ? (nativeLemma?['language_code'] as String? ?? '').toLowerCase() == 'ev'
         : learningLanguageCode == 'ev';
     final translationDisplay = translationLineEv
         ? transcribeToTengwar(translationWithScript)
@@ -1073,9 +1067,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     );
     final closeBlankTypingStyle = scriptScaledLemmaTextStyle(
       Theme.of(context).textTheme.bodyLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-            letterSpacing: 1,
-          ) ??
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1,
+              ) ??
           const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1),
       scriptName: learningScriptMeta.scriptName,
       scriptCode: learningScriptMeta.scriptCode,
@@ -1108,7 +1102,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
     final canRenderEvaluationCard =
         evalItem != null && evalLanguages.isNotEmpty;
-    final evaluationCardKey = ValueKey<String>('cloze_eval_${widget.exercise.id}');
+    final evaluationCardKey =
+        ValueKey<String>('cloze_eval_${widget.exercise.id}');
 
     DictionaryItemWidget buildEvaluationCard() {
       return DictionaryItemWidget(
@@ -1158,7 +1153,8 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         return Shortcuts(
           shortcuts: {
             if (showEnterShortcut || showContinueButton)
-              const SingleActivator(LogicalKeyboardKey.enter): const CloseExerciseNextIntent(),
+              const SingleActivator(LogicalKeyboardKey.enter):
+                  const CloseExerciseNextIntent(),
           },
           child: Actions(
             actions: {
@@ -1235,9 +1231,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
                               );
                             },
                       onPlaybackComplete: () {
-                        if (mounted &&
-                            _isComplete &&
-                            _waitingForAudio.value) {
+                        if (mounted && _isComplete && _waitingForAudio.value) {
                           _waitingForAudio.value = false;
                         }
                       },
@@ -1365,9 +1359,8 @@ class _CloseExerciseImageHeader extends StatelessWidget {
                 filterQuality: FilterQuality.medium,
                 errorBuilder: (context, error, stackTrace) {
                   return Container(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .surfaceContainerHighest,
+                    color:
+                        Theme.of(context).colorScheme.surfaceContainerHighest,
                     child: Icon(
                       Icons.broken_image,
                       size: 64,
@@ -1394,8 +1387,11 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
   final double keyboardInset;
   final String translationDisplay;
   final String translationWithScript;
-  final ({String? scriptName, String? scriptCode, double? learningFontSize})
-      translationLineMeta;
+  final ({
+    String? scriptName,
+    String? scriptCode,
+    double? learningFontSize
+  }) translationLineMeta;
   final bool translationLineEv;
   final bool applyTranslationScriptSizing;
   final LearningFontSizingContext? learningFontSizingContext;
@@ -1403,8 +1399,11 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
   final List<String> wordLeadingPunctuation;
   final List<String> wordTrailingPunctuation;
   final List<int> blankIndices;
-  final ({String? scriptName, String? scriptCode, double? learningFontSize})
-      learningScriptMeta;
+  final ({
+    String? scriptName,
+    String? scriptCode,
+    double? learningFontSize
+  }) learningScriptMeta;
   final bool applyExerciseSizing;
   final bool closeLearningEv;
   final TextStyle closeBlankTypingStyle;
@@ -1499,8 +1498,7 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         Padding(
-          padding:
-              EdgeInsets.symmetric(horizontal: contentHorizontalPadding),
+          padding: EdgeInsets.symmetric(horizontal: contentHorizontalPadding),
           child: LayoutBuilder(
             builder: (context, constraints) {
               Widget leftContent = Column(
@@ -1547,8 +1545,7 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
                                 learningFontSizingContext,
                           ),
                         ),
-                        textHeightBehavior:
-                            kScriptAwareRichTextHeightBehavior,
+                        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                       );
                     }),
                   ),
@@ -1674,8 +1671,11 @@ class _CloseExerciseEvaluationOverlay extends StatelessWidget {
   final bool closeLearningEv;
   final String originalPhrase;
   final TextStyle closeRevealedPhraseRichBaseStyle;
-  final ({String? scriptName, String? scriptCode, double? learningFontSize})
-      learningScriptMeta;
+  final ({
+    String? scriptName,
+    String? scriptCode,
+    double? learningFontSize
+  }) learningScriptMeta;
   final bool applyExerciseSizing;
   final LearningFontSizingContext? learningFontSizingContext;
   final bool hasRedLetters;

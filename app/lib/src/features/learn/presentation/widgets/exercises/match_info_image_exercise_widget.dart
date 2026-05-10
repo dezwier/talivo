@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/concept_content_card_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helpers.dart';
 
 /// Widget that displays a Match Info Image exercise
 /// Shows a full concept content card at top and image grid below
@@ -14,7 +16,8 @@ class MatchInfoImageExerciseWidget extends StatefulWidget {
   final bool autoPlay;
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
-  final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Function(Exercise exercise, ExerciseOutcome outcome,
+      {int? hintCount, String? failureReason})? onExerciseComplete;
 
   const MatchInfoImageExerciseWidget({
     super.key,
@@ -28,23 +31,21 @@ class MatchInfoImageExerciseWidget extends StatefulWidget {
   });
 
   @override
-  State<MatchInfoImageExerciseWidget> createState() => _MatchInfoImageExerciseWidgetState();
+  State<MatchInfoImageExerciseWidget> createState() =>
+      _MatchInfoImageExerciseWidgetState();
 }
 
-class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWidget> {
+class _MatchInfoImageExerciseWidgetState
+    extends State<MatchInfoImageExerciseWidget> {
   int? _selectedImageIndex;
   bool _isCorrect = false;
   bool _hasAnswered = false;
   List<Map<String, dynamic>> _allConcepts = [];
   dynamic _exerciseConceptId;
-  bool _hasAutoPlayed = false; // Track if we've autoplayed for this card instance
+  bool _hasAutoPlayed =
+      false; // Track if we've autoplayed for this card instance
   bool _hasStartedTracking = false;
   bool _hasWrongSelection = false;
-
-  /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields
-  dynamic _getConceptId(Map<String, dynamic> concept) {
-    return concept['id'] ?? concept['concept_id'];
-  }
 
   @override
   void initState() {
@@ -56,11 +57,7 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
   @override
   void didUpdateWidget(MatchInfoImageExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reset state when exercise changes (check both ID and concept ID)
-    final oldConceptId = _getConceptId(oldWidget.exercise.concept);
-    final newConceptId = _getConceptId(widget.exercise.concept);
-    if (oldWidget.exercise.id != widget.exercise.id || 
-        oldConceptId != newConceptId) {
+    if (didExerciseIdentityChange(oldWidget.exercise, widget.exercise)) {
       _resetState();
       _startTracking();
     }
@@ -73,7 +70,7 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
       _hasAutoPlayed = false;
     }
   }
-  
+
   void _startTracking() {
     if (!_hasStartedTracking && widget.onExerciseStart != null) {
       _hasStartedTracking = true;
@@ -82,7 +79,7 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
   }
 
   void _resetState() {
-    _exerciseConceptId = _getConceptId(widget.exercise.concept);
+    _exerciseConceptId = widget.exercise.concept.conceptId;
     _initializeConcepts();
     if (mounted) {
       setState(() {
@@ -105,23 +102,13 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
   }
 
   void _initializeConcepts() {
-    // Clear existing concepts first
-    _allConcepts = [];
-    
-    // Get all concepts from exerciseData
-    if (widget.exercise.exerciseData != null) {
-      final allConceptsData = widget.exercise.exerciseData!['all_concepts'] as List<dynamic>?;
-      if (allConceptsData != null) {
-        _allConcepts = allConceptsData
-            .map((c) => c as Map<String, dynamic>)
-            .where((concept) {
-              // Only include concepts that have image_url
-              final imageUrl = concept['image_url'] as String?;
-              return imageUrl != null && imageUrl.isNotEmpty;
-            })
-            .toList();
-      }
-    }
+    _allConcepts = extractAllExerciseConcepts(
+      widget.exercise,
+      predicate: (concept) {
+        final imageUrl = concept['image_url'] as String?;
+        return imageUrl != null && imageUrl.isNotEmpty;
+      },
+    );
   }
 
   /// Compare two IDs, handling different types (int, String, etc.)
@@ -136,13 +123,14 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
     if (imageUrl == null || imageUrl.isEmpty) {
       return null;
     }
-    
+
     // Build base URL
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;
     } else {
       // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+      final cleanUrl =
+          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
       return '${ApiConfig.baseUrl}/$cleanUrl';
     }
   }
@@ -154,14 +142,14 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
     setState(() {
       _selectedImageIndex = index;
       final selectedConcept = _allConcepts[index];
-      
+
       // Check if selected image matches the exercise's concept
       // Ensure proper type comparison for IDs
-      final selectedConceptId = _getConceptId(selectedConcept);
+      final selectedConceptId = selectedConcept.conceptId;
       final isCorrect = _compareIds(selectedConceptId, _exerciseConceptId);
       _isCorrect = isCorrect;
       _hasAnswered = true;
-      
+
       // Track wrong selection
       if (!isCorrect) {
         _hasWrongSelection = true;
@@ -172,14 +160,17 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
     if (_isCorrect) {
       // Report completion
       if (widget.onExerciseComplete != null) {
-        final outcome = _hasWrongSelection ? ExerciseOutcome.failed : ExerciseOutcome.succeeded;
+        final outcome = _hasWrongSelection
+            ? ExerciseOutcome.failed
+            : ExerciseOutcome.succeeded;
         widget.onExerciseComplete!(
           widget.exercise,
           outcome,
-          failureReason: _hasWrongSelection ? 'Wrong answer selected first' : null,
+          failureReason:
+              _hasWrongSelection ? 'Wrong answer selected first' : null,
         );
       }
-      
+
       // Move to next card after a short delay
       Future.delayed(const Duration(milliseconds: 1000), () {
         if (mounted && _isCorrect) {
@@ -201,7 +192,6 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
 
   @override
   Widget build(BuildContext context) {
-    
     if (_allConcepts.isEmpty) {
       return Center(
         child: Column(
@@ -210,7 +200,10 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
             Icon(
               Icons.image_not_supported,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -229,15 +222,17 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
 
     // Get phrase from exercise.concept (the specific concept for this exercise)
     final exerciseConcept = widget.exercise.concept;
-    final learningLemma = exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
+    final learningLemma =
+        exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
     if (learningLemma == null) {
       widget.onComplete();
       return const SizedBox.shrink();
     }
 
-    final nativeLemma = exerciseConcept['native_lemma'] as Map<String, dynamic>?;
-    final conceptId = _getConceptId(exerciseConcept);
-    
+    final nativeLemma =
+        exerciseConcept['native_lemma'] as Map<String, dynamic>?;
+    final conceptId = exerciseConcept.conceptId;
+
     // Determine if we should autoplay for this build
     final shouldAutoPlay = widget.autoPlay && !_hasAutoPlayed;
     if (shouldAutoPlay) {
@@ -279,9 +274,10 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
                 final imageUrl = _getImageUrl(concept['image_url'] as String?);
                 final isSelected = _selectedImageIndex == index;
                 // Check if this concept matches the exercise's concept
-                final conceptId = _getConceptId(concept);
-                final isCorrectAnswer = _compareIds(conceptId, _exerciseConceptId);
-                
+                final conceptId = concept.conceptId;
+                final isCorrectAnswer =
+                    _compareIds(conceptId, _exerciseConceptId);
+
                 Color? borderColor;
                 if (_hasAnswered) {
                   if (_isCorrect) {
@@ -304,7 +300,8 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
                 const double borderWidth = 3.0;
                 final bool hasBorder = borderColor != null;
                 // When border is present, inner content radius should account for border width
-                final double imageRadius = hasBorder ? borderRadius - borderWidth : borderRadius;
+                final double imageRadius =
+                    hasBorder ? borderRadius - borderWidth : borderRadius;
 
                 return GestureDetector(
                   onTap: () => _handleImageTap(index),
@@ -331,27 +328,41 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
                                   filterQuality: FilterQuality.medium,
                                   errorBuilder: (context, error, stackTrace) {
                                     return Container(
-                                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerHighest,
                                       child: Icon(
                                         Icons.broken_image,
                                         size: 32,
-                                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.3),
                                       ),
                                     );
                                   },
                                 )
                               : Container(
-                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
                                   child: Icon(
                                     Icons.image_outlined,
                                     size: 32,
-                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.3),
                                   ),
                                 ),
                           // Overlay for selected state (only when not answered or answered incorrectly)
-                          if (isSelected && (!_hasAnswered || (_hasAnswered && !_isCorrect)))
+                          if (isSelected &&
+                              (!_hasAnswered || (_hasAnswered && !_isCorrect)))
                             Container(
-                              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .primary
+                                  .withValues(alpha: 0.2),
                             ),
                           // Feedback icon (green for correct, red for incorrect)
                           if (_hasAnswered && isSelected)
@@ -359,7 +370,7 @@ class _MatchInfoImageExerciseWidgetState extends State<MatchInfoImageExerciseWid
                               child: Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: _isCorrect 
+                                  color: _isCorrect
                                       ? Colors.green.withValues(alpha: 0.8)
                                       : Colors.red.withValues(alpha: 0.4),
                                   shape: BoxShape.circle,

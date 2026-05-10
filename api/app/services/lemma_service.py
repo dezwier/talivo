@@ -8,7 +8,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy import func
 from datetime import datetime
 
-from fastapi import HTTPException, status
 from app.models.models import Lemma, Concept, Language
 from app.models.lemma_word import LemmaWord
 from app.models.enums import LemmaEntryKind, LemmaGender
@@ -20,6 +19,12 @@ from app.services.lemma_script_service import (
 )
 from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
 from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
+from app.core.exceptions import (
+    ConflictError,
+    InfrastructureError,
+    NotFoundError,
+    ValidationError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -69,10 +74,7 @@ def get_language_capabilities(session: Session, language_code: str) -> tuple[boo
     """Return language capability flags for gender and multiple definite articles."""
     language = session.get(Language, language_code.lower())
     if language is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid language code: {language_code}",
-        )
+        raise ValidationError(f"Invalid language code: {language_code}")
     return (language.has_gender, language.has_multiple_articles)
 
 
@@ -274,7 +276,7 @@ def create_or_update_lemma_from_llm_data(
         The created or updated Lemma
         
     Raises:
-        HTTPException: If concept not found or database error occurs
+        TalivoException: If concept not found or database error occurs
         IntegrityError: If unique constraint violation occurs
     """
     # Defensive re-validation so callers that skipped validation still normalize payload.
@@ -289,10 +291,7 @@ def create_or_update_lemma_from_llm_data(
     # Verify concept exists
     concept = session.get(Concept, concept_id)
     if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Concept with id {concept_id} not found"
-        )
+        raise NotFoundError(f"Concept with id {concept_id} not found")
     touch_user_id = updated_by_user_id if updated_by_user_id is not None else concept.user_id
     
     script_texts, default_script_code = validate_and_collect_script_texts(
@@ -355,10 +354,7 @@ def create_or_update_lemma_from_llm_data(
             except Exception as e:
                 session.rollback()
                 logger.error("Failed to update lemma: %s", str(e))
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail=f"Failed to update lemma: {str(e)}"
-                ) from e
+                raise InfrastructureError(f"Failed to update lemma: {str(e)}") from e
         else:
             # No existing lemma, create new one
             lemma = Lemma(
@@ -393,10 +389,7 @@ def create_or_update_lemma_from_llm_data(
             except Exception as e:
                 session.rollback()
                 logger.error("Failed to create lemma: %s", str(e))
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail=f"Failed to create lemma: {str(e)}"
-                ) from e
+                raise InfrastructureError(f"Failed to create lemma: {str(e)}") from e
     
     # For concepts without topic_id, use the original logic (delete and insert)
     # Delete existing lemmas if replace_existing is True
@@ -462,33 +455,24 @@ def create_or_update_lemma_from_llm_data(
         logger.error("Database integrity error: %s", str(e))
         error_str = str(e).lower()
         if "uq_lemma_concept_language_term" in str(e) or "unique constraint" in error_str:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="A lemma with the same concept_id, language_code, and default script text already exists"
+            raise ConflictError(
+                "A lemma with the same concept_id, language_code, and default script text already exists"
             ) from e
         if "only one lemma per language" in error_str or "check_lemma_uniqueness_for_topics" in error_str:
             # This should not happen with our new logic, but handle it gracefully
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Only one lemma per language is allowed for concepts with topics"
+            raise ConflictError(
+                "Only one lemma per language is allowed for concepts with topics"
             ) from e
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Database integrity error: {str(e)}"
-        ) from e
+        raise InfrastructureError(f"Database integrity error: {str(e)}") from e
     except Exception as e:
         session.rollback()
         logger.error("Failed to save lemma: %s", str(e))
         error_str = str(e).lower()
         if "only one lemma per language" in error_str or "check_lemma_uniqueness_for_topics" in error_str:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Only one lemma per language is allowed for concepts with topics"
+            raise ConflictError(
+                "Only one lemma per language is allowed for concepts with topics"
             ) from e
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to save lemma: {str(e)}"
-        ) from e
+        raise InfrastructureError(f"Failed to save lemma: {str(e)}") from e
 
 
 def validate_language_codes(session: Session, language_codes: List[str]) -> List[Language]:
@@ -503,7 +487,7 @@ def validate_language_codes(session: Session, language_codes: List[str]) -> List
         List of Language objects for valid codes
         
     Raises:
-        HTTPException: If any language codes are invalid
+        ValidationError: If any language codes are invalid
     """
     normalized_codes = [lang.lower() for lang in language_codes]
     languages_list = list(session.exec(
@@ -514,9 +498,8 @@ def validate_language_codes(session: Session, language_codes: List[str]) -> List
     missing_codes = set(normalized_codes) - found_codes
     
     if missing_codes:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid language codes: {', '.join(sorted(missing_codes))}"
+        raise ValidationError(
+            f"Invalid language codes: {', '.join(sorted(missing_codes))}"
         )
     
     return languages_list

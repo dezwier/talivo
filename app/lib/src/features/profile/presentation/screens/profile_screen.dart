@@ -11,7 +11,9 @@ import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
-import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart' as oauth_web;
+import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart'
+    if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart'
+    as oauth_web;
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
@@ -43,6 +45,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late final ValueNotifier<bool> _isProfileCurrentTabNotifier;
   late final ProfileController _controller;
+  late final LessonCompletionNotifier _lessonCompletionNotifier;
 
   // Login form controllers
   final _loginUsernameController = TextEditingController();
@@ -56,21 +59,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _isProfileCurrentTabNotifier = ValueNotifier(false);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
-    final languagesProvider = Provider.of<LanguagesProvider>(context, listen: false);
+    final languagesProvider =
+        Provider.of<LanguagesProvider>(context, listen: false);
 
-    _controller = ProfileController(authProvider, topicsProvider, languagesProvider, _isProfileCurrentTabNotifier);
+    _controller = ProfileController(authProvider, topicsProvider,
+        languagesProvider, _isProfileCurrentTabNotifier);
+    _lessonCompletionNotifier =
+        Provider.of<LessonCompletionNotifier>(context, listen: false);
 
     if (kIsWeb) {
       oauth_web.warmUpGoogleSignInWeb();
     }
 
     // Listen to lesson completion events to refresh statistics (which updates the calendar)
-    LessonCompletionNotifier().addListener(_onLessonCompleted);
+    _lessonCompletionNotifier.addListener(_onLessonCompleted);
   }
 
   @override
   void dispose() {
-    LessonCompletionNotifier().removeListener(_onLessonCompleted);
+    _lessonCompletionNotifier.removeListener(_onLessonCompleted);
     _isProfileCurrentTabNotifier.dispose();
     _controller.dispose();
     _loginUsernameController.dispose();
@@ -86,7 +93,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _hydrateAndRefreshNotifications() async {
     if (!mounted) return;
-    final uid = Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+    final uid =
+        Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
     if (uid == null) return;
     final store = Provider.of<UserNotificationStore>(context, listen: false);
     await store.hydrate(uid);
@@ -194,7 +202,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     setState(() => _isLoading = true);
     try {
-      final result = await OAuthSignInService.signInWithGoogle(forceAccountPicker: forceAccountPicker);
+      final result = await OAuthSignInService.signInWithGoogle(
+          forceAccountPicker: forceAccountPicker);
       if (result == null) {
         setState(() => _isLoading = false);
         if (OAuthSignInService.consumeLastGoogleSignInWasCancelled()) {
@@ -403,7 +412,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (result['success'] == true) {
         AppSnackbar.showSuccess(context, l10n.settingsDeleteAccountSuccess);
       } else {
-        AppSnackbar.showError(context, result['message'] as String? ?? l10n.settingsDeleteAccountFailed);
+        AppSnackbar.showError(context,
+            result['message'] as String? ?? l10n.settingsDeleteAccountFailed);
       }
     } else {
       assert(action == AccountSettingsResult.deleteAllData);
@@ -412,7 +422,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (result['success'] == true) {
         AppSnackbar.showSuccess(context, l10n.settingsDeleteAllDataSuccess);
       } else {
-        AppSnackbar.showError(context, result['message'] as String? ?? l10n.settingsDeleteAllDataFailed);
+        AppSnackbar.showError(context,
+            result['message'] as String? ?? l10n.settingsDeleteAllDataFailed);
       }
     }
   }
@@ -452,7 +463,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -479,7 +493,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Expanded(
                 child: CommunityDrawerTab(
                   scrollController: scrollController,
-                  onOpenPremiumDrawer: () => showPremiumComparisonDrawer(context),
+                  onOpenPremiumDrawer: () =>
+                      showPremiumComparisonDrawer(context),
                 ),
               ),
             ],
@@ -490,7 +505,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildProfileActionRow(BuildContext context) {
-    final color = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
+    final color =
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
     final textStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
           color: color,
           fontWeight: FontWeight.w500,
@@ -501,7 +517,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: TextButton.icon(
             onPressed: _showAccountSettings,
             icon: Icon(Icons.settings_outlined, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.settingsTitle, style: textStyle),
+            label: Text(AppLocalizations.of(context)!.settingsTitle,
+                style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -514,7 +531,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: TextButton.icon(
             onPressed: _onCommunityPressed,
             icon: Icon(Icons.groups_outlined, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.profileCommunity, style: textStyle),
+            label: Text(AppLocalizations.of(context)!.profileCommunity,
+                style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -527,7 +545,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: TextButton.icon(
             onPressed: _handleLogout,
             icon: Icon(Icons.logout, size: 18, color: color),
-            label: Text(AppLocalizations.of(context)!.profileLogout, style: textStyle),
+            label: Text(AppLocalizations.of(context)!.profileLogout,
+                style: textStyle),
             style: TextButton.styleFrom(
               foregroundColor: color,
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -571,7 +590,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildProfileView(AuthProvider authProvider) {
     final currentUser = authProvider.currentUser;
     if (currentUser == null) return _buildAuthView();
-    
+
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
@@ -586,7 +605,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     ScreenHeader(
                       title: AppLocalizations.of(context)!.navProfile,
-                      description: AppLocalizations.of(context)!.profileScreenDescription,
+                      description: AppLocalizations.of(context)!
+                          .profileScreenDescription,
                       icon: Icons.person_rounded,
                     ),
                     const SizedBox(height: 16),
@@ -606,7 +626,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               statsError: _controller.statsError,
                               isRefreshingStats: _controller.isRefreshingStats,
                               isUploadingImage: false,
-                              onImageTap: () {}, // Replace image only in Settings → Profile tab
+                              onImageTap:
+                                  () {}, // Replace image only in Settings → Profile tab
                               onRetryStats: () => _controller.loadStatistics(),
                               onSettingsTap: _showAccountSettings,
                               onLogoutTap: _handleLogout,
@@ -636,7 +657,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _handleForgotPassword() async {
-    final emailController = TextEditingController(text: _loginUsernameController.text.trim());
+    final emailController =
+        TextEditingController(text: _loginUsernameController.text.trim());
     if (!mounted) return;
     final submitted = await showDialog<bool>(
       context: context,
@@ -689,7 +711,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildAuthView() {
-    final googleSignInButton = oauth_web.getGoogleSignInButtonWidget(OAuthSignInService.googleSignInForWeb);
+    final googleSignInButton = oauth_web
+        .getGoogleSignInButtonWidget(OAuthSignInService.googleSignInForWeb);
     return AuthView(
       key: _authViewKey,
       usernameController: _loginUsernameController,
@@ -706,4 +729,3 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 }
-

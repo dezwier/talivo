@@ -2,6 +2,7 @@ part of 'dictionary_screen.dart';
 
 class DictionaryScreenState extends State<DictionaryScreen> {
   late final DictionaryController _controller;
+  late final UserCardsDataRefreshNotifier _userCardsDataRefreshNotifier;
   late final LanguageVisibilityManager _languageVisibilityManager;
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _tutorialFirstCardKey = GlobalKey();
@@ -56,6 +57,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   final GlobalKey _filterButtonKey = GlobalKey();
   final CardsFilterSheetPrefsStore _cardsFilterPrefsStore =
       CardsFilterSheetPrefsStore();
+
   /// `"$userId|$targetLanguageCode"` after cards filter prefs were applied for this session.
   String? _cardsFilterPrefsAppliedKey;
 
@@ -72,6 +74,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final languagesProvider =
         Provider.of<LanguagesProvider>(context, listen: false);
     _controller = DictionaryController(authProvider);
+    _userCardsDataRefreshNotifier =
+        Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
     _languageVisibilityManager = LanguageVisibilityManager();
 
     // Initialize helper classes
@@ -132,7 +136,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     authProvider.addListener(_onAuthChanged);
     topicsProvider.addListener(_onTopicsChanged);
     languagesProvider.addListener(_onLanguagesChanged);
-    UserCardsDataRefreshNotifier().addListener(_onUserCardsDataRefresh);
+    _userCardsDataRefreshNotifier.addListener(_onUserCardsDataRefresh);
 
     // Listen to controller changes to update language visibility when user loads
     _controller.addListener(_onControllerChanged);
@@ -140,7 +144,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_reloadCardsFlashcardTestingPref());
     });
-
   }
 
   /// Runs the first-time data load (dictionary, languages, topics, card generation state). Called when the tab becomes current.
@@ -170,22 +173,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         }
       });
     });
-  }
-
-  void _onControllerChanged() {
-    _dataHelper.handleControllerChanged(_allLanguages, _needsResetOnLogin);
-    // Clear the flag after handling
-    if (_needsResetOnLogin) {
-      _needsResetOnLogin = false;
-    }
-    unawaited(FilterSheetResourceCache.instance
-        .prefetchLanguageScripts(_controller.targetLanguageCode));
-    final nativeCode = Provider.of<AuthProvider>(context, listen: false)
-        .currentUser
-        ?.langNative;
-    unawaited(
-        FilterSheetResourceCache.instance.prefetchLanguageScripts(nativeCode));
-    _syncFilteredCardCountNotifier();
   }
 
   void _updateDictionaryScreenState(VoidCallback fn) {
@@ -514,13 +501,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _dataHelper.loadLanguages();
   }
 
-  void _onUserCardsDataRefresh() {
-    if (!mounted) return;
-    if (_controller.currentUser == null) return;
-    if (!_initialLoadCompleted) return;
-    unawaited(_controller.refresh());
-  }
-
   @override
   void dispose() {
     _cardsModeFeedbackEntry?.remove();
@@ -535,7 +515,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     authProvider.removeListener(_onAuthChanged);
     topicsProvider.removeListener(_onTopicsChanged);
     languagesProvider.removeListener(_onLanguagesChanged);
-    UserCardsDataRefreshNotifier().removeListener(_onUserCardsDataRefresh);
+    _userCardsDataRefreshNotifier.removeListener(_onUserCardsDataRefresh);
     _controller.removeListener(_onControllerChanged);
     _scrollController.dispose();
     _controller.dispose();
@@ -702,8 +682,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         }
         if (_controller.errorMessage != null) {
           final errorView = DictionaryErrorState(
-            errorMessage:
-                isOnline ? _controller.errorMessage! : l10n.offlinePlaceholderTitle,
+            errorMessage: isOnline
+                ? _controller.errorMessage!
+                : l10n.offlinePlaceholderTitle,
             offlineDetailMessage:
                 isOnline ? null : l10n.offlineReconnectAndRetry,
             onRetry: _controller.refresh,
@@ -748,9 +729,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           phraseCountText: isLoggedIn ? _buildPhraseCountText() : '',
           isLoggedIn: isLoggedIn,
           onRefresh: _controller.refresh,
-          onFilterPressed: isLoggedIn
-              ? () => showFilteringMenu(context)
-              : null,
+          onFilterPressed: isLoggedIn ? () => showFilteringMenu(context) : null,
           onExportPressed: isLoggedIn && isOnline
               ? () => _exportHelper.showExportDrawer()
               : null,
@@ -758,9 +737,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
           showLanguageSwitchIndicator: _isLanguageSwitchInProgress,
-          displayItemsOverride: _isLanguageSwitchInProgress
-              ? _frozenLanguageSwitchItems
-              : null,
+          displayItemsOverride:
+              _isLanguageSwitchInProgress ? _frozenLanguageSwitchItems : null,
           fabOpacity: _suppressGenerateFabDuringSwitch
               ? 0.0
               : (_isDictionaryScrolling ? 0.5 : 1.0),
@@ -816,8 +794,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       learningLanguageCode: _controller.targetLanguageCode,
     );
     final learnEnabled = showLongPress;
-    final reportEnabled =
-        showLongPress && _dictionaryItemCanReport(item);
+    final reportEnabled = showLongPress && _dictionaryItemCanReport(item);
     final languagesWithGender = _allLanguages
         .where((language) => language.hasGender)
         .map((language) => language.code.toLowerCase())
@@ -872,7 +849,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       onEditPressed: () => _handlersHelper.handleEdit(item, null),
       learnEnabled: learnEnabled,
       learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
-      onLearnPressed: () => SingleConceptLessonNotifier().request(item.conceptId),
+      onLearnPressed: () =>
+          SingleConceptLessonNotifier().request(item.conceptId),
       onLearnBlockedMessage: () => _learnBlockedMessage(item),
       reportEnabled: reportEnabled,
       reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,
@@ -888,14 +866,14 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       tutorialLemmasKey: isFirstCard ? _tutorialLemmasKey : null,
       useHubScrollableFaces: !isDummyItem,
       flashcardFacePair: facePair,
-      onRefreshConcept:
-          isDummyItem ? null : _controller.refreshConceptItem,
+      onRefreshConcept: isDummyItem ? null : _controller.refreshConceptItem,
     );
   }
 
   Future<String?> _learnBlockedMessage(PairedDictionaryItem item) async {
     final user = _controller.currentUser;
-    final learningCode = (_controller.targetLanguageCode ?? '').trim().toLowerCase();
+    final learningCode =
+        (_controller.targetLanguageCode ?? '').trim().toLowerCase();
     if (user == null || learningCode.isEmpty) return null;
 
     final result = await LearnService.getNewCards(
@@ -937,8 +915,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     String languageCode,
   ) async {
     final l10n = AppLocalizations.of(context)!;
-    final isOnline = Provider.of<ConnectivityProvider>(context, listen: false)
-        .isOnline;
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
     if (!isOnline) {
       AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
       return;
@@ -946,9 +924,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final normalizedLanguageCode = languageCode.trim().toLowerCase();
     if (normalizedLanguageCode.isEmpty) return;
     final quotaResult = await ConceptService.getDailyQuota();
-    final remaining = (quotaResult['success'] == true && quotaResult['data'] != null)
-        ? (quotaResult['data'] as Map<String, dynamic>)['remaining_today'] as int?
-        : null;
+    final remaining =
+        (quotaResult['success'] == true && quotaResult['data'] != null)
+            ? (quotaResult['data'] as Map<String, dynamic>)['remaining_today']
+                as int?
+            : null;
     if (remaining != null && remaining <= 0) {
       if (mounted) {
         AppSnackbar.showError(context, l10n.lemmaRegenerateQuotaExceeded);

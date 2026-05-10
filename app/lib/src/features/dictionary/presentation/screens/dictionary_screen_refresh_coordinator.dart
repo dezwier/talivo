@@ -1,0 +1,28 @@
+part of 'dictionary_screen.dart';
+
+extension _DictionaryScreenRefreshCoordinator on DictionaryScreenState {
+  void _onControllerChanged() {
+    _dataHelper.handleControllerChanged(_allLanguages, _needsResetOnLogin);
+    if (_needsResetOnLogin) {
+      _needsResetOnLogin = false;
+    }
+    unawaited(
+      FilterSheetResourceCache.instance.prefetchLanguageScripts(
+        _controller.targetLanguageCode,
+      ),
+    );
+    final nativeCode = Provider.of<AuthProvider>(context, listen: false)
+        .currentUser
+        ?.langNative;
+    unawaited(
+        FilterSheetResourceCache.instance.prefetchLanguageScripts(nativeCode));
+    _syncFilteredCardCountNotifier();
+  }
+
+  void _onUserCardsDataRefresh() {
+    if (!mounted) return;
+    if (_controller.currentUser == null) return;
+    if (!_initialLoadCompleted) return;
+    unawaited(_controller.refresh());
+  }
+}

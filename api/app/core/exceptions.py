@@ -32,3 +32,8 @@ class AuthorizationError(TalivoException):
     """Raised when authorization fails."""
     pass
 
+
+class InfrastructureError(TalivoException):
+    """Raised when infrastructure or upstream services fail."""
+    pass
+

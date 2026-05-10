@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helpers.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
@@ -57,12 +59,6 @@ class _MatchImageAudioExerciseWidgetState
   bool _hasStartedTracking = false;
   bool _hasWrongSelection = false;
 
-  /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields.
-  /// API always returns ints; null only when neither key is present.
-  int? _getConceptId(Map<String, dynamic> concept) {
-    return (concept['id'] ?? concept['concept_id']) as int?;
-  }
-
   @override
   void initState() {
     super.initState();
@@ -73,11 +69,7 @@ class _MatchImageAudioExerciseWidgetState
   @override
   void didUpdateWidget(MatchImageAudioExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reset state when exercise changes (check both ID and concept ID)
-    final oldConceptId = _getConceptId(oldWidget.exercise.concept);
-    final newConceptId = _getConceptId(widget.exercise.concept);
-    if (oldWidget.exercise.id != widget.exercise.id ||
-        oldConceptId != newConceptId) {
+    if (didExerciseIdentityChange(oldWidget.exercise, widget.exercise)) {
       _resetState();
       _startTracking();
     } else if (!identical(oldWidget.exercise, widget.exercise)) {
@@ -94,7 +86,7 @@ class _MatchImageAudioExerciseWidgetState
   }
 
   void _resetState() {
-    _exerciseConceptId = _getConceptId(widget.exercise.concept);
+    _exerciseConceptId = widget.exercise.concept.conceptIdAsInt;
     _initializeConcepts();
     if (mounted) {
       setState(() {
@@ -114,18 +106,7 @@ class _MatchImageAudioExerciseWidgetState
   }
 
   void _initializeConcepts() {
-    // Clear existing concepts first
-    _allConcepts = [];
-
-    // Get all concepts from exerciseData
-    if (widget.exercise.exerciseData != null) {
-      final allConceptsData =
-          widget.exercise.exerciseData!['all_concepts'] as List<dynamic>?;
-      if (allConceptsData != null) {
-        _allConcepts =
-            allConceptsData.map((c) => c as Map<String, dynamic>).toList();
-      }
-    }
+    _allConcepts = extractAllExerciseConcepts(widget.exercise);
   }
 
   /// Compare two IDs, handling different types (int, String, etc.)
@@ -203,7 +184,7 @@ class _MatchImageAudioExerciseWidgetState
 
     // Validate the selection
     final selectedConcept = _allConcepts[_selectedCardIndex!];
-    final selectedConceptId = _getConceptId(selectedConcept);
+    final selectedConceptId = selectedConcept.conceptId;
     final isCorrect = _compareIds(selectedConceptId, _exerciseConceptId);
 
     setState(() {
@@ -391,7 +372,7 @@ class _MatchImageAudioExerciseWidgetState
                       return const SizedBox.shrink();
                     }
 
-                    final conceptId = _getConceptId(concept);
+                    final conceptId = concept.conceptId;
 
                     final isSelected = _selectedCardIndex == index;
                     final isCorrectAnswer =

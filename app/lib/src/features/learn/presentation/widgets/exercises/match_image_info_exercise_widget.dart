@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/selectable_concept_card_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helpers.dart';
 
 /// Widget that displays a Match Image Info exercise
 /// Shows an image at the top and full concept cards below
@@ -14,7 +16,8 @@ class MatchImageInfoExerciseWidget extends StatefulWidget {
   final bool autoPlay;
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
-  final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Function(Exercise exercise, ExerciseOutcome outcome,
+      {int? hintCount, String? failureReason})? onExerciseComplete;
   final Future<void> Function({
     required int lemmaId,
     required String audioPath,
@@ -33,10 +36,12 @@ class MatchImageInfoExerciseWidget extends StatefulWidget {
   });
 
   @override
-  State<MatchImageInfoExerciseWidget> createState() => _MatchImageInfoExerciseWidgetState();
+  State<MatchImageInfoExerciseWidget> createState() =>
+      _MatchImageInfoExerciseWidgetState();
 }
 
-class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWidget> {
+class _MatchImageInfoExerciseWidgetState
+    extends State<MatchImageInfoExerciseWidget> {
   int? _selectedCardIndex;
   bool _isCorrect = false;
   bool _hasAnswered = false;
@@ -45,11 +50,6 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
   dynamic _exerciseConceptId;
   bool _hasStartedTracking = false;
   bool _hasWrongSelection = false;
-
-  /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields
-  dynamic _getConceptId(Map<String, dynamic> concept) {
-    return concept['id'] ?? concept['concept_id'];
-  }
 
   @override
   void initState() {
@@ -61,16 +61,12 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
   @override
   void didUpdateWidget(MatchImageInfoExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reset state when exercise changes (check both ID and concept ID)
-    final oldConceptId = _getConceptId(oldWidget.exercise.concept);
-    final newConceptId = _getConceptId(widget.exercise.concept);
-    if (oldWidget.exercise.id != widget.exercise.id || 
-        oldConceptId != newConceptId) {
+    if (didExerciseIdentityChange(oldWidget.exercise, widget.exercise)) {
       _resetState();
       _startTracking();
     }
   }
-  
+
   void _startTracking() {
     if (!_hasStartedTracking && widget.onExerciseStart != null) {
       _hasStartedTracking = true;
@@ -79,7 +75,7 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
   }
 
   void _resetState() {
-    _exerciseConceptId = _getConceptId(widget.exercise.concept);
+    _exerciseConceptId = widget.exercise.concept.conceptId;
     _initializeConcepts();
     if (mounted) {
       setState(() {
@@ -102,18 +98,7 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
   }
 
   void _initializeConcepts() {
-    // Clear existing concepts first
-    _allConcepts = [];
-    
-    // Get all concepts from exerciseData
-    if (widget.exercise.exerciseData != null) {
-      final allConceptsData = widget.exercise.exerciseData!['all_concepts'] as List<dynamic>?;
-      if (allConceptsData != null) {
-        _allConcepts = allConceptsData
-            .map((c) => c as Map<String, dynamic>)
-            .toList();
-      }
-    }
+    _allConcepts = extractAllExerciseConcepts(widget.exercise);
   }
 
   /// Compare two IDs, handling different types (int, String, etc.)
@@ -128,13 +113,14 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
     if (imageUrl == null || imageUrl.isEmpty) {
       return null;
     }
-    
+
     // Build base URL
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;
     } else {
       // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+      final cleanUrl =
+          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
       return '${ApiConfig.baseUrl}/$cleanUrl';
     }
   }
@@ -147,16 +133,16 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
     setState(() {
       _selectedCardIndex = index;
       final selectedConcept = _allConcepts[index];
-      
+
       // Check if selected card matches the exercise's concept
       // Ensure proper type comparison for IDs
-      final selectedConceptId = _getConceptId(selectedConcept);
+      final selectedConceptId = selectedConcept.conceptId;
       final isCorrect = _compareIds(selectedConceptId, _exerciseConceptId);
       _isCorrect = isCorrect;
       _hasAnswered = true;
       // If correct, we'll wait for audio to finish
       _waitingForAudio = isCorrect;
-      
+
       // Track wrong selection
       if (!isCorrect) {
         _hasWrongSelection = true;
@@ -167,14 +153,17 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
     if (_isCorrect) {
       // Report completion
       if (widget.onExerciseComplete != null) {
-        final outcome = _hasWrongSelection ? ExerciseOutcome.failed : ExerciseOutcome.succeeded;
+        final outcome = _hasWrongSelection
+            ? ExerciseOutcome.failed
+            : ExerciseOutcome.succeeded;
         widget.onExerciseComplete!(
           widget.exercise,
           outcome,
-          failureReason: _hasWrongSelection ? 'Wrong answer selected first' : null,
+          failureReason:
+              _hasWrongSelection ? 'Wrong answer selected first' : null,
         );
       }
-      
+
       // Audio will autoplay, and we'll wait for onPlaybackComplete callback
       // Add a timeout fallback in case audio doesn't play or fails (e.g., no audio available)
       Future.delayed(const Duration(seconds: 5), () {
@@ -212,11 +201,10 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
 
   @override
   Widget build(BuildContext context) {
-    
     // Get the exercise concept (the one we're matching to)
     final exerciseConcept = widget.exercise.concept;
     final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
-    
+
     if (imageUrl == null || imageUrl.isEmpty) {
       return Center(
         child: Column(
@@ -225,7 +213,10 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
             Icon(
               Icons.image_not_supported,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -250,7 +241,10 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
             Icon(
               Icons.info_outline,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -273,7 +267,8 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
         children: [
           // Image at the top (centered)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 78.0, vertical: 24.0),
+            padding:
+                const EdgeInsets.symmetric(horizontal: 78.0, vertical: 24.0),
             child: Center(
               child: Container(
                 constraints: const BoxConstraints(
@@ -295,11 +290,16 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
                       filterQuality: FilterQuality.medium,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(
-                          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
                           child: Icon(
                             Icons.broken_image,
                             size: 64,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.3),
                           ),
                         );
                       },
@@ -319,16 +319,19 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
               children: _allConcepts.asMap().entries.map((entry) {
                 final index = entry.key;
                 final concept = entry.value;
-                final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
-                final nativeLemma = concept['native_lemma'] as Map<String, dynamic>?;
-                final conceptId = _getConceptId(concept);
-                
+                final learningLemma =
+                    concept['learning_lemma'] as Map<String, dynamic>?;
+                final nativeLemma =
+                    concept['native_lemma'] as Map<String, dynamic>?;
+                final conceptId = concept.conceptId;
+
                 if (learningLemma == null) {
                   return const SizedBox.shrink();
                 }
 
                 final isSelected = _selectedCardIndex == index;
-                final isCorrectAnswer = _compareIds(conceptId, _exerciseConceptId);
+                final isCorrectAnswer =
+                    _compareIds(conceptId, _exerciseConceptId);
 
                 return SelectableConceptCardWidget(
                   learningLemma: learningLemma,
@@ -342,7 +345,10 @@ class _MatchImageInfoExerciseWidgetState extends State<MatchImageInfoExerciseWid
                   sessionLearningLanguageCode: widget.learningLanguage,
                   onLemmaAudioBackfilled: widget.onLemmaAudioBackfilled,
                   // Only listen to playback complete for the correct answer when it's selected
-                  onPlaybackComplete: (isSelected && isCorrectAnswer && _isCorrect && _waitingForAudio)
+                  onPlaybackComplete: (isSelected &&
+                          isCorrectAnswer &&
+                          _isCorrect &&
+                          _waitingForAudio)
                       ? _handleCorrectAnswerAudioComplete
                       : null,
                 );

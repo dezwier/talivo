@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
@@ -8,6 +9,7 @@ import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helpers.dart';
 
 /// Widget that displays a Match Audio Image exercise
 /// Shows description + audio button at top and image grid below
@@ -19,7 +21,8 @@ class MatchAudioImageExerciseWidget extends StatefulWidget {
   final bool autoPlay;
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
-  final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Function(Exercise exercise, ExerciseOutcome outcome,
+      {int? hintCount, String? failureReason})? onExerciseComplete;
   final Future<void> Function({
     required int lemmaId,
     required String audioPath,
@@ -38,23 +41,21 @@ class MatchAudioImageExerciseWidget extends StatefulWidget {
   });
 
   @override
-  State<MatchAudioImageExerciseWidget> createState() => _MatchAudioImageExerciseWidgetState();
+  State<MatchAudioImageExerciseWidget> createState() =>
+      _MatchAudioImageExerciseWidgetState();
 }
 
-class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseWidget> {
+class _MatchAudioImageExerciseWidgetState
+    extends State<MatchAudioImageExerciseWidget> {
   int? _selectedImageIndex;
   bool _isCorrect = false;
   bool _hasAnswered = false;
   List<Map<String, dynamic>> _allConcepts = [];
   dynamic _exerciseConceptId;
-  bool _hasAutoPlayed = false; // Track if we've autoplayed for this card instance
+  bool _hasAutoPlayed =
+      false; // Track if we've autoplayed for this card instance
   bool _hasStartedTracking = false;
   bool _hasWrongSelection = false;
-
-  /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields
-  dynamic _getConceptId(Map<String, dynamic> concept) {
-    return concept['id'] ?? concept['concept_id'];
-  }
 
   @override
   void initState() {
@@ -66,11 +67,7 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
   @override
   void didUpdateWidget(MatchAudioImageExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reset state when exercise changes (check both ID and concept ID)
-    final oldConceptId = _getConceptId(oldWidget.exercise.concept);
-    final newConceptId = _getConceptId(widget.exercise.concept);
-    if (oldWidget.exercise.id != widget.exercise.id || 
-        oldConceptId != newConceptId) {
+    if (didExerciseIdentityChange(oldWidget.exercise, widget.exercise)) {
       _resetState();
       _startTracking();
     }
@@ -83,7 +80,7 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
       _hasAutoPlayed = false;
     }
   }
-  
+
   void _startTracking() {
     if (!_hasStartedTracking && widget.onExerciseStart != null) {
       _hasStartedTracking = true;
@@ -92,7 +89,7 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
   }
 
   void _resetState() {
-    _exerciseConceptId = _getConceptId(widget.exercise.concept);
+    _exerciseConceptId = widget.exercise.concept.conceptId;
     _initializeConcepts();
     if (mounted) {
       setState(() {
@@ -115,23 +112,13 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
   }
 
   void _initializeConcepts() {
-    // Clear existing concepts first
-    _allConcepts = [];
-    
-    // Get all concepts from exerciseData
-    if (widget.exercise.exerciseData != null) {
-      final allConceptsData = widget.exercise.exerciseData!['all_concepts'] as List<dynamic>?;
-      if (allConceptsData != null) {
-        _allConcepts = allConceptsData
-            .map((c) => c as Map<String, dynamic>)
-            .where((concept) {
-              // Only include concepts that have image_url
-              final imageUrl = concept['image_url'] as String?;
-              return imageUrl != null && imageUrl.isNotEmpty;
-            })
-            .toList();
-      }
-    }
+    _allConcepts = extractAllExerciseConcepts(
+      widget.exercise,
+      predicate: (concept) {
+        final imageUrl = concept['image_url'] as String?;
+        return imageUrl != null && imageUrl.isNotEmpty;
+      },
+    );
   }
 
   /// Compare two IDs, handling different types (int, String, etc.)
@@ -146,13 +133,14 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
     if (imageUrl == null || imageUrl.isEmpty) {
       return null;
     }
-    
+
     // Build base URL
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;
     } else {
       // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+      final cleanUrl =
+          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
       return '${ApiConfig.baseUrl}/$cleanUrl';
     }
   }
@@ -164,14 +152,14 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
     setState(() {
       _selectedImageIndex = index;
       final selectedConcept = _allConcepts[index];
-      
+
       // Check if selected image matches the exercise's concept
       // Ensure proper type comparison for IDs
-      final selectedConceptId = _getConceptId(selectedConcept);
+      final selectedConceptId = selectedConcept.conceptId;
       final isCorrect = _compareIds(selectedConceptId, _exerciseConceptId);
       _isCorrect = isCorrect;
       _hasAnswered = true;
-      
+
       // Track wrong selection
       if (!isCorrect) {
         _hasWrongSelection = true;
@@ -182,14 +170,17 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
     if (_isCorrect) {
       // Report completion
       if (widget.onExerciseComplete != null) {
-        final outcome = _hasWrongSelection ? ExerciseOutcome.failed : ExerciseOutcome.succeeded;
+        final outcome = _hasWrongSelection
+            ? ExerciseOutcome.failed
+            : ExerciseOutcome.succeeded;
         widget.onExerciseComplete!(
           widget.exercise,
           outcome,
-          failureReason: _hasWrongSelection ? 'Wrong answer selected first' : null,
+          failureReason:
+              _hasWrongSelection ? 'Wrong answer selected first' : null,
         );
       }
-      
+
       // Move to next card after a short delay
       Future.delayed(const Duration(milliseconds: 1000), () {
         if (mounted && _isCorrect) {
@@ -211,7 +202,6 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
 
   @override
   Widget build(BuildContext context) {
-    
     if (_allConcepts.isEmpty) {
       return Center(
         child: Column(
@@ -220,7 +210,10 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
             Icon(
               Icons.image_not_supported,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -239,14 +232,16 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
 
     // Get phrase from exercise.concept (the specific concept for this exercise)
     final exerciseConcept = widget.exercise.concept;
-    final learningLemma = exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
+    final learningLemma =
+        exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
     if (learningLemma == null) {
       widget.onComplete();
       return const SizedBox.shrink();
     }
 
     final learningDescription = learningLemma['description'] as String?;
-    final learningLanguageCode = (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningLanguageCode =
+        (learningLemma['language_code'] as String? ?? '').toLowerCase();
     final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
     final applyDescriptionSizing = applyLearningScriptDbFontSizingForLemma(
       lemmaLanguageCode: learningLanguageCode,
@@ -260,8 +255,8 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
     final learningAudioPath = learningLemma['audio_path'] as String?;
     final learningLemmaId = learningLemma['id'] as int?;
     final learningTerm = learningLemma['translation'] as String? ?? 'Unknown';
-    final conceptId = _getConceptId(exerciseConcept);
-    
+    final conceptId = exerciseConcept.conceptId;
+
     // Determine if we should autoplay for this build
     final shouldAutoPlay = widget.autoPlay && !_hasAutoPlayed;
     if (shouldAutoPlay) {
@@ -274,12 +269,14 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
         children: [
           // Concept info section - show description at top and bigger centralized audio button
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 18.0, horizontal: 16.0),
+            padding:
+                const EdgeInsets.symmetric(vertical: 18.0, horizontal: 16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 // Description at the top
-                if (learningDescription != null && learningDescription.isNotEmpty)
+                if (learningDescription != null &&
+                    learningDescription.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 18.0),
                     child: Text.rich(
@@ -289,11 +286,11 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
                               ? transcribeToTengwar(learningDescription)
                               : learningDescription,
                           Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.8),
-                              ) ??
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.8),
+                                  ) ??
                               TextStyle(
                                 color: Theme.of(context)
                                     .colorScheme
@@ -360,9 +357,10 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
                 final imageUrl = _getImageUrl(concept['image_url'] as String?);
                 final isSelected = _selectedImageIndex == index;
                 // Check if this concept matches the exercise's concept
-                final conceptId = _getConceptId(concept);
-                final isCorrectAnswer = _compareIds(conceptId, _exerciseConceptId);
-                
+                final conceptId = concept.conceptId;
+                final isCorrectAnswer =
+                    _compareIds(conceptId, _exerciseConceptId);
+
                 Color? borderColor;
                 if (_hasAnswered) {
                   if (_isCorrect) {
@@ -385,7 +383,8 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
                 const double borderWidth = 3.0;
                 final bool hasBorder = borderColor != null;
                 // When border is present, inner content radius should account for border width
-                final double imageRadius = hasBorder ? borderRadius - borderWidth : borderRadius;
+                final double imageRadius =
+                    hasBorder ? borderRadius - borderWidth : borderRadius;
 
                 return GestureDetector(
                   onTap: () => _handleImageTap(index),
@@ -412,27 +411,41 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
                                   filterQuality: FilterQuality.medium,
                                   errorBuilder: (context, error, stackTrace) {
                                     return Container(
-                                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerHighest,
                                       child: Icon(
                                         Icons.broken_image,
                                         size: 32,
-                                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface
+                                            .withValues(alpha: 0.3),
                                       ),
                                     );
                                   },
                                 )
                               : Container(
-                                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
                                   child: Icon(
                                     Icons.image_outlined,
                                     size: 32,
-                                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.3),
                                   ),
                                 ),
                           // Overlay for selected state (only when not answered or answered incorrectly)
-                          if (isSelected && (!_hasAnswered || (_hasAnswered && !_isCorrect)))
+                          if (isSelected &&
+                              (!_hasAnswered || (_hasAnswered && !_isCorrect)))
                             Container(
-                              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .primary
+                                  .withValues(alpha: 0.2),
                             ),
                           // Feedback icon (green for correct, red for incorrect)
                           if (_hasAnswered && isSelected)
@@ -440,7 +453,7 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
                               child: Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: _isCorrect 
+                                  color: _isCorrect
                                       ? Colors.green.withValues(alpha: 0.8)
                                       : Colors.red.withValues(alpha: 0.4),
                                   shape: BoxShape.circle,
@@ -465,4 +478,3 @@ class _MatchAudioImageExerciseWidgetState extends State<MatchAudioImageExerciseW
     );
   }
 }
-

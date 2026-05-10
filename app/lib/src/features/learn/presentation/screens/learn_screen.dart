@@ -24,6 +24,7 @@ import 'package:archipelago/src/features/shared/providers/splash_hold_provider.d
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
+import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/dictionary_cards_drawer.dart';
 part 'learn_screen_state.dart';
@@ -32,6 +33,7 @@ part 'learn_screen_bootstrap_coordinator.dart';
 part 'learn_screen_filter_prefs_coordinator.dart';
 part 'learn_screen_lesson_lifecycle_coordinator.dart';
 part 'learn_screen_filter_sheet.dart';
+part 'learn_screen_refresh_coordinator.dart';
 
 class LearnScreen extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/concept_content_card_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/selectable_concept_card_widget.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helpers.dart';
 
 /// Widget that displays a Match Phrase Description exercise
 /// Shows a phrase at the top and description cards below
@@ -14,7 +16,8 @@ class MatchPhraseDescriptionExerciseWidget extends StatefulWidget {
   final bool autoPlay;
   final VoidCallback onComplete;
   final Function(Exercise exercise)? onExerciseStart;
-  final Function(Exercise exercise, ExerciseOutcome outcome, {int? hintCount, String? failureReason})? onExerciseComplete;
+  final Function(Exercise exercise, ExerciseOutcome outcome,
+      {int? hintCount, String? failureReason})? onExerciseComplete;
   final Future<void> Function({
     required int lemmaId,
     required String audioPath,
@@ -33,23 +36,21 @@ class MatchPhraseDescriptionExerciseWidget extends StatefulWidget {
   });
 
   @override
-  State<MatchPhraseDescriptionExerciseWidget> createState() => _MatchPhraseDescriptionExerciseWidgetState();
+  State<MatchPhraseDescriptionExerciseWidget> createState() =>
+      _MatchPhraseDescriptionExerciseWidgetState();
 }
 
-class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescriptionExerciseWidget> {
+class _MatchPhraseDescriptionExerciseWidgetState
+    extends State<MatchPhraseDescriptionExerciseWidget> {
   int? _selectedCardIndex;
   bool _isCorrect = false;
   bool _hasAnswered = false;
   List<Map<String, dynamic>> _allConcepts = [];
   dynamic _exerciseConceptId;
-  bool _hasAutoPlayed = false; // Track if we've autoplayed for this card instance
+  bool _hasAutoPlayed =
+      false; // Track if we've autoplayed for this card instance
   bool _hasStartedTracking = false;
   bool _hasWrongSelection = false;
-
-  /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields
-  dynamic _getConceptId(Map<String, dynamic> concept) {
-    return concept['id'] ?? concept['concept_id'];
-  }
 
   @override
   void initState() {
@@ -61,11 +62,7 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
   @override
   void didUpdateWidget(MatchPhraseDescriptionExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reset state when exercise changes (check both ID and concept ID)
-    final oldConceptId = _getConceptId(oldWidget.exercise.concept);
-    final newConceptId = _getConceptId(widget.exercise.concept);
-    if (oldWidget.exercise.id != widget.exercise.id || 
-        oldConceptId != newConceptId) {
+    if (didExerciseIdentityChange(oldWidget.exercise, widget.exercise)) {
       _resetState();
       _startTracking();
     }
@@ -78,7 +75,7 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
       _hasAutoPlayed = false;
     }
   }
-  
+
   void _startTracking() {
     if (!_hasStartedTracking && widget.onExerciseStart != null) {
       _hasStartedTracking = true;
@@ -87,7 +84,7 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
   }
 
   void _resetState() {
-    _exerciseConceptId = _getConceptId(widget.exercise.concept);
+    _exerciseConceptId = widget.exercise.concept.conceptId;
     _initializeConcepts();
     if (mounted) {
       setState(() {
@@ -110,24 +107,15 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
   }
 
   void _initializeConcepts() {
-    // Clear existing concepts first
-    _allConcepts = [];
-    
-    // Get all concepts from exerciseData
-    if (widget.exercise.exerciseData != null) {
-      final allConceptsData = widget.exercise.exerciseData!['all_concepts'] as List<dynamic>?;
-      if (allConceptsData != null) {
-        _allConcepts = allConceptsData
-            .map((c) => c as Map<String, dynamic>)
-            .where((concept) {
-              // Only include concepts that have descriptions
-              final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
-              final description = learningLemma?['description'] as String?;
-              return description != null && description.isNotEmpty;
-            })
-            .toList();
-      }
-    }
+    _allConcepts = extractAllExerciseConcepts(
+      widget.exercise,
+      predicate: (concept) {
+        final learningLemma =
+            concept['learning_lemma'] as Map<String, dynamic>?;
+        final description = learningLemma?['description'] as String?;
+        return description != null && description.isNotEmpty;
+      },
+    );
   }
 
   /// Compare two IDs, handling different types (int, String, etc.)
@@ -144,14 +132,14 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
     setState(() {
       _selectedCardIndex = index;
       final selectedConcept = _allConcepts[index];
-      
+
       // Check if selected card matches the exercise's concept
       // Ensure proper type comparison for IDs
-      final selectedConceptId = _getConceptId(selectedConcept);
+      final selectedConceptId = selectedConcept.conceptId;
       final isCorrect = _compareIds(selectedConceptId, _exerciseConceptId);
       _isCorrect = isCorrect;
       _hasAnswered = true;
-      
+
       // Track wrong selection
       if (!isCorrect) {
         _hasWrongSelection = true;
@@ -162,14 +150,17 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
     if (_isCorrect) {
       // Report completion
       if (widget.onExerciseComplete != null) {
-        final outcome = _hasWrongSelection ? ExerciseOutcome.failed : ExerciseOutcome.succeeded;
+        final outcome = _hasWrongSelection
+            ? ExerciseOutcome.failed
+            : ExerciseOutcome.succeeded;
         widget.onExerciseComplete!(
           widget.exercise,
           outcome,
-          failureReason: _hasWrongSelection ? 'Wrong answer selected first' : null,
+          failureReason:
+              _hasWrongSelection ? 'Wrong answer selected first' : null,
         );
       }
-      
+
       Future.delayed(const Duration(milliseconds: 1000), () {
         if (mounted && _isCorrect) {
           widget.onComplete();
@@ -190,7 +181,6 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
 
   @override
   Widget build(BuildContext context) {
-    
     if (_allConcepts.isEmpty) {
       return Center(
         child: Column(
@@ -199,7 +189,10 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
             Icon(
               Icons.description_outlined,
               size: 64,
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
@@ -218,15 +211,17 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
 
     // Get phrase from exercise.concept (the specific concept for this exercise)
     final exerciseConcept = widget.exercise.concept;
-    final learningLemma = exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
+    final learningLemma =
+        exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
     if (learningLemma == null) {
       widget.onComplete();
       return const SizedBox.shrink();
     }
 
-    final nativeLemma = exerciseConcept['native_lemma'] as Map<String, dynamic>?;
-    final conceptId = _getConceptId(exerciseConcept);
-    
+    final nativeLemma =
+        exerciseConcept['native_lemma'] as Map<String, dynamic>?;
+    final conceptId = exerciseConcept.conceptId;
+
     // Determine if we should autoplay for this build
     final shouldAutoPlay = widget.autoPlay && !_hasAutoPlayed;
     if (shouldAutoPlay) {
@@ -256,16 +251,19 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
               children: _allConcepts.asMap().entries.map((entry) {
                 final index = entry.key;
                 final concept = entry.value;
-                final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
-                final nativeLemma = concept['native_lemma'] as Map<String, dynamic>?;
-                final conceptId = _getConceptId(concept);
-                
+                final learningLemma =
+                    concept['learning_lemma'] as Map<String, dynamic>?;
+                final nativeLemma =
+                    concept['native_lemma'] as Map<String, dynamic>?;
+                final conceptId = concept.conceptId;
+
                 if (learningLemma == null) {
                   return const SizedBox.shrink();
                 }
 
                 final isSelected = _selectedCardIndex == index;
-                final isCorrectAnswer = _compareIds(conceptId, _exerciseConceptId);
+                final isCorrectAnswer =
+                    _compareIds(conceptId, _exerciseConceptId);
 
                 return SelectableConceptCardWidget(
                   learningLemma: learningLemma,
@@ -289,4 +287,3 @@ class _MatchPhraseDescriptionExerciseWidgetState extends State<MatchPhraseDescri
     );
   }
 }
-

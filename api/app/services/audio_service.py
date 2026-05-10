@@ -8,7 +8,6 @@ import json
 from pathlib import Path
 from typing import Optional, Set
 
-from fastapi import HTTPException, status
 from google.oauth2 import service_account
 from sqlmodel import Session
 
@@ -18,6 +17,7 @@ from app.services.lemma_script_service import (
     get_default_script_text_for_lemma,
     get_pronunciation_script_text_for_lemma,
 )
+from app.core.exceptions import InfrastructureError, ValidationError
 from app.utils.assets_utils import ensure_assets_directory
 from app.utils.text_utils import strip_emojis
 
@@ -132,14 +132,13 @@ def _get_tts_client():
         TextToSpeechClient instance
         
     Raises:
-        HTTPException: If client initialization fails
+        InfrastructureError: If client initialization fails
     """
     try:
         from google.cloud import texttospeech
     except ImportError:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Google Cloud Text-to-Speech library not installed. Please install it with: pip install google-cloud-texttospeech"
+        raise InfrastructureError(
+            "Google Cloud Text-to-Speech library not installed. Please install it with: pip install google-cloud-texttospeech"
         )
     
     # Google Cloud TTS requires service account credentials via:
@@ -215,17 +214,11 @@ def _get_tts_client():
         error_detail = str(e)
         logger.error(f"Failed to initialize TTS client: {error_detail}")
         if "credentials" in error_detail.lower() or "authentication" in error_detail.lower():
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=(
-                    "TTS needs Google credentials. If you use Firebase, enable Text-to-Speech once: "
-                    "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com"
-                ),
+            raise InfrastructureError(
+                "TTS needs Google credentials. If you use Firebase, enable Text-to-Speech once: "
+                "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com"
             )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to initialize TTS client: {error_detail}",
-        )
+        raise InfrastructureError(f"Failed to initialize TTS client: {error_detail}")
 
 
 def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
@@ -244,14 +237,13 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
         Audio bytes (MP3 format)
         
     Raises:
-        HTTPException: If audio generation fails
+        InfrastructureError: If audio generation fails
     """
     try:
         from google.cloud import texttospeech
     except ImportError:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Google Cloud Text-to-Speech library not installed. Please install it with: pip install google-cloud-texttospeech"
+        raise InfrastructureError(
+            "Google Cloud Text-to-Speech library not installed. Please install it with: pip install google-cloud-texttospeech"
         )
     
     try:
@@ -289,7 +281,7 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
         # Return the audio content
         return response.audio_content
         
-    except HTTPException:
+    except InfrastructureError:
         raise
     except Exception as e:
         error_detail = str(e)
@@ -297,26 +289,17 @@ def generate_audio_with_google_tts(text: str, language_code: str) -> bytes:
         err_lower = error_detail.lower()
         # API not enabled (one-time fix): direct link to enable
         if "403" in error_detail or "disabled" in err_lower or "has not been used" in err_lower:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=(
-                    "Text-to-Speech API is not enabled for this project. "
-                    "Enable it once (free tier available): "
-                    "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com"
-                ),
+            raise InfrastructureError(
+                "Text-to-Speech API is not enabled for this project. "
+                "Enable it once (free tier available): "
+                "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com"
             )
         if "credentials" in err_lower or "authentication" in err_lower:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=(
-                    "TTS needs Google credentials. If you use Firebase, enable Text-to-Speech once: "
-                    "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com"
-                ),
+            raise InfrastructureError(
+                "TTS needs Google credentials. If you use Firebase, enable Text-to-Speech once: "
+                "https://console.cloud.google.com/apis/library/texttospeech.googleapis.com"
             )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate audio: {error_detail}",
-        )
+        raise InfrastructureError(f"Failed to generate audio: {error_detail}")
 
 
 def get_audio_file_path(lemma_id: int) -> Path:
@@ -421,27 +404,20 @@ def generate_and_store_lemma_audio(
     term = source_term.strip()
     if not term:
         logger.warning("Skipping audio for lemma %s: no term", lemma.id)
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Lemma has no term to speak",
-        )
+        raise ValidationError("Lemma has no term to speak")
     text_to_speak = strip_emojis(term)
     if not text_to_speak:
         logger.warning("Skipping audio for lemma %s: no speakable text after stripping emojis", lemma.id)
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No speakable text after removing emojis. Check that the term contains valid characters for the language.",
+        raise ValidationError(
+            "No speakable text after removing emojis. Check that the term contains valid characters for the language."
         )
     language_code = lemma.language_code or ""
     if not language_code:
         logger.warning("Skipping audio for lemma %s: no language_code", lemma.id)
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Lemma has no language code",
-        )
+        raise ValidationError("Lemma has no language code")
     try:
         audio_bytes = generate_audio_with_google_tts(text_to_speak, language_code)
-    except HTTPException:
+    except (InfrastructureError, ValidationError):
         raise
     except Exception as e:
         logger.error("Failed to generate audio for lemma %s: %s", lemma.id, e)
@@ -453,10 +429,7 @@ def generate_and_store_lemma_audio(
         logger.info("Saved audio file to: %s", audio_path)
     except Exception as e:
         logger.error("Failed to save audio file for lemma %s: %s", lemma.id, e)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to save audio file: {str(e)}",
-        )
+        raise InfrastructureError(f"Failed to save audio file: {str(e)}")
     # Path is lemma_id.mp3; no DB URL stored
     return text_to_speak
 

@@ -63,7 +63,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
   /// State for the create drawer: incomplete slot count and whether create is allowed.
   final ValueNotifier<CreateDrawerState> _createDrawerState = ValueNotifier(
-      const CreateDrawerState(incompleteCount: 0, canCreate: false, isOnline: true));
+      const CreateDrawerState(
+          incompleteCount: 0, canCreate: false, isOnline: true));
 
   @override
   void initState() {
@@ -282,8 +283,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
     if (inputs.isEmpty) {
       if (mounted) {
-        AppSnackbar.showError(
-            context, l10n.createCaptionRequired);
+        AppSnackbar.showError(context, l10n.createCaptionRequired);
       }
       return;
     }
@@ -301,7 +301,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
             Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
         Provider.of<UserNotificationStore>(context, listen: false)
             .refreshInBackground(authenticatedUserId: uid);
-        UserCardsDataRefreshNotifier().request();
+        Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
+            .request();
       }
     };
 
@@ -311,9 +312,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       _controller.onLemmaGenerationComplete = null;
       if (mounted) {
         AppSnackbar.showError(
-            context,
-            result.message ??
-                l10n.createFailedToCreateConcept);
+            context, result.message ?? l10n.createFailedToCreateConcept);
       }
       return;
     }
@@ -896,8 +895,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
     final caption = _slotControllers[slotIndex].term.text.trim();
     if (caption.isEmpty) {
-      AppSnackbar.showError(
-          context, l10n.createCaptionRequired);
+      AppSnackbar.showError(context, l10n.createCaptionRequired);
       return;
     }
 
@@ -924,8 +922,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       if (result['success'] != true) {
         AppSnackbar.showError(
           context,
-          (result['message'] as String?) ??
-              l10n.createImageUploadFailed,
+          (result['message'] as String?) ?? l10n.createImageUploadFailed,
         );
         return;
       }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
@@ -59,12 +60,6 @@ class _ScaffoldFromImageExerciseWidgetState
   bool _hasStartedTracking = false;
   bool _hasWrongOrder = false;
 
-  /// Get concept ID from a concept map, checking both 'id' and 'concept_id' fields.
-  /// API always returns ints; null only when neither key is present.
-  int? _getConceptId(Map<String, dynamic> concept) {
-    return (concept['id'] ?? concept['concept_id']) as int?;
-  }
-
   @override
   void initState() {
     super.initState();
@@ -76,8 +71,8 @@ class _ScaffoldFromImageExerciseWidgetState
   void didUpdateWidget(ScaffoldFromImageExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Reset state when exercise changes (check both ID and concept ID)
-    final oldConceptId = _getConceptId(oldWidget.exercise.concept);
-    final newConceptId = _getConceptId(widget.exercise.concept);
+    final oldConceptId = oldWidget.exercise.concept.conceptIdAsInt;
+    final newConceptId = widget.exercise.concept.conceptIdAsInt;
     if (oldWidget.exercise.id != widget.exercise.id ||
         oldConceptId != newConceptId) {
       _resetState();

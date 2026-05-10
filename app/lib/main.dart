@@ -21,6 +21,8 @@ import 'package:archipelago/src/features/shared/providers/splash_hold_provider.d
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
+import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
+import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,10 +38,12 @@ void main() async {
   await PushNotificationRuntime.init();
 
   // Crash logging: DSN from --dart-define=SENTRY_DSN=... or assets/config/sentry_dsn.txt. Empty = disabled.
-  String sentryDsn = const String.fromEnvironment('SENTRY_DSN', defaultValue: '');
+  String sentryDsn =
+      const String.fromEnvironment('SENTRY_DSN', defaultValue: '');
   if (sentryDsn.isEmpty) {
     try {
-      sentryDsn = (await rootBundle.loadString('assets/config/sentry_dsn.txt')).trim();
+      sentryDsn =
+          (await rootBundle.loadString('assets/config/sentry_dsn.txt')).trim();
     } catch (_) {
       sentryDsn = '';
     }
@@ -52,7 +56,8 @@ void main() async {
       ChangeNotifierProvider(create: (_) => AuthProvider()),
       ChangeNotifierProxyProvider<AuthProvider, TopicsProvider>(
         create: (context) {
-          final authProvider = Provider.of<AuthProvider>(context, listen: false);
+          final authProvider =
+              Provider.of<AuthProvider>(context, listen: false);
           return TopicsProvider(authProvider);
         },
         update: (context, authProvider, previous) {
@@ -62,7 +67,8 @@ void main() async {
       ChangeNotifierProvider(create: (_) => LanguagesProvider()),
       ChangeNotifierProxyProvider<AuthProvider, LanguageActivityProvider>(
         create: (context) {
-          final authProvider = Provider.of<AuthProvider>(context, listen: false);
+          final authProvider =
+              Provider.of<AuthProvider>(context, listen: false);
           return LanguageActivityProvider(authProvider);
         },
         update: (context, authProvider, previous) {
@@ -71,6 +77,8 @@ void main() async {
       ),
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),
       ChangeNotifierProvider(create: (_) => UserNotificationStore()),
+      ChangeNotifierProvider(create: (_) => UserCardsDataRefreshNotifier()),
+      ChangeNotifierProvider(create: (_) => LessonCompletionNotifier()),
       ChangeNotifierProvider(create: (_) => SplashHoldProvider()),
       ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
     ],
@@ -92,4 +100,3 @@ void main() async {
     runApp(app);
   }
 }
-
