@@ -15,6 +15,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.models import Concept, Lemma
 from app.schemas.concept import ConceptResponse
 from app.services.filter_service import apply_user_id_filter
+from app.services.image_service import get_concept_image_url
 from app.services.lemma_script_service import build_default_script_text_subquery
 
 from .acl import user_can_edit_concept, validate_user_can_assign_to_topics
@@ -236,5 +237,7 @@ def create_concept_response(
     if topic_ids is None:
         topic_ids = populate_concept_topic_ids(concept, session)
     concept_dict = ConceptResponse.model_validate(concept).model_dump()
+    concept_dict["image_url"] = get_concept_image_url(concept.id)
+    concept_dict["image_path_1"] = concept_dict["image_url"]
     concept_dict["topic_ids"] = topic_ids
     return ConceptResponse(**concept_dict)

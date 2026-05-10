@@ -23,7 +23,6 @@ from app.schemas.lemma import (
 from app.schemas.concept import (
     CreateConceptRequest,
     CreateConceptJobResponse,
-    ConceptResponse,
     GenerateLemmasForConceptsRequest,
     GenerateLemmasForConceptsJobResponse,
 )
@@ -48,6 +47,7 @@ from app.services.lemma_script_service import (
 )
 from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
+    create_concept_response,
     get_daily_concept_creation_count,
     get_daily_concept_limit,
     log_concept_creation_for_quota,
@@ -299,7 +299,7 @@ async def generate_lemmas_for_concept(
     
     logger.info(f"Enqueued {len(job_ids)} jobs for concept {concept.id}")
     
-    concept_response = ConceptResponse.model_validate(concept)
+    concept_response = create_concept_response(concept, session)
     
     return CreateConceptJobResponse(
         concept=concept_response,

@@ -240,13 +240,17 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
     final currentUserId = currentUser?.id;
+    final transition = detectUserLanguageTransition(
+      previousUserId: _previousUserId,
+      currentUserId: currentUserId,
+      previousLangNative: _previousLangNative,
+      previousLangLearning: _previousLangLearning,
+      currentLangNative: currentUser?.langNative,
+      currentLangLearning: currentUser?.langLearning,
+    );
 
     if (authProvider.isLoggedIn) {
-      final sameUser =
-          currentUserId != null && currentUserId == _previousUserId;
-      final languagesChanged = sameUser &&
-          (currentUser?.langNative != _previousLangNative ||
-              currentUser?.langLearning != _previousLangLearning);
+      final languagesChanged = transition.languagesChangedForSameUser;
 
       await _controller.refreshUser();
       // Only init when we have no lesson data yet (avoids 2nd/3rd init when auth notifies again on restart).
@@ -259,7 +263,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
       // When same user changes native/learning language (app bar or profile), full refresh so counters + lessons match.
       // Run even when Learn tab is not visible; data will be ready when they open Learn.
-      if (sameUser && languagesChanged && mounted) {
+      if (transition.sameUser && languagesChanged && mounted) {
         await _runLanguageSwitchRefresh(++_activeLanguageSwitchToken);
       }
     } else {

@@ -3,11 +3,15 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
-from app.api.v1.endpoints.topics_shared import build_topic_response, user_owns_topic
+from app.api.v1.endpoints.topics_shared import (
+    build_topic_response,
+    require_topic,
+    user_owns_topic,
+)
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.enums import TopicShareStatus
-from app.models.models import Topic, User
+from app.models.models import User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import TopicResponse
 
@@ -21,9 +25,7 @@ async def toggle_like_topic(
     session: Session = Depends(get_session),
 ):
     """Toggle like status for a topic."""
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    topic = require_topic(session, topic_id)
 
     user_topic = session.exec(
         select(UserTopic).where(UserTopic.user_id == current_user.id, UserTopic.topic_id == topic_id)
@@ -55,9 +57,7 @@ async def toggle_subscribe_topic(
     session: Session = Depends(get_session),
 ):
     """Toggle subscribe status for a topic."""
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    topic = require_topic(session, topic_id)
     if user_owns_topic(session, topic_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="You cannot follow your own topics")
     if topic.visibility == "private":

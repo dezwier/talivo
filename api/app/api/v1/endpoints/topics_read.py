@@ -11,8 +11,9 @@ from app.api.v1.endpoints.topics_shared import (
     build_topic_response,
     owner_membership_effective_clause,
     precompute_topic_list_data,
+    require_first_topic_owner,
+    require_topic,
     user_can_view_topic,
-    user_is_first_owner,
 )
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
@@ -344,9 +345,7 @@ async def get_topic(
     session: Session = Depends(get_session),
 ):
     """Get a topic by ID."""
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    topic = require_topic(session, topic_id)
     if not user_can_view_topic(session, topic, current_user):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
     return build_topic_response(topic, session, current_user)
@@ -364,14 +363,13 @@ async def get_topic_shared_with(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only admins can manage topic sharing",
         )
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
-    if not user_is_first_owner(session, topic_id, current_user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the topic owner can list shared-with users",
-        )
+    topic = require_topic(session, topic_id)
+    require_first_topic_owner(
+        session,
+        topic_id,
+        current_user.id,
+        detail="Only the topic owner can list shared-with users",
+    )
     if topic.visibility != TopicVisibility.PRIVATE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

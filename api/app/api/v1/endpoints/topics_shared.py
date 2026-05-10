@@ -5,6 +5,7 @@
 from dataclasses import dataclass
 from typing import Optional
 
+from fastapi import HTTPException, status
 from sqlalchemy import and_, func, or_
 from sqlmodel import Session, select
 
@@ -14,6 +15,20 @@ from app.models.user_topic import UserTopic
 from app.schemas.auth import UserResponse as AuthUserResponse
 from app.schemas.topic import TopicResponse
 from app.services.subscription_service import get_subscriber_user_ids, is_user_subscriber
+
+
+def require_topic(session: Session, topic_id: int) -> Topic:
+    """Fetch topic or raise a canonical 404."""
+    topic = session.get(Topic, topic_id)
+    if not topic:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    return topic
+
+
+def require_first_topic_owner(session: Session, topic_id: int, user_id: int, detail: str) -> None:
+    """Ensure the caller is first owner for topic-scoped admin actions."""
+    if not user_is_first_owner(session, topic_id, user_id):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
 
 
 def owner_membership_effective_clause():

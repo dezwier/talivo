@@ -8,12 +8,14 @@ from sqlmodel import Session, select
 from app.api.v1.endpoints.topics_shared import (
     build_topic_response,
     is_accepted_share,
+    require_first_topic_owner,
+    require_topic,
     user_is_first_owner,
 )
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.enums import TopicShareStatus, TopicVisibility
-from app.models.models import Topic, User
+from app.models.models import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.user_topic import UserTopic
 from app.schemas.topic import ShareTopicRequest, TopicResponse, TopicShareDecisionResponse
@@ -32,14 +34,13 @@ async def share_topic(
     """Create or refresh a pending share request for a private topic."""
     if not getattr(current_user, "is_admin", False):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can share topics")
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
-    if not user_is_first_owner(session, topic_id, current_user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the topic owner can share a topic",
-        )
+    topic = require_topic(session, topic_id)
+    require_first_topic_owner(
+        session,
+        topic_id,
+        current_user.id,
+        detail="Only the topic owner can share a topic",
+    )
     if topic.visibility != TopicVisibility.PRIVATE:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only private topics can be shared")
     target_user = session.get(User, request.target_user_id)
@@ -136,11 +137,13 @@ async def unshare_topic(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only admins can manage topic sharing",
         )
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
-    if not user_is_first_owner(session, topic_id, current_user.id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the topic owner can unshare")
+    topic = require_topic(session, topic_id)
+    require_first_topic_owner(
+        session,
+        topic_id,
+        current_user.id,
+        detail="Only the topic owner can unshare",
+    )
     if topic.visibility != TopicVisibility.PRIVATE:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only private topics can be unshared")
     user_topic = session.exec(
@@ -179,11 +182,13 @@ async def cancel_share_topic_request(
     """Cancel a pending share request (sender only)."""
     if not getattr(current_user, "is_admin", False):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only admins can manage topic sharing")
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
-    if not user_is_first_owner(session, topic_id, current_user.id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the topic owner can cancel requests")
+    topic = require_topic(session, topic_id)
+    require_first_topic_owner(
+        session,
+        topic_id,
+        current_user.id,
+        detail="Only the topic owner can cancel requests",
+    )
     if topic.visibility != TopicVisibility.PRIVATE:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only private topics can be shared")
     user_topic = session.exec(
@@ -223,9 +228,7 @@ async def accept_topic_share(
     session: Session = Depends(get_session),
 ):
     """Accept an incoming topic share request."""
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    topic = require_topic(session, topic_id)
     user_topic = session.exec(
         select(UserTopic).where(UserTopic.topic_id == topic_id, UserTopic.user_id == current_user.id)
     ).first()
@@ -266,9 +269,7 @@ async def decline_topic_share(
     session: Session = Depends(get_session),
 ):
     """Decline an incoming topic share request."""
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    topic = require_topic(session, topic_id)
     user_topic = session.exec(
         select(UserTopic).where(UserTopic.topic_id == topic_id, UserTopic.user_id == current_user.id)
     ).first()
@@ -305,9 +306,7 @@ async def leave_shared_topic(
     session: Session = Depends(get_session),
 ):
     """Recipient stops having a private topic shared with them."""
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    topic = require_topic(session, topic_id)
     if topic.visibility != TopicVisibility.PRIVATE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

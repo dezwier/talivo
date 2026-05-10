@@ -21,6 +21,7 @@ from app.schemas.lemma import (
     LemmaWithUserDataResponse,
     LemmaWordData,
 )
+from app.services.audio_service import get_lemma_audio_url
 from app.services.dictionary_service import fetch_cefr_by_grammar_catalog_ids
 from app.services.lemma_script_service import build_lemma_script_payloads
 from app.utils.text_utils import ensure_capitalized
@@ -54,6 +55,7 @@ def build_lemma_response(
         description=lemma.description,
         ipa=lemma.ipa,
         notes=lemma.notes,
+        audio_path=get_lemma_audio_url(lemma.id) if lemma.id is not None else None,
         entry_kind=lemma.entry_kind,
         lemma_word=(
             LemmaWordData(
