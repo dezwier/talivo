@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
@@ -70,8 +71,7 @@ class ExerciseWidget extends StatelessWidget {
         );
       case ExerciseType.matchInfoImage:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
-        final conceptIdMatchInfo =
-            exercise.concept['id'] ?? exercise.concept['concept_id'];
+        final conceptIdMatchInfo = exercise.concept.conceptId;
         return MatchInfoImageExerciseWidget(
           key: ValueKey('matchInfoImage_${exercise.id}_${conceptIdMatchInfo}'),
           exercise: exercise,
@@ -84,8 +84,7 @@ class ExerciseWidget extends StatelessWidget {
         );
       case ExerciseType.matchAudioImage:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
-        final conceptIdMatchAudio =
-            exercise.concept['id'] ?? exercise.concept['concept_id'];
+        final conceptIdMatchAudio = exercise.concept.conceptId;
         return MatchAudioImageExerciseWidget(
           key:
               ValueKey('matchAudioImage_${exercise.id}_${conceptIdMatchAudio}'),
@@ -100,8 +99,7 @@ class ExerciseWidget extends StatelessWidget {
         );
       case ExerciseType.matchImageInfo:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
-        final conceptIdMatchImageInfo =
-            exercise.concept['id'] ?? exercise.concept['concept_id'];
+        final conceptIdMatchImageInfo = exercise.concept.conceptId;
         return MatchImageInfoExerciseWidget(
           key: ValueKey(
               'matchImageInfo_${exercise.id}_${conceptIdMatchImageInfo}'),
@@ -117,8 +115,7 @@ class ExerciseWidget extends StatelessWidget {
       case ExerciseType.matchImageAudio:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
         // Use provided GlobalKey if available, otherwise use ValueKey
-        final conceptIdMatchImageAudio =
-            exercise.concept['id'] ?? exercise.concept['concept_id'];
+        final conceptIdMatchImageAudio = exercise.concept.conceptId;
         return MatchImageAudioExerciseWidget(
           key: matchImageAudioKey ??
               ValueKey(
@@ -134,8 +131,7 @@ class ExerciseWidget extends StatelessWidget {
         );
       case ExerciseType.matchDescriptionPhrase:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
-        final conceptIdMatchDescriptionPhrase =
-            exercise.concept['id'] ?? exercise.concept['concept_id'];
+        final conceptIdMatchDescriptionPhrase = exercise.concept.conceptId;
         return MatchDescriptionPhraseExerciseWidget(
           key: ValueKey(
               'matchDescriptionPhrase_${exercise.id}_${conceptIdMatchDescriptionPhrase}'),
@@ -150,8 +146,7 @@ class ExerciseWidget extends StatelessWidget {
         );
       case ExerciseType.matchPhraseDescription:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
-        final conceptIdMatchPhraseDescription =
-            exercise.concept['id'] ?? exercise.concept['concept_id'];
+        final conceptIdMatchPhraseDescription = exercise.concept.conceptId;
         return MatchPhraseDescriptionExerciseWidget(
           key: ValueKey(
               'matchPhraseDescription_${exercise.id}_${conceptIdMatchPhraseDescription}'),
@@ -166,8 +161,7 @@ class ExerciseWidget extends StatelessWidget {
         );
       case ExerciseType.scaffoldFromImage:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
-        final conceptIdScaffoldFromImage =
-            exercise.concept['id'] ?? exercise.concept['concept_id'];
+        final conceptIdScaffoldFromImage = exercise.concept.conceptId;
         return ScaffoldFromImageExerciseWidget(
           key: ValueKey(
               'scaffoldFromImage_${exercise.id}_${conceptIdScaffoldFromImage}'),
@@ -182,8 +176,7 @@ class ExerciseWidget extends StatelessWidget {
         );
       case ExerciseType.closeExercise:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
-        final conceptIdCloseExercise =
-            exercise.concept['id'] ?? exercise.concept['concept_id'];
+        final conceptIdCloseExercise = exercise.concept.conceptId;
         final learningLemmaClose =
             exercise.concept['learning_lemma'] as Map<String, dynamic>?;
         final scriptIdentityClose =
@@ -201,8 +194,7 @@ class ExerciseWidget extends StatelessWidget {
           onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
         );
       case ExerciseType.closeFreeExercise:
-        final conceptIdClozeFree =
-            exercise.concept['id'] ?? exercise.concept['concept_id'];
+        final conceptIdClozeFree = exercise.concept.conceptId;
         final learningLemmaClozeFree =
             exercise.concept['learning_lemma'] as Map<String, dynamic>?;
         final scriptIdentityClozeFree = learningLemmaClozeFree?['script_id'] ??

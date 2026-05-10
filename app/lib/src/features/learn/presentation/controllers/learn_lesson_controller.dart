@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/constants/api_config.dart';
@@ -8,15 +9,17 @@ import 'package:archipelago/src/constants/api_config.dart';
 class LearnLessonController extends ChangeNotifier {
   // Performance tracking
   List<ExercisePerformance> _exercisePerformances = [];
-  Map<String, DateTime> _exerciseStartTimes = {}; // Map exercise ID to start time
-  
+  Map<String, DateTime> _exerciseStartTimes =
+      {}; // Map exercise ID to start time
+
   // Track DB update future so we can wait for it when user clicks "Done"
   Future<void>? _dbUpdateFuture;
-  
+
   // Getters
-  List<ExercisePerformance> get exercisePerformances => List.unmodifiable(_exercisePerformances);
+  List<ExercisePerformance> get exercisePerformances =>
+      List.unmodifiable(_exercisePerformances);
   Future<void>? get dbUpdateFuture => _dbUpdateFuture;
-  
+
   /// Clear all performance tracking data
   void clearPerformance() {
     _exercisePerformances.clear();
@@ -24,38 +27,40 @@ class LearnLessonController extends ChangeNotifier {
     _dbUpdateFuture = null;
     notifyListeners();
   }
-  
+
   /// Start tracking an exercise
   void startExerciseTracking(Exercise exercise) {
     // Only track interactive exercises (not discovery or summary)
-    if (exercise.type == ExerciseType.discovery || exercise.type == ExerciseType.summary) {
+    if (exercise.type == ExerciseType.discovery ||
+        exercise.type == ExerciseType.summary) {
       return;
     }
-    
+
     // Don't track if already started
     if (_exerciseStartTimes.containsKey(exercise.id)) {
       return;
     }
-    
+
     _exerciseStartTimes[exercise.id] = DateTime.now();
   }
-  
+
   /// Get the full image URL from a relative path
   String? _getImageUrl(String? imageUrl) {
     if (imageUrl == null || imageUrl.isEmpty) {
       return null;
     }
-    
+
     // Build base URL
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return imageUrl;
     } else {
       // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+      final cleanUrl =
+          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
       return '${ApiConfig.baseUrl}/$cleanUrl';
     }
   }
-  
+
   /// Complete tracking an exercise
   void completeExerciseTracking(
     Exercise exercise,
@@ -64,18 +69,19 @@ class LearnLessonController extends ChangeNotifier {
     String? failureReason,
   }) {
     // Only track interactive exercises (not discovery or summary)
-    if (exercise.type == ExerciseType.discovery || exercise.type == ExerciseType.summary) {
+    if (exercise.type == ExerciseType.discovery ||
+        exercise.type == ExerciseType.summary) {
       return;
     }
-    
+
     final startTime = _exerciseStartTimes[exercise.id];
     // Clear the start time so if the exercise is done again, it gets a fresh start time
     _exerciseStartTimes.remove(exercise.id);
-    
+
     final endTime = DateTime.now();
     final actualStartTime = startTime ?? endTime;
-    final conceptId = exercise.concept['id'] ?? exercise.concept['concept_id'];
-    
+    final conceptId = exercise.concept.conceptIdAsInt;
+
     // Get concept term/translation from learning_lemma
     String? conceptTerm;
     int? learningLemmaId;
@@ -83,8 +89,9 @@ class LearnLessonController extends ChangeNotifier {
     String? learningAudioPath;
     String? learningLanguageCode;
     String? learningTerm;
-    
-    final learningLemma = exercise.concept['learning_lemma'] as Map<String, dynamic>?;
+
+    final learningLemma =
+        exercise.concept['learning_lemma'] as Map<String, dynamic>?;
     if (learningLemma != null) {
       conceptTerm = learningLemma['translation'] as String?;
       learningLemmaId = learningLemma['id'] as int?;
@@ -97,11 +104,11 @@ class LearnLessonController extends ChangeNotifier {
     if (conceptTerm == null || conceptTerm.isEmpty) {
       conceptTerm = exercise.concept['term'] as String?;
     }
-    
+
     // Get concept image URL
     final imageUrl = exercise.concept['image_url'] as String?;
     final conceptImageUrl = _getImageUrl(imageUrl);
-    
+
     // Always add a new performance entry to track each completion separately
     // This allows tracking multiple completions of the same exercise
     final performance = ExercisePerformance(
@@ -121,23 +128,23 @@ class LearnLessonController extends ChangeNotifier {
       hintCount: hintCount ?? 0,
       failureReason: failureReason,
     );
-    
+
     // Add new performance (don't update existing, track each completion separately)
     _exercisePerformances.add(performance);
-    
+
     notifyListeners();
   }
-  
+
   /// Set the DB update future (used when syncing lesson to backend)
   void setDbUpdateFuture(Future<void> future) {
     _dbUpdateFuture = future;
   }
-  
+
   /// Clear the DB update future
   void clearDbUpdateFuture() {
     _dbUpdateFuture = null;
   }
-  
+
   /// Wait for DB update to complete if it's in progress
   Future<void> waitForDbUpdate() async {
     if (_dbUpdateFuture != null) {

@@ -2,6 +2,7 @@ part of 'learn_screen.dart';
 
 class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   late final LearnController _controller;
+  late final UserCardsDataRefreshNotifier _userCardsDataRefreshNotifier;
   List<Topic> _topics = [];
   Map<String, dynamic> Function()? _getCurrentWidgetSettings;
   Set<int>? _previousTopicIds;
@@ -19,6 +20,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   bool _hasPerformedInitialLoad = false;
   bool _hasSignalledSplashReady = false;
   bool _isLanguageSwitchInProgress = false;
+
   /// True from language-switch until post-switch `_handleRefresh` completes; lesson scenario buttons stay off until then.
   bool _learnHubLessonActionsPending = false;
   int _activeLanguageSwitchToken = 0;
@@ -57,13 +59,20 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final languagesProvider =
         Provider.of<LanguagesProvider>(context, listen: false);
-    _controller = LearnController(authProvider);
+    final lessonCompletionNotifier =
+        Provider.of<LessonCompletionNotifier>(context, listen: false);
+    _controller = LearnController(
+      authProvider,
+      lessonCompletionNotifier: lessonCompletionNotifier,
+    );
     _controller.addListener(_onControllerChanged);
+    _userCardsDataRefreshNotifier =
+        Provider.of<UserCardsDataRefreshNotifier>(context, listen: false);
 
     topicsProvider.addListener(_onTopicsChanged);
     languagesProvider.addListener(_onLanguagesChanged);
     authProvider.addListener(_onAuthChanged);
-    UserCardsDataRefreshNotifier().addListener(_onUserCardsDataRefresh);
+    _userCardsDataRefreshNotifier.addListener(_onUserCardsDataRefresh);
 
     final user = authProvider.currentUser;
     _previousUserId = user?.id;
@@ -85,7 +94,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         Provider.of<LanguagesProvider>(context, listen: false);
     authProvider.removeListener(_onAuthInitialized);
     authProvider.removeListener(_onAuthChanged);
-    UserCardsDataRefreshNotifier().removeListener(_onUserCardsDataRefresh);
+    _userCardsDataRefreshNotifier.removeListener(_onUserCardsDataRefresh);
     topicsProvider.removeListener(_onTopicsChanged);
     languagesProvider.removeListener(_onLanguagesChanged);
     _controller.removeListener(_onControllerChanged);
@@ -106,18 +115,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         _isInitializingController) {
       return;
     }
-    unawaited(_handleRefresh());
-  }
-
-  void _onControllerChanged() {
-    if (mounted) {
-      setState(() {});
-    }
-  }
-
-  void _onUserCardsDataRefresh() {
-    if (!mounted) return;
-    if (_controller.currentUser == null) return;
     unawaited(_handleRefresh());
   }
 
@@ -921,26 +918,26 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                               cardMode: cardMode,
                             );
                           },
-                    onGenerateAndStartLesson: effectiveIsLoggedOut ||
-                            lessonActionsLocked
-                        ? null
-                        : (cardsToLearn, cardMode) async {
-                            if (mounted) {
-                              setState(() {
-                                _lessonStartSnapshotOverride ??=
-                                    _LearnStartSnapshot.fromState(
-                                  controller: _controller,
-                                  leitnerDistribution: _leitnerDistribution,
-                                  isLoadingLeitner: _isLoadingLeitner,
+                    onGenerateAndStartLesson:
+                        effectiveIsLoggedOut || lessonActionsLocked
+                            ? null
+                            : (cardsToLearn, cardMode) async {
+                                if (mounted) {
+                                  setState(() {
+                                    _lessonStartSnapshotOverride ??=
+                                        _LearnStartSnapshot.fromState(
+                                      controller: _controller,
+                                      leitnerDistribution: _leitnerDistribution,
+                                      isLoadingLeitner: _isLoadingLeitner,
+                                    );
+                                  });
+                                }
+                                await _controller.generateWorkout(
+                                  cardsToLearn: cardsToLearn,
+                                  cardMode: cardMode,
                                 );
-                              });
-                            }
-                            await _controller.generateWorkout(
-                              cardsToLearn: cardsToLearn,
-                              cardMode: cardMode,
-                            );
-                            _controller.startLesson();
-                          },
+                                _controller.startLesson();
+                              },
                     onGetCurrentSettingsReady: (getCurrentSettings) {
                       _getCurrentWidgetSettings = getCurrentSettings;
                     },

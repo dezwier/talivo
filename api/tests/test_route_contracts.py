@@ -44,6 +44,19 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/topics/{topic_id}/share/decline", "post"),
     ("/api/v1/topics/{topic_id}/leave-shared", "post"),
     ("/api/v1/topics/{topic_id}", "delete"),
+    ("/api/v1/concepts", "get"),
+    ("/api/v1/concepts/generate-only", "post"),
+    ("/api/v1/concepts/by-term", "get"),
+    ("/api/v1/concepts/{concept_id}", "get"),
+    ("/api/v1/concepts/{concept_id}", "put"),
+    ("/api/v1/concepts/{concept_id}", "delete"),
+    ("/api/v1/dictionary", "post"),
+    ("/api/v1/lessons/generate", "post"),
+    ("/api/v1/lessons/generate-exercises", "post"),
+    ("/api/v1/lessons/complete", "post"),
+    ("/api/v1/user-lemma-stats/summary", "post"),
+    ("/api/v1/user-lemma-stats/exercises-daily", "post"),
+    ("/api/v1/user-lemma-stats/leitner-distribution", "post"),
 }
 
 

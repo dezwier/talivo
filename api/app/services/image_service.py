@@ -8,7 +8,6 @@ import requests
 from pathlib import Path
 from typing import Optional, Set
 
-from fastapi import HTTPException, status
 from PIL import Image as PILImage, ImageOps
 from sqlmodel import Session, select
 from datetime import datetime, timezone
@@ -21,6 +20,7 @@ from app.core.config import settings
 from app.utils.assets_utils import ensure_assets_directory
 from app.models.models import Concept, Topic
 from app.schemas.concept import GenerateImageRequest
+from app.core.exceptions import InfrastructureError, ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -125,13 +125,12 @@ def generate_image_with_gemini(prompt: str) -> bytes:
         Image bytes (JPEG, square; edge capped for phone-class screens — see CONCEPT_IMAGE_MAX_EDGE)
 
     Raises:
-        HTTPException: If image generation fails
+        InfrastructureError: If image generation fails
     """
     api_key = settings.google_gemini_api_key
     if not api_key:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Google Gemini API key not configured. Please set GOOGLE_GEMINI_API_KEY environment variable."
+        raise InfrastructureError(
+            "Google Gemini API key not configured. Please set GOOGLE_GEMINI_API_KEY environment variable."
         )
     
     # Use Gemini's native API endpoint for image generation (OpenAI-compatible format)
@@ -246,20 +245,14 @@ def generate_image_with_gemini(prompt: str) -> bytes:
                 error_msg += f" - Status: {e.response.status_code}, Body: {e.response.text[:500]}"
                 logger.error(f"Gemini API error (non-JSON): Status {e.response.status_code}, Body: {e.response.text[:500]}")
         logger.error(error_msg)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate image with Gemini: {error_msg}"
-        )
+        raise InfrastructureError(f"Failed to generate image with Gemini: {error_msg}")
     except Exception as e:
         logger.error(f"Failed to process Gemini image response: {str(e)}")
         # Include more context in the error message
         error_detail = str(e)
         if "No image data in response" in error_detail:
             error_detail += ". The Gemini API may have returned an error or unexpected response format."
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate image: {error_detail}"
-        )
+        raise InfrastructureError(f"Failed to generate image: {error_detail}")
 
 
 def extract_exif_photo_date(file_content: bytes) -> Optional[datetime]:
@@ -322,10 +315,7 @@ def resize_image_for_caption(image_bytes: bytes) -> bytes:
         img.save(output, format="JPEG", quality=80)
         return output.getvalue()
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid image file: {str(e)}",
-        ) from e
+        raise ValidationError(f"Invalid image file: {str(e)}") from e
 
 
 def process_uploaded_image(file_content: bytes) -> bytes:
@@ -340,7 +330,7 @@ def process_uploaded_image(file_content: bytes) -> bytes:
         Processed image bytes (square JPEG)
 
     Raises:
-        HTTPException: If image processing fails
+        ValidationError: If image processing fails
     """
     try:
         img = PILImage.open(io.BytesIO(file_content))
@@ -350,10 +340,7 @@ def process_uploaded_image(file_content: bytes) -> bytes:
         if img.mode != 'RGB':
             img = img.convert('RGB')
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid image file: {str(e)}"
-        )
+        raise ValidationError(f"Invalid image file: {str(e)}")
     
     img = crop_to_square_resize_cap(img, CONCEPT_IMAGE_MAX_EDGE)
     return encode_concept_jpeg(img)
@@ -389,7 +376,7 @@ def process_report_screenshot_image(file_content: bytes) -> bytes:
         PNG image bytes
 
     Raises:
-        HTTPException: If the file is not a valid image
+        ValidationError: If the file is not a valid image
     """
     try:
         img = PILImage.open(io.BytesIO(file_content))
@@ -402,10 +389,7 @@ def process_report_screenshot_image(file_content: bytes) -> bytes:
             img = img.convert("RGB")
         img = _resize_report_image_if_too_large(img, MAX_REPORT_SCREENSHOT_DIM)
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid image file: {str(e)}",
-        ) from e
+        raise ValidationError(f"Invalid image file: {str(e)}") from e
 
     output = io.BytesIO()
     # Lossless PNG; compress_level 6 balances size vs. speed (still lossless).
@@ -500,10 +484,7 @@ def save_concept_image(concept_id: int, image_bytes: bytes) -> Path:
         logger.info(f"Saved image to {image_path}")
     except Exception as e:
         logger.error(f"Failed to save image to {image_path}: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to save image: {str(e)}"
-        )
+        raise InfrastructureError(f"Failed to save image: {str(e)}")
     
     return image_path
 
@@ -548,7 +529,7 @@ def process_user_profile_image(file_content: bytes) -> bytes:
         Processed image bytes (150x150 JPEG)
         
     Raises:
-        HTTPException: If image processing fails
+        ValidationError: If image processing fails
     """
     try:
         img = PILImage.open(io.BytesIO(file_content))
@@ -558,10 +539,7 @@ def process_user_profile_image(file_content: bytes) -> bytes:
         if img.mode != 'RGB':
             img = img.convert('RGB')
     except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid image file: {str(e)}"
-        )
+        raise ValidationError(f"Invalid image file: {str(e)}")
     
     # Crop to square and resize to 150x150 (small format for profile avatars)
     img = crop_to_square_and_resize(img, target_size=150)
@@ -613,10 +591,7 @@ def save_user_image(username: str, image_bytes: bytes) -> Path:
         logger.info(f"Saved user image to {image_path}")
     except Exception as e:
         logger.error(f"Failed to save user image to {image_path}: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to save image: {str(e)}"
-        )
+        raise InfrastructureError(f"Failed to save image: {str(e)}")
     
     return image_path
 
@@ -675,7 +650,7 @@ def generate_concept_image_logic(
         
     Raises:
         ValueError: For validation errors (concept not found, term missing, etc.)
-        HTTPException: For image generation failures
+        InfrastructureError: For image generation failures
     """
     # Verify concept exists and get concept data
     concept = session.get(Concept, request.concept_id)
@@ -725,24 +700,17 @@ def generate_concept_image_logic(
         if settings.google_gemini_api_key:
             image_bytes = generate_image_with_gemini(prompt)
         else:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="No image generation API key configured. Please set GOOGLE_GEMINI_API_KEY environment variable."
+            raise InfrastructureError(
+                "No image generation API key configured. Please set GOOGLE_GEMINI_API_KEY environment variable."
             )
-    except HTTPException:
+    except (InfrastructureError, ValidationError):
         raise
     except Exception as e:
         logger.error(f"Failed to generate image: {str(e)}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate image: {str(e)}"
-        )
+        raise InfrastructureError(f"Failed to generate image: {str(e)}")
     
     if not image_bytes:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Image generation returned no data"
-        )
+        raise InfrastructureError("Image generation returned no data")
     
     # Save image to assets folder (path is concept_id.jpg; no DB URL stored)
     image_path = save_concept_image(request.concept_id, image_bytes)

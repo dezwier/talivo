@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
@@ -75,6 +76,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _textFieldKey = GlobalKey();
   bool _hasAnswered = false;
+
   /// Updates without [setState] when autoplay finishes so the evaluation card is not rebuilt.
   final ValueNotifier<bool> _waitingForAudio = ValueNotifier<bool>(false);
   bool _isEvaluated = false;
@@ -85,10 +87,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   bool _hintUsed = false;
   bool _wasSkipped = false;
   bool _markAsCorrectOverride = false;
-
-  dynamic _getConceptId(Map<String, dynamic> concept) {
-    return concept['id'] ?? concept['concept_id'];
-  }
 
   dynamic _getLearningScriptIdentity(Map<String, dynamic> concept) {
     final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
@@ -108,8 +106,8 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   @override
   void didUpdateWidget(ClozeFreeExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final oldConceptId = _getConceptId(oldWidget.exercise.concept);
-    final newConceptId = _getConceptId(widget.exercise.concept);
+    final oldConceptId = oldWidget.exercise.concept.conceptId;
+    final newConceptId = widget.exercise.concept.conceptId;
     final oldScriptIdentity =
         _getLearningScriptIdentity(oldWidget.exercise.concept);
     final newScriptIdentity =
@@ -481,14 +479,12 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
         .map((lg) => lg.code.toLowerCase())
         .toSet();
     final scriptHint = _buildScriptHint(learningLemma);
-    final scriptLabel =
-        scriptHint?.replaceFirst(RegExp(r'^Script:\s*', caseSensitive: false), '');
+    final scriptLabel = scriptHint?.replaceFirst(
+        RegExp(r'^Script:\s*', caseSensitive: false), '');
     final nativeTranslation =
         (nativeLemma?['translation'] as String? ?? '').trim();
     final translationWithScript = nativeTranslation.isEmpty
-        ? (scriptLabel == null || scriptLabel.isEmpty
-            ? ''
-            : '($scriptLabel)')
+        ? (scriptLabel == null || scriptLabel.isEmpty ? '' : '($scriptLabel)')
         : (scriptLabel == null || scriptLabel.isEmpty
             ? nativeTranslation
             : '$nativeTranslation ($scriptLabel)');
@@ -496,8 +492,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
         ? scriptMetaFromLemmaJson(nativeLemma)
         : scriptMetaFromLemmaJson(learningLemma);
     final translationLineEv = nativeTranslation.isNotEmpty
-        ? (nativeLemma?['language_code'] as String? ?? '').toLowerCase() ==
-            'ev'
+        ? (nativeLemma?['language_code'] as String? ?? '').toLowerCase() == 'ev'
         : learningLanguageCode == 'ev';
     final translationDisplay = translationLineEv
         ? transcribeToTengwar(translationWithScript)
@@ -529,7 +524,8 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     );
     final applyTranslationScriptSizing =
         applyExerciseSizing && nativeTranslation.isEmpty;
-    final evalItem = PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
+    final evalItem =
+        PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
     final entryKind = evalItem
         ?.getCardByLanguage(learningLanguageCode)
         ?.entryKind
@@ -564,7 +560,8 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
     final evalLanguages =
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
-    final canRenderEvaluationCard = evalItem != null && evalLanguages.isNotEmpty;
+    final canRenderEvaluationCard =
+        evalItem != null && evalLanguages.isNotEmpty;
     final evaluationCardKey =
         ValueKey<String>('cloze_free_eval_${widget.exercise.id}');
 
@@ -610,8 +607,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       valueListenable: _waitingForAudio,
       builder: (context, waitingAudio, scrollChild) {
         final showContinueButton = _hasAnswered && !waitingAudio;
-        final showEnterShortcut =
-            !_hasAnswered && !waitingAudio && canSubmit;
+        final showEnterShortcut = !_hasAnswered && !waitingAudio && canSubmit;
         final showEscapeShortcuts = !_hasAnswered && !waitingAudio;
 
         return Shortcuts(
@@ -675,9 +671,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                       ),
                     ),
                   ),
-                if (learningLemmaId != null &&
-                    _hasAnswered &&
-                    waitingAudio)
+                if (learningLemmaId != null && _hasAnswered && waitingAudio)
                   Positioned(
                     left: -1000,
                     top: -1000,
@@ -699,9 +693,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
                               );
                             },
                       onPlaybackComplete: () {
-                        if (mounted &&
-                            _hasAnswered &&
-                            _waitingForAudio.value) {
+                        if (mounted && _hasAnswered && _waitingForAudio.value) {
                           _waitingForAudio.value = false;
                         }
                       },
@@ -720,272 +712,262 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-                    // Prewarm card face measurement before evaluation is shown, so the
-                    // visible transition doesn't jump when back/front heights differ.
-                    if (canRenderEvaluationCard && !showEvaluationOnly)
-                      Offstage(
-                        offstage: true,
-                        child: buildEvaluationCard(),
+              // Prewarm card face measurement before evaluation is shown, so the
+              // visible transition doesn't jump when back/front heights differ.
+              if (canRenderEvaluationCard && !showEvaluationOnly)
+                Offstage(
+                  offstage: true,
+                  child: buildEvaluationCard(),
+                ),
+              if (!showEvaluationOnly) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(78.0, 16.0, 78.0, 12),
+                  child: Center(
+                    child: Container(
+                      constraints:
+                          const BoxConstraints(maxWidth: 300, maxHeight: 300),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12.0),
                       ),
-                    if (!showEvaluationOnly) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(78.0, 16.0, 78.0, 12),
-                        child: Center(
-                          child: Container(
-                            constraints: const BoxConstraints(
-                                maxWidth: 300, maxHeight: 300),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12.0),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(12.0),
-                              child: AspectRatio(
-                                aspectRatio: 1.0,
-                                child: Image.network(
-                                  imageUrl,
-                                  fit: BoxFit.cover,
-                                  cacheWidth: 1024,
-                                  cacheHeight: 1024,
-                                  filterQuality: FilterQuality.medium,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Container(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12.0),
+                        child: AspectRatio(
+                          aspectRatio: 1.0,
+                          child: Image.network(
+                            imageUrl,
+                            fit: BoxFit.cover,
+                            cacheWidth: 1024,
+                            cacheHeight: 1024,
+                            filterQuality: FilterQuality.medium,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
+                                child: Icon(
+                                  Icons.broken_image,
+                                  size: 64,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.3),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                if (translationWithScript.isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: contentHorizontalPadding,
+                    ),
+                    child: Center(
+                      child: Text.rich(
+                        TextSpan(
+                          children: textSpansForSingleScriptPhrase(
+                            translationDisplay,
+                            Theme.of(context).textTheme.bodyMedium?.copyWith(
                                       color: Theme.of(context)
                                           .colorScheme
-                                          .surfaceContainerHighest,
-                                      child: Icon(
-                                        Icons.broken_image,
-                                        size: 64,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withValues(alpha: 0.3),
-                                      ),
-                                    );
-                                  },
+                                          .onSurface
+                                          .withValues(alpha: 0.7),
+                                    ) ??
+                                TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.7),
                                 ),
-                              ),
-                            ),
+                            scriptName: translationLineMeta.scriptName,
+                            scriptCode: translationLineMeta.scriptCode,
+                            learningFontSizeFromApi:
+                                translationLineMeta.learningFontSize,
+                            useTengwarFont: translationLineEv,
+                            applyDbScriptSizing: applyTranslationScriptSizing,
+                            learningFontSizingContext:
+                                learningFontSizingContext,
                           ),
                         ),
+                        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+                        textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 4),
-                      if (translationWithScript.isNotEmpty)
-                        Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: contentHorizontalPadding,
-                          ),
-                          child: Center(
-                            child: Text.rich(
-                              TextSpan(
-                                children: textSpansForSingleScriptPhrase(
-                                  translationDisplay,
-                                  Theme.of(context)
-                                          .textTheme
-                                          .bodyMedium
-                                          ?.copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface
-                                                .withValues(alpha: 0.7),
-                                          ) ??
-                                      TextStyle(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withValues(alpha: 0.7),
-                                      ),
-                                  scriptName: translationLineMeta.scriptName,
-                                  scriptCode: translationLineMeta.scriptCode,
-                                  learningFontSizeFromApi:
-                                      translationLineMeta.learningFontSize,
-                                  useTengwarFont: translationLineEv,
-                                  applyDbScriptSizing: applyTranslationScriptSizing,
-                                  learningFontSizingContext:
-                                      learningFontSizingContext,
-                                ),
-                              ),
-                              textHeightBehavior:
-                                  kScriptAwareRichTextHeightBehavior,
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: contentHorizontalPadding,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        key: _textFieldKey,
+                        controller: _inputController,
+                        focusNode: _inputFocusNode,
+                        autofocus: true,
+                        onTap: _ensureInputFieldVisible,
+                        textCapitalization: TextCapitalization.sentences,
+                        style: clozeTypingStyle,
+                        scrollPadding: const EdgeInsets.fromLTRB(
+                          20,
+                          20,
+                          20,
+                          180,
                         ),
-                      const SizedBox(height: 16),
-                      Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: contentHorizontalPadding,
+                        onChanged: (_) => setState(() {}),
+                        onSubmitted: (_) {
+                          if (showEnterButton) _evaluateAndComplete();
+                        },
+                        decoration: InputDecoration(
+                          hintText: inputHintText,
+                          border: const OutlineInputBorder(),
+                          filled: true,
+                          fillColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest
+                              .withValues(alpha: 0.5),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            TextField(
-                              key: _textFieldKey,
-                              controller: _inputController,
-                              focusNode: _inputFocusNode,
-                              autofocus: true,
-                              onTap: _ensureInputFieldVisible,
-                              textCapitalization: TextCapitalization.sentences,
-                              style: clozeTypingStyle,
-                              scrollPadding: const EdgeInsets.fromLTRB(
-                                20,
-                                20,
-                                20,
-                                180,
-                              ),
-                              onChanged: (_) => setState(() {}),
-                              onSubmitted: (_) {
-                                if (showEnterButton) _evaluateAndComplete();
-                              },
-                              decoration: InputDecoration(
-                                hintText: inputHintText,
-                                border: const OutlineInputBorder(),
-                                filled: true,
-                                fillColor: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest
-                                    .withValues(alpha: 0.5),
-                              ),
-                              minLines: 1,
-                              maxLines: null,
-                              textInputAction: TextInputAction.done,
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(height: 16 + keyboardInset),
-                      if (showActionButtons)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 60.0),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: _handleSkip,
-                                  style: OutlinedButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 10,
-                                    ),
-                                    minimumSize: const Size(0, 38),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.flag_outlined),
-                                  label: const Text('Skip'),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: OutlinedButton.icon(
-                                  onPressed: _handleHint,
-                                  style: OutlinedButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 10,
-                                    ),
-                                    minimumSize: const Size(0, 38),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.lightbulb_outline),
-                                  label: const Text('Hint'),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: FilledButton.icon(
-                                  onPressed: showEnterButton
-                                      ? _evaluateAndComplete
-                                      : null,
-                                  style: FilledButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 10,
-                                    ),
-                                    minimumSize: const Size(0, 38),
-                                    tapTargetSize:
-                                        MaterialTapTargetSize.shrinkWrap,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.keyboard_return),
-                                  label: const Text('Enter'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                    ] else ...[
-                      const SizedBox(height: 8),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: canRenderEvaluationCard
-                            ? buildEvaluationCard()
-                            : Text.rich(
-                                TextSpan(
-                                  children: textSpansForSingleScriptPhrase(
-                                    learningEvForTyping
-                                        ? transcribeToTengwar(_originalPhrase)
-                                        : _originalPhrase,
-                                    clozePhraseRichBaseStyle,
-                                    scriptName: learningScriptMeta.scriptName,
-                                    scriptCode: learningScriptMeta.scriptCode,
-                                    learningFontSizeFromApi:
-                                        learningScriptMeta.learningFontSize,
-                                    useTengwarFont: learningEvForTyping,
-                                    applyDbScriptSizing: applyExerciseSizing,
-                                    learningFontSizingContext:
-                                        learningFontSizingContext,
-                                  ),
-                                ),
-                                textAlign: TextAlign.center,
-                                textHeightBehavior:
-                                    kScriptAwareRichTextHeightBehavior,
-                              ),
-                      ),
-                      if (_hasRedLetters)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text('Mark as correct'),
-                                Checkbox(
-                                  value: _markAsCorrectOverride,
-                                  visualDensity: VisualDensity.compact,
-                                  onChanged: (value) {
-                                    setState(() {
-                                      _markAsCorrectOverride = value ?? false;
-                                    });
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      SizedBox(
-                        height: showEvaluationOnly
-                            ? bottomNextButtonSlotHeight
-                            : 24,
+                        minLines: 1,
+                        maxLines: null,
+                        textInputAction: TextInputAction.done,
                       ),
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ),
+                SizedBox(height: 16 + keyboardInset),
+                if (showActionButtons)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 60.0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _handleSkip,
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              minimumSize: const Size(0, 38),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                            icon: const Icon(Icons.flag_outlined),
+                            label: const Text('Skip'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _handleHint,
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              minimumSize: const Size(0, 38),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                            icon: const Icon(Icons.lightbulb_outline),
+                            label: const Text('Hint'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed:
+                                showEnterButton ? _evaluateAndComplete : null,
+                            style: FilledButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 10,
+                              ),
+                              minimumSize: const Size(0, 38),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                            ),
+                            icon: const Icon(Icons.keyboard_return),
+                            label: const Text('Enter'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 16),
+              ] else ...[
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: canRenderEvaluationCard
+                      ? buildEvaluationCard()
+                      : Text.rich(
+                          TextSpan(
+                            children: textSpansForSingleScriptPhrase(
+                              learningEvForTyping
+                                  ? transcribeToTengwar(_originalPhrase)
+                                  : _originalPhrase,
+                              clozePhraseRichBaseStyle,
+                              scriptName: learningScriptMeta.scriptName,
+                              scriptCode: learningScriptMeta.scriptCode,
+                              learningFontSizeFromApi:
+                                  learningScriptMeta.learningFontSize,
+                              useTengwarFont: learningEvForTyping,
+                              applyDbScriptSizing: applyExerciseSizing,
+                              learningFontSizingContext:
+                                  learningFontSizingContext,
+                            ),
+                          ),
+                          textAlign: TextAlign.center,
+                          textHeightBehavior:
+                              kScriptAwareRichTextHeightBehavior,
+                        ),
+                ),
+                if (_hasRedLetters)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('Mark as correct'),
+                          Checkbox(
+                            value: _markAsCorrectOverride,
+                            visualDensity: VisualDensity.compact,
+                            onChanged: (value) {
+                              setState(() {
+                                _markAsCorrectOverride = value ?? false;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                SizedBox(
+                  height: showEvaluationOnly ? bottomNextButtonSlotHeight : 24,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

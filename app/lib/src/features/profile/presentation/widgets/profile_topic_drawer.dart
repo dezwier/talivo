@@ -192,9 +192,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
       // For other private cases, show current user's cards.
       final isPendingSharePreview = _currentTopic!.visibility == 'private' &&
           _currentTopic!.userShareStatus == 'pending';
-      final userId = (_currentTopic!.visibility == 'public' || isPendingSharePreview)
-          ? _currentTopic!.createdByUserId
-          : widget.currentUser.id;
+      final userId =
+          (_currentTopic!.visibility == 'public' || isPendingSharePreview)
+              ? _currentTopic!.createdByUserId
+              : widget.currentUser.id;
 
       final result = await DictionaryService.instance.getDictionary(
         userId: userId,
@@ -274,8 +275,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         processingStore.removeEditInProgress(item.conceptId);
         if (mounted) {
           Provider.of<UserNotificationStore>(context, listen: false)
-              .refreshInBackground(
-                  authenticatedUserId: widget.currentUser.id);
+              .refreshInBackground(authenticatedUserId: widget.currentUser.id);
           _loadDictionaryItems();
         }
       });
@@ -336,8 +336,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
   String _settingsTopicTypeLabel(Topic topic) {
     if (topic.visibility == 'public') return 'Community deck';
-    final isSharedWithCurrentUser =
-        topic.userShared == true && topic.createdByUserId != widget.currentUser.id;
+    final isSharedWithCurrentUser = topic.userShared == true &&
+        topic.createdByUserId != widget.currentUser.id;
     if (isSharedWithCurrentUser) {
       final role = topic.userTopicOwner == true ? 'co-owner' : 'viewer';
       return 'Topic deck shared with you as $role';
@@ -347,7 +347,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
   User? _topicCreatorForProfile(Topic topic) {
     if (topic.createdByUser != null) return topic.createdByUser;
-    if (topic.createdByUserId == widget.currentUser.id) return widget.currentUser;
+    if (topic.createdByUserId == widget.currentUser.id)
+      return widget.currentUser;
     return null;
   }
 
@@ -375,7 +376,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
         backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
         backgroundImage: imageUrl != null ? NetworkImage(imageUrl) : null,
         child: imageUrl == null
-            ? Icon(Icons.person, size: 13, color: Theme.of(context).colorScheme.onSurface)
+            ? Icon(Icons.person,
+                size: 13, color: Theme.of(context).colorScheme.onSurface)
             : null,
       ),
     );
@@ -386,11 +388,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
     _editDescriptionController.text = _currentTopic!.description ?? '';
     _editIconController.text = _currentTopic!.icon ?? '';
     _editVisibility = _currentTopic!.visibility;
-    final canUnsubscribeTopic =
-        (_currentTopic!.visibility == 'private' &&
-                _currentTopic!.userShared == true) ||
-            (_currentTopic!.visibility == 'public' &&
-                _currentTopic!.userSubscribed == true);
+    final canUnsubscribeTopic = (_currentTopic!.visibility == 'private' &&
+            _currentTopic!.userShared == true) ||
+        (_currentTopic!.visibility == 'public' &&
+            _currentTopic!.userSubscribed == true);
     final canEditTopic = _canEditTopic(_currentTopic!);
     final canShareTopic = _canShareTopic(_currentTopic!);
     final visibilityNotifier = ValueNotifier<String?>(_editVisibility);
@@ -408,7 +409,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
           visibilityNotifier: visibilityNotifier,
           isUpdating: _isUpdating,
           isDeleting: _isDeleting,
-          onSave: (ctx, newVisibility) => _saveSettingsSheet(ctx, newVisibility),
+          onSave: (ctx, newVisibility) =>
+              _saveSettingsSheet(ctx, newVisibility),
           onDelete: _handleDeleteTopic,
           onClose: () => Navigator.of(sheetContext).pop(),
           canSetPublic: widget.currentUser.isAdmin,
@@ -416,7 +418,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
           canShareTopic: canShareTopic,
           canUnsubscribeTopic: canUnsubscribeTopic,
           isUnsubscribing: _isSubscribing,
-          onUnsubscribe: canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
+          onUnsubscribe:
+              canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
           topicName: _currentTopic!.name,
           topicIcon: _currentTopic!.icon,
           topicTypeLabel: _settingsTopicTypeLabel(_currentTopic!),
@@ -462,7 +465,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
         canShareTopic: canShareTopic,
         canUnsubscribeTopic: canUnsubscribeTopic,
         isUnsubscribing: _isSubscribing,
-        onUnsubscribe: canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
+        onUnsubscribe:
+            canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
         topicName: _currentTopic!.name,
         topicIcon: _currentTopic!.icon,
         topicTypeLabel: _settingsTopicTypeLabel(_currentTopic!),
@@ -865,10 +869,12 @@ class _TopicDrawerState extends State<TopicDrawer> {
           Provider.of<TopicsProvider>(context, listen: false);
       await topicsProvider.refresh();
       if (!mounted) return;
-      UserCardsDataRefreshNotifier().request();
+      Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
+          .request();
       // Keep current drawer cards static; only update header/actions state.
     } else {
-      AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to accept request');
+      AppSnackbar.showError(
+          context, result['error'] as String? ?? 'Failed to accept request');
     }
   }
 
@@ -885,7 +891,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
       AppSnackbar.showSuccess(context, 'Sharing request declined');
       if (mounted) Navigator.of(context).pop();
     } else {
-      AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to decline request');
+      AppSnackbar.showError(
+          context, result['error'] as String? ?? 'Failed to decline request');
     }
   }
 

@@ -20,6 +20,7 @@ import 'package:volume_controller/volume_controller.dart';
 /// Maintains backward compatibility with existing LearnScreen.
 class LearnController extends ChangeNotifier implements FilterState {
   final AuthProvider _authProvider;
+  final LessonCompletionNotifier _lessonCompletionNotifier;
   final LearnStateController _stateController;
   final LearnFilterController _filterController;
   final LearnLessonController _lessonController;
@@ -35,8 +36,11 @@ class LearnController extends ChangeNotifier implements FilterState {
     'match_image_audio',
   };
 
-  LearnController(this._authProvider)
-      : _stateController = LearnStateController(),
+  LearnController(
+    this._authProvider, {
+    required LessonCompletionNotifier lessonCompletionNotifier,
+  })  : _lessonCompletionNotifier = lessonCompletionNotifier,
+        _stateController = LearnStateController(),
         _filterController = LearnFilterController(_authProvider),
         _lessonController = LearnLessonController() {
     // Listen to all sub-controllers
@@ -297,7 +301,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       if (result['success'] == true) {
         // Success - lesson synced to backend
         // Notify that lesson is completed so calendar can refresh
-        LessonCompletionNotifier().notifyLessonCompleted();
+        _lessonCompletionNotifier.notifyLessonCompleted();
       }
     } catch (e) {
       // Network or other error - log but don't block user
@@ -354,7 +358,8 @@ class LearnController extends ChangeNotifier implements FilterState {
     final normalizedAudioPath = audioPath.trim();
     var anyChanged = false;
 
-    Map<String, dynamic> updateLearningLemmaAudio(Map<String, dynamic> container) {
+    Map<String, dynamic> updateLearningLemmaAudio(
+        Map<String, dynamic> container) {
       final learningLemma = container['learning_lemma'];
       if (learningLemma is! Map<String, dynamic>) {
         return container;
