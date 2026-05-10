@@ -10,6 +10,7 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 _resolved_assets_dir: Path | None = None
 _warned_assets_fallback = False
+_logged_assets_dir_once = False
 
 
 def get_assets_directory() -> Path:
@@ -53,7 +54,7 @@ def ensure_assets_directory(
     Returns:
         Path to the top-level assets directory (not the subdirectory)
     """
-    global _resolved_assets_dir, _warned_assets_fallback
+    global _resolved_assets_dir, _warned_assets_fallback, _logged_assets_dir_once
 
     assets_dir = _resolved_assets_dir or get_assets_directory()
 
@@ -85,8 +86,10 @@ def ensure_assets_directory(
         for subdir in subdirectories:
             subdir_path = assets_dir / subdir
             subdir_path.mkdir(parents=True, exist_ok=True)
-    
-    logger.info("Using assets directory: %s", assets_dir)
+
+    if not _logged_assets_dir_once:
+        logger.info("Using assets directory: %s", assets_dir)
+        _logged_assets_dir_once = True
     return assets_dir
 
 
