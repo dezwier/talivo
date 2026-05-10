@@ -27,6 +27,7 @@ import 'package:archipelago/src/features/create/presentation/widgets/drawers/cre
 import 'package:archipelago/src/core/api/network_error_message.dart';
 
 part 'create_concept_section_models.dart';
+part 'create_concept_section_slot_coordinator.dart';
 
 class CreateConceptSection extends StatefulWidget {
   final void Function()? onNavigateToProfile;
@@ -66,6 +67,8 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       const CreateDrawerState(
           incompleteCount: 0, canCreate: false, isOnline: true));
 
+  void _mutateCreateSectionState(VoidCallback fn) => setState(fn);
+
   @override
   void initState() {
     super.initState();
@@ -98,54 +101,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         }
       });
     }
-  }
-
-  void _onSlotContentChanged() {
-    if (mounted) {
-      setState(() {});
-      _updateCreateDrawerState();
-    }
-  }
-
-  void _updateCreateDrawerState() {
-    final isOnline =
-        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
-    int incomplete = 0;
-    final n = _controller.slotCount;
-    for (var i = 0; i < n && i < _slotControllers.length; i++) {
-      if (_slotControllers[i].term.text.trim().isEmpty ||
-          _controller.getSlotImage(i) == null) {
-        incomplete++;
-      }
-    }
-    final canCreate = _controller.isLoggedIn &&
-        !_controller.isCreatingConcept &&
-        n > 0 &&
-        incomplete == 0;
-    _createDrawerState.value = CreateDrawerState(
-      incompleteCount: incomplete,
-      canCreate: canCreate,
-      isOnline: isOnline,
-    );
-  }
-
-  void _onControllerChanged() {
-    if (!mounted) return;
-    final n = _controller.slotCount;
-    while (_slotControllers.length < n) {
-      final sc = _SlotControllers();
-      if (_slotControllers.isEmpty) {
-        sc.termFocusNode.canRequestFocus = false;
-        sc.termFocusNode.addListener(_onFirstSlotFocusChanged);
-      }
-      sc.term.addListener(_onSlotContentChanged);
-      _slotControllers.add(sc);
-    }
-    while (_slotControllers.length > n) {
-      _slotControllers.removeLast().dispose();
-    }
-    setState(() {});
-    _updateCreateDrawerState();
   }
 
   void _onAuthChanged() {

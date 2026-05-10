@@ -32,6 +32,7 @@ from app.services.filter_service import (
     apply_user_id_filter,
 )
 from app.services.image_service import get_concept_image_url
+from app.services.audio_service import get_lemma_audio_url
 from app.services.learning_status_service import parse_selected_learning_statuses
 from app.services.lemma_script_service import (
     build_default_script_text_subquery,
@@ -514,6 +515,11 @@ def generate_lesson_concepts(
             description=learning_lemma.description,
             ipa=learning_lemma.ipa,
             notes=learning_lemma.notes,
+            audio_path=(
+                get_lemma_audio_url(learning_lemma.id)
+                if learning_lemma.id is not None
+                else None
+            ),
             entry_kind=learning_lemma.entry_kind,
             lemma_word=_lemma_word_data(learning_lemma),
             grammar_breakdown=breakdown_by_lemma_id.get(learning_lemma.id)
@@ -540,6 +546,11 @@ def generate_lesson_concepts(
                 description=native_lemma.description,
                 ipa=native_lemma.ipa,
                 notes=native_lemma.notes,
+                audio_path=(
+                    get_lemma_audio_url(native_lemma.id)
+                    if native_lemma.id is not None
+                    else None
+                ),
                 entry_kind=native_lemma.entry_kind,
                 lemma_word=_lemma_word_data(native_lemma),
             )

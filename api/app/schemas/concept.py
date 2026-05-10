@@ -39,19 +39,9 @@ class ConceptResponse(BaseModel):
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 
-    # Generated on the fly from concept id + extension (no longer stored in DB)
-    @computed_field
-    @property
-    def image_url(self) -> Optional[str]:
-        from app.services.image_service import get_concept_image_url
-        return get_concept_image_url(self.id)
-
-    # Backward compatibility: computed field for image_path_1
-    @computed_field
-    @property
-    def image_path_1(self) -> Optional[str]:
-        """Get image URL for backward compatibility."""
-        return self.image_url
+    # Assembled in service/response layer; schemas stay pure DTOs.
+    image_url: Optional[str] = None
+    image_path_1: Optional[str] = None
     
     # Backward compatibility: computed field for topic_id (returns first topic_id if any)
     @computed_field

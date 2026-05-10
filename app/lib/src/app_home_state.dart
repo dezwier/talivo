@@ -45,63 +45,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   String? _grammarCatalogRequestedNative;
   int _grammarCatalogAvailabilitySeq = 0;
 
+  void _mutateHomeState(VoidCallback fn) => setState(fn);
+
   void _closeGrammarEndDrawerIfOpen() {
     _wideScreenScaffoldKey.currentState?.closeEndDrawer();
     _smallScreenScaffoldKey.currentState?.closeEndDrawer();
   }
 
-  void _cancelGrammarCatalogAvailability() {
-    final hadWork = _grammarCatalogRequestedLearning != null ||
-        _grammarCatalogHasFeatures != false;
-    _grammarCatalogAvailabilitySeq++;
-    _grammarCatalogRequestedLearning = null;
-    _grammarCatalogRequestedNative = null;
-    if (!hadWork) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _closeGrammarEndDrawerIfOpen();
-      setState(() => _grammarCatalogHasFeatures = false);
-    });
-  }
-
-  void _maybeSyncGrammarCatalogAvailability(String? learning, String? native) {
-    if (learning == null ||
-        learning.isEmpty ||
-        native == null ||
-        native.isEmpty) {
-      _cancelGrammarCatalogAvailability();
-      return;
-    }
-    if (_grammarCatalogRequestedLearning == learning &&
-        _grammarCatalogRequestedNative == native) {
-      return;
-    }
-    _grammarCatalogRequestedLearning = learning;
-    _grammarCatalogRequestedNative = native;
-    _grammarCatalogAvailabilitySeq++;
-    final seq = _grammarCatalogAvailabilitySeq;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || seq != _grammarCatalogAvailabilitySeq) return;
-      _closeGrammarEndDrawerIfOpen();
-      setState(() => _grammarCatalogHasFeatures = null);
-      try {
-        final features = await GrammarCatalogService.getFeatures(
-          learningLanguageCode: learning,
-          nativeLanguageCode: native,
-        );
-        if (!mounted || seq != _grammarCatalogAvailabilitySeq) return;
-        if (features.isEmpty) {
-          _closeGrammarEndDrawerIfOpen();
-        }
-        setState(() => _grammarCatalogHasFeatures = features.isNotEmpty);
-      } catch (_) {
-        if (!mounted || seq != _grammarCatalogAvailabilitySeq) return;
-        _closeGrammarEndDrawerIfOpen();
-        setState(() => _grammarCatalogHasFeatures = false);
-      }
-    });
-  }
 
   void _persistInfoScrollOffset() {
     final c = _infoDrawerScrollController;
@@ -202,40 +152,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     super.dispose();
   }
 
-  /// Foreground FCM: refresh notification store so the bell stays in sync without app restart.
-  void _setupForegroundNotificationRefresh() {
-    if (kIsWeb) return;
-    try {
-      _foregroundPushSub = FirebaseMessaging.onMessage.listen((RemoteMessage msg) {
-        final type = msg.data['type']?.toString() ?? '';
-        if (!_notificationPushTypeRefreshesStore(type)) return;
-        if (!mounted) return;
-        final auth = Provider.of<AuthProvider>(context, listen: false);
-        final uid = auth.currentUser?.id;
-        if (uid == null) return;
-        Provider.of<UserNotificationStore>(context, listen: false)
-            .refreshInBackground(authenticatedUserId: uid);
-      });
-    } catch (_) {
-      // Firebase not configured
-    }
-  }
-
-  static bool _notificationPushTypeRefreshesStore(String type) {
-    if (type == 'daily_reminder') return false;
-    if (type == 'cards_due' ||
-        type == 'card_ready' ||
-        type == 'card_edit' ||
-        type == 'batch_ready' ||
-        type == 'trophy_awarded') {
-      return true;
-    }
-    if (type.startsWith('topic_share_request_')) return true;
-    if (type == 'friend_request_received' || type == 'friend_request_accepted') {
-      return true;
-    }
-    return false;
-  }
 
   List<Widget> _homeAppBarActions(BuildContext context, AuthProvider auth) {
     const separatorColor = Colors.white;
@@ -292,65 +208,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     setState(() {
       _pendingSingleConceptLessonId = null;
     });
-  }
-
-  /// When user opens app from a push (cold start or background), navigate to the right tab.
-  void _setupPushNotificationOpenHandling() {
-    if (kIsWeb) return;
-    try {
-      PushNotificationService.init().then((_) {
-        FirebaseMessaging.instance
-            .getInitialMessage()
-            .then((RemoteMessage? msg) {
-          if (msg?.data['type'] == 'cards_due' && mounted) {
-            setState(() => _currentIndex = 2);
-          } else if (msg?.data['type']?.toString().startsWith('topic_share_request_') == true && mounted) {
-            final rawTopicId = msg?.data['topic_id'];
-            final topicId = rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
-            final topicName = msg?.data['topic_name']?.toString();
-            final actorUsername = msg?.data['actor_username']?.toString();
-            final rawActorUserId = msg?.data['actor_user_id'];
-            final actorUserId = rawActorUserId != null
-                ? int.tryParse(rawActorUserId.toString())
-                : null;
-            if (topicId != null) {
-              _openTopicDrawerFromNotification(
-                context,
-                topicId,
-                topicName: topicName,
-                actorUserId: actorUserId,
-                actorUsername: actorUsername,
-              );
-            }
-          }
-        });
-      });
-      FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
-        if (msg.data['type'] == 'cards_due' && mounted) {
-          setState(() => _currentIndex = 2);
-        } else if (msg.data['type'].toString().startsWith('topic_share_request_') && mounted) {
-          final rawTopicId = msg.data['topic_id'];
-          final topicId = rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
-          final topicName = msg.data['topic_name']?.toString();
-          final actorUsername = msg.data['actor_username']?.toString();
-          final rawActorUserId = msg.data['actor_user_id'];
-          final actorUserId = rawActorUserId != null
-              ? int.tryParse(rawActorUserId.toString())
-              : null;
-          if (topicId != null) {
-            _openTopicDrawerFromNotification(
-              context,
-              topicId,
-              topicName: topicName,
-              actorUserId: actorUserId,
-              actorUsername: actorUsername,
-            );
-          }
-        }
-      });
-    } catch (_) {
-      // Firebase not configured
-    }
   }
 
   void _registerSessionExpiredHandler() {

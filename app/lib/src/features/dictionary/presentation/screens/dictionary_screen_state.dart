@@ -196,13 +196,19 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = authProvider.currentUser;
     final currentUserId = currentUser?.id;
+    final transition = detectUserLanguageTransition(
+      previousUserId: _previousUserId,
+      currentUserId: currentUserId,
+      previousLangNative: _previousLangNative,
+      previousLangLearning: _previousLangLearning,
+      currentLangNative: currentUser?.langNative,
+      currentLangLearning: currentUser?.langLearning,
+    );
 
     // Detect login (was null, now not null)
-    final wasLoggedOut = _previousUserId == null;
-    final isNowLoggedIn = currentUserId != null;
-    final userSwitched = _previousUserId != null &&
-        currentUserId != null &&
-        _previousUserId != currentUserId;
+    final wasLoggedOut = transition.wasLoggedOut;
+    final isNowLoggedIn = transition.isNowLoggedIn;
+    final userSwitched = transition.userSwitched;
 
     if (!isNowLoggedIn || userSwitched) {
       _needsResetOnLogin = false;
@@ -231,10 +237,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     }
 
     // If same user changed native/learning language in settings, update dictionary visibility and refresh
-    final sameUser = currentUserId != null && currentUserId == _previousUserId;
-    final languagesChanged = sameUser &&
-        (currentUser?.langNative != _previousLangNative ||
-            currentUser?.langLearning != _previousLangLearning);
+    final languagesChanged = transition.languagesChangedForSameUser;
     bool didHandleLanguageSwitch = false;
     if (isNowLoggedIn && languagesChanged) {
       _cardsFilterPrefsAppliedKey = null;

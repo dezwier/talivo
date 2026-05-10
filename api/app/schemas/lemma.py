@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator, computed_field
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List
 
 from app.models.enums import LemmaEntryKind, LemmaGender
@@ -53,12 +53,8 @@ class LemmaResponse(BaseModel):
         description="Cached grammatical breakdown in explanation_language (e.g. user native), when embedded on dictionary or lesson load.",
     )
 
-    # Generated on the fly from lemma id + extension (no longer stored in DB)
-    @computed_field
-    @property
-    def audio_path(self) -> Optional[str]:
-        from app.services.audio_service import get_lemma_audio_url
-        return get_lemma_audio_url(self.id)
+    # Assembled in service/response layer; schema remains a pure DTO.
+    audio_path: Optional[str] = None
 
     class Config:
         from_attributes = True

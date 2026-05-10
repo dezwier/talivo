@@ -103,13 +103,6 @@ class _MatchDescriptionPhraseExerciseWidgetState
     _allConcepts = extractAllExerciseConcepts(widget.exercise);
   }
 
-  /// Compare two IDs, handling different types (int, String, etc.)
-  bool _compareIds(dynamic id1, dynamic id2) {
-    if (id1 == null || id2 == null) return false;
-    // Convert both to strings for comparison to handle type mismatches
-    return id1.toString() == id2.toString();
-  }
-
   void _handleCardTap(int index) {
     // Don't allow selection after answering (waiting for feedback or next card)
     if (_hasAnswered) return;
@@ -122,7 +115,7 @@ class _MatchDescriptionPhraseExerciseWidgetState
       // Check if selected card matches the exercise's concept
       // Ensure proper type comparison for IDs
       final selectedConceptId = selectedConcept.conceptId;
-      final isCorrect = _compareIds(selectedConceptId, _exerciseConceptId);
+      final isCorrect = exerciseIdsEqual(selectedConceptId, _exerciseConceptId);
       _isCorrect = isCorrect;
       _hasAnswered = true;
       // If correct, we'll wait for audio to finish
@@ -328,7 +321,7 @@ class _MatchDescriptionPhraseExerciseWidgetState
 
                 final isSelected = _selectedCardIndex == index;
                 final isCorrectAnswer =
-                    _compareIds(conceptId, _exerciseConceptId);
+                    exerciseIdsEqual(conceptId, _exerciseConceptId);
 
                 return SelectableConceptCardWidget(
                   learningLemma: learningLemma,

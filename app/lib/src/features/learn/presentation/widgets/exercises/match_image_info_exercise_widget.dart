@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
-import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/selectable_concept_card_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/match_exercise_state_helpers.dart';
 
@@ -101,30 +100,6 @@ class _MatchImageInfoExerciseWidgetState
     _allConcepts = extractAllExerciseConcepts(widget.exercise);
   }
 
-  /// Compare two IDs, handling different types (int, String, etc.)
-  bool _compareIds(dynamic id1, dynamic id2) {
-    if (id1 == null || id2 == null) return false;
-    // Convert both to strings for comparison to handle type mismatches
-    return id1.toString() == id2.toString();
-  }
-
-  /// Get the full image URL
-  String? _getImageUrl(String? imageUrl) {
-    if (imageUrl == null || imageUrl.isEmpty) {
-      return null;
-    }
-
-    // Build base URL
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      return imageUrl;
-    } else {
-      // Otherwise, prepend the API base URL
-      final cleanUrl =
-          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
-      return '${ApiConfig.baseUrl}/$cleanUrl';
-    }
-  }
-
   void _handleCardTap(int index) {
     // Don't allow selection after answering (waiting for feedback or next card)
     if (_hasAnswered) return;
@@ -137,7 +112,7 @@ class _MatchImageInfoExerciseWidgetState
       // Check if selected card matches the exercise's concept
       // Ensure proper type comparison for IDs
       final selectedConceptId = selectedConcept.conceptId;
-      final isCorrect = _compareIds(selectedConceptId, _exerciseConceptId);
+      final isCorrect = exerciseIdsEqual(selectedConceptId, _exerciseConceptId);
       _isCorrect = isCorrect;
       _hasAnswered = true;
       // If correct, we'll wait for audio to finish
@@ -203,7 +178,7 @@ class _MatchImageInfoExerciseWidgetState
   Widget build(BuildContext context) {
     // Get the exercise concept (the one we're matching to)
     final exerciseConcept = widget.exercise.concept;
-    final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
+    final imageUrl = resolveAssetUrl(exerciseConcept['image_url'] as String?);
 
     if (imageUrl == null || imageUrl.isEmpty) {
       return Center(
@@ -331,7 +306,7 @@ class _MatchImageInfoExerciseWidgetState
 
                 final isSelected = _selectedCardIndex == index;
                 final isCorrectAnswer =
-                    _compareIds(conceptId, _exerciseConceptId);
+                    exerciseIdsEqual(conceptId, _exerciseConceptId);
 
                 return SelectableConceptCardWidget(
                   learningLemma: learningLemma,

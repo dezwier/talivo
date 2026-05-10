@@ -4,7 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import and_
 from sqlmodel import Session, select
 
-from app.api.v1.endpoints.topics_shared import build_topic_response, user_is_first_owner, user_owns_topic
+from app.api.v1.endpoints.topics_shared import (
+    build_topic_response,
+    require_first_topic_owner,
+    require_topic,
+    user_owns_topic,
+)
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.concept_topic import ConceptTopic
@@ -103,9 +108,7 @@ async def update_topic(
     session: Session = Depends(get_session),
 ):
     """Update a topic by ID."""
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
+    topic = require_topic(session, topic_id)
     if not user_owns_topic(session, topic_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot update another user's topic")
 
@@ -168,11 +171,13 @@ async def delete_topic(
     session: Session = Depends(get_session),
 ):
     """Delete a topic by ID. Only the topic creator can delete it."""
-    topic = session.get(Topic, topic_id)
-    if not topic:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
-    if not user_is_first_owner(session, topic_id, current_user.id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Cannot delete another user's topic")
+    topic = require_topic(session, topic_id)
+    require_first_topic_owner(
+        session,
+        topic_id,
+        current_user.id,
+        detail="Cannot delete another user's topic",
+    )
 
     concept_topics = session.exec(select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)).all()
     for concept_topic in concept_topics:
