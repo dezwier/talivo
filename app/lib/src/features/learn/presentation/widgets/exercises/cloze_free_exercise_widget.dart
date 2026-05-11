@@ -78,6 +78,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
+  double _lastKeyboardInset = 0;
   bool _hasAnswered = false;
 
   /// Updates without [setState] when autoplay finishes so the evaluation card is not rebuilt.
@@ -144,7 +145,33 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     // No programmatic scrolling here: keep keyboard/focus transitions paint-safe.
   }
 
+  void _ensureInputAreaVisibleAboveKeyboard({
+    required double keyboardInset,
+    required bool enabled,
+  }) {
+    final keyboardJustOpened = _lastKeyboardInset <= 0 && keyboardInset > 0;
+    final keyboardInsetIncreased = keyboardInset > _lastKeyboardInset + 1;
+    _lastKeyboardInset = keyboardInset;
+
+    if (!enabled || (!keyboardJustOpened && !keyboardInsetIncreased)) {
+      return;
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      final target = position.maxScrollExtent;
+      if (target <= position.pixels) return;
+      _scrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
   void _resetState() {
+    _lastKeyboardInset = 0;
     _initializePhrase();
     final imageUrl = widget.exercise.concept['image_url'] as String?;
     if (imageUrl != null && imageUrl.isNotEmpty) {

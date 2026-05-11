@@ -157,6 +157,10 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         !_hasAnswered && !_waitingForAudio.value && _areAllWordsFilled();
     final showActionButtons = !_hasAnswered && !_waitingForAudio.value;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
+    _ensureInputAreaVisibleAboveKeyboard(
+      keyboardInset: keyboardInset,
+      enabled: showActionButtons,
+    );
     final evalLanguages =
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
     final canRenderEvaluationCard =
@@ -422,7 +426,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         languagesToShow: evalLanguages,
         allItems: [evalItem],
         showConceptInfo: false,
-        showDescription: true,
+        showDescription: isWordEvaluationEntry,
         showExampleSentence: false,
         showExtraInfo: false,
         showIpa: false,
@@ -441,7 +445,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         autoPlayImmersionFaceAudio: false,
         useHubScrollableFaces: true,
         prelayoutHiddenSizingFaces: true,
-        flashcardFacePair: DictionaryFlashcardFacePair.learning,
+        flashcardFacePair: DictionaryFlashcardFacePair.input,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) => buildExerciseInput(),

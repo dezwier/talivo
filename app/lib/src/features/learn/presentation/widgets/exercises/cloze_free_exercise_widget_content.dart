@@ -143,6 +143,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     final inputHintText = entryKindForHint == 'word'
         ? l10n.learnClozeFreeInputHintWord(resolvedHintLanguageName)
         : l10n.learnClozeFreeInputHintFullSentence(resolvedHintLanguageName);
+    final isWordEntry = entryKindForHint == 'word';
 
     final userText = _inputController.text.trim();
     final canSubmit = userText.isNotEmpty || _hintUsed;
@@ -150,6 +151,10 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         !_hasAnswered && !_waitingForAudio.value && canSubmit;
     final showActionButtons = !_hasAnswered && !_waitingForAudio.value;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
+    _ensureInputAreaVisibleAboveKeyboard(
+      keyboardInset: keyboardInset,
+      enabled: showActionButtons,
+    );
     final evalLanguages =
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
     final canRenderEvaluationCard =
@@ -412,7 +417,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     }
 
     Widget buildExerciseInputField() {
-      final isWordEntry = entryKindForHint == 'word';
       return LayoutBuilder(
         builder: (context, constraints) {
           final hasFlag = learningFlagLanguageCode.isNotEmpty;
@@ -493,7 +497,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         languagesToShow: evalLanguages,
         allItems: [evalItem],
         showConceptInfo: false,
-        showDescription: true,
+        showDescription: isWordEntry,
         showExampleSentence: false,
         showExtraInfo: false,
         showIpa: false,
@@ -512,7 +516,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         autoPlayImmersionFaceAudio: false,
         useHubScrollableFaces: true,
         prelayoutHiddenSizingFaces: true,
-        flashcardFacePair: DictionaryFlashcardFacePair.learning,
+        flashcardFacePair: DictionaryFlashcardFacePair.input,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>

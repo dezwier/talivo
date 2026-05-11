@@ -100,12 +100,17 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             !skipHubFaceScroll
         ? LayoutBuilder(
             builder: (context, constraints) {
+              final boundedMinHeight = constraints.hasBoundedHeight &&
+                      constraints.maxHeight.isFinite
+                  ? constraints.maxHeight
+                  : 0.0;
               return SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
                 clipBehavior: Clip.hardEdge,
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     minWidth: constraints.maxWidth,
+                    minHeight: boundedMinHeight,
                   ),
                   child: faceContent,
                 ),
