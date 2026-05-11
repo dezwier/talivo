@@ -12,7 +12,8 @@ class TopicEditSheet extends StatelessWidget {
   final ValueNotifier<String?> visibilityNotifier;
   final bool isUpdating;
   final bool isDeleting;
-  final void Function(BuildContext sheetContext, String? newVisibility) onSave;
+  final Future<void> Function(BuildContext sheetContext, String? newVisibility)
+      onSave;
   final void Function(BuildContext sheetContext) onDelete;
   final VoidCallback onClose;
   final bool canEditTopic;
@@ -111,6 +112,7 @@ class TopicEditSheet extends StatelessWidget {
     final isCommunityDeck = (initialVisibility ?? 'private') == 'public';
     final settingsSubtitle =
         isCommunityDeck ? 'Community deck settings' : 'Private deck settings';
+    var isSavingLocally = false;
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: Container(
@@ -321,146 +323,189 @@ class TopicEditSheet extends StatelessWidget {
                         ),
                       ],
                       const SizedBox(height: 8),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          TextButton(
-                            onPressed: (isUpdating || isDeleting)
-                                ? null
-                                : () => onDelete(context),
-                            style: TextButton.styleFrom(
-                              foregroundColor:
-                                  Theme.of(context).colorScheme.error,
-                            ),
-                            child: isDeleting
-                                ? const SizedBox(
-                                    height: 20,
-                                    width: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : Text(AppLocalizations.of(context)!
-                                    .topicsDeleteTopicButton),
-                          ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
+                      StatefulBuilder(
+                        builder: (context, setButtonState) {
+                          return Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               TextButton(
-                                onPressed: (isUpdating || isDeleting)
+                                onPressed: (isSavingLocally || isDeleting)
                                     ? null
-                                    : onClose,
-                                child: Text(AppLocalizations.of(context)!
-                                    .commonCancelButton),
-                              ),
-                              const SizedBox(width: 8),
-                              ElevatedButton(
-                                onPressed: (isUpdating || isDeleting)
-                                    ? null
-                                    : () => onSave(
-                                        context,
-                                        canSetPublic
-                                            ? visibilityNotifier.value
-                                            : 'private'),
-                                child: isUpdating
+                                    : () => onDelete(context),
+                                style: TextButton.styleFrom(
+                                  foregroundColor:
+                                      Theme.of(context).colorScheme.error,
+                                ),
+                                child: isDeleting
                                     ? const SizedBox(
                                         height: 20,
                                         width: 20,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                  Colors.white),
                                         ),
                                       )
                                     : Text(AppLocalizations.of(context)!
-                                        .commonSaveButton),
+                                        .topicsDeleteTopicButton),
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TextButton(
+                                    onPressed: (isSavingLocally || isDeleting)
+                                        ? null
+                                        : onClose,
+                                    child: Text(AppLocalizations.of(context)!
+                                        .commonCancelButton),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  ElevatedButton(
+                                    onPressed: (isSavingLocally || isDeleting)
+                                        ? null
+                                        : () async {
+                                            setButtonState(() {
+                                              isSavingLocally = true;
+                                            });
+                                            try {
+                                              await onSave(
+                                                context,
+                                                canSetPublic
+                                                    ? visibilityNotifier.value
+                                                    : 'private',
+                                              );
+                                            } finally {
+                                              if (context.mounted) {
+                                                setButtonState(() {
+                                                  isSavingLocally = false;
+                                                });
+                                              }
+                                            }
+                                          },
+                                    child: isSavingLocally
+                                        ? const SizedBox(
+                                            height: 20,
+                                            width: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                      Colors.white),
+                                            ),
+                                          )
+                                        : Text(AppLocalizations.of(context)!
+                                            .commonSaveButton),
+                                  ),
+                                ],
                               ),
                             ],
-                          ),
-                        ],
+                          );
+                        },
                       ),
                     ],
-                    if (canEditTopic && canShareTopic && shareSection != null) ...[
-                      const SizedBox(height: 20),
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .outline
-                            .withValues(alpha: 0.25),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    if (canShareTopic && shareSection != null) ...[
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.group_outlined,
-                            size: 22,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            AppLocalizations.of(context)!.topicsAccessSettingsTitle,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                    ValueListenableBuilder<String?>(
+                      valueListenable: visibilityNotifier,
+                      builder: (context, visibilityValue, _) {
+                        final currentVisibility =
+                            (visibilityValue ?? initialVisibility ?? 'private')
+                                .toLowerCase();
+                        final showAccessSettings = canShareTopic &&
+                            shareSection != null &&
+                            currentVisibility != 'public';
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (canEditTopic && showAccessSettings) ...[
+                              const SizedBox(height: 20),
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outline
+                                    .withValues(alpha: 0.25),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            if (showAccessSettings) ...[
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.group_outlined,
+                                    size: 22,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    AppLocalizations.of(context)!
+                                        .topicsAccessSettingsTitle,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              shareSection!,
+                              const SizedBox(height: 12),
+                            ],
+                            if (canUnsubscribeTopic) ...[
+                              if (canEditTopic || showAccessSettings) ...[
+                                const SizedBox(height: 16),
+                                Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outline
+                                      .withValues(alpha: 0.25),
                                 ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      shareSection!,
-                      const SizedBox(height: 12),
-                    ],
-                    if (canUnsubscribeTopic) ...[
-                      if (canEditTopic || (canShareTopic && shareSection != null)) ...[
-                        const SizedBox(height: 16),
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.25),
-                        ),
-                        const SizedBox(height: 26),
-                      ],
-                      Text(
-                        useUnfollowCopyForUnsubscribe
-                            ? 'Unfollow topic deck'
-                            : AppLocalizations.of(context)!
-                                .topicsRemoveTopicIslandConfirmTitle,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              color: Theme.of(context).colorScheme.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                      const SizedBox(height: 6),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: isUnsubscribing ? null : onUnsubscribe,
-                          icon: isUnsubscribing
-                              ? const SizedBox(
-                                  height: 16,
-                                  width: 16,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Icon(Icons.remove_circle_outline),
-                          label: Text(
-                            useUnfollowCopyForUnsubscribe
-                                ? AppLocalizations.of(context)!.topicsUnfollowLabel
-                                : AppLocalizations.of(context)!
-                                    .topicsRemoveFromCardsConfirmButton,
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ),
-                    ],
+                                const SizedBox(height: 26),
+                              ],
+                              Text(
+                                useUnfollowCopyForUnsubscribe
+                                    ? 'Unfollow topic deck'
+                                    : AppLocalizations.of(context)!
+                                        .topicsRemoveTopicIslandConfirmTitle,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelLarge
+                                    ?.copyWith(
+                                      color: Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                              ),
+                              const SizedBox(height: 6),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: OutlinedButton.icon(
+                                  onPressed: isUnsubscribing ? null : onUnsubscribe,
+                                  icon: isUnsubscribing
+                                      ? const SizedBox(
+                                          height: 16,
+                                          width: 16,
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2),
+                                        )
+                                      : const Icon(Icons.remove_circle_outline),
+                                  label: Text(
+                                    useUnfollowCopyForUnsubscribe
+                                        ? AppLocalizations.of(context)!
+                                            .topicsUnfollowLabel
+                                        : AppLocalizations.of(context)!
+                                            .topicsRemoveFromCardsConfirmButton,
+                                  ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor:
+                                        Theme.of(context).colorScheme.error,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
