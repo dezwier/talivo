@@ -1,7 +1,4 @@
-"""
-Filter service for parsing and applying concept filters.
-"""
-from fastapi import HTTPException, status
+"""Filter service for applying concept filters to SQL queries."""
 from sqlmodel import select, func, or_
 from sqlalchemy import and_
 from typing import Optional, List
@@ -11,87 +8,12 @@ from app.models.user_lemma_script import UserLemmaScript
 from app.models.enums import TopicVisibility
 from app.models.enums import TopicShareStatus
 from app.schemas.filter import FilterConfig
+from app.services.filter_service_parsing import (
+    parse_filter_config,
+)
 from app.services.image_service import get_concept_ids_with_images
 from app.services.audio_service import get_lemma_ids_with_audio
 from app.services.lemma_script_service import build_default_script_text_subquery
-
-
-# ============================================================================
-# Parameter Parsing Helpers
-# ============================================================================
-
-def parse_visible_languages(visible_languages: Optional[str]) -> Optional[List[str]]:
-    """Parse visible_languages parameter into a list of language codes."""
-    if not visible_languages:
-        return None
-    return [lang.strip().lower() for lang in visible_languages.split(',') if lang.strip()]
-
-
-def parse_topic_ids(topic_ids: Optional[str]) -> Optional[List[int]]:
-    """Parse topic_ids parameter into a list of topic IDs.
-    None = not sent (no topic filter). [] = explicit empty (no topics selected).
-    """
-    if topic_ids is None:
-        return None
-    if not topic_ids.strip():
-        return []
-    try:
-        return [int(tid.strip()) for tid in topic_ids.split(',') if tid.strip()]
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="topic_ids must be comma-separated integers"
-        ) from exc
-
-
-def parse_leitner_bins(leitner_bins: Optional[str]) -> Optional[List[int]]:
-    """Parse leitner_bins parameter into a list of bin numbers."""
-    if not leitner_bins:
-        return None
-    try:
-        return [int(bin_str.strip()) for bin_str in leitner_bins.split(',') if bin_str.strip()]
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="leitner_bins must be comma-separated integers"
-        ) from exc
-
-
-def parse_learning_status(learning_status: Optional[str]) -> Optional[List[str]]:
-    """Parse learning_status parameter into a list of status values."""
-    if not learning_status:
-        return None
-    status_list = [s.strip().lower() for s in learning_status.split(',') if s.strip()]
-    valid_statuses = {'new', 'due', 'practiced', 'graduated'}
-    # Backward compatibility: treat 'learned' as 'practiced'
-    normalized = ['practiced' if s == 'learned' else s for s in status_list]
-    for s in normalized:
-        if s not in valid_statuses:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid learning_status: {s}. Must be one of: new, due, practiced, graduated"
-            )
-    return normalized
-
-
-def parse_filter_config(filter_config: FilterConfig) -> dict:
-    """Parse FilterConfig into internal representation with parsed values.
-
-    Returns a dictionary with parsed filter values.
-    """
-    return {
-        "user_id": filter_config.user_id,
-        "visible_language_codes": parse_visible_languages(filter_config.visible_languages),
-        "topic_id_list": parse_topic_ids(filter_config.topic_ids),
-        "include_without_topic": filter_config.include_without_topic,
-        "has_images": filter_config.has_images,
-        "has_audio": filter_config.has_audio,
-        "is_complete": filter_config.is_complete,
-        "search": filter_config.search,
-        "leitner_bin_list": parse_leitner_bins(filter_config.leitner_bins),
-        "learning_status_list": parse_learning_status(filter_config.learning_status),
-        "only_own_concepts": getattr(filter_config, "only_own_concepts", None),
-    }
 
 
 # ============================================================================

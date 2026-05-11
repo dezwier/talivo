@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import and_, case, func, or_
 from sqlmodel import Session, select
 
-from app.api.v1.endpoints.topics_shared import (
+from app.services.topic_service.shared import (
     build_topic_response,
     owner_membership_effective_clause,
     precompute_topic_list_data,

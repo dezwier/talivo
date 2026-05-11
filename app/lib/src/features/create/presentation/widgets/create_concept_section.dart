@@ -28,6 +28,7 @@ import 'package:archipelago/src/core/api/network_error_message.dart';
 
 part 'create_concept_section_models.dart';
 part 'create_concept_section_slot_coordinator.dart';
+part 'create_concept_section_tutorial_coordinator.dart';
 
 class CreateConceptSection extends StatefulWidget {
   final void Function()? onNavigateToProfile;
@@ -106,51 +107,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   void _onAuthChanged() {
     // TopicsProvider already reloads on auth; controller syncs via _onTopicsChanged.
     // Do not call loadTopics() here to avoid a second topics fetch.
-  }
-
-  void _removeTutorialOverlay() {
-    _tutorialOverlayEntry?.remove();
-    _tutorialOverlayEntry = null;
-  }
-
-  void _startCreateTutorial() {
-    _tutorialStep = 0;
-    _showTutorialStep();
-  }
-
-  void _showTutorialStep() {
-    _removeTutorialOverlay();
-    final l10n = AppLocalizations.of(context)!;
-    final config = TutorialStepConfig(
-      messages: [
-        l10n.createTutorialIntro,
-        l10n.createTutorialImage,
-        l10n.createTutorialCaption,
-        l10n.createTutorialTopics,
-        l10n.createTutorialButton,
-      ],
-      keys: [
-        _tutorialImageKey,
-        _tutorialCaptionKey,
-        _tutorialTopicsKey,
-        _tutorialCreateButtonKey
-      ],
-    );
-    if (_tutorialStep > 0 && _tutorialStep > config.keys.length) return;
-    final overlay = Overlay.of(context);
-    _tutorialOverlayEntry = createTutorialOverlayEntry(
-      context: context,
-      step: _tutorialStep,
-      config: config,
-      onRemove: _removeTutorialOverlay,
-      onStepChanged: (newStep) {
-        setState(() {
-          _tutorialStep = newStep;
-          _showTutorialStep();
-        });
-      },
-    );
-    overlay.insert(_tutorialOverlayEntry!);
   }
 
   @override
@@ -384,8 +340,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                           WidgetsBinding.instance
                                               .addPostFrameCallback((_) {
                                             if (!mounted ||
-                                                !_scrollController.hasClients)
+                                                !_scrollController.hasClients) {
                                               return;
+                                            }
                                             _scrollController.animateTo(
                                               _scrollController
                                                   .position.maxScrollExtent,
@@ -846,7 +803,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
     if (!(_controller.currentUser?.isAdmin ?? false)) return;
     if (slotIndex >= _controller.slotCount ||
-        slotIndex >= _slotControllers.length) return;
+        slotIndex >= _slotControllers.length) {
+      return;
+    }
 
     final caption = _slotControllers[slotIndex].term.text.trim();
     if (caption.isEmpty) {

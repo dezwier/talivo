@@ -512,99 +512,18 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   Widget build(BuildContext context) {
     return Consumer2<AuthProvider, SplashHoldProvider>(
       builder: (context, auth, splashHold, _) {
-        if (!auth.isInitializing && !_initialTabScheduled) {
-          _initialTabScheduled = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              setState(() => _currentIndex = auth.isLoggedIn ? 2 : 3);
-            }
-          });
-        }
-        // When logged out, dismiss splash as soon as auth is ready.
-        if (!auth.isInitializing &&
-            !auth.isLoggedIn &&
-            !_didSetSplashReadyForLoggedOut) {
-          _didSetSplashReadyForLoggedOut = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              Provider.of<SplashHoldProvider>(context, listen: false)
-                  .setInitialPageReady(true);
-            }
-          });
-        }
-        // On any logout, reset splash state and move to Profile/Auth tab.
-        final currentUserId = auth.currentUser?.id;
-        final justLoggedIn =
-            _previousUserIdForStartup == null && currentUserId != null;
-        if (justLoggedIn) {
-          final isColdRestartLogin =
-              !_didRunColdRestartCycle && _wasAuthInitializing;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _startStartupLoadingCycle(coldRestart: isColdRestartLogin);
-          });
-          _didRunColdRestartCycle = true;
-        }
-        _previousUserIdForStartup = currentUserId;
-        _wasAuthInitializing = auth.isInitializing;
-        if (_previousUserIdForLogout != null && currentUserId == null) {
-          _previousUserIdForLogout = null;
-          _previousUserIdForStartup = null;
-          _didRunColdRestartCycle = false;
-          _didRefreshNotificationsOnColdStart = false;
-          _forceInitialProfileLoad = false;
-          _forceInitialLearnLoad = false;
-          _forceInitialCardsLoad = false;
-          _didSetSplashReadyForLoggedOut = false;
-          _currentIndex = 3;
-          Provider.of<SplashHoldProvider>(context, listen: false).reset();
-        } else if (currentUserId != null) {
-          _previousUserIdForLogout = currentUserId;
-          // Reset so the next logout can immediately mark splash ready again.
-          _didSetSplashReadyForLoggedOut = false;
-        }
+        _scheduleInitialTabIfNeeded(auth);
+        _markSplashReadyWhenLoggedOut(auth);
+        _syncLoginLogoutTransitions(auth);
         if (!auth.isLoggedIn) {
           if (_grammarCatalogRequestedLearning != null ||
               _grammarCatalogHasFeatures != false) {
             _cancelGrammarCatalogAvailability();
           }
         }
-        // Once auth is ready and user is logged in (cold start / restart), refresh notifications so bell shows unread count (Android & iOS).
-        if (!auth.isInitializing &&
-            auth.isLoggedIn &&
-            !_didRefreshNotificationsOnColdStart) {
-          _didRefreshNotificationsOnColdStart = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            final authNow = Provider.of<AuthProvider>(context, listen: false);
-            final uid = authNow.currentUser?.id;
-            if (uid == null) return;
-            final store =
-                Provider.of<UserNotificationStore>(context, listen: false);
-            Future.microtask(() async {
-              await store.hydrate(uid);
-              store.refreshInBackground(authenticatedUserId: uid);
-            });
-          });
-        }
+        _refreshNotificationsOnColdStartIfNeeded(auth);
         final l10n = AppLocalizations.of(context)!;
-        final needsLanguageSetup = !auth.isInitializing &&
-            auth.isLoggedIn &&
-            auth.currentUser != null &&
-            auth.currentUser!.needsLanguageSetup;
-        if (!auth.isInitializing &&
-            needsLanguageSetup &&
-            !_didSetSplashReadyForLanguageGate) {
-          _didSetSplashReadyForLanguageGate = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) {
-              Provider.of<SplashHoldProvider>(context, listen: false)
-                  .setInitialPageReady(true);
-            }
-          });
-        }
-        if (!needsLanguageSetup) {
-          _didSetSplashReadyForLanguageGate = false;
-        }
+        final needsLanguageSetup = _syncLanguageGateSplash(auth);
         final List<String> screenTitles = [
           l10n.navCreate,
           l10n.navCards,

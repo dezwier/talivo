@@ -21,95 +21,13 @@ from app.utils.assets_utils import ensure_assets_directory
 from app.models.models import Concept, Topic
 from app.schemas.concept import GenerateImageRequest
 from app.core.exceptions import InfrastructureError, ValidationError
+from app.services.image_service_prompting import (
+    build_image_prompt,
+    crop_to_square_and_resize,
+    crop_to_square_resize_cap,
+)
 
 logger = logging.getLogger(__name__)
-
-
-def crop_to_square_resize_cap(img: PILImage.Image, max_edge: int) -> PILImage.Image:
-    """
-    Center-crop to square, then resize so the output edge is at most max_edge.
-    Never upscales: small sources stay at their native square edge (after crop).
-    """
-    width, height = img.size
-    crop_size = min(width, height)
-    left = (width - crop_size) // 2
-    top = (height - crop_size) // 2
-    right = left + crop_size
-    bottom = top + crop_size
-    img = img.crop((left, top, right, bottom))
-    out_edge = min(max_edge, crop_size)
-    if out_edge < crop_size:
-        img = img.resize((out_edge, out_edge), PILImage.Resampling.LANCZOS)
-    return img
-
-
-def crop_to_square_and_resize(img: PILImage.Image, target_size: int = 300) -> PILImage.Image:
-    """
-    Crop image to square (center crop, equally from both sides) and resize to target size.
-    
-    This function:
-    1. Crops the image to a square by taking the center, cropping equally from both sides
-    2. Resizes the square crop to the target size
-    
-    Args:
-        img: PIL Image to process
-        target_size: Target size for the final square image (default: 300)
-        
-    Returns:
-        Processed square image at target_size x target_size
-    """
-    width, height = img.size
-    
-    # Determine the size of the square crop (use the smaller dimension)
-    crop_size = min(width, height)
-    
-    # Calculate crop coordinates (center crop, equally from both sides)
-    left = (width - crop_size) // 2
-    top = (height - crop_size) // 2
-    right = left + crop_size
-    bottom = top + crop_size
-    
-    # Crop to square
-    img = img.crop((left, top, right, bottom))
-    
-    # Resize to target size
-    img = img.resize((target_size, target_size), PILImage.Resampling.LANCZOS)
-    
-    return img
-
-
-def build_image_prompt(term: str, description: Optional[str] = None, topic_description: Optional[str] = None) -> str:
-    """
-    Build the image generation prompt according to the specified format.
-    
-    Args:
-        term: The concept term
-        description: Optional concept description
-        topic_description: Optional topic description
-        
-    Returns:
-        The formatted prompt string
-    """
-    prompt = (
-        "Create a sharp, highly detailed realistic square photograph in the context of a language learning app. "
-        "Use crisp focus and clean edges; convey the meaning of this term as clearly as possible.\n\n"
-    )
-    prompt += f"Term or phrase: {term}\n"
-    
-    if description:
-        prompt += f"Use this meaning: {description}\n"
-    
-    if topic_description:
-        prompt += f"\nConsider following context when illustrating the phrase above: {topic_description}"
-    
-    prompt += "IMPORTANT: The image must contain NO TEXT, NO WORDS, NO LETTERS, NO WRITING, NO LABELS, and NO WRITTEN SYMBOLS of any kind. The illustration should be purely visual and convey meaning through imagery only.\n\n"
-    prompt += (
-        "Composition requirement: make this a full-bleed photo that reaches all four edges of the frame. "
-        "Do not add any border, frame, outline, margin, matte, vignette edge, white edge, black edge, colored edge, "
-        "letterboxing, or pillarboxing. The subject/background must extend to the very edge on every side.\n\n"
-    )
-    prompt += "Make it realistic looking.\n\n"
-    return prompt
 
 
 def generate_image_with_gemini(prompt: str) -> bytes:

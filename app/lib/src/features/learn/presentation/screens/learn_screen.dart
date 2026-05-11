@@ -35,6 +35,7 @@ part 'learn_screen_filter_prefs_coordinator.dart';
 part 'learn_screen_lesson_lifecycle_coordinator.dart';
 part 'learn_screen_filter_sheet.dart';
 part 'learn_screen_refresh_coordinator.dart';
+part 'learn_screen_leitner_interval_formatter.dart';
 
 class LearnScreen extends StatefulWidget {
   /// When false, initial data load is deferred until the tab is first shown (reduces API calls on app start).
