@@ -195,24 +195,41 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
             !waitingForAudio &&
             inputController != null &&
             inputFocusNode != null)
-          Offstage(
-            offstage: true,
-            child: TextField(
-              controller: inputController,
-              focusNode: inputFocusNode,
-              autofocus: true,
-              showCursor: false,
-              cursorColor: Colors.transparent,
-              cursorWidth: 0,
-              cursorOpacityAnimates: false,
-              autocorrect: false,
-              enableSuggestions: true,
-              enableInteractiveSelection: false,
-              onChanged: onTextChange,
-              onSubmitted: onTextSubmitted,
-              style: const TextStyle(color: Colors.transparent),
-              decoration: const InputDecoration(
-                border: InputBorder.none,
+          IgnorePointer(
+            ignoring: true,
+            child: Opacity(
+              opacity: 0,
+              // Keep the input in-tree so keyboard avoidance behaves like
+              // cloze_free's focused TextField + scrollPadding flow.
+              child: SizedBox(
+                width: 1,
+                height: 1,
+                child: TextField(
+                  controller: inputController,
+                  focusNode: inputFocusNode,
+                  autofocus: true,
+                  showCursor: false,
+                  cursorColor: Colors.transparent,
+                  cursorWidth: 0,
+                  cursorOpacityAnimates: false,
+                  autocorrect: false,
+                  enableSuggestions: true,
+                  enableInteractiveSelection: false,
+                  scrollPadding: const EdgeInsets.fromLTRB(
+                    20,
+                    20,
+                    20,
+                    180,
+                  ),
+                  onChanged: onTextChange,
+                  onSubmitted: onTextSubmitted,
+                  style: const TextStyle(color: Colors.transparent),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    isCollapsed: true,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
               ),
             ),
           ),
