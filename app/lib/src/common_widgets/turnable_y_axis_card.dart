@@ -15,6 +15,7 @@ class TurnableYAxisCard extends StatefulWidget {
     this.outerPadding = const EdgeInsets.symmetric(vertical: 8.0),
     this.resetIdentity,
     this.fixedFaceHeight,
+    this.dismissKeyboardOnInteraction = false,
   });
 
   final Widget front;
@@ -27,6 +28,7 @@ class TurnableYAxisCard extends StatefulWidget {
 
   /// When set, both faces use this tight height (e.g. grid cell); skips dynamic height equalization.
   final double? fixedFaceHeight;
+  final bool dismissKeyboardOnInteraction;
 
   @override
   State<TurnableYAxisCard> createState() => _TurnableYAxisCardState();
@@ -49,6 +51,11 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
   );
 
   double get _rotationAngle => _flipController.value;
+
+  void _dismissKeyboardIfNeeded() {
+    if (!widget.dismissKeyboardOnInteraction) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
 
   @override
   void initState() {
@@ -91,6 +98,7 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
   }
 
   void _onHorizontalDragStart(DragStartDetails details) {
+    _dismissKeyboardIfNeeded();
     _flipController.stop();
     _lastTapTargetAngle =
         (_rotationAngle / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
@@ -252,6 +260,7 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
     final wrappedCard = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) {
+        _dismissKeyboardIfNeeded();
         final tapX = details.localPosition.dx;
         final isLeftHalf = tapX <= (_cardWidth / 2);
         _flipByOneFace(turnLeft: isLeftHalf);

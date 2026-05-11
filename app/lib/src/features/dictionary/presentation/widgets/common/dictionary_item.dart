@@ -33,6 +33,12 @@ part 'dictionary_item_face_placeholders.dart';
 
 enum DictionaryItemEvaluationLayout { sideBySide, stacked }
 
+typedef DictionaryItemLemmaTitleOverrideBuilder = Widget Function(
+  BuildContext context,
+  DictionaryCard card,
+  String languageCode,
+);
+
 class DictionaryItemEvaluationData {
   final String languageCode;
   final bool isSuccess;
@@ -65,7 +71,9 @@ class DictionaryItemWidget extends StatefulWidget {
   final Map<String, bool> languageVisibility;
   final List<String> languagesToShow;
   final bool showDescription;
+  final bool showExampleSentence;
   final bool showExtraInfo;
+  final bool showIpa;
   final bool showImage;
   final bool showConceptInfo;
   final bool showActionButtons;
@@ -111,6 +119,9 @@ class DictionaryItemWidget extends StatefulWidget {
   /// How each physical face presents (immersion / explanation / reproduction).
   final DictionaryFlashcardFacePair flashcardFacePair;
   final bool enableHorizontalFlipDrag;
+  final DictionaryItemLemmaTitleOverrideBuilder? frontLearningTitleOverrideBuilder;
+  final bool dismissKeyboardOnInteraction;
+  final bool reproductionShowDescriptionForAllEntries;
 
   /// After generating or refetching grammar breakdown, refresh this concept from the server.
   final Future<void> Function(int conceptId)? onRefreshConcept;
@@ -126,7 +137,9 @@ class DictionaryItemWidget extends StatefulWidget {
     required this.languageVisibility,
     required this.languagesToShow,
     this.showDescription = true,
+    this.showExampleSentence = true,
     this.showExtraInfo = true,
+    this.showIpa = true,
     this.showImage = true,
     this.showConceptInfo = true,
     this.showActionButtons = true,
@@ -158,6 +171,9 @@ class DictionaryItemWidget extends StatefulWidget {
     this.useHubScrollableFaces = false,
     this.flashcardFacePair = DictionaryFlashcardFacePair.learning,
     this.enableHorizontalFlipDrag = true,
+    this.frontLearningTitleOverrideBuilder,
+    this.dismissKeyboardOnInteraction = false,
+    this.reproductionShowDescriptionForAllEntries = false,
     this.onRefreshConcept,
   });
 

@@ -7,7 +7,9 @@ import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
 import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
@@ -59,7 +61,8 @@ class CloseExerciseWidget extends StatefulWidget {
   State<CloseExerciseWidget> createState() => _CloseExerciseWidgetState();
 }
 
-class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
+class _CloseExerciseWidgetState extends State<CloseExerciseWidget>
+    with WidgetsBindingObserver {
   List<String> _allWords = [];
   List<String> _wordLeadingPunctuation =
       []; // Leading punctuation (e.g. «) shown before word/blank
@@ -70,6 +73,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   int _currentBlankIndex = 0; // Which blank word is currently being filled
   TextEditingController? _inputController;
   FocusNode? _inputFocusNode;
+  final ScrollController _scrollController = ScrollController();
   final List<bool> _isCorrect = []; // Track if each word is correct
   int _previousInputLength =
       0; // Track previous input length to detect backspace
@@ -101,6 +105,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _cursorBlinkTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (!mounted || _hasAnswered || _waitingForAudio.value) return;
       setState(() {
@@ -138,11 +143,21 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _cursorBlinkTimer?.cancel();
     _waitingForAudio.dispose();
+    _scrollController.dispose();
     _inputController?.dispose();
     _inputFocusNode?.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (_inputFocusNode?.hasFocus == true && !_hasAnswered) {
+      _scrollToBottomForKeyboard();
+    }
   }
 
   void _resetState() {
@@ -728,6 +743,20 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     });
 
     _handleComplete();
+  }
+
+  void _scrollToBottomForKeyboard() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final target = _scrollController.position.maxScrollExtent;
+      _scrollController.jumpTo(target);
+    });
+  }
+
+  void _setMarkAsCorrectOverride(bool value) {
+    setState(() {
+      _markAsCorrectOverride = value;
+    });
   }
 
   @override

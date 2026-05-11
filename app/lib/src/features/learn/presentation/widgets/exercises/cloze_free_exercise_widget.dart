@@ -6,7 +6,9 @@ import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
 import 'package:archipelago/src/constants/api_config.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
+import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
@@ -157,14 +159,17 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   void _ensureInputFieldVisible() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_inputFocusNode.hasFocus) return;
-      final fieldContext = _textFieldKey.currentContext;
-      if (fieldContext == null) return;
-      Scrollable.ensureVisible(
-        fieldContext,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        alignment: 0.2,
-      );
+      _scrollToBottomForKeyboard();
+    });
+  }
+
+  void _scrollToBottomForKeyboard() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_inputFocusNode.hasFocus || !_scrollController.hasClients) {
+        return;
+      }
+      final target = _scrollController.position.maxScrollExtent;
+      _scrollController.jumpTo(target);
     });
   }
 
@@ -199,6 +204,11 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       _wasSkipped = false;
       _markAsCorrectOverride = false;
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _hasAnswered || _waitingForAudio.value) return;
+      _inputFocusNode.requestFocus();
+      _scrollToBottomForKeyboard();
+    });
   }
 
   void _initializePhrase() {
@@ -391,6 +401,16 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       );
     }
     widget.onComplete();
+  }
+
+  void _handleExerciseInputChanged() {
+    setState(() {});
+  }
+
+  void _setMarkAsCorrectOverride(bool value) {
+    setState(() {
+      _markAsCorrectOverride = value;
+    });
   }
 
   @override

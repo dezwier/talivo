@@ -4,6 +4,12 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
   Widget _buildCloseExerciseBody(BuildContext context) {
     const contentHorizontalPadding = 32.0;
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    if (keyboardInset > 0 &&
+        _inputFocusNode != null &&
+        _inputFocusNode!.hasFocus &&
+        !_hasAnswered) {
+      _scrollToBottomForKeyboard();
+    }
     const nextButtonHeight = 48.0;
     const nextButtonMargin = 16.0;
     final safeBottomInset = MediaQuery.paddingOf(context).bottom;
@@ -78,6 +84,9 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
     final learningTerm = learningLemma['translation'] as String?;
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningFlagLanguageCode = learningLanguageCode.isNotEmpty
+        ? learningLanguageCode
+        : (widget.learningLanguage ?? '').toLowerCase();
     final languages =
         Provider.of<LanguagesProvider>(context, listen: false).languages;
     final languagesWithGender = languages
@@ -167,6 +176,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         languageVisibility: _languageVisibility(evalLanguages),
         languagesToShow: evalLanguages,
         allItems: [evalItem],
+        showConceptInfo: false,
         showTopicIconsInCenteredMetadata: true,
         showLongPressActions: false,
         showActionButtons: false,
@@ -193,6 +203,85 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
           layout: evaluationLayout,
           scriptHint: scriptHint,
         ),
+      );
+    }
+
+    Widget buildExerciseInput() {
+      return _CloseExercisePhraseBlock(
+        contentHorizontalPadding: 0,
+        keyboardInset: 0,
+        showTranslationLine: false,
+        includeBottomSpacing: false,
+        showLearningFlag: true,
+        learningFlagLanguageCode: learningFlagLanguageCode,
+        translationDisplay: translationDisplay,
+        translationWithScript: translationWithScript,
+        translationLineMeta: translationLineMeta,
+        translationLineEv: translationLineEv,
+        applyTranslationScriptSizing: applyTranslationScriptSizing,
+        learningFontSizingContext: learningFontSizingContext,
+        allWords: _allWords,
+        wordLeadingPunctuation: _wordLeadingPunctuation,
+        wordTrailingPunctuation: _wordTrailingPunctuation,
+        blankIndices: _blankIndices,
+        learningScriptMeta: learningScriptMeta,
+        applyExerciseSizing: applyExerciseSizing,
+        closeLearningEv: closeLearningEv,
+        closeBlankTypingStyle: closeBlankTypingStyle,
+        closeRevealedPhraseRichBaseStyle: closeRevealedPhraseRichBaseStyle,
+        hasAnswered: _hasAnswered,
+        waitingForAudio: _waitingForAudio.value,
+        inputController: _inputController,
+        inputFocusNode: _inputFocusNode,
+        buildColoredWord: _buildColoredWord,
+        onTextChange: _handleTextChange,
+        onTextSubmitted: (String value) {
+          if (_areAllWordsFilled() &&
+              !_hasAnswered &&
+              !_waitingForAudio.value) {
+            _evaluateAllWords();
+            _handleComplete();
+          }
+        },
+      );
+    }
+
+    DictionaryItemWidget buildExerciseCard() {
+      return DictionaryItemWidget(
+        item: evalItem!,
+        sourceLanguageCode: widget.nativeLanguage,
+        targetLanguageCode: widget.learningLanguage,
+        languageVisibility: _languageVisibility(evalLanguages),
+        languagesToShow: evalLanguages,
+        allItems: [evalItem],
+        showConceptInfo: false,
+        showDescription: true,
+        showExampleSentence: false,
+        showExtraInfo: false,
+        showIpa: false,
+        showTopicIconsInCenteredMetadata: true,
+        showLongPressActions: false,
+        showActionButtons: false,
+        editEnabled: false,
+        editDisabledMessage: '',
+        onEditPressed: () {},
+        learnEnabled: false,
+        learnDisabledMessage: '',
+        onLearnPressed: () {},
+        reportEnabled: false,
+        reportDisabledMessage: '',
+        onReportPressed: () {},
+        autoPlayImmersionFaceAudio: false,
+        useHubScrollableFaces: true,
+        flashcardFacePair: const DictionaryFlashcardFacePair(
+          frontMode: DictionaryFacePresentationMode.immersion,
+          backMode: DictionaryFacePresentationMode.reproduction,
+        ),
+        reproductionShowDescriptionForAllEntries: true,
+        languagesWithGender: languagesWithGender,
+        languagesWithMultipleArticles: languagesWithMultipleArticles,
+        frontLearningTitleOverrideBuilder: (_, __, ___) => buildExerciseInput(),
+        dismissKeyboardOnInteraction: true,
       );
     }
 
@@ -299,57 +388,55 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
         behavior: HitTestBehavior.translucent,
         child: SingleChildScrollView(
+          controller: _scrollController,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (canRenderEvaluationCard && !showEvaluationOnly)
-                Offstage(
-                  offstage: true,
-                  child: buildEvaluationCard(),
-                ),
               if (!showEvaluationOnly) ...[
-                _CloseExerciseImageHeader(imageUrl: imageUrl),
-                _CloseExercisePhraseBlock(
-                  contentHorizontalPadding: contentHorizontalPadding,
-                  keyboardInset: keyboardInset,
-                  translationDisplay: translationDisplay,
-                  translationWithScript: translationWithScript,
-                  translationLineMeta: translationLineMeta,
-                  translationLineEv: translationLineEv,
-                  applyTranslationScriptSizing: applyTranslationScriptSizing,
-                  learningFontSizingContext: learningFontSizingContext,
-                  allWords: _allWords,
-                  wordLeadingPunctuation: _wordLeadingPunctuation,
-                  wordTrailingPunctuation: _wordTrailingPunctuation,
-                  blankIndices: _blankIndices,
-                  learningScriptMeta: learningScriptMeta,
-                  applyExerciseSizing: applyExerciseSizing,
-                  closeLearningEv: closeLearningEv,
-                  closeBlankTypingStyle: closeBlankTypingStyle,
-                  closeRevealedPhraseRichBaseStyle:
-                      closeRevealedPhraseRichBaseStyle,
-                  hasAnswered: _hasAnswered,
-                  waitingForAudio: _waitingForAudio.value,
-                  inputController: _inputController,
-                  inputFocusNode: _inputFocusNode,
-                  showActionButtons: showActionButtons,
-                  showEnterButton: showEnterButton,
-                  buildColoredWord: _buildColoredWord,
-                  onSkip: _handleSkip,
-                  onHint: _handleHint,
-                  onEnter: () {
-                    _evaluateAllWords();
-                    _handleComplete();
-                  },
-                  onTextChange: _handleTextChange,
-                  onTextSubmitted: (String value) {
-                    if (_areAllWordsFilled() &&
-                        !_hasAnswered &&
-                        !_waitingForAudio.value) {
+                const SizedBox(height: 12),
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: contentHorizontalPadding / 2,
+                  ),
+                  child: canRenderEvaluationCard
+                      ? buildExerciseCard()
+                      : _CloseExerciseFallbackTurnableCard(
+                          imageUrl: imageUrl,
+                          frontContent: buildExerciseInput(),
+                          backContent: Text.rich(
+                            TextSpan(
+                              children: textSpansForSingleScriptPhrase(
+                                closeLearningEv
+                                    ? transcribeToTengwar(_originalPhrase)
+                                    : _originalPhrase,
+                                closeRevealedPhraseRichBaseStyle,
+                                scriptName: learningScriptMeta.scriptName,
+                                scriptCode: learningScriptMeta.scriptCode,
+                                learningFontSizeFromApi:
+                                    learningScriptMeta.learningFontSize,
+                                useTengwarFont: closeLearningEv,
+                                applyDbScriptSizing: applyExerciseSizing,
+                                learningFontSizingContext:
+                                    learningFontSizingContext,
+                              ),
+                            ),
+                            textAlign: TextAlign.center,
+                            textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+                          ),
+                        ),
+                ),
+                if (showActionButtons)
+                  _CloseExerciseActionButtonsRow(
+                    showEnterButton: showEnterButton,
+                    onSkip: _handleSkip,
+                    onHint: _handleHint,
+                    onEnter: () {
                       _evaluateAllWords();
                       _handleComplete();
-                    }
-                  },
+                    },
+                  ),
+                SizedBox(
+                  height: 10 + keyboardInset,
                 ),
               ] else ...[
                 _CloseExerciseEvaluationOverlay(
@@ -366,11 +453,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
                   learningFontSizingContext: learningFontSizingContext,
                   hasRedLetters: _hasRedLetters,
                   markAsCorrectOverride: _markAsCorrectOverride,
-                  onMarkAsCorrectChanged: (bool value) {
-                    setState(() {
-                      _markAsCorrectOverride = value;
-                    });
-                  },
+                  onMarkAsCorrectChanged: _setMarkAsCorrectOverride,
                 ),
               ],
             ],

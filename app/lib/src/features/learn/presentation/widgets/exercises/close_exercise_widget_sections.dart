@@ -1,62 +1,14 @@
 part of 'close_exercise_widget.dart';
 
-/// Image at the top of the close exercise (centered, 300x300 max).
-class _CloseExerciseImageHeader extends StatelessWidget {
-  final String imageUrl;
-
-  const _CloseExerciseImageHeader({required this.imageUrl});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(78.0, 16.0, 78.0, 12),
-      child: Center(
-        child: Container(
-          constraints: const BoxConstraints(
-            maxWidth: 300,
-            maxHeight: 300,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12.0),
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12.0),
-            child: AspectRatio(
-              aspectRatio: 1.0,
-              child: Image.network(
-                imageUrl,
-                fit: BoxFit.cover,
-                cacheWidth: 1024,
-                cacheHeight: 1024,
-                filterQuality: FilterQuality.medium,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color:
-                        Theme.of(context).colorScheme.surfaceContainerHighest,
-                    child: Icon(
-                      Icons.broken_image,
-                      size: 64,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.3),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Native translation line + learning phrase (with blank inputs) +
 /// hidden TextField + Skip/Hint/Enter action buttons.
 class _CloseExercisePhraseBlock extends StatelessWidget {
   final double contentHorizontalPadding;
   final double keyboardInset;
+  final bool showTranslationLine;
+  final bool includeBottomSpacing;
+  final bool showLearningFlag;
+  final String learningFlagLanguageCode;
   final String translationDisplay;
   final String translationWithScript;
   final ({
@@ -84,19 +36,18 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
   final bool waitingForAudio;
   final TextEditingController? inputController;
   final FocusNode? inputFocusNode;
-  final bool showActionButtons;
-  final bool showEnterButton;
   final Widget Function(int blankIndex,
       {required TextStyle scaledInputBaseStyle}) buildColoredWord;
-  final VoidCallback onSkip;
-  final VoidCallback onHint;
-  final VoidCallback onEnter;
   final ValueChanged<String> onTextChange;
   final ValueChanged<String> onTextSubmitted;
 
   const _CloseExercisePhraseBlock({
     required this.contentHorizontalPadding,
     required this.keyboardInset,
+    this.showTranslationLine = true,
+    this.includeBottomSpacing = true,
+    this.showLearningFlag = false,
+    this.learningFlagLanguageCode = '',
     required this.translationDisplay,
     required this.translationWithScript,
     required this.translationLineMeta,
@@ -116,12 +67,7 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
     required this.waitingForAudio,
     required this.inputController,
     required this.inputFocusNode,
-    required this.showActionButtons,
-    required this.showEnterButton,
     required this.buildColoredWord,
-    required this.onSkip,
-    required this.onHint,
-    required this.onEnter,
     required this.onTextChange,
     required this.onTextSubmitted,
   });
@@ -132,7 +78,7 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 6),
-        if (translationWithScript.isNotEmpty)
+        if (showTranslationLine && translationWithScript.isNotEmpty)
           Padding(
             padding: EdgeInsets.symmetric(
               horizontal: contentHorizontalPadding,
@@ -181,7 +127,16 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
                     runSpacing: 6,
                     alignment: WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,
-                    children: List.generate(allWords.length, (index) {
+                    children: [
+                      if (showLearningFlag && learningFlagLanguageCode.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: LanguageFlagWidget(
+                            languageCode: learningFlagLanguageCode,
+                            size: 24,
+                          ),
+                        ),
+                      ...List.generate(allWords.length, (index) {
                       final isBlank = blankIndices.contains(index);
                       final blankIndex =
                           isBlank ? blankIndices.indexOf(index) : -1;
@@ -220,6 +175,7 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
                         textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                       );
                     }),
+                    ],
                   ),
                 ],
               );
@@ -258,76 +214,175 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
               ),
             ),
           ),
-        SizedBox(height: 16 + keyboardInset),
-        if (showActionButtons)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 60.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onSkip,
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 10,
-                      ),
-                      minimumSize: const Size(0, 38),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    icon: const Icon(Icons.flag_outlined),
-                    label: const Text('Skip'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onHint,
-                    style: OutlinedButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 10,
-                      ),
-                      minimumSize: const Size(0, 38),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    icon: const Icon(Icons.lightbulb_outline),
-                    label: const Text('Hint'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: showEnterButton ? onEnter : null,
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 10,
-                      ),
-                      minimumSize: const Size(0, 38),
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                    ),
-                    icon: const Icon(Icons.keyboard_return),
-                    label: const Text('Enter'),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        if (includeBottomSpacing) SizedBox(height: 16 + keyboardInset),
         const SizedBox(height: 12),
       ],
+    );
+  }
+}
+
+class _CloseExerciseActionButtonsRow extends StatelessWidget {
+  final bool showEnterButton;
+  final VoidCallback onSkip;
+  final VoidCallback onHint;
+  final VoidCallback onEnter;
+
+  const _CloseExerciseActionButtonsRow({
+    required this.showEnterButton,
+    required this.onSkip,
+    required this.onHint,
+    required this.onEnter,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 26.0),
+      child: Row(
+        children: [
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: onSkip,
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHigh,
+                foregroundColor:
+                    Theme.of(context).colorScheme.onSurfaceVariant,
+                elevation: 1.5,
+                shadowColor: Colors.black.withValues(alpha: 0.22),
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 14,
+                ),
+                minimumSize: const Size(0, 48),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              icon: const Icon(Icons.flag_outlined),
+              label: const Text('Skip'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: onHint,
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .surfaceContainerHigh,
+                foregroundColor:
+                    Theme.of(context).colorScheme.onSurfaceVariant,
+                elevation: 1.5,
+                shadowColor: Colors.black.withValues(alpha: 0.22),
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 14,
+                ),
+                minimumSize: const Size(0, 48),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              icon: const Icon(Icons.lightbulb_outline),
+              label: const Text('Hint'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: showEnterButton ? onEnter : null,
+              style: FilledButton.styleFrom(
+                elevation: 1.5,
+                shadowColor: Colors.black.withValues(alpha: 0.22),
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 14,
+                ),
+                minimumSize: const Size(0, 48),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
+              ),
+              icon: const Icon(Icons.keyboard_return),
+              label: const Text('Enter'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CloseExerciseFallbackTurnableCard extends StatelessWidget {
+  final String imageUrl;
+  final Widget frontContent;
+  final Widget backContent;
+
+  const _CloseExerciseFallbackTurnableCard({
+    required this.imageUrl,
+    required this.frontContent,
+    required this.backContent,
+  });
+
+  Widget _face(BuildContext context, Widget content) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.12),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: Image.network(
+              imageUrl,
+              fit: BoxFit.cover,
+              cacheWidth: 1024,
+              cacheHeight: 1024,
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: Icon(
+                    Icons.broken_image,
+                    size: 64,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.3),
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: content,
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TurnableYAxisCard(
+      borderRadius: 16,
+      outerPadding: EdgeInsets.zero,
+      dismissKeyboardOnInteraction: true,
+      front: _face(context, frontContent),
+      back: _face(context, backContent),
     );
   }
 }
