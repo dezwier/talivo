@@ -122,6 +122,7 @@ class DictionaryItemWidget extends StatefulWidget {
   final DictionaryItemLemmaTitleOverrideBuilder? frontLearningTitleOverrideBuilder;
   final bool dismissKeyboardOnInteraction;
   final bool reproductionShowDescriptionForAllEntries;
+  final bool prelayoutHiddenSizingFaces;
 
   /// After generating or refetching grammar breakdown, refresh this concept from the server.
   final Future<void> Function(int conceptId)? onRefreshConcept;
@@ -174,6 +175,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.frontLearningTitleOverrideBuilder,
     this.dismissKeyboardOnInteraction = false,
     this.reproductionShowDescriptionForAllEntries = false,
+    this.prelayoutHiddenSizingFaces = true,
     this.onRefreshConcept,
   });
 

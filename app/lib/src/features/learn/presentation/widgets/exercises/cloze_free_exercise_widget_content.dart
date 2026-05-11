@@ -178,7 +178,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         reportDisabledMessage: '',
         onReportPressed: () {},
         autoPlayImmersionFaceAudio: false,
-        useHubScrollableFaces: true,
+        useHubScrollableFaces: false,
+        prelayoutHiddenSizingFaces: false,
         flashcardFacePair: DictionaryFlashcardFacePair.learning,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
@@ -195,21 +196,27 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     }
 
     Widget buildExerciseInputField() {
+      final isWordEntry = entryKindForHint == 'word';
       return LayoutBuilder(
         builder: (context, constraints) {
           final hasFlag = learningFlagLanguageCode.isNotEmpty;
-          const flagWithGap = 24.0;
+          // Keep width accounting in sync with actual flag size (24) + gap (6)
+          // to avoid small right-side overflows on narrower layouts.
+          const flagWithGap = 30.0;
+          const sentenceMaxWidth = 420.0;
+          const wordMaxWidth = 200.0;
+          final targetMaxWidth = isWordEntry ? wordMaxWidth : sentenceMaxWidth;
           final maxFieldWidth = hasFlag
-              ? (constraints.maxWidth - flagWithGap).clamp(120.0, 420.0)
-              : constraints.maxWidth.clamp(120.0, 420.0);
+              ? (constraints.maxWidth - flagWithGap).clamp(120.0, targetMaxWidth)
+              : constraints.maxWidth.clamp(120.0, targetMaxWidth);
           return Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 if (hasFlag)
                   Padding(
-                    padding: const EdgeInsets.only(right: 6, top: 9),
+                    padding: const EdgeInsets.only(right: 6),
                     child: LanguageFlagWidget(
                       languageCode: learningFlagLanguageCode,
                       size: 24,
@@ -222,9 +229,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                     controller: _inputController,
                     focusNode: _inputFocusNode,
                     autofocus: true,
-                    onTap: _ensureInputFieldVisible,
                     textCapitalization: TextCapitalization.sentences,
                     style: clozeTypingStyle,
+                    textAlign: TextAlign.start,
                     scrollPadding: const EdgeInsets.fromLTRB(
                       20,
                       20,
@@ -238,6 +245,11 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                     decoration: InputDecoration(
                       hintText: inputHintText,
                       border: const OutlineInputBorder(),
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
                       filled: true,
                       fillColor: Theme.of(context)
                           .colorScheme
@@ -245,7 +257,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                           .withValues(alpha: 0.5),
                     ),
                     minLines: 1,
-                    maxLines: null,
+                    maxLines: isWordEntry ? 1 : null,
                     textInputAction: TextInputAction.done,
                   ),
                 ),
@@ -282,7 +294,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         reportDisabledMessage: '',
         onReportPressed: () {},
         autoPlayImmersionFaceAudio: false,
-        useHubScrollableFaces: true,
+        useHubScrollableFaces: false,
+        prelayoutHiddenSizingFaces: false,
         flashcardFacePair: const DictionaryFlashcardFacePair(
           frontMode: DictionaryFacePresentationMode.immersion,
           backMode: DictionaryFacePresentationMode.reproduction,
@@ -341,6 +354,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         borderRadius: 16,
         outerPadding: EdgeInsets.zero,
         dismissKeyboardOnInteraction: true,
+        prelayoutFacesForHeight: false,
         front: face(buildExerciseInputField()),
         back: face(
           Text.rich(
@@ -483,10 +497,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                       ? buildExerciseCard()
                       : buildFallbackCardShell(),
                 ),
-                const SizedBox(height: 26),
                 if (showActionButtons)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                    padding: const EdgeInsets.symmetric(horizontal: 26.0),
                     child: Row(
                       children: [
                         Expanded(
@@ -498,8 +511,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                                   .surfaceContainerHigh,
                               foregroundColor:
                                   Theme.of(context).colorScheme.onSurfaceVariant,
-                              elevation: 1.5,
-                              shadowColor: Colors.black.withValues(alpha: 0.22),
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -525,8 +536,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                                   .surfaceContainerHigh,
                               foregroundColor:
                                   Theme.of(context).colorScheme.onSurfaceVariant,
-                              elevation: 1.5,
-                              shadowColor: Colors.black.withValues(alpha: 0.22),
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -548,8 +557,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                             onPressed:
                                 showEnterButton ? _evaluateAndComplete : null,
                             style: FilledButton.styleFrom(
-                              elevation: 1.5,
-                              shadowColor: Colors.black.withValues(alpha: 0.22),
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,

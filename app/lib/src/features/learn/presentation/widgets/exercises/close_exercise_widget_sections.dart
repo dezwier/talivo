@@ -77,7 +77,7 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 6),
+        const SizedBox(height: 0),
         if (showTranslationLine && translationWithScript.isNotEmpty)
           Padding(
             padding: EdgeInsets.symmetric(
@@ -114,7 +114,7 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
               ),
             ),
           ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         Padding(
           padding: EdgeInsets.symmetric(horizontal: contentHorizontalPadding),
           child: LayoutBuilder(
@@ -249,8 +249,6 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
                     .surfaceContainerHigh,
                 foregroundColor:
                     Theme.of(context).colorScheme.onSurfaceVariant,
-                elevation: 1.5,
-                shadowColor: Colors.black.withValues(alpha: 0.22),
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -276,8 +274,6 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
                     .surfaceContainerHigh,
                 foregroundColor:
                     Theme.of(context).colorScheme.onSurfaceVariant,
-                elevation: 1.5,
-                shadowColor: Colors.black.withValues(alpha: 0.22),
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -298,8 +294,6 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: showEnterButton ? onEnter : null,
               style: FilledButton.styleFrom(
-                elevation: 1.5,
-                shadowColor: Colors.black.withValues(alpha: 0.22),
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -381,6 +375,7 @@ class _CloseExerciseFallbackTurnableCard extends StatelessWidget {
       borderRadius: 16,
       outerPadding: EdgeInsets.zero,
       dismissKeyboardOnInteraction: true,
+      prelayoutFacesForHeight: false,
       front: _face(context, frontContent),
       back: _face(context, backContent),
     );

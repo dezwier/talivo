@@ -16,6 +16,7 @@ class TurnableYAxisCard extends StatefulWidget {
     this.resetIdentity,
     this.fixedFaceHeight,
     this.dismissKeyboardOnInteraction = false,
+    this.prelayoutFacesForHeight = true,
   });
 
   final Widget front;
@@ -29,6 +30,7 @@ class TurnableYAxisCard extends StatefulWidget {
   /// When set, both faces use this tight height (e.g. grid cell); skips dynamic height equalization.
   final double? fixedFaceHeight;
   final bool dismissKeyboardOnInteraction;
+  final bool prelayoutFacesForHeight;
 
   @override
   State<TurnableYAxisCard> createState() => _TurnableYAxisCardState();
@@ -218,6 +220,17 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
                           height: fixedH,
                           child: faceChild,
                         )
+                      : !widget.prelayoutFacesForHeight
+                          ? SizedBox.expand(
+                              child: isBackVisible
+                                  ? Transform(
+                                      alignment: Alignment.center,
+                                      transform: Matrix4.identity()
+                                        ..rotateY(math.pi),
+                                      child: widget.back,
+                                    )
+                                  : widget.front,
+                            )
                       : Stack(
                           alignment: Alignment.topCenter,
                           children: [
