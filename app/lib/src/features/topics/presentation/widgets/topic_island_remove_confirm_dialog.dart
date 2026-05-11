@@ -10,7 +10,7 @@ Future<bool> showTopicIslandRemovePublicConfirm(BuildContext context) async {
     context: context,
     builder: (ctx) {
       return AlertDialog(
-        title: Text(l10n.topicsRemoveTopicIslandConfirmTitle),
+        title: Text(l10n.topicsUnfollowLabel),
         content: Text(l10n.topicsRemovePublicTopicConfirmMessage),
         actions: [
           TextButton(
@@ -22,7 +22,7 @@ Future<bool> showTopicIslandRemovePublicConfirm(BuildContext context) async {
             style: TextButton.styleFrom(
               foregroundColor: Theme.of(ctx).colorScheme.error,
             ),
-            child: Text(l10n.topicsRemoveFromCardsConfirmButton),
+            child: Text(l10n.topicsUnfollowLabel),
           ),
         ],
       );

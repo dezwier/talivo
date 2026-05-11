@@ -392,6 +392,8 @@ class _TopicDrawerState extends State<TopicDrawer> {
             _currentTopic!.userShared == true) ||
         (_currentTopic!.visibility == 'public' &&
             _currentTopic!.userSubscribed == true);
+    final useUnfollowCopyForUnsubscribe = _currentTopic!.visibility == 'public' &&
+        _currentTopic!.userSubscribed == true;
     final canEditTopic = _canEditTopic(_currentTopic!);
     final canShareTopic = _canShareTopic(_currentTopic!);
     final visibilityNotifier = ValueNotifier<String?>(_editVisibility);
@@ -417,6 +419,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
           canEditTopic: canEditTopic,
           canShareTopic: canShareTopic,
           canUnsubscribeTopic: canUnsubscribeTopic,
+          useUnfollowCopyForUnsubscribe: useUnfollowCopyForUnsubscribe,
           isUnsubscribing: _isSubscribing,
           onUnsubscribe:
               canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
@@ -464,6 +467,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
         canEditTopic: canEditTopic,
         canShareTopic: canShareTopic,
         canUnsubscribeTopic: canUnsubscribeTopic,
+        useUnfollowCopyForUnsubscribe: useUnfollowCopyForUnsubscribe,
         isUnsubscribing: _isSubscribing,
         onUnsubscribe:
             canUnsubscribeTopic ? _handleUnsubscribeFromSettings : null,
