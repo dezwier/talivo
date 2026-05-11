@@ -19,6 +19,7 @@ class TopicEditSheet extends StatelessWidget {
   final bool canShareTopic;
   final Widget? shareSection;
   final bool canUnsubscribeTopic;
+  final bool useUnfollowCopyForUnsubscribe;
   final bool isUnsubscribing;
   final Future<void> Function()? onUnsubscribe;
   final String? topicTypeLabel;
@@ -46,6 +47,7 @@ class TopicEditSheet extends StatelessWidget {
     this.canShareTopic = false,
     this.shareSection,
     this.canUnsubscribeTopic = false,
+    this.useUnfollowCopyForUnsubscribe = false,
     this.isUnsubscribing = false,
     this.onUnsubscribe,
     this.topicTypeLabel,
@@ -106,6 +108,9 @@ class TopicEditSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final isCommunityDeck = (initialVisibility ?? 'private') == 'public';
+    final settingsSubtitle =
+        isCommunityDeck ? 'Community deck settings' : 'Private deck settings';
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: Container(
@@ -131,14 +136,45 @@ class TopicEditSheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Topic Deck Settings',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              topicIcon?.isNotEmpty == true ? topicIcon! : '📚',
+                              style: const TextStyle(fontSize: 22),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                topicName ?? '',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ),
+                        const SizedBox(height: 2),
+                        Text(
+                          settingsSubtitle,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.72),
+                              ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const Spacer(),
                   IconButton(
                     icon: const Icon(Icons.close),
                     onPressed: onClose,
@@ -162,77 +198,6 @@ class TopicEditSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (topicTypeLabel != null && topicTypeLabel!.trim().isNotEmpty) ...[
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      topicIcon?.isNotEmpty == true ? topicIcon! : '📚',
-                                      style: const TextStyle(fontSize: 15),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Expanded(
-                                      child: Text(
-                                        topicName ?? '',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodyMedium
-                                            ?.copyWith(fontWeight: FontWeight.w600),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    if (topicTypeLeading != null) ...[
-                                      const SizedBox(width: 6),
-                                      topicTypeLeading!,
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        topicTypeLabel!,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface
-                                                  .withValues(alpha: 0.72),
-                                            ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Divider(
-                        height: 20,
-                        thickness: 1,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .outline
-                            .withValues(alpha: 0.25),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
                     if (canEditTopic) ...[
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -429,6 +394,23 @@ class TopicEditSheet extends StatelessWidget {
                       const SizedBox(height: 16),
                     ],
                     if (canShareTopic && shareSection != null) ...[
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.group_outlined,
+                            size: 22,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            AppLocalizations.of(context)!.topicsAccessSettingsTitle,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       shareSection!,
                       const SizedBox(height: 12),
                     ],
@@ -446,7 +428,10 @@ class TopicEditSheet extends StatelessWidget {
                         const SizedBox(height: 26),
                       ],
                       Text(
-                        AppLocalizations.of(context)!.topicsRemoveTopicIslandConfirmTitle,
+                        useUnfollowCopyForUnsubscribe
+                            ? 'Unfollow topic deck'
+                            : AppLocalizations.of(context)!
+                                .topicsRemoveTopicIslandConfirmTitle,
                         style: Theme.of(context).textTheme.labelLarge?.copyWith(
                               color: Theme.of(context).colorScheme.primary,
                               fontWeight: FontWeight.w600,
@@ -465,8 +450,10 @@ class TopicEditSheet extends StatelessWidget {
                                 )
                               : const Icon(Icons.remove_circle_outline),
                           label: Text(
-                            AppLocalizations.of(context)!
-                                .topicsRemoveFromCardsConfirmButton,
+                            useUnfollowCopyForUnsubscribe
+                                ? AppLocalizations.of(context)!.topicsUnfollowLabel
+                                : AppLocalizations.of(context)!
+                                    .topicsRemoveFromCardsConfirmButton,
                           ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: Theme.of(context).colorScheme.error,
