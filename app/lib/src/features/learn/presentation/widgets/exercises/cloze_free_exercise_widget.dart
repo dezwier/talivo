@@ -78,7 +78,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
   final ScrollController _scrollController = ScrollController();
-  final GlobalKey _textFieldKey = GlobalKey();
   bool _hasAnswered = false;
 
   /// Updates without [setState] when autoplay finishes so the evaluation card is not rebuilt.
