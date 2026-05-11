@@ -35,10 +35,6 @@ extension _DictionaryItemMetadata on _DictionaryItemWidgetState {
     final metaBaseline = (metaStyle?.fontSize ?? 12).toDouble();
     final topicWidgets = hasTopics
         ? widget.item.topics.map<Widget>((topic) {
-            final icon =
-                topic['icon'] != null && (topic['icon'] as String).isNotEmpty
-                    ? topic['icon'] as String
-                    : '📁';
             final topicTitleRaw = (topic['title'] ??
                     topic['name'] ??
                     topic['label'] ??
@@ -46,34 +42,12 @@ extension _DictionaryItemMetadata on _DictionaryItemWidgetState {
                     '')
                 .toString()
                 .trim();
-            final showTitleWithIcon = metaText == null && topicTitleRaw.isNotEmpty;
-
-            final iconOnlyWidget = Baseline(
+            final topicTitle = topicTitleRaw.isNotEmpty ? topicTitleRaw : 'Topic';
+            final displayWidget = Baseline(
               baseline: metaBaseline,
               baselineType: TextBaseline.alphabetic,
-              child: Text(
-                icon,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      fontSize: 18,
-                    ),
-              ),
+              child: Text(topicTitle, style: metaStyle),
             );
-            final iconWithTitleWidget = Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                iconOnlyWidget,
-                const SizedBox(width: 2),
-                Baseline(
-                  baseline: metaBaseline,
-                  baselineType: TextBaseline.alphabetic,
-                  child: Text(topicTitleRaw, style: metaStyle),
-                ),
-              ],
-            );
-            final displayWidget =
-                showTitleWithIcon ? iconWithTitleWidget : iconOnlyWidget;
             if (widget.onTopicTap == null) return displayWidget;
             return InkWell(
               onTap: () => widget.onTopicTap!(topic),
