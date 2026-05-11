@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -36,6 +37,9 @@ class DiscoveryExerciseWidget extends StatefulWidget {
 }
 
 class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
+  static const double _nextButtonBottomOffset = 16;
+  static const double _nextButtonExtraScrollMargin = 8;
+
   static void _addLanguageCode(List<String> out, String? raw) {
     final n = raw?.trim().toLowerCase();
     if (n == null || n.isEmpty) return;
@@ -54,6 +58,14 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
 
   Map<String, bool> _languageVisibility(List<String> codes) {
     return {for (final c in codes) c: true};
+  }
+
+  double _scrollBottomPadding(BuildContext context) {
+    final mediaQuery = MediaQuery.of(context);
+    return _nextButtonBottomOffset +
+        kExerciseNextButtonHeight +
+        mediaQuery.padding.bottom +
+        _nextButtonExtraScrollMargin;
   }
 
   @override
@@ -86,11 +98,13 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
+        final bottomPadding = _scrollBottomPadding(context);
         return SingleChildScrollView(
           child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            constraints:
+                BoxConstraints(minHeight: constraints.maxHeight + bottomPadding),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 0.0),
+              padding: EdgeInsets.fromLTRB(16.0, 8.0, 16.0, bottomPadding),
               child: Align(
                 alignment: Alignment.topCenter,
                 child: DictionaryItemWidget(
