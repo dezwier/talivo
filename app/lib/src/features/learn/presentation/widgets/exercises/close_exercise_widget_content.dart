@@ -4,12 +4,6 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
   Widget _buildCloseExerciseBody(BuildContext context) {
     const contentHorizontalPadding = 32.0;
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-    if (keyboardInset > 0 &&
-        _inputFocusNode != null &&
-        _inputFocusNode!.hasFocus &&
-        !_hasAnswered) {
-      _scrollToBottomForKeyboard();
-    }
     const nextButtonHeight = 48.0;
     const nextButtonMargin = 16.0;
     final safeBottomInset = MediaQuery.paddingOf(context).bottom;
@@ -190,7 +184,8 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         reportDisabledMessage: '',
         onReportPressed: () {},
         autoPlayImmersionFaceAudio: false,
-        useHubScrollableFaces: true,
+        useHubScrollableFaces: false,
+        prelayoutHiddenSizingFaces: false,
         flashcardFacePair: DictionaryFlashcardFacePair.learning,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
@@ -272,7 +267,8 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         reportDisabledMessage: '',
         onReportPressed: () {},
         autoPlayImmersionFaceAudio: false,
-        useHubScrollableFaces: true,
+        useHubScrollableFaces: false,
+        prelayoutHiddenSizingFaces: false,
         flashcardFacePair: const DictionaryFlashcardFacePair(
           frontMode: DictionaryFacePresentationMode.immersion,
           backMode: DictionaryFacePresentationMode.reproduction,

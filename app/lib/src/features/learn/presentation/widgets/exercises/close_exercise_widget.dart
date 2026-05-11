@@ -61,8 +61,7 @@ class CloseExerciseWidget extends StatefulWidget {
   State<CloseExerciseWidget> createState() => _CloseExerciseWidgetState();
 }
 
-class _CloseExerciseWidgetState extends State<CloseExerciseWidget>
-    with WidgetsBindingObserver {
+class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   List<String> _allWords = [];
   List<String> _wordLeadingPunctuation =
       []; // Leading punctuation (e.g. «) shown before word/blank
@@ -105,7 +104,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _cursorBlinkTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (!mounted || _hasAnswered || _waitingForAudio.value) return;
       setState(() {
@@ -143,21 +141,12 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _cursorBlinkTimer?.cancel();
     _waitingForAudio.dispose();
     _scrollController.dispose();
     _inputController?.dispose();
     _inputFocusNode?.dispose();
     super.dispose();
-  }
-
-  @override
-  void didChangeMetrics() {
-    super.didChangeMetrics();
-    if (_inputFocusNode?.hasFocus == true && !_hasAnswered) {
-      _scrollToBottomForKeyboard();
-    }
   }
 
   void _resetState() {
@@ -743,14 +732,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget>
     });
 
     _handleComplete();
-  }
-
-  void _scrollToBottomForKeyboard() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
-      final target = _scrollController.position.maxScrollExtent;
-      _scrollController.jumpTo(target);
-    });
   }
 
   void _setMarkAsCorrectOverride(bool value) {

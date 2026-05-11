@@ -72,8 +72,7 @@ class ClozeFreeExerciseWidget extends StatefulWidget {
       _ClozeFreeExerciseWidgetState();
 }
 
-class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
-    with WidgetsBindingObserver {
+class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
   String _originalPhrase = '';
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
@@ -101,7 +100,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _inputFocusNode.addListener(_handleInputFocusChange);
     _resetState();
     _startTracking();
@@ -133,7 +131,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _inputFocusNode.removeListener(_handleInputFocusChange);
     _inputController.dispose();
     _inputFocusNode.dispose();
@@ -142,35 +139,9 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
     super.dispose();
   }
 
-  @override
-  void didChangeMetrics() {
-    super.didChangeMetrics();
-    if (_inputFocusNode.hasFocus) {
-      _ensureInputFieldVisible();
-    }
-  }
-
   void _handleInputFocusChange() {
-    if (_inputFocusNode.hasFocus) {
-      _ensureInputFieldVisible();
-    }
-  }
-
-  void _ensureInputFieldVisible() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_inputFocusNode.hasFocus) return;
-      _scrollToBottomForKeyboard();
-    });
-  }
-
-  void _scrollToBottomForKeyboard() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_inputFocusNode.hasFocus || !_scrollController.hasClients) {
-        return;
-      }
-      final target = _scrollController.position.maxScrollExtent;
-      _scrollController.jumpTo(target);
-    });
+    if (!_inputFocusNode.hasFocus) return;
+    // No programmatic scrolling here: keep keyboard/focus transitions paint-safe.
   }
 
   void _resetState() {
@@ -204,11 +175,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget>
       _wasSkipped = false;
       _markAsCorrectOverride = false;
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || _hasAnswered || _waitingForAudio.value) return;
-      _inputFocusNode.requestFocus();
-      _scrollToBottomForKeyboard();
-    });
   }
 
   void _initializePhrase() {

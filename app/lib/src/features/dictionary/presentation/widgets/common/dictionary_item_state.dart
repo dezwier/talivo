@@ -677,10 +677,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final isBackVisible = normalizedAngle > (math.pi / 2) &&
             normalizedAngle < (3 * math.pi / 2);
 
+        final includeHiddenSizingFaces = widget.prelayoutHiddenSizingFaces;
         final flipStack = Stack(
           alignment: Alignment.topCenter,
           children: [
-            if (!widget.useHubScrollableFaces) ...[
+            if (!widget.useHubScrollableFaces && includeHiddenSizingFaces) ...[
               ExcludeSemantics(
                 child: IgnorePointer(
                   child: Opacity(
@@ -697,7 +698,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                   ),
                 ),
               ),
-            ] else
+            ] else if (widget.useHubScrollableFaces && includeHiddenSizingFaces)
               ExcludeSemantics(
                 child: IgnorePointer(
                   child: Opacity(
@@ -706,15 +707,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                   ),
                 ),
               ),
-            Positioned.fill(
-              child: isBackVisible
-                  ? Transform(
-                      alignment: Alignment.center,
-                      transform: Matrix4.identity()..rotateY(math.pi),
-                      child: visibleBackFace,
-                    )
-                  : visibleFrontFace,
-            ),
+            isBackVisible
+                ? Transform(
+                    alignment: Alignment.center,
+                    transform: Matrix4.identity()..rotateY(math.pi),
+                    child: visibleBackFace,
+                  )
+                : visibleFrontFace,
           ],
         );
 
