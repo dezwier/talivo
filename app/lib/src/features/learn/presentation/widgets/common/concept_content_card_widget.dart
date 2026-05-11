@@ -30,6 +30,7 @@ class ConceptContentCardWidget extends StatefulWidget {
 
   /// When false, hides the grammar breakdown control and inline expansion (e.g. match info → image).
   final bool showGrammarBreakdown;
+  final bool useRamillasForTerm;
 
   const ConceptContentCardWidget({
     super.key,
@@ -42,6 +43,7 @@ class ConceptContentCardWidget extends StatefulWidget {
     this.sessionLearningLanguageCode,
     this.alwaysShowVolumeIconForAudio = false,
     this.showGrammarBreakdown = true,
+    this.useRamillasForTerm = false,
   });
 
   @override
@@ -118,6 +120,7 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
     final learningLemmaId = widget.learningLemma['id'] as int?;
 
     final nativeTerm = widget.nativeLemma?['translation'] as String?;
+    final nativeDescription = widget.nativeLemma?['description'] as String?;
     final nativeLanguageCode = widget.nativeLemma != null
         ? (widget.nativeLemma!['language_code'] as String? ?? '').toLowerCase()
         : null;
@@ -168,7 +171,9 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                             fontWeight: FontWeight.bold,
                             fontFamily: learningLanguageCode == 'ev'
                                 ? 'TengwarAnnatar'
-                                : null,
+                                : (widget.useRamillasForTerm
+                                    ? 'tt_ramilas'
+                                    : null),
                           ) ??
                           const TextStyle(fontWeight: FontWeight.bold),
                       scriptName: learningScriptMeta.scriptName,
@@ -337,7 +342,9 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                               fontWeight: FontWeight.bold,
                               fontFamily: nativeLanguageCode == 'ev'
                                   ? 'TengwarAnnatar'
-                                  : null,
+                                  : (widget.useRamillasForTerm
+                                      ? 'tt_ramilas'
+                                      : null),
                             ) ??
                             const TextStyle(fontWeight: FontWeight.bold),
                         applyDbScriptSizing: false,
@@ -375,7 +382,9 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                               fontWeight: FontWeight.bold,
                               fontFamily: nativeLanguageCode == 'ev'
                                   ? 'TengwarAnnatar'
-                                  : null,
+                                  : (widget.useRamillasForTerm
+                                      ? 'tt_ramilas'
+                                      : null),
                             ) ??
                             const TextStyle(fontWeight: FontWeight.bold),
                         applyDbScriptSizing: false,
@@ -401,7 +410,41 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                   textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                   textAlign: TextAlign.center,
                 ),
-              // Native: no IPA, description, or audio — term only
+              if (widget.showDescription &&
+                  nativeLanguageCode != null &&
+                  nativeDescription != null &&
+                  nativeDescription.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text.rich(
+                  TextSpan(
+                    children: textSpansForSingleScriptPhrase(
+                      nativeLanguageCode == 'ev'
+                          ? transcribeToTengwar(nativeDescription)
+                          : nativeDescription,
+                      Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.6),
+                            fontFamily: nativeLanguageCode == 'ev'
+                                ? 'TengwarAnnatar'
+                                : null,
+                          ) ??
+                          TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.6),
+                          ),
+                      applyDbScriptSizing: false,
+                      useTengwarFont: nativeLanguageCode == 'ev',
+                    ),
+                  ),
+                  textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+              // Native: term + optional description (no IPA/audio)
             ],
           ],
         ),

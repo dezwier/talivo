@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+const double kExerciseNextButtonHeight = 48;
+
 /// Shared primary next/finish action used across exercise screens.
 class ExerciseNextButton extends StatelessWidget {
   final VoidCallback? onPressed;
@@ -16,7 +18,7 @@ class ExerciseNextButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 48,
+      height: kExerciseNextButtonHeight,
       child: FilledButton.icon(
         onPressed: onPressed,
         icon: Icon(icon),

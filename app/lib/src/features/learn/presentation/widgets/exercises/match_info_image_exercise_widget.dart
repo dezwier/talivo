@@ -227,6 +227,7 @@ class _MatchInfoImageExerciseWidgetState
             sessionLearningLanguageCode: widget.learningLanguage,
             alwaysShowVolumeIconForAudio: true,
             showGrammarBreakdown: false,
+            useRamillasForTerm: true,
           ),
 
           const SizedBox(height: 12),

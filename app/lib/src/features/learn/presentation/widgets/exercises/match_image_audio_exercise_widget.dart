@@ -326,8 +326,8 @@ class _MatchImageAudioExerciseWidgetState
             child: ListenableBuilder(
               listenable: LemmaAudioService.playingLemmaIdNotifier,
               builder: (context, _) {
-                final audioBusy =
-                    LemmaAudioService.playingLemmaIdNotifier.value != null;
+                final playingLemmaId =
+                    LemmaAudioService.playingLemmaIdNotifier.value;
                 return GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -348,6 +348,9 @@ class _MatchImageAudioExerciseWidgetState
                     }
 
                     final conceptId = concept.conceptId;
+                    final learningLemmaId = learningLemma['id'] as int?;
+                    final isThisButtonPlaying = learningLemmaId != null &&
+                        playingLemmaId == learningLemmaId;
 
                     final isSelected = _selectedCardIndex == index;
                     final isCorrectAnswer =
@@ -411,7 +414,7 @@ class _MatchImageAudioExerciseWidgetState
                       child: Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          onTap: (_hasAnswered || audioBusy)
+                          onTap: (_hasAnswered || isThisButtonPlaying)
                               ? null
                               : () => _handleButtonTap(index),
                           borderRadius: BorderRadius.circular(12),
@@ -425,7 +428,8 @@ class _MatchImageAudioExerciseWidgetState
                                       .colorScheme
                                       .onSurface
                                       .withValues(
-                                          alpha: audioBusy ? 0.35 : 0.7),
+                                          alpha:
+                                              isThisButtonPlaying ? 0.35 : 0.7),
                                 ),
                               ),
                               if (_hasAnswered && isSelected)

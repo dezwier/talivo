@@ -61,13 +61,18 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
   }
 
   static TextStyle termStyleFor(BuildContext context, DictionaryCard card) {
+    final baseFontSize = Theme.of(context).textTheme.bodyMedium?.fontSize ?? 14;
+    final isWord = card.entryKind == 'word';
+    final fontScale = isWord ? 1.36 : 1.18;
     final base = Theme.of(context).textTheme.bodyMedium?.copyWith(
+          fontSize: baseFontSize * fontScale,
           fontWeight: FontWeight.w500,
           color: Theme.of(context)
               .colorScheme
               .onSurface
               .withValues(alpha: 0.78),
           height: 1.35,
+          fontFamily: 'tt_ramilas',
         );
     if (card.languageCode.toLowerCase() == 'ev') {
       return base?.copyWith(fontFamily: 'TengwarAnnatar') ?? const TextStyle();
@@ -133,8 +138,8 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     // Image is flush with the top/left/right edges; only the lemma row gets
     // horizontal padding and a bottom inset.
     const horizontalTextPadding = 8.0;
-    const gapBelowImage = 8.0;
-    const bottomPadding = 8.0;
+    const gapBelowImage = 4.0;
+    const bottomPadding = 4.0;
     // Small slack so real Text.rich (flag + inline audio) does not overflow; avoid
     // over-reserving width which inflates wrapped line count and total height.
     const layoutSlack = 3.0;
@@ -208,6 +213,8 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
   static const double _inlineAudioIconSize = 16;
   /// Visual breathing room between the lemma term and the inline audio button.
   static const double _termToAudioGap = 8;
+  static const double _lemmaTopGap = 4;
+  static const double _lemmaBottomInset = 4;
 
   Widget _inlineLemmaLine(
     BuildContext context, {
@@ -300,6 +307,25 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
         },
       ),
     );
+    final lemmaContent = Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, _lemmaBottomInset),
+      child: card != null
+          ? _inlineLemmaLine(
+              context,
+              card: card,
+              showAudio: showAudio,
+            )
+          : Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4.0),
+              child: Text(
+                '—',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                ),
+              ),
+            ),
+    );
     return DecoratedBox(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
@@ -312,28 +338,19 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
         mainAxisSize: fillCellHeight ? MainAxisSize.max : MainAxisSize.min,
         children: [
           imageBlock,
-          const SizedBox(height: 8),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-            child: card != null
-                ? _inlineLemmaLine(
-                    context,
-                    card: card,
-                    showAudio: showAudio,
-                  )
-                : Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4.0),
-                    child: Text(
-                      '—',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color:
-                            theme.colorScheme.onSurface.withValues(alpha: 0.45),
-                      ),
-                    ),
-                  ),
-          ),
-          if (fillCellHeight) const Spacer(),
+          if (fillCellHeight)
+            Expanded(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: _lemmaTopGap),
+                  child: lemmaContent,
+                ),
+              ),
+            )
+          else ...[
+            const SizedBox(height: _lemmaTopGap),
+            lemmaContent,
+          ],
         ],
       ),
     );
