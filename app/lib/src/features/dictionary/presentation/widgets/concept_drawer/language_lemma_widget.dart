@@ -9,7 +9,6 @@ import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_servi
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
-import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_bullets_column.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
@@ -98,8 +97,6 @@ class LanguageLemmaWidget extends StatefulWidget {
   final bool inlineLemmaAudioAfterTitle;
 
   /// Inline grammar-breakdown icon/button (phrase/sentence). Independent of [showAudio].
-  final bool showGrammarBreakdownButton;
-
   /// When false, IPA is hidden but word metadata (gender, article, POS) may still show if [showExtraInfo].
   final bool showIpa;
   final bool centeredLayout;
@@ -144,7 +141,6 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.showGrammarTags = true,
     this.showAudio = true,
     this.inlineLemmaAudioAfterTitle = false,
-    this.showGrammarBreakdownButton = true,
     this.showIpa = true,
     this.centeredLayout = false,
     this.translationController,
@@ -250,19 +246,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     widget.onGrammarExpandedItemsChanged?.call(items);
   }
 
-  void _onGrammarToggle(GrammarBreakdownResult? result) {
-    if (result == null) {
-      setState(() {
-        _grammarExpanded = false;
-        _grammarItems = null;
-      });
-      _grammarAnimation.reverse();
-      widget.onGrammarExpandedItemsChanged?.call(null);
-    } else {
-      expandGrammarWith(result.breakdown);
-    }
-  }
-
   void _showCopiedBadgeAt(BuildContext context, Offset globalPosition) {
     final overlay = Overlay.of(context);
     late OverlayEntry entry;
@@ -310,7 +293,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final baseSize =
         AppTypography.scaleFontSize((titleLarge?.fontSize ?? 22) * 0.95);
     final isWordLemma = widget.card.id != 0 && widget.card.entryKind == 'word';
-    final phraseSize = isWordLemma ? baseSize * widget.wordTitleScale : baseSize * 1.00;
+    final phraseSize =
+        isWordLemma ? baseSize * widget.wordTitleScale : baseSize * 1.00;
     final baseStyle = titleLarge?.copyWith(
       fontSize: phraseSize,
     );
@@ -369,13 +353,12 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     }
 
     if (!useFullCardScriptRowsForTitle || displayScriptTexts.isEmpty) {
-      final out = <
-          ({
-            String text,
-            String scriptName,
-            String scriptCode,
-            double? learningFontSize,
-          })>[];
+      final out = <({
+        String text,
+        String scriptName,
+        String scriptCode,
+        double? learningFontSize,
+      })>[];
       if (metaScriptTexts.isEmpty) {
         out.add((
           text: displayPrimaryText,
@@ -409,13 +392,12 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         HtmlEntityDecoder.decode(displayScriptTexts.first.text.trim());
     final pDisplay =
         isPlaceholder ? primaryRaw : dictionaryLemmaSentenceCase(primaryRaw);
-    final rows = <
-        ({
-          String text,
-          String scriptName,
-          String scriptCode,
-          double? learningFontSize,
-        })>[
+    final rows = <({
+      String text,
+      String scriptName,
+      String scriptCode,
+      double? learningFontSize,
+    })>[
       (
         text: pDisplay,
         scriptName: displayScriptTexts.first.scriptName,
@@ -476,10 +458,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         ((displayTitleStyle ?? baseTitleStyle).fontSize ?? 22) * 1;
     final dotStyle = displayTitleStyle?.copyWith(
           fontSize: baseTitleStyle.fontSize,
-          color: Theme.of(context)
-              .colorScheme
-              .onSurface
-              .withValues(alpha: 0.36),
+          color:
+              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.36),
         ) ??
         baseTitleStyle;
     final rows = _lemmaTitleDbRows(
@@ -519,8 +499,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         }
       }
       final rawText = row.text;
-      final showText =
-          useTengwar ? transcribeToTengwar(rawText) : rawText;
+      final showText = useTengwar ? transcribeToTengwar(rawText) : rawText;
       final secondaryIndex = i - 1;
       final Color? rowColor = i == 0
           ? titlePrimaryColor
@@ -620,8 +599,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final isWordLemma = !isPlaceholder && entryKindNorm == 'word';
     final isPhraseOrSentence = !isPlaceholder &&
         (entryKindNorm == 'phrase' || entryKindNorm == 'sentence');
-    final showGrammarBreakdown =
-        widget.showGrammarBreakdownButton && !isWordLemma;
     final effectiveForceSecondaryInline =
         isWordLemma ? true : widget.forceSecondaryInline;
     final effectiveForceSecondaryOnNewLine =
@@ -648,7 +625,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
         !widget.isEditing;
     final baseTitleStyle = _getTitleTextStyle(context);
     final syncedAudioIconSize =
-        ((displayTitleStyle ?? baseTitleStyle).fontSize ?? 22).clamp(16.0, 34.0);
+        ((displayTitleStyle ?? baseTitleStyle).fontSize ?? 22)
+            .clamp(16.0, 34.0);
     final displayPrimaryText =
         (isPlaceholder || widget.titlePrimaryOverride != null)
             ? primaryScriptText
@@ -758,7 +736,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                 ),
           const SizedBox(height: 2),
         ],
-        widget.showTitle && widget.isEditing && widget.translationController != null
+        widget.showTitle &&
+                widget.isEditing &&
+                widget.translationController != null
             ? TextField(
                 controller: widget.translationController,
                 onChanged: (_) => widget.onTranslationChanged?.call(),
@@ -777,94 +757,105 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             : widget.showTitle && widget.customTitleBuilder != null
                 ? widget.customTitleBuilder!(context)
                 : widget.showTitle
-                ? GestureDetector(
-                onLongPressDown: (details) {
-                  _longPressGlobalPosition = details.globalPosition;
-                },
-                onLongPress: () {
-                  final position = _longPressGlobalPosition;
-                  final clipboardText = displaySecondaryScriptTexts.isNotEmpty
-                      ? '$displayPrimaryText | ${displaySecondaryScriptTexts.join(' | ')}'
-                      : displayPrimaryText;
-                  Clipboard.setData(ClipboardData(text: clipboardText));
-                  if (position != null && context.mounted) {
-                    _showCopiedBadgeAt(context, position);
-                  }
-                },
-                child: isPlaceholder
-                    ? MissingLemmaRow(
-                        languageCode: widget.languageCode,
-                        centeredLayout: isCenteredLayout,
-                      )
-                    : Text.rich(
-                        TextSpan(
-                          children: [
-                            ..._buildLemmaTitleRichChildren(
-                              context,
-                              isPlaceholder: isPlaceholder,
-                              displayTitleStyle: displayTitleStyle,
-                              applyLearningDbFontSizingToTitle:
-                                  applyLearningDbFontSizingToTitle,
-                              useFullCardScriptRowsForTitle:
-                                  useFullCardScriptRowsForTitle,
-                              learningFontSizingContext:
-                                  learningFontSizingContext,
-                              displayScriptTexts: scriptTexts,
-                              metaScriptTexts: scriptTextsMeta,
-                              displayPrimaryText: normalizedPrimaryText,
-                              displaySecondaryScriptTexts:
-                                  normalizedSecondaryTexts,
-                              isPhraseOrSentence: isPhraseOrSentence,
-                              forceSecondaryInline:
-                                  effectiveForceSecondaryInline,
-                              forceSecondaryOnNewLine:
-                                  effectiveForceSecondaryOnNewLine,
-                              titlePrimaryColor: widget.titlePrimaryColor,
-                              titleSecondaryColor: widget.titleSecondaryColor,
-                            ),
-                            if (inlineLemmaAudio) ...[
-                              const WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: SizedBox(width: 6),
-                              ),
-                              WidgetSpan(
-                                alignment: PlaceholderAlignment.middle,
-                                child: SizedBox(
-                                  width: syncedAudioIconSize,
-                                  height: syncedAudioIconSize,
-                                  child: Center(
-                                    child: Transform.translate(
-                                      offset: const Offset(0, -2),
-                                      child: LemmaAudioPlayer(
-                                        lemmaId: widget.card.id,
-                                        audioPath: widget.card.audioPath,
-                                        term: widget.card.translation,
-                                        description: widget.card.description,
-                                        languageCode: widget.card.languageCode,
-                                        onAudioUrlUpdated: widget.onAudioUrlUpdated,
-                                        iconSize: syncedAudioIconSize,
-                                        alwaysShowVolumeIcon: true,
-                                        enableForceRefreshOnLongPress: isAdminUser,
-                                        autoPlay: widget.lemmaAudioAutoPlay,
-                                      ),
+                    ? GestureDetector(
+                        onLongPressDown: (details) {
+                          _longPressGlobalPosition = details.globalPosition;
+                        },
+                        onLongPress: () {
+                          final position = _longPressGlobalPosition;
+                          final clipboardText = displaySecondaryScriptTexts
+                                  .isNotEmpty
+                              ? '$displayPrimaryText | ${displaySecondaryScriptTexts.join(' | ')}'
+                              : displayPrimaryText;
+                          Clipboard.setData(ClipboardData(text: clipboardText));
+                          if (position != null && context.mounted) {
+                            _showCopiedBadgeAt(context, position);
+                          }
+                        },
+                        child: isPlaceholder
+                            ? MissingLemmaRow(
+                                languageCode: widget.languageCode,
+                                centeredLayout: isCenteredLayout,
+                              )
+                            : Text.rich(
+                                TextSpan(
+                                  children: [
+                                    ..._buildLemmaTitleRichChildren(
+                                      context,
+                                      isPlaceholder: isPlaceholder,
+                                      displayTitleStyle: displayTitleStyle,
+                                      applyLearningDbFontSizingToTitle:
+                                          applyLearningDbFontSizingToTitle,
+                                      useFullCardScriptRowsForTitle:
+                                          useFullCardScriptRowsForTitle,
+                                      learningFontSizingContext:
+                                          learningFontSizingContext,
+                                      displayScriptTexts: scriptTexts,
+                                      metaScriptTexts: scriptTextsMeta,
+                                      displayPrimaryText: normalizedPrimaryText,
+                                      displaySecondaryScriptTexts:
+                                          normalizedSecondaryTexts,
+                                      isPhraseOrSentence: isPhraseOrSentence,
+                                      forceSecondaryInline:
+                                          effectiveForceSecondaryInline,
+                                      forceSecondaryOnNewLine:
+                                          effectiveForceSecondaryOnNewLine,
+                                      titlePrimaryColor:
+                                          widget.titlePrimaryColor,
+                                      titleSecondaryColor:
+                                          widget.titleSecondaryColor,
                                     ),
-                                  ),
+                                    if (inlineLemmaAudio) ...[
+                                      const WidgetSpan(
+                                        alignment: PlaceholderAlignment.middle,
+                                        child: SizedBox(width: 6),
+                                      ),
+                                      WidgetSpan(
+                                        alignment: PlaceholderAlignment.middle,
+                                        child: SizedBox(
+                                          width: syncedAudioIconSize,
+                                          height: syncedAudioIconSize,
+                                          child: Center(
+                                            child: Transform.translate(
+                                              offset: const Offset(0, -2),
+                                              child: LemmaAudioPlayer(
+                                                lemmaId: widget.card.id,
+                                                audioPath:
+                                                    widget.card.audioPath,
+                                                term: widget.card.translation,
+                                                description:
+                                                    widget.card.description,
+                                                languageCode:
+                                                    widget.card.languageCode,
+                                                onAudioUrlUpdated:
+                                                    widget.onAudioUrlUpdated,
+                                                iconSize: syncedAudioIconSize,
+                                                alwaysShowVolumeIcon: true,
+                                                enableForceRefreshOnLongPress:
+                                                    isAdminUser,
+                                                autoPlay:
+                                                    widget.lemmaAudioAutoPlay,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
                                 ),
+                                textHeightBehavior:
+                                    kScriptAwareRichTextHeightBehavior,
+                                textAlign: isCenteredLayout
+                                    ? TextAlign.center
+                                    : TextAlign.start,
+                                maxLines: isWordLemma ? 1 : null,
+                                softWrap: !isWordLemma,
+                                overflow: isWordLemma
+                                    ? TextOverflow.ellipsis
+                                    : TextOverflow.visible,
                               ),
-                            ],
-                          ],
-                        ),
-                        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-                        textAlign: isCenteredLayout
-                            ? TextAlign.center
-                            : TextAlign.start,
-                        maxLines: isWordLemma ? 1 : null,
-                        softWrap: !isWordLemma,
-                        overflow:
-                            isWordLemma ? TextOverflow.ellipsis : TextOverflow.visible,
-                      ),
-              )
-                : const SizedBox.shrink(),
+                      )
+                    : const SizedBox.shrink(),
         if ((widget.showTitleMetadataRow && showIpaMetadataRow) ||
             (showLemmaAudio && !inlineLemmaAudio)) ...[
           const SizedBox(height: 1),
@@ -910,10 +901,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
               ),
             ),
         ],
-        if ((widget.card.description != null &&
-                widget.card.description!.isNotEmpty &&
-                widget.showDescription) ||
-            (widget.card.id != 0 && showGrammarBreakdown)) ...[
+        if (widget.card.description != null &&
+            widget.card.description!.isNotEmpty &&
+            widget.showDescription) ...[
           SizedBox(height: widget.descriptionTopSpacing),
           SizedBox(
             width: isCenteredLayout ? double.infinity : null,
@@ -939,19 +929,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                     ? 'TengwarAnnatar'
                                     : null,
                           ),
-                    ),
-                  if (widget.card.id != 0 && showGrammarBreakdown)
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 4.0),
-                        child: GrammarBreakdownButton(
-                          lemmaId: widget.card.id,
-                          iconSize: 16.0,
-                          isExpanded: _grammarExpanded,
-                          onToggleExpand: _onGrammarToggle,
-                        ),
-                      ),
                     ),
                 ],
               ),
@@ -1093,15 +1070,13 @@ List<DictionaryCardScriptText> dictionaryCardResolvedScriptTextRows({
       enabledLearningScriptCodes != null;
   var scriptTexts = suppressScriptTexts
       ? <DictionaryCardScriptText>[]
-      : card.scriptTexts
-            .where((row) => row.text.trim().isNotEmpty)
-            .toList()
-        ..sort((a, b) {
-          if (a.isDefault != b.isDefault) {
-            return a.isDefault ? -1 : 1;
-          }
-          return a.learningOrder.compareTo(b.learningOrder);
-        });
+      : card.scriptTexts.where((row) => row.text.trim().isNotEmpty).toList()
+    ..sort((a, b) {
+      if (a.isDefault != b.isDefault) {
+        return a.isDefault ? -1 : 1;
+      }
+      return a.learningOrder.compareTo(b.learningOrder);
+    });
   if (applyScriptFilter) {
     final allow = enabledLearningScriptCodes
         .map((c) => c.trim().toLowerCase())

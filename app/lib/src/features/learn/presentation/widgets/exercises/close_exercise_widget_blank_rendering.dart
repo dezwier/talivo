@@ -1,22 +1,6 @@
 part of 'close_exercise_widget.dart';
 
 extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
-  /// Get the color for a letter at a specific position in a completed word.
-  Color _getLetterColor(int blankIndex, int letterIndex) {
-    if (blankIndex >= _blankIndices.length) return Colors.red;
-
-    final wordIndex = _blankIndices[blankIndex];
-    final expectedWord = _allWords[wordIndex];
-    final input =
-        blankIndex < _blankInputs.length ? _blankInputs[blankIndex] : '';
-
-    final colors = getClozeLetterColors(input, expectedWord);
-    if (letterIndex < colors.length) {
-      return colors[letterIndex];
-    }
-    return Colors.red;
-  }
-
   /// Minimum inner width so the blank reads like an [InputDecoration]-sized field.
   double _minBlankFieldInnerWidth(TextStyle style, int normalizedCharCount) {
     final n = normalizedCharCount <= 0 ? 1 : normalizedCharCount;
@@ -157,15 +141,58 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
       );
     } else {
       final spans = <TextSpan>[];
-      final displayLength = normalizedInput.length;
-      for (int i = 0; i < displayLength && i < input.length; i++) {
-        final color = _getLetterColor(blankIndex, i);
-        spans.add(TextSpan(
-          text: input[i],
-          style: baseTextStyle.copyWith(
-            color: color,
-          ),
-        ));
+      final inputChars = input.characters.toList();
+      final expectedChars = expectedWord.characters.toList();
+      final compareLength = inputChars.length > expectedChars.length
+          ? inputChars.length
+          : expectedChars.length;
+
+      for (int i = 0; i < compareLength; i++) {
+        final actual = i < inputChars.length ? inputChars[i] : null;
+        final expected = i < expectedChars.length ? expectedChars[i] : null;
+        final normalizedActual =
+            actual == null ? '' : normalizeClozeText(actual);
+        final normalizedExpected =
+            expected == null ? '' : normalizeClozeText(expected);
+        final isMatch = normalizedActual == normalizedExpected;
+
+        if (isMatch) {
+          if (expected != null) {
+            spans.add(
+              TextSpan(
+                text: expected,
+                style: baseTextStyle.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+            );
+          }
+          continue;
+        }
+
+        if (actual != null && actual.isNotEmpty) {
+          spans.add(
+            TextSpan(
+              text: actual,
+              style: baseTextStyle.copyWith(
+                color: Colors.red,
+                decoration: TextDecoration.lineThrough,
+                decorationColor: Colors.red,
+              ),
+            ),
+          );
+        }
+        if (expected != null && expected.isNotEmpty) {
+          spans.add(
+            TextSpan(
+              text: expected,
+              style: baseTextStyle.copyWith(
+                color: Colors.green,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          );
+        }
       }
 
       wordWidget = DefaultTextStyle(

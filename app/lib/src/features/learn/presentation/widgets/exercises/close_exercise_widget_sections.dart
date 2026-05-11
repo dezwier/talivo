@@ -128,7 +128,8 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
                     alignment: WrapAlignment.center,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      if (showLearningFlag && learningFlagLanguageCode.isNotEmpty)
+                      if (showLearningFlag &&
+                          learningFlagLanguageCode.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(right: 4),
                           child: LanguageFlagWidget(
@@ -137,44 +138,45 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
                           ),
                         ),
                       ...List.generate(allWords.length, (index) {
-                      final isBlank = blankIndices.contains(index);
-                      final blankIndex =
-                          isBlank ? blankIndices.indexOf(index) : -1;
-                      final leading = index < wordLeadingPunctuation.length
-                          ? wordLeadingPunctuation[index]
-                          : '';
-                      final trailing = index < wordTrailingPunctuation.length
-                          ? wordTrailingPunctuation[index]
-                          : '';
+                        final isBlank = blankIndices.contains(index);
+                        final blankIndex =
+                            isBlank ? blankIndices.indexOf(index) : -1;
+                        final leading = index < wordLeadingPunctuation.length
+                            ? wordLeadingPunctuation[index]
+                            : '';
+                        final trailing = index < wordTrailingPunctuation.length
+                            ? wordTrailingPunctuation[index]
+                            : '';
 
-                      if (isBlank && blankIndex >= 0) {
-                        return buildColoredWord(
-                          blankIndex,
-                          scaledInputBaseStyle: closeBlankTypingStyle,
-                        );
-                      }
-                      final revealedSegment =
-                          leading + allWords[index] + trailing;
-                      return Text.rich(
-                        TextSpan(
-                          children: textSpansForSingleScriptPhrase(
-                            closeLearningEv
-                                ? transcribeToTengwar(revealedSegment)
-                                : revealedSegment,
-                            closeRevealedPhraseRichBaseStyle,
-                            scriptName: learningScriptMeta.scriptName,
-                            scriptCode: learningScriptMeta.scriptCode,
-                            learningFontSizeFromApi:
-                                learningScriptMeta.learningFontSize,
-                            useTengwarFont: closeLearningEv,
-                            applyDbScriptSizing: applyExerciseSizing,
-                            learningFontSizingContext:
-                                learningFontSizingContext,
+                        if (isBlank && blankIndex >= 0) {
+                          return buildColoredWord(
+                            blankIndex,
+                            scaledInputBaseStyle: closeBlankTypingStyle,
+                          );
+                        }
+                        final revealedSegment =
+                            leading + allWords[index] + trailing;
+                        return Text.rich(
+                          TextSpan(
+                            children: textSpansForSingleScriptPhrase(
+                              closeLearningEv
+                                  ? transcribeToTengwar(revealedSegment)
+                                  : revealedSegment,
+                              closeRevealedPhraseRichBaseStyle,
+                              scriptName: learningScriptMeta.scriptName,
+                              scriptCode: learningScriptMeta.scriptCode,
+                              learningFontSizeFromApi:
+                                  learningScriptMeta.learningFontSize,
+                              useTengwarFont: closeLearningEv,
+                              applyDbScriptSizing: applyExerciseSizing,
+                              learningFontSizingContext:
+                                  learningFontSizingContext,
+                            ),
                           ),
-                        ),
-                        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-                      );
-                    }),
+                          textHeightBehavior:
+                              kScriptAwareRichTextHeightBehavior,
+                        );
+                      }),
                     ],
                   ),
                 ],
@@ -244,11 +246,9 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
             child: FilledButton.tonalIcon(
               onPressed: onSkip,
               style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerHigh,
-                foregroundColor:
-                    Theme.of(context).colorScheme.onSurfaceVariant,
+                backgroundColor:
+                    Theme.of(context).colorScheme.surfaceContainerHigh,
+                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -269,11 +269,9 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
             child: FilledButton.tonalIcon(
               onPressed: onHint,
               style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerHigh,
-                foregroundColor:
-                    Theme.of(context).colorScheme.onSurfaceVariant,
+                backgroundColor:
+                    Theme.of(context).colorScheme.surfaceContainerHigh,
+                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -378,101 +376,6 @@ class _CloseExerciseFallbackTurnableCard extends StatelessWidget {
       prelayoutFacesForHeight: false,
       front: _face(context, frontContent),
       back: _face(context, backContent),
-    );
-  }
-}
-
-/// Post-answer evaluation footer (revealed phrase or evaluation card +
-/// optional "Mark as correct" override + bottom slot reserved for the
-/// floating Next button).
-class _CloseExerciseEvaluationOverlay extends StatelessWidget {
-  final double bottomNextButtonSlotHeight;
-  final bool showEvaluationOnly;
-  final bool canRenderEvaluationCard;
-  final Widget Function() buildEvaluationCard;
-  final bool closeLearningEv;
-  final String originalPhrase;
-  final TextStyle closeRevealedPhraseRichBaseStyle;
-  final ({
-    String? scriptName,
-    String? scriptCode,
-    double? learningFontSize
-  }) learningScriptMeta;
-  final bool applyExerciseSizing;
-  final LearningFontSizingContext? learningFontSizingContext;
-  final bool hasRedLetters;
-  final bool markAsCorrectOverride;
-  final ValueChanged<bool> onMarkAsCorrectChanged;
-
-  const _CloseExerciseEvaluationOverlay({
-    required this.bottomNextButtonSlotHeight,
-    required this.showEvaluationOnly,
-    required this.canRenderEvaluationCard,
-    required this.buildEvaluationCard,
-    required this.closeLearningEv,
-    required this.originalPhrase,
-    required this.closeRevealedPhraseRichBaseStyle,
-    required this.learningScriptMeta,
-    required this.applyExerciseSizing,
-    required this.learningFontSizingContext,
-    required this.hasRedLetters,
-    required this.markAsCorrectOverride,
-    required this.onMarkAsCorrectChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: canRenderEvaluationCard
-              ? buildEvaluationCard()
-              : Text.rich(
-                  TextSpan(
-                    children: textSpansForSingleScriptPhrase(
-                      closeLearningEv
-                          ? transcribeToTengwar(originalPhrase)
-                          : originalPhrase,
-                      closeRevealedPhraseRichBaseStyle,
-                      scriptName: learningScriptMeta.scriptName,
-                      scriptCode: learningScriptMeta.scriptCode,
-                      learningFontSizeFromApi:
-                          learningScriptMeta.learningFontSize,
-                      useTengwarFont: closeLearningEv,
-                      applyDbScriptSizing: applyExerciseSizing,
-                      learningFontSizingContext: learningFontSizingContext,
-                    ),
-                  ),
-                  textAlign: TextAlign.center,
-                  textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-                ),
-        ),
-        if (hasRedLetters)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('Mark as correct'),
-                  Checkbox(
-                    value: markAsCorrectOverride,
-                    visualDensity: VisualDensity.compact,
-                    onChanged: (value) =>
-                        onMarkAsCorrectChanged(value ?? false),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        SizedBox(
-          height: showEvaluationOnly ? bottomNextButtonSlotHeight : 24,
-        ),
-      ],
     );
   }
 }
