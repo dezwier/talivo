@@ -143,12 +143,15 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         applyExerciseSizing && nativeTranslation.isEmpty;
     final evalItem =
         PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
-    final entryKind = evalItem
-        ?.getCardByLanguage(learningLanguageCode)
-        ?.entryKind
-        ?.trim()
-        .toLowerCase();
-    final evaluationLayout = exerciseEvaluationLayoutForEntryKind(entryKind);
+    final evalLearningCard = evalItem == null
+        ? null
+        : evalItem.getCardByLanguage(learningLanguageCode);
+    final isWordEvaluationEntry = evalItem
+            ?.getCardByLanguage(learningLanguageCode)
+            ?.entryKind
+            ?.trim()
+            .toLowerCase() ==
+        'word';
 
     final showEnterButton =
         !_hasAnswered && !_waitingForAudio.value && _areAllWordsFilled();
@@ -160,6 +163,149 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         evalItem != null && evalLanguages.isNotEmpty;
     final evaluationCardKey =
         ValueKey<String>('cloze_eval_${widget.exercise.id}');
+
+    TextStyle cardEvaluationTitleStyle() {
+      final theme = Theme.of(context);
+      final titleLarge = theme.textTheme.titleLarge;
+      final baseSize =
+          AppTypography.scaleFontSize((titleLarge?.fontSize ?? 22) * 0.95);
+      final phraseSize = isWordEvaluationEntry ? baseSize * 1.28 : baseSize;
+      return titleLarge?.copyWith(
+            fontSize: phraseSize,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+            fontFamily: 'tt_ramilas',
+          ) ??
+          TextStyle(
+            fontSize: phraseSize,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+            fontFamily: 'tt_ramilas',
+          );
+    }
+
+    List<InlineSpan> buildCardInlineEvaluationSpans(TextStyle baseStyle) {
+      final shouldRenderAsSuccess = !_isEffectiveFailureAttempt;
+      if (shouldRenderAsSuccess) {
+        return [
+          TextSpan(
+            text: _originalPhrase,
+            style: baseStyle.copyWith(color: Colors.green),
+          ),
+        ];
+      }
+
+      final inputChars = _userPhrase.characters.toList();
+      final expectedChars = _originalPhrase.characters.toList();
+      final compareLength = inputChars.length > expectedChars.length
+          ? inputChars.length
+          : expectedChars.length;
+      final spans = <InlineSpan>[];
+
+      for (int i = 0; i < compareLength; i++) {
+        final actual = i < inputChars.length ? inputChars[i] : null;
+        final expected = i < expectedChars.length ? expectedChars[i] : null;
+        final normalizedActual =
+            actual == null ? '' : normalizeClozeText(actual);
+        final normalizedExpected =
+            expected == null ? '' : normalizeClozeText(expected);
+        final isMatch = normalizedActual == normalizedExpected;
+
+        if (isMatch) {
+          if (expected != null) {
+            spans.add(TextSpan(text: expected, style: baseStyle));
+          }
+          continue;
+        }
+
+        if (actual != null && actual.isNotEmpty) {
+          spans.add(
+            TextSpan(
+              text: actual,
+              style: baseStyle.copyWith(
+                color: Colors.red,
+                decoration: TextDecoration.lineThrough,
+                decorationColor: Colors.red,
+              ),
+            ),
+          );
+        }
+        if (expected != null && expected.isNotEmpty) {
+          spans.add(
+            TextSpan(
+              text: expected,
+              style: baseStyle.copyWith(
+                color: Colors.green,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          );
+        }
+      }
+
+      return spans;
+    }
+
+    Widget buildCardEvaluationPhrase() {
+      final spans = <InlineSpan>[];
+      final titleStyle = cardEvaluationTitleStyle();
+      final syncedTitleIconSize =
+          (titleStyle.fontSize ?? 22).clamp(16.0, 34.0).toDouble();
+      if (learningFlagLanguageCode.isNotEmpty) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Transform.translate(
+                offset: const Offset(0, -3),
+                child: LanguageFlagWidget(
+                  languageCode: learningFlagLanguageCode,
+                  size: syncedTitleIconSize,
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      spans.addAll(
+        buildCardInlineEvaluationSpans(titleStyle),
+      );
+      if (evalLearningCard != null && evalLearningCard.id != 0) {
+        spans.add(const WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: SizedBox(width: 6),
+        ));
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: SizedBox(
+              width: syncedTitleIconSize,
+              height: syncedTitleIconSize,
+              child: Center(
+                child: Transform.translate(
+                  offset: const Offset(0, -2),
+                  child: LemmaAudioPlayer(
+                    lemmaId: evalLearningCard.id,
+                    audioPath: evalLearningCard.audioPath,
+                    term: evalLearningCard.translation,
+                    description: evalLearningCard.description,
+                    languageCode: evalLearningCard.languageCode,
+                    iconSize: syncedTitleIconSize,
+                    alwaysShowVolumeIcon: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      return Text.rich(
+        TextSpan(children: spans),
+        textAlign: TextAlign.center,
+        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+      );
+    }
 
     DictionaryItemWidget buildEvaluationCard() {
       return DictionaryItemWidget(
@@ -189,15 +335,8 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         flashcardFacePair: DictionaryFlashcardFacePair.learning,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
-        evaluationData: DictionaryItemEvaluationData(
-          languageCode: learningLanguageCode,
-          isSuccess: !_isFailureAttempt,
-          isNeutral: _wasSkipped || _hintUsed,
-          enteredText: _userPhrase,
-          correctText: _originalPhrase,
-          layout: evaluationLayout,
-          scriptHint: scriptHint,
-        ),
+        frontLearningTitleOverrideBuilder: (_, __, ___) =>
+            buildCardEvaluationPhrase(),
       );
     }
 
@@ -238,6 +377,39 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
             _handleComplete();
           }
         },
+      );
+    }
+
+    Widget buildEvaluatedPhrase() {
+      return _CloseExercisePhraseBlock(
+        contentHorizontalPadding: 16,
+        keyboardInset: 0,
+        showTranslationLine: false,
+        includeBottomSpacing: false,
+        showLearningFlag: true,
+        learningFlagLanguageCode: learningFlagLanguageCode,
+        translationDisplay: translationDisplay,
+        translationWithScript: translationWithScript,
+        translationLineMeta: translationLineMeta,
+        translationLineEv: translationLineEv,
+        applyTranslationScriptSizing: applyTranslationScriptSizing,
+        learningFontSizingContext: learningFontSizingContext,
+        allWords: _allWords,
+        wordLeadingPunctuation: _wordLeadingPunctuation,
+        wordTrailingPunctuation: _wordTrailingPunctuation,
+        blankIndices: _blankIndices,
+        learningScriptMeta: learningScriptMeta,
+        applyExerciseSizing: applyExerciseSizing,
+        closeLearningEv: closeLearningEv,
+        closeBlankTypingStyle: closeBlankTypingStyle,
+        closeRevealedPhraseRichBaseStyle: closeRevealedPhraseRichBaseStyle,
+        hasAnswered: _hasAnswered,
+        waitingForAudio: _waitingForAudio.value,
+        inputController: null,
+        inputFocusNode: null,
+        buildColoredWord: _buildColoredWord,
+        onTextChange: (_) {},
+        onTextSubmitted: (_) {},
       );
     }
 
@@ -417,7 +589,8 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
                               ),
                             ),
                             textAlign: TextAlign.center,
-                            textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+                            textHeightBehavior:
+                                kScriptAwareRichTextHeightBehavior,
                           ),
                         ),
                 ),
@@ -435,21 +608,35 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
                   height: 10 + keyboardInset,
                 ),
               ] else ...[
-                _CloseExerciseEvaluationOverlay(
-                  bottomNextButtonSlotHeight: bottomNextButtonSlotHeight,
-                  showEvaluationOnly: showEvaluationOnly,
-                  canRenderEvaluationCard: canRenderEvaluationCard,
-                  buildEvaluationCard: buildEvaluationCard,
-                  closeLearningEv: closeLearningEv,
-                  originalPhrase: _originalPhrase,
-                  closeRevealedPhraseRichBaseStyle:
-                      closeRevealedPhraseRichBaseStyle,
-                  learningScriptMeta: learningScriptMeta,
-                  applyExerciseSizing: applyExerciseSizing,
-                  learningFontSizingContext: learningFontSizingContext,
-                  hasRedLetters: _hasRedLetters,
-                  markAsCorrectOverride: _markAsCorrectOverride,
-                  onMarkAsCorrectChanged: _setMarkAsCorrectOverride,
+                const SizedBox(height: 12),
+                if (canRenderEvaluationCard)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: buildEvaluationCard(),
+                  )
+                else
+                  buildEvaluatedPhrase(),
+                if (_hasRedLetters)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text('Mark as correct'),
+                          Checkbox(
+                            value: _markAsCorrectOverride,
+                            visualDensity: VisualDensity.compact,
+                            onChanged: (value) =>
+                                _setMarkAsCorrectOverride(value ?? false),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                SizedBox(
+                  height: showEvaluationOnly ? bottomNextButtonSlotHeight : 24,
                 ),
               ],
             ],

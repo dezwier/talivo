@@ -88,7 +88,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         .where((lg) => lg.hasMultipleArticles)
         .map((lg) => lg.code.toLowerCase())
         .toSet();
-    final scriptHint = _buildScriptHint(learningLemma);
     final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
     final learningEvForTyping = learningLanguageCode == 'ev';
     final applyExerciseSizing = applyLearningScriptDbFontSizingForLemma(
@@ -116,12 +115,15 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     );
     final evalItem =
         PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
+    final evalLearningCard = evalItem == null
+        ? null
+        : evalItem.getCardByLanguage(learningLanguageCode);
     final entryKind = evalItem
         ?.getCardByLanguage(learningLanguageCode)
         ?.entryKind
         ?.trim()
         .toLowerCase();
-    final evaluationLayout = exerciseEvaluationLayoutForEntryKind(entryKind);
+    final isWordEvaluationEntry = entryKind == 'word';
     final entryKindForHint = entryKind ??
         entryKindFromLemmaJson(learningLemma)?.trim().toLowerCase();
     final l10n = AppLocalizations.of(context)!;
@@ -155,6 +157,147 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     final evaluationCardKey =
         ValueKey<String>('cloze_free_eval_${widget.exercise.id}');
 
+    TextStyle cardEvaluationTitleStyle() {
+      final theme = Theme.of(context);
+      final titleLarge = theme.textTheme.titleLarge;
+      final baseSize =
+          AppTypography.scaleFontSize((titleLarge?.fontSize ?? 22) * 0.95);
+      final phraseSize = isWordEvaluationEntry ? baseSize * 1.28 : baseSize;
+      return titleLarge?.copyWith(
+            fontSize: phraseSize,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+            fontFamily: 'tt_ramilas',
+          ) ??
+          TextStyle(
+            fontSize: phraseSize,
+            fontWeight: FontWeight.w700,
+            color: theme.colorScheme.onSurface,
+            fontFamily: 'tt_ramilas',
+          );
+    }
+
+    List<InlineSpan> buildCardInlineEvaluationSpans(TextStyle baseStyle) {
+      final shouldRenderAsSuccess = !_isEffectiveFailureAttempt;
+      if (shouldRenderAsSuccess) {
+        return [
+          TextSpan(
+            text: _originalPhrase,
+            style: baseStyle.copyWith(color: Colors.green),
+          ),
+        ];
+      }
+
+      final inputChars = _inputController.text.trim().characters.toList();
+      final expectedChars = _originalPhrase.characters.toList();
+      final compareLength = inputChars.length > expectedChars.length
+          ? inputChars.length
+          : expectedChars.length;
+      final spans = <InlineSpan>[];
+
+      for (int i = 0; i < compareLength; i++) {
+        final actual = i < inputChars.length ? inputChars[i] : null;
+        final expected = i < expectedChars.length ? expectedChars[i] : null;
+        final normalizedActual =
+            actual == null ? '' : normalizeClozeText(actual);
+        final normalizedExpected =
+            expected == null ? '' : normalizeClozeText(expected);
+        final isMatch = normalizedActual == normalizedExpected;
+
+        if (isMatch) {
+          if (expected != null) {
+            spans.add(TextSpan(text: expected, style: baseStyle));
+          }
+          continue;
+        }
+
+        if (actual != null && actual.isNotEmpty) {
+          spans.add(
+            TextSpan(
+              text: actual,
+              style: baseStyle.copyWith(
+                color: Colors.red,
+                decoration: TextDecoration.lineThrough,
+                decorationColor: Colors.red,
+              ),
+            ),
+          );
+        }
+        if (expected != null && expected.isNotEmpty) {
+          spans.add(
+            TextSpan(
+              text: expected,
+              style: baseStyle.copyWith(
+                color: Colors.green,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          );
+        }
+      }
+
+      return spans;
+    }
+
+    Widget buildCardEvaluationPhrase() {
+      final spans = <InlineSpan>[];
+      final titleStyle = cardEvaluationTitleStyle();
+      final syncedTitleIconSize =
+          (titleStyle.fontSize ?? 22).clamp(16.0, 34.0).toDouble();
+      if (learningFlagLanguageCode.isNotEmpty) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Transform.translate(
+                offset: const Offset(0, -3),
+                child: LanguageFlagWidget(
+                  languageCode: learningFlagLanguageCode,
+                  size: syncedTitleIconSize,
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      spans.addAll(buildCardInlineEvaluationSpans(titleStyle));
+      if (evalLearningCard != null && evalLearningCard.id != 0) {
+        spans.add(const WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: SizedBox(width: 6),
+        ));
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: SizedBox(
+              width: syncedTitleIconSize,
+              height: syncedTitleIconSize,
+              child: Center(
+                child: Transform.translate(
+                  offset: const Offset(0, -2),
+                  child: LemmaAudioPlayer(
+                    lemmaId: evalLearningCard.id,
+                    audioPath: evalLearningCard.audioPath,
+                    term: evalLearningCard.translation,
+                    description: evalLearningCard.description,
+                    languageCode: evalLearningCard.languageCode,
+                    iconSize: syncedTitleIconSize,
+                    alwaysShowVolumeIcon: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+      return Text.rich(
+        TextSpan(children: spans),
+        textAlign: TextAlign.center,
+        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+      );
+    }
+
     DictionaryItemWidget buildEvaluationCard() {
       return DictionaryItemWidget(
         key: evaluationCardKey,
@@ -183,15 +326,88 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         flashcardFacePair: DictionaryFlashcardFacePair.learning,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
-        evaluationData: DictionaryItemEvaluationData(
-          languageCode: learningLanguageCode,
-          isSuccess: !_isFailureAttempt,
-          isNeutral: _wasSkipped || _hintUsed,
-          enteredText: _inputController.text.trim(),
-          correctText: _originalPhrase,
-          layout: evaluationLayout,
-          scriptHint: scriptHint,
-        ),
+        frontLearningTitleOverrideBuilder: (_, __, ___) =>
+            buildCardEvaluationPhrase(),
+      );
+    }
+
+    List<InlineSpan> buildInlineEvaluationSpans(TextStyle baseStyle) {
+      if (!_hasRedLetters) {
+        return [TextSpan(text: _originalPhrase, style: baseStyle)];
+      }
+
+      final inputChars = _inputController.text.trim().characters.toList();
+      final expectedChars = _originalPhrase.characters.toList();
+      final compareLength = inputChars.length > expectedChars.length
+          ? inputChars.length
+          : expectedChars.length;
+      final spans = <InlineSpan>[];
+
+      for (int i = 0; i < compareLength; i++) {
+        final actual = i < inputChars.length ? inputChars[i] : null;
+        final expected = i < expectedChars.length ? expectedChars[i] : null;
+        final normalizedActual =
+            actual == null ? '' : normalizeClozeText(actual);
+        final normalizedExpected =
+            expected == null ? '' : normalizeClozeText(expected);
+        final isMatch = normalizedActual == normalizedExpected;
+
+        if (isMatch) {
+          if (expected != null) {
+            spans.add(TextSpan(text: expected, style: baseStyle));
+          }
+          continue;
+        }
+
+        if (actual != null && actual.isNotEmpty) {
+          spans.add(
+            TextSpan(
+              text: actual,
+              style: baseStyle.copyWith(
+                color: Colors.red,
+                decoration: TextDecoration.lineThrough,
+                decorationColor: Colors.red,
+              ),
+            ),
+          );
+        }
+        if (expected != null && expected.isNotEmpty) {
+          spans.add(
+            TextSpan(
+              text: expected,
+              style: baseStyle.copyWith(
+                color: Colors.green,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          );
+        }
+      }
+
+      return spans;
+    }
+
+    Widget buildEvaluationPhrase() {
+      final spans = <InlineSpan>[];
+      if (learningFlagLanguageCode.isNotEmpty) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: LanguageFlagWidget(
+                languageCode: learningFlagLanguageCode,
+                size: 24,
+              ),
+            ),
+          ),
+        );
+      }
+      spans.addAll(buildInlineEvaluationSpans(clozeTypingStyle));
+      return Text.rich(
+        TextSpan(children: spans),
+        textAlign: TextAlign.center,
+        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
       );
     }
 
@@ -207,7 +423,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
           const wordMaxWidth = 200.0;
           final targetMaxWidth = isWordEntry ? wordMaxWidth : sentenceMaxWidth;
           final maxFieldWidth = hasFlag
-              ? (constraints.maxWidth - flagWithGap).clamp(120.0, targetMaxWidth)
+              ? (constraints.maxWidth - flagWithGap)
+                  .clamp(120.0, targetMaxWidth)
               : constraints.maxWidth.clamp(120.0, targetMaxWidth);
           return Center(
             child: Row(
@@ -303,7 +520,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         reproductionShowDescriptionForAllEntries: true,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
-        frontLearningTitleOverrideBuilder: (_, __, ___) => buildExerciseInputField(),
+        frontLearningTitleOverrideBuilder: (_, __, ___) =>
+            buildExerciseInputField(),
         dismissKeyboardOnInteraction: true,
       );
     }
@@ -313,7 +531,10 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
               border: Border.all(
-                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.12),
+                color: Theme.of(context)
+                    .colorScheme
+                    .outline
+                    .withValues(alpha: 0.12),
               ),
             ),
             child: Column(
@@ -329,7 +550,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                     filterQuality: FilterQuality.medium,
                     errorBuilder: (context, error, stackTrace) {
                       return Container(
-                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
                         child: Icon(
                           Icons.broken_image,
                           size: 64,
@@ -509,8 +732,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                               backgroundColor: Theme.of(context)
                                   .colorScheme
                                   .surfaceContainerHigh,
-                              foregroundColor:
-                                  Theme.of(context).colorScheme.onSurfaceVariant,
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -534,8 +758,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                               backgroundColor: Theme.of(context)
                                   .colorScheme
                                   .surfaceContainerHigh,
-                              foregroundColor:
-                                  Theme.of(context).colorScheme.onSurfaceVariant,
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
@@ -580,32 +805,16 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                 ),
               ] else ...[
                 const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: canRenderEvaluationCard
-                      ? buildEvaluationCard()
-                      : Text.rich(
-                          TextSpan(
-                            children: textSpansForSingleScriptPhrase(
-                              learningEvForTyping
-                                  ? transcribeToTengwar(_originalPhrase)
-                                  : _originalPhrase,
-                              clozePhraseRichBaseStyle,
-                              scriptName: learningScriptMeta.scriptName,
-                              scriptCode: learningScriptMeta.scriptCode,
-                              learningFontSizeFromApi:
-                                  learningScriptMeta.learningFontSize,
-                              useTengwarFont: learningEvForTyping,
-                              applyDbScriptSizing: applyExerciseSizing,
-                              learningFontSizingContext:
-                                  learningFontSizingContext,
-                            ),
-                          ),
-                          textAlign: TextAlign.center,
-                          textHeightBehavior:
-                              kScriptAwareRichTextHeightBehavior,
-                        ),
-                ),
+                if (canRenderEvaluationCard)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: buildEvaluationCard(),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: buildEvaluationPhrase(),
+                  ),
                 if (_hasRedLetters)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
