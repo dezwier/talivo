@@ -321,8 +321,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         reportDisabledMessage: '',
         onReportPressed: () {},
         autoPlayImmersionFaceAudio: false,
-        useHubScrollableFaces: false,
-        prelayoutHiddenSizingFaces: false,
+        useHubScrollableFaces: true,
+        prelayoutHiddenSizingFaces: true,
         flashcardFacePair: DictionaryFlashcardFacePair.learning,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
@@ -442,7 +442,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                 ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxFieldWidth),
                   child: TextField(
-                    key: _textFieldKey,
                     controller: _inputController,
                     focusNode: _inputFocusNode,
                     autofocus: true,
@@ -511,13 +510,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         reportDisabledMessage: '',
         onReportPressed: () {},
         autoPlayImmersionFaceAudio: false,
-        useHubScrollableFaces: false,
-        prelayoutHiddenSizingFaces: false,
-        flashcardFacePair: const DictionaryFlashcardFacePair(
-          frontMode: DictionaryFacePresentationMode.immersion,
-          backMode: DictionaryFacePresentationMode.reproduction,
-        ),
-        reproductionShowDescriptionForAllEntries: true,
+        useHubScrollableFaces: true,
+        prelayoutHiddenSizingFaces: true,
+        flashcardFacePair: DictionaryFlashcardFacePair.learning,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>
@@ -577,7 +572,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         borderRadius: 16,
         outerPadding: EdgeInsets.zero,
         dismissKeyboardOnInteraction: true,
-        prelayoutFacesForHeight: false,
         front: face(buildExerciseInputField()),
         back: face(
           Text.rich(

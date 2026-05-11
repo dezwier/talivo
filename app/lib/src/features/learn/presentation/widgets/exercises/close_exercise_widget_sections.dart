@@ -373,7 +373,6 @@ class _CloseExerciseFallbackTurnableCard extends StatelessWidget {
       borderRadius: 16,
       outerPadding: EdgeInsets.zero,
       dismissKeyboardOnInteraction: true,
-      prelayoutFacesForHeight: false,
       front: _face(context, frontContent),
       back: _face(context, backContent),
     );
