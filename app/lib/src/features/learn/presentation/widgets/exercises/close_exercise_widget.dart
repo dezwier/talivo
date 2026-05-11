@@ -74,6 +74,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   TextEditingController? _inputController;
   FocusNode? _inputFocusNode;
   final ScrollController _scrollController = ScrollController();
+  double _lastKeyboardInset = 0;
   final List<bool> _isCorrect = []; // Track if each word is correct
   int _previousInputLength =
       0; // Track previous input length to detect backspace
@@ -140,6 +141,31 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     }
   }
 
+  void _ensureInputAreaVisibleAboveKeyboard({
+    required double keyboardInset,
+    required bool enabled,
+  }) {
+    final keyboardJustOpened = _lastKeyboardInset <= 0 && keyboardInset > 0;
+    final keyboardInsetIncreased = keyboardInset > _lastKeyboardInset + 1;
+    _lastKeyboardInset = keyboardInset;
+
+    if (!enabled || (!keyboardJustOpened && !keyboardInsetIncreased)) {
+      return;
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      final position = _scrollController.position;
+      final target = position.maxScrollExtent;
+      if (target <= position.pixels) return;
+      _scrollController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
   @override
   void dispose() {
     _cursorBlinkTimer?.cancel();
@@ -152,6 +178,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   void _resetState() {
     _blankAdvanceToken++;
+    _lastKeyboardInset = 0;
     _initializeWords();
     final imageUrl = widget.exercise.concept['image_url'] as String?;
     if (imageUrl != null && imageUrl.isNotEmpty) {

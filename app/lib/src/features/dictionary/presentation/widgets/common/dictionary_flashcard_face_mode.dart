@@ -37,6 +37,13 @@ class DictionaryFlashcardFacePair {
     backMode: DictionaryFacePresentationMode.immersion,
   );
 
+  /// Learning immersion on front; native reproduction on back (exercise input cards).
+  static const DictionaryFlashcardFacePair input =
+      DictionaryFlashcardFacePair(
+    frontMode: DictionaryFacePresentationMode.immersion,
+    backMode: DictionaryFacePresentationMode.reproduction,
+  );
+
   bool get useExplanationBackLayout =>
       backMode == DictionaryFacePresentationMode.explanation;
 
