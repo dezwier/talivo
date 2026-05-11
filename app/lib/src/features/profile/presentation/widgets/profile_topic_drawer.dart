@@ -573,7 +573,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
   }
 
   /// Called when Save is tapped in the settings sheet. May show visibility
-  /// confirmation dialog, then updates topic and pops the sheet.
+  /// confirmation dialog, then updates topic while keeping the sheet open.
   Future<void> _saveSettingsSheet(
     BuildContext sheetContext,
     String? newVisibility,
@@ -634,7 +634,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
     if (!proceed || !mounted) return;
     _editVisibility = newVal;
-    await _handleUpdateTopic(sheetContext, popOnSuccess: true);
+    await _handleUpdateTopic(
+      sheetContext,
+      popOnSuccess: false,
+      subtleSuccessFeedback: true,
+    );
   }
 
   Future<void> _handleDeleteTopic(BuildContext dialogContext) async {
@@ -704,8 +708,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
   }
 
-  Future<void> _handleUpdateTopic(BuildContext dialogContext,
-      {bool popOnSuccess = true}) async {
+  Future<void> _handleUpdateTopic(
+    BuildContext dialogContext, {
+    bool popOnSuccess = true,
+    bool subtleSuccessFeedback = false,
+  }) async {
     final title = _editTitleController.text.trim();
     if (title.isEmpty) {
       AppSnackbar.showError(
@@ -734,21 +741,18 @@ class _TopicDrawerState extends State<TopicDrawer> {
       _isUpdating = true;
     });
 
-    final result = await TopicService.updateTopic(
-      _currentTopic!.id,
-      name: title,
-      description: _editDescriptionController.text.trim().isNotEmpty
-          ? _editDescriptionController.text.trim()
-          : null,
-      icon: iconTrimmed.isNotEmpty ? iconTrimmed : null,
-      visibility: _editVisibility,
-    );
+    try {
+      final result = await TopicService.updateTopic(
+        _currentTopic!.id,
+        name: title,
+        description: _editDescriptionController.text.trim().isNotEmpty
+            ? _editDescriptionController.text.trim()
+            : null,
+        icon: iconTrimmed.isNotEmpty ? iconTrimmed : null,
+        visibility: _editVisibility,
+      );
 
-    setState(() {
-      _isUpdating = false;
-    });
-
-    if (result['success'] == true) {
+      if (result['success'] == true) {
       final updatedTopic = result['topic'] as Topic;
       setState(() {
         _currentTopic = updatedTopic;
@@ -766,12 +770,37 @@ class _TopicDrawerState extends State<TopicDrawer> {
       }
       widget.onTopicUpdated?.call(updatedTopic);
 
-      AppSnackbar.showSuccess(
-          context, AppLocalizations.of(context)!.topicsTopicUpdatedSuccess);
-    } else {
-      final errorMessage = result['error'] as String? ??
-          AppLocalizations.of(context)!.topicsTopicUpdateFailed;
-      AppSnackbar.showError(context, errorMessage);
+        if (subtleSuccessFeedback) {
+          AppSnackbar.showSuccessShort(
+            context,
+            AppLocalizations.of(context)!.topicsTopicUpdatedSuccess,
+          );
+        } else {
+          AppSnackbar.showSuccess(
+            context,
+            AppLocalizations.of(context)!.topicsTopicUpdatedSuccess,
+          );
+        }
+      } else {
+        final errorMessage = result['error'] as String? ??
+            AppLocalizations.of(context)!.topicsTopicUpdateFailed;
+        AppSnackbar.showError(context, errorMessage);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.showError(
+        context,
+        toFriendlyNetworkMessage(
+          e,
+          fallback: AppLocalizations.of(context)!.topicsTopicUpdateFailed,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdating = false;
+        });
+      }
     }
   }
 

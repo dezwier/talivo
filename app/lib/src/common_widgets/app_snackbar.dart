@@ -27,11 +27,9 @@ class AppSnackbar {
 
   static const Color _onTintedSnackForeground = Colors.white;
 
-  /// Distance from the physical bottom of the screen so the bar clears the app bottom bar.
+  /// Default-like bottom inset for floating snackbars.
   static double _bottomClearance(BuildContext context) {
-    return MediaQuery.viewPaddingOf(context).bottom +
-        kBottomNavigationBarHeight +
-        22;
+    return MediaQuery.viewPaddingOf(context).bottom + 16;
   }
 
   static EdgeInsets _floatingSnackMargin(BuildContext context) {
