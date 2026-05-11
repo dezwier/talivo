@@ -40,6 +40,7 @@ import 'package:archipelago/src/features/profile/presentation/widgets/profile_to
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart';
 
 part 'app_home_state.dart';
+part 'app_home_auth_bootstrap_coordinator.dart';
 part 'app_home_grammar_catalog_coordinator.dart';
 part 'app_home_push_coordinator.dart';
 

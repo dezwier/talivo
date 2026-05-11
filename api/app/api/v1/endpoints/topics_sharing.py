@@ -5,7 +5,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
-from app.api.v1.endpoints.topics_shared import (
+from app.services.topic_service.shared import (
     build_topic_response,
     is_accepted_share,
     require_first_topic_owner,

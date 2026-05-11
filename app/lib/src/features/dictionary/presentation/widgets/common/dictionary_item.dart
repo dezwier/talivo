@@ -25,6 +25,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 
 part 'dictionary_item_state.dart';
+part 'dictionary_item_metadata_extension.dart';
 part 'dictionary_item_face_extension.dart';
 part 'dictionary_item_face_image.dart';
 part 'dictionary_item_face_actions.dart';

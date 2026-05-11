@@ -51,6 +51,11 @@ Runtime state model:
 - Feature orchestration in `presentation/controllers`
 - UI composition in `presentation/screens` and `presentation/widgets`
 
+Hierarchy normalization rules:
+- Cross-feature UI must live in `features/shared/presentation` or `common_widgets` (not in a single feature folder with cross-feature consumers).
+- Large screen/state files should split into `*_coordinator.dart`, `*_formatter.dart`, or dedicated helper parts owned by the same feature.
+- App shell files under `app/lib/src/` should orchestrate navigation and delegate feature logic to feature-level coordinators.
+
 ## Admin Web Structure
 
 Primary entry points:
@@ -93,6 +98,11 @@ Routing shape:
 - Domain split examples:
   - Auth: `auth_login.py`, `auth_linking.py`, `auth_profile.py`, `auth_subscription.py`
   - Topics: `topics_read.py`, `topics_write.py`, `topics_social.py`, `topics_sharing.py`
+
+Service hierarchy rules:
+- Endpoint modules should import domain helpers from `services/*`, not from sibling endpoint modules.
+- Shared topic-domain helpers are canonical in `services/topic_service/*`; endpoint-level helpers are compatibility shims only.
+- Large services should extract cohesive helper modules while keeping stable import surfaces for endpoints.
 
 ## Canonical Layer Boundaries
 

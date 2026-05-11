@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlmodel import Session, select
 
-from app.api.v1.endpoints.topics_shared import (
+from app.services.topic_service.shared import (
     build_topic_response,
     require_topic,
     user_owns_topic,

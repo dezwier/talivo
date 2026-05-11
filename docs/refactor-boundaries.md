@@ -14,6 +14,8 @@ This file codifies strict boundaries for extraction PRs so large modules can be 
 - Endpoint functions call service helpers for multi-step workflows.
 - Endpoint files do not add new DB transaction orchestration unless unavoidable.
 - Side-effect order is unchanged in refactor-only PRs.
+- Endpoint modules do not import business helpers from other endpoint modules.
+- If a helper is reused by multiple endpoints, move it under `services/<domain>/`.
 
 ## Flutter Contracts
 
@@ -27,6 +29,8 @@ This file codifies strict boundaries for extraction PRs so large modules can be 
 - Screen state classes avoid introducing new API calls directly.
 - Long async flows move to helper/coordinator classes.
 - Stateful widgets delegate derived logic to reusable helpers/widgets.
+- Cross-feature widgets are placed in `features/shared/presentation` or `common_widgets`.
+- New large helper logic should be split into named parts/coordinators instead of growing `*_state.dart`.
 
 ## Rollout Rule
 
