@@ -557,6 +557,15 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     bool lemmaAudioAutoPlay = false,
   }) {
     final normalizedLanguageCode = languageCode.trim().toLowerCase();
+    final learningNorm = (widget.targetLanguageCode ?? '').trim().toLowerCase();
+    final useFrontLearningTitleOverride =
+        faceIdentity == 'front' &&
+            presentationMode == DictionaryFacePresentationMode.immersion &&
+            learningNorm.isNotEmpty &&
+            normalizedLanguageCode == learningNorm;
+    final frontLearningTitleOverrideBuilder = useFrontLearningTitleOverride
+        ? widget.frontLearningTitleOverrideBuilder
+        : null;
     final showGender =
         widget.languagesWithGender.contains(normalizedLanguageCode);
     final showArticle =
@@ -1112,6 +1121,9 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       final evaluationStackedRepro = evalStacked(appliesEvaluationRepro);
       final showNativeDefinitionForWord =
           card.entryKind?.trim().toLowerCase() == 'word';
+      final showDescriptionOnReproduction = widget
+              .reproductionShowDescriptionForAllEntries ||
+          showNativeDefinitionForWord;
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1126,7 +1138,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             nativeLanguageCodeForScriptSizing:
                 context.read<AuthProvider?>()?.currentUser?.langNative,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
-            showDescription: showNativeDefinitionForWord,
+            showDescription: showDescriptionOnReproduction,
             showExampleSentence: false,
             showExtraInfo: false,
             showIpa: false,
@@ -1220,8 +1232,12 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         presentationMode == DictionaryFacePresentationMode.immersion;
     final showIpaAndAudioOnFace = immersionRichLemma;
     final showInlineImmersionAudio = immersionRichLemma && card.id != 0;
+    final showInlineImmersionAudioOnTitle =
+        showInlineImmersionAudio && frontLearningTitleOverrideBuilder == null;
+    final frontCustomInputDescriptionTopSpacing =
+        frontLearningTitleOverrideBuilder == null ? 18.0 : 8.0;
     final showAudioOnImmersion =
-        showInlineImmersionAudio ||
+        showInlineImmersionAudioOnTitle ||
             (showIpaAndAudioOnFace && !widget.showImage);
     /// One-shot autoplay:
     /// - default stacks: front immersion face
@@ -1249,22 +1265,31 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                 context.read<AuthProvider?>()?.currentUser?.langNative,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
             showDescription: widget.showDescription,
+            showExampleSentence: widget.showExampleSentence,
             showExtraInfo: widget.showExtraInfo,
-            showIpa: showIpaAndAudioOnFace,
+            showIpa: showIpaAndAudioOnFace && widget.showIpa,
             showGender: showGender,
             showArticle: showArticle,
             centeredLayout: true,
             mutedTitle: forceMutedTitle,
             showGrammarTags: false,
             showAudio: showAudioOnImmersion,
-            inlineLemmaAudioAfterTitle: showInlineImmersionAudio,
+            inlineLemmaAudioAfterTitle: showInlineImmersionAudioOnTitle,
             showGrammarBreakdownButton: !widget.useHubScrollableFaces,
             lemmaAudioAutoPlay: lemmaAudioAutoPlayOnFace,
             onAudioUrlUpdated: widget.onLemmaAudioUrlUpdated == null
                 ? null
                 : (url) => widget.onLemmaAudioUrlUpdated!(card.id, url),
+            customTitleBuilder: frontLearningTitleOverrideBuilder == null
+                ? null
+                : (ctx) => frontLearningTitleOverrideBuilder(
+                      ctx,
+                      card,
+                      languageCode,
+                    ),
             showTitle: true,
             showTitleMetadataRow: true,
+            descriptionTopSpacing: frontCustomInputDescriptionTopSpacing,
             titlePrimaryOverride: evaluationPrimaryText,
             titlePrimaryColor: evaluationPrimaryColor,
             titleSecondaryOverride: evaluationSecondaryText,

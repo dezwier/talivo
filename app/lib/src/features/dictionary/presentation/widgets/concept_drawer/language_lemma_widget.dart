@@ -122,6 +122,7 @@ class LanguageLemmaWidget extends StatefulWidget {
   final bool suppressCardScriptTexts;
   final String? topLineOverride;
   final Color? topLineColor;
+  final WidgetBuilder? customTitleBuilder;
   final bool showTitle;
   final bool showTitleMetadataRow;
   final double descriptionTopSpacing;
@@ -162,6 +163,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.suppressCardScriptTexts = false,
     this.topLineOverride,
     this.topLineColor,
+    this.customTitleBuilder,
     this.showTitle = true,
     this.showTitleMetadataRow = true,
     this.descriptionTopSpacing = 18,
@@ -772,7 +774,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                   isDense: true,
                 ),
               )
-            : widget.showTitle
+            : widget.showTitle && widget.customTitleBuilder != null
+                ? widget.customTitleBuilder!(context)
+                : widget.showTitle
                 ? GestureDetector(
                 onLongPressDown: (details) {
                   _longPressGlobalPosition = details.globalPosition;

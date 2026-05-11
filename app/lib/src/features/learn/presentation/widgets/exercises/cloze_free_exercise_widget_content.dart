@@ -13,8 +13,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
     final learningLemma =
         exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
-    final nativeLemma =
-        exerciseConcept['native_lemma'] as Map<String, dynamic>?;
 
     if (imageUrl == null || imageUrl.isEmpty) {
       return Center(
@@ -77,6 +75,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     final learningTerm = learningLemma['translation'] as String?;
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningFlagLanguageCode = learningLanguageCode.isNotEmpty
+        ? learningLanguageCode
+        : (widget.learningLanguage ?? '').toLowerCase();
     final languages =
         Provider.of<LanguagesProvider>(context, listen: false).languages;
     final languagesWithGender = languages
@@ -88,24 +89,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         .map((lg) => lg.code.toLowerCase())
         .toSet();
     final scriptHint = _buildScriptHint(learningLemma);
-    final scriptLabel = scriptHint?.replaceFirst(
-        RegExp(r'^Script:\s*', caseSensitive: false), '');
-    final nativeTranslation =
-        (nativeLemma?['translation'] as String? ?? '').trim();
-    final translationWithScript = nativeTranslation.isEmpty
-        ? (scriptLabel == null || scriptLabel.isEmpty ? '' : '($scriptLabel)')
-        : (scriptLabel == null || scriptLabel.isEmpty
-            ? nativeTranslation
-            : '$nativeTranslation ($scriptLabel)');
-    final translationLineMeta = nativeTranslation.isNotEmpty
-        ? scriptMetaFromLemmaJson(nativeLemma)
-        : scriptMetaFromLemmaJson(learningLemma);
-    final translationLineEv = nativeTranslation.isNotEmpty
-        ? (nativeLemma?['language_code'] as String? ?? '').toLowerCase() == 'ev'
-        : learningLanguageCode == 'ev';
-    final translationDisplay = translationLineEv
-        ? transcribeToTengwar(translationWithScript)
-        : translationWithScript;
     final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
     final learningEvForTyping = learningLanguageCode == 'ev';
     final applyExerciseSizing = applyLearningScriptDbFontSizingForLemma(
@@ -131,8 +114,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
       applyDbScriptSizing: applyExerciseSizing,
       learningFontSizingContext: learningFontSizingContext,
     );
-    final applyTranslationScriptSizing =
-        applyExerciseSizing && nativeTranslation.isEmpty;
     final evalItem =
         PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
     final entryKind = evalItem
@@ -183,6 +164,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         languageVisibility: _languageVisibility(evalLanguages),
         languagesToShow: evalLanguages,
         allItems: [evalItem],
+        showConceptInfo: false,
         showTopicIconsInCenteredMetadata: true,
         showLongPressActions: false,
         showActionButtons: false,
@@ -208,6 +190,177 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
           correctText: _originalPhrase,
           layout: evaluationLayout,
           scriptHint: scriptHint,
+        ),
+      );
+    }
+
+    Widget buildExerciseInputField() {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final hasFlag = learningFlagLanguageCode.isNotEmpty;
+          const flagWithGap = 24.0;
+          final maxFieldWidth = hasFlag
+              ? (constraints.maxWidth - flagWithGap).clamp(120.0, 420.0)
+              : constraints.maxWidth.clamp(120.0, 420.0);
+          return Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (hasFlag)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6, top: 9),
+                    child: LanguageFlagWidget(
+                      languageCode: learningFlagLanguageCode,
+                      size: 24,
+                    ),
+                  ),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: maxFieldWidth),
+                  child: TextField(
+                    key: _textFieldKey,
+                    controller: _inputController,
+                    focusNode: _inputFocusNode,
+                    autofocus: true,
+                    onTap: _ensureInputFieldVisible,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: clozeTypingStyle,
+                    scrollPadding: const EdgeInsets.fromLTRB(
+                      20,
+                      20,
+                      20,
+                      180,
+                    ),
+                    onChanged: (_) => _handleExerciseInputChanged(),
+                    onSubmitted: (_) {
+                      if (showEnterButton) _evaluateAndComplete();
+                    },
+                    decoration: InputDecoration(
+                      hintText: inputHintText,
+                      border: const OutlineInputBorder(),
+                      filled: true,
+                      fillColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerHighest
+                          .withValues(alpha: 0.5),
+                    ),
+                    minLines: 1,
+                    maxLines: null,
+                    textInputAction: TextInputAction.done,
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    }
+
+    DictionaryItemWidget buildExerciseCard() {
+      return DictionaryItemWidget(
+        item: evalItem!,
+        sourceLanguageCode: widget.nativeLanguage,
+        targetLanguageCode: widget.learningLanguage,
+        languageVisibility: _languageVisibility(evalLanguages),
+        languagesToShow: evalLanguages,
+        allItems: [evalItem],
+        showConceptInfo: false,
+        showDescription: true,
+        showExampleSentence: false,
+        showExtraInfo: false,
+        showIpa: false,
+        showTopicIconsInCenteredMetadata: true,
+        showLongPressActions: false,
+        showActionButtons: false,
+        editEnabled: false,
+        editDisabledMessage: '',
+        onEditPressed: () {},
+        learnEnabled: false,
+        learnDisabledMessage: '',
+        onLearnPressed: () {},
+        reportEnabled: false,
+        reportDisabledMessage: '',
+        onReportPressed: () {},
+        autoPlayImmersionFaceAudio: false,
+        useHubScrollableFaces: true,
+        flashcardFacePair: const DictionaryFlashcardFacePair(
+          frontMode: DictionaryFacePresentationMode.immersion,
+          backMode: DictionaryFacePresentationMode.reproduction,
+        ),
+        reproductionShowDescriptionForAllEntries: true,
+        languagesWithGender: languagesWithGender,
+        languagesWithMultipleArticles: languagesWithMultipleArticles,
+        frontLearningTitleOverrideBuilder: (_, __, ___) => buildExerciseInputField(),
+        dismissKeyboardOnInteraction: true,
+      );
+    }
+
+    Widget buildFallbackCardShell() {
+      Widget face(Widget content) => DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.12),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AspectRatio(
+                  aspectRatio: 1.0,
+                  child: Image.network(
+                    imageUrl,
+                    fit: BoxFit.cover,
+                    cacheWidth: 1024,
+                    cacheHeight: 1024,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                        child: Icon(
+                          Icons.broken_image,
+                          size: 64,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.3),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: content,
+                ),
+              ],
+            ),
+          );
+
+      return TurnableYAxisCard(
+        borderRadius: 16,
+        outerPadding: EdgeInsets.zero,
+        dismissKeyboardOnInteraction: true,
+        front: face(buildExerciseInputField()),
+        back: face(
+          Text.rich(
+            TextSpan(
+              children: textSpansForSingleScriptPhrase(
+                learningEvForTyping
+                    ? transcribeToTengwar(_originalPhrase)
+                    : _originalPhrase,
+                clozePhraseRichBaseStyle,
+                scriptName: learningScriptMeta.scriptName,
+                scriptCode: learningScriptMeta.scriptCode,
+                learningFontSizeFromApi: learningScriptMeta.learningFontSize,
+                useTengwarFont: learningEvForTyping,
+                applyDbScriptSizing: applyExerciseSizing,
+                learningFontSizingContext: learningFontSizingContext,
+              ),
+            ),
+            textAlign: TextAlign.center,
+            textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+          ),
         ),
       );
     }
@@ -321,148 +474,38 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (canRenderEvaluationCard && !showEvaluationOnly)
-                Offstage(
-                  offstage: true,
-                  child: buildEvaluationCard(),
-                ),
               if (!showEvaluationOnly) ...[
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(78.0, 16.0, 78.0, 12),
-                  child: Center(
-                    child: Container(
-                      constraints:
-                          const BoxConstraints(maxWidth: 300, maxHeight: 300),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12.0),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12.0),
-                        child: AspectRatio(
-                          aspectRatio: 1.0,
-                          child: Image.network(
-                            imageUrl,
-                            fit: BoxFit.cover,
-                            cacheWidth: 1024,
-                            cacheHeight: 1024,
-                            filterQuality: FilterQuality.medium,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
-                                child: Icon(
-                                  Icons.broken_image,
-                                  size: 64,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.3),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                if (translationWithScript.isNotEmpty)
-                  Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: contentHorizontalPadding,
-                    ),
-                    child: Center(
-                      child: Text.rich(
-                        TextSpan(
-                          children: textSpansForSingleScriptPhrase(
-                            translationDisplay,
-                            Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.7),
-                                    ) ??
-                                TextStyle(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.7),
-                                ),
-                            scriptName: translationLineMeta.scriptName,
-                            scriptCode: translationLineMeta.scriptCode,
-                            learningFontSizeFromApi:
-                                translationLineMeta.learningFontSize,
-                            useTengwarFont: translationLineEv,
-                            applyDbScriptSizing: applyTranslationScriptSizing,
-                            learningFontSizingContext:
-                                learningFontSizingContext,
-                          ),
-                        ),
-                        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                Padding(
                   padding: EdgeInsets.symmetric(
-                    horizontal: contentHorizontalPadding,
+                    horizontal: contentHorizontalPadding / 2,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        key: _textFieldKey,
-                        controller: _inputController,
-                        focusNode: _inputFocusNode,
-                        autofocus: true,
-                        onTap: _ensureInputFieldVisible,
-                        textCapitalization: TextCapitalization.sentences,
-                        style: clozeTypingStyle,
-                        scrollPadding: const EdgeInsets.fromLTRB(
-                          20,
-                          20,
-                          20,
-                          180,
-                        ),
-                        onChanged: (_) => setState(() {}),
-                        onSubmitted: (_) {
-                          if (showEnterButton) _evaluateAndComplete();
-                        },
-                        decoration: InputDecoration(
-                          hintText: inputHintText,
-                          border: const OutlineInputBorder(),
-                          filled: true,
-                          fillColor: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest
-                              .withValues(alpha: 0.5),
-                        ),
-                        minLines: 1,
-                        maxLines: null,
-                        textInputAction: TextInputAction.done,
-                      ),
-                    ],
-                  ),
+                  child: canRenderEvaluationCard
+                      ? buildExerciseCard()
+                      : buildFallbackCardShell(),
                 ),
-                SizedBox(height: 16 + keyboardInset),
+                const SizedBox(height: 26),
                 if (showActionButtons)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 60.0),
+                    padding: const EdgeInsets.symmetric(horizontal: 16.0),
                     child: Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton.icon(
+                          child: FilledButton.tonalIcon(
                             onPressed: _handleSkip,
-                            style: OutlinedButton.styleFrom(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHigh,
+                              foregroundColor:
+                                  Theme.of(context).colorScheme.onSurfaceVariant,
+                              elevation: 1.5,
+                              shadowColor: Colors.black.withValues(alpha: 0.22),
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
-                                vertical: 10,
+                                vertical: 14,
                               ),
-                              minimumSize: const Size(0, 38),
+                              minimumSize: const Size(0, 48),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(6),
@@ -474,15 +517,22 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: OutlinedButton.icon(
+                          child: FilledButton.tonalIcon(
                             onPressed: _handleHint,
-                            style: OutlinedButton.styleFrom(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHigh,
+                              foregroundColor:
+                                  Theme.of(context).colorScheme.onSurfaceVariant,
+                              elevation: 1.5,
+                              shadowColor: Colors.black.withValues(alpha: 0.22),
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
-                                vertical: 10,
+                                vertical: 14,
                               ),
-                              minimumSize: const Size(0, 38),
+                              minimumSize: const Size(0, 48),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(6),
@@ -498,12 +548,14 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                             onPressed:
                                 showEnterButton ? _evaluateAndComplete : null,
                             style: FilledButton.styleFrom(
+                              elevation: 1.5,
+                              shadowColor: Colors.black.withValues(alpha: 0.22),
                               visualDensity: VisualDensity.compact,
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 10,
-                                vertical: 10,
+                                vertical: 14,
                               ),
-                              minimumSize: const Size(0, 38),
+                              minimumSize: const Size(0, 48),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(6),
@@ -516,7 +568,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                       ],
                     ),
                   ),
-                const SizedBox(height: 16),
+                SizedBox(
+                  height: 10 + keyboardInset,
+                ),
               ] else ...[
                 const SizedBox(height: 8),
                 Padding(
@@ -557,11 +611,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                           Checkbox(
                             value: _markAsCorrectOverride,
                             visualDensity: VisualDensity.compact,
-                            onChanged: (value) {
-                              setState(() {
-                                _markAsCorrectOverride = value ?? false;
-                              });
-                            },
+                            onChanged: (value) =>
+                                _setMarkAsCorrectOverride(value ?? false),
                           ),
                         ],
                       ),

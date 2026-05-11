@@ -313,6 +313,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   }
 
   void _onHorizontalDragStart(DragStartDetails details) {
+    if (widget.dismissKeyboardOnInteraction) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
     _flipController.stop();
     _lastTapTargetAngle =
         (_rotationAngle / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
@@ -804,6 +807,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     final wrappedCard = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) {
+        if (widget.dismissKeyboardOnInteraction) {
+          FocusManager.instance.primaryFocus?.unfocus();
+        }
         _hideActionOverlay();
         if (widget.onTap != null) {
           widget.onTap?.call();
