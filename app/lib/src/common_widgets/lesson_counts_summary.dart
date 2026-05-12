@@ -35,6 +35,13 @@ class LessonCountsSummary extends StatelessWidget {
         .fold<int>(0, (sum, d) => sum + d.count);
   }
 
+  static int dueCount(LeitnerDistribution? distribution) {
+    if (distribution == null) return 0;
+    return distribution.distribution
+        .where((d) => d.bin >= 1)
+        .fold<int>(0, (sum, d) => sum + d.countDue);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -42,6 +49,8 @@ class LessonCountsSummary extends StatelessWidget {
     final newCount = LessonCountsSummary.newCount(leitnerDistribution);
     final learningCount = LessonCountsSummary.learningCount(leitnerDistribution);
     final graduatedCount = LessonCountsSummary.graduatedCount(leitnerDistribution);
+    final effectiveDueCardsCount =
+        LessonCountsSummary.dueCount(leitnerDistribution);
     final scriptLevelTotal = newCount + learningCount + graduatedCount;
     final totalCount =
         scriptLevelTotal > 0 ? scriptLevelTotal : conceptsWithBothLanguagesCount;
@@ -56,7 +65,7 @@ class LessonCountsSummary extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final cardsSuffix = l10n.leaderboardCountLabelCards;
     final firstNextReviewAt = leitnerDistribution?.firstNextReviewAt;
-    final showDueTimeOnCounter = dueCardsCount == 0 &&
+    final showDueTimeOnCounter = effectiveDueCardsCount == 0 &&
         firstNextReviewAt != null &&
         firstNextReviewAt.isAfter(DateTime.now());
     final dueLabel = showDueTimeOnCounter
@@ -74,7 +83,7 @@ class LessonCountsSummary extends StatelessWidget {
       newCount,
       learningCount,
       graduatedCount,
-      dueCardsCount,
+      effectiveDueCardsCount,
       totalCount,
     ];
 

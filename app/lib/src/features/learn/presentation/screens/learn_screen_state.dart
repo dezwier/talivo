@@ -40,6 +40,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   Timer? _searchLeitnerDebounceTimer;
   int _lastHandledSingleConceptLessonKey = -1;
   bool _isStartingSingleConceptLesson = false;
+  LessonScenario? _lastFinishedLessonScenario;
   List<Map<String, dynamic>> _learningScriptOptions = [];
 
   int _learnTutorialRunId = 0;
@@ -291,6 +292,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     try {
       if (!mounted || switchToken != _activeLanguageSwitchToken) return;
       await _handleRefresh();
+      await _controller.prefetchWorkoutsForModes(
+        cardModes: const ['learned', 'new', 'practice'],
+      );
     } finally {
       if (mounted && switchToken == _activeLanguageSwitchToken) {
         setState(() => _learnHubLessonActionsPending = false);
@@ -496,20 +500,13 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
   void _showDismissConfirmation() async {
     final hasProgress = _controller.exercisePerformances.isNotEmpty;
+    final finishedScenario = _controller.activeLessonScenario;
 
     if (!hasProgress) {
       // No progress to save, just dismiss
+      _lastFinishedLessonScenario = finishedScenario;
       await _controller.dismissLesson();
-      if (mounted) {
-        setState(() {
-          // Keep start-screen counters/buttons stable after dismissing a lesson.
-          _lessonStartSnapshotOverride ??= _LearnStartSnapshot.fromState(
-            controller: _controller,
-            leitnerDistribution: _leitnerDistribution,
-            isLoadingLeitner: _isLoadingLeitner,
-          );
-        });
-      }
+      await _refreshAfterLessonSync();
       return;
     }
 
@@ -580,20 +577,14 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     if (result != null) {
       if (result == true) {
         // Save progress
+        _lastFinishedLessonScenario = finishedScenario;
         await _controller.dismissLesson(saveProgress: true);
         await _refreshAfterLessonSync();
       } else {
         // Discard progress
+        _lastFinishedLessonScenario = finishedScenario;
         await _controller.dismissLesson(saveProgress: false);
-        if (mounted) {
-          setState(() {
-            _lessonStartSnapshotOverride ??= _LearnStartSnapshot.fromState(
-              controller: _controller,
-              leitnerDistribution: _leitnerDistribution,
-              isLoadingLeitner: _isLoadingLeitner,
-            );
-          });
-        }
+        await _refreshAfterLessonSync();
       }
     }
   }
@@ -787,6 +778,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                           await _controller.generateWorkout(
                             cardsToLearn: cardsToLearn,
                             cardMode: cardMode,
+                            preferCached: true,
                           );
                           _controller.startLesson();
                         },

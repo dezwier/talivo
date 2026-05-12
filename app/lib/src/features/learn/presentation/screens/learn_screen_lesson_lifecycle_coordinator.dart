@@ -2,6 +2,7 @@ part of 'learn_screen.dart';
 
 extension _LearnScreenStateLessonLifecycleCoordinator on _LearnScreenState {
   Future<void> _handleFinishLesson() async {
+    _lastFinishedLessonScenario = _controller.activeLessonScenario;
     // Finish the lesson (shows report card and starts DB update)
     await _controller.finishLesson();
     // Note: We don't refresh data here - we wait until user clicks "Done" on report card
@@ -35,6 +36,21 @@ extension _LearnScreenStateLessonLifecycleCoordinator on _LearnScreenState {
       cardsToLearn: cardsToLearn,
       cardMode: 'learned',
     );
+    final scenario = _lastFinishedLessonScenario;
+    if (scenario == LessonScenario.newCards) {
+      await _controller.prefetchWorkoutsForModes(
+        cardModes: const ['new', 'practice'],
+      );
+    } else if (scenario == LessonScenario.practiceCards) {
+      await _controller.prefetchWorkoutsForModes(
+        cardModes: const ['practice'],
+      );
+    } else {
+      await _controller.prefetchWorkoutsForModes(
+        cardModes: const ['learned'],
+      );
+    }
+    _lastFinishedLessonScenario = null;
 
     // Single setState at the end to reduce "reloading multiple times" feeling
     if (mounted) {
