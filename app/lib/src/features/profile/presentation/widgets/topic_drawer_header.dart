@@ -66,6 +66,18 @@ class TopicDrawerHeader extends StatelessWidget {
         canLeaveSharedTopic ||
         isViewerOnlySharedRecipient ||
         (topic.visibility == 'public' && topic.userSubscribed == true);
+    final titleStyle = Theme.of(context).textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.bold,
+        );
+    final hasCount = !hideTitleCount && totalItems != null;
+    final hasDescription =
+        topic.description != null && topic.description!.trim().isNotEmpty;
+    final subtitleParts = <String>[
+      if (hasCount) totalItems.toString(),
+      if (hasDescription) topic.description!.trim(),
+    ];
+    final subtitleText = subtitleParts.join(' • ');
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16.0, 12.0, 12.0, 0.0),
       child: Column(
@@ -81,114 +93,28 @@ class TopicDrawerHeader extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(
-                      child: Text(
-                        topic.name,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    Text(
+                      topic.name,
+                      style: titleStyle,
+                      softWrap: true,
                     ),
-                    if (!hideTitleCount && totalItems != null) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        totalItems.toString(),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              fontSize: 12,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.5),
-                            ),
-                      ),
-                    ],
                   ],
                 ),
               ),
-              const SizedBox(width: 4),
-              SizedBox(
-                width: 34,
-                height: 34,
-                child: IconButton(
-                  icon: const Icon(Icons.file_download_outlined, size: 20),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 34,
-                    minHeight: 34,
-                  ),
-                  visualDensity: const VisualDensity(
-                    horizontal: 0,
-                    vertical: 0,
-                  ),
-                  onPressed: onExport,
-                  tooltip: 'Export Flashcards',
-                ),
-              ),
-              const SizedBox(width: 6),
-              _buildCreatorAvatar(context),
               const SizedBox(width: 8),
-              // Visibility count: only for public (people + follower count)
-              if (topic.visibility == 'public') ...[
-                Icon(
-                  topic.userSubscribed == true ||
-                          topic.userTopicOwner == true ||
-                          topic.createdByUserId == currentUser.id
-                      ? Icons.people
-                      : Icons.people_outline,
-                  size: 14,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  topic.subscribedCount.toString(),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontSize: 12,
-                      ),
-                ),
-              ],
-              if (canOpenMenu || topic.visibility == 'public') ...[
-                const SizedBox(width: 4),
-                SizedBox(
-                  width: 34,
-                  height: 34,
-                  child: canOpenMenu
-                      ? IconButton(
-                          icon: const Icon(Icons.more_vert, size: 22),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 34,
-                            minHeight: 34,
-                          ),
-                          visualDensity: const VisualDensity(
-                            horizontal: 0,
-                            vertical: 0,
-                          ),
-                          onPressed: onSettings,
-                          tooltip: AppLocalizations.of(context)!
-                              .topicsTopicSettingsTooltip,
-                        )
-                      : TopicSubscribeIconButton(
-                          compact: true,
-                          compactBoxSize: 34,
-                          compactIconSize: 22,
-                          userSubscribed: topic.userSubscribed == true,
-                          isSubscribing: isSubscribing,
-                          onPressed: onFollowUnfollow,
-                        ),
-                ),
-              ],
+              _buildHeaderActionBadge(
+                context,
+                canOpenMenu: canOpenMenu,
+              ),
             ],
           ),
-          if (topic.description != null && topic.description!.isNotEmpty) ...[
-            const SizedBox(height: 8),
+          if (subtitleText.isNotEmpty) ...[
+            const SizedBox(height: 4),
             Text(
-              topic.description!,
+              subtitleText,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: Theme.of(context)
                         .colorScheme
@@ -228,6 +154,111 @@ class TopicDrawerHeader extends StatelessWidget {
       onTap: onCreatorTap,
       behavior: HitTestBehavior.opaque,
       child: avatar,
+    );
+  }
+
+  Widget _buildHeaderActionBadge(
+    BuildContext context, {
+    required bool canOpenMenu,
+  }) {
+    final List<Widget> badgeItems = <Widget>[
+      SizedBox(
+        width: 32,
+        height: 32,
+        child: IconButton(
+          icon: const Icon(Icons.file_download_outlined, size: 19),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(
+            minWidth: 32,
+            minHeight: 32,
+          ),
+          visualDensity: const VisualDensity(
+            horizontal: 0,
+            vertical: 0,
+          ),
+          onPressed: onExport,
+          tooltip: 'Export Flashcards',
+        ),
+      ),
+      _buildCreatorAvatar(context),
+    ];
+
+    // Visibility count: only for public (people + follower count)
+    if (topic.visibility == 'public') {
+      badgeItems.add(
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              topic.userSubscribed == true ||
+                      topic.userTopicOwner == true ||
+                      topic.createdByUserId == currentUser.id
+                  ? Icons.people
+                  : Icons.people_outline,
+              size: 14,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.6),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              topic.subscribedCount.toString(),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    fontSize: 12,
+                  ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (canOpenMenu || topic.visibility == 'public') {
+      badgeItems.add(
+        SizedBox(
+          width: 32,
+          height: 32,
+          child: canOpenMenu
+              ? IconButton(
+                  icon: const Icon(Icons.more_vert, size: 20),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
+                  visualDensity: const VisualDensity(
+                    horizontal: 0,
+                    vertical: 0,
+                  ),
+                  onPressed: onSettings,
+                  tooltip: AppLocalizations.of(context)!
+                      .topicsTopicSettingsTooltip,
+                )
+              : TopicSubscribeIconButton(
+                  compact: true,
+                  compactBoxSize: 36,
+                  compactIconSize: 24,
+                  userSubscribed: topic.userSubscribed == true,
+                  isSubscribing: isSubscribing,
+                  onPressed: onFollowUnfollow,
+                ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color:
+            Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
+        children: badgeItems,
+      ),
     );
   }
 }
