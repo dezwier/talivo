@@ -219,7 +219,7 @@ def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
     )
     assert response.status_code == 200
     data = response.json()
-    assert data["ipa"] == "/ha.lo/"
+    assert data["ipa"] == "ha.lo"
 
 
 def test_generate_ipa_from_phrase_empty_returns_400(client: TestClient):
