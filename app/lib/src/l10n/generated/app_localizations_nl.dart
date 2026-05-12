@@ -1778,6 +1778,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsDeleteTopicButton => 'Verwijderen';
 
   @override
+  String get topicsDeleteCardsInTopicQuestion =>
+      'Wil je de kaarten in dit topic ook verwijderen?';
+
+  @override
   String get topicsDeleteTopicConfirmMessage =>
       'Weet je zeker dat je dit topic eiland wilt verwijderen? Dit kan niet ongedaan worden gemaakt.';
 

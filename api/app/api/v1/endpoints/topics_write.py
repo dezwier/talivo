@@ -1,6 +1,6 @@
 """Topics write endpoints."""
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import and_
 from sqlmodel import Session, select
 
@@ -17,6 +17,7 @@ from app.models.enums import TopicShareStatus, TopicVisibility
 from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import CreateTopicRequest, TopicResponse, UpdateTopicRequest
+from app.services.concept_service import delete_concept_and_associated_resources_no_commit
 from app.services.subscription_service import is_user_subscriber
 from app.services.topic_quota_service import get_owned_topic_count, get_topic_islands_limit
 
@@ -167,6 +168,7 @@ async def update_topic(
 @router.delete("/{topic_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_topic(
     topic_id: int,
+    delete_cards: bool = Query(False),
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -179,9 +181,18 @@ async def delete_topic(
         detail="Cannot delete another user's topic",
     )
 
-    concept_topics = session.exec(select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)).all()
-    for concept_topic in concept_topics:
-        session.delete(concept_topic)
+    concept_topics = session.exec(
+        select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)
+    ).all()
+    concept_ids = list({concept_topic.concept_id for concept_topic in concept_topics})
+
+    if delete_cards:
+        for concept_id in concept_ids:
+            delete_concept_and_associated_resources_no_commit(session, concept_id)
+
+    if not delete_cards:
+        for concept_topic in concept_topics:
+            session.delete(concept_topic)
     user_topics = session.exec(select(UserTopic).where(UserTopic.topic_id == topic_id)).all()
     for user_topic in user_topics:
         session.delete(user_topic)

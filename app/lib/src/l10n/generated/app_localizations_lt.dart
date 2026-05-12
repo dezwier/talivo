@@ -1787,6 +1787,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsDeleteTopicButton => 'Ištrinti temą';
 
   @override
+  String get topicsDeleteCardsInTopicQuestion =>
+      'Ar norite taip pat ištrinti šios temos korteles?';
+
+  @override
   String get topicsDeleteTopicConfirmMessage =>
       'Ar tikrai norite ištrinti šią temą? Šio veiksmo negalima atšaukti.';
 
