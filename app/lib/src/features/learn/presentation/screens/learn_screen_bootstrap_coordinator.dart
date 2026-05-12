@@ -28,6 +28,9 @@ extension _LearnScreenStateBootstrapCoordinator on _LearnScreenState {
     }
     _controller.initialize().whenComplete(() {
       unawaited(_loadLearningScriptsForFilter());
+      unawaited(_controller.prefetchWorkoutsForModes(
+        cardModes: const ['learned', 'new', 'practice'],
+      ));
       if (mounted) {
         _mutateState(() {
           _isInitializingController = false;

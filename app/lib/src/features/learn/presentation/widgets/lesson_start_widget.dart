@@ -177,7 +177,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final newCardsCount = widget.leitnerDistribution?.newConceptsCount ?? 0;
     final learningCardsCount =
         LessonCountsSummary.learningCount(widget.leitnerDistribution);
-    final dueCardsCount = widget.dueCardsCount;
+    final dueCardsCount = LessonCountsSummary.dueCount(widget.leitnerDistribution);
     final colorScheme = Theme.of(context).colorScheme;
     final canStartAnyScenario = widget.onGenerateAndStartLesson != null &&
         widget.cardCount > 0 &&
