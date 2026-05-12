@@ -524,6 +524,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>
             buildExerciseInputField(),
+        inputDescriptionTopSpacingOverride: 12.0,
         dismissKeyboardOnInteraction: true,
       );
     }

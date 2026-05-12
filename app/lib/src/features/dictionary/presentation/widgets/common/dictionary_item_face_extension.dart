@@ -1254,7 +1254,15 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     final showInlineImmersionAudioOnTitle =
         showInlineImmersionAudio && frontLearningTitleOverrideBuilder == null;
     final frontCustomInputDescriptionTopSpacing =
-        frontLearningTitleOverrideBuilder == null ? 18.0 : 8.0;
+        frontLearningTitleOverrideBuilder == null
+            ? 18.0
+            : (widget.inputDescriptionTopSpacingOverride != null &&
+                    widget.flashcardFacePair == DictionaryFlashcardFacePair.input
+                ? widget.inputDescriptionTopSpacingOverride!
+                : widget.compactInputDescriptionSpacing &&
+                    widget.flashcardFacePair == DictionaryFlashcardFacePair.input
+                ? 0.0
+                : 18.0);
     final showAudioOnImmersion = showInlineImmersionAudioOnTitle ||
         (showIpaAndAudioOnFace && !widget.showImage);
 
