@@ -136,6 +136,56 @@ def test_get_lemmas_by_concept_includes_entry_kind_and_lemma_word(
         assert data[0]["lemma_word"]["example_sentence"] == "Het huis is groot."
 
 
+def test_update_lemma_clears_description_and_ipa_when_explicitly_empty(
+    client: TestClient,
+    test_user,
+):
+    user, auth_headers = test_user
+    with Session(engine) as session:
+        latin_script_id = _ensure_language_has_latin_default_script(session, "en")
+        concept = Concept(user_id=user.id, term="hello")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            description="Greeting.",
+            ipa="həˈloʊ",
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.flush()
+        session.add(
+            LemmaScript(
+                lemma_id=lemma.id,
+                script_id=latin_script_id,
+                text="Hello",
+            )
+        )
+        session.commit()
+        lemma_id = lemma.id
+
+    response = client.put(
+        f"/api/v1/lemmas/{lemma_id}",
+        headers=auth_headers,
+        json={"description": "", "ipa": ""},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["description"] is None
+    assert data["ipa"] is None
+
+    with Session(engine) as session:
+        updated = session.get(Lemma, lemma_id)
+        assert updated is not None
+        assert updated.description is None
+        assert updated.ipa is None
+
+
 def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
     """POST /api/v1/lemma/generate-ipa returns generated IPA."""
     def _mock_call_gemini_api(prompt: str, system_instruction=None):

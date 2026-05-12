@@ -437,8 +437,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onGetCurrentSettingsReady?.call(() {
         return {
-          'cardsToLearn': 10,
-          'cardMode': 'learned',
+          'cardsToLearn': widget.cardsToLearn,
+          'cardMode': widget.cardMode,
         };
       });
     });

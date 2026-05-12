@@ -574,8 +574,8 @@ async def update_lemma(
             lemma.updated_at = datetime.utcnow()
             lemma.updated_by_user_id = current_user.id
     
-    if request.description is not None:
-        lemma.description = request.description.strip()
+    if "description" in request.model_fields_set:
+        lemma.description = (request.description or "").strip() or None
         lemma.updated_at = datetime.utcnow()
         lemma.updated_by_user_id = current_user.id
     
@@ -587,7 +587,7 @@ async def update_lemma(
     grammar_breakdown_surface_changed = (
         request.translation is not None
         or request.script_texts is not None
-        or request.description is not None
+        or "description" in request.model_fields_set
     )
     
     try:

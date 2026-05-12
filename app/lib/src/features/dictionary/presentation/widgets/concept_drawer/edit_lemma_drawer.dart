@@ -81,10 +81,8 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
         await DictionaryService.instance.updateCard(
           cardId: widget.card.id,
           translation: phrase,
-          ipa: normalizeIpaOrNull(_ipaController.text),
-          description: _descriptionController.text.trim().isEmpty
-              ? null
-              : _descriptionController.text.trim(),
+          ipa: normalizeIpa(_ipaController.text),
+          description: _descriptionController.text.trim(),
         );
       }
       if (!mounted) return;
