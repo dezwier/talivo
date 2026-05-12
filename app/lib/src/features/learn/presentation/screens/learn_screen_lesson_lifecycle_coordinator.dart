@@ -29,11 +29,11 @@ extension _LearnScreenStateLessonLifecycleCoordinator on _LearnScreenState {
     final cardsToLearn = _getCurrentWidgetSettings != null
         ? (_getCurrentWidgetSettings!()['cardsToLearn'] as int)
         : _controller.cardsToLearn;
-    // Always restore Learn hub in auto mode after any lesson/report flow.
+    // Always restore Learn hub in review mode after any lesson/report flow.
     // This prevents practice-mode filters from leaking into counters/button enablement.
     await _controller.refresh(
       cardsToLearn: cardsToLearn,
-      cardMode: 'auto',
+      cardMode: 'learned',
     );
 
     // Single setState at the end to reduce "reloading multiple times" feeling

@@ -447,8 +447,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       if (_authProvider.currentUser != null &&
           _stateController.learningLanguage != null &&
           _stateController.learningLanguage!.isNotEmpty) {
-        await loadNewCards(
-            cardMode: 'auto'); // Use auto mode to pick due cards first
+        await loadNewCards(cardMode: 'learned');
         _initializedUserId = userId;
       } else {
         _stateController.setLoading(false);
@@ -477,8 +476,7 @@ class LearnController extends ChangeNotifier implements FilterState {
           'Please set your learning language in Profile settings') {
         _stateController.setErrorMessage(null);
         _stateController.setLoading(true);
-        await loadNewCards(
-            cardMode: 'auto'); // Use auto mode to pick due cards first
+        await loadNewCards(cardMode: 'learned');
       }
     }
   }
@@ -487,9 +485,8 @@ class LearnController extends ChangeNotifier implements FilterState {
     bool isRefresh = false,
     String? cardMode,
   }) async {
-    // Use provided cardMode or current one, but handle 'auto' mode
-    final requestedMode = cardMode ?? _stateController.cardMode;
-    final isAutoMode = requestedMode == 'auto' || requestedMode.isEmpty;
+    final requestedMode =
+        (cardMode == null || cardMode.isEmpty) ? 'learned' : cardMode;
 
     if (_authProvider.currentUser == null ||
         _stateController.learningLanguage == null) {
@@ -512,62 +509,30 @@ class LearnController extends ChangeNotifier implements FilterState {
     _stateController.setErrorMessage(null);
 
     try {
-      Map<String, dynamic> result;
-      String effectiveMode;
+      final includeNewCards = requestedMode == 'new';
+      final includeLearnedCards =
+          requestedMode == 'learned' || requestedMode == 'practice';
+      final maxN = includeNewCards ? 4 : _stateController.cardsToLearn;
+      _stateController.setCardMode(requestedMode);
 
-      if (isAutoMode) {
-        // Single API call: backend tries due first, then new (card_mode=auto)
-        result = await LearnService.getNewCards(
-          userId: _authProvider.currentUser!.id,
-          language: _stateController.learningLanguage!,
-          nativeLanguage: _authProvider.currentUser!.langNative,
-          maxN: _stateController.cardsToLearn,
-          search: _searchQuery.trim().isNotEmpty ? _searchQuery.trim() : null,
-          topicIds: getEffectiveTopicIds(),
-          includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-          hasImages: getEffectiveHasImages(),
-          hasAudio: getEffectiveHasAudio(),
-          isComplete: getEffectiveIsComplete(),
-          includeWithUserLemma: true,
-          includeWithoutUserLemma: false,
-          leitnerBins: getEffectiveLeitnerBinsForUser(),
-          learningStatus: getEffectiveLearningStatus(),
-          learningScriptCodes:
-              _filterController.getEffectiveLearningScriptCodes(),
-          cardMode: 'auto',
-        );
-        effectiveMode = result['effective_card_mode'] as String? ?? 'new';
-        _stateController.setCardMode(effectiveMode);
-      } else {
-        // Use explicit mode
-        final includeNewCards = requestedMode == 'new';
-        final includeLearnedCards =
-            requestedMode == 'learned' || requestedMode == 'practice';
-        effectiveMode = requestedMode;
-        _stateController.setCardMode(requestedMode);
-
-        final maxN = includeNewCards ? 4 : _stateController.cardsToLearn;
-
-        result = await LearnService.getNewCards(
-          userId: _authProvider.currentUser!.id,
-          language: _stateController.learningLanguage!,
-          nativeLanguage: _authProvider.currentUser!.langNative,
-          maxN: maxN,
-          search: _searchQuery.trim().isNotEmpty ? _searchQuery.trim() : null,
-          topicIds: getEffectiveTopicIds(),
-          includeWithoutTopic: _filterController.showLemmasWithoutTopic,
-          hasImages: getEffectiveHasImages(),
-          hasAudio: getEffectiveHasAudio(),
-          isComplete: getEffectiveIsComplete(),
-          includeWithUserLemma: includeLearnedCards,
-          includeWithoutUserLemma: includeNewCards,
-          leitnerBins: getEffectiveLeitnerBinsForUser(),
-          learningStatus: getEffectiveLearningStatus(),
-          learningScriptCodes:
-              _filterController.getEffectiveLearningScriptCodes(),
-          cardMode: requestedMode,
-        );
-      }
+      final result = await LearnService.getNewCards(
+        userId: _authProvider.currentUser!.id,
+        language: _stateController.learningLanguage!,
+        nativeLanguage: _authProvider.currentUser!.langNative,
+        maxN: maxN,
+        search: _searchQuery.trim().isNotEmpty ? _searchQuery.trim() : null,
+        topicIds: getEffectiveTopicIds(),
+        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+        hasImages: getEffectiveHasImages(),
+        hasAudio: getEffectiveHasAudio(),
+        isComplete: getEffectiveIsComplete(),
+        includeWithUserLemma: includeLearnedCards,
+        includeWithoutUserLemma: includeNewCards,
+        leitnerBins: getEffectiveLeitnerBinsForUser(),
+        learningStatus: getEffectiveLearningStatus(),
+        learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
+        cardMode: requestedMode,
+      );
 
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
@@ -592,8 +557,7 @@ class LearnController extends ChangeNotifier implements FilterState {
         );
 
         final resolvedScenario = _resolveScenarioFromLoadedResult(
-          cardMode: effectiveMode,
-          dueCardsCount: result['due_cards_count'] as int? ?? 0,
+          cardMode: requestedMode,
         );
         _stateController.setActiveLessonScenario(resolvedScenario);
 
@@ -611,9 +575,9 @@ class LearnController extends ChangeNotifier implements FilterState {
 
           final exercisesResult = await LearnService.generateExercises(
             concepts: concepts,
-            cardMode: effectiveMode == 'practice' ? 'learned' : effectiveMode,
+            cardMode: requestedMode == 'practice' ? 'learned' : requestedMode,
             dueConceptIds: dueConceptIdsList,
-            lessonFlow: effectiveMode == 'practice' ? 'practice_swipe' : null,
+            lessonFlow: requestedMode == 'practice' ? 'practice_swipe' : null,
           );
 
           if (exercisesResult['success'] == true) {
@@ -707,13 +671,6 @@ class LearnController extends ChangeNotifier implements FilterState {
     required int cardsToLearn,
     required String cardMode,
   }) async {
-    if (canStartLessonFromCurrentWorkout(
-      cardsToLearn: cardsToLearn,
-      cardMode: cardMode,
-    )) {
-      return;
-    }
-
     // Always call through to [loadNewCards]: skipping when exercises were already loaded
     // breaks pull-to-refresh and post-lesson hub refresh — SRS/due counts update on the server
     // but the in-memory workout stays stale (same cards, wrong due counter).
@@ -721,11 +678,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
     _stateController.setActiveLessonScenario(requestedScenario);
     _stateController.setCardsToLearn(cardsToLearn);
-    // For 'auto' mode, we'll determine the actual mode in loadNewCards
-    // For explicit modes, set it here
-    if (cardMode != 'auto') {
-      _stateController.setCardMode(cardMode);
-    }
+    _stateController.setCardMode(cardMode);
     await loadNewCards(
       isRefresh: true, // Use refresh mode to avoid showing big spinner
       cardMode: cardMode,
@@ -741,8 +694,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
     if (_stateController.activeLessonScenario != requestedScenario) return false;
 
-    // If requested mode is explicit (not auto), ensure loaded workout mode matches.
-    if (cardMode != 'auto' && _stateController.cardMode != cardMode) {
+    if (_stateController.cardMode != cardMode) {
       return false;
     }
     return true;
@@ -755,28 +707,17 @@ class LearnController extends ChangeNotifier implements FilterState {
     if (cardMode == 'practice') {
       return LessonScenario.practiceCards;
     }
-    if (cardMode == 'learned') {
-      return _stateController.dueCardsCount > 0
-          ? LessonScenario.reviewCards
-          : LessonScenario.practiceCards;
-    }
     return LessonScenario.reviewCards;
   }
 
   LessonScenario _resolveScenarioFromLoadedResult({
     required String cardMode,
-    required int dueCardsCount,
   }) {
     if (cardMode == 'new') {
       return LessonScenario.newCards;
     }
     if (cardMode == 'practice') {
       return LessonScenario.practiceCards;
-    }
-    if (cardMode == 'learned') {
-      return dueCardsCount > 0
-          ? LessonScenario.reviewCards
-          : LessonScenario.practiceCards;
     }
     return LessonScenario.reviewCards;
   }

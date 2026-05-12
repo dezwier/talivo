@@ -25,9 +25,7 @@ class LearnService {
   }
 
   /// Get new cards (concepts with/without cards for the user in learning language).
-  /// When [cardMode] is 'auto', backend returns due cards first or new cards in a single call.
-  /// Returns a map with: success, concepts, native_language, counts, due_concept_ids, due_cards_count,
-  /// and when card_mode=auto: effective_card_mode ('learned' | 'new').
+  /// Returns a map with: success, concepts, native_language, counts, due_concept_ids, due_cards_count.
   static Future<Map<String, dynamic>> getNewCards({
     required int userId,
     required String language,
@@ -44,7 +42,6 @@ class LearnService {
     String? leitnerBins,
     String? learningStatus,
     List<String>? learningScriptCodes,
-    /// When 'auto', one API call: due first, else new. Backend returns effective_card_mode.
     String? cardMode,
     /// Optional fixed concept to generate a lesson for (drawer single-card mode).
     int? conceptId,
