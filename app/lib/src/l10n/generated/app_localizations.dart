@@ -1465,25 +1465,25 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryCardsFabLearningMode.
   ///
   /// In en, this message translates to:
-  /// **'Learning mode'**
+  /// **'Learning'**
   String get dictionaryCardsFabLearningMode;
 
   /// No description provided for @dictionaryCardsFabTestingMode.
   ///
   /// In en, this message translates to:
-  /// **'Testing mode'**
+  /// **'Testing'**
   String get dictionaryCardsFabTestingMode;
 
   /// No description provided for @dictionaryCardsSnackbarComprehensionMode.
   ///
   /// In en, this message translates to:
-  /// **'Showing cards in comprehension mode'**
+  /// **'Learning'**
   String get dictionaryCardsSnackbarComprehensionMode;
 
   /// No description provided for @dictionaryCardsSnackbarReproductionMode.
   ///
   /// In en, this message translates to:
-  /// **'Showing cards in reproduction mode'**
+  /// **'Testing'**
   String get dictionaryCardsSnackbarReproductionMode;
 
   /// No description provided for @dictionaryConceptCardDeletedHint.
