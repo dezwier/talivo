@@ -121,10 +121,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   /// Used by [learn_screen_leitner_extension] (extensions cannot call [setState]).
   void _mutateState(VoidCallback fn) => setState(fn);
 
-  void _openGrammarCatalogDrawer() {
-    widget.onOpenGrammarCatalog?.call();
-  }
-
   Color _leitnerBinColor(int bin) {
     if (bin == 0) return const Color(0xFF6B8E5A);
     if (bin >= 10) return const Color.fromARGB(255, 243, 191, 19);
@@ -235,7 +231,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         _lockGrammarButtonVisibility = true;
         _frozenIsLoggedOut = !authProvider.isLoggedIn;
         _frozenCanShowGrammarButton =
-            authProvider.isLoggedIn && widget.onOpenGrammarCatalog != null;
+            authProvider.isLoggedIn && widget.hasGrammarCatalogFeatures;
         _frozenErrorMessage = _controller.errorMessage;
         _frozenShowReportCard = _controller.showReportCard;
         _frozenIsLessonActive = _controller.isLessonActive;
@@ -684,7 +680,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               : _controller.isLessonActive;
           final canShowGrammarButton = _lockGrammarButtonVisibility
               ? (_frozenCanShowGrammarButton ?? false)
-              : (!effectiveIsLoggedOut && widget.onOpenGrammarCatalog != null);
+              : (!effectiveIsLoggedOut && widget.hasGrammarCatalogFeatures);
           final frozenStart = freezeUi ? _frozenLearnStartSnapshot : null;
           final lessonStartOverride = (!freezeUi &&
                   !effectiveShowReportCard &&
@@ -853,8 +849,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                     onLeitnerBinTap: !effectiveIsLoggedOut && !freezeUi
                         ? _openLeitnerBinDrawer
                         : null,
-                    onGrammarPressed:
-                        canShowGrammarButton ? _openGrammarCatalogDrawer : null,
                     onSettingsChanged: effectiveIsLoggedOut
                         ? null
                         : (cardsToLearn, cardMode) async {
@@ -901,6 +895,15 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                         effectiveIsLoggedOut ? null : _handleConfigUpdated,
                     isOnline: isOnline,
                   ),
+                  if (canShowGrammarButton)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: LearnMicroArticlesSection(
+                        learningLanguageCode: _controller.learningLanguage,
+                        nativeLanguageCode: _controller.nativeLanguage,
+                        isOnline: isOnline,
+                      ),
+                    ),
                 ],
               ),
             );

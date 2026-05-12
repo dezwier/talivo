@@ -22,16 +22,17 @@ class LessonStartWidget extends StatefulWidget {
   final String cardMode; // 'new', 'learned', or 'auto'
   /// When true, shows the "Cards per Bin" heading + info icon above the Leitner chart.
   final bool showReadyToLearnHeader;
+
   /// Monotonic run id used to trigger the tutorial overlay from outside.
   final int? tutorialRunId;
   final ValueChanged<int>? onCardsToLearnChanged;
   final VoidCallback? onFilterPressed;
   final ValueChanged<LeitnerBinData>? onLeitnerBinTap;
-  /// Opens the micro articles catalog end drawer.
-  final VoidCallback? onGrammarPressed;
   final void Function(int cardsToLearn, String cardMode)? onSettingsChanged;
-  final Future<void> Function(int cardsToLearn, String cardMode)? onGenerateAndStartLesson;
-  final void Function(Map<String, dynamic> Function() getCurrentSettings)? onGetCurrentSettingsReady;
+  final Future<void> Function(int cardsToLearn, String cardMode)?
+      onGenerateAndStartLesson;
+  final void Function(Map<String, dynamic> Function() getCurrentSettings)?
+      onGetCurrentSettingsReady;
   final LeitnerDistribution? leitnerDistribution;
   final int? userId;
   final VoidCallback? onNavigateToProfile;
@@ -56,7 +57,6 @@ class LessonStartWidget extends StatefulWidget {
     this.onCardsToLearnChanged,
     this.onFilterPressed,
     this.onLeitnerBinTap,
-    this.onGrammarPressed,
     this.onSettingsChanged,
     this.onGenerateAndStartLesson,
     this.onGetCurrentSettingsReady,
@@ -75,14 +75,14 @@ class LessonStartWidget extends StatefulWidget {
 }
 
 class _LessonStartWidgetState extends State<LessonStartWidget> {
-  static const _learnHubBackgroundAsset = 'assets/images/learn_hub_background.png';
+  static const _learnHubBackgroundAsset =
+      'assets/images/learn_hub_background.png';
   final _tutorialLeitnerKey = GlobalKey();
   final _tutorialCountersKey = GlobalKey();
   final _tutorialFiltersKey = GlobalKey();
   final _tutorialStartKey = GlobalKey();
   final _tutorialPracticeKey = GlobalKey();
   final _tutorialDueKey = GlobalKey();
-  final _tutorialGrammarKey = GlobalKey();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
 
@@ -120,7 +120,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         l10n.learnTutorialLearnBinButton,
         l10n.learnTutorialPracticeButton,
         l10n.learnTutorialDueButton,
-        l10n.learnTutorialLanguageFeatures,
       ],
       keys: [
         _tutorialLeitnerKey,
@@ -129,7 +128,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
         _tutorialStartKey,
         _tutorialPracticeKey,
         _tutorialDueKey,
-        _tutorialGrammarKey,
       ],
     );
     if (_tutorialStep > 0 && _tutorialStep > config.keys.length) return;
@@ -150,7 +148,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     overlay.insert(_tutorialOverlayEntry!);
   }
 
-  Widget _buildFilterAndStartRow(BuildContext context, {required bool isWideScreen}) {
+  Widget _buildFilterAndStartRow(BuildContext context,
+      {required bool isWideScreen}) {
     const buttonHeight = 44.0;
     const buttonSpacing = 6.0;
     final newCardsCount = widget.leitnerDistribution?.newConceptsCount ?? 0;
@@ -188,11 +187,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     }
 
     final l10n = AppLocalizations.of(context)!;
-    final grammarFill = colorScheme.surfaceContainerHighest;
-    final grammarOnFill = colorScheme.onSurface;
-    final grammarShellFillResolved = grammarFill;
-    final grammarForegroundResolved = grammarOnFill;
-
     Widget buildButtonLabel({
       required IconData icon,
       required String text,
@@ -283,31 +277,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       isFullWidth: true,
     );
 
-    final grammarButton = widget.onGrammarPressed != null
-        ? Container(
-            width: double.infinity,
-            height: buttonHeight,
-            decoration: learnHubButtonShell(grammarShellFillResolved),
-            child: ElevatedButton(
-              onPressed: widget.isOnline ? widget.onGrammarPressed : null,
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(0, buttonHeight),
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                shape: baseShape,
-                backgroundColor: Colors.transparent,
-                foregroundColor: grammarForegroundResolved,
-                elevation: 0,
-                shadowColor: Colors.transparent,
-                surfaceTintColor: Colors.transparent,
-              ),
-              child: buildButtonLabel(
-                icon: Icons.menu_book_rounded,
-                text: l10n.lemmaActionGrammarLabel,
-                iconColor: grammarForegroundResolved,
-              ),
-            ),
-          )
-        : null;
     final countersCard = RepaintBoundary(
       key: _tutorialCountersKey,
       child: Container(
@@ -349,11 +318,13 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: LessonCountsSummary(
-                  conceptsWithBothLanguagesCount: widget.conceptsWithBothLanguagesCount,
+                  conceptsWithBothLanguagesCount:
+                      widget.conceptsWithBothLanguagesCount,
                   dueCardsCount: widget.dueCardsCount,
                   leitnerDistribution: widget.leitnerDistribution,
                 ),
@@ -411,23 +382,6 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ],
           ),
         ),
-        if (grammarButton != null) const SizedBox(height: 28),
-        if (grammarButton != null)
-          Text(
-            l10n.learnHubOtherSectionTitle,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontSize: AppTypography.scaleFontSize(13),
-                  fontWeight: FontWeight.w600,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-          ),
-        if (grammarButton != null) const SizedBox(height: 8),
-        if (grammarButton != null)
-          RepaintBoundary(
-            key: _tutorialGrammarKey,
-            child: grammarButton,
-          ),
         if (!widget.isOnline) ...[
           const SizedBox(height: 12),
           OfflineInlineHint(
@@ -504,15 +458,18 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                       onPressed: widget.onFilterPressed,
                       style: OutlinedButton.styleFrom(
                         visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
                         minimumSize: const Size(0, 40),
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         side: BorderSide(
                           color: colorScheme.outline.withValues(alpha: 0.35),
                           width: 0.8,
                         ),
-                        backgroundColor: colorScheme.surface.withValues(alpha: 0.55),
-                        foregroundColor: colorScheme.onSurface.withValues(alpha: 0.82),
+                        backgroundColor:
+                            colorScheme.surface.withValues(alpha: 0.55),
+                        foregroundColor:
+                            colorScheme.onSurface.withValues(alpha: 0.82),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(7),
                         ),
@@ -552,31 +509,34 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
           ],
           // Responsive layout: Leitner, funnel counts (same numbers as filter sheet), filter/start
           Builder(
-              builder: (context) {
-                final screenWidth = MediaQuery.of(context).size.width;
-                final isWideScreen = screenWidth >= 1024;
+            builder: (context) {
+              final screenWidth = MediaQuery.of(context).size.width;
+              final isWideScreen = screenWidth >= 1024;
 
-                // Keep the Leitner card footprint stable between placeholder and loaded states.
-                // Match the real card's intrinsic footprint to avoid tiny overflows
-                // while still keeping size fixed between loading and loaded states.
-                const leitnerCardFixedHeight = 352.0;
-                final showLeitnerPlaceholder = widget.leitnerDistribution == null;
-                final leitnerCard = SizedBox(
-                  height: leitnerCardFixedHeight,
-                  child: widget.leitnerDistribution != null
-                      ? LeitnerDistributionCard(
-                          distribution: widget.leitnerDistribution!,
-                          userId: widget.userId ?? 0,
-                          onBinTap: widget.onLeitnerBinTap,
-                        )
-                      : showLeitnerPlaceholder
-                          ? Container(
+              // Keep the Leitner card footprint stable between placeholder and loaded states.
+              // Match the real card's intrinsic footprint to avoid tiny overflows
+              // while still keeping size fixed between loading and loaded states.
+              const leitnerCardFixedHeight = 352.0;
+              final showLeitnerPlaceholder = widget.leitnerDistribution == null;
+              final leitnerCard = SizedBox(
+                height: leitnerCardFixedHeight,
+                child: widget.leitnerDistribution != null
+                    ? LeitnerDistributionCard(
+                        distribution: widget.leitnerDistribution!,
+                        userId: widget.userId ?? 0,
+                        onBinTap: widget.onLeitnerBinTap,
+                      )
+                    : showLeitnerPlaceholder
+                        ? Container(
                             margin: const EdgeInsets.symmetric(horizontal: 0.0),
                             decoration: BoxDecoration(
                               color: Theme.of(context).colorScheme.surface,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .outline
+                                    .withValues(alpha: 0.2),
                                 width: 1,
                               ),
                               boxShadow: [
@@ -588,103 +548,104 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                 ),
                               ],
                             ),
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 4.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // Keep a fixed chart footprint while data loads.
-                                    // Intentionally no spinner to avoid visual jitter.
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                                      child: SizedBox(
-                                        height: 330,
-                                        child: const SizedBox.expand(),
-                                      ),
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                  16.0, 8.0, 16.0, 4.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Keep a fixed chart footprint while data loads.
+                                  // Intentionally no spinner to avoid visual jitter.
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8.0),
+                                    child: SizedBox(
+                                      height: 330,
+                                      child: const SizedBox.expand(),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                            )
-                          : const SizedBox.shrink(),
-                );
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+              );
 
-                if (isWideScreen) {
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: RepaintBoundary(
-                          key: _tutorialLeitnerKey,
-                          child: leitnerCard,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _buildFilterAndStartRow(context, isWideScreen: true),
-                            if (widget.userId == null) ...[
-                              const SizedBox(height: 16),
-                              Center(
-                                child: LoginPromptBanner(
-                                  message: AppLocalizations.of(context)!.learnLogInToSeeProgress,
-                                  onTap: widget.onNavigateToProfile,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ],
-                  );
-                } else {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      RepaintBoundary(
+              if (isWideScreen) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: RepaintBoundary(
                         key: _tutorialLeitnerKey,
                         child: leitnerCard,
                       ),
-                    ],
-                  );
-                }
-              },
-            ),
-            const SizedBox(height: 16),
-            // Filter and Start Lesson row: below counters on wide screen (already in right column), here on narrow
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final isWideScreen = constraints.maxWidth >= 1024;
-                if (isWideScreen) {
-                  return const SizedBox.shrink();
-                }
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _buildFilterAndStartRow(context, isWideScreen: false),
-                    if (widget.userId == null) ...[
-                      const SizedBox(height: 16),
-                      Center(
-                        child: LoginPromptBanner(
-                          message: AppLocalizations.of(context)!.learnLogInToSeeProgress,
-                          onTap: widget.onNavigateToProfile,
-                        ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildFilterAndStartRow(context, isWideScreen: true),
+                          if (widget.userId == null) ...[
+                            const SizedBox(height: 16),
+                            Center(
+                              child: LoginPromptBanner(
+                                message: AppLocalizations.of(context)!
+                                    .learnLogInToSeeProgress,
+                                onTap: widget.onNavigateToProfile,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                    ],
+                    ),
                   ],
                 );
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      );
+              } else {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    RepaintBoundary(
+                      key: _tutorialLeitnerKey,
+                      child: leitnerCard,
+                    ),
+                  ],
+                );
+              }
+            },
+          ),
+          const SizedBox(height: 16),
+          // Filter and Start Lesson row: below counters on wide screen (already in right column), here on narrow
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isWideScreen = constraints.maxWidth >= 1024;
+              if (isWideScreen) {
+                return const SizedBox.shrink();
+              }
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildFilterAndStartRow(context, isWideScreen: false),
+                  if (widget.userId == null) ...[
+                    const SizedBox(height: 16),
+                    Center(
+                      child: LoginPromptBanner(
+                        message: AppLocalizations.of(context)!
+                            .learnLogInToSeeProgress,
+                        onTap: widget.onNavigateToProfile,
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
   }
-
 }
-
-
