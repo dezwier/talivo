@@ -7,7 +7,7 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
-import 'package:archipelago/src/common_widgets/compact_language_dropdown.dart';
+import 'package:archipelago/src/utils/learning_language_ordering.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 
 /// App settings tab: appearance, app/native/learning language, notifications.
@@ -33,8 +33,6 @@ class SettingsAppTab extends StatelessWidget {
   final String? learningLanguageCode;
   final Future<void> Function(String?) onLearningLanguageChanged;
   static const int _minuteStep = 15;
-  // Flutter asserts Dropdown itemHeight must be >= kMinInteractiveDimension (48).
-  static const double _dropdownItemHeight = 48;
 
   static String formatDailyReminderMinutes(int minutes) {
     final h = minutes ~/ 60;
@@ -84,36 +82,33 @@ class SettingsAppTab extends StatelessWidget {
       label: l10n.settingsAppearance,
       description: l10n.settingsAppearanceDescription,
       finePrintStyle: finePrintStyle,
-      dropdown: DropdownButtonFormField<ThemeMode>(
-        value: themeMode,
-        itemHeight: _dropdownItemHeight,
-        decoration: InputDecoration(
-          border: outlineBorder,
-          enabledBorder: outlineBorder,
-          focusedBorder: outlineBorder,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 6,
-          ),
-          isDense: true,
+      dropdown: _buildDensePopupField<ThemeMode>(
+        context: context,
+        outlineBorder: outlineBorder,
+        selectedChild: Text(
+          switch (themeMode) {
+            ThemeMode.light => l10n.settingsAppearanceLight,
+            ThemeMode.dark => l10n.settingsAppearanceDark,
+            _ => l10n.settingsAppearanceDevice,
+          },
+          style: theme.textTheme.bodyMedium,
+          overflow: TextOverflow.ellipsis,
         ),
-        isExpanded: true,
-        isDense: true,
-        items: [
-          DropdownMenuItem(
+        entries: [
+          _DensePopupEntry(
             value: ThemeMode.light,
             child: Text(l10n.settingsAppearanceLight, style: theme.textTheme.bodyMedium),
           ),
-          DropdownMenuItem(
+          _DensePopupEntry(
             value: ThemeMode.dark,
             child: Text(l10n.settingsAppearanceDark, style: theme.textTheme.bodyMedium),
           ),
-          DropdownMenuItem(
+          _DensePopupEntry(
             value: ThemeMode.system,
             child: Text(l10n.settingsAppearanceDevice, style: theme.textTheme.bodyMedium),
           ),
         ],
-        onChanged: (ThemeMode? value) {
+        onSelected: (ThemeMode? value) {
           if (value != null) onThemeModeChanged(value);
         },
       ),
@@ -170,33 +165,41 @@ class SettingsAppTab extends StatelessWidget {
                   hasMultipleArticles: false,
                 ),
               ]..sort((a, b) => a.name.compareTo(b.name));
-              return DropdownButtonFormField<String>(
-                value: currentCode,
-                itemHeight: _dropdownItemHeight,
-                decoration: InputDecoration(
-                  border: outlineBorder,
-                  enabledBorder: outlineBorder,
-                  focusedBorder: outlineBorder,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  isDense: true,
+              final selectedAppLanguage = appLanguages.firstWhere(
+                (lang) => lang.code == currentCode,
+                orElse: () => appLanguages.first,
+              );
+              return _buildDensePopupField<String>(
+                context: context,
+                outlineBorder: outlineBorder,
+                selectedChild: Row(
+                  children: [
+                    LanguageFlagWidget(
+                      languageCode: selectedAppLanguage.code,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        selectedAppLanguage.name,
+                        style: theme.textTheme.bodyMedium,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
-                isExpanded: true,
-                isDense: true,
-                items: appLanguages
+                entries: appLanguages
                     .map(
-                      (lang) => DropdownMenuItem<String>(
+                      (lang) => _DensePopupEntry<String>(
                         value: lang.code,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             LanguageFlagWidget(
                               languageCode: lang.code,
-                              size: 20,
+                              size: 18,
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 6),
                             Flexible(
                               child: Text(
                                 lang.name,
@@ -209,7 +212,7 @@ class SettingsAppTab extends StatelessWidget {
                       ),
                     )
                     .toList(),
-                onChanged: (String? code) async {
+                onSelected: (String? code) async {
                   if (code == null) return;
                   await onAppLanguageChanged(code);
                 },
@@ -235,29 +238,35 @@ class SettingsAppTab extends StatelessWidget {
                   ? languages.indexWhere((l) => l.code == nativeLanguageCode)
                   : -1;
               final value = idx >= 0 ? languages[idx] : null;
-              return DropdownButtonFormField<Language?>(
-                value: value,
-                itemHeight: _dropdownItemHeight,
-                decoration: InputDecoration(
-                  border: outlineBorder,
-                  enabledBorder: outlineBorder,
-                  focusedBorder: outlineBorder,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  isDense: true,
-                ),
-                isExpanded: true,
-                isDense: true,
-                hint: Text(
-                  '—',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurface.withValues(alpha: 0.5),
-                  ),
-                ),
-                items: [
-                  DropdownMenuItem<Language?>(
+              return _buildDensePopupField<Language>(
+                context: context,
+                outlineBorder: outlineBorder,
+                enabled: !langProvider.isLoading,
+                selectedChild: value == null
+                    ? Text(
+                        '—',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurface.withValues(alpha: 0.5),
+                        ),
+                      )
+                    : Row(
+                        children: [
+                          LanguageFlagWidget(
+                            languageCode: value.code,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              getLanguageDisplayName(context, value),
+                              style: theme.textTheme.bodyMedium,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                entries: [
+                  _DensePopupEntry<Language>(
                     value: null,
                     child: Text(
                       '—',
@@ -267,16 +276,16 @@ class SettingsAppTab extends StatelessWidget {
                     ),
                   ),
                   ...languages.map(
-                    (lang) => DropdownMenuItem<Language?>(
+                    (lang) => _DensePopupEntry<Language>(
                       value: lang,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           LanguageFlagWidget(
                             languageCode: lang.code,
-                            size: 20,
+                            size: 18,
                           ),
-                          const SizedBox(width: 8),
+                          const SizedBox(width: 6),
                           Flexible(
                             child: Text(
                               getLanguageDisplayName(context, lang),
@@ -289,11 +298,9 @@ class SettingsAppTab extends StatelessWidget {
                     ),
                   ),
                 ],
-                onChanged: langProvider.isLoading
-                    ? null
-                    : (Language? lang) async {
-                        await onNativeLanguageChanged(lang?.code);
-                      },
+                onSelected: (Language? lang) async {
+                  await onNativeLanguageChanged(lang?.code);
+                },
               );
             },
           ),
@@ -308,33 +315,82 @@ class SettingsAppTab extends StatelessWidget {
           finePrintStyle: finePrintStyle,
           dropdown: Consumer2<LanguagesProvider, LanguageActivityProvider>(
             builder: (context, langProvider, activityProvider, _) {
-              return DecoratedBox(
-                decoration: BoxDecoration(
-                  border: Border.fromBorderSide(
-                    BorderSide(
-                      color: scheme.outline.withValues(alpha: isLight ? 0.3 : 0.5),
+              final orderedItems = buildLearningLanguageOrderedItems(
+                languages: langProvider.languages,
+                activityCounts: activityProvider.counts,
+                pinnedLanguageCode: learningLanguageCode,
+                displayName: (l) => getLanguageDisplayName(context, l),
+              );
+              final orderedLanguages = orderedItems.whereType<Language>().toList();
+              final idx = learningLanguageCode != null && learningLanguageCode!.isNotEmpty
+                  ? orderedLanguages.indexWhere((l) => l.code == learningLanguageCode)
+                  : -1;
+              final value = idx >= 0 ? orderedLanguages[idx] : null;
+
+              return _buildDensePopupField<Language>(
+                context: context,
+                outlineBorder: outlineBorder,
+                enabled: !langProvider.isLoading,
+                selectedChild: value == null
+                    ? Text(
+                        '—',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurface.withValues(alpha: 0.5),
+                        ),
+                      )
+                    : Row(
+                        children: [
+                          LanguageFlagWidget(
+                            languageCode: value.code,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              getLanguageDisplayName(context, value),
+                              style: theme.textTheme.bodyMedium,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                entries: orderedItems.map((item) {
+                  if (item is LearningLanguageDividerItem) {
+                    return _DensePopupEntry<Language>(
+                      enabled: false,
+                      height: 10,
+                      child: Divider(
+                        color: scheme.outline.withValues(alpha: 0.28),
+                        height: 10,
+                        thickness: 1,
+                      ),
+                    );
+                  }
+                  final lang = item as Language;
+                  return _DensePopupEntry<Language>(
+                    value: lang,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        LanguageFlagWidget(
+                          languageCode: lang.code,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            getLanguageDisplayName(context, lang),
+                            style: theme.textTheme.bodyMedium,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SizedBox(
-                  height: _dropdownItemHeight,
-                  child: CompactLanguageDropdown(
-                    selectedLanguageCode: learningLanguageCode,
-                    languages: langProvider.languages,
-                    onSelected: (code) => onLearningLanguageChanged(code),
-                    isLoading: langProvider.isLoading,
-                    showLanguageName: true,
-                    languageNameMaxWidth: 200,
-                    showTrailingChevron: true,
-                    triggerPadding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 6,
-                    ),
-                    activityCounts: activityProvider.counts,
-                    pinnedLanguageCode: learningLanguageCode,
-                  ),
-                ),
+                  );
+                }).toList(),
+                onSelected: (Language? lang) async {
+                  await onLearningLanguageChanged(lang?.code);
+                },
               );
             },
           ),
@@ -574,6 +630,54 @@ class SettingsAppTab extends StatelessWidget {
     );
   }
 
+  Widget _buildDensePopupField<T>({
+    required BuildContext context,
+    required InputBorder outlineBorder,
+    required Widget selectedChild,
+    required List<_DensePopupEntry<T>> entries,
+    required ValueChanged<T?> onSelected,
+    bool enabled = true,
+  }) {
+    return DecoratedBox(
+      decoration: ShapeDecoration(shape: outlineBorder),
+      child: SizedBox(
+        height: 48,
+        child: PopupMenuButton<T?>(
+          enabled: enabled,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 220),
+          offset: const Offset(0, 40),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+          onSelected: onSelected,
+          itemBuilder: (BuildContext context) => entries
+              .map(
+                (entry) => PopupMenuItem<T?>(
+                  value: entry.value,
+                  enabled: entry.enabled,
+                  height: entry.height,
+                  child: entry.child,
+                ),
+              )
+              .toList(),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              children: [
+                Expanded(child: selectedChild),
+                Icon(
+                  Icons.arrow_drop_down,
+                  color: enabled ? IconTheme.of(context).color : Theme.of(context).disabledColor,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   static Widget _buildLanguageRow({
     required BuildContext context,
     required ThemeData theme,
@@ -613,4 +717,18 @@ class SettingsAppTab extends StatelessWidget {
       ],
     );
   }
+}
+
+class _DensePopupEntry<T> {
+  const _DensePopupEntry({
+    this.value,
+    required this.child,
+    this.enabled = true,
+    this.height = 44,
+  });
+
+  final T? value;
+  final Widget child;
+  final bool enabled;
+  final double height;
 }

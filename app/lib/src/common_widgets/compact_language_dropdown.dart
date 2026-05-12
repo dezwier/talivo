@@ -23,6 +23,14 @@ class CompactLanguageDropdown extends StatelessWidget {
   final double triggerFlagSize;
   /// Extra padding around the trigger content to increase tap area.
   final EdgeInsetsGeometry triggerPadding;
+  /// Controls how trigger content is aligned inside its row.
+  final MainAxisAlignment triggerMainAxisAlignment;
+  /// Controls whether trigger row takes full available width.
+  final MainAxisSize triggerMainAxisSize;
+  /// When true, keeps the chevron pinned to the far right in full-width mode.
+  final bool endAlignTrailingChevron;
+  /// Applies form-field-like trigger styling/alignment.
+  final bool matchFormFieldTriggerStyle;
 
   /// Per-language practiced (`leitner_bin >= 1`) `user_lemma_script` counts
   /// for the current user. When provided, languages with a positive count are
@@ -45,6 +53,10 @@ class CompactLanguageDropdown extends StatelessWidget {
     this.showTrailingChevron = true,
     this.triggerFlagSize = 20,
     this.triggerPadding = const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+    this.triggerMainAxisAlignment = MainAxisAlignment.center,
+    this.triggerMainAxisSize = MainAxisSize.min,
+    this.endAlignTrailingChevron = false,
+    this.matchFormFieldTriggerStyle = false,
     this.activityCounts,
     this.pinnedLanguageCode,
   });
@@ -163,61 +175,61 @@ class CompactLanguageDropdown extends StatelessWidget {
           final effectiveTextBudget = computedTextBudget.clamp(0.0, languageNameMaxWidth);
           final effectiveShowLanguageName =
               showLanguageName && (!maxWidth.isFinite || effectiveTextBudget >= 38);
+          final leadingContent = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              selectedLanguageCode == null || selectedLanguageCode!.isEmpty
+                  ? Icon(
+                      Icons.language,
+                      size: 18,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.7),
+                    )
+                  : LanguageFlagWidget(
+                      languageCode: selectedLanguageCode!,
+                      size: matchFormFieldTriggerStyle ? 20 : triggerFlagSize,
+                    ),
+              if (effectiveShowLanguageName && selectedLang != null) ...[
+                SizedBox(width: matchFormFieldTriggerStyle ? 8 : 6),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: effectiveTextBudget),
+                  child: Text(
+                    getLanguageDisplayName(context, selectedLang),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+              ],
+            ],
+          );
+          final hasEndChevron = endAlignTrailingChevron && showTrailingChevron;
           return Padding(
             padding: triggerPadding,
             child: Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: triggerMainAxisSize,
+              mainAxisAlignment: triggerMainAxisAlignment,
               children: [
-                selectedLanguageCode == null || selectedLanguageCode!.isEmpty
-                    ? Icon(
-                        Icons.language,
-                        size: 18,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.7),
-                      )
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: SizedBox(
-                          width: triggerFlagSize,
-                          height: triggerFlagSize,
-                          child: FittedBox(
-                            fit: BoxFit.contain,
-                            child: LanguageFlagWidget(
-                              languageCode: selectedLanguageCode!,
-                              size: 40,
-                            ),
-                          ),
-                        ),
-                      ),
-                if (effectiveShowLanguageName && selectedLang != null) ...[
-                  const SizedBox(width: 6),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(maxWidth: effectiveTextBudget),
-                    child: Text(
-                      getLanguageDisplayName(context, selectedLang),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.9),
-                          ),
+                if (hasEndChevron && matchFormFieldTriggerStyle)
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: leadingContent,
                     ),
-                  ),
-                ],
-                if (effectiveShowLanguageName) const SizedBox(width: 2),
+                  )
+                else
+                  leadingContent,
+                if (hasEndChevron && !matchFormFieldTriggerStyle) const Spacer(),
+                if (!hasEndChevron && effectiveShowLanguageName) const SizedBox(width: 2),
                 if (showTrailingChevron)
                   Icon(
                     Icons.arrow_drop_down,
-                    size: 16,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.7),
+                    size: 24,
+                    color: matchFormFieldTriggerStyle
+                        ? IconTheme.of(context).color
+                        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
               ],
             ),
