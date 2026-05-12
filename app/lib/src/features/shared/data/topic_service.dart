@@ -334,9 +334,13 @@ class TopicService {
 
   /// Delete a topic.
   /// Returns a map with 'success' boolean and 'error' message if failed.
-  static Future<Map<String, dynamic>> deleteTopic(int topicId) async {
+  static Future<Map<String, dynamic>> deleteTopic(
+    int topicId, {
+    bool deleteCardsInTopic = false,
+  }) async {
     try {
-      await ApiClient().delete('/topics/$topicId');
+      final deleteCardsQuery = deleteCardsInTopic ? '?delete_cards=true' : '';
+      await ApiClient().delete('/topics/$topicId$deleteCardsQuery');
       return {
         'success': true,
       };

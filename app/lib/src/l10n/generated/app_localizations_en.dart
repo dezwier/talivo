@@ -1773,6 +1773,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsDeleteTopicButton => 'Delete Topic';
 
   @override
+  String get topicsDeleteCardsInTopicQuestion =>
+      'Do you want to delete the cards in this topic as well?';
+
+  @override
   String get topicsDeleteTopicConfirmMessage =>
       'Are you sure you want to delete this topic? This action cannot be undone.';
 

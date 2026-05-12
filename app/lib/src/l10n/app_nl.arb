@@ -698,6 +698,7 @@
   "topicsAddPhrasesToTopicHint": "Voeg zinnen toe aan dit topic eiland om ze hier te zien",
   "topicsCouldNotLoadTopic": "Topic kon niet worden geladen",
   "topicsDeleteTopicButton": "Verwijderen",
+  "topicsDeleteCardsInTopicQuestion": "Wil je de kaarten in dit topic ook verwijderen?",
   "topicsDeleteTopicConfirmMessage": "Weet je zeker dat je dit topic eiland wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
   "topicsDeleteTopicConfirmTitle": "Topic verwijderen",
   "topicsRemoveFromCardsConfirmButton": "Verwijderen",

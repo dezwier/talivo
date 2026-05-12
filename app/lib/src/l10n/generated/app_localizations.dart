@@ -3190,6 +3190,12 @@ abstract class AppLocalizations {
   /// **'Delete Topic'**
   String get topicsDeleteTopicButton;
 
+  /// No description provided for @topicsDeleteCardsInTopicQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you want to delete the cards in this topic as well?'**
+  String get topicsDeleteCardsInTopicQuestion;
+
   /// No description provided for @topicsDeleteTopicConfirmMessage.
   ///
   /// In en, this message translates to:

@@ -698,6 +698,7 @@
   "topicsAddPhrasesToTopicHint": "Pridėkite frazių prie šios temos, kad jas čia matytumėte",
   "topicsCouldNotLoadTopic": "Nepavyko įkelti temos",
   "topicsDeleteTopicButton": "Ištrinti temą",
+  "topicsDeleteCardsInTopicQuestion": "Ar norite taip pat ištrinti šios temos korteles?",
   "topicsDeleteTopicConfirmMessage": "Ar tikrai norite ištrinti šią temą? Šio veiksmo negalima atšaukti.",
   "topicsDeleteTopicConfirmTitle": "Ištrinti temą",
   "topicsRemoveFromCardsConfirmButton": "Pašalinti",

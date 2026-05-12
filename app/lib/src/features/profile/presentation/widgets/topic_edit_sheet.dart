@@ -328,13 +328,15 @@ class TopicEditSheet extends StatelessWidget {
                           return Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              TextButton(
+                              FilledButton(
                                 onPressed: (isSavingLocally || isDeleting)
                                     ? null
                                     : () => onDelete(context),
-                                style: TextButton.styleFrom(
-                                  foregroundColor:
+                                style: FilledButton.styleFrom(
+                                  backgroundColor:
                                       Theme.of(context).colorScheme.error,
+                                  foregroundColor:
+                                      Theme.of(context).colorScheme.onError,
                                 ),
                                 child: isDeleting
                                     ? const SizedBox(

@@ -30,6 +30,16 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
 
+class _DeleteTopicDialogResult {
+  final bool confirmed;
+  final bool deleteCardsInTopic;
+
+  const _DeleteTopicDialogResult({
+    required this.confirmed,
+    required this.deleteCardsInTopic,
+  });
+}
+
 class TopicDrawer extends StatefulWidget {
   final Topic topic;
   final User currentUser;
@@ -643,32 +653,68 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
   Future<void> _handleDeleteTopic(BuildContext dialogContext) async {
     // Confirm deletion
-    final confirmed = await showDialog<bool>(
+    final dialogResult = await showDialog<_DeleteTopicDialogResult>(
       context: context,
       builder: (context) {
         final l10n = AppLocalizations.of(context)!;
-        return AlertDialog(
-          title: Text(l10n.topicsDeleteTopicConfirmTitle),
-          content: Text(l10n.topicsDeleteTopicConfirmMessage),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: Text(l10n.commonCancelButton),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(true),
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
+        var deleteCardsInTopic = false;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text(l10n.topicsDeleteTopicConfirmTitle),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.topicsDeleteTopicConfirmMessage),
+                  const SizedBox(height: 12),
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    value: deleteCardsInTopic,
+                    onChanged: (value) {
+                      setDialogState(() {
+                        deleteCardsInTopic = value;
+                      });
+                    },
+                    title: Text(l10n.topicsDeleteCardsInTopicQuestion),
+                  ),
+                ],
               ),
-              child: Text(l10n.commonDeleteButton),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(
+                    const _DeleteTopicDialogResult(
+                      confirmed: false,
+                      deleteCardsInTopic: false,
+                    ),
+                  ),
+                  child: Text(l10n.commonCancelButton),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(
+                    _DeleteTopicDialogResult(
+                      confirmed: true,
+                      deleteCardsInTopic: deleteCardsInTopic,
+                    ),
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
+                  ),
+                  child: Text(l10n.commonDeleteButton),
+                ),
+              ],
+            );
+          },
         );
       },
     );
 
-    if (confirmed != true) {
+    if (dialogResult?.confirmed != true) {
       return;
+    }
+    if (dialogResult?.deleteCardsInTopic == true) {
+      // Intentionally left as a no-op for now; card deletion is not wired yet.
     }
 
     if (_currentTopic == null) {
@@ -679,7 +725,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
       _isDeleting = true;
     });
 
-    final result = await TopicService.deleteTopic(_currentTopic!.id);
+    final result = await TopicService.deleteTopic(
+      _currentTopic!.id,
+      deleteCardsInTopic: dialogResult?.deleteCardsInTopic == true,
+    );
 
     setState(() {
       _isDeleting = false;

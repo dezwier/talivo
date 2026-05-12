@@ -188,13 +188,16 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
           );
     }
 
+    const successPastelColor = Color(0xFF5F9F74);
+    const errorPastelColor = Color(0xFFC26D78);
+
     List<InlineSpan> buildCardInlineEvaluationSpans(TextStyle baseStyle) {
       final shouldRenderAsSuccess = !_isEffectiveFailureAttempt;
       if (shouldRenderAsSuccess) {
         return [
           TextSpan(
             text: _originalPhrase,
-            style: baseStyle.copyWith(color: Colors.green),
+            style: baseStyle.copyWith(color: successPastelColor),
           ),
         ];
       }
@@ -227,9 +230,9 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
             TextSpan(
               text: actual,
               style: baseStyle.copyWith(
-                color: Colors.red,
+                color: errorPastelColor,
                 decoration: TextDecoration.lineThrough,
-                decorationColor: Colors.red,
+                decorationColor: errorPastelColor,
               ),
             ),
           );
@@ -239,7 +242,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
             TextSpan(
               text: expected,
               style: baseStyle.copyWith(
-                color: Colors.green,
+                color: successPastelColor,
                 fontWeight: FontWeight.w600,
               ),
             ),
