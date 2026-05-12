@@ -25,7 +25,7 @@ class LearnStateController extends ChangeNotifier {
   int _currentLessonIndex = 0; // Now tracks exercise index
   int _cardsToLearn = 10; // Number of cards to learn (fixed at 10)
   bool _showReportCard = false;
-  String _cardMode = 'auto'; // 'auto', 'new', 'learned', or 'practice'
+  String _cardMode = 'learned'; // 'new', 'learned', or 'practice'
   LessonScenario _activeLessonScenario = LessonScenario.reviewCards;
 
   // Getters

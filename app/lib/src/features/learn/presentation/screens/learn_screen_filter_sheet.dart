@@ -167,53 +167,30 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
                 c.isEmpty ? null : (List<String>.from(c)..sort());
           }
 
-          final cardMode = learn.cardMode;
-          final isAutoMode = cardMode == 'auto' || cardMode.isEmpty;
-          final Map<String, dynamic> result;
-          if (isAutoMode) {
-            // Omit card_mode=auto: that path clones filters to due-only and skews counts.
-            result = await LearnService.getNewCards(
-              userId: user.id,
-              language: lang,
-              nativeLanguage: user.langNative,
-              maxN: previewMaxN,
-              search: learn.searchQuery.trim().isNotEmpty
-                  ? learn.searchQuery.trim()
-                  : null,
-              topicIds: topicList,
-              includeWithoutTopic: pending.showLemmasWithoutTopic,
-              hasImages: learn.getEffectiveHasImages(),
-              hasAudio: learn.getEffectiveHasAudio(),
-              isComplete: learn.getEffectiveIsComplete(),
-              includeWithUserLemma: true,
-              includeWithoutUserLemma: true,
-              leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
-              learningStatus: learningStatus,
-              learningScriptCodes: learningScriptCodesForPreview,
-            );
-          } else {
-            final includeNewCards = cardMode == 'new';
-            final includeLearnedCards = cardMode == 'learned';
-            result = await LearnService.getNewCards(
-              userId: user.id,
-              language: lang,
-              nativeLanguage: user.langNative,
-              maxN: previewMaxN,
-              search: learn.searchQuery.trim().isNotEmpty
-                  ? learn.searchQuery.trim()
-                  : null,
-              topicIds: topicList,
-              includeWithoutTopic: pending.showLemmasWithoutTopic,
-              hasImages: learn.getEffectiveHasImages(),
-              hasAudio: learn.getEffectiveHasAudio(),
-              isComplete: learn.getEffectiveIsComplete(),
-              includeWithUserLemma: includeLearnedCards,
-              includeWithoutUserLemma: includeNewCards,
-              leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
-              learningStatus: learningStatus,
-              learningScriptCodes: learningScriptCodesForPreview,
-            );
-          }
+          final cardMode =
+              learn.cardMode.isEmpty ? 'learned' : learn.cardMode;
+          final includeNewCards = cardMode == 'new';
+          final includeLearnedCards =
+              cardMode == 'learned' || cardMode == 'practice';
+          final result = await LearnService.getNewCards(
+            userId: user.id,
+            language: lang,
+            nativeLanguage: user.langNative,
+            maxN: previewMaxN,
+            search:
+                learn.searchQuery.trim().isNotEmpty ? learn.searchQuery.trim() : null,
+            topicIds: topicList,
+            includeWithoutTopic: pending.showLemmasWithoutTopic,
+            hasImages: learn.getEffectiveHasImages(),
+            hasAudio: learn.getEffectiveHasAudio(),
+            isComplete: learn.getEffectiveIsComplete(),
+            includeWithUserLemma: includeLearnedCards,
+            includeWithoutUserLemma: includeNewCards,
+            leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
+            learningStatus: learningStatus,
+            learningScriptCodes: learningScriptCodesForPreview,
+            cardMode: cardMode,
+          );
 
           if (result['success'] != true) return null;
           final filtered = result['filtered_concepts_count'] as int?;

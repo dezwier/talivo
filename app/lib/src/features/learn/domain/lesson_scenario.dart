@@ -25,7 +25,7 @@ class LessonScenarioRegistry {
     scenario: LessonScenario.reviewCards,
     displayName: 'Review lesson',
     iconName: 'history',
-    startCardMode: 'auto',
+    startCardMode: 'learned',
     cardsToLearn: 10,
   );
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -19,7 +21,7 @@ class LessonStartWidget extends StatefulWidget {
   final int conceptsWithoutCardsCount;
   final int dueCardsCount;
   final int cardsToLearn;
-  final String cardMode; // 'new', 'learned', or 'auto'
+  final String cardMode; // 'new', 'learned', or 'practice'
   /// When true, shows the "Cards per Bin" heading + info icon above the Leitner chart.
   final bool showReadyToLearnHeader;
 
@@ -85,6 +87,26 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
   final _tutorialDueKey = GlobalKey();
   OverlayEntry? _tutorialOverlayEntry;
   int _tutorialStep = 0;
+  LessonScenario? _startingScenario;
+  int _startScenarioRequestToken = 0;
+
+  Future<void> _startScenarioWithDelayedSpinner({
+    required LessonScenario scenario,
+    required Future<void> Function() action,
+  }) async {
+    final requestToken = ++_startScenarioRequestToken;
+    final spinnerDelay = Timer(const Duration(milliseconds: 120), () {
+      if (!mounted || requestToken != _startScenarioRequestToken) return;
+      setState(() => _startingScenario = scenario);
+    });
+    try {
+      await action();
+    } finally {
+      spinnerDelay.cancel();
+      if (!mounted || requestToken != _startScenarioRequestToken) return;
+      setState(() => _startingScenario = null);
+    }
+  }
 
   void _removeTutorialOverlay() {
     _tutorialOverlayEntry?.remove();
@@ -211,7 +233,10 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       bool isFullWidth = false,
     }) {
       final scenarioConfig = LessonScenarioRegistry.configFor(scenario);
-      final isEnabled = canStartAnyScenario && scenarioCount > 0;
+      final isAnyStartInProgress = _startingScenario != null;
+      final isStartingThisScenario = _startingScenario == scenario;
+      final isEnabled =
+          canStartAnyScenario && scenarioCount > 0 && !isAnyStartInProgress;
       final backgroundColor = isEnabled
           ? tintColor.withValues(alpha: 0.30)
           : colorScheme.surfaceContainerHighest.withValues(alpha: 0.65);
@@ -220,9 +245,12 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
           : colorScheme.onSurface.withValues(alpha: 0.45);
       final onPressed = isEnabled
           ? () async {
-              await widget.onGenerateAndStartLesson!(
-                scenarioConfig.cardsToLearn,
-                scenarioConfig.startCardMode,
+              await _startScenarioWithDelayedSpinner(
+                scenario: scenario,
+                action: () => widget.onGenerateAndStartLesson!(
+                  scenarioConfig.cardsToLearn,
+                  scenarioConfig.startCardMode,
+                ),
               );
             }
           : null;
@@ -245,11 +273,20 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             shadowColor: Colors.transparent,
             surfaceTintColor: Colors.transparent,
           ),
-          child: buildButtonLabel(
-            icon: icon,
-            text: label,
-            iconColor: foregroundColor,
-          ),
+          child: isStartingThisScenario
+              ? SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    valueColor: AlwaysStoppedAnimation<Color>(foregroundColor),
+                  ),
+                )
+              : buildButtonLabel(
+                  icon: icon,
+                  text: label,
+                  iconColor: foregroundColor,
+                ),
         ),
       );
     }
@@ -401,7 +438,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       widget.onGetCurrentSettingsReady?.call(() {
         return {
           'cardsToLearn': 10,
-          'cardMode': 'auto', // Auto mode - will be handled by controller
+          'cardMode': 'learned',
         };
       });
     });

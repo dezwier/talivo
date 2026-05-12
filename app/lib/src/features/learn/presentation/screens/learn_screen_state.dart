@@ -692,12 +692,140 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           // =========================
           // Main learn hub content
           // =========================
-          Widget cardsTab;
+          // Keep start content mounted even while lesson/report/error is shown,
+          // so grammar micro-articles don't reset after closing a lesson.
+          LeitnerDistribution? displayLeitnerDistribution;
+          if (effectiveIsLoggedOut) {
+            // Dummy data: New 20, bins 1–9: 5, 4, 3, 2, 3, 3, 4, 7, 9 (bin 8=7, bin 9=9), graduated 25
+            const dummyBinCounts1to9 = [5, 4, 3, 2, 3, 3, 4, 7, 9];
+            final dummyBins = <LeitnerBinData>[
+              for (int i = 0; i < dummyBinCounts1to9.length; i++)
+                LeitnerBinData(
+                  bin: i + 1,
+                  count: dummyBinCounts1to9[i],
+                  countDue: 0,
+                  countNotDue: dummyBinCounts1to9[i],
+                ),
+              LeitnerBinData(
+                bin: 10,
+                count: 25,
+                countDue: 0,
+                countNotDue: 25,
+              ), // graduated
+            ];
+            displayLeitnerDistribution = LeitnerDistribution(
+              languageCode: '',
+              distribution: dummyBins,
+              newConceptsCount: 20,
+            );
+          } else {
+            displayLeitnerDistribution =
+                frozenStart?.leitnerDistribution ?? _leitnerDistribution;
+          }
 
-          // When logged out, skip error state and show layout with empty data.
-          // When logged in, show error state if there's an error.
+          final startCardsTab = AppRefreshIndicator(
+            onRefresh: _handleRefresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                LessonStartWidget(
+                  showReadyToLearnHeader: true,
+                  tutorialRunId: _learnTutorialRunId,
+                  cardCount:
+                      effectiveStartSnapshot?.cardCount ?? _controller.concepts.length,
+                  totalConceptsCount: effectiveStartSnapshot?.totalConceptsCount ??
+                      _controller.totalConceptsCount,
+                  filteredConceptsCount:
+                      effectiveStartSnapshot?.filteredConceptsCount ??
+                          _controller.filteredConceptsCount,
+                  conceptsWithBothLanguagesCount: effectiveIsLoggedOut
+                      ? 85
+                      : (effectiveStartSnapshot?.conceptsWithBothLanguagesCount ??
+                          _controller.conceptsWithBothLanguagesCount),
+                  conceptsWithoutCardsCount:
+                      effectiveStartSnapshot?.conceptsWithoutCardsCount ??
+                          _controller.conceptsWithoutCardsCount,
+                  dueCardsCount:
+                      effectiveStartSnapshot?.dueCardsCount ?? _controller.dueCardsCount,
+                  cardsToLearn:
+                      effectiveStartSnapshot?.cardsToLearn ?? _controller.cardsToLearn,
+                  cardMode: effectiveStartSnapshot?.cardMode ?? _controller.cardMode,
+                  onCardsToLearnChanged: _controller.setCardsToLearn,
+                  onFilterPressed: !effectiveIsLoggedOut && !freezeUi
+                      ? () => _showLearnFilterSheet()
+                      : null,
+                  onLeitnerBinTap:
+                      !effectiveIsLoggedOut && !freezeUi ? _openLeitnerBinDrawer : null,
+                  onSettingsChanged: effectiveIsLoggedOut
+                      ? null
+                      : (cardsToLearn, cardMode) async {
+                          await _controller.refresh(
+                            cardsToLearn: cardsToLearn,
+                            cardMode: cardMode,
+                          );
+                        },
+                  onGenerateAndStartLesson: effectiveIsLoggedOut || lessonActionsLocked
+                      ? null
+                      : (cardsToLearn, cardMode) async {
+                          if (mounted) {
+                            setState(() {
+                              _lessonStartSnapshotOverride ??=
+                                  _LearnStartSnapshot.fromState(
+                                controller: _controller,
+                                leitnerDistribution: _leitnerDistribution,
+                                isLoadingLeitner: _isLoadingLeitner,
+                              );
+                            });
+                          }
+                          if (_controller.canStartLessonFromCurrentWorkout(
+                            cardsToLearn: cardsToLearn,
+                            cardMode: cardMode,
+                          )) {
+                            _controller.startLesson();
+                            return;
+                          }
+                          await _controller.generateWorkout(
+                            cardsToLearn: cardsToLearn,
+                            cardMode: cardMode,
+                          );
+                          _controller.startLesson();
+                        },
+                  onGetCurrentSettingsReady: (getCurrentSettings) {
+                    _getCurrentWidgetSettings = getCurrentSettings;
+                  },
+                  leitnerDistribution: displayLeitnerDistribution,
+                  userId: _controller.currentUser?.id,
+                  onNavigateToProfile: widget.onNavigateToProfile,
+                  onRefreshLeitner:
+                      effectiveIsLoggedOut ? null : () => _loadLeitnerDistribution(),
+                  isLoadingLeitner: effectiveIsLoggedOut
+                      ? false
+                      : (frozenStart?.isLoadingLeitner ?? _isLoadingLeitner),
+                  intervalStartHours:
+                      _controller.currentUser?.leitnerIntervalStart ?? 23,
+                  onConfigUpdated: effectiveIsLoggedOut ? null : _handleConfigUpdated,
+                  isOnline: isOnline,
+                ),
+                if (canShowGrammarButton)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    child: LearnMicroArticlesSection(
+                      learningLanguageCode: _controller.learningLanguage,
+                      nativeLanguageCode: _controller.nativeLanguage,
+                      isOnline: isOnline,
+                    ),
+                  ),
+              ],
+            ),
+          );
+
+          final showStartCardsTab = effectiveErrorMessage == null &&
+              !effectiveShowReportCard &&
+              !effectiveIsLessonActive;
+
+          Widget? nonStartCardsTab;
           if (effectiveErrorMessage != null && !effectiveIsLoggedOut) {
-            cardsTab = AppRefreshIndicator(
+            nonStartCardsTab = AppRefreshIndicator(
               onRefresh: _handleRefresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -729,9 +857,8 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                                         .textTheme
                                         .bodyMedium
                                         ?.copyWith(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .error,
+                                          color:
+                                              Theme.of(context).colorScheme.error,
                                         ),
                                     textAlign: TextAlign.center,
                                   ),
@@ -744,8 +871,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               ),
             );
           } else if (effectiveShowReportCard) {
-            // Show report card if lesson finished.
-            cardsTab = LessonReportCardWidget(
+            nonStartCardsTab = LessonReportCardWidget(
               performances: _controller.exercisePerformances,
               exercises: _controller.exercises,
               nativeLanguageCode: _controller.nativeLanguage,
@@ -755,8 +881,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               },
             );
           } else if (effectiveIsLessonActive) {
-            // Show exercise carousel if lesson is active.
-            cardsTab = ExerciseCarouselWidget(
+            nonStartCardsTab = ExerciseCarouselWidget(
               exercises: _controller.exercises,
               currentIndex: _controller.currentLessonIndex,
               nativeLanguage: _controller.nativeLanguage,
@@ -779,142 +904,22 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 );
               },
             );
-          } else {
-            // Show start screen if lesson is not active.
-            // When logged out, show dummy chart data.
-            LeitnerDistribution? displayLeitnerDistribution;
-            if (effectiveIsLoggedOut) {
-              // Dummy data: New 20, bins 1–9: 5, 4, 3, 2, 3, 3, 4, 7, 9 (bin 8=7, bin 9=9), graduated 25
-              const dummyBinCounts1to9 = [5, 4, 3, 2, 3, 3, 4, 7, 9];
-              final dummyBins = <LeitnerBinData>[
-                for (int i = 0; i < dummyBinCounts1to9.length; i++)
-                  LeitnerBinData(
-                    bin: i + 1,
-                    count: dummyBinCounts1to9[i],
-                    countDue: 0,
-                    countNotDue: dummyBinCounts1to9[i],
-                  ),
-                LeitnerBinData(
-                  bin: 10,
-                  count: 25,
-                  countDue: 0,
-                  countNotDue: 25,
-                ), // graduated
-              ];
-              displayLeitnerDistribution = LeitnerDistribution(
-                languageCode: '',
-                distribution: dummyBins,
-                newConceptsCount: 20,
-              );
-            } else {
-              displayLeitnerDistribution =
-                  frozenStart?.leitnerDistribution ?? _leitnerDistribution;
-            }
-
-            cardsTab = AppRefreshIndicator(
-              onRefresh: _handleRefresh,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  LessonStartWidget(
-                    showReadyToLearnHeader: true,
-                    tutorialRunId: _learnTutorialRunId,
-                    cardCount: effectiveStartSnapshot?.cardCount ??
-                        _controller.concepts.length,
-                    totalConceptsCount:
-                        effectiveStartSnapshot?.totalConceptsCount ??
-                            _controller.totalConceptsCount,
-                    filteredConceptsCount:
-                        effectiveStartSnapshot?.filteredConceptsCount ??
-                            _controller.filteredConceptsCount,
-                    conceptsWithBothLanguagesCount: effectiveIsLoggedOut
-                        ? 85
-                        : (effectiveStartSnapshot
-                                ?.conceptsWithBothLanguagesCount ??
-                            _controller
-                                .conceptsWithBothLanguagesCount), // dummy sum when logged out
-                    conceptsWithoutCardsCount:
-                        effectiveStartSnapshot?.conceptsWithoutCardsCount ??
-                            _controller.conceptsWithoutCardsCount,
-                    dueCardsCount: effectiveStartSnapshot?.dueCardsCount ??
-                        _controller.dueCardsCount,
-                    cardsToLearn: effectiveStartSnapshot?.cardsToLearn ??
-                        _controller.cardsToLearn,
-                    cardMode: effectiveStartSnapshot?.cardMode ??
-                        _controller.cardMode,
-                    onCardsToLearnChanged: _controller.setCardsToLearn,
-                    onFilterPressed: !effectiveIsLoggedOut && !freezeUi
-                        ? () => _showLearnFilterSheet()
-                        : null,
-                    onLeitnerBinTap: !effectiveIsLoggedOut && !freezeUi
-                        ? _openLeitnerBinDrawer
-                        : null,
-                    onSettingsChanged: effectiveIsLoggedOut
-                        ? null
-                        : (cardsToLearn, cardMode) async {
-                            await _controller.refresh(
-                              cardsToLearn: cardsToLearn,
-                              cardMode: cardMode,
-                            );
-                          },
-                    onGenerateAndStartLesson:
-                        effectiveIsLoggedOut || lessonActionsLocked
-                            ? null
-                            : (cardsToLearn, cardMode) async {
-                                if (mounted) {
-                                  setState(() {
-                                    _lessonStartSnapshotOverride ??=
-                                        _LearnStartSnapshot.fromState(
-                                      controller: _controller,
-                                      leitnerDistribution: _leitnerDistribution,
-                                      isLoadingLeitner: _isLoadingLeitner,
-                                    );
-                                  });
-                                }
-                                if (_controller.canStartLessonFromCurrentWorkout(
-                                  cardsToLearn: cardsToLearn,
-                                  cardMode: cardMode,
-                                )) {
-                                  _controller.startLesson();
-                                  return;
-                                }
-                                await _controller.generateWorkout(
-                                  cardsToLearn: cardsToLearn,
-                                  cardMode: cardMode,
-                                );
-                                _controller.startLesson();
-                              },
-                    onGetCurrentSettingsReady: (getCurrentSettings) {
-                      _getCurrentWidgetSettings = getCurrentSettings;
-                    },
-                    leitnerDistribution: displayLeitnerDistribution,
-                    userId: _controller.currentUser?.id,
-                    onNavigateToProfile: widget.onNavigateToProfile,
-                    onRefreshLeitner: effectiveIsLoggedOut
-                        ? null
-                        : () => _loadLeitnerDistribution(),
-                    isLoadingLeitner: effectiveIsLoggedOut
-                        ? false
-                        : (frozenStart?.isLoadingLeitner ?? _isLoadingLeitner),
-                    intervalStartHours:
-                        _controller.currentUser?.leitnerIntervalStart ?? 23,
-                    onConfigUpdated:
-                        effectiveIsLoggedOut ? null : _handleConfigUpdated,
-                    isOnline: isOnline,
-                  ),
-                  if (canShowGrammarButton)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      child: LearnMicroArticlesSection(
-                        learningLanguageCode: _controller.learningLanguage,
-                        nativeLanguageCode: _controller.nativeLanguage,
-                        isOnline: isOnline,
-                      ),
-                    ),
-                ],
-              ),
-            );
           }
+
+          final cardsTab = Stack(
+            fit: StackFit.expand,
+            children: [
+              Offstage(
+                offstage: !showStartCardsTab,
+                child: startCardsTab,
+              ),
+              if (nonStartCardsTab != null)
+                Offstage(
+                  offstage: showStartCardsTab,
+                  child: nonStartCardsTab,
+                ),
+            ],
+          );
 
           return Stack(
             children: [
