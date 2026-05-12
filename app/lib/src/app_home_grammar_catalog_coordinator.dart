@@ -10,7 +10,6 @@ extension _AppHomeGrammarCatalogCoordinator on _TalivoAppHomeState {
     if (!hadWork) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _closeGrammarEndDrawerIfOpen();
       _mutateHomeState(() => _grammarCatalogHasFeatures = false);
     });
   }
@@ -34,7 +33,6 @@ extension _AppHomeGrammarCatalogCoordinator on _TalivoAppHomeState {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || seq != _grammarCatalogAvailabilitySeq) return;
-      _closeGrammarEndDrawerIfOpen();
       _mutateHomeState(() => _grammarCatalogHasFeatures = null);
       try {
         final features = await GrammarCatalogService.getFeatures(
@@ -42,13 +40,10 @@ extension _AppHomeGrammarCatalogCoordinator on _TalivoAppHomeState {
           nativeLanguageCode: native,
         );
         if (!mounted || seq != _grammarCatalogAvailabilitySeq) return;
-        if (features.isEmpty) {
-          _closeGrammarEndDrawerIfOpen();
-        }
-        _mutateHomeState(() => _grammarCatalogHasFeatures = features.isNotEmpty);
+        _mutateHomeState(
+            () => _grammarCatalogHasFeatures = features.isNotEmpty);
       } catch (_) {
         if (!mounted || seq != _grammarCatalogAvailabilitySeq) return;
-        _closeGrammarEndDrawerIfOpen();
         _mutateHomeState(() => _grammarCatalogHasFeatures = false);
       }
     });

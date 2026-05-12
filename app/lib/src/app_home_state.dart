@@ -24,20 +24,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   final GlobalKey<CardsScreenState> _cardsScreenKey =
       GlobalKey<CardsScreenState>();
 
-  final ScrollController _grammarCatalogScrollController = ScrollController();
   final ScrollController _infoDrawerScrollController = ScrollController();
-  final GlobalKey<NavigatorState> _grammarDrawerNavigatorKey =
-      GlobalKey<NavigatorState>();
 
   /// Persisted while the shell lives — drawer subtrees are disposed when closed.
   double _infoDrawerScrollOffset = 0;
-  double _grammarCatalogScrollOffset = 0;
   final Set<String> _infoDrawerExpandedSectionKeys = <String>{};
-  GrammarCatalogGroupBy _grammarDrawerGroupBy = GrammarCatalogGroupBy.category;
-  final Set<String> _grammarDrawerExpandedGroupKeys = <String>{};
-  int? _grammarDrawerOpenArticleCatalogId;
-  String? _lastGrammarLearningLang;
-  String? _lastGrammarNativeLang;
 
   /// `null` while checking the API; `false` when none or error; `true` when the catalog has entries.
   bool? _grammarCatalogHasFeatures;
@@ -47,23 +38,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   void _mutateHomeState(VoidCallback fn) => setState(fn);
 
-  void _closeGrammarEndDrawerIfOpen() {
-    _wideScreenScaffoldKey.currentState?.closeEndDrawer();
-    _smallScreenScaffoldKey.currentState?.closeEndDrawer();
-  }
-
-
   void _persistInfoScrollOffset() {
     final c = _infoDrawerScrollController;
     if (c.hasClients) {
       _infoDrawerScrollOffset = c.offset;
-    }
-  }
-
-  void _persistGrammarScrollOffset() {
-    final c = _grammarCatalogScrollController;
-    if (c.hasClients) {
-      _grammarCatalogScrollOffset = c.offset;
     }
   }
 
@@ -84,48 +62,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     });
   }
 
-  void _restoreGrammarDrawerScroll() {
-    void jump() {
-      if (!mounted) return;
-      _clampJumpScroll(
-          _grammarCatalogScrollController, _grammarCatalogScrollOffset);
-    }
-
-    // Drawer content is rebuilt from scratch when opened; accordions and list
-    // extents settle over a frame or two — repeat jump so the offset is not
-    // clamped to a too-small extent.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      jump();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        jump();
-        WidgetsBinding.instance.addPostFrameCallback((_) => jump());
-      });
-    });
-    Future<void>.delayed(const Duration(milliseconds: 48), jump);
-  }
-
   void _onStartDrawerChanged(bool isOpened) {
     if (isOpened) {
       _restoreInfoDrawerScroll();
     }
-  }
-
-  void _onEndDrawerChanged(bool isOpened) {
-    if (isOpened) {
-      _restoreGrammarDrawerScroll();
-    }
-  }
-
-  /// Opens the shell [Scaffold] end drawer (same mechanism as [InfoDrawer]).
-  void _openGrammarCatalogDrawer() {
-    final isLoggedIn = Provider.of<AuthProvider>(context, listen: false).isLoggedIn;
-    if (!isLoggedIn || _grammarCatalogHasFeatures != true) return;
-    final wide = _wideScreenScaffoldKey.currentState;
-    if (wide != null) {
-      wide.openEndDrawer();
-      return;
-    }
-    _smallScreenScaffoldKey.currentState?.openEndDrawer();
   }
 
   @override
@@ -137,7 +77,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _setupForegroundNotificationRefresh();
     SingleConceptLessonNotifier().addListener(_onSingleConceptLessonRequested);
     _infoDrawerScrollController.addListener(_persistInfoScrollOffset);
-    _grammarCatalogScrollController.addListener(_persistGrammarScrollOffset);
   }
 
   @override
@@ -145,13 +84,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     SingleConceptLessonNotifier()
         .removeListener(_onSingleConceptLessonRequested);
     _infoDrawerScrollController.removeListener(_persistInfoScrollOffset);
-    _grammarCatalogScrollController.removeListener(_persistGrammarScrollOffset);
-    _grammarCatalogScrollController.dispose();
     _infoDrawerScrollController.dispose();
     _foregroundPushSub?.cancel();
     super.dispose();
   }
-
 
   List<Widget> _homeAppBarActions(BuildContext context, AuthProvider auth) {
     const separatorColor = Colors.white;
@@ -280,9 +216,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         isCurrentTab: currentIndex == 2,
         forceInitialLoad: _forceInitialLearnLoad,
         onNavigateToProfile: _goToProfileTab,
-        onOpenGrammarCatalog: _grammarCatalogHasFeatures == true
-            ? _openGrammarCatalogDrawer
-            : null,
+        hasGrammarCatalogFeatures: _grammarCatalogHasFeatures == true,
         singleConceptLessonRequestId: _pendingSingleConceptLessonId,
         singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
         onSingleConceptLessonRequestConsumed:
@@ -419,9 +353,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       id: topicId,
       name: resolvedName,
       createdByUserId: actorUserId ?? 0,
-      createdByUsername: (actorUsername ?? '').trim().isEmpty
-          ? null
-          : actorUsername!.trim(),
+      createdByUsername:
+          (actorUsername ?? '').trim().isEmpty ? null : actorUsername!.trim(),
       visibility: 'private',
       userShared: true,
       userShareStatus: 'pending',
@@ -433,8 +366,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     BuildContext context,
     int actorUserId, {
     required bool showActions,
-  }
-  ) async {
+  }) async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final currentUser = auth.currentUser;
     if (currentUser == null || !context.mounted) return;
@@ -534,21 +466,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
         final learning = auth.currentUser?.langLearning;
         final native = auth.currentUser?.langNative;
-        if (_lastGrammarLearningLang != null &&
-            _lastGrammarNativeLang != null &&
-            (learning != _lastGrammarLearningLang ||
-                native != _lastGrammarNativeLang)) {
-          _grammarDrawerOpenArticleCatalogId = null;
-          _grammarCatalogScrollOffset = 0;
-          _grammarDrawerExpandedGroupKeys.clear();
-          _grammarDrawerGroupBy = GrammarCatalogGroupBy.category;
-        }
-        _lastGrammarLearningLang = learning;
-        _lastGrammarNativeLang = native;
-
-        if (auth.isLoggedIn &&
-            !auth.isInitializing &&
-            !needsLanguageSetup) {
+        if (auth.isLoggedIn && !auth.isInitializing && !needsLanguageSetup) {
           _maybeSyncGrammarCatalogAvailability(learning, native);
         } else if (auth.isLoggedIn &&
             (auth.isInitializing || needsLanguageSetup)) {
@@ -566,37 +484,36 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         );
 
         final content = PopScope(
-            canPop: false,
-            child: Builder(
-              builder: (context) {
-                final mediaQuery = MediaQuery.of(context);
-                final screenWidth = mediaQuery.size.width;
-                const breakpoint = 1024.0;
-                final isWideScreen = screenWidth >= breakpoint;
+          canPop: false,
+          child: Builder(
+            builder: (context) {
+              final mediaQuery = MediaQuery.of(context);
+              final screenWidth = mediaQuery.size.width;
+              const breakpoint = 1024.0;
+              final isWideScreen = screenWidth >= breakpoint;
 
-                if (isWideScreen) {
-                  const maxWidth = 1400.0;
-                  return Scaffold(
-                    key: _wideScreenScaffoldKey,
-                    onDrawerChanged: _onStartDrawerChanged,
-                    onEndDrawerChanged: _onEndDrawerChanged,
-                    appBar: TopAppBar(
-                      title: currentTitle,
-                      currentIndex: _currentIndex,
-                      onNavigationChanged: (int index) {
-                        setState(() => _currentIndex = index);
-                      },
-                      showNavigation: true,
-                      onLogoPressed: () {
-                        _wideScreenScaffoldKey.currentState?.openDrawer();
-                      },
-                      actions: auth.isLoggedIn &&
-                              !auth.isInitializing &&
-                              auth.currentUser != null &&
-                              !auth.currentUser!.needsLanguageSetup
-                          ? _homeAppBarActions(context, auth)
-                          : const [],
-                    ),
+              if (isWideScreen) {
+                const maxWidth = 1400.0;
+                return Scaffold(
+                  key: _wideScreenScaffoldKey,
+                  onDrawerChanged: _onStartDrawerChanged,
+                  appBar: TopAppBar(
+                    title: currentTitle,
+                    currentIndex: _currentIndex,
+                    onNavigationChanged: (int index) {
+                      setState(() => _currentIndex = index);
+                    },
+                    showNavigation: true,
+                    onLogoPressed: () {
+                      _wideScreenScaffoldKey.currentState?.openDrawer();
+                    },
+                    actions: auth.isLoggedIn &&
+                            !auth.isInitializing &&
+                            auth.currentUser != null &&
+                            !auth.currentUser!.needsLanguageSetup
+                        ? _homeAppBarActions(context, auth)
+                        : const [],
+                  ),
                   drawer: InfoDrawer(
                     scrollController: _infoDrawerScrollController,
                     expandedSectionKeys: _infoDrawerExpandedSectionKeys,
@@ -608,36 +525,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                       });
                     },
                   ),
-                  endDrawer: auth.isLoggedIn && _grammarCatalogHasFeatures == true
-                      ? GrammarCatalogEndDrawer(
-                          scrollController: _grammarCatalogScrollController,
-                          navigatorKey: _grammarDrawerNavigatorKey,
-                          learningLanguageCode: auth.currentUser?.langLearning,
-                          nativeLanguageCode: auth.currentUser?.langNative,
-                          groupBy: _grammarDrawerGroupBy,
-                          onGroupByChanged: (g) {
-                            if (_grammarDrawerGroupBy == g) return;
-                            setState(() => _grammarDrawerGroupBy = g);
-                          },
-                          expandedGroupKeys: _grammarDrawerExpandedGroupKeys,
-                          onExpandedGroupKeysChanged: (next) {
-                            if (_grammarDrawerExpandedGroupKeys.length == next.length &&
-                                _grammarDrawerExpandedGroupKeys.containsAll(next)) {
-                              return;
-                            }
-                            setState(() {
-                              _grammarDrawerExpandedGroupKeys
-                                ..clear()
-                                ..addAll(next);
-                            });
-                          },
-                          restoreArticleCatalogId:
-                              _grammarDrawerOpenArticleCatalogId,
-                          onOpenArticleCatalogIdChanged: (id) => setState(
-                              () => _grammarDrawerOpenArticleCatalogId = id),
-                        )
-                      : null,
-                  endDrawerEnableOpenDragGesture: _grammarCatalogHasFeatures == true,
                   body: LayoutBuilder(
                     builder: (context, constraints) {
                       final availableWidth = constraints.maxWidth;
@@ -660,7 +547,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                 return Scaffold(
                   key: _smallScreenScaffoldKey,
                   onDrawerChanged: _onStartDrawerChanged,
-                  onEndDrawerChanged: _onEndDrawerChanged,
                   appBar: TopAppBar(
                     title: currentTitle,
                     showNavigation: false,
@@ -686,36 +572,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                       });
                     },
                   ),
-                  endDrawer: auth.isLoggedIn && _grammarCatalogHasFeatures == true
-                      ? GrammarCatalogEndDrawer(
-                          scrollController: _grammarCatalogScrollController,
-                          navigatorKey: _grammarDrawerNavigatorKey,
-                          learningLanguageCode: auth.currentUser?.langLearning,
-                          nativeLanguageCode: auth.currentUser?.langNative,
-                          groupBy: _grammarDrawerGroupBy,
-                          onGroupByChanged: (g) {
-                            if (_grammarDrawerGroupBy == g) return;
-                            setState(() => _grammarDrawerGroupBy = g);
-                          },
-                          expandedGroupKeys: _grammarDrawerExpandedGroupKeys,
-                          onExpandedGroupKeysChanged: (next) {
-                            if (_grammarDrawerExpandedGroupKeys.length == next.length &&
-                                _grammarDrawerExpandedGroupKeys.containsAll(next)) {
-                              return;
-                            }
-                            setState(() {
-                              _grammarDrawerExpandedGroupKeys
-                                ..clear()
-                                ..addAll(next);
-                            });
-                          },
-                          restoreArticleCatalogId:
-                              _grammarDrawerOpenArticleCatalogId,
-                          onOpenArticleCatalogIdChanged: (id) => setState(
-                              () => _grammarDrawerOpenArticleCatalogId = id),
-                        )
-                      : null,
-                  endDrawerEnableOpenDragGesture: _grammarCatalogHasFeatures == true,
                   body: IndexedStack(
                     index: _currentIndex,
                     children:
@@ -726,7 +582,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
                 );
               }
             },
-        ),
+          ),
         );
         return Stack(
           children: [
