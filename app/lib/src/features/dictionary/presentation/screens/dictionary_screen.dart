@@ -39,6 +39,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart'
     show showTopicDrawer;
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/core/logging/startup_trace.dart';
 
 part 'dictionary_screen_state.dart';
 part 'dictionary_screen_language_switch.dart';

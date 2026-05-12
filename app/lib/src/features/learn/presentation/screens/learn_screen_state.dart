@@ -44,7 +44,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   Future<void>? _postLessonSyncInFlight;
   List<Map<String, dynamic>> _learningScriptOptions = [];
 
-  int _learnTutorialRunId = 0;
+  final int _learnTutorialRunId = 0;
 
   final LearnFilterSheetPrefsStore _learnFilterSheetPrefsStore =
       LearnFilterSheetPrefsStore();
@@ -325,7 +325,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     if (_isStartingSingleConceptLesson) return;
     if (widget.singleConceptLessonRequestId == null) return;
     if (widget.singleConceptLessonRequestKey ==
-        _lastHandledSingleConceptLessonKey) return;
+        _lastHandledSingleConceptLessonKey) {
+      return;
+    }
 
     _lastHandledSingleConceptLessonKey = widget.singleConceptLessonRequestKey;
     _isStartingSingleConceptLesson = true;
@@ -439,8 +441,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     }
     final isFirstTopicSync = _previousTopicIds == null;
     _previousTopicIds = currentTopicIds;
-    if (isFirstTopicSync)
+    if (isFirstTopicSync) {
       return; // Let initialize() handle first load; avoid second generate-exercises on restart
+    }
     // Only refresh Learn when this tab is current (avoids lessons/generate when user refreshed Topics tab)
     if (!widget.isCurrentTab) return;
     if (_controller.currentUser != null && !_controller.isLoading) {
@@ -623,17 +626,21 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
             Provider.of<TopicsProvider>(context, listen: false);
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
         await _loadTopics(topicsProvider);
-        if (!mounted) return;
-        // Wait so [_loadTopics] can apply filter prefs once topics are loaded (not still spinning).
-        await topicsProvider.whenFirstLoadCompleted
-            .timeout(const Duration(seconds: 15), onTimeout: () {});
-        if (!mounted) return;
-        await _loadTopics(topicsProvider);
-        if (!mounted) return;
         if (!authProvider.isInitializing) {
           _initializeController();
         }
+        // Keep topic synchronization after first paint, but do not gate Learn startup.
+        unawaited(() async {
+          await topicsProvider.whenFirstLoadCompleted
+              .timeout(const Duration(seconds: 15), onTimeout: () {});
+          if (!mounted) return;
+          await _loadTopics(topicsProvider);
+        }());
       });
+    }
+    if (widget.isCurrentTab && _controller.currentUser != null) {
+      _maybeSignalInitialPageReady();
+      StartupTrace.mark('learn_shell_visible');
     }
     // When user opens Learn tab with no Leitner data (e.g. after login on Profile), start load so chart shows
     if (widget.isCurrentTab &&
@@ -723,31 +730,35 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 LessonStartWidget(
                   showReadyToLearnHeader: true,
                   tutorialRunId: _learnTutorialRunId,
-                  cardCount:
-                      effectiveStartSnapshot?.cardCount ?? _controller.concepts.length,
-                  totalConceptsCount: effectiveStartSnapshot?.totalConceptsCount ??
-                      _controller.totalConceptsCount,
+                  cardCount: effectiveStartSnapshot?.cardCount ??
+                      _controller.concepts.length,
+                  totalConceptsCount:
+                      effectiveStartSnapshot?.totalConceptsCount ??
+                          _controller.totalConceptsCount,
                   filteredConceptsCount:
                       effectiveStartSnapshot?.filteredConceptsCount ??
                           _controller.filteredConceptsCount,
                   conceptsWithBothLanguagesCount: effectiveIsLoggedOut
                       ? 85
-                      : (effectiveStartSnapshot?.conceptsWithBothLanguagesCount ??
+                      : (effectiveStartSnapshot
+                              ?.conceptsWithBothLanguagesCount ??
                           _controller.conceptsWithBothLanguagesCount),
                   conceptsWithoutCardsCount:
                       effectiveStartSnapshot?.conceptsWithoutCardsCount ??
                           _controller.conceptsWithoutCardsCount,
-                  dueCardsCount:
-                      effectiveStartSnapshot?.dueCardsCount ?? _controller.dueCardsCount,
-                  cardsToLearn:
-                      effectiveStartSnapshot?.cardsToLearn ?? _controller.cardsToLearn,
-                  cardMode: effectiveStartSnapshot?.cardMode ?? _controller.cardMode,
+                  dueCardsCount: effectiveStartSnapshot?.dueCardsCount ??
+                      _controller.dueCardsCount,
+                  cardsToLearn: effectiveStartSnapshot?.cardsToLearn ??
+                      _controller.cardsToLearn,
+                  cardMode:
+                      effectiveStartSnapshot?.cardMode ?? _controller.cardMode,
                   onCardsToLearnChanged: _controller.setCardsToLearn,
                   onFilterPressed: !effectiveIsLoggedOut && !freezeUi
                       ? () => _showLearnFilterSheet()
                       : null,
-                  onLeitnerBinTap:
-                      !effectiveIsLoggedOut && !freezeUi ? _openLeitnerBinDrawer : null,
+                  onLeitnerBinTap: !effectiveIsLoggedOut && !freezeUi
+                      ? _openLeitnerBinDrawer
+                      : null,
                   onSettingsChanged: effectiveIsLoggedOut
                       ? null
                       : (cardsToLearn, cardMode) async {
@@ -756,7 +767,8 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                             cardMode: cardMode,
                           );
                         },
-                  onGenerateAndStartLesson: effectiveIsLoggedOut || lessonActionsLocked
+                  onGenerateAndStartLesson: effectiveIsLoggedOut ||
+                          lessonActionsLocked
                       ? null
                       : (cardsToLearn, cardMode) async {
                           final pendingPostLessonSync = _postLessonSyncInFlight;
@@ -793,14 +805,16 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                   leitnerDistribution: displayLeitnerDistribution,
                   userId: _controller.currentUser?.id,
                   onNavigateToProfile: widget.onNavigateToProfile,
-                  onRefreshLeitner:
-                      effectiveIsLoggedOut ? null : () => _loadLeitnerDistribution(),
+                  onRefreshLeitner: effectiveIsLoggedOut
+                      ? null
+                      : () => _loadLeitnerDistribution(),
                   isLoadingLeitner: effectiveIsLoggedOut
                       ? false
                       : (frozenStart?.isLoadingLeitner ?? _isLoadingLeitner),
                   intervalStartHours:
                       _controller.currentUser?.leitnerIntervalStart ?? 23,
-                  onConfigUpdated: effectiveIsLoggedOut ? null : _handleConfigUpdated,
+                  onConfigUpdated:
+                      effectiveIsLoggedOut ? null : _handleConfigUpdated,
                   isOnline: isOnline,
                 ),
                 if (canShowGrammarButton)
@@ -819,6 +833,12 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           final showStartCardsTab = effectiveErrorMessage == null &&
               !effectiveShowReportCard &&
               !effectiveIsLessonActive;
+          if (widget.isCurrentTab &&
+              showStartCardsTab &&
+              !_controller.isLoading &&
+              !_controller.isRefreshing) {
+            StartupTrace.mark('learn_first_interactive');
+          }
 
           Widget? nonStartCardsTab;
           if (effectiveErrorMessage != null && !effectiveIsLoggedOut) {
@@ -854,8 +874,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                                         .textTheme
                                         .bodyMedium
                                         ?.copyWith(
-                                          color:
-                                              Theme.of(context).colorScheme.error,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .error,
                                         ),
                                     textAlign: TextAlign.center,
                                   ),

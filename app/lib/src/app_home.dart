@@ -36,6 +36,7 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart';
+import 'package:archipelago/src/core/logging/startup_trace.dart';
 
 part 'app_home_state.dart';
 part 'app_home_auth_bootstrap_coordinator.dart';

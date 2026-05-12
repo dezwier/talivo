@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-/// Tracks whether the initial page (Leitner bins + counters when logged in) has finished loading.
-/// Splash stays visible until this is true for logged-in users.
+/// Tracks whether the initial shell/page is ready to be shown.
+/// Startup data can continue loading in the background after this turns true.
 class SplashHoldProvider extends ChangeNotifier {
   bool _isInitialPageReady = false;
 
@@ -13,7 +13,7 @@ class SplashHoldProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Call when user logs out so the next cold start (or login) shows splash again until Leitner loads.
+  /// Call when user logs out so the next startup can show splash again.
   void reset() {
     if (!_isInitialPageReady) return;
     _isInitialPageReady = false;

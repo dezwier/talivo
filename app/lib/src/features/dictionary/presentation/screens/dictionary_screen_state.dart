@@ -28,7 +28,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   // Track previous user languages to detect when native/learning are changed in settings
   String? _previousLangNative;
   String? _previousLangLearning;
-  Set<int>? _previousTopicIds;
 
   // Track if we need to reset visibility on login (in case languages load after login)
   bool _needsResetOnLogin = false;
@@ -155,7 +154,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _dataHelper.loadLanguages();
     _dataHelper.loadTopics();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
         if (widget.topicId != null) {
           _controller.batchUpdateFilters(
@@ -163,14 +162,16 @@ class DictionaryScreenState extends State<DictionaryScreen> {
             showLemmasWithoutTopic: false,
           );
         }
+        // Apply persisted filter prefs before the first dictionary request so
+        // startup performs a single load with the correct filters.
+        if (widget.topicId == null) {
+          await _ensureCardsFilterSheetPrefsApplied();
+        }
         _controller.initialize(onFirstLoadComplete: () {
           if (mounted) setState(() => _initialLoadCompleted = true);
         });
         _controller.endInitialization();
         if (mounted) setState(() {});
-        if (widget.topicId == null) {
-          unawaited(_ensureCardsFilterSheetPrefsApplied());
-        }
       });
     });
   }
@@ -228,8 +229,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         );
         final visibleCodes =
             _languageVisibilityManager.getVisibleLanguageCodes();
+        _controller.beginInitialization();
         _controller.setVisibleLanguageCodes(visibleCodes);
         _controller.setLanguageCodes(visibleCodes);
+        _controller.endInitialization();
         _needsResetOnLogin = false;
       } else {
         _needsResetOnLogin = true;
@@ -259,27 +262,17 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _previousLangNative = currentUser?.langNative;
     _previousLangLearning = currentUser?.langLearning;
     if (!didHandleLanguageSwitch) {
+      _controller.beginInitialization();
       _dataHelper.loadTopics();
-    }
-    final shouldRefreshNow = widget.isCurrentTab || widget.forceInitialLoad;
-    // Skip while auth is loading: [AuthProvider.updateUserLanguages] notifies twice
-    // (spinner on, then off with new user) — the first would refresh with stale languages
-    // before the atomic language switch runs on the second.
-    if (shouldRefreshNow &&
-        !didHandleLanguageSwitch &&
-        !authProvider.isLoading) {
-      _controller.refresh();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _controller.endInitialization();
+      });
     }
     if (mounted) {
       setState(() {});
     }
     unawaited(_reloadCardsFlashcardTestingPref());
-    if (mounted &&
-        isNowLoggedIn &&
-        widget.topicId == null &&
-        (wasLoggedOut || userSwitched)) {
-      unawaited(_ensureCardsFilterSheetPrefsApplied());
-    }
   }
 
   String? _cardsPrefsSessionKey() {
@@ -486,29 +479,25 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _topicsDebounceTimer = Timer(const Duration(milliseconds: 400), () {
       _topicsDebounceTimer = null;
       if (!mounted) return;
-      final topicsProvider =
-          Provider.of<TopicsProvider>(context, listen: false);
-      final currentTopicIds = topicsProvider.topics.map((t) => t.id).toSet();
-      final topicsChanged =
-          _previousTopicIds != null && _previousTopicIds != currentTopicIds;
-      _previousTopicIds = currentTopicIds;
+      _controller.beginInitialization();
       _dataHelper.loadTopics();
-      if (topicsChanged &&
-          widget.isCurrentTab &&
-          _controller.currentUser != null &&
-          !_controller.isLoading) {
-        _controller.refresh();
-      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _controller.endInitialization();
+      });
+      // Keep topics/filter metadata in sync without forcing background refreshes.
       if (mounted) setState(() {});
-      if (_controller.currentUser != null && widget.topicId == null) {
-        unawaited(_ensureCardsFilterSheetPrefsApplied());
-      }
     });
   }
 
   void _onLanguagesChanged() {
     // Update languages when provider changes
+    _controller.beginInitialization();
     _dataHelper.loadLanguages();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _controller.endInitialization();
+    });
   }
 
   @override
@@ -664,6 +653,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isOnline = context.watch<ConnectivityProvider>().isOnline;
+    if (widget.isCurrentTab) {
+      StartupTrace.mark('dictionary_tab_visible');
+    }
     if ((widget.isCurrentTab || widget.forceInitialLoad) &&
         !_hasPerformedInitialLoad) {
       _hasPerformedInitialLoad = true;
@@ -720,6 +712,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         }
 
         final compact = widget.compactHubLayout;
+        if (widget.isCurrentTab &&
+            !_controller.isLoading &&
+            !_controller.isRefreshing &&
+            _initialLoadCompleted &&
+            _controller.errorMessage == null) {
+          StartupTrace.mark('dictionary_first_interactive');
+        }
         if (compact) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _syncFilteredCardCountNotifier();

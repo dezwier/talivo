@@ -8,6 +8,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _initialTabScheduled = false;
   bool _didRefreshNotificationsOnColdStart = false;
   bool _didSetSplashReadyForLoggedOut = false;
+  bool _didSetSplashReadyForLoggedIn = false;
   bool _didSetSplashReadyForLanguageGate = false;
   int? _previousUserIdForLogout;
   int? _previousUserIdForStartup;
@@ -16,6 +17,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _forceInitialCardsLoad = false;
   bool _didRunColdRestartCycle = false;
   bool _wasAuthInitializing = true;
+  final List<Timer> _startupLoadTimers = <Timer>[];
   StreamSubscription<RemoteMessage>? _foregroundPushSub;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey =
       GlobalKey<ScaffoldState>();
@@ -86,6 +88,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     _infoDrawerScrollController.removeListener(_persistInfoScrollOffset);
     _infoDrawerScrollController.dispose();
     _foregroundPushSub?.cancel();
+    for (final timer in _startupLoadTimers) {
+      timer.cancel();
+    }
+    _startupLoadTimers.clear();
     super.dispose();
   }
 
@@ -117,7 +123,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       separator(),
       actionSlot(
         Padding(
-          padding: EdgeInsets.only(right: 8),
+          padding: const EdgeInsets.only(right: 8),
           child: NotificationIconButton(
             onTapItem: (type, payload) =>
                 _onNotificationTap(type, payload, context),
@@ -182,20 +188,88 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   void _startStartupLoadingCycle({required bool coldRestart}) {
     if (!mounted) return;
+    for (final timer in _startupLoadTimers) {
+      timer.cancel();
+    }
+    _startupLoadTimers.clear();
     setState(() {
       _forceInitialProfileLoad = coldRestart ? false : true;
       _forceInitialLearnLoad = coldRestart ? true : false;
       _forceInitialCardsLoad = false;
       _currentIndex = coldRestart ? 2 : 3;
     });
-    Future<void>.delayed(const Duration(milliseconds: 120), () {
-      if (!mounted) return;
-      setState(() {
-        _forceInitialProfileLoad = true;
-        _forceInitialLearnLoad = true;
-        _forceInitialCardsLoad = true;
+    void scheduleStage({
+      required Duration delay,
+      required bool enableProfile,
+      required bool enableLearn,
+      required bool enableCards,
+    }) {
+      final timer = Timer(delay, () {
+        if (!mounted) return;
+        setState(() {
+          _forceInitialProfileLoad = _forceInitialProfileLoad || enableProfile;
+          _forceInitialLearnLoad = _forceInitialLearnLoad || enableLearn;
+          _forceInitialCardsLoad = _forceInitialCardsLoad || enableCards;
+        });
       });
-    });
+      _startupLoadTimers.add(timer);
+    }
+
+    if (coldRestart) {
+      // Cold session: Learn first, then Cards, then Profile.
+      scheduleStage(
+        delay: const Duration(milliseconds: 700),
+        enableProfile: false,
+        enableLearn: false,
+        enableCards: true,
+      );
+      scheduleStage(
+        delay: const Duration(milliseconds: 1400),
+        enableProfile: true,
+        enableLearn: false,
+        enableCards: false,
+      );
+      return;
+    }
+
+    // Interactive login: Profile first, then Learn, then Cards.
+    scheduleStage(
+      delay: const Duration(milliseconds: 700),
+      enableProfile: false,
+      enableLearn: true,
+      enableCards: false,
+    );
+    scheduleStage(
+      delay: const Duration(milliseconds: 1400),
+      enableProfile: false,
+      enableLearn: false,
+      enableCards: true,
+    );
+  }
+
+  void _markShellReadyTrace() {
+    StartupTrace.mark('home_shell_visible');
+  }
+
+  void _markSplashDismissedTrace(SplashHoldProvider splashHold) {
+    if (splashHold.isInitialPageReady) {
+      StartupTrace.mark('flutter_splash_dismissed');
+    }
+  }
+
+  void _markInitialTabInteractiveTrace() {
+    if (_currentIndex == 2) {
+      StartupTrace.mark('learn_tab_selected');
+    } else if (_currentIndex == 3) {
+      StartupTrace.mark('profile_tab_selected');
+    }
+  }
+
+  void _clearStartupPreloadTimers() {
+    for (final timer in _startupLoadTimers) {
+      timer.cancel();
+    }
+    _startupLoadTimers.clear();
   }
 
   List<Widget> _buildScreens(BuildContext scaffoldContext,
@@ -444,8 +518,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   Widget build(BuildContext context) {
     return Consumer2<AuthProvider, SplashHoldProvider>(
       builder: (context, auth, splashHold, _) {
+        _markShellReadyTrace();
+        _markSplashDismissedTrace(splashHold);
+        _markInitialTabInteractiveTrace();
         _scheduleInitialTabIfNeeded(auth);
         _markSplashReadyWhenLoggedOut(auth);
+        _markSplashReadyWhenLoggedIn(auth);
         _syncLoginLogoutTransitions(auth);
         if (!auth.isLoggedIn) {
           if (_grammarCatalogRequestedLearning != null ||

@@ -12,7 +12,9 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
   }
 
   void _markSplashReadyWhenLoggedOut(AuthProvider auth) {
-    if (auth.isInitializing || auth.isLoggedIn || _didSetSplashReadyForLoggedOut) {
+    if (auth.isInitializing ||
+        auth.isLoggedIn ||
+        _didSetSplashReadyForLoggedOut) {
       return;
     }
     _didSetSplashReadyForLoggedOut = true;
@@ -24,11 +26,28 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     });
   }
 
+  void _markSplashReadyWhenLoggedIn(AuthProvider auth) {
+    if (auth.isInitializing ||
+        !auth.isLoggedIn ||
+        _didSetSplashReadyForLoggedIn) {
+      return;
+    }
+    _didSetSplashReadyForLoggedIn = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        Provider.of<SplashHoldProvider>(context, listen: false)
+            .setInitialPageReady(true);
+      }
+    });
+  }
+
   void _syncLoginLogoutTransitions(AuthProvider auth) {
     final currentUserId = auth.currentUser?.id;
-    final justLoggedIn = _previousUserIdForStartup == null && currentUserId != null;
+    final justLoggedIn =
+        _previousUserIdForStartup == null && currentUserId != null;
     if (justLoggedIn) {
-      final isColdRestartLogin = !_didRunColdRestartCycle && _wasAuthInitializing;
+      final isColdRestartLogin =
+          !_didRunColdRestartCycle && _wasAuthInitializing;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _startStartupLoadingCycle(coldRestart: isColdRestartLogin);
       });
@@ -46,6 +65,8 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
       _forceInitialLearnLoad = false;
       _forceInitialCardsLoad = false;
       _didSetSplashReadyForLoggedOut = false;
+      _didSetSplashReadyForLoggedIn = false;
+      _clearStartupPreloadTimers();
       _currentIndex = 3;
       Provider.of<SplashHoldProvider>(context, listen: false).reset();
     } else if (currentUserId != null) {
@@ -56,7 +77,9 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
   }
 
   void _refreshNotificationsOnColdStartIfNeeded(AuthProvider auth) {
-    if (auth.isInitializing || !auth.isLoggedIn || _didRefreshNotificationsOnColdStart) {
+    if (auth.isInitializing ||
+        !auth.isLoggedIn ||
+        _didRefreshNotificationsOnColdStart) {
       return;
     }
     _didRefreshNotificationsOnColdStart = true;

@@ -59,7 +59,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     _updateUserDependentState();
 
     if (previousUserId == null && currentUserId != null) {
+      beginInitialization();
       resetFiltersToDefault();
+      endInitialization();
     }
     _previousUserId = currentUserId;
     notifyListeners();
@@ -159,7 +161,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     bool triggerSearchReload = true,
   }) {
     _filterController.setLanguageCodes(languageCodes);
-    if (triggerSearchReload && _searchController.searchQuery.trim().isNotEmpty) {
+    if (triggerSearchReload &&
+        _searchController.searchQuery.trim().isNotEmpty) {
       _loadUserAndDictionary(reset: true, showLoading: false);
     }
   }
@@ -248,6 +251,48 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   // Dictionary loading methods
   // ============================================================================
 
+  void _applyDictionaryPayload(Map<String, dynamic> payload) {
+    final List<dynamic> itemsData =
+        payload['items'] as List<dynamic>? ?? <dynamic>[];
+    final items = itemsData
+        .map((json) =>
+            PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
+        .toList();
+
+    _stateController.setItems(items);
+    _stateController.applySorting(
+      _filterController.visibleLanguageCodes,
+      sourceLanguageCode: _sourceLanguageCode,
+      targetLanguageCode: _targetLanguageCode,
+    );
+    _stateController.setPagination(
+      payload['page'] as int? ?? 1,
+      payload['total'] as int? ?? items.length,
+      payload['has_next'] as bool? ?? false,
+    );
+    _filterController.setTotalConceptsWithoutTopic(
+        payload['total_concepts_without_topic'] as int?);
+  }
+
+  Future<bool> _hydrateFromDictionaryCache(int? userId) async {
+    final cachedPayload =
+        await ApiResponseCache.instance.get('dictionary', userId);
+    if (cachedPayload == null || cachedPayload.isEmpty) {
+      return false;
+    }
+    try {
+      final decoded = jsonDecode(cachedPayload) as Map<String, dynamic>?;
+      if (decoded == null || decoded.isEmpty) return false;
+      _applyDictionaryPayload(decoded);
+      _stateController.setLoading(false);
+      _stateController.setRefreshing(false);
+      _stateController.setErrorMessage(null);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> _loadUserAndDictionary(
       {bool reset = false,
       bool showLoading = true,
@@ -271,7 +316,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       }
       notifyListeners();
     } else {
-      // Initial load (cold start): show loading until API returns (no cache display to avoid wrong cards flash)
+      // Initial load (cold start): show loading; cached content may replace it.
       if (showLoading) {
         _stateController.setLoading(true);
       }
@@ -286,6 +331,22 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       final currentUserId = _authProvider.currentUser?.id;
       if (previousUserId != currentUserId) {
         _loadConceptCountTotal();
+      }
+
+      var didCompleteFromCache = false;
+      if (!isRefresh &&
+          !reset &&
+          showLoading &&
+          _searchController.searchQuery.trim().isEmpty) {
+        final hydrated = await _hydrateFromDictionaryCache(userId);
+        if (hydrated) {
+          didCompleteFromCache = true;
+          onComplete?.call();
+          notifyListeners();
+          // For initial startup we keep cached cards stable and avoid an
+          // automatic background replacement fetch.
+          return;
+        }
       }
 
       final result = await _dictionaryService.getDictionary(
@@ -307,25 +368,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         learningStatus: _filterController.getEffectiveLearningStatus(),
       );
 
-      final List<dynamic> itemsData = result['items'] as List<dynamic>;
-      final items = itemsData
-          .map((json) =>
-              PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
-          .toList();
-
-      _stateController.setItems(items);
-      _stateController.applySorting(
-        _filterController.visibleLanguageCodes,
-        sourceLanguageCode: _sourceLanguageCode,
-        targetLanguageCode: _targetLanguageCode,
-      );
-      _stateController.setPagination(
-        result['page'] as int,
-        result['total'] as int,
-        result['has_next'] as bool,
-      );
-      _filterController.setTotalConceptsWithoutTopic(
-          result['total_concepts_without_topic'] as int?);
+      _applyDictionaryPayload(result);
 
       if (isRefresh) {
         _stateController.setRefreshing(false);
@@ -334,7 +377,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       }
       _stateController.setErrorMessage(null);
       await _writeDictionaryCache(userId, result);
-      onComplete?.call();
+      if (!didCompleteFromCache) {
+        onComplete?.call();
+      }
     } catch (e) {
       _stateController
           .setErrorMessage('Error loading dictionary: ${e.toString()}');
@@ -525,7 +570,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         targetLanguageCode: _targetLanguageCode,
       );
     } catch (error, stackTrace) {
-      debugPrint('Failed to refresh single dictionary item: $error\n$stackTrace');
+      debugPrint(
+          'Failed to refresh single dictionary item: $error\n$stackTrace');
       await refresh();
     }
   }
@@ -545,7 +591,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   void initialize({void Function()? onFirstLoadComplete}) {
     _stateController.setSortOption(SortOption.random);
-    _loadConceptCountTotal();
     _loadUserAndDictionary(onComplete: onFirstLoadComplete);
   }
 

@@ -22,6 +22,7 @@ import 'package:archipelago/src/features/community/presentation/widgets/language
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
+import 'package:archipelago/src/core/logging/startup_trace.dart';
 
 class ProfileScreen extends StatefulWidget {
   /// When false, initial stats load is deferred until the tab is first shown (reduces API calls on app start).
@@ -562,6 +563,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     _isProfileCurrentTabNotifier.value = widget.isCurrentTab;
+    if (widget.isCurrentTab) {
+      StartupTrace.mark('profile_tab_visible');
+    }
     if (widget.isCurrentTab || widget.forceInitialLoad) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _controller.startInitialLoadIfNeeded();
@@ -578,6 +582,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         // If user is logged in, show profile
         if (authProvider.isLoggedIn) {
+          if (widget.isCurrentTab) {
+            StartupTrace.mark('profile_first_interactive');
+          }
           return _buildProfileView(authProvider);
         }
 

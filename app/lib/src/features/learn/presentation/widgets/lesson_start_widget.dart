@@ -177,7 +177,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final newCardsCount = widget.leitnerDistribution?.newConceptsCount ?? 0;
     final learningCardsCount =
         LessonCountsSummary.learningCount(widget.leitnerDistribution);
-    final dueCardsCount = LessonCountsSummary.dueCount(widget.leitnerDistribution);
+    final dueCardsCount =
+        LessonCountsSummary.dueCount(widget.leitnerDistribution);
     final colorScheme = Theme.of(context).colorScheme;
     final canStartAnyScenario = widget.onGenerateAndStartLesson != null &&
         widget.cardCount > 0 &&
@@ -592,13 +593,32 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   // Keep a fixed chart footprint while data loads.
-                                  // Intentionally no spinner to avoid visual jitter.
+                                  // Show a subtle loading cue without changing layout.
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
-                                        horizontal: 8.0),
+                                      horizontal: 8.0,
+                                    ),
                                     child: SizedBox(
                                       height: 330,
-                                      child: const SizedBox.expand(),
+                                      child: Stack(
+                                        children: [
+                                          const SizedBox.expand(),
+                                          if (widget.isLoadingLeitner)
+                                            const Center(
+                                              child: Opacity(
+                                                opacity: 0.35,
+                                                child: SizedBox(
+                                                  width: 16,
+                                                  height: 16,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ],
