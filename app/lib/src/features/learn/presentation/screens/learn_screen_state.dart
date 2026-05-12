@@ -41,6 +41,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   int _lastHandledSingleConceptLessonKey = -1;
   bool _isStartingSingleConceptLesson = false;
   LessonScenario? _lastFinishedLessonScenario;
+  Future<void>? _postLessonSyncInFlight;
   List<Map<String, dynamic>> _learningScriptOptions = [];
 
   int _learnTutorialRunId = 0;
@@ -758,6 +759,10 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                   onGenerateAndStartLesson: effectiveIsLoggedOut || lessonActionsLocked
                       ? null
                       : (cardsToLearn, cardMode) async {
+                          final pendingPostLessonSync = _postLessonSyncInFlight;
+                          if (pendingPostLessonSync != null) {
+                            await pendingPostLessonSync;
+                          }
                           if (mounted) {
                             setState(() {
                               _lessonStartSnapshotOverride ??=

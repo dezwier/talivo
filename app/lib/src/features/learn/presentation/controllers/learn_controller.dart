@@ -33,6 +33,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   String? _workoutCacheScopeKey;
   final Map<String, _CachedWorkout> _workoutCache = <String, _CachedWorkout>{};
   final Map<String, Future<void>> _prefetchInFlight = <String, Future<void>>{};
+  final Set<String> _staleWorkoutKeys = <String>{};
 
   static const Set<String> _audioExerciseApiTypes = {
     'match_audio_image',
@@ -474,6 +475,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   void _clearWorkoutCache() {
     _workoutCache.clear();
     _prefetchInFlight.clear();
+    _staleWorkoutKeys.clear();
     _workoutCacheScopeKey = null;
   }
 
@@ -482,6 +484,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     if (_workoutCacheScopeKey == nextScope) return;
     _workoutCache.clear();
     _prefetchInFlight.clear();
+    _staleWorkoutKeys.clear();
     _workoutCacheScopeKey = nextScope;
   }
 
@@ -497,11 +500,15 @@ class LearnController extends ChangeNotifier implements FilterState {
     required int cardsToLearn,
     required _LoadedWorkout payload,
   }) {
-    _workoutCache[_workoutCacheKey(cardMode: cardMode, cardsToLearn: cardsToLearn)] =
-        _CachedWorkout(
+    final cacheKey = _workoutCacheKey(
+      cardMode: cardMode,
+      cardsToLearn: cardsToLearn,
+    );
+    _workoutCache[cacheKey] = _CachedWorkout(
       payload: payload,
       storedAt: DateTime.now(),
     );
+    _staleWorkoutKeys.remove(cacheKey);
   }
 
   _LoadedWorkout? _getWorkoutCache({
@@ -509,7 +516,19 @@ class LearnController extends ChangeNotifier implements FilterState {
     required int cardsToLearn,
   }) {
     final key = _workoutCacheKey(cardMode: cardMode, cardsToLearn: cardsToLearn);
+    if (_staleWorkoutKeys.contains(key)) return null;
     return _workoutCache[key]?.payload;
+  }
+
+  void invalidateWorkoutsForModes(Iterable<String> cardModes) {
+    _syncWorkoutCacheScope();
+    for (final mode in cardModes) {
+      final cardsToLearn = _cardsToLearnForMode(mode);
+      final key =
+          _workoutCacheKey(cardMode: mode, cardsToLearn: cardsToLearn);
+      _workoutCache.remove(key);
+      _staleWorkoutKeys.add(key);
+    }
   }
 
   void _applyWorkoutToState({
@@ -599,6 +618,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   Future<void> prefetchWorkoutsForModes({
     required Iterable<String> cardModes,
     int? cardsToLearn,
+    bool forceRefresh = false,
   }) async {
     _syncWorkoutCacheScope();
     final user = _authProvider.currentUser;
@@ -607,12 +627,18 @@ class LearnController extends ChangeNotifier implements FilterState {
       return;
     }
 
-    final effectiveCardsToLearn = cardsToLearn ?? _stateController.cardsToLearn;
     final futures = <Future<void>>[];
     for (final mode in cardModes) {
+      final effectiveCardsToLearn =
+          cardsToLearn ?? _cardsToLearnForMode(mode);
       final cacheKey =
           _workoutCacheKey(cardMode: mode, cardsToLearn: effectiveCardsToLearn);
-      if (_workoutCache.containsKey(cacheKey)) continue;
+      if (forceRefresh) {
+        _workoutCache.remove(cacheKey);
+        _staleWorkoutKeys.add(cacheKey);
+      } else if (_workoutCache.containsKey(cacheKey)) {
+        continue;
+      }
       final existing = _prefetchInFlight[cacheKey];
       if (existing != null) {
         futures.add(existing);
@@ -640,6 +666,18 @@ class LearnController extends ChangeNotifier implements FilterState {
     }
     if (futures.isNotEmpty) {
       await Future.wait(futures);
+    }
+  }
+
+  int _cardsToLearnForMode(String cardMode) {
+    switch (cardMode) {
+      case 'new':
+        return LessonScenarioRegistry.newCards.cardsToLearn;
+      case 'practice':
+        return LessonScenarioRegistry.practiceCards.cardsToLearn;
+      case 'learned':
+      default:
+        return LessonScenarioRegistry.reviewCards.cardsToLearn;
     }
   }
 
@@ -862,10 +900,13 @@ class LearnController extends ChangeNotifier implements FilterState {
     _stateController.setCardMode(cardMode);
     _syncWorkoutCacheScope();
     if (preferCached) {
-      final cached = _getWorkoutCache(
-        cardMode: cardMode,
-        cardsToLearn: cardsToLearn,
-      );
+      final cacheKey =
+          _workoutCacheKey(cardMode: cardMode, cardsToLearn: cardsToLearn);
+      final inFlight = _prefetchInFlight[cacheKey];
+      if (inFlight != null) {
+        await inFlight;
+      }
+      final cached = _getWorkoutCache(cardMode: cardMode, cardsToLearn: cardsToLearn);
       if (cached != null) {
         _applyWorkoutToState(
           payload: cached,
@@ -886,6 +927,11 @@ class LearnController extends ChangeNotifier implements FilterState {
     required int cardsToLearn,
     required String cardMode,
   }) {
+    _syncWorkoutCacheScope();
+    final cacheKey =
+        _workoutCacheKey(cardMode: cardMode, cardsToLearn: cardsToLearn);
+    if (_staleWorkoutKeys.contains(cacheKey)) return false;
+    if (_prefetchInFlight.containsKey(cacheKey)) return false;
     if (_stateController.exercises.isEmpty) return false;
     if (_stateController.cardsToLearn != cardsToLearn) return false;
     final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
