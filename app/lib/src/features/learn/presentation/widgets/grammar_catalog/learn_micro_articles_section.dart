@@ -263,6 +263,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
             context: context,
             title: l10n.grammarCatalogFavoritesSectionTitle,
             titleIcon: Icons.star_rounded,
+            titleIconColor: const Color(0xFFFFCA28),
             features: favorites,
             showCategoryIcon: _groupBy == GrammarCatalogGroupBy.cefr,
             dimReadRows: false,
@@ -287,6 +288,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     required BuildContext context,
     required String title,
     required IconData titleIcon,
+    Color? titleIconColor,
     required List<GrammarCatalogFeature> features,
     required bool showCategoryIcon,
     required bool dimReadRows,
@@ -407,7 +409,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
                             Icon(
                               titleIcon,
                               size: 18,
-                              color:
+                              color: titleIconColor ??
                                   colorScheme.onSurface.withValues(alpha: 0.8),
                             ),
                             const SizedBox(width: 6),
