@@ -401,16 +401,23 @@ class DictionaryScreenState extends State<DictionaryScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: theme.brightness == Brightness.dark
-                    ? Colors.grey.shade700.withValues(alpha: 0.9)
-                    : Colors.grey.shade800.withValues(alpha: 0.9),
+                    ? theme.colorScheme.inverseSurface
+                    : theme.colorScheme.surface,
+                border: Border.all(
+                  color: theme.brightness == Brightness.dark
+                      ? Colors.transparent
+                      : theme.colorScheme.outline.withValues(alpha: 0.3),
+                ),
                 borderRadius: BorderRadius.circular(4),
               ),
               child: Text(
                 message,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.white,
-                  fontSize: 14,
+                  color: theme.brightness == Brightness.dark
+                      ? theme.colorScheme.onInverseSurface
+                      : theme.colorScheme.onSurface,
+                  fontSize: 15,
                 ),
               ),
             ),
@@ -443,8 +450,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     if (!mounted) return;
     final l10n = AppLocalizations.of(context)!;
     final feedbackMessage = next
-        ? l10n.dictionaryCardsSnackbarReproductionMode
-        : l10n.dictionaryCardsSnackbarComprehensionMode;
+        ? l10n.dictionaryCardsFabTestingMode
+        : l10n.dictionaryCardsFabLearningMode;
     _showCardsModeFeedback(feedbackMessage);
   }
 

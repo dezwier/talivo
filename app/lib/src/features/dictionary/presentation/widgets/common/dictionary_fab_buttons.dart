@@ -33,6 +33,7 @@ class DictionaryFabButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final children = <Widget>[];
 
     void addSpacingBeforeNext() {
@@ -60,14 +61,36 @@ class DictionaryFabButtons extends StatelessWidget {
     if (showFlashcardStackFab && onFlashcardStackModePressed != null) {
       addSpacingBeforeNext();
       final testing = flashcardsTestingMode;
+      final modeTooltipMessage = testing
+          ? flashcardStackFabLearningTooltip
+          : flashcardStackFabTestingTooltip;
+      final lightTooltip = theme.brightness == Brightness.light;
       children.add(
-        FloatingActionButton.small(
-          heroTag: 'flashcard_stack_mode_fab',
-          onPressed: onFlashcardStackModePressed,
-          backgroundColor:
-              Theme.of(context).colorScheme.surfaceContainerHighest,
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          child: Icon(testing ? Icons.school : Icons.menu_book),
+        Tooltip(
+          message: modeTooltipMessage,
+          decoration: BoxDecoration(
+            color: lightTooltip
+                ? theme.colorScheme.surface.withValues(alpha: 1)
+                : theme.colorScheme.inverseSurface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: lightTooltip
+                  ? theme.colorScheme.outline.withValues(alpha: 0.3)
+                  : Colors.transparent,
+            ),
+          ),
+          textStyle: theme.textTheme.bodySmall?.copyWith(
+            color: lightTooltip
+                ? theme.colorScheme.onSurface
+                : theme.colorScheme.onInverseSurface,
+          ),
+          child: FloatingActionButton.small(
+            heroTag: 'flashcard_stack_mode_fab',
+            onPressed: onFlashcardStackModePressed,
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+            child: Icon(testing ? Icons.school : Icons.menu_book),
+          ),
         ),
       );
     }

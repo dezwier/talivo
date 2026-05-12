@@ -299,6 +299,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           presentationMode == DictionaryFacePresentationMode.immersion &&
           faceIdentity == 'back';
       final testingImmersionBottomSpacing = testingImmersionBack ? 0.0 : 0.0;
+      final compactBackBottomPadding =
+          compactImageBack ? 0.0 : (testingImmersionBack ? 8.0 : 16.0);
+      final standardBackBottomPadding =
+          compactImageBack ? 8.0 : (testingImmersionBack ? 8.0 : 16.0);
       final useCompactBackImageLayout =
           compactImageBack || testingImmersionBack;
       if (useCompactBackImageLayout && asymBackMeasureRestOnly) {
@@ -310,7 +314,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             16,
             10,
             16,
-            compactImageBack ? 0 : 16,
+            compactBackBottomPadding,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,7 +418,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                   16,
                   0,
                   16,
-                  compactImageBack ? 8 : 16,
+                  standardBackBottomPadding,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

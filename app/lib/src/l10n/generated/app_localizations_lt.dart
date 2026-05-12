@@ -794,18 +794,16 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryCardShowLess => 'Rodyti mažiau';
 
   @override
-  String get dictionaryCardsFabLearningMode => 'Mokymosi režimas';
+  String get dictionaryCardsFabLearningMode => 'Mokymasis';
 
   @override
-  String get dictionaryCardsFabTestingMode => 'Testavimo režimas';
+  String get dictionaryCardsFabTestingMode => 'Testavimas';
 
   @override
-  String get dictionaryCardsSnackbarComprehensionMode =>
-      'Rodomos kortelės supratimo režimu';
+  String get dictionaryCardsSnackbarComprehensionMode => 'Mokymasis';
 
   @override
-  String get dictionaryCardsSnackbarReproductionMode =>
-      'Rodomos kortelės atkūrimo režimu';
+  String get dictionaryCardsSnackbarReproductionMode => 'Testavimas';
 
   @override
   String get dictionaryConceptCardDeletedHint => 'Gali būti, kad ji ištrinta.';
