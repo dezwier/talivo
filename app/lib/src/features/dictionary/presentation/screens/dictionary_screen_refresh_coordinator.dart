@@ -2,9 +2,11 @@ part of 'dictionary_screen.dart';
 
 extension _DictionaryScreenRefreshCoordinator on DictionaryScreenState {
   void _onControllerChanged() {
-    _dataHelper.handleControllerChanged(_allLanguages, _needsResetOnLogin);
-    if (_needsResetOnLogin) {
-      _needsResetOnLogin = false;
+    if (!_initialLoadCompleted) {
+      _dataHelper.handleControllerChanged(_allLanguages, _needsResetOnLogin);
+      if (_needsResetOnLogin) {
+        _needsResetOnLogin = false;
+      }
     }
     unawaited(
       FilterSheetResourceCache.instance.prefetchLanguageScripts(
@@ -23,6 +25,6 @@ extension _DictionaryScreenRefreshCoordinator on DictionaryScreenState {
     if (!mounted) return;
     if (_controller.currentUser == null) return;
     if (!_initialLoadCompleted) return;
-    unawaited(_controller.refresh());
+    // Keep the current dictionary list stable; avoid background reload storms.
   }
 }

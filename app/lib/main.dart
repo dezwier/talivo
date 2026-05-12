@@ -23,10 +23,13 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
+import 'package:archipelago/src/core/logging/startup_trace.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  StartupTrace.start();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  StartupTrace.mark('orientation_locked');
   // Use Android Photo Picker (no READ_MEDIA_IMAGES) for gallery picks on Android.
   final ImagePickerPlatform imagePickerImplementation =
       ImagePickerPlatform.instance;
@@ -34,8 +37,11 @@ void main() async {
     imagePickerImplementation.useAndroidPhotoPicker = true;
   }
   await ApiConfig.loadApiKeyFromAsset();
+  StartupTrace.mark('api_key_loaded');
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  StartupTrace.mark('firebase_initialized');
   await PushNotificationRuntime.init();
+  StartupTrace.mark('push_runtime_initialized');
 
   // Crash logging: DSN from --dart-define=SENTRY_DSN=... or assets/config/sentry_dsn.txt. Empty = disabled.
   String sentryDsn =
@@ -87,6 +93,7 @@ void main() async {
 
   // appRunner must call runApp in the same zone as WidgetsFlutterBinding.ensureInitialized (no extra runZonedGuarded).
   if (sentryDsn.isNotEmpty) {
+    StartupTrace.mark('run_app_via_sentry');
     await SentryFlutter.init(
       (options) {
         options.dsn = sentryDsn;
@@ -97,6 +104,7 @@ void main() async {
       appRunner: () => runApp(app),
     );
   } else {
+    StartupTrace.mark('run_app_direct');
     runApp(app);
   }
 }

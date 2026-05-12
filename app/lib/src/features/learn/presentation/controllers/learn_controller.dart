@@ -515,7 +515,8 @@ class LearnController extends ChangeNotifier implements FilterState {
     required String cardMode,
     required int cardsToLearn,
   }) {
-    final key = _workoutCacheKey(cardMode: cardMode, cardsToLearn: cardsToLearn);
+    final key =
+        _workoutCacheKey(cardMode: cardMode, cardsToLearn: cardsToLearn);
     if (_staleWorkoutKeys.contains(key)) return null;
     return _workoutCache[key]?.payload;
   }
@@ -524,8 +525,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     _syncWorkoutCacheScope();
     for (final mode in cardModes) {
       final cardsToLearn = _cardsToLearnForMode(mode);
-      final key =
-          _workoutCacheKey(cardMode: mode, cardsToLearn: cardsToLearn);
+      final key = _workoutCacheKey(cardMode: mode, cardsToLearn: cardsToLearn);
       _workoutCache.remove(key);
       _staleWorkoutKeys.add(key);
     }
@@ -581,7 +581,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       if (_authProvider.currentUser != null &&
           _stateController.learningLanguage != null &&
           _stateController.learningLanguage!.isNotEmpty) {
-        await loadNewCards(cardMode: 'learned');
+        await loadNewCards(cardMode: 'learned', useCache: true);
         _initializedUserId = userId;
       } else {
         _stateController.setLoading(false);
@@ -629,8 +629,7 @@ class LearnController extends ChangeNotifier implements FilterState {
 
     final futures = <Future<void>>[];
     for (final mode in cardModes) {
-      final effectiveCardsToLearn =
-          cardsToLearn ?? _cardsToLearnForMode(mode);
+      final effectiveCardsToLearn = cardsToLearn ?? _cardsToLearnForMode(mode);
       final cacheKey =
           _workoutCacheKey(cardMode: mode, cardsToLearn: effectiveCardsToLearn);
       if (forceRefresh) {
@@ -749,7 +748,8 @@ class LearnController extends ChangeNotifier implements FilterState {
                 orElse: () => ExerciseType.discovery,
               ),
               concept: exerciseMap['concept'] as Map<String, dynamic>,
-              exerciseData: exerciseMap['exerciseData'] as Map<String, dynamic>?,
+              exerciseData:
+                  exerciseMap['exerciseData'] as Map<String, dynamic>?,
             );
           }).toList() ??
           const <Exercise>[];
@@ -763,7 +763,8 @@ class LearnController extends ChangeNotifier implements FilterState {
       filteredConceptsCount: result['filtered_concepts_count'] as int? ?? 0,
       conceptsWithBothLanguagesCount:
           result['concepts_with_both_languages_count'] as int? ?? 0,
-      conceptsWithoutCardsCount: result['concepts_without_cards_count'] as int? ?? 0,
+      conceptsWithoutCardsCount:
+          result['concepts_without_cards_count'] as int? ?? 0,
       dueCardsCount: result['due_cards_count'] as int? ?? 0,
     );
   }
@@ -906,7 +907,8 @@ class LearnController extends ChangeNotifier implements FilterState {
       if (inFlight != null) {
         await inFlight;
       }
-      final cached = _getWorkoutCache(cardMode: cardMode, cardsToLearn: cardsToLearn);
+      final cached =
+          _getWorkoutCache(cardMode: cardMode, cardsToLearn: cardsToLearn);
       if (cached != null) {
         _applyWorkoutToState(
           payload: cached,
@@ -935,7 +937,9 @@ class LearnController extends ChangeNotifier implements FilterState {
     if (_stateController.exercises.isEmpty) return false;
     if (_stateController.cardsToLearn != cardsToLearn) return false;
     final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
-    if (_stateController.activeLessonScenario != requestedScenario) return false;
+    if (_stateController.activeLessonScenario != requestedScenario) {
+      return false;
+    }
 
     if (_stateController.cardMode != cardMode) {
       return false;

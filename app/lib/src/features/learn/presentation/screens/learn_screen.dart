@@ -30,6 +30,7 @@ import 'package:archipelago/src/features/shared/services/lesson_completion_notif
 import 'package:archipelago/src/features/shared/services/user_language_transition.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/common_widgets/dictionary_cards_drawer.dart';
+import 'package:archipelago/src/core/logging/startup_trace.dart';
 part 'learn_screen_state.dart';
 part 'learn_screen_leitner_extension.dart';
 part 'learn_screen_bootstrap_coordinator.dart';

@@ -77,10 +77,6 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
     } finally {
       _controller.endInitialization();
       if (mounted && switchToken == _activeLanguageSwitchToken) {
-        final topicsProvider =
-            Provider.of<TopicsProvider>(context, listen: false);
-        _previousTopicIds =
-            topicsProvider.topics.map((t) => t.id).toSet();
         _updateDictionaryScreenState(() {
           _isLanguageSwitchInProgress = false;
           _frozenLanguageSwitchItems = null;

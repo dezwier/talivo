@@ -1,12 +1,11 @@
 part of 'learn_screen.dart';
 
 extension _LearnScreenStateBootstrapCoordinator on _LearnScreenState {
-  /// Call when initial load (controller + Leitner) is done so splash can dismiss.
-  /// Only signals once per cold start.
+  /// Call when Learn shell is present so splash can dismiss.
+  /// We intentionally do not wait for full lesson/Leitner network load.
   void _maybeSignalInitialPageReady() {
     if (_hasSignalledSplashReady || !mounted) return;
     if (!widget.isCurrentTab || _controller.currentUser == null) return;
-    if (_isInitializingController || _isLoadingLeitner) return;
     _hasSignalledSplashReady = true;
     Provider.of<SplashHoldProvider>(context, listen: false)
         .setInitialPageReady(true);
