@@ -112,10 +112,12 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         : translationWithScript;
     final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);
     final closeLearningEv = learningLanguageCode == 'ev';
+    final closeEntryKind = entryKindFromLemmaJson(learningLemma);
+    final isWordEntry = closeEntryKind?.trim().toLowerCase() == 'word';
     final applyExerciseSizing = applyLearningScriptDbFontSizingForLemma(
       lemmaLanguageCode: learningLanguageCode,
       sessionLearningLanguageCode: widget.learningLanguage,
-      entryKind: entryKindFromLemmaJson(learningLemma),
+      entryKind: closeEntryKind,
     );
     final learningFontSizingContext = learningFontSizingContextFromSessionCodes(
       sessionLearningLanguageCode: widget.learningLanguage,
@@ -133,7 +135,12 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
       disableScaling: closeLearningEv,
       applyDbScriptSizing: applyExerciseSizing,
       learningFontSizingContext: learningFontSizingContext,
-    ).copyWith(fontFamily: closeLearningEv ? 'TengwarAnnatar' : null);
+    ).copyWith(
+      fontFamily: closeLearningEv ? 'TengwarAnnatar' : null,
+      fontSize: isWordEntry
+          ? (Theme.of(context).textTheme.bodyLarge?.fontSize ?? 16) * 1.12
+          : null,
+    );
     final closeRevealedPhraseRichBaseStyle =
         (Theme.of(context).textTheme.bodyLarge ?? const TextStyle(fontSize: 16))
             .copyWith(
@@ -452,6 +459,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) => buildExerciseInput(),
+        compactInputDescriptionSpacing: true,
         dismissKeyboardOnInteraction: true,
       );
     }

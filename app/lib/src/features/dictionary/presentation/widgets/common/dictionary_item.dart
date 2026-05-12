@@ -120,6 +120,8 @@ class DictionaryItemWidget extends StatefulWidget {
   final DictionaryFlashcardFacePair flashcardFacePair;
   final bool enableHorizontalFlipDrag;
   final DictionaryItemLemmaTitleOverrideBuilder? frontLearningTitleOverrideBuilder;
+  final bool compactInputDescriptionSpacing;
+  final double? inputDescriptionTopSpacingOverride;
   final bool dismissKeyboardOnInteraction;
   final bool reproductionShowDescriptionForAllEntries;
   final bool prelayoutHiddenSizingFaces;
@@ -173,6 +175,8 @@ class DictionaryItemWidget extends StatefulWidget {
     this.flashcardFacePair = DictionaryFlashcardFacePair.learning,
     this.enableHorizontalFlipDrag = true,
     this.frontLearningTitleOverrideBuilder,
+    this.compactInputDescriptionSpacing = false,
+    this.inputDescriptionTopSpacingOverride,
     this.dismissKeyboardOnInteraction = false,
     this.reproductionShowDescriptionForAllEntries = false,
     this.prelayoutHiddenSizingFaces = true,
