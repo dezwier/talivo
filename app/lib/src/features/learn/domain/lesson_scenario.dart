@@ -42,7 +42,7 @@ class LessonScenarioRegistry {
     displayName: 'Practice lesson',
     iconName: 'fitness_center',
     startCardMode: 'practice',
-    cardsToLearn: 50,
+    cardsToLearn: 20,
   );
 
   static const Map<LessonScenario, LessonScenarioConfig> _configByScenario = {

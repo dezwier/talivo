@@ -871,6 +871,13 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                                     );
                                   });
                                 }
+                                if (_controller.canStartLessonFromCurrentWorkout(
+                                  cardsToLearn: cardsToLearn,
+                                  cardMode: cardMode,
+                                )) {
+                                  _controller.startLesson();
+                                  return;
+                                }
                                 await _controller.generateWorkout(
                                   cardsToLearn: cardsToLearn,
                                   cardMode: cardMode,

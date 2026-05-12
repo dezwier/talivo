@@ -707,6 +707,13 @@ class LearnController extends ChangeNotifier implements FilterState {
     required int cardsToLearn,
     required String cardMode,
   }) async {
+    if (canStartLessonFromCurrentWorkout(
+      cardsToLearn: cardsToLearn,
+      cardMode: cardMode,
+    )) {
+      return;
+    }
+
     // Always call through to [loadNewCards]: skipping when exercises were already loaded
     // breaks pull-to-refresh and post-lesson hub refresh — SRS/due counts update on the server
     // but the in-memory workout stays stale (same cards, wrong due counter).
@@ -723,6 +730,22 @@ class LearnController extends ChangeNotifier implements FilterState {
       isRefresh: true, // Use refresh mode to avoid showing big spinner
       cardMode: cardMode,
     );
+  }
+
+  bool canStartLessonFromCurrentWorkout({
+    required int cardsToLearn,
+    required String cardMode,
+  }) {
+    if (_stateController.exercises.isEmpty) return false;
+    if (_stateController.cardsToLearn != cardsToLearn) return false;
+    final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
+    if (_stateController.activeLessonScenario != requestedScenario) return false;
+
+    // If requested mode is explicit (not auto), ensure loaded workout mode matches.
+    if (cardMode != 'auto' && _stateController.cardMode != cardMode) {
+      return false;
+    }
+    return true;
   }
 
   LessonScenario _resolveScenarioFromRequestedMode(String cardMode) {
