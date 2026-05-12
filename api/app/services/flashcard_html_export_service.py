@@ -26,6 +26,7 @@ from app.services.flashcard_service import (
     should_use_unicode_font,
 )
 from app.services.image_service import get_concept_image_url
+from app.utils.ipa import normalize_ipa
 from app.utils.tengwar_transcribe import transcribe_to_tengwar
 
 logger = logging.getLogger(__name__)
@@ -212,8 +213,7 @@ def build_sides(
                 phrase = decode_html_entities(default_text or "")
             if should_use_unicode_font(lang_code, phrase):
                 phrase = process_arabic_text(phrase)
-            ipa_raw = (lemma.ipa or "").strip()
-            ipa = decode_html_entities(ipa_raw) if ipa_raw else None
+            ipa = normalize_ipa(decode_html_entities(lemma.ipa) if lemma.ipa else None)
             desc_raw = (lemma.description or "").strip()
             description = decode_html_entities(desc_raw) if desc_raw else None
             if description and should_use_unicode_font(lang_code, description):

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
+import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
@@ -73,21 +74,22 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
         card.id == 0 ? fallback : dictionaryLemmaSentenceCase(fallback),
       );
     }
-    final secondaryLangNorm =
-        secondaryLanguageCode?.trim().toLowerCase() ?? '';
-    final secondaryRawTitle = secondaryCard == null || secondaryLanguageCode == null
-        ? null
-        : dictionaryCardPrimaryTitleText(
-            card: secondaryCard!,
-            languageCode: secondaryLanguageCode!,
-          );
+    final secondaryLangNorm = secondaryLanguageCode?.trim().toLowerCase() ?? '';
+    final secondaryRawTitle =
+        secondaryCard == null || secondaryLanguageCode == null
+            ? null
+            : dictionaryCardPrimaryTitleText(
+                card: secondaryCard!,
+                languageCode: secondaryLanguageCode!,
+              );
     final secondaryDisplayTitle = secondaryRawTitle == null
         ? null
         : (secondaryCard!.id == 0
             ? secondaryRawTitle
             : dictionaryLemmaSentenceCase(secondaryRawTitle));
     final baseTitle = Theme.of(context).textTheme.titleLarge;
-    final baseSize = AppTypography.scaleFontSize((baseTitle?.fontSize ?? 22) * 0.95);
+    final baseSize =
+        AppTypography.scaleFontSize((baseTitle?.fontSize ?? 22) * 0.95);
     final phraseSize = isWordLemma ? baseSize * 1.28 : baseSize * 1.00;
     final overlayFlagSize = phraseSize.clamp(20.0, 36.0);
     final titleStyle = (baseTitle ?? const TextStyle()).copyWith(
@@ -111,14 +113,12 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
             showArticle: showArticle,
           )
         : null;
-    final hasIpa = showIpaAndWordInfo &&
-        card.ipa != null &&
-        card.ipa!.trim().isNotEmpty;
+    final hasIpa = showIpaAndWordInfo && normalizeIpa(card.ipa).isNotEmpty;
     final hasWordMeta = showIpaAndWordInfo &&
         wordMetadataLine != null &&
         wordMetadataLine.isNotEmpty;
     final metaText = [
-      if (hasIpa) '/${card.ipa}/',
+      if (hasIpa) formatIpaForDisplay(card.ipa),
       if (hasWordMeta) wordMetadataLine,
     ].join(' · ');
 
@@ -151,7 +151,8 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
                         : displayTitleLines)
                     .join(isWordLemma ? '  ·  ' : '\n'),
                 style: titleStyle.copyWith(
-                  fontFamily: langNorm == 'ev' ? 'TengwarAnnatar' : 'tt_ramilas',
+                  fontFamily:
+                      langNorm == 'ev' ? 'TengwarAnnatar' : 'tt_ramilas',
                 ),
               ),
               if (secondaryDisplayTitle != null) ...[
@@ -184,8 +185,9 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
                       ? transcribeToTengwar(secondaryDisplayTitle)
                       : secondaryDisplayTitle,
                   style: titleStyle.copyWith(
-                    fontFamily:
-                        secondaryLangNorm == 'ev' ? 'TengwarAnnatar' : 'tt_ramilas',
+                    fontFamily: secondaryLangNorm == 'ev'
+                        ? 'TengwarAnnatar'
+                        : 'tt_ramilas',
                   ),
                 ),
               ],
@@ -215,20 +217,20 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
             metaText,
             textAlign: centered ? TextAlign.center : TextAlign.start,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  fontFamily: 'monospace',
-                  fontSize: AppTypography.scaleFontSize(13),
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.78),
-                  shadows: const [
-                    Shadow(
-                      color: Color.fromRGBO(255, 255, 255, 0.48),
-                      blurRadius: 1.5,
-                      offset: Offset(0, 0.45),
-                    ),
-                  ],
+              fontFamily: 'monospace',
+              fontSize: AppTypography.scaleFontSize(13),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.78),
+              shadows: const [
+                Shadow(
+                  color: Color.fromRGBO(255, 255, 255, 0.48),
+                  blurRadius: 1.5,
+                  offset: Offset(0, 0.45),
                 ),
+              ],
+            ),
           ),
         ],
       ],

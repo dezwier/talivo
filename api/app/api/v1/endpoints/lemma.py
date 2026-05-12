@@ -57,6 +57,7 @@ from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdo
 from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
 from app.services import job_queue as jq
 from app.core.dependencies import get_redis
+from app.utils.ipa import normalize_ipa
 
 logger = logging.getLogger(__name__)
 
@@ -171,7 +172,7 @@ async def create_lemma(
     lemma = Lemma(
         concept_id=request.concept_id,
         language_code=request.language_code.lower(),
-        ipa=(request.ipa or "").strip() or None,
+        ipa=normalize_ipa(request.ipa),
         description=(request.description or "").strip() or None,
         status="active",
         source="user",
@@ -578,8 +579,8 @@ async def update_lemma(
         lemma.updated_at = datetime.utcnow()
         lemma.updated_by_user_id = current_user.id
     
-    if request.ipa is not None:
-        lemma.ipa = request.ipa.strip() or None
+    if "ipa" in request.model_fields_set:
+        lemma.ipa = normalize_ipa(request.ipa)
         lemma.updated_at = datetime.utcnow()
         lemma.updated_by_user_id = current_user.id
 

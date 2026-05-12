@@ -6,6 +6,7 @@ import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
@@ -47,10 +48,12 @@ class ConceptContentCardWidget extends StatefulWidget {
   });
 
   @override
-  State<ConceptContentCardWidget> createState() => _ConceptContentCardWidgetState();
+  State<ConceptContentCardWidget> createState() =>
+      _ConceptContentCardWidgetState();
 }
 
-class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> with SingleTickerProviderStateMixin {
+class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
+    with SingleTickerProviderStateMixin {
   bool _showingLearningLanguage = true;
   bool _hasAutoPlayed = false;
   bool _grammarExpanded = false;
@@ -112,10 +115,12 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
 
   @override
   Widget build(BuildContext context) {
-    final learningTerm = widget.learningLemma['translation'] as String? ?? 'Unknown';
+    final learningTerm =
+        widget.learningLemma['translation'] as String? ?? 'Unknown';
     final learningIpa = widget.learningLemma['ipa'] as String?;
     final learningDescription = widget.learningLemma['description'] as String?;
-    final learningLanguageCode = (widget.learningLemma['language_code'] as String? ?? '').toLowerCase();
+    final learningLanguageCode =
+        (widget.learningLemma['language_code'] as String? ?? '').toLowerCase();
     final learningAudioPath = widget.learningLemma['audio_path'] as String?;
     final learningLemmaId = widget.learningLemma['id'] as int?;
 
@@ -139,7 +144,8 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
     );
 
     // Determine if we should autoplay for this build
-    final shouldAutoPlay = widget.autoPlay && !_hasAutoPlayed && _showingLearningLanguage;
+    final shouldAutoPlay =
+        widget.autoPlay && !_hasAutoPlayed && _showingLearningLanguage;
     if (shouldAutoPlay) {
       _hasAutoPlayed = true;
     }
@@ -160,25 +166,26 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                     TextSpan(
                       text: '${LanguageEmoji.getEmoji(learningLanguageCode)} ',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
                     ...textSpansForSingleScriptPhrase(
                       learningLanguageCode == 'ev'
                           ? transcribeToTengwar(learningTerm)
                           : learningTerm,
                       Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            fontFamily: learningLanguageCode == 'ev'
-                                ? 'TengwarAnnatar'
-                                : (widget.useRamillasForTerm
-                                    ? 'tt_ramilas'
-                                    : null),
-                          ) ??
+                                fontWeight: FontWeight.bold,
+                                fontFamily: learningLanguageCode == 'ev'
+                                    ? 'TengwarAnnatar'
+                                    : (widget.useRamillasForTerm
+                                        ? 'tt_ramilas'
+                                        : null),
+                              ) ??
                           const TextStyle(fontWeight: FontWeight.bold),
                       scriptName: learningScriptMeta.scriptName,
                       scriptCode: learningScriptMeta.scriptCode,
-                      learningFontSizeFromApi: learningScriptMeta.learningFontSize,
+                      learningFontSizeFromApi:
+                          learningScriptMeta.learningFontSize,
                       useTengwarFont: learningLanguageCode == 'ev',
                       applyDbScriptSizing: applyLearningScriptSizing,
                       learningFontSizingContext: learningFontSizingContext,
@@ -189,7 +196,8 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                         child: Padding(
                           padding: const EdgeInsets.only(left: 4.0),
                           child: LemmaAudioPlayer(
-                            key: ValueKey('audio_${widget.conceptId}_$learningLemmaId'),
+                            key: ValueKey(
+                                'audio_${widget.conceptId}_$learningLemmaId'),
                             lemmaId: learningLemmaId,
                             audioPath: learningAudioPath,
                             term: learningTerm,
@@ -213,7 +221,10 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                             child: Icon(
                               Icons.touch_app,
                               size: 18.0,
-                              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.3),
                             ),
                           ),
                         ),
@@ -224,41 +235,46 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                 textAlign: TextAlign.center,
               ),
               // IPA (IPA symbols only; never Tengwar)
-              if (learningIpa != null && learningIpa.isNotEmpty) ...[
+              if (normalizeIpa(learningIpa).isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  '/$learningIpa/',
+                  formatIpaForDisplay(learningIpa),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                    fontStyle: FontStyle.italic,
-                  ),
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.4),
+                        fontStyle: FontStyle.italic,
+                      ),
                 ),
               ],
-              
+
               // Learning Description: Elvish = Tengwar only; else Latin; optional grammar button inline at end
               if (widget.showDescription &&
                   ((learningDescription != null &&
                           learningDescription.isNotEmpty) ||
-                      (widget.showGrammarBreakdown && learningLemmaId != null))) ...[
+                      (widget.showGrammarBreakdown &&
+                          learningLemmaId != null))) ...[
                 const SizedBox(height: 12),
                 Text.rich(
                   TextSpan(
                     children: [
-                      if (learningDescription != null && learningDescription.isNotEmpty)
+                      if (learningDescription != null &&
+                          learningDescription.isNotEmpty)
                         ...textSpansForSingleScriptPhrase(
                           learningLanguageCode == 'ev'
                               ? transcribeToTengwar(learningDescription)
                               : learningDescription,
                           Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.6),
-                                fontFamily: learningLanguageCode == 'ev'
-                                    ? 'TengwarAnnatar'
-                                    : null,
-                              ) ??
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.6),
+                                    fontFamily: learningLanguageCode == 'ev'
+                                        ? 'TengwarAnnatar'
+                                        : null,
+                                  ) ??
                               TextStyle(
                                 color: Theme.of(context)
                                     .colorScheme
@@ -267,12 +283,14 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                               ),
                           scriptName: learningScriptMeta.scriptName,
                           scriptCode: learningScriptMeta.scriptCode,
-                          learningFontSizeFromApi: learningScriptMeta.learningFontSize,
+                          learningFontSizeFromApi:
+                              learningScriptMeta.learningFontSize,
                           useTengwarFont: learningLanguageCode == 'ev',
                           applyDbScriptSizing: applyLearningScriptSizing,
                           learningFontSizingContext: learningFontSizingContext,
                         ),
-                      if (widget.showGrammarBreakdown && learningLemmaId != null)
+                      if (widget.showGrammarBreakdown &&
+                          learningLemmaId != null)
                         WidgetSpan(
                           alignment: PlaceholderAlignment.middle,
                           child: Padding(
@@ -331,21 +349,21 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                       TextSpan(
                         text: '${LanguageEmoji.getEmoji(nativeLanguageCode)} ',
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                              fontWeight: FontWeight.bold,
+                            ),
                       ),
                       ...textSpansForSingleScriptPhrase(
                         nativeLanguageCode == 'ev'
                             ? transcribeToTengwar(nativeTerm ?? '')
                             : (nativeTerm ?? 'Unknown'),
                         Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontFamily: nativeLanguageCode == 'ev'
-                                  ? 'TengwarAnnatar'
-                                  : (widget.useRamillasForTerm
-                                      ? 'tt_ramilas'
-                                      : null),
-                            ) ??
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: nativeLanguageCode == 'ev'
+                                      ? 'TengwarAnnatar'
+                                      : (widget.useRamillasForTerm
+                                          ? 'tt_ramilas'
+                                          : null),
+                                ) ??
                             const TextStyle(fontWeight: FontWeight.bold),
                         applyDbScriptSizing: false,
                         useTengwarFont: nativeLanguageCode == 'ev',
@@ -360,7 +378,10 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                               child: Icon(
                                 Icons.touch_app,
                                 size: 18.0,
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.3),
                               ),
                             ),
                           ),
@@ -379,13 +400,13 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                             ? transcribeToTengwar(nativeTerm ?? '')
                             : (nativeTerm ?? 'Unknown'),
                         Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              fontFamily: nativeLanguageCode == 'ev'
-                                  ? 'TengwarAnnatar'
-                                  : (widget.useRamillasForTerm
-                                      ? 'tt_ramilas'
-                                      : null),
-                            ) ??
+                                  fontWeight: FontWeight.bold,
+                                  fontFamily: nativeLanguageCode == 'ev'
+                                      ? 'TengwarAnnatar'
+                                      : (widget.useRamillasForTerm
+                                          ? 'tt_ramilas'
+                                          : null),
+                                ) ??
                             const TextStyle(fontWeight: FontWeight.bold),
                         applyDbScriptSizing: false,
                         useTengwarFont: nativeLanguageCode == 'ev',
@@ -400,7 +421,10 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                               child: Icon(
                                 Icons.touch_app,
                                 size: 18.0,
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.3),
                               ),
                             ),
                           ),
@@ -422,14 +446,14 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                           ? transcribeToTengwar(nativeDescription)
                           : nativeDescription,
                       Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.6),
-                            fontFamily: nativeLanguageCode == 'ev'
-                                ? 'TengwarAnnatar'
-                                : null,
-                          ) ??
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.6),
+                                fontFamily: nativeLanguageCode == 'ev'
+                                    ? 'TengwarAnnatar'
+                                    : null,
+                              ) ??
                           TextStyle(
                             color: Theme.of(context)
                                 .colorScheme
@@ -493,7 +517,8 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
                       Text(
                         item.explanation,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+                          color: theme.colorScheme.onSurface
+                              .withValues(alpha: 0.8),
                           height: 1.35,
                         ),
                       ),
@@ -525,4 +550,3 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget> wit
     );
   }
 }
-

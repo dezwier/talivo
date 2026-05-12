@@ -17,6 +17,7 @@ from app.services.lemma_script_service import (
     upsert_lemma_scripts,
     validate_and_collect_script_texts,
 )
+from app.utils.ipa import normalize_ipa
 from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
 from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
 from app.core.exceptions import (
@@ -217,6 +218,7 @@ def validate_llm_lemma_data(
 
     entry_kind = _normalize_entry_kind(llm_data.get("entry_kind"))
     llm_data["entry_kind"] = entry_kind
+    llm_data["ipa"] = normalize_ipa(llm_data.get("ipa"))
 
     lemma_word_payload = llm_data.get("lemma_word")
     if entry_kind == LemmaEntryKind.WORD.value:

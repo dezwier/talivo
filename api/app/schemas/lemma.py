@@ -3,6 +3,7 @@ from typing import Optional, List
 
 from app.models.enums import LemmaEntryKind, LemmaGender
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse
+from app.utils.ipa import normalize_ipa
 
 
 class LemmaScriptTextRequest(BaseModel):
@@ -59,6 +60,11 @@ class LemmaResponse(BaseModel):
     class Config:
         from_attributes = True
 
+    @field_validator("ipa")
+    @classmethod
+    def normalize_ipa_value(cls, value: Optional[str]) -> Optional[str]:
+        return normalize_ipa(value)
+
 
 class LemmaGrammarTagResponse(BaseModel):
     """Grammar tag info attached to a lemma for drawer badges."""
@@ -89,6 +95,11 @@ class CreateLemmaRequest(BaseModel):
     ipa: Optional[str] = Field(None, max_length=100, description="IPA pronunciation")
     description: Optional[str] = Field(None, max_length=300, description="Description text")
 
+    @field_validator("ipa")
+    @classmethod
+    def normalize_ipa_value(cls, value: Optional[str]) -> Optional[str]:
+        return normalize_ipa(value)
+
 
 class UpdateLemmaRequest(BaseModel):
     """Request schema for updating a lemma."""
@@ -99,6 +110,11 @@ class UpdateLemmaRequest(BaseModel):
     )
     ipa: Optional[str] = Field(None, max_length=100, description="Updated IPA pronunciation")
     description: Optional[str] = Field(None, max_length=300, description="Updated description text")
+
+    @field_validator("ipa")
+    @classmethod
+    def normalize_ipa_value(cls, value: Optional[str]) -> Optional[str]:
+        return normalize_ipa(value)
 
 
 class GenerateAudioRequest(BaseModel):
@@ -143,6 +159,11 @@ class LLMLemmaData(BaseModel):
             raise ValueError("description cannot be missing or empty")
         return v.strip()
 
+    @field_validator("ipa")
+    @classmethod
+    def normalize_ipa_value(cls, value: Optional[str]) -> Optional[str]:
+        return normalize_ipa(value)
+
 
 class GenerateLemmaRequest(BaseModel):
     """Request schema for generating a lemma (translation)."""
@@ -163,6 +184,14 @@ class GenerateIpaFromPhraseResponse(BaseModel):
     """Response schema for IPA generation from phrase + language."""
     ipa: str = Field(..., description="Generated IPA pronunciation for the phrase")
     token_usage: Optional[dict] = Field(None, description="Token usage information from LLM call")
+
+    @field_validator("ipa")
+    @classmethod
+    def normalize_ipa_value(cls, value: str) -> str:
+        normalized = normalize_ipa(value)
+        if normalized is None:
+            raise ValueError("ipa cannot be empty")
+        return normalized
 
 
 class GenerateDescriptionFromPhraseRequest(BaseModel):
@@ -192,6 +221,11 @@ class GenerateLemmaResponse(BaseModel):
         description="Optional word metadata when entry_kind is word",
     )
     token_usage: Optional[dict] = Field(None, description="Token usage information from LLM call")
+
+    @field_validator("ipa")
+    @classmethod
+    def normalize_ipa_value(cls, value: Optional[str]) -> Optional[str]:
+        return normalize_ipa(value)
 
 
 class GenerateLemmasBatchRequest(BaseModel):

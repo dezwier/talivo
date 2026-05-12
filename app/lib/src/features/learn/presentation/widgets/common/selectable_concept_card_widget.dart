@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
@@ -287,11 +288,10 @@ class _SelectableConceptCardWidgetState
                               overflow: TextOverflow.ellipsis,
                             ),
                             // IPA (IPA symbols only)
-                            if (learningIpa != null &&
-                                learningIpa.isNotEmpty) ...[
+                            if (normalizeIpa(learningIpa).isNotEmpty) ...[
                               const SizedBox(height: 3),
                               Text(
-                                '/$learningIpa/',
+                                formatIpaForDisplay(learningIpa),
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
