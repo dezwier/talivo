@@ -10,6 +10,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 class TrophiesContent extends StatelessWidget {
   final List<Trophy> trophies;
   final bool isLoading;
+  final List<String> languageOrder;
   final User? trophyOwner;
   final void Function(BuildContext context, List<Trophy> group, User owner)? onTrophyGroupTap;
 
@@ -17,6 +18,7 @@ class TrophiesContent extends StatelessWidget {
     super.key,
     required this.trophies,
     this.isLoading = false,
+    this.languageOrder = const [],
     this.trophyOwner,
     this.onTrophyGroupTap,
   });
@@ -32,15 +34,35 @@ class TrophiesContent extends StatelessWidget {
     return (p < 0 ? 99 : p) * 10 + (c < 0 ? 99 : c);
   }
 
-  static List<List<Trophy>> _groupTrophies(List<Trophy> list) {
+  static int _languageSortKey(List<Trophy> group, Map<String, int> languageIndexes) {
+    final code = group.first.languageCode ?? '';
+    return languageIndexes[code] ?? 9999;
+  }
+
+  static List<List<Trophy>> _groupTrophies(List<Trophy> list, List<String> languageOrder) {
     final map = <String, List<Trophy>>{};
     for (final t in list) {
       final lang = t.languageCode ?? '';
       final key = '${lang}_${t.category}_${t.periodType}';
       map.putIfAbsent(key, () => []).add(t);
     }
+    final languageIndexes = <String, int>{
+      for (int i = 0; i < languageOrder.length; i++) languageOrder[i]: i,
+    };
     final groups = map.values.toList();
-    groups.sort((a, b) => _groupSortKey(a).compareTo(_groupSortKey(b)));
+    groups.sort((a, b) {
+      final languageCmp = _languageSortKey(a, languageIndexes).compareTo(
+        _languageSortKey(b, languageIndexes),
+      );
+      if (languageCmp != 0) return languageCmp;
+
+      final groupCmp = _groupSortKey(a).compareTo(_groupSortKey(b));
+      if (groupCmp != 0) return groupCmp;
+
+      final aLang = a.first.languageCode ?? '';
+      final bLang = b.first.languageCode ?? '';
+      return aLang.compareTo(bLang);
+    });
     return groups;
   }
 
@@ -48,11 +70,11 @@ class TrophiesContent extends StatelessWidget {
       'assets/images/trophies/${category}_$periodType.png';
 
   /// Height needed for the scroll area based on largest trophy present.
-  static double _heightForTrophies(List<Trophy> trophies) {
+  static double _heightForTrophies(List<Trophy> trophies, List<String> languageOrder) {
     if (trophies.isEmpty) return 0;
     const sizeWeek = 60.0, sizeMonth = 75.0, sizeYear = 100.0;
     double maxSize = 0;
-    for (final group in _groupTrophies(trophies)) {
+    for (final group in _groupTrophies(trophies, languageOrder)) {
       final p = group.first.periodType;
       final s = p == 'year' ? sizeYear : (p == 'month' ? sizeMonth : sizeWeek);
       if (s > maxSize) maxSize = s;
@@ -84,7 +106,7 @@ class TrophiesContent extends StatelessWidget {
           )
         else
           SizedBox(
-            height: _heightForTrophies(trophies),
+            height: _heightForTrophies(trophies, languageOrder),
             width: double.infinity,
             child: Stack(
               children: [
@@ -94,7 +116,7 @@ class TrophiesContent extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 24),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: _groupTrophies(trophies).map((group) {
+                    children: _groupTrophies(trophies, languageOrder).map((group) {
                       return Padding(
                         padding: const EdgeInsets.only(right: 0.0),
                         child: _TrophyGroupChip(

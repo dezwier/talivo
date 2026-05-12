@@ -10,6 +10,7 @@ class SummaryStatisticsWidget extends StatelessWidget {
   final SummaryStats? summaryStats;
   final List<Language> languages;
   final Map<String, int> activityCounts;
+  final List<String>? orderedLanguageCodes;
   final double horizontalMargin;
 
   const SummaryStatisticsWidget({
@@ -17,6 +18,7 @@ class SummaryStatisticsWidget extends StatelessWidget {
     this.summaryStats,
     required this.languages,
     required this.activityCounts,
+    this.orderedLanguageCodes,
     this.horizontalMargin = 0,
   });
 
@@ -56,25 +58,27 @@ class SummaryStatisticsWidget extends StatelessWidget {
         stat.languageCode: stat,
     };
 
-    final orderedItems = buildLearningLanguageOrderedItems(
-      languages: languages,
-      activityCounts: activityCounts,
-      displayName: (l) => getLanguageDisplayName(context, l),
-    );
+    final orderedLearningCodes = List<String>.from(orderedLanguageCodes ?? const <String>[]);
+    if (orderedLearningCodes.isEmpty) {
+      final orderedItems = buildLearningLanguageOrderedItems(
+        languages: languages,
+        activityCounts: activityCounts,
+        displayName: (l) => getLanguageDisplayName(context, l),
+      );
 
-    final orderedLearningCodes = <String>[];
-    for (final item in orderedItems) {
-      if (item is Language && (activityCounts[item.code] ?? 0) > 0) {
-        orderedLearningCodes.add(item.code);
+      for (final item in orderedItems) {
+        if (item is Language && (activityCounts[item.code] ?? 0) > 0) {
+          orderedLearningCodes.add(item.code);
+        }
       }
-    }
 
-    if (orderedLearningCodes.isEmpty && statsByCode.isNotEmpty) {
-      final statsCodes = (summaryStats?.languageStats ?? const <LanguageStat>[])
-          .where((s) => s.lemmaCount > 0)
-          .map((s) => s.languageCode)
-          .toList();
-      orderedLearningCodes.addAll(statsCodes);
+      if (orderedLearningCodes.isEmpty && statsByCode.isNotEmpty) {
+        final statsCodes = (summaryStats?.languageStats ?? const <LanguageStat>[])
+            .where((s) => s.lemmaCount > 0)
+            .map((s) => s.languageCode)
+            .toList();
+        orderedLearningCodes.addAll(statsCodes);
+      }
     }
 
     if (orderedLearningCodes.isEmpty) {

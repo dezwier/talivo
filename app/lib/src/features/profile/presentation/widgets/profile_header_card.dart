@@ -23,6 +23,7 @@ class ProfileHeaderCard extends StatelessWidget {
   final bool isReadOnly;
   final List<Trophy> trophies;
   final Set<String> visibleLanguageCodes;
+  final List<String> orderedLanguageCodes;
   final bool isLoadingTrophies;
   final VoidCallback? onAddFriendTap;
   final VoidCallback? onAddFriendDisabledTap;
@@ -47,6 +48,7 @@ class ProfileHeaderCard extends StatelessWidget {
     this.isReadOnly = false,
     this.trophies = const [],
     this.visibleLanguageCodes = const {},
+    this.orderedLanguageCodes = const [],
     this.isLoadingTrophies = false,
     this.onAddFriendTap,
     this.onAddFriendDisabledTap,
@@ -250,6 +252,7 @@ class ProfileHeaderCard extends StatelessWidget {
               TrophiesContent(
                 trophies: filteredTrophies,
                 isLoading: isLoadingTrophies,
+                languageOrder: orderedLanguageCodes,
                 trophyOwner: currentUser,
                 onTrophyGroupTap: (context, group, owner) {
                   showTrophyDetailDrawer(
