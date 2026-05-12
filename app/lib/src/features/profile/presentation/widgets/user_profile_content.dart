@@ -91,6 +91,19 @@ class UserProfileContent extends StatelessWidget {
           activityCounts: effectiveActivityCounts,
           displayName: (Language l) => getLanguageDisplayName(context, l),
         );
+        final orderedSummaryLanguageCodes = <String>[];
+        for (final item in orderedItems) {
+          if (item is Language && (effectiveActivityCounts[item.code] ?? 0) > 0) {
+            orderedSummaryLanguageCodes.add(item.code);
+          }
+        }
+        if (orderedSummaryLanguageCodes.isEmpty && !isOwnProfile) {
+          orderedSummaryLanguageCodes.addAll(
+            (summaryStats?.languageStats ?? const <LanguageStat>[])
+                .where((s) => s.lemmaCount > 0)
+                .map((s) => s.languageCode),
+          );
+        }
         final visibleLanguageCodes = <String>{};
         for (final item in orderedItems) {
           if (item is Language && (effectiveActivityCounts[item.code] ?? 0) > 0) {
@@ -126,6 +139,7 @@ class UserProfileContent extends StatelessWidget {
               horizontalMargin: horizontalMargin ?? 0,
               trophies: trophies,
               visibleLanguageCodes: visibleLanguageCodes,
+              orderedLanguageCodes: orderedSummaryLanguageCodes,
               isLoadingTrophies: isLoadingTrophies,
               onAddFriendTap: user.id == currentUser.id ? null : onAddFriendTap,
               onAddFriendDisabledTap:
@@ -141,6 +155,7 @@ class UserProfileContent extends StatelessWidget {
                 summaryStats: summaryStats,
                 languages: languagesProvider.languages,
                 activityCounts: effectiveActivityCounts,
+                orderedLanguageCodes: orderedSummaryLanguageCodes,
                 horizontalMargin: horizontalMargin ?? 0,
               ),
               const SizedBox(height: 16),
