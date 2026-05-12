@@ -1,11 +1,12 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/create/data/network_utils.dart';
+import 'package:archipelago/src/utils/ipa_utils.dart';
 
 class ConceptService {
   /// Preview a concept with cards for multiple languages using LLM generation.
   /// This does NOT save to the database - use confirmConcept to save.
-  /// 
+  ///
   /// Returns a map with:
   /// - 'success': bool
   /// - 'message': String
@@ -25,29 +26,31 @@ class ConceptService {
         'message': 'Term cannot be empty',
       };
     }
-    
+
     try {
       final body = {
         'term': trimmedTerm,
         'languages': languages.map((lang) => lang.toLowerCase()).toList(),
       };
-      
+
       // Only include topic_id if provided
       if (topicId != null) {
         body['topic_id'] = topicId;
       }
-      
+
       // Only include core_meaning_en if provided
       if (coreMeaningEn != null && coreMeaningEn.trim().isNotEmpty) {
         body['core_meaning_en'] = coreMeaningEn.trim();
       }
-      
+
       // Only include excluded_senses if provided
       if (excludedSenses != null && excludedSenses.isNotEmpty) {
-        body['excluded_senses'] = excludedSenses.map((sense) => sense.trim()).toList();
+        body['excluded_senses'] =
+            excludedSenses.map((sense) => sense.trim()).toList();
       }
-      
-      final data = await ApiClient().post('/concepts/preview', body: body) as Map<String, dynamic>;
+
+      final data = await ApiClient().post('/concepts/preview', body: body)
+          as Map<String, dynamic>;
       return {
         'success': true,
         'message': 'Preview generated successfully',
@@ -67,7 +70,7 @@ class ConceptService {
   }
 
   /// Confirm and save a previewed concept to the database.
-  /// 
+  ///
   /// Returns a map with:
   /// - 'success': bool
   /// - 'message': String
@@ -87,22 +90,22 @@ class ConceptService {
         'message': 'Term cannot be empty',
       };
     }
-    
+
     try {
       // Ensure conceptData only contains valid fields and types
       final cleanConceptData = <String, dynamic>{
-        'description': conceptData['description'] is String 
-            ? (conceptData['description'] as String).trim() 
+        'description': conceptData['description'] is String
+            ? (conceptData['description'] as String).trim()
             : conceptData['description']?.toString().trim() ?? '',
         'frequency_bucket': conceptData['frequency_bucket'] is String
             ? (conceptData['frequency_bucket'] as String).trim()
             : conceptData['frequency_bucket']?.toString().trim() ?? 'medium',
       };
-      
+
       // Ensure cardsData only contains valid fields and types
       final cleanCardsData = cardsData.map((card) {
         final cleanCard = <String, dynamic>{};
-        
+
         // Required fields
         cleanCard['language_code'] = card['language_code'] is String
             ? (card['language_code'] as String).trim()
@@ -110,13 +113,15 @@ class ConceptService {
         cleanCard['term'] = card['term'] is String
             ? (card['term'] as String).trim()
             : card['term']?.toString().trim() ?? '';
-        
+
         // Optional fields - only include if they exist and are valid
         if (card.containsKey('ipa') && card['ipa'] != null) {
-          cleanCard['ipa'] = card['ipa'] is String
-              ? (card['ipa'] as String).trim()
-              : card['ipa']?.toString().trim();
-          if (cleanCard['ipa'] == '') cleanCard.remove('ipa');
+          cleanCard['ipa'] = normalizeIpaOrNull(
+            card['ipa'] is String
+                ? card['ipa'] as String
+                : card['ipa']?.toString(),
+          );
+          if (cleanCard['ipa'] == null) cleanCard.remove('ipa');
         }
         if (card.containsKey('description') && card['description'] != null) {
           cleanCard['description'] = card['description'] is String
@@ -127,7 +132,7 @@ class ConceptService {
 
         return cleanCard;
       }).toList();
-      
+
       // Ensure term is not empty (double-check after trimming)
       if (trimmedTerm.isEmpty) {
         return {
@@ -135,25 +140,26 @@ class ConceptService {
           'message': 'Term cannot be empty',
         };
       }
-      
+
       final body = {
         'term': trimmedTerm,
         'concept': cleanConceptData,
         'cards': cleanCardsData,
       };
-      
+
       // Only include topic_id if provided
       if (topicId != null) {
         body['topic_id'] = topicId;
       }
-      
+
       // Only include user_id if provided
       if (userId != null) {
         body['user_id'] = userId;
       }
-      
+
       try {
-        final data = await ApiClient().post('/concepts/confirm', body: body) as Map<String, dynamic>;
+        final data = await ApiClient().post('/concepts/confirm', body: body)
+            as Map<String, dynamic>;
         return {
           'success': true,
           'message': 'Concept created successfully',
@@ -179,7 +185,7 @@ class ConceptService {
   }
 
   /// Create a concept with cards for multiple languages using LLM generation.
-  /// 
+  ///
   /// Returns a map with:
   /// - 'success': bool
   /// - 'message': String
@@ -200,35 +206,37 @@ class ConceptService {
         'message': 'Term cannot be empty',
       };
     }
-    
+
     try {
       final body = {
         'term': trimmedTerm,
         'languages': languages.map((lang) => lang.toLowerCase()).toList(),
       };
-      
+
       // Only include topic_id if provided
       if (topicId != null) {
         body['topic_id'] = topicId;
       }
-      
+
       // Only include user_id if provided
       if (userId != null) {
         body['user_id'] = userId;
       }
-      
+
       // Only include core_meaning_en if provided
       if (coreMeaningEn != null && coreMeaningEn.trim().isNotEmpty) {
         body['core_meaning_en'] = coreMeaningEn.trim();
       }
-      
+
       // Only include excluded_senses if provided
       if (excludedSenses != null && excludedSenses.isNotEmpty) {
-        body['excluded_senses'] = excludedSenses.map((sense) => sense.trim()).toList();
+        body['excluded_senses'] =
+            excludedSenses.map((sense) => sense.trim()).toList();
       }
-      
-      final data = await ApiClient().post('/lemmas/generate', body: body) as Map<String, dynamic>;
-      
+
+      final data = await ApiClient().post('/lemmas/generate', body: body)
+          as Map<String, dynamic>;
+
       // Check if this is a job response (new async format)
       final jobIds = data['job_ids'] as List<dynamic>?;
       if (jobIds != null && jobIds.isNotEmpty) {
@@ -243,7 +251,7 @@ class ConceptService {
           },
         };
       }
-      
+
       // Fallback: if no job_ids, assume it's the old synchronous response
       return {
         'success': true,
@@ -265,7 +273,7 @@ class ConceptService {
 
   /// Create a concept record with term, description, and topics (if given).
   /// This does NOT create any lemmas - use generateCardsForConcepts to create lemmas.
-  /// 
+  ///
   /// Returns a map with:
   /// - 'success': bool
   /// - 'message': String
@@ -287,12 +295,12 @@ class ConceptService {
         'message': 'Term cannot be empty',
       };
     }
-    
+
     try {
       final body = <String, dynamic>{
         'term': trimmedTerm,
       };
-      
+
       // Only include description if provided
       if (description != null && description.trim().isNotEmpty) {
         body['description'] = description.trim();
@@ -307,18 +315,20 @@ class ConceptService {
       } else if (topicId != null) {
         body['topic_ids'] = [topicId];
       }
-      
+
       // Only include user_id if provided
       if (userId != null) {
         body['user_id'] = userId;
       }
-      
+
       if (photoCreatedAt != null) {
         body['photo_created_at'] = photoCreatedAt.toUtc().toIso8601String();
       }
 
       try {
-        final data = await ApiClient().post('/concepts/generate-only', body: body) as Map<String, dynamic>;
+        final data =
+            await ApiClient().post('/concepts/generate-only', body: body)
+                as Map<String, dynamic>;
         return {
           'success': true,
           'message': 'Concept created successfully',
@@ -348,12 +358,15 @@ class ConceptService {
   /// Accepts snake_case or camelCase keys. If remaining_today is missing, derives as max(0, limit - created_today).
   static Future<Map<String, dynamic>> getDailyQuota() async {
     try {
-      final data = await ApiClient().get('/concepts/daily-quota') as Map<String, dynamic>;
-      final createdToday = data['created_today'] as int? ?? data['createdToday'] as int? ?? 0;
+      final data = await ApiClient().get('/concepts/daily-quota')
+          as Map<String, dynamic>;
+      final createdToday =
+          data['created_today'] as int? ?? data['createdToday'] as int? ?? 0;
       final limit = data['limit'] as int? ?? 5;
-      final remainingFromApi = data['remaining_today'] as int? ?? data['remainingToday'] as int?;
-      final remainingToday = remainingFromApi ??
-          (limit - createdToday).clamp(0, 0x7FFFFFFF);
+      final remainingFromApi =
+          data['remaining_today'] as int? ?? data['remainingToday'] as int?;
+      final remainingToday =
+          remainingFromApi ?? (limit - createdToday).clamp(0, 0x7FFFFFFF);
       return {
         'success': true,
         'data': {
@@ -368,6 +381,4 @@ class ConceptService {
       return {'success': false, 'message': NetworkUtils.formatNetworkError(e)};
     }
   }
-
 }
-

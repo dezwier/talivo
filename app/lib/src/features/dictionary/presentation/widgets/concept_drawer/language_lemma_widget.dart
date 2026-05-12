@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
+import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
@@ -610,9 +611,8 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
             showArticle: widget.showArticle,
           )
         : null;
-    final hasIpaString = widget.showIpa &&
-        widget.card.ipa != null &&
-        widget.card.ipa!.isNotEmpty;
+    final hasIpaString =
+        widget.showIpa && normalizeIpa(widget.card.ipa).isNotEmpty;
     final hasWordMetadata =
         wordMetadataLine != null && wordMetadataLine.isNotEmpty;
     final showIpaMetadataRow = !widget.isEditing &&
@@ -865,7 +865,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                 children: [
                   TextSpan(
                     text: [
-                      if (hasIpaString) '/${widget.card.ipa}/',
+                      if (hasIpaString) formatIpaForDisplay(widget.card.ipa),
                       if (hasWordMetadata) wordMetadataLine,
                     ].join(' · '),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(

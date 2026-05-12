@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/create/data/lemma_service.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/utils/ipa_utils.dart';
 
 const int _kMaxPhraseLength = 100;
 const int _kMaxIpaLength = 100;
@@ -42,7 +43,7 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
       text: widget.card.translation,
     );
     _ipaController = TextEditingController(
-      text: widget.card.ipa ?? '',
+      text: normalizeIpa(widget.card.ipa),
     );
     _descriptionController = TextEditingController(
       text: widget.card.description ?? '',
@@ -71,9 +72,7 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
           conceptId: widget.card.conceptId,
           languageCode: widget.card.languageCode,
           translation: phrase,
-          ipa: _ipaController.text.trim().isEmpty
-              ? null
-              : _ipaController.text.trim(),
+          ipa: normalizeIpaOrNull(_ipaController.text),
           description: _descriptionController.text.trim().isEmpty
               ? null
               : _descriptionController.text.trim(),
@@ -82,9 +81,7 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
         await DictionaryService.instance.updateCard(
           cardId: widget.card.id,
           translation: phrase,
-          ipa: _ipaController.text.trim().isEmpty
-              ? null
-              : _ipaController.text.trim(),
+          ipa: normalizeIpaOrNull(_ipaController.text),
           description: _descriptionController.text.trim().isEmpty
               ? null
               : _descriptionController.text.trim(),
@@ -96,8 +93,8 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
       widget.onSaved();
     } catch (e) {
       if (!mounted) return;
-      AppSnackbar.showError(
-          context, AppLocalizations.of(context)!.lemmaRegenerateError(e.toString()));
+      AppSnackbar.showError(context,
+          AppLocalizations.of(context)!.lemmaRegenerateError(e.toString()));
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -123,8 +120,9 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
       if (result['success'] == true) {
         final data = result['data'] as Map<String, dynamic>?;
         final ipa = data?['ipa'] as String?;
-        if (ipa != null && ipa.trim().isNotEmpty) {
-          _ipaController.text = ipa.trim();
+        final normalizedIpa = normalizeIpa(ipa);
+        if (normalizedIpa.isNotEmpty) {
+          _ipaController.text = normalizedIpa;
           AppSnackbar.showSuccess(
             context,
             AppLocalizations.of(context)!.lemmaGenerateIpaSuccess,
@@ -177,7 +175,8 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
         AppSnackbar.showError(
           context,
           result['message']?.toString() ??
-              AppLocalizations.of(context)!.lemmaGenerateDescriptionErrorUnknown,
+              AppLocalizations.of(context)!
+                  .lemmaGenerateDescriptionErrorUnknown,
         );
       }
     } catch (e) {
@@ -200,7 +199,8 @@ class _EditLemmaDrawerState extends State<EditLemmaDrawer> {
         left: 16,
         right: 16,
         top: 16,
-        bottom: mediaQuery.viewPadding.bottom + mediaQuery.viewInsets.bottom + 16,
+        bottom:
+            mediaQuery.viewPadding.bottom + mediaQuery.viewInsets.bottom + 16,
       ),
       child: Container(
         decoration: BoxDecoration(

@@ -2,6 +2,7 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
+import 'package:archipelago/src/utils/ipa_utils.dart';
 
 /// Unified dictionary service for querying, mutating, and generating dictionary data.
 class DictionaryService {
@@ -25,7 +26,8 @@ class DictionaryService {
     int? userId,
     int page = 1,
     int pageSize = 20,
-    String sortBy = 'alphabetical', // Options: 'alphabetical', 'recent', 'recent_asc', 'random'
+    String sortBy =
+        'alphabetical', // Options: 'alphabetical', 'recent', 'recent_asc', 'random'
     /// When [sortBy] is alphabetical, lemma language to sort by (card front language).
     String? alphabeticalSortLanguage,
     String? search,
@@ -217,7 +219,8 @@ class DictionaryService {
               (row['text'] ?? '').isNotEmpty)
           .toList();
     }
-    if (ipa != null && ipa.trim().isNotEmpty) body['ipa'] = ipa.trim();
+    final normalizedIpa = normalizeIpaOrNull(ipa);
+    if (normalizedIpa != null) body['ipa'] = normalizedIpa;
     if (description != null && description.trim().isNotEmpty) {
       body['description'] = description.trim();
     }
@@ -260,7 +263,7 @@ class DictionaryService {
       body['description'] = description;
     }
     if (ipa != null) {
-      body['ipa'] = ipa;
+      body['ipa'] = normalizeIpa(ipa);
     }
 
     final card = await _apiClient.put('/lemmas/$cardId', body: body)

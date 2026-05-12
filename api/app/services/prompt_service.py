@@ -296,6 +296,7 @@ Task:
 - The phrase is already in {language_spec}.
 - Generate ONLY its IPA pronunciation.
 - {ipa_instruction}
+- Return IPA symbols only (no surrounding slashes `/.../` and no square brackets `[...]`).
 
 Phrase:
 "{phrase}"
