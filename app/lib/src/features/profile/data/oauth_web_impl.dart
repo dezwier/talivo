@@ -114,7 +114,7 @@ class _GoogleSignInButton extends StatelessWidget {
                   minimumSize: const Size.fromHeight(height),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  side: BorderSide(color: colorScheme.outline.withOpacity(0.5)),
+                  side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.5)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),

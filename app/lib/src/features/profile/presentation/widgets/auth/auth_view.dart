@@ -98,7 +98,7 @@ class AuthViewState extends State<AuthView> with SingleTickerProviderStateMixin 
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         side: BorderSide(
-          color: Theme.of(context).colorScheme.primary.withOpacity(0.5),
+          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
         ),
       ),
       child: Text(
@@ -241,7 +241,7 @@ class _SocialSignInButton extends StatelessWidget {
         label: Text(data.label),
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          side: BorderSide(color: colorScheme.outline.withOpacity(0.5)),
+          side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.5)),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
           ),
@@ -373,7 +373,7 @@ class _SignInTab extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
               side: BorderSide(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
                 width: 1,
               ),
             ),
@@ -393,19 +393,19 @@ class _SignInTab extends StatelessWidget {
             children: [
               Expanded(
                   child:
-                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+                      Divider(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5))),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
                   AppLocalizations.of(context)!.authOrContinueWith,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                       ),
                 ),
               ),
               Expanded(
                   child:
-                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+                      Divider(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5))),
             ],
           ),
           const SizedBox(height: 12),
@@ -423,7 +423,7 @@ class _SignInTab extends StatelessWidget {
             child: TextButton(
               onPressed: onSwitchToSignUp,
               style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                foregroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -431,7 +431,7 @@ class _SignInTab extends StatelessWidget {
               child: Text(
                 AppLocalizations.of(context)!.authDontHaveAccountHeadToSignUp,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
               ),
             ),
@@ -441,7 +441,7 @@ class _SignInTab extends StatelessWidget {
             Text(
               AppLocalizations.of(context)!.authDebugQuickLogin,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                   ),
             ),
             const SizedBox(height: 8),
@@ -534,7 +534,7 @@ class _SignUpTab extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
               side: BorderSide(
-                color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+                color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
                 width: 1,
               ),
             ),
@@ -548,19 +548,19 @@ class _SignUpTab extends StatelessWidget {
             children: [
               Expanded(
                   child:
-                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+                      Divider(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5))),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Text(
                   AppLocalizations.of(context)!.authOrContinueWith,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                       ),
                 ),
               ),
               Expanded(
                   child:
-                      Divider(color: Theme.of(context).colorScheme.outline.withOpacity(0.5))),
+                      Divider(color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.5))),
             ],
           ),
           const SizedBox(height: 12),
@@ -578,7 +578,7 @@ class _SignUpTab extends StatelessWidget {
             child: TextButton(
               onPressed: onSwitchToSignIn,
               style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                foregroundColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -586,7 +586,7 @@ class _SignUpTab extends StatelessWidget {
               child: Text(
                 AppLocalizations.of(context)!.authAlreadyHaveAccountHeadToSignIn,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                     ),
               ),
             ),

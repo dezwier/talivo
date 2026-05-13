@@ -147,6 +147,9 @@ class Settings(BaseSettings):
     # Crash logging: Sentry DSN. Empty = disabled (e.g. local dev). Set SENTRY_DSN in production.
     sentry_dsn: str = ""
 
+    # Debug mode: enables developer-only endpoints (e.g. /sentry-debug). Set DEBUG=1 in .env for local dev.
+    debug: bool = False
+
     # Daily concept/card creation limits (concepts per day). Override with DAILY_LIMIT_FREE, DAILY_LIMIT_SUBSCRIBER env vars.
     daily_limit_free: int = 5
     daily_limit_subscriber: int = 100

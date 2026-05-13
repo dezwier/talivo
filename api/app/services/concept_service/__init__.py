@@ -47,8 +47,6 @@ from .quotas import (
     log_grammar_breakdown_for_quota,
 )
 from .time_windows import (
-    _user_this_week_utc_range,
-    _user_today_utc_range,
     user_this_week_utc_range,
     user_today_utc_range,
 )
@@ -87,7 +85,4 @@ __all__ = [
     # time_windows
     "user_this_week_utc_range",
     "user_today_utc_range",
-    # transition aliases (remove after grace period)
-    "_user_this_week_utc_range",
-    "_user_today_utc_range",
 ]

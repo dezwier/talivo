@@ -233,11 +233,3 @@ def get_graduated_in_period_leaderboard_data_by_language(
     results = session.exec(query).all()
     return [(int(row[0]), str(row[1]), int(row[2])) for row in results]
 
-
-# Underscore aliases preserved during the transition (the old module exposed
-# these as private). New callers should import the public names above.
-_get_cards_made_leaderboard_data_by_language = get_cards_made_leaderboard_data_by_language
-_get_cards_learned_leaderboard_data_by_language = get_cards_learned_leaderboard_data_by_language
-_get_graduated_in_period_leaderboard_data_by_language = (
-    get_graduated_in_period_leaderboard_data_by_language
-)
