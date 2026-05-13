@@ -1,0 +1,157 @@
+import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/utils/html_entity_decoder.dart';
+
+/// One-line metadata for a word lemma (gender / article / part-of-speech).
+///
+/// Returned in display order using the same vocabulary as the rendered card.
+/// Returns null when nothing displayable was assembled.
+String? dictionaryCardWordMetadataLine(
+  DictionaryCardLemmaWord? lemmaWord, {
+  required bool showGender,
+  required bool showArticle,
+}) {
+  if (lemmaWord == null) return null;
+  final metaSegments = <String>[];
+  if (showGender) {
+    final gender = lemmaWord.gender?.trim().toLowerCase();
+    final genderAbbrev = switch (gender) {
+      'masculine' => 'm.',
+      'feminine' => 'f.',
+      'neuter' => 'n.',
+      'common' => 'c.',
+      'uter' => 'u.',
+      'animate' => 'anim.',
+      'inanimate' => 'inan.',
+      'personal' => 'pers.',
+      'impersonal' => 'impers.',
+      'virile' => 'vir.',
+      'nonvirile' => 'nonvir.',
+      'human' => 'hum.',
+      'nonhuman' => 'nonhum.',
+      'other' => 'oth.',
+      _ => null,
+    };
+    if (genderAbbrev != null) {
+      metaSegments.add(genderAbbrev);
+    }
+  }
+  if (showArticle) {
+    final article = lemmaWord.article?.trim();
+    if (article != null && article.isNotEmpty) {
+      metaSegments.add(article);
+    }
+  }
+  final pos = lemmaWord.pos?.trim();
+  if (pos != null && pos.isNotEmpty) {
+    metaSegments.add(pos);
+  }
+  if (metaSegments.isEmpty) return null;
+  return metaSegments.join(' · ');
+}
+
+/// Sentence-case the first cased letter (same behavior as the lemma title line).
+String dictionaryLemmaSentenceCase(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return trimmed;
+  final chars = trimmed.split('');
+  for (var index = 0; index < chars.length; index++) {
+    final char = chars[index];
+    final upper = char.toUpperCase();
+    final lower = char.toLowerCase();
+    final isCasedLetter = upper != lower;
+    if (!isCasedLetter) {
+      continue;
+    }
+    if (char != upper) {
+      chars[index] = upper;
+      return chars.join();
+    }
+    return trimmed;
+  }
+  return trimmed;
+}
+
+/// Ordered script rows for a card, matching `LanguageLemmaWidget` / primary title logic.
+List<DictionaryCardScriptText> dictionaryCardResolvedScriptTextRows({
+  required DictionaryCard card,
+  required String languageCode,
+  bool suppressScriptTexts = false,
+  String? targetLanguageCodeForScriptFilter,
+  List<String>? enabledLearningScriptCodes,
+}) {
+  final tFilter = targetLanguageCodeForScriptFilter?.trim().toLowerCase();
+  final langNorm = languageCode.trim().toLowerCase();
+  final applyScriptFilter = tFilter != null &&
+      tFilter.isNotEmpty &&
+      langNorm == tFilter &&
+      enabledLearningScriptCodes != null;
+  var scriptTexts = suppressScriptTexts
+      ? <DictionaryCardScriptText>[]
+      : card.scriptTexts.where((row) => row.text.trim().isNotEmpty).toList()
+    ..sort((a, b) {
+      if (a.isDefault != b.isDefault) {
+        return a.isDefault ? -1 : 1;
+      }
+      return a.learningOrder.compareTo(b.learningOrder);
+    });
+  if (applyScriptFilter) {
+    final allow = enabledLearningScriptCodes
+        .map((c) => c.trim().toLowerCase())
+        .where((c) => c.isNotEmpty)
+        .toSet();
+    scriptTexts = scriptTexts
+        .where((row) => allow.contains(row.scriptCode.trim().toLowerCase()))
+        .toList();
+  }
+  return scriptTexts;
+}
+
+/// Primary visible lemma string (default script line or [DictionaryCard.translation]),
+/// matching `LanguageLemmaWidget` title logic.
+String dictionaryCardPrimaryTitleText({
+  required DictionaryCard card,
+  required String languageCode,
+  bool suppressScriptTexts = false,
+  String? targetLanguageCodeForScriptFilter,
+  List<String>? enabledLearningScriptCodes,
+}) {
+  final titleText = HtmlEntityDecoder.decode(card.translation);
+  final scriptTexts = dictionaryCardResolvedScriptTextRows(
+    card: card,
+    languageCode: languageCode,
+    suppressScriptTexts: suppressScriptTexts,
+    targetLanguageCodeForScriptFilter: targetLanguageCodeForScriptFilter,
+    enabledLearningScriptCodes: enabledLearningScriptCodes,
+  );
+  if (scriptTexts.isNotEmpty) {
+    return HtmlEntityDecoder.decode(scriptTexts.first.text.trim());
+  }
+  return titleText;
+}
+
+/// DB script metadata for the primary visible line (first resolved script row).
+({String? scriptName, String? scriptCode, double? learningFontSize})
+    dictionaryCardPrimaryScriptMeta({
+  required DictionaryCard card,
+  required String languageCode,
+  bool suppressScriptTexts = false,
+  String? targetLanguageCodeForScriptFilter,
+  List<String>? enabledLearningScriptCodes,
+}) {
+  final scriptTexts = dictionaryCardResolvedScriptTextRows(
+    card: card,
+    languageCode: languageCode,
+    suppressScriptTexts: suppressScriptTexts,
+    targetLanguageCodeForScriptFilter: targetLanguageCodeForScriptFilter,
+    enabledLearningScriptCodes: enabledLearningScriptCodes,
+  );
+  if (scriptTexts.isEmpty) {
+    return (scriptName: null, scriptCode: null, learningFontSize: null);
+  }
+  final r = scriptTexts.first;
+  return (
+    scriptName: r.scriptName,
+    scriptCode: r.scriptCode,
+    learningFontSize: r.learningFontSize,
+  );
+}

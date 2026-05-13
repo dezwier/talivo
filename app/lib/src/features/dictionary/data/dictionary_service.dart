@@ -324,43 +324,6 @@ class DictionaryService {
   }
 
   // ============================================================================
-  // Generation Methods
-  // ============================================================================
-
-  /// Start generating descriptions for cards that don't have descriptions.
-  ///
-  /// Throws [ApiException] on error.
-  Future<Map<String, dynamic>> startGenerateDescriptions({
-    int? userId,
-  }) async {
-    final path =
-        '/flashcards/generate-descriptions${userId != null ? '?user_id=$userId' : ''}';
-    final data = await _apiClient.post(path) as Map<String, dynamic>;
-    return {
-      'task_id': data['task_id'] as String,
-      'total_concepts': data['total_concepts'] as int,
-      'message': data['message'] as String?,
-    };
-  }
-
-  /// Get the status of a description generation task.
-  ///
-  /// Throws [ApiException] on error.
-  Future<Map<String, dynamic>> getDescriptionGenerationStatus({
-    required String taskId,
-  }) async {
-    final data =
-        await _apiClient.get('/flashcards/generate-descriptions/$taskId/status')
-            as Map<String, dynamic>;
-    return {
-      'task_id': data['task_id'] as String,
-      'status': data['status'] as String,
-      'progress': data['progress'] as Map<String, dynamic>,
-      'message': data['message'] as String?,
-    };
-  }
-
-  // ============================================================================
   // Private Helper Methods
   // ============================================================================
 
