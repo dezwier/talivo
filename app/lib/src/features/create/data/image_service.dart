@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
-import 'package:archipelago/src/features/create/data/network_utils.dart';
+import 'package:archipelago/src/core/api/network_utils.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 
 class ImageService {

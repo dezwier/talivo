@@ -2,7 +2,7 @@ import 'dart:ui' show Rect;
 
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
-import 'package:archipelago/src/features/create/data/network_utils.dart';
+import 'package:archipelago/src/core/api/network_utils.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 

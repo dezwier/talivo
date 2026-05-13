@@ -1,28 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/constants/api_config.dart';
-
-/// Leaderboard entry for a user
-class LeaderboardEntry {
-  final User user;
-  final int count;
-  final int rank;
-
-  LeaderboardEntry({
-    required this.user,
-    required this.count,
-    required this.rank,
-  });
-
-  factory LeaderboardEntry.fromJson(Map<String, dynamic> json) {
-    return LeaderboardEntry(
-      user: User.fromJson(json['user'] as Map<String, dynamic>),
-      count: json['count'] as int? ?? 0,
-      rank: json['rank'] as int? ?? 0,
-    );
-  }
-}
+import 'package:archipelago/src/features/community/domain/leaderboard_entry.dart';
 
 /// Widget for displaying a user in a leaderboard section
 class UserLeaderboardItem extends StatelessWidget {

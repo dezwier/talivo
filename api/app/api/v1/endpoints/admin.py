@@ -54,53 +54,16 @@ from app.services.admin_analytics_service import (
     get_users_over_time,
 )
 from app.services.content_report_admin_service import (
-    ALLOWED_REPORT_STATUSES,
     get_content_reports_over_time,
     list_content_reports_admin,
     list_distinct_reason_codes,
     list_distinct_report_target_types,
     patch_content_report,
+    validate_content_report_filters,
 )
-from app.services.content_report_service import ALLOWED_REASON_CODES
 from app.services.user_service import award_trophies_for_period
 
 router = APIRouter(prefix="/admin", tags=["admin"])
-
-
-def _validate_content_report_filters(
-    status_list: list[str] | None,
-    reason_list: list[str] | None,
-    priority_min: int | None,
-    priority_max: int | None,
-    report_target_type_list: list[str] | None,
-) -> None:
-    if status_list:
-        for s in status_list:
-            if s not in ALLOWED_REPORT_STATUSES:
-                raise HTTPException(
-                    status_code=http_status.HTTP_400_BAD_REQUEST,
-                    detail=f"invalid status: {s}; allowed: {sorted(ALLOWED_REPORT_STATUSES)}",
-                )
-    if reason_list:
-        for r in reason_list:
-            if r not in ALLOWED_REASON_CODES:
-                raise HTTPException(
-                    status_code=http_status.HTTP_400_BAD_REQUEST,
-                    detail=f"invalid reason_code: {r}; allowed: {sorted(ALLOWED_REASON_CODES)}",
-                )
-    if priority_min is not None and priority_max is not None and priority_min > priority_max:
-        raise HTTPException(
-            status_code=http_status.HTTP_400_BAD_REQUEST,
-            detail="priority_min must be <= priority_max",
-        )
-    if report_target_type_list:
-        allowed = {"card", "user"}
-        for t in report_target_type_list:
-            if t not in allowed:
-                raise HTTPException(
-                    status_code=http_status.HTTP_400_BAD_REQUEST,
-                    detail=f"invalid report_target_type: {t}; allowed: {sorted(allowed)}",
-                )
 
 
 class TrophyAwardRequest(BaseModel):
@@ -475,7 +438,16 @@ async def admin_content_reports_over_time(
     session: Session = Depends(get_session),
 ):
     """Daily content report counts (UTC day buckets), with optional filters."""
-    _validate_content_report_filters(status, reason_code, priority_min, priority_max, report_target_type)
+    try:
+        validate_content_report_filters(
+            statuses=status,
+            reason_codes=reason_code,
+            priority_min=priority_min,
+            priority_max=priority_max,
+            report_target_types=report_target_type,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     try:
         pairs = get_content_reports_over_time(
             session,
@@ -545,7 +517,16 @@ async def admin_content_reports_list(
     session: Session = Depends(get_session),
 ):
     """Report queue: priority DESC NULLS LAST, then oldest first; optional date and facet filters."""
-    _validate_content_report_filters(status, reason_code, priority_min, priority_max, report_target_type)
+    try:
+        validate_content_report_filters(
+            statuses=status,
+            reason_codes=reason_code,
+            priority_min=priority_min,
+            priority_max=priority_max,
+            report_target_types=report_target_type,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     try:
         rows, total = list_content_reports_admin(
             session,

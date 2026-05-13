@@ -5,19 +5,11 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet_header_count.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
-import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
-import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/topic_edit_sheet.dart';
-import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
-import 'package:archipelago/src/features/shared/data/topic_service.dart';
-import 'package:archipelago/src/features/topics/presentation/widgets/topic_island_remove_confirm_dialog.dart';
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
@@ -78,6 +70,7 @@ class FilterSheet extends StatefulWidget {
   /// [FilterSheetAnchor.bottom]: rounded top, drag handle above content (modal from bottom).
   /// [FilterSheetAnchor.top]: rounded bottom, safe area + handle at bottom edge (modal from top).
   final FilterSheetAnchor sheetAnchor;
+  final FilterSheetTopicActionsDelegate? topicActionsDelegate;
 
   const FilterSheet({
     super.key,
@@ -99,6 +92,7 @@ class FilterSheet extends StatefulWidget {
     this.hideHeaderCountsUntilFirstPreview = false,
     this.stabilizeTopicOrderUntilFreshCounts = false,
     this.sheetAnchor = FilterSheetAnchor.bottom,
+    this.topicActionsDelegate,
   });
 
   @override
@@ -422,6 +416,7 @@ void showFilterSheet({
       fetchCountPreview,
   bool hideHeaderCountsUntilFirstPreview = false,
   bool stabilizeTopicOrderUntilFreshCounts = false,
+  FilterSheetTopicActionsDelegate? topicActionsDelegate,
 }) {
   showModalBottomSheet(
     context: context,
@@ -449,6 +444,7 @@ void showFilterSheet({
         hideHeaderCountsUntilFirstPreview: hideHeaderCountsUntilFirstPreview,
         stabilizeTopicOrderUntilFreshCounts: stabilizeTopicOrderUntilFreshCounts,
         sheetAnchor: FilterSheetAnchor.bottom,
+        topicActionsDelegate: topicActionsDelegate,
       ),
     ),
   );

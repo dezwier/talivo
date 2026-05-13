@@ -36,51 +36,6 @@ from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.models.user_user import UserUser
 
-# For backward compatibility: allow importing from models.models
-# This maintains existing imports like "from app.models.models import Concept"
-import sys
-from types import ModuleType
-
-# Create a models module that mimics the old models.py structure
-_models_module = ModuleType('app.models.models')
-_models_module.CEFRLevel = CEFRLevel
-_models_module.TopicVisibility = TopicVisibility
-_models_module.LemmaEntryKind = LemmaEntryKind
-_models_module.LemmaGender = LemmaGender
-_models_module.Topic = Topic
-_models_module.Concept = Concept
-_models_module.Language = Language
-_models_module.Lemma = Lemma
-_models_module.LemmaWord = LemmaWord
-_models_module.Script = Script
-_models_module.LanguageScript = LanguageScript
-_models_module.LemmaScript = LemmaScript
-_models_module.GrammarBreakdown = GrammarBreakdown
-_models_module.GrammarCatalog = GrammarCatalog
-_models_module.GrammarCatalogLemma = GrammarCatalogLemma
-_models_module.GrammarArticle = GrammarArticle
-_models_module.User = User
-_models_module.UserAuthIdentity = UserAuthIdentity
-_models_module.UserLemmaScript = UserLemmaScript
-_models_module.Exercise = Exercise
-_models_module.Lesson = Lesson
-_models_module.UserTopic = UserTopic
-_models_module.ConceptTopic = ConceptTopic
-_models_module.ConceptCreationLog = ConceptCreationLog
-_models_module.FlashcardExportLog = FlashcardExportLog
-_models_module.GrammarBreakdownUsageLog = GrammarBreakdownUsageLog
-_models_module.UserNotification = UserNotification
-_models_module.UserDeviceToken = UserDeviceToken
-_models_module.Trophy = Trophy
-_models_module.Subscription = Subscription
-_models_module.ContentReport = ContentReport
-_models_module.UserGrammar = UserGrammar
-_models_module.UserGrammarReadEvent = UserGrammarReadEvent
-_models_module.UserUser = UserUser
-
-# Add to sys.modules so imports work
-sys.modules['app.models.models'] = _models_module
-
 __all__ = [
     'CEFRLevel',
     'TopicVisibility',

@@ -12,6 +12,39 @@ from app.services.admin_analytics_service import _parse_range
 from app.services.content_report_service import ALLOWED_REASON_CODES
 
 ALLOWED_REPORT_STATUSES = frozenset({"new", "in_review", "resolved", "dismissed"})
+ALLOWED_REPORT_TARGET_TYPES = frozenset({"card", "user"})
+
+
+def validate_content_report_filters(
+    *,
+    statuses: Optional[Sequence[str]],
+    reason_codes: Optional[Sequence[str]],
+    priority_min: Optional[int],
+    priority_max: Optional[int],
+    report_target_types: Optional[Sequence[str]],
+) -> None:
+    """Validate admin content-report filter parameters."""
+    if statuses:
+        for status in statuses:
+            if status not in ALLOWED_REPORT_STATUSES:
+                raise ValueError(
+                    f"invalid status: {status}; allowed: {sorted(ALLOWED_REPORT_STATUSES)}"
+                )
+    if reason_codes:
+        for reason in reason_codes:
+            if reason not in ALLOWED_REASON_CODES:
+                raise ValueError(
+                    f"invalid reason_code: {reason}; allowed: {sorted(ALLOWED_REASON_CODES)}"
+                )
+    if priority_min is not None and priority_max is not None and priority_min > priority_max:
+        raise ValueError("priority_min must be <= priority_max")
+    if report_target_types:
+        for target_type in report_target_types:
+            if target_type not in ALLOWED_REPORT_TARGET_TYPES:
+                raise ValueError(
+                    "invalid report_target_type: "
+                    f"{target_type}; allowed: {sorted(ALLOWED_REPORT_TARGET_TYPES)}"
+                )
 
 
 def _content_report_where(

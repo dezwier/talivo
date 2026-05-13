@@ -7,7 +7,7 @@ This module maintains backward compatibility for imports like:
 All models are now in separate files in the models package.
 """
 # Re-export everything from the models package
-from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender
+from app.models.enums import CEFRLevel, LemmaEntryKind, LemmaGender, TopicVisibility
 from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.language import Language
@@ -27,7 +27,13 @@ from app.models.exercise import Exercise
 from app.models.lesson import Lesson
 from app.models.user_topic import UserTopic
 from app.models.concept_topic import ConceptTopic
+from app.models.concept_creation_log import ConceptCreationLog
+from app.models.flashcard_export_log import FlashcardExportLog
+from app.models.grammar_breakdown_usage_log import GrammarBreakdownUsageLog
+from app.models.user_notification import UserNotification
+from app.models.user_device_token import UserDeviceToken
 from app.models.trophy import Trophy
+from app.models.subscription import Subscription
 from app.models.content_report import ContentReport
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
@@ -35,6 +41,7 @@ from app.models.user_user import UserUser
 
 __all__ = [
     'CEFRLevel',
+    'TopicVisibility',
     'LemmaEntryKind',
     'LemmaGender',
     'Topic',
@@ -56,7 +63,13 @@ __all__ = [
     'Lesson',
     'UserTopic',
     'ConceptTopic',
+    'ConceptCreationLog',
+    'FlashcardExportLog',
+    'GrammarBreakdownUsageLog',
+    'UserNotification',
+    'UserDeviceToken',
     'Trophy',
+    'Subscription',
     'ContentReport',
     'UserGrammar',
     'UserGrammarReadEvent',

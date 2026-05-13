@@ -16,6 +16,7 @@ from .shared import (
     user_is_first_owner,
     user_owns_topic,
 )
+from .read_queries import build_topics_query, execute_topics_query
 
 __all__ = [
     "TopicListPrecomputed",
@@ -30,4 +31,6 @@ __all__ = [
     "user_has_accepted_shared_access",
     "user_is_first_owner",
     "user_owns_topic",
+    "build_topics_query",
+    "execute_topics_query",
 ]

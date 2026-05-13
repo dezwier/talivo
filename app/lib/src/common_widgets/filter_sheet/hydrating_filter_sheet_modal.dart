@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
@@ -28,6 +29,7 @@ void showHydratingFilterSheet({
   Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)?
       fetchCountPreview,
   bool hideHeaderCountsUntilFirstPreview = false,
+  FilterSheetTopicActionsDelegate? topicActionsDelegate,
   required Future<Map<int, int>?> Function(
     List<Topic> topics,
     List<String> languageCodes,
@@ -50,6 +52,7 @@ void showHydratingFilterSheet({
         appliedCountTotal: appliedCountTotal,
         fetchCountPreview: fetchCountPreview,
         hideHeaderCountsUntilFirstPreview: hideHeaderCountsUntilFirstPreview,
+        topicActionsDelegate: topicActionsDelegate,
         loadTopicCounts: loadTopicCounts,
         sheetAnchor: sheetAnchor,
       );
@@ -111,6 +114,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
     this.appliedCountTotal,
     this.fetchCountPreview,
     this.hideHeaderCountsUntilFirstPreview = false,
+    this.topicActionsDelegate,
     required this.loadTopicCounts,
     this.sheetAnchor = FilterSheetAnchor.bottom,
   });
@@ -131,6 +135,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
   final Future<({int filtered, int total})?> Function(PendingFilterSnapshot pending)?
       fetchCountPreview;
   final bool hideHeaderCountsUntilFirstPreview;
+  final FilterSheetTopicActionsDelegate? topicActionsDelegate;
   final Future<Map<int, int>?> Function(
     List<Topic> topics,
     List<String> languageCodes,
@@ -270,6 +275,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         hideHeaderCountsUntilFirstPreview: widget.hideHeaderCountsUntilFirstPreview,
         stabilizeTopicOrderUntilFreshCounts: _stabilizeTopicOrder,
         sheetAnchor: FilterSheetAnchor.top,
+        topicActionsDelegate: widget.topicActionsDelegate,
       );
     }
     return DraggableSheetWrapper(
@@ -292,6 +298,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         hideHeaderCountsUntilFirstPreview: widget.hideHeaderCountsUntilFirstPreview,
         stabilizeTopicOrderUntilFreshCounts: _stabilizeTopicOrder,
         sheetAnchor: FilterSheetAnchor.bottom,
+        topicActionsDelegate: widget.topicActionsDelegate,
       ),
     );
   }
