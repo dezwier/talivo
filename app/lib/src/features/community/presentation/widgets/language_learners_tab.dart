@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/section_card.dart';
 import 'package:archipelago/src/common_widgets/time_frame_selector.dart';
+import 'package:archipelago/src/features/community/domain/leaderboard_entry.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_leaderboard_item.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
