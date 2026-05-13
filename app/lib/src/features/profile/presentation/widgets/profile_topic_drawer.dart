@@ -205,9 +205,63 @@ class _TopicDrawerState extends State<TopicDrawer> {
     }
   }
 
+  /// Fetches a single concept and replaces it in-place in [_items].
+  /// Falls back to a full reload only if the item is not in the list or the
+  /// request fails.
+  Future<void> _refreshConceptItem(int conceptId) async {
+    try {
+      PairedDictionaryItem? existingItem;
+      for (final item in _items) {
+        if (item.conceptId == conceptId) {
+          existingItem = item;
+          break;
+        }
+      }
+      final isPendingSharePreview = _currentTopic!.visibility == 'private' &&
+          _currentTopic!.userShareStatus == 'pending';
+      final userId =
+          (_currentTopic!.visibility == 'public' || isPendingSharePreview)
+              ? _currentTopic!.createdByUserId
+              : widget.currentUser.id;
+      final result = await DictionaryService.instance.getConceptById(
+        conceptId: conceptId,
+        visibleLanguageCodes: _languagesToShow,
+        userId: userId,
+        nativeLanguageCode:
+            widget.currentUser.langNative.trim().toLowerCase(),
+      );
+      final itemJson = result['item'] as Map<String, dynamic>?;
+      if (itemJson == null) {
+        await _loadDictionaryItems();
+        return;
+      }
+      if ((itemJson['user_id'] as int?) == null &&
+          existingItem?.userId != null) {
+        itemJson['user_id'] = existingItem!.userId;
+      }
+      final incomingTopics = itemJson['topics'] as List<dynamic>?;
+      if ((incomingTopics == null || incomingTopics.isEmpty) &&
+          existingItem != null &&
+          existingItem.topics.isNotEmpty) {
+        itemJson['topics'] = existingItem.topics;
+      }
+      final updated = PairedDictionaryItem.fromJson(itemJson);
+      final index = _items.indexWhere((e) => e.conceptId == conceptId);
+      if (index < 0) {
+        await _loadDictionaryItems();
+        return;
+      }
+      setState(() {
+        _items[index] = updated;
+      });
+    } catch (e, st) {
+      debugPrint('Failed to refresh single topic item: $e\n$st');
+      await _loadDictionaryItems();
+    }
+  }
+
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
-    // Refresh the dictionary items to get updated item
-    await _loadDictionaryItems();
+    await _refreshConceptItem(item.conceptId);
   }
 
   Future<void> _handleEdit(PairedDictionaryItem item,
@@ -230,6 +284,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
         duration: const Duration(seconds: 4),
       );
     }
+    if (mounted) {
+      await _refreshConceptItem(item.conceptId);
+    }
     if (savedResult.hadLemmaMutations) {
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
@@ -243,11 +300,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
         if (mounted) {
           Provider.of<UserNotificationStore>(context, listen: false)
               .refreshInBackground(authenticatedUserId: widget.currentUser.id);
-          _loadDictionaryItems();
+          _refreshConceptItem(item.conceptId);
         }
       });
-    } else {
-      _loadDictionaryItems();
     }
   }
 
@@ -426,9 +481,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
                   onEdit: _handleEdit,
                   onDelete: _handleDelete,
                   onItemUpdated: _handleItemUpdated,
-                  onRefreshConcept: (_) async {
-                    await _loadDictionaryItems();
-                  },
+                  onRefreshConcept: _refreshConceptItem,
                   canEditCardsInTopic: topic.userShareStatus != 'pending' &&
                       (topic.userTopicOwner == true ||
                           topic.createdByUserId == widget.currentUser.id),
