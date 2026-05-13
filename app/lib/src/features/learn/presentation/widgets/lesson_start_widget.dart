@@ -586,43 +586,56 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                 ),
                               ],
                             ),
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(
-                                  16.0, 8.0, 16.0, 4.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Keep a fixed chart footprint while data loads.
-                                  // Show a subtle loading cue without changing layout.
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8.0,
-                                    ),
-                                    child: SizedBox(
-                                      height: 330,
-                                      child: Stack(
-                                        children: [
-                                          const SizedBox.expand(),
-                                          if (widget.isLoadingLeitner)
-                                            const Center(
-                                              child: Opacity(
-                                                opacity: 0.35,
-                                                child: SizedBox(
-                                                  width: 16,
-                                                  height: 16,
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                    strokeWidth: 2,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                        ],
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Opacity(
+                                      opacity: 0.24,
+                                      child: Transform.scale(
+                                        scale: 1.12,
+                                        alignment: const Alignment(0.0, -0.55),
+                                        child: Image.asset(
+                                          _learnHubBackgroundAsset,
+                                          fit: BoxFit.cover,
+                                          alignment: const Alignment(0.0, -0.55),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ],
-                              ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                      16.0, 12.0, 16.0, 4.0),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      // Keep a fixed chart footprint while data loads.
+                                      // Show a subtle loading cue without changing layout.
+                                      SizedBox(
+                                        height: 330,
+                                        child: widget.isLoadingLeitner
+                                            ? const Center(
+                                                child: Opacity(
+                                                  opacity: 0.35,
+                                                  child: SizedBox(
+                                                    width: 16,
+                                                    height: 16,
+                                                    child:
+                                                        CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                    ),
+                                                  ),
+                                                ),
+                                              )
+                                            : const SizedBox.expand(),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
                           )
                         : const SizedBox.shrink(),
