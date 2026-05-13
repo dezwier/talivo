@@ -11,6 +11,7 @@ from app.services.filter_service_parsing import (
 )
 from app.services.filter_service_visibility import (
     apply_user_id_filter,
+    concept_dictionary_visible_for_user,
 )
 from app.services.image_service import get_concept_ids_with_images
 from app.services.audio_service import get_lemma_ids_with_audio
