@@ -133,7 +133,7 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
               size: 15,
               color: isSelected
                   ? Theme.of(context).colorScheme.onPrimaryContainer
-                  : Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                  : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
             ),
           ),
         ),

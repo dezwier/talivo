@@ -98,9 +98,3 @@ def user_this_week_utc_range(timezone_str: Optional[str]) -> tuple[datetime, dat
     start_utc = start_utc - timedelta(days=days_since_monday)
     end_utc = start_utc + timedelta(days=7)
     return (start_utc.replace(tzinfo=None), end_utc.replace(tzinfo=None))
-
-
-# Underscore aliases preserved for any caller that imported the private names
-# during the transition; remove once no callers remain (`grep _user_today_utc_range`).
-_user_today_utc_range = user_today_utc_range
-_user_this_week_utc_range = user_this_week_utc_range

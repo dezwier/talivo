@@ -26,9 +26,6 @@ from .destructive import (
     delete_user_data,
 )
 from .leaderboard import (
-    _get_cards_learned_leaderboard_data_by_language,
-    _get_cards_made_leaderboard_data_by_language,
-    _get_graduated_in_period_leaderboard_data_by_language,
     get_cards_learned_leaderboard_data,
     get_cards_learned_leaderboard_data_by_language,
     get_cards_made_leaderboard_data,
@@ -74,8 +71,4 @@ __all__ = [
     "clear_all_trophies",
     "get_period_end",
     "get_trophies_for_user",
-    # transition aliases (remove after grace period)
-    "_get_cards_learned_leaderboard_data_by_language",
-    "_get_cards_made_leaderboard_data_by_language",
-    "_get_graduated_in_period_leaderboard_data_by_language",
 ]

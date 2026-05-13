@@ -28,7 +28,6 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen> {
         },
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final isWideScreen = constraints.maxWidth >= 1024;
             return SingleChildScrollView(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

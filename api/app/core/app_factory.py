@@ -202,10 +202,11 @@ def create_app() -> FastAPI:
             "docs": {"swagger": "/docs", "redoc": "/redoc"},
         }
 
-    @app.get("/sentry-debug")
-    async def sentry_debug():
-        division_by_zero = 1 / 0  # noqa: F841
-        return {}
+    if settings.debug:
+        @app.get("/sentry-debug")
+        async def sentry_debug():
+            division_by_zero = 1 / 0  # noqa: F841
+            return {}
 
     @app.get("/health")
     async def health():
