@@ -10,7 +10,6 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_filter_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_search_controller.dart';
-import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_description_controller.dart';
 
 /// Main dictionary controller that coordinates between focused sub-controllers.
 /// Maintains backward compatibility with existing DictionaryScreen.
@@ -19,7 +18,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   late final DictionaryStateController _stateController;
   late final DictionaryFilterController _filterController;
   final DictionarySearchController _searchController;
-  final DictionaryDescriptionController _descriptionController;
   final DictionaryService _dictionaryService;
 
   String? _sourceLanguageCode;
@@ -28,23 +26,17 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   DictionaryController(this._authProvider)
       : _searchController = DictionarySearchController(),
-        _descriptionController = DictionaryDescriptionController(),
         _dictionaryService = DictionaryService.instance {
-    // Initialize state controller first
     _stateController = DictionaryStateController();
 
-    // Then initialize filter controller with the same state controller instance
     _filterController = DictionaryFilterController(_authProvider);
 
-    // Set up filter controller callback
     _filterController.onFiltersChanged =
         () => _loadUserAndDictionary(reset: true, showLoading: false);
 
-    // Listen to all sub-controllers
     _stateController.addListener(notifyListeners);
     _filterController.addListener(notifyListeners);
     _searchController.addListener(notifyListeners);
-    _descriptionController.addListener(notifyListeners);
 
     // Initialize
     _previousUserId = _authProvider.currentUser?.id;
@@ -84,11 +76,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     _stateController.removeListener(notifyListeners);
     _filterController.removeListener(notifyListeners);
     _searchController.removeListener(notifyListeners);
-    _descriptionController.removeListener(notifyListeners);
     _stateController.dispose();
     _filterController.dispose();
     _searchController.dispose();
-    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -108,14 +98,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   SortOption get sortOption => _stateController.sortOption;
   String getSortByParameter() => _stateController.getSortByParameter();
   bool get hasNextPage => _stateController.hasNextPage;
-
-  // Description generation getters
-  bool get isGeneratingDescriptions =>
-      _descriptionController.isGeneratingDescriptions;
-  String? get descriptionStatus => _descriptionController.descriptionStatus;
-  Map<String, dynamic>? get descriptionProgress =>
-      _descriptionController.descriptionProgress;
-  String? get descriptionTaskId => _descriptionController.descriptionTaskId;
 
   // Search getters
   String get searchQuery => _searchController.searchQuery;
@@ -603,48 +585,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       debugPrint(
         'Error loading total concept count: $error\n$stackTrace',
       );
-    }
-  }
-
-  Future<bool> startGenerateDescriptions() async {
-    if (_descriptionController.isGeneratingDescriptions ||
-        _authProvider.currentUser == null) {
-      return false;
-    }
-
-    try {
-      final result = await _dictionaryService.startGenerateDescriptions(
-        userId: _authProvider.currentUser!.id,
-      );
-
-      _descriptionController.startGeneration(
-        result['task_id'] as String,
-        {
-          'total_concepts': result['total_concepts'] as int,
-          'processed': 0,
-          'cards_updated': 0,
-        },
-      );
-
-      // Start polling for status
-      _descriptionController.startPolling(
-        pollFunction: () async {
-          if (_descriptionController.descriptionTaskId == null) {
-            return {'status': 'failed', 'progress': null};
-          }
-          return await _dictionaryService.getDescriptionGenerationStatus(
-            taskId: _descriptionController.descriptionTaskId!,
-          );
-        },
-        onComplete: () => _loadUserAndDictionary(reset: true),
-      );
-
-      return true;
-    } catch (e) {
-      _stateController.setErrorMessage(
-          'Error starting description generation: ${e.toString()}');
-      notifyListeners();
-      return false;
     }
   }
 

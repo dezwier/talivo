@@ -276,202 +276,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     unawaited(_reloadCardsFlashcardTestingPref());
   }
 
-  String? _cardsPrefsSessionKey() {
-    final u = _controller.currentUser?.id;
-    final lang = _controller.targetLanguageCode?.trim();
-    if (u == null || lang == null || lang.isEmpty) return null;
-    return '$u|$lang';
-  }
-
-  Future<void> _persistCardsFilterPrefs() async {
-    final user = _controller.currentUser;
-    final lang = _controller.targetLanguageCode?.trim();
-    final topics = _allTopics;
-    if (user == null || lang == null || lang.isEmpty || topics.isEmpty) {
-      return;
-    }
-    final snapshot = ConceptFilterSheetPrefs.snapshot(
-      selectedTopicIds: Set<int>.from(_controller.selectedTopicIds),
-      allAvailableTopicIds: topics.map((t) => t.id).toSet(),
-      includeWithoutTopic: _controller.showLemmasWithoutTopic,
-      hasImages: _controller.hasImages,
-      hasNoImages: _controller.hasNoImages,
-      hasAudio: _controller.hasAudio,
-      hasNoAudio: _controller.hasNoAudio,
-      isComplete: _controller.isComplete,
-      isIncomplete: _controller.isIncomplete,
-      leitnerBins: _controller.selectedLeitnerBins,
-      learningStatus: _controller.selectedLearningStatus,
-      learningScriptCodes: _controller.selectedLearningScriptCodes,
-    );
-    await _cardsFilterPrefsStore.save(
-      userId: user.id,
-      learningLanguageCode: lang,
-      prefs: snapshot,
-    );
-  }
-
-  Future<void> _ensureCardsFilterSheetPrefsApplied() async {
-    if (widget.topicId != null) return;
-    final sessionKey = _cardsPrefsSessionKey();
-    if (sessionKey == null) return;
-    if (_cardsFilterPrefsAppliedKey == sessionKey) return;
-    final allTopicIds = _allTopics.map((t) => t.id).toSet();
-    if (allTopicIds.isEmpty) return;
-
-    final user = _controller.currentUser;
-    final lang = _controller.targetLanguageCode?.trim();
-    if (user == null || lang == null || lang.isEmpty) return;
-
-    final prefs = await _cardsFilterPrefsStore.load(user.id, lang);
-    if (!mounted) return;
-    if (_cardsPrefsSessionKey() != sessionKey) return;
-
-    if (prefs == null) {
-      _cardsFilterPrefsAppliedKey = sessionKey;
-      if (mounted) setState(() {});
-      return;
-    }
-
-    final Set<int> topicIdsToApply;
-    if (prefs.topicMode == ConceptTopicFilterMode.all) {
-      topicIdsToApply = allTopicIds;
-    } else {
-      final intersect = prefs.topicIds.intersection(allTopicIds);
-      topicIdsToApply = intersect.isEmpty ? allTopicIds : intersect;
-    }
-
-    _controller.batchUpdateFilters(
-      topicIds: topicIdsToApply,
-      showLemmasWithoutTopic: prefs.includeWithoutTopic,
-      hasImages: prefs.hasImages,
-      hasNoImages: prefs.hasNoImages,
-      hasAudio: prefs.hasAudio,
-      hasNoAudio: prefs.hasNoAudio,
-      isComplete: prefs.isComplete,
-      isIncomplete: prefs.isIncomplete,
-      leitnerBins: prefs.leitnerBins,
-      learningStatus: prefs.learningStatus,
-      learningScriptCodes: Set<String>.from(prefs.learningScriptCodes),
-    );
-    _cardsFilterPrefsAppliedKey = sessionKey;
-    if (mounted) setState(() {});
-  }
-
-  Future<void> _reloadCardsFlashcardTestingPref() async {
-    if (!widget.compactHubLayout) return;
-    final auth = Provider.of<AuthProvider>(context, listen: false).currentUser;
-    final v = await _cardsFlashcardPrefsStore.loadTestingMode(
-      userId: auth?.id,
-      learningLanguageCode: auth?.langLearning,
-    );
-    if (!mounted) return;
-    if (v != _cardsTestingLayout) {
-      setState(() => _cardsTestingLayout = v);
-    }
-  }
-
-  void _showCardsModeFeedback(String message) {
-    if (!mounted) return;
-    final overlay = Overlay.maybeOf(context, rootOverlay: true);
-    if (overlay == null) return;
-    _cardsModeFeedbackEntry?.remove();
-    _cardsModeFeedbackEntry = null;
-    final theme = Theme.of(context);
-    final bottom = MediaQuery.viewPaddingOf(context).bottom +
-        kBottomNavigationBarHeight +
-        42;
-    late OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (_) => Positioned(
-        left: 16,
-        right: 16,
-        bottom: bottom,
-        child: Center(
-          child: Material(
-            color: Colors.transparent,
-            child: Container(
-              constraints: const BoxConstraints(maxWidth: 280),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.brightness == Brightness.dark
-                    ? theme.colorScheme.inverseSurface
-                    : theme.colorScheme.surface,
-                border: Border.all(
-                  color: theme.brightness == Brightness.dark
-                      ? Colors.transparent
-                      : theme.colorScheme.outline.withValues(alpha: 0.3),
-                ),
-                borderRadius: BorderRadius.circular(4),
-              ),
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.brightness == Brightness.dark
-                      ? theme.colorScheme.onInverseSurface
-                      : theme.colorScheme.onSurface,
-                  fontSize: 15,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    _cardsModeFeedbackEntry = entry;
-    overlay.insert(entry);
-    Future<void>.delayed(const Duration(seconds: 2), () {
-      if (_cardsModeFeedbackEntry == entry) {
-        entry.remove();
-        _cardsModeFeedbackEntry = null;
-      }
-    });
-  }
-
-  Future<void> _toggleCardsFlashcardTestingMode() async {
-    final auth = Provider.of<AuthProvider>(context, listen: false).currentUser;
-    final uid = auth?.id;
-    final langLearning = auth?.langLearning?.trim();
-    if (uid == null || langLearning == null || langLearning.isEmpty) return;
-    final next = !_cardsTestingLayout;
-    setState(() => _cardsTestingLayout = next);
-    await _cardsFlashcardPrefsStore.saveTestingMode(
-      userId: uid,
-      learningLanguageCode: langLearning,
-      testing: next,
-    );
-    if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    final feedbackMessage = next
-        ? l10n.dictionaryCardsFabTestingMode
-        : l10n.dictionaryCardsFabLearningMode;
-    _showCardsModeFeedback(feedbackMessage);
-  }
-
-  List<String> _orderedLanguagesForHubItem({
-    required List<String> base,
-    required bool testingMode,
-    required String? sourceCode,
-    required String? targetCode,
-  }) {
-    if (!testingMode) return base;
-    final nn = sourceCode?.trim().toLowerCase();
-    final nl = targetCode?.trim().toLowerCase();
-    if (nn == null || nl == null || nn.isEmpty || nl.isEmpty || nn == nl) {
-      return base;
-    }
-    String? nativeRaw;
-    String? learnRaw;
-    for (final entry in base) {
-      final t = entry.trim().toLowerCase();
-      if (t == nn) nativeRaw = entry.trim();
-      if (t == nl) learnRaw = entry.trim();
-    }
-    if (nativeRaw == null || learnRaw == null) return base;
-    return [learnRaw, nativeRaw];
-  }
-
   void _onTopicsChanged() {
     if (_isLanguageSwitchInProgress) return;
     // Sync topic filter from provider only; do not full-refresh dictionary (reduces API storm on app start).
@@ -527,6 +331,33 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     await _controller.refreshConceptItem(item.conceptId);
   }
 
+  void _onControllerChanged() {
+    if (!_initialLoadCompleted) {
+      _dataHelper.handleControllerChanged(_allLanguages, _needsResetOnLogin);
+      if (_needsResetOnLogin) {
+        _needsResetOnLogin = false;
+      }
+    }
+    unawaited(
+      FilterSheetResourceCache.instance.prefetchLanguageScripts(
+        _controller.targetLanguageCode,
+      ),
+    );
+    final nativeCode = Provider.of<AuthProvider>(context, listen: false)
+        .currentUser
+        ?.langNative;
+    unawaited(
+        FilterSheetResourceCache.instance.prefetchLanguageScripts(nativeCode));
+    _syncFilteredCardCountNotifier();
+  }
+
+  void _onUserCardsDataRefresh() {
+    if (!mounted) return;
+    if (_controller.currentUser == null) return;
+    if (!_initialLoadCompleted) return;
+    // Keep the current dictionary list stable; avoid background reload storms.
+  }
+
   void showExportDrawer(BuildContext context) {
     _exportHelper.showExportDrawer();
   }
@@ -565,66 +396,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
-  void _removeTutorialOverlay() {
-    _tutorialOverlayEntry?.remove();
-    _tutorialOverlayEntry = null;
-  }
-
-  void _startDictionaryTutorial() {
-    _tutorialStep = 0;
-    _showTutorialStep();
-  }
-
   /// Starts the dictionary cards / FAB tutorial (used by Cards hub info button).
   void startDictionaryTutorial() => _startDictionaryTutorial();
-
-  TutorialStepConfig _buildTutorialSteps() {
-    // Built fresh each time so we reflect current state (e.g. FABs visible).
-    // Inflate amounts: smaller for FABs (0) so highlight is tight; 8 for card areas.
-    final l10n = AppLocalizations.of(context)!;
-    final hasCards = _controller.filteredItems.isNotEmpty;
-    final keys = <GlobalKey>[];
-    final messages = <String>[
-      l10n.dictionaryTutorialIntro,
-    ];
-    final inflates = <double>[];
-    if (hasCards) {
-      keys.addAll([_tutorialConceptInfoKey, _tutorialLemmasKey]);
-      messages.addAll([
-        l10n.dictionaryTutorialImageCaption,
-        l10n.dictionaryTutorialGenerated,
-      ]);
-      inflates.addAll([8.0, 8.0]);
-    }
-    keys.add(_filterButtonKey);
-    messages.add(l10n.dictionaryTutorialFilter);
-    inflates.add(0.0);
-    return TutorialStepConfig(
-        messages: messages, keys: keys, inflates: inflates);
-  }
-
-  void _showTutorialStep() {
-    _removeTutorialOverlay();
-    final config = _buildTutorialSteps();
-    if (config.messages.isEmpty) return;
-    final step = _tutorialStep.clamp(0, config.stepCount - 1);
-    _tutorialStep = step;
-    if (step >= config.stepCount) return;
-    final overlay = Overlay.of(context);
-    _tutorialOverlayEntry = createTutorialOverlayEntry(
-      context: context,
-      step: step,
-      config: config,
-      onRemove: _removeTutorialOverlay,
-      onStepChanged: (newStep) {
-        setState(() {
-          _tutorialStep = newStep;
-          _showTutorialStep();
-        });
-      },
-    );
-    overlay.insert(_tutorialOverlayEntry!);
-  }
 
   void _onScroll() {
     // Cancel previous timer

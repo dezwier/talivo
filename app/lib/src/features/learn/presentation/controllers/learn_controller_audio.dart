@@ -1,6 +1,6 @@
 part of 'learn_controller.dart';
 
-extension _LearnControllerAudio on LearnController {
+extension LearnControllerAudio on LearnController {
   Future<bool> _hasAudibleDeviceVolume() async {
     try {
       final volume = await VolumeController.instance.getVolume();

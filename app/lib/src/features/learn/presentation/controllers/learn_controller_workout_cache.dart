@@ -1,6 +1,6 @@
 part of 'learn_controller.dart';
 
-extension _LearnControllerWorkoutCache on LearnController {
+extension LearnControllerWorkoutCache on LearnController {
   String _sortedCsv<T extends Comparable<dynamic>>(Iterable<T> values) {
     final sorted = values.toList()..sort();
     return sorted.join(',');
@@ -114,6 +114,358 @@ extension _LearnControllerWorkoutCache on LearnController {
       default:
         return LessonScenarioRegistry.reviewCards.cardsToLearn;
     }
+  }
+
+  void invalidateWorkoutsForModes(Iterable<String> cardModes) {
+    _syncWorkoutCacheScope();
+    for (final mode in cardModes) {
+      final cardsToLearn = _cardsToLearnForMode(mode);
+      final key = _workoutCacheKey(cardMode: mode, cardsToLearn: cardsToLearn);
+      _workoutCache.remove(key);
+      _staleWorkoutKeys.add(key);
+    }
+  }
+
+  Future<void> prefetchWorkoutsForModes({
+    required Iterable<String> cardModes,
+    int? cardsToLearn,
+    bool forceRefresh = false,
+  }) async {
+    _syncWorkoutCacheScope();
+    final user = _authProvider.currentUser;
+    final learningLanguage = _stateController.learningLanguage;
+    if (user == null || learningLanguage == null || learningLanguage.isEmpty) {
+      return;
+    }
+
+    final futures = <Future<void>>[];
+    for (final mode in cardModes) {
+      final effectiveCardsToLearn = cardsToLearn ?? _cardsToLearnForMode(mode);
+      final cacheKey =
+          _workoutCacheKey(cardMode: mode, cardsToLearn: effectiveCardsToLearn);
+      if (forceRefresh) {
+        _workoutCache.remove(cacheKey);
+        _staleWorkoutKeys.add(cacheKey);
+      } else if (_workoutCache.containsKey(cacheKey)) {
+        continue;
+      }
+      final existing = _prefetchInFlight[cacheKey];
+      if (existing != null) {
+        futures.add(existing);
+        continue;
+      }
+      final task = () async {
+        try {
+          final loaded = await _fetchWorkout(
+            requestedMode: mode,
+            cardsToLearn: effectiveCardsToLearn,
+          );
+          if (loaded != null) {
+            _putWorkoutCache(
+              cardMode: mode,
+              cardsToLearn: effectiveCardsToLearn,
+              payload: loaded,
+            );
+          }
+        } finally {
+          _prefetchInFlight.remove(cacheKey);
+        }
+      }();
+      _prefetchInFlight[cacheKey] = task;
+      futures.add(task);
+    }
+    if (futures.isNotEmpty) {
+      await Future.wait(futures);
+    }
+  }
+
+  Future<_LoadedWorkout?> _fetchWorkout({
+    required String requestedMode,
+    required int cardsToLearn,
+  }) async {
+    final user = _authProvider.currentUser;
+    final learningLanguage = _stateController.learningLanguage;
+    if (user == null || learningLanguage == null || learningLanguage.isEmpty) {
+      return null;
+    }
+
+    final includeNewCards = requestedMode == 'new';
+    final includeLearnedCards =
+        requestedMode == 'learned' || requestedMode == 'practice';
+    final maxN = includeNewCards ? 4 : cardsToLearn;
+
+    final result = await LearnService.getNewCards(
+      userId: user.id,
+      language: learningLanguage,
+      nativeLanguage: user.langNative,
+      maxN: maxN,
+      search: _searchQuery.trim().isNotEmpty ? _searchQuery.trim() : null,
+      topicIds: getEffectiveTopicIds(),
+      includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+      hasImages: getEffectiveHasImages(),
+      hasAudio: getEffectiveHasAudio(),
+      isComplete: getEffectiveIsComplete(),
+      includeWithUserLemma: includeLearnedCards,
+      includeWithoutUserLemma: includeNewCards,
+      leitnerBins: getEffectiveLeitnerBinsForUser(),
+      learningStatus: getEffectiveLearningStatus(),
+      learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
+      cardMode: requestedMode,
+    );
+    if (result['success'] != true) return null;
+
+    final conceptsList = result['concepts'] as List<dynamic>?;
+    final concepts = conceptsList
+            ?.map((concept) => concept as Map<String, dynamic>)
+            .toList() ??
+        [];
+
+    final dueConceptIds = result['due_concept_ids'] as List<dynamic>?;
+    final dueConceptIdsList = dueConceptIds?.map((id) => id as int).toList();
+    final hasAudibleVolume = await _hasAudibleDeviceVolume();
+
+    List<Exercise> exercises = const <Exercise>[];
+    if (concepts.isNotEmpty) {
+      final exercisesResult = await LearnService.generateExercises(
+        concepts: concepts,
+        cardMode: requestedMode == 'practice' ? 'learned' : requestedMode,
+        dueConceptIds: dueConceptIdsList,
+        lessonFlow: requestedMode == 'practice' ? 'practice_swipe' : null,
+      );
+      if (exercisesResult['success'] != true) return null;
+      final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
+      final filteredExercisesList = _filterAudioExercisesByVolume(
+        exercisesList: exercisesList,
+        hasAudibleVolume: hasAudibleVolume,
+      );
+      exercises = filteredExercisesList?.map((exercise) {
+            final exerciseMap = exercise;
+            return Exercise(
+              id: exerciseMap['id'] as String,
+              type: ExerciseType.values.firstWhere(
+                (e) => e.apiValue == exerciseMap['type'] as String,
+                orElse: () => ExerciseType.discovery,
+              ),
+              concept: exerciseMap['concept'] as Map<String, dynamic>,
+              exerciseData:
+                  exerciseMap['exerciseData'] as Map<String, dynamic>?,
+            );
+          }).toList() ??
+          const <Exercise>[];
+    }
+
+    return _LoadedWorkout(
+      concepts: concepts,
+      exercises: exercises,
+      nativeLanguage: result['native_language'] as String?,
+      totalConceptsCount: result['total_concepts_count'] as int? ?? 0,
+      filteredConceptsCount: result['filtered_concepts_count'] as int? ?? 0,
+      conceptsWithBothLanguagesCount:
+          result['concepts_with_both_languages_count'] as int? ?? 0,
+      conceptsWithoutCardsCount:
+          result['concepts_without_cards_count'] as int? ?? 0,
+      dueCardsCount: result['due_cards_count'] as int? ?? 0,
+    );
+  }
+
+  Future<void> loadNewCards({
+    bool isRefresh = false,
+    String? cardMode,
+    bool useCache = false,
+  }) async {
+    final requestedMode =
+        (cardMode == null || cardMode.isEmpty) ? 'learned' : cardMode;
+    final cardsToLearn = _stateController.cardsToLearn;
+    _syncWorkoutCacheScope();
+
+    if (_authProvider.currentUser == null ||
+        _stateController.learningLanguage == null) {
+      _stateController.setLoading(false);
+      _stateController.setRefreshing(false);
+      _stateController.setErrorMessage(
+          'Please set your learning language in Profile settings');
+      return;
+    }
+
+    if (isRefresh) {
+      _stateController.setRefreshing(true);
+      _stateController
+          .setLoading(false); // Ensure isLoading is false when refreshing
+    } else {
+      _stateController.setLoading(true);
+      _stateController
+          .setRefreshing(false); // Ensure isRefreshing is false when loading
+    }
+    _stateController.setErrorMessage(null);
+
+    try {
+      final cached = useCache
+          ? _getWorkoutCache(
+              cardMode: requestedMode,
+              cardsToLearn: cardsToLearn,
+            )
+          : null;
+      _stateController.setCardMode(requestedMode);
+      _stateController.setCardsToLearn(cardsToLearn);
+      if (cached != null) {
+        _stateController.setLoading(false);
+        _stateController.setRefreshing(false);
+        _applyWorkoutToState(
+          payload: cached,
+          cardMode: requestedMode,
+          cardsToLearn: cardsToLearn,
+        );
+        return;
+      }
+
+      final loaded = await _fetchWorkout(
+        requestedMode: requestedMode,
+        cardsToLearn: cardsToLearn,
+      );
+      if (loaded != null) {
+        _stateController.setLoading(false);
+        _stateController.setRefreshing(false);
+        _putWorkoutCache(
+          cardMode: requestedMode,
+          cardsToLearn: cardsToLearn,
+          payload: loaded,
+        );
+        _applyWorkoutToState(
+          payload: loaded,
+          cardMode: requestedMode,
+          cardsToLearn: cardsToLearn,
+        );
+      } else {
+        _stateController.setLoading(false);
+        _stateController.setRefreshing(false);
+        // On error during refresh, keep old concepts if we had them
+        if (!isRefresh || _stateController.concepts.isEmpty) {
+          _stateController.clearConceptsAndExercises();
+          _stateController.setNativeLanguage(null);
+          _stateController.setCounts(
+            totalConceptsCount: 0,
+            filteredConceptsCount: 0,
+            conceptsWithBothLanguagesCount: 0,
+            conceptsWithoutCardsCount: 0,
+            dueCardsCount: 0,
+          );
+        }
+        _stateController.setErrorMessage('Failed to load new cards');
+        // Reset lesson state on error
+        _stateController.resetLessonState();
+        _lessonController.clearPerformance();
+      }
+    } catch (e) {
+      _stateController.setLoading(false);
+      _stateController.setRefreshing(false);
+      // On error during refresh, keep old concepts if we had them
+      if (!isRefresh || _stateController.concepts.isEmpty) {
+        _stateController.clearConceptsAndExercises();
+      }
+      _stateController
+          .setErrorMessage('Error loading new cards: ${e.toString()}');
+    }
+  }
+
+  Future<void> refresh({
+    int? cardsToLearn,
+    String? cardMode,
+  }) async {
+    _updateUserDependentState();
+    if (_authProvider.currentUser != null &&
+        _authProvider.currentUser!.langLearning != null &&
+        _authProvider.currentUser!.langLearning!.isNotEmpty) {
+      _stateController
+          .setLearningLanguage(_authProvider.currentUser!.langLearning);
+    }
+    // Use generateWorkout to refresh with provided settings or current settings (same as Generate Lesson button)
+    await generateWorkout(
+      cardsToLearn: cardsToLearn ?? _stateController.cardsToLearn,
+      cardMode: cardMode ?? _stateController.cardMode,
+    );
+  }
+
+  Future<void> generateWorkout({
+    required int cardsToLearn,
+    required String cardMode,
+    bool preferCached = false,
+  }) async {
+    // Always call through to [loadNewCards]: skipping when exercises were already loaded
+    // breaks pull-to-refresh and post-lesson hub refresh — SRS/due counts update on the server
+    // but the in-memory workout stays stale (same cards, wrong due counter).
+
+    final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
+    _stateController.setActiveLessonScenario(requestedScenario);
+    _stateController.setCardsToLearn(cardsToLearn);
+    _stateController.setCardMode(cardMode);
+    _syncWorkoutCacheScope();
+    if (preferCached) {
+      final cacheKey =
+          _workoutCacheKey(cardMode: cardMode, cardsToLearn: cardsToLearn);
+      final inFlight = _prefetchInFlight[cacheKey];
+      if (inFlight != null) {
+        await inFlight;
+      }
+      final cached =
+          _getWorkoutCache(cardMode: cardMode, cardsToLearn: cardsToLearn);
+      if (cached != null) {
+        _applyWorkoutToState(
+          payload: cached,
+          cardMode: cardMode,
+          cardsToLearn: cardsToLearn,
+        );
+        return;
+      }
+    }
+    await loadNewCards(
+      isRefresh: true, // Use refresh mode to avoid showing big spinner
+      cardMode: cardMode,
+      useCache: false,
+    );
+  }
+
+  bool canStartLessonFromCurrentWorkout({
+    required int cardsToLearn,
+    required String cardMode,
+  }) {
+    _syncWorkoutCacheScope();
+    final cacheKey =
+        _workoutCacheKey(cardMode: cardMode, cardsToLearn: cardsToLearn);
+    if (_staleWorkoutKeys.contains(cacheKey)) return false;
+    if (_prefetchInFlight.containsKey(cacheKey)) return false;
+    if (_stateController.exercises.isEmpty) return false;
+    if (_stateController.cardsToLearn != cardsToLearn) return false;
+    final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
+    if (_stateController.activeLessonScenario != requestedScenario) {
+      return false;
+    }
+
+    if (_stateController.cardMode != cardMode) {
+      return false;
+    }
+    return true;
+  }
+
+  LessonScenario _resolveScenarioFromRequestedMode(String cardMode) {
+    if (cardMode == 'new') {
+      return LessonScenario.newCards;
+    }
+    if (cardMode == 'practice') {
+      return LessonScenario.practiceCards;
+    }
+    return LessonScenario.reviewCards;
+  }
+
+  LessonScenario _resolveScenarioFromLoadedResult({
+    required String cardMode,
+  }) {
+    if (cardMode == 'new') {
+      return LessonScenario.newCards;
+    }
+    if (cardMode == 'practice') {
+      return LessonScenario.practiceCards;
+    }
+    return LessonScenario.reviewCards;
   }
 }
 

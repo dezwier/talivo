@@ -43,7 +43,8 @@ import 'package:archipelago/src/core/logging/startup_trace.dart';
 
 part 'dictionary_screen_state.dart';
 part 'dictionary_screen_language_switch.dart';
-part 'dictionary_screen_refresh_coordinator.dart';
+part 'dictionary_screen_tutorial.dart';
+part 'dictionary_screen_cards_prefs.dart';
 
 class DictionaryScreen extends StatefulWidget {
   final int? topicId; // Optional topic ID to filter by
