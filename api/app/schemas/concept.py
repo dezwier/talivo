@@ -54,19 +54,6 @@ class ConceptResponse(BaseModel):
         from_attributes = True
 
 
-class TopicResponse(BaseModel):
-    """Topic response schema."""
-    id: int
-    name: str
-    description: Optional[str] = None
-    icon: Optional[str] = None
-    user_id: int
-    created_at: str
-
-    class Config:
-        from_attributes = True
-
-
 class UpdateConceptImageRequest(BaseModel):
     """Request schema for updating a concept image."""
     image_url: str = Field(..., description="Image URL (can be empty string to clear)")

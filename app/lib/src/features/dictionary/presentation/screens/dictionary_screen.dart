@@ -27,7 +27,7 @@ import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_data_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_export_helper.dart';
-import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_handlers_helper.dart';
+import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_handlers.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';

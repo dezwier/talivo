@@ -1,26 +1,27 @@
 """Topics read endpoints."""
 
-from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import and_, func, or_
 from sqlmodel import Session, select
 
 from app.services.topic_service.shared import (
     build_topic_response,
-    owner_membership_effective_clause,
-    precompute_topic_list_data,
     require_first_topic_owner,
     require_topic,
     user_can_view_topic,
 )
-from app.services.topic_service import build_topics_query, execute_topics_query
+from app.services.topic_service import (
+    build_topics_query,
+    execute_topics_query,
+    query_shared_by_me,
+    query_shared_with_me,
+    query_your_islands,
+)
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
-from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicShareStatus, TopicVisibility
-from app.models.models import Topic, User
+from app.models.models import User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import SharedWithResponse, SharedWithUserResponse, TopicQuotaResponse, TopicResponse, TopicsResponse
 from app.services.subscription_service import is_user_subscriber
@@ -63,42 +64,8 @@ async def get_shared_with_me_topics(
     session: Session = Depends(get_session),
 ):
     """Get topics that other users have shared with the current user."""
-    ctq = (
-        select(ConceptTopic.topic_id, func.count().label("concept_cnt")).group_by(ConceptTopic.topic_id)
-    ).subquery()
-    owned_by_me = select(UserTopic.topic_id).where(
-        UserTopic.user_id == current_user.id,
-        UserTopic.owner == True,  # noqa: E712
-        owner_membership_effective_clause(),
-    )
-    query = (
-        select(Topic)
-        .join(
-            UserTopic,
-            and_(
-                Topic.id == UserTopic.topic_id,
-                UserTopic.user_id == current_user.id,
-                UserTopic.shared == True,  # noqa: E712
-                UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
-            ),
-        )
-        .where(~Topic.id.in_(owned_by_me))
-        .outerjoin(ctq, Topic.id == ctq.c.topic_id)
-        .order_by(func.coalesce(ctq.c.concept_cnt, 0).desc())
-    )
-    if limit is not None:
-        total = session.exec(select(func.count()).select_from(query.subquery())).one()
-        topics = session.exec(query.offset(offset).limit(limit)).all()
-        precomputed = precompute_topic_list_data(session, [t.id for t in topics], current_user)
-        return TopicsResponse(
-            topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
-            total=total,
-        )
-    topics = session.exec(query).all()
-    precomputed = precompute_topic_list_data(session, [t.id for t in topics], current_user)
-    return TopicsResponse(
-        topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
-        total=len(topics),
+    return query_shared_with_me(
+        session=session, current_user=current_user, limit=limit, offset=offset
     )
 
 
@@ -110,88 +77,8 @@ async def get_your_topic_islands(
     session: Session = Depends(get_session),
 ):
     """Get merged list of own public, shared-with-me, and own private topic islands."""
-    user_id = current_user.id
-    subq = (
-        select(UserTopic.topic_id, func.count().label("sub_cnt"))
-        .where(UserTopic.subscribed == True)  # noqa: E712
-        .group_by(UserTopic.topic_id)
-    ).subquery()
-    ctq = (
-        select(ConceptTopic.topic_id, func.count().label("concept_cnt")).group_by(ConceptTopic.topic_id)
-    ).subquery()
-    owned_topic_ids_subq = (
-        select(UserTopic.topic_id)
-        .where(UserTopic.owner == True, owner_membership_effective_clause())  # noqa: E712
-        .group_by(UserTopic.topic_id)
-        .having(func.min(UserTopic.user_id) == user_id)
-    )
-    rows1 = session.exec(
-        select(
-            Topic.id.label("topic_id"),
-            func.coalesce(subq.c.sub_cnt, 0).label("sort1"),
-            func.coalesce(ctq.c.concept_cnt, 0).label("sort2"),
-        )
-        .select_from(Topic)
-        .where(Topic.id.in_(owned_topic_ids_subq), Topic.visibility == TopicVisibility.PUBLIC)
-        .outerjoin(subq, Topic.id == subq.c.topic_id)
-        .outerjoin(ctq, Topic.id == ctq.c.topic_id)
-    ).all()
-    rows2 = session.exec(
-        select(Topic.id.label("topic_id"), func.coalesce(ctq.c.concept_cnt, 0).label("sort2"))
-        .select_from(Topic)
-        .join(
-            UserTopic,
-            and_(
-                Topic.id == UserTopic.topic_id,
-                UserTopic.user_id == user_id,
-                UserTopic.shared == True,  # noqa: E712
-                UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
-            ),
-        )
-        .where(~Topic.id.in_(owned_topic_ids_subq))
-        .outerjoin(ctq, Topic.id == ctq.c.topic_id)
-    ).all()
-    shared_flag = (
-        select(UserTopic.topic_id, func.count().label("cnt"))
-        .where(
-            UserTopic.user_id != user_id,
-            or_(
-                and_(UserTopic.shared == True, UserTopic.share_status == TopicShareStatus.ACCEPTED.value),  # noqa: E712
-                UserTopic.share_status == TopicShareStatus.PENDING.value,
-            ),
-        )
-        .group_by(UserTopic.topic_id)
-    ).subquery()
-    rows3 = session.exec(
-        select(
-            Topic.id.label("topic_id"),
-            func.coalesce(shared_flag.c.cnt, 0).label("sort1"),
-            func.coalesce(ctq.c.concept_cnt, 0).label("sort2"),
-        )
-        .select_from(Topic)
-        .where(Topic.id.in_(owned_topic_ids_subq), Topic.visibility == TopicVisibility.PRIVATE)
-        .outerjoin(shared_flag, Topic.id == shared_flag.c.topic_id)
-        .outerjoin(ctq, Topic.id == ctq.c.topic_id)
-    ).all()
-
-    merged = []
-    merged.extend([(r[0], 1, r[1], r[2]) for r in rows1])
-    merged.extend([(r[0], 2, 0, r[1]) for r in rows2])
-    merged.extend([(r[0], 3, r[1], r[2]) for r in rows3])
-    merged.sort(key=lambda x: (x[1], -x[2], -x[3]))
-    total = len(merged)
-    page_ids = [row[0] for row in merged[offset : offset + limit]]
-    if not page_ids:
-        return TopicsResponse(topics=[], total=total)
-    topics_ordered = []
-    for topic_id in page_ids:
-        topic = session.get(Topic, topic_id)
-        if topic is not None:
-            topics_ordered.append(topic)
-    precomputed = precompute_topic_list_data(session, [t.id for t in topics_ordered], current_user)
-    return TopicsResponse(
-        topics=[build_topic_response(t, session, current_user, precomputed) for t in topics_ordered],
-        total=total,
+    return query_your_islands(
+        session=session, current_user=current_user, limit=limit, offset=offset
     )
 
 
@@ -201,28 +88,7 @@ async def get_shared_topics(
     session: Session = Depends(get_session),
 ):
     """Get topics created by current user that are shared with other users."""
-    topics_shared_with_other = select(UserTopic.topic_id).where(
-        UserTopic.user_id != current_user.id,
-        or_(
-            and_(
-                UserTopic.shared == True,  # noqa: E712
-                UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
-            ),
-            UserTopic.share_status == TopicShareStatus.PENDING.value,
-        ),
-    )
-    shared_topics = session.exec(
-        select(Topic)
-        .join(
-            UserTopic,
-            and_(Topic.id == UserTopic.topic_id, UserTopic.user_id == current_user.id, UserTopic.owner == True),  # noqa: E712
-        )
-        .where(Topic.id.in_(topics_shared_with_other))
-        .distinct()
-    ).all()
-    topic_responses = [build_topic_response(topic, session, current_user) for topic in shared_topics]
-    topic_responses.sort(key=lambda topic: topic.created_at or datetime.min, reverse=True)
-    return TopicsResponse(topics=topic_responses)
+    return query_shared_by_me(session=session, current_user=current_user)
 
 
 @router.get("/quota", response_model=TopicQuotaResponse)
