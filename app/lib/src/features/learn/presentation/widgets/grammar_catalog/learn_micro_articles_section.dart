@@ -355,6 +355,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
             ),
           )
         : listContent;
+    final tileSurfaceColor = colorScheme.surface;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: DecoratedBox(
@@ -369,12 +370,12 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
           ],
         ),
         child: Material(
-          color: Colors.white,
+          color: tileSurfaceColor,
           borderRadius: BorderRadius.circular(12),
           clipBehavior: Clip.antiAlias,
           child: Theme(
             data: theme.copyWith(
-              colorScheme: colorScheme.copyWith(surface: Colors.white),
+              colorScheme: colorScheme.copyWith(surface: tileSurfaceColor),
             ),
             child: Container(
               foregroundDecoration: BoxDecoration(
@@ -483,7 +484,8 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     BuildContext context,
     _LearnMicroArticlesTileData tile,
   ) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final readCount = tile.features.where((f) => f.articleRead).length;
     final countLabel =
         tile.features.isEmpty ? '0' : '$readCount/${tile.features.length}';
@@ -500,7 +502,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
         ],
       ),
       child: Material(
-        color: Colors.white,
+        color: colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
