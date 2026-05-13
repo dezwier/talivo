@@ -40,7 +40,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   bool _isDictionaryScrolling = false;
   bool _isLanguageSwitchInProgress = false;
   bool _suppressGenerateFabDuringSwitch = false;
-  int _activeLanguageSwitchToken = 0;
+  final UserLanguageSwitchCoordinator _languageSwitchCoordinator =
+      UserLanguageSwitchCoordinator();
   List<PairedDictionaryItem>? _frozenLanguageSwitchItems;
   List<String>? _frozenLanguagesToShow;
   Map<String, bool>? _frozenLanguageVisibility;
@@ -248,7 +249,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       if (visibleCodes.isNotEmpty) {
         didHandleLanguageSwitch = true;
         unawaited(_runAtomicLanguageSwitch(
-          switchToken: ++_activeLanguageSwitchToken,
+          switchToken: _languageSwitchCoordinator.beginSwitch(),
           frozenSourceCode: _previousLangNative,
           frozenTargetCode: _previousLangLearning,
           sourceCode: currentUser?.langNative,

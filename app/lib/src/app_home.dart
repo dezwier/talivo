@@ -43,6 +43,8 @@ part 'app_home_auth_bootstrap_coordinator.dart';
 part 'app_home_grammar_catalog_coordinator.dart';
 part 'app_home_push_coordinator.dart';
 
+enum _StartupPreloadPhase { idle, initial, stage1, stage2 }
+
 /// Home content for route `/`: tab navigation, drawers, and main screens.
 class TalivoAppHome extends StatefulWidget {
   const TalivoAppHome({super.key});

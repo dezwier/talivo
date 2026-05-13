@@ -31,6 +31,7 @@ from app.services.lemma_service import (
     validate_language_codes,
     find_concept_by_term,
 )
+from app.services.lemma_endpoint_service import list_lemmas
 from app.services.lemma_generation_service import job_record_to_response
 from app.services.lemma_response_service import (
     attach_grammar_tags,
@@ -84,20 +85,13 @@ async def get_lemmas(
     Returns:
         List of lemmas
     """
-    query = select(Lemma)
-    
-    if concept_id is not None:
-        query = query.where(Lemma.concept_id == concept_id)
-    
-    if language_code is not None:
-        query = query.where(Lemma.language_code == language_code.lower())
-    
-    lemmas = session.exec(
-        query.offset(skip).limit(limit).order_by(Lemma.created_at.desc())
-    ).all()
-    script_payloads = build_lemma_script_payloads(session, [lemma.id for lemma in lemmas if lemma.id is not None])
-
-    return [build_lemma_response(lemma, script_payloads.get(lemma.id, [])) for lemma in lemmas]
+    return list_lemmas(
+        session,
+        skip=skip,
+        limit=limit,
+        concept_id=concept_id,
+        language_code=language_code,
+    )
 
 
 @router.get("/concept/{concept_id}", response_model=List[LemmaWithUserDataResponse])

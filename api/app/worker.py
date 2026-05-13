@@ -5,7 +5,7 @@ Run with: arq app.worker.WorkerSettings
 import json
 import logging
 from datetime import datetime
-from typing import Any, Optional
+from typing import Optional
 
 from arq.connections import ArqRedis, RedisSettings
 
@@ -14,6 +14,12 @@ from app.core.database import engine
 from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
 from app.services.lemma_generation_queue import run_lemma_generation
 from app.services.image_service import generate_concept_image_logic, get_concept_image_url
+from app.services.job_status_contract import (
+    JOB_STATUS_TTL,
+    coalesce_created_at,
+    decode_job_status,
+    job_status_key,
+)
 from app.schemas.concept import GenerateImageRequest
 from sqlmodel import Session
 
@@ -21,10 +27,6 @@ logger = logging.getLogger(__name__)
 
 # Ensure Firebase Admin credentials are configured in ARQ worker processes too.
 configure_firebase_credentials_from_env()
-
-JOB_STATUS_PREFIX = "job_status:"
-JOB_STATUS_TTL = 86400
-
 
 async def lemma_task(
     ctx: dict,
@@ -37,13 +39,14 @@ async def lemma_task(
 ) -> None:
     """ARQ task: run lemma generation and update Redis job status."""
     redis: ArqRedis = ctx["redis"]
-    key = f"{JOB_STATUS_PREFIX}{job_id}"
+    key = job_status_key(job_id)
     started_at = datetime.utcnow()
     try:
         # Update status to processing
         raw = await redis.get(key)
-        if raw:
-            status_data = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+        previous_status = decode_job_status(raw)
+        if previous_status:
+            status_data = dict(previous_status)
             status_data["status"] = "processing"
             status_data["started_at"] = started_at.isoformat()
             await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
@@ -55,10 +58,7 @@ async def lemma_task(
             concept_id=concept_id,
         )
         completed_at = datetime.utcnow()
-        created_at_str = completed_at.isoformat()
-        if raw:
-            prev = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
-            created_at_str = prev.get("created_at", created_at_str)
+        created_at_str = coalesce_created_at(previous_status, completed_at)
         status_data = {
             "job_id": job_id,
             "status": "failed" if error else "completed",
@@ -107,12 +107,13 @@ async def image_task(
 ) -> None:
     """ARQ task: run image generation and update Redis job status."""
     redis: ArqRedis = ctx["redis"]
-    key = f"{JOB_STATUS_PREFIX}{job_id}"
+    key = job_status_key(job_id)
     started_at = datetime.utcnow()
     try:
         raw = await redis.get(key)
-        if raw:
-            status_data = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+        previous_status = decode_job_status(raw)
+        if previous_status:
+            status_data = dict(previous_status)
             status_data["status"] = "processing"
             status_data["started_at"] = started_at.isoformat()
             await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
@@ -127,10 +128,7 @@ async def image_task(
             image_path = generate_concept_image_logic(session=session, request=request)
         completed_at = datetime.utcnow()
         image_url = get_concept_image_url(concept_id) if image_path else None
-        created_at_str = completed_at.isoformat()
-        if raw:
-            prev = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
-            created_at_str = prev.get("created_at", created_at_str)
+        created_at_str = coalesce_created_at(previous_status, completed_at)
         status_data = {
             "job_id": job_id,
             "status": "completed",

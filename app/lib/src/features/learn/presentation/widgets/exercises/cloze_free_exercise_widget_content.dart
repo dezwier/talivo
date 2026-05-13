@@ -15,58 +15,18 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
 
     if (imageUrl == null || imageUrl.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.image_not_supported,
-              size: 64,
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No image available for this concept',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: widget.onComplete,
-              child: const Text('Skip'),
-            ),
-          ],
-        ),
+      return _buildUnavailableState(
+        context,
+        icon: Icons.image_not_supported,
+        message: 'No image available for this concept',
       );
     }
 
     if (learningLemma == null || _originalPhrase.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.info_outline,
-              size: 64,
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.3),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'No phrase available for this concept',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: widget.onComplete,
-              child: const Text('Skip'),
-            ),
-          ],
-        ),
+      return _buildUnavailableState(
+        context,
+        icon: Icons.info_outline,
+        message: 'No phrase available for this concept',
       );
     }
 
@@ -843,6 +803,29 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildUnavailableState(
+    BuildContext context, {
+    required IconData icon,
+    required String message,
+  }) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            icon,
+            size: 64,
+            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+          ),
+          const SizedBox(height: 16),
+          Text(message, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 24),
+          ElevatedButton(onPressed: widget.onComplete, child: const Text('Skip')),
+        ],
       ),
     );
   }
