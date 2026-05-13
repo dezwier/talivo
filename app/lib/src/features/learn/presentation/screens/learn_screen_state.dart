@@ -23,7 +23,8 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
   /// True from language-switch until post-switch `_handleRefresh` completes; lesson scenario buttons stay off until then.
   bool _learnHubLessonActionsPending = false;
-  int _activeLanguageSwitchToken = 0;
+  final UserLanguageSwitchCoordinator _languageSwitchCoordinator =
+      UserLanguageSwitchCoordinator();
   _LearnStartSnapshot? _frozenLearnStartSnapshot;
   String? _frozenErrorMessage;
   bool? _frozenShowReportCard;
@@ -203,7 +204,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       // When same user changes native/learning language (app bar or profile), full refresh so counters + lessons match.
       // Run even when Learn tab is not visible; data will be ready when they open Learn.
       if (transition.sameUser && languagesChanged && mounted) {
-        await _runLanguageSwitchRefresh(++_activeLanguageSwitchToken);
+        await _runLanguageSwitchRefresh(
+          _languageSwitchCoordinator.beginSwitch(),
+        );
       }
     } else {
       // User logged out - clear Leitner distribution and allow re-init on next login
@@ -254,9 +257,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       final topicsProvider =
           Provider.of<TopicsProvider>(context, listen: false);
       await _loadTopics(topicsProvider);
-      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
       await _loadLearningScriptsForFilter();
-      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
       // [_loadTopics] may have applied prefs while script rows were still empty; re-apply
       // now that [_learningScriptOptions] matches the new language so script selection is restored.
       _topicFilterPrefsAppliedKey = null;
@@ -264,7 +267,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         topicsProvider.topics,
         validScriptCodes: _scriptCodesForPrefsClamp(),
       );
-      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
       // Keep language-switch lock scoped to state reconfiguration only.
       // Full lesson refresh can be expensive for some languages (exercise generation),
       // so run it after unlock to avoid blocking "start lesson" interactions.
@@ -272,7 +275,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       unawaited(_refreshAfterLanguageSwitchUnlock(switchToken));
       await _waitForNextFrame();
     } finally {
-      if (mounted && switchToken == _activeLanguageSwitchToken) {
+      if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
         setState(() {
           _isLanguageSwitchInProgress = false;
           _frozenLearnStartSnapshot = null;
@@ -291,13 +294,13 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
   Future<void> _refreshAfterLanguageSwitchUnlock(int switchToken) async {
     try {
-      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
       await _handleRefresh();
       await _controller.prefetchWorkoutsForModes(
         cardModes: const ['learned', 'new', 'practice'],
       );
     } finally {
-      if (mounted && switchToken == _activeLanguageSwitchToken) {
+      if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
         setState(() => _learnHubLessonActionsPending = false);
       }
     }
@@ -305,7 +308,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
 
   Future<void> _releaseGrammarButtonVisibilityLock(int switchToken) async {
     await Future<void>.delayed(const Duration(milliseconds: 260));
-    if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+    if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
     setState(() {
       _lockGrammarButtonVisibility = false;
       _frozenCanShowGrammarButton = null;

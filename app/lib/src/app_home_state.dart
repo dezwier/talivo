@@ -15,6 +15,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _forceInitialProfileLoad = false;
   bool _forceInitialLearnLoad = false;
   bool _forceInitialCardsLoad = false;
+  _StartupPreloadPhase _startupPreloadPhase = _StartupPreloadPhase.idle;
+  bool _startupCycleColdRestart = false;
   bool _didRunColdRestartCycle = false;
   bool _wasAuthInitializing = true;
   final List<Timer> _startupLoadTimers = <Timer>[];
@@ -188,63 +190,79 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   void _startStartupLoadingCycle({required bool coldRestart}) {
     if (!mounted) return;
-    for (final timer in _startupLoadTimers) {
-      timer.cancel();
-    }
-    _startupLoadTimers.clear();
-    setState(() {
-      _forceInitialProfileLoad = coldRestart ? false : true;
-      _forceInitialLearnLoad = coldRestart ? true : false;
-      _forceInitialCardsLoad = false;
-      _currentIndex = coldRestart ? 2 : 3;
-    });
-    void scheduleStage({
-      required Duration delay,
-      required bool enableProfile,
-      required bool enableLearn,
-      required bool enableCards,
-    }) {
-      final timer = Timer(delay, () {
-        if (!mounted) return;
-        setState(() {
-          _forceInitialProfileLoad = _forceInitialProfileLoad || enableProfile;
-          _forceInitialLearnLoad = _forceInitialLearnLoad || enableLearn;
-          _forceInitialCardsLoad = _forceInitialCardsLoad || enableCards;
-        });
-      });
-      _startupLoadTimers.add(timer);
-    }
+    _clearStartupPreloadTimers();
+    _startupCycleColdRestart = coldRestart;
+    _setStartupPreloadPhase(_StartupPreloadPhase.initial);
 
     if (coldRestart) {
       // Cold session: Learn first, then Cards, then Profile.
-      scheduleStage(
+      _scheduleStartupPhaseTransition(
         delay: const Duration(milliseconds: 700),
-        enableProfile: false,
-        enableLearn: false,
-        enableCards: true,
+        phase: _StartupPreloadPhase.stage1,
       );
-      scheduleStage(
+      _scheduleStartupPhaseTransition(
         delay: const Duration(milliseconds: 1400),
-        enableProfile: true,
-        enableLearn: false,
-        enableCards: false,
+        phase: _StartupPreloadPhase.stage2,
       );
       return;
     }
 
     // Interactive login: Profile first, then Learn, then Cards.
-    scheduleStage(
+    _scheduleStartupPhaseTransition(
       delay: const Duration(milliseconds: 700),
-      enableProfile: false,
-      enableLearn: true,
-      enableCards: false,
+      phase: _StartupPreloadPhase.stage1,
     );
-    scheduleStage(
+    _scheduleStartupPhaseTransition(
       delay: const Duration(milliseconds: 1400),
-      enableProfile: false,
-      enableLearn: false,
-      enableCards: true,
+      phase: _StartupPreloadPhase.stage2,
     );
+  }
+
+  void _scheduleStartupPhaseTransition({
+    required Duration delay,
+    required _StartupPreloadPhase phase,
+  }) {
+    final timer = Timer(delay, () {
+      _setStartupPreloadPhase(phase);
+    });
+    _startupLoadTimers.add(timer);
+  }
+
+  void _setStartupPreloadPhase(_StartupPreloadPhase phase) {
+    if (!mounted) return;
+    if (_startupPreloadPhase == phase) return;
+    setState(() {
+      _startupPreloadPhase = phase;
+      switch (phase) {
+        case _StartupPreloadPhase.idle:
+          _forceInitialProfileLoad = false;
+          _forceInitialLearnLoad = false;
+          _forceInitialCardsLoad = false;
+          break;
+        case _StartupPreloadPhase.initial:
+          _forceInitialProfileLoad = !_startupCycleColdRestart;
+          _forceInitialLearnLoad = _startupCycleColdRestart;
+          _forceInitialCardsLoad = false;
+          _currentIndex = _startupCycleColdRestart ? 2 : 3;
+          break;
+        case _StartupPreloadPhase.stage1:
+          if (_startupCycleColdRestart) {
+            _forceInitialProfileLoad = false;
+            _forceInitialLearnLoad = true;
+            _forceInitialCardsLoad = true;
+          } else {
+            _forceInitialProfileLoad = true;
+            _forceInitialLearnLoad = true;
+            _forceInitialCardsLoad = false;
+          }
+          break;
+        case _StartupPreloadPhase.stage2:
+          _forceInitialProfileLoad = true;
+          _forceInitialLearnLoad = true;
+          _forceInitialCardsLoad = true;
+          break;
+      }
+    });
   }
 
   void _markShellReadyTrace() {

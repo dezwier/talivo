@@ -57,7 +57,7 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
       await _controller.applyLanguageSwitchAndRefresh(
         visibleLanguageCodes: visibleCodes,
       );
-      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
       _controller.beginInitialization();
       _dataHelper.loadTopics();
       await _waitForNextFrame();
@@ -67,7 +67,7 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
       }
       _controller.endInitialization();
       await _controller.refresh();
-      if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
       _languageVisibilityManager.initializeForLoggedInUser(
         _allLanguages,
         sourceCode,
@@ -76,7 +76,7 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
       );
     } finally {
       _controller.endInitialization();
-      if (mounted && switchToken == _activeLanguageSwitchToken) {
+      if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
         _updateDictionaryScreenState(() {
           _isLanguageSwitchInProgress = false;
           _frozenLanguageSwitchItems = null;
@@ -93,7 +93,7 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
 
   Future<void> _releaseGenerateFabSuppression(int switchToken) async {
     await Future<void>.delayed(const Duration(milliseconds: 220));
-    if (!mounted || switchToken != _activeLanguageSwitchToken) return;
+    if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
     _updateDictionaryScreenState(
       () => _suppressGenerateFabDuringSwitch = false,
     );

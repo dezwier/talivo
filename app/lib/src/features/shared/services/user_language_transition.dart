@@ -14,6 +14,19 @@ class UserLanguageTransition {
   final bool languagesChangedForSameUser;
 }
 
+/// Shared token guard used by screens that run async language-switch pipelines.
+/// A new token invalidates all older in-flight steps.
+class UserLanguageSwitchCoordinator {
+  int _activeToken = 0;
+
+  int beginSwitch() {
+    _activeToken += 1;
+    return _activeToken;
+  }
+
+  bool isCurrent(int token) => token == _activeToken;
+}
+
 UserLanguageTransition detectUserLanguageTransition({
   required int? previousUserId,
   required int? currentUserId,
