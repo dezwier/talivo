@@ -90,7 +90,19 @@ class DictionaryStateController extends ChangeNotifier {
     _pairedItems = [];
     notifyListeners();
   }
-  
+
+  void resetForAuthChange({required bool isLoading}) {
+    _pairedItems = [];
+    _isLoading = isLoading;
+    _isRefreshing = false;
+    _isLoadingMore = false;
+    _errorMessage = null;
+    _currentPage = 1;
+    _totalItems = 0;
+    _hasNextPage = false;
+    notifyListeners();
+  }
+
   void setPagination(int page, int total, bool hasNext) {
     _currentPage = page;
     _totalItems = total;

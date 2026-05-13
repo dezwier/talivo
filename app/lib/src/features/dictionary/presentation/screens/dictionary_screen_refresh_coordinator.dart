@@ -1,6 +1,24 @@
 part of 'dictionary_screen.dart';
 
 extension _DictionaryScreenRefreshCoordinator on DictionaryScreenState {
+  void _resetInitialLoadAfterAuthBoundary() {
+    _hasPerformedInitialLoad = false;
+    _initialLoadCompleted = false;
+    _languageSwitchCoordinator.beginSwitch();
+    _isLanguageSwitchInProgress = false;
+    _suppressGenerateFabDuringSwitch = false;
+    _frozenLanguageSwitchItems = null;
+    _frozenLanguagesToShow = null;
+    _frozenLanguageVisibility = null;
+    _frozenSourceLanguageCode = null;
+    _frozenTargetLanguageCode = null;
+    _frozenEffectiveLearningScriptCodes = null;
+    final countNotifier = widget.filteredCardCountNotifier;
+    if (countNotifier != null) {
+      countNotifier.value = null;
+    }
+  }
+
   void _onControllerChanged() {
     if (!_initialLoadCompleted) {
       _dataHelper.handleControllerChanged(_allLanguages, _needsResetOnLogin);

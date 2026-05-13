@@ -58,6 +58,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
     _updateUserDependentState();
 
+    if (previousUserId != currentUserId) {
+      _stateController.resetForAuthChange(isLoading: currentUserId != null);
+      _searchController.clearSearch();
+    }
+
     if (previousUserId == null && currentUserId != null) {
       beginInitialization();
       resetFiltersToDefault();

@@ -211,10 +211,16 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final wasLoggedOut = transition.wasLoggedOut;
     final isNowLoggedIn = transition.isNowLoggedIn;
     final userSwitched = transition.userSwitched;
+    final authSessionBoundary =
+        userSwitched || !isNowLoggedIn || (wasLoggedOut && isNowLoggedIn);
 
     if (!isNowLoggedIn || userSwitched) {
       _needsResetOnLogin = false;
       _cardsFilterPrefsAppliedKey = null;
+    }
+
+    if (authSessionBoundary) {
+      _resetInitialLoadAfterAuthBoundary();
     }
 
     // If user just logged in, reset language visibility settings
