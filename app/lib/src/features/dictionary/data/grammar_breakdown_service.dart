@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
-import 'package:archipelago/src/features/create/data/network_utils.dart';
+import 'package:archipelago/src/core/api/network_utils.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 
 /// Long TTL for language-feature breakdown cache (data rarely goes stale).

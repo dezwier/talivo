@@ -1,6 +1,6 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
-import 'package:archipelago/src/features/create/data/network_utils.dart';
+import 'package:archipelago/src/core/api/network_utils.dart';
 import 'package:archipelago/src/utils/ipa_utils.dart';
 
 class ConceptService {

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import and_, case, func, or_
+from sqlalchemy import and_, func, or_
 from sqlmodel import Session, select
 
 from app.services.topic_service.shared import (
@@ -15,6 +15,7 @@ from app.services.topic_service.shared import (
     require_topic,
     user_can_view_topic,
 )
+from app.services.topic_service import build_topics_query, execute_topics_query
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
 from app.models.concept_topic import ConceptTopic
@@ -39,120 +40,19 @@ async def get_topics(
 ):
     """Get topics, optionally filtered by user."""
     user_id = current_user.id if current_user else None
-    subq = (
-        select(UserTopic.topic_id, func.count().label("sub_cnt"))
-        .where(UserTopic.subscribed == True)  # noqa: E712
-        .group_by(UserTopic.topic_id)
-    ).subquery()
-    ctq = (
-        select(ConceptTopic.topic_id, func.count().label("concept_cnt")).group_by(ConceptTopic.topic_id)
-    ).subquery()
-    owner_id_for_shared = user_id if user_id is not None else -999
-    shared_with_other = (
-        select(1)
-        .where(
-            UserTopic.topic_id == Topic.id,
-            UserTopic.user_id != owner_id_for_shared,
-            or_(
-                and_(UserTopic.shared == True, UserTopic.share_status == TopicShareStatus.ACCEPTED.value),  # noqa: E712
-                UserTopic.share_status == TopicShareStatus.PENDING.value,
-            ),
-        )
-        .exists()
+    query = build_topics_query(
+        session=session,
+        user_id=user_id,
+        only_own=only_own,
+        only_public=only_public,
     )
-    first_owner_topic_ids_subq = (
-        select(UserTopic.topic_id)
-        .where(UserTopic.owner == True, owner_membership_effective_clause())  # noqa: E712
-        .group_by(UserTopic.topic_id)
-        .having(func.min(UserTopic.user_id) == user_id)
+    return execute_topics_query(
+        session=session,
+        query=query,
+        current_user=current_user,
+        limit=limit,
+        offset=offset,
     )
-
-    if only_public:
-        query = (
-            select(Topic)
-            .where(Topic.visibility == TopicVisibility.PUBLIC)
-            .outerjoin(subq, Topic.id == subq.c.topic_id)
-            .outerjoin(ctq, Topic.id == ctq.c.topic_id)
-            .order_by(func.coalesce(subq.c.sub_cnt, 0).desc(), func.coalesce(ctq.c.concept_cnt, 0).desc())
-        )
-        if limit is not None:
-            total = session.exec(select(func.count()).select_from(query.subquery())).one()
-            topics = session.exec(query.offset(offset).limit(limit)).all()
-            precomputed = precompute_topic_list_data(session, [t.id for t in topics], current_user)
-            return TopicsResponse(
-                topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
-                total=total,
-            )
-        topics = session.exec(query).all()
-        precomputed = precompute_topic_list_data(session, [t.id for t in topics], current_user)
-        return TopicsResponse(topics=[build_topic_response(t, session, current_user, precomputed) for t in topics])
-
-    if only_own:
-        if user_id is None:
-            return TopicsResponse(topics=[], total=0 if limit is not None else None)
-        query = (
-            select(Topic)
-            .where(Topic.id.in_(first_owner_topic_ids_subq))
-            .outerjoin(subq, Topic.id == subq.c.topic_id)
-            .outerjoin(ctq, Topic.id == ctq.c.topic_id)
-        )
-        sort_key = case(
-            (Topic.visibility == TopicVisibility.PUBLIC, 0),
-            (and_(Topic.visibility == TopicVisibility.PRIVATE, shared_with_other), 1),
-            else_=2,
-        )
-        query = query.order_by(
-            sort_key.asc(),
-            case((Topic.visibility == TopicVisibility.PUBLIC, func.coalesce(subq.c.sub_cnt, 0)), else_=0).desc(),
-            case((Topic.visibility == TopicVisibility.PRIVATE, func.coalesce(ctq.c.concept_cnt, 0)), else_=0).desc(),
-        )
-    elif user_id is None:
-        query = (
-            select(Topic)
-            .where(Topic.visibility == TopicVisibility.PUBLIC)
-            .outerjoin(subq, Topic.id == subq.c.topic_id)
-            .outerjoin(ctq, Topic.id == ctq.c.topic_id)
-            .order_by(func.coalesce(subq.c.sub_cnt, 0).desc(), func.coalesce(ctq.c.concept_cnt, 0).desc())
-        )
-    else:
-        user_topics = session.exec(
-            select(UserTopic)
-            .join(Topic, Topic.id == UserTopic.topic_id)
-            .where(
-                UserTopic.user_id == user_id,
-                or_(
-                    and_(UserTopic.subscribed == True, Topic.visibility == TopicVisibility.PUBLIC),  # noqa: E712
-                    and_(
-                        UserTopic.shared == True,  # noqa: E712
-                        UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
-                    ),
-                ),
-            )
-        ).all()
-        borrowed_topic_ids = [ut.topic_id for ut in user_topics]
-        conditions = [Topic.id.in_(first_owner_topic_ids_subq), Topic.visibility == TopicVisibility.PUBLIC]
-        if borrowed_topic_ids:
-            conditions.append(Topic.id.in_(borrowed_topic_ids))
-        query = (
-            select(Topic)
-            .where(or_(*conditions))
-            .outerjoin(subq, Topic.id == subq.c.topic_id)
-            .outerjoin(ctq, Topic.id == ctq.c.topic_id)
-            .order_by(func.coalesce(subq.c.sub_cnt, 0).desc(), func.coalesce(ctq.c.concept_cnt, 0).desc())
-        )
-
-    if limit is not None:
-        total = session.exec(select(func.count()).select_from(query.subquery())).one()
-        topics = session.exec(query.offset(offset).limit(limit)).all()
-        precomputed = precompute_topic_list_data(session, [t.id for t in topics], current_user)
-        return TopicsResponse(
-            topics=[build_topic_response(t, session, current_user, precomputed) for t in topics],
-            total=total,
-        )
-
-    topics = session.exec(query).all()
-    precomputed = precompute_topic_list_data(session, [t.id for t in topics], current_user)
-    return TopicsResponse(topics=[build_topic_response(t, session, current_user, precomputed) for t in topics])
 
 
 @router.get("/shared-with-me", response_model=TopicsResponse)

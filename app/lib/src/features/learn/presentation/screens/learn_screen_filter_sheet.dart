@@ -203,6 +203,7 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
       },
       hideHeaderCountsUntilFirstPreview: true,
       trailingContent: scriptTrailing,
+      topicActionsDelegate: const DefaultFilterSheetTopicActionsDelegate(),
       loadTopicCounts: loadTopicCounts,
     );
   }

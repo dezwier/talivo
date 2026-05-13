@@ -16,6 +16,7 @@ import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
+import 'package:archipelago/src/features/topics/presentation/coordinators/filter_sheet_topic_actions_delegate.dart';
 
 /// Helper class for event handlers in DictionaryScreen
 class DictionaryScreenHandlersHelper {
@@ -135,6 +136,7 @@ class DictionaryScreenHandlersHelper {
           return null;
         }
       },
+      topicActionsDelegate: const DefaultFilterSheetTopicActionsDelegate(),
       loadTopicCounts: (topics, languageCodes) async {
         final currentUserId = controller.currentUser?.id;
         final topicUserPairs =

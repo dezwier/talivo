@@ -1,0 +1,137 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
+import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
+
+class DefaultFilterSheetTopicActionsDelegate
+    extends FilterSheetTopicActionsDelegate {
+  const DefaultFilterSheetTopicActionsDelegate();
+
+  @override
+  bool canHandleTopicAction({
+    required Topic topic,
+    required User? currentUser,
+  }) {
+    if (currentUser == null) return false;
+    final canEditTopic =
+        topic.userTopicOwner == true || topic.createdByUserId == currentUser.id;
+    final canShareTopic = topic.visibility == 'private' &&
+        currentUser.isAdmin &&
+        topic.createdByUserId == currentUser.id;
+    final isBorrowedTopic = topic.createdByUserId != currentUser.id &&
+        (topic.userSubscribed == true || topic.userShared == true);
+    final canViewBorrowed =
+        isBorrowedTopic && (topic.visibility == 'public' || topic.userShared == true);
+    return canEditTopic || canShareTopic || canViewBorrowed;
+  }
+
+  @override
+  Future<void> onTopicAction({
+    required BuildContext context,
+    required Topic topic,
+    required User? currentUser,
+    required List<Topic> topics,
+    required Set<int> selectedTopicIds,
+    required ApplyFilterSheetTopicActionUpdate applyUpdate,
+  }) async {
+    if (currentUser == null) return;
+    showTopicDrawer(
+      context: context,
+      topic: topic,
+      currentUser: currentUser,
+      onTopicUpdated: (updatedTopic) {
+        final optimistic = List<Topic>.from(topics);
+        final idx = optimistic.indexWhere((t) => t.id == updatedTopic.id);
+        if (idx != -1) {
+          optimistic[idx] = updatedTopic;
+          applyUpdate(FilterSheetTopicActionUpdate(topics: optimistic));
+        }
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (!context.mounted) return;
+          final refreshedTopics = await _refreshTopics(context);
+          if (!context.mounted || refreshedTopics == null) return;
+          applyUpdate(FilterSheetTopicActionUpdate(topics: refreshedTopics));
+        });
+      },
+    );
+  }
+
+  @override
+  Future<void> onCreateTopic({
+    required BuildContext context,
+    required User? currentUser,
+    required List<Topic> topics,
+    required Set<int> selectedTopicIds,
+    required ApplyFilterSheetTopicActionUpdate applyUpdate,
+  }) async {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final oldTopicIds = topics.map((topic) => topic.id).toSet();
+    final hadAllSelected = oldTopicIds.isNotEmpty &&
+        oldTopicIds.every((id) => selectedTopicIds.contains(id));
+
+    showCreateTopicDialog(
+      context,
+      isSubscriber: auth.currentUser?.isSubscriber ?? false,
+      titleOverride: 'Add Topic Deck',
+      showCommunityDecksSection: true,
+      onTopicsChanged: () async {
+        final refreshedTopics = await _refreshTopics(context);
+        if (!context.mounted || refreshedTopics == null) return;
+        final nextSelected = _nextSelectionAfterRefresh(
+          selectedTopicIds: selectedTopicIds,
+          refreshedTopics: refreshedTopics,
+          hadAllSelected: hadAllSelected,
+        );
+        applyUpdate(
+          FilterSheetTopicActionUpdate(
+            topics: refreshedTopics,
+            selectedTopicIds: nextSelected,
+          ),
+        );
+      },
+      onTopicCreated: () async {
+        final refreshedTopics = await _refreshTopics(context);
+        if (!context.mounted || refreshedTopics == null) return;
+        final refreshedIds = refreshedTopics.map((topic) => topic.id).toSet();
+        applyUpdate(
+          FilterSheetTopicActionUpdate(
+            topics: refreshedTopics,
+            selectedTopicIds:
+                hadAllSelected ? selectedTopicIds.union(refreshedIds) : null,
+          ),
+        );
+      },
+      onOpenPremiumDrawer: () {
+        Navigator.of(context).pop();
+        showPremiumComparisonDrawer(context);
+      },
+    );
+  }
+
+  static Set<int> _nextSelectionAfterRefresh({
+    required Set<int> selectedTopicIds,
+    required List<Topic> refreshedTopics,
+    required bool hadAllSelected,
+  }) {
+    final refreshedIds = refreshedTopics.map((topic) => topic.id).toSet();
+    final nextSelected = Set<int>.from(selectedTopicIds)
+      ..removeWhere((id) => !refreshedIds.contains(id));
+    if (hadAllSelected) {
+      nextSelected.addAll(refreshedIds);
+    }
+    return nextSelected;
+  }
+
+  static Future<List<Topic>?> _refreshTopics(BuildContext context) async {
+    final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
+    await topicsProvider.refresh();
+    if (!context.mounted) return null;
+    return List<Topic>.from(topicsProvider.topics);
+  }
+}

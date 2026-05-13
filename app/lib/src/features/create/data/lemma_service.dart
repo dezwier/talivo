@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
-import 'package:archipelago/src/features/create/data/network_utils.dart';
+import 'package:archipelago/src/core/api/network_utils.dart';
 
 class LemmaService {
   /// Generate IPA pronunciation from a phrase already written in target language.

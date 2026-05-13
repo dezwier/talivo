@@ -1,6 +1,6 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
-import 'package:archipelago/src/features/community/presentation/widgets/user_leaderboard_item.dart';
+import 'package:archipelago/src/features/community/domain/leaderboard_entry.dart';
 
 class UserRelationshipState {
   const UserRelationshipState({
