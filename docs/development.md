@@ -238,7 +238,7 @@ Complexity hotspot checks are defined in `scripts/check_hotspots.py`.
 Auth/topic endpoint layout guardrail:
 - Keep auth handlers in split modules: `auth_login.py`, `auth_linking.py`, `auth_profile.py`, `auth_subscription.py`
 - Keep topic handlers in split modules: `topics_read.py`, `topics_write.py`, `topics_social.py`, `topics_sharing.py`
-- Put reusable endpoint-local helper code in `auth_shared.py` and `topics_shared.py`
+- Put reusable endpoint-local helper code in `auth_shared.py`; topic-domain helpers live in `app.services.topic_service.shared`
 
 ### Adding a New Frontend Feature
 

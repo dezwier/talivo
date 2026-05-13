@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
@@ -211,7 +212,7 @@ class _FilterSheetState extends State<FilterSheet> {
 
     // Initialize learning status - default to all if empty
     if (widget.filterState.selectedLearningStatus.isEmpty) {
-      _pendingLearningStatus = {'new', 'due', 'practiced', 'graduated'};
+      _pendingLearningStatus = Set.of(kAllLearningStatuses);
     } else {
       _pendingLearningStatus =
           Set<String>.from(widget.filterState.selectedLearningStatus);

@@ -1,3 +1,5 @@
+import 'package:archipelago/src/features/shared/domain/learning_status.dart';
+
 /// How topic deck selection is stored when the user has every deck selected.
 enum ConceptTopicFilterMode { all, subset }
 
@@ -32,7 +34,7 @@ class ConceptFilterSheetPrefs {
     required this.learningScriptCodes,
   });
 
-  static const _allowedStatus = {'new', 'due', 'practiced', 'graduated'};
+  static const _allowedStatus = kAllLearningStatuses;
 
   static const int defaultMaxBinsForFilter = 20;
 

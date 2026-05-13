@@ -12,11 +12,12 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/edit_co
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
-import 'package:archipelago/src/features/topics/presentation/coordinators/filter_sheet_topic_actions_delegate.dart';
+import 'package:archipelago/src/features/topics/presentation/coordinators/default_filter_sheet_topic_actions_delegate.dart';
 
 /// Helper class for event handlers in DictionaryScreen
 class DictionaryScreenHandlersHelper {
@@ -42,17 +43,6 @@ class DictionaryScreenHandlersHelper {
   })  : _getAllLanguages = getAllLanguages,
         _getAllTopics = getAllTopics,
         _getIsLoadingTopics = getIsLoadingTopics;
-
-  static String? _learningStatusParam(Set<String> selected) {
-    const allStatuses = {'new', 'due', 'practiced', 'graduated'};
-    if (selected.isEmpty) return null;
-    if (selected.length == allStatuses.length &&
-        selected.containsAll(allStatuses) &&
-        allStatuses.containsAll(selected)) {
-      return null;
-    }
-    return (selected.toList()..sort()).join(',');
-  }
 
   void showFilteringMenu({
     Widget? trailingContent,
@@ -127,7 +117,7 @@ class DictionaryScreenHandlersHelper {
             hasAudio: controller.getEffectiveHasAudio(),
             isComplete: controller.getEffectiveIsComplete(),
             leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
-            learningStatus: _learningStatusParam(pending.learningStatus),
+            learningStatus: learningStatusParam(pending.learningStatus),
           );
           final filtered = result['total'] as int?;
           if (filtered == null) return null;

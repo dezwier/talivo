@@ -1,5 +1,6 @@
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
+import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 /// Filter state for profile statistics.
 class ProfileFilterState with BaseFilterStateMixin implements FilterState {
@@ -12,7 +13,7 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
   bool _isComplete = true;
   bool _isIncomplete = true;
   Set<int> _selectedLeitnerBins = {}; // Will be initialized with all bins (1 to maxBins)
-  Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
+  Set<String> _selectedLearningStatus = Set.of(kAllLearningStatuses); // All enabled by default
 
   // FilterState interface getters
   @override
@@ -101,7 +102,7 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
     _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
 
     // Reset learning status: all statuses
-    _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'};
+    _selectedLearningStatus = Set.of(kAllLearningStatuses);
   }
 }
 

@@ -37,11 +37,6 @@
    - Log in at least once so the device token is sent to the backend (Android/iOS only).
    - In Settings → Push notification, enable the options you want (Card creation, Cards due, Daily reminder).
 
-## If you had to disable Firebase (stub)
+## Implementation
 
-If you previously switched to the stub because of crashes, you can switch back to Firebase by changing the import in `lib/src/features/shared/providers/auth_provider.dart`:
-
-- From: `import '.../push_notification_service_stub.dart' as push;`
-- To:   `import '.../push_notification_service_firebase.dart' as push;`
-
-Right now the app is already using the Firebase import.
+`lib/src/features/shared/providers/auth_provider.dart` imports the Firebase implementation directly via `push_notification_service_firebase.dart`. If Firebase needs to be temporarily disabled, reintroduce a no-op stub and switch the import in `auth_provider.dart`.

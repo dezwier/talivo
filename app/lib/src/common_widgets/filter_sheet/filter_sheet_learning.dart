@@ -6,9 +6,8 @@ extension _FilterSheetStateLearning on _FilterSheetState {
       builder: (context, setMenuState) {
         final currentStatus =
             _pendingLearningStatus ?? widget.filterState.selectedLearningStatus;
-        final allStatuses = {'new', 'due', 'practiced', 'graduated'};
-        final allSelected = currentStatus.length == allStatuses.length &&
-            currentStatus.containsAll(allStatuses);
+        final allSelected = currentStatus.length == kAllLearningStatuses.length &&
+            currentStatus.containsAll(kAllLearningStatuses);
         return Padding(
           padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
           child: Row(
@@ -99,7 +98,7 @@ extension _FilterSheetStateLearning on _FilterSheetState {
                             _pendingLearningStatus = <String>{};
                           } else {
                             _pendingLearningStatus =
-                                Set<String>.from(allStatuses);
+                                Set<String>.from(kAllLearningStatuses);
                           }
                         });
                         _afterPendingChanged();

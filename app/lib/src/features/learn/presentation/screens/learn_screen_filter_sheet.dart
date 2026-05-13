@@ -1,16 +1,5 @@
 part of 'learn_screen.dart';
 
-String? _learnFilterSheetLearningStatusParam(Set<String> selected) {
-  const allStatuses = {'new', 'due', 'practiced', 'graduated'};
-  if (selected.isEmpty) return null;
-  if (selected.length == allStatuses.length &&
-      selected.containsAll(allStatuses) &&
-      allStatuses.containsAll(selected)) {
-    return null;
-  }
-  return (selected.toList()..sort()).join(',');
-}
-
 extension _LearnScreenFilterSheet on _LearnScreenState {
   void _showLearnFilterSheet() {
     final learn = _controller;
@@ -157,7 +146,7 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
           final topicList =
               pending.topicIds.isEmpty ? null : pending.topicIds.toList();
           final learningStatus =
-              _learnFilterSheetLearningStatusParam(pending.learningStatus);
+              learningStatusParam(pending.learningStatus);
           final List<String>? learningScriptCodesForPreview;
           if (learningLang.isEmpty || allCodes.length <= 1) {
             learningScriptCodesForPreview = null;

@@ -18,7 +18,6 @@ HOTSPOT_THRESHOLDS = {
     "app/lib/src/features/shared/providers/auth_provider.dart": 740,
     "api/app/api/v1/endpoints/topics_read.py": 450,
     "api/app/api/v1/endpoints/topics_sharing.py": 430,
-    "api/app/api/v1/endpoints/topics_shared.py": 400,
     "api/app/api/v1/endpoints/auth_profile.py": 430,
     "api/app/api/v1/endpoints/auth_login.py": 420,
     "api/app/api/v1/endpoints/user_lemma_stats.py": 940,

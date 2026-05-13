@@ -14,7 +14,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_cata
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_filter_script_trailing.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
-import 'package:archipelago/src/features/topics/presentation/coordinators/filter_sheet_topic_actions_delegate.dart';
+import 'package:archipelago/src/features/topics/presentation/coordinators/default_filter_sheet_topic_actions_delegate.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
@@ -27,6 +27,7 @@ import 'package:archipelago/src/features/shared/providers/splash_hold_provider.d
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
+import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/features/shared/services/user_language_transition.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';

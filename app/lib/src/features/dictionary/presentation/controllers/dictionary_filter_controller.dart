@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
+import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 /// Controller for managing dictionary filter state and logic.
@@ -27,7 +28,7 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   Set<int>? _allAvailableTopicIds; // All available topic IDs (used to determine if all are selected)
   bool _showLemmasWithoutTopic = true; // Show concepts without a topic (topic_id is null) - default: true
   Set<int> _selectedLeitnerBins = {}; // Will be populated with available bins
-  Set<String> _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'}; // All enabled by default
+  Set<String> _selectedLearningStatus = Set.of(kAllLearningStatuses); // All enabled by default
   Set<String> _selectedLearningScriptCodes = {}; // Empty = all scripts (display + export only)
 
   // FilterState interface getters
@@ -320,7 +321,7 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
     }
 
     // Reset learning status: all statuses
-    _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'};
+    _selectedLearningStatus = Set.of(kAllLearningStatuses);
     _selectedLearningScriptCodes = {};
 
     notifyListeners();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
+import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
 /// Controller for managing learn filter state and logic.
@@ -26,12 +27,7 @@ class LearnFilterController extends ChangeNotifier
   bool _showLemmasWithoutTopic =
       true; // Show concepts without a topic (topic_id is null) - default: true
   Set<int> _selectedLeitnerBins = {}; // Used for API (default all bins)
-  Set<String> _selectedLearningStatus = {
-    'new',
-    'due',
-    'practiced',
-    'graduated'
-  }; // All enabled by default
+  Set<String> _selectedLearningStatus = Set.of(kAllLearningStatuses); // All enabled by default
   Set<String> _selectedLearningScriptCodes = {}; // Empty = all scripts
 
   // FilterState interface getters
@@ -255,7 +251,7 @@ class LearnFilterController extends ChangeNotifier
     }
 
     // Reset learning status: all statuses
-    _selectedLearningStatus = {'new', 'due', 'practiced', 'graduated'};
+    _selectedLearningStatus = Set.of(kAllLearningStatuses);
     _selectedLearningScriptCodes = {};
 
     notifyListeners();

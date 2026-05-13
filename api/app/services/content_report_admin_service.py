@@ -8,8 +8,8 @@ from sqlmodel import Session
 
 from app.models.content_report import ContentReport
 from app.models.models import Concept, User
-from app.services.admin_analytics_service import _parse_range
 from app.services.content_report_service import ALLOWED_REASON_CODES
+from app.utils.date_range import parse_range
 
 ALLOWED_REPORT_STATUSES = frozenset({"new", "in_review", "resolved", "dismissed"})
 ALLOWED_REPORT_TARGET_TYPES = frozenset({"card", "user"})
@@ -58,7 +58,7 @@ def _content_report_where(
     report_target_types: Optional[Sequence[str]],
 ) -> List:
     """Build WHERE fragments for ContentReport (date range + optional filters)."""
-    start, end = _parse_range(from_s, to_s)
+    start, end = parse_range(from_s, to_s)
     w: List = [ContentReport.created_at >= start, ContentReport.created_at < end]
     if statuses:
         w.append(ContentReport.status.in_(list(statuses)))
