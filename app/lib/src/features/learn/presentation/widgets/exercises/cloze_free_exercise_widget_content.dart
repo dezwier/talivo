@@ -110,7 +110,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     final canSubmit = userText.isNotEmpty || _hintUsed;
     final showEnterButton =
         !_hasAnswered && !_waitingForAudio.value && canSubmit;
-    final showActionButtons = !_hasAnswered && !_waitingForAudio.value;
+    final showActionButtons = !_hasAnswered &&
+        !_waitingForAudio.value &&
+        !_inputCardPhysicalBackFaceVisible;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
     final evalLanguages =
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
@@ -493,8 +495,13 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
       valueListenable: _waitingForAudio,
       builder: (context, waitingAudio, scrollChild) {
         final showContinueButton = _hasAnswered && !waitingAudio;
-        final showEnterShortcut = !_hasAnswered && !waitingAudio && canSubmit;
-        final showEscapeShortcuts = !_hasAnswered && !waitingAudio;
+        final showEnterShortcut = !_hasAnswered &&
+            !waitingAudio &&
+            canSubmit &&
+            !_inputCardPhysicalBackFaceVisible;
+        final showEscapeShortcuts = !_hasAnswered &&
+            !waitingAudio &&
+            !_inputCardPhysicalBackFaceVisible;
 
         return Shortcuts(
           shortcuts: {
