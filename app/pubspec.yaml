@@ -42,7 +42,8 @@ dependencies:
   connectivity_plus: ^6.1.4
   volume_controller: ^3.4.0
 
-  image_picker_android: ^0.8.13+13
+  # Stay on +1: 0.8.13+2 and newer require sdk: ^3.9.0 (breaks Dart 3.7 / older Flutter).
+  image_picker_android: 0.8.13+1
   image_picker_platform_interface: ^2.11.1
 dev_dependencies:
   sentry_dart_plugin: ^3.2.1

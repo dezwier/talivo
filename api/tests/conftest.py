@@ -32,10 +32,11 @@ _config.settings.api_client_secret = ""  # So API key middleware skips in tests
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+from sqlmodel import Session, SQLModel, select
 
 from app.main import app
-from app.core.database import engine
+from app.core.database import engine, init_db
+
 from app.models.models import User, Language, UserAuthIdentity
 from app.core.security import create_access_token
 
@@ -43,6 +44,16 @@ from app.core.security import create_access_token
 @pytest.fixture(scope="session")
 def _ensure_env():
     """Ensure test env is set (already done at module load)."""
+    yield
+
+
+@pytest.fixture(autouse=True)
+def _reset_db_between_tests():
+    """Tests share one SQLite file; clear tables each test to avoid id/code drift (e.g. script.code)."""
+    import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
+
+    SQLModel.metadata.drop_all(engine)
+    init_db()
     yield
 
 
