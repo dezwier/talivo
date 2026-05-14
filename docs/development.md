@@ -157,15 +157,30 @@ mmdc -i api/ERD.md -o docs/images/erd.png
 
 ```bash
 cd api
-pytest
+pytest tests/ -v --cov=app --cov-report=term-missing --cov-fail-under=46
 ```
 
 ### Frontend Tests
 
 ```bash
 cd app
+flutter analyze --no-fatal-infos
 flutter test
+flutter test -d flutter-tester integration_test/
 ```
+
+### Admin web (Vitest)
+
+```bash
+cd admin-web
+npm test
+```
+
+## Testing strategy (repo)
+
+- **Pyramid**: prefer fast unit/widget tests (`api/tests`, `app/test`) for regressions; use `integration_test/` for binding-level smoke (expand to real flows when CI has devices and secrets).
+- **Coverage**: API enforces a minimum line gate via `--cov-fail-under` in CI (see root `readme.md`). Flutter publishes `coverage/lcov.info` as a CI artifact for trend review; no global Flutter % gate yet.
+- **Flake policy**: integration and widget tests must avoid real network and real Firebase; keep fake/async boundaries explicit. If a test flakes, quarantine with a tracked issue rather than `skip` without ownership.
 
 ## Code Style
 
@@ -198,6 +213,8 @@ Use root-level tasks to keep commands consistent across `api`, `app`, and `admin
 make help
 make api-test
 make app-test
+make app-integration-test
+make admin-test
 make test-all
 make lint-all
 make hotspot-check

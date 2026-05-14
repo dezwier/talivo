@@ -1,0 +1,238 @@
+"""HTTP-level smoke tests for routers that previously lacked direct coverage."""
+
+from __future__ import annotations
+
+import io
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+from sqlmodel import Session
+
+from app.core.database import engine
+from app.models.models import Concept, Lemma
+from app.core.security import create_access_token
+from app.services.audio_service import get_audio_file_path
+from tests.conftest import _create_user
+
+
+def _minimal_jpeg_bytes() -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), color=(200, 100, 50)).save(buf, format="JPEG")
+    return buf.getvalue()
+
+
+def test_concept_image_delete_unknown_returns_404(client: TestClient):
+    r = client.delete("/api/v1/concept-image/999999999")
+    assert r.status_code == 404
+
+
+def test_concept_image_upload_unknown_returns_404(client: TestClient):
+    files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
+    r = client.post("/api/v1/concept-image/upload/999999999", files=files)
+    assert r.status_code == 404
+
+
+def test_concept_image_upload_happy_path(client: TestClient, test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        concept = Concept(user_id=user.id, term=f"img_{uuid.uuid4().hex[:8]}")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+        cid = concept.id
+
+    files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
+    r = client.post(f"/api/v1/concept-image/upload/{cid}", files=files)
+    assert r.status_code == 200
+    assert r.headers.get("content-type", "").startswith("image/")
+
+
+def test_concept_image_generate_caption_requires_auth(client: TestClient):
+    files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
+    data = {"context_prompt": "Describe briefly."}
+    r = client.post("/api/v1/concept-image/generate-caption", files=files, data=data)
+    assert r.status_code in (401, 403)
+
+
+def test_concept_image_generate_caption_with_auth(
+    client: TestClient,
+    test_user,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    _, headers = test_user
+
+    def fake_caption(_ctx: str, _img: bytes, _mime: str) -> str:
+        return "A tiny test caption."
+
+    monkeypatch.setattr(
+        "app.api.v1.endpoints.concept_image.call_gemini_image_caption",
+        fake_caption,
+    )
+    files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
+    data = {"context_prompt": "Describe briefly."}
+    r = client.post(
+        "/api/v1/concept-image/generate-caption",
+        files=files,
+        data=data,
+        headers=headers,
+    )
+    assert r.status_code == 200
+    assert r.json() == {"caption": "A tiny test caption."}
+
+
+def test_lemma_audio_generate_unknown_lemma_returns_404(client: TestClient):
+    r = client.post(
+        "/api/v1/lemma-audio/generate",
+        json={"lemma_id": 999999999, "force": False},
+    )
+    assert r.status_code == 404
+
+
+def test_lemma_audio_generate_returns_existing_file(client: TestClient, test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        concept = Concept(user_id=user.id, term=f"aud_{uuid.uuid4().hex[:8]}")
+        session.add(concept)
+        session.flush()
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            entry_kind="word",
+            description="d",
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        lid = lemma.id
+
+    path = get_audio_file_path(lid)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"fake-mp3")
+
+    r = client.post(
+        "/api/v1/lemma-audio/generate",
+        json={"lemma_id": lid, "force": False},
+    )
+    assert r.status_code == 200
+    assert "audio" in r.headers.get("content-type", "")
+
+
+def test_lemma_audio_generate_for_concept_empty(client: TestClient):
+    r = client.post(
+        "/api/v1/lemma-audio/generate-for-concept",
+        json={"concept_id": 999999999},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["generated"] == 0
+    assert "No lemmas" in body["message"]
+
+
+def test_flashcard_export_quota_requires_auth(client: TestClient):
+    code = client.get("/api/v1/flashcard-export/quota").status_code
+    assert code in (401, 403)
+
+
+def test_flashcard_export_quota_authenticated(client: TestClient, test_user):
+    _, headers = test_user
+    r = client.get("/api/v1/flashcard-export/quota", headers=headers)
+    assert r.status_code == 200
+    data = r.json()
+    assert "exported_this_week" in data
+    assert "limit" in data
+
+
+def test_flashcard_export_pdf_validation(client: TestClient, test_user):
+    _, headers = test_user
+    r = client.post(
+        "/api/v1/flashcard-export/pdf",
+        headers=headers,
+        json={
+            "concept_ids": [],
+            "languages_front": ["en"],
+            "languages_back": ["en"],
+        },
+    )
+    assert r.status_code == 400
+
+
+def test_flashcard_export_pdf_no_valid_concepts(client: TestClient, test_user):
+    _, headers = test_user
+    r = client.post(
+        "/api/v1/flashcard-export/pdf",
+        headers=headers,
+        json={
+            "concept_ids": [999999999],
+            "languages_front": ["en"],
+            "languages_back": ["en"],
+        },
+    )
+    assert r.status_code == 404
+
+
+def test_user_relationships_get_self_returns_400(client: TestClient, test_user):
+    user, headers = test_user
+    r = client.get(f"/api/v1/user-relationships/{user.id}", headers=headers)
+    assert r.status_code == 400
+
+
+def test_user_relationships_get_unknown_target_returns_404(client: TestClient, test_user):
+    _, headers = test_user
+    r = client.get("/api/v1/user-relationships/999999999", headers=headers)
+    assert r.status_code == 404
+
+
+def test_user_relationships_get_none_when_no_row(client: TestClient, test_user):
+    user_a, headers_a = test_user
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        user_b = _create_user(
+            session,
+            username=f"peer_{suffix}",
+            email=f"peer_{suffix}@example.com",
+        )
+        bid = user_b.id
+
+    r = client.get(f"/api/v1/user-relationships/{bid}", headers=headers_a)
+    assert r.status_code == 200
+    data = r.json()
+    assert data["target_user_id"] == bid
+    assert data["relationship_type"] == "none"
+
+
+def test_user_relationships_friend_request_flow(client: TestClient, test_user):
+    user_a, headers_a = test_user
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        user_b = _create_user(
+            session,
+            username=f"peer2_{suffix}",
+            email=f"peer2_{suffix}@example.com",
+        )
+        bid = user_b.id
+    headers_b = {
+        "Authorization": f"Bearer {create_access_token(data={'sub': str(bid)})}",
+    }
+
+    r1 = client.post(
+        "/api/v1/user-relationships/friend-request",
+        headers=headers_a,
+        json={"target_user_id": bid},
+    )
+    assert r1.status_code == 200
+    assert r1.json()["relationship_type"] == "friend_pending"
+
+    r2 = client.post(
+        f"/api/v1/user-relationships/friend-request/{user_a.id}/accept",
+        headers=headers_b,
+    )
+    assert r2.status_code == 200
+    assert r2.json()["relationship_type"] == "friend"
+
+    friends = client.get("/api/v1/user-relationships/friends/me", headers=headers_a)
+    assert friends.status_code == 200
+    assert bid in friends.json()
