@@ -40,7 +40,8 @@ extension _LearnScreenStateListeners on _LearnScreenState {
         _initializeController();
       }
 
-      // When same user changes native/learning language (app bar or profile), full refresh so counters + lessons match.
+      // When same user changes native/learning language (app bar or profile), reload learn filters,
+      // Leitner, then background-prefetch workouts (see [_runLanguageSwitchRefresh]).
       // Run even when Learn tab is not visible; data will be ready when they open Learn.
       if (transition.sameUser && languagesChanged && mounted) {
         await _runLanguageSwitchRefresh(
@@ -91,7 +92,7 @@ extension _LearnScreenStateListeners on _LearnScreenState {
         _learningScriptOptions = [];
       });
     }
-    var scheduledPostSwitchRefresh = false;
+    var didCompleteSwitchLoad = false;
     try {
       final topicsProvider =
           Provider.of<TopicsProvider>(context, listen: false);
@@ -107,12 +108,20 @@ extension _LearnScreenStateListeners on _LearnScreenState {
         validScriptCodes: _scriptCodesForPrefsClamp(),
       );
       if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
-      // Keep language-switch lock scoped to state reconfiguration only.
-      // Full lesson refresh can be expensive for some languages (exercise generation),
-      // so run it after unlock to avoid blocking "start lesson" interactions.
-      scheduledPostSwitchRefresh = true;
-      unawaited(_refreshAfterLanguageSwitchUnlock(switchToken));
+      await _loadLeitnerDistribution();
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
+      // While still frozen, refresh snapshot so the chart shows the new language's bins.
+      if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
+        _mutateState(() {
+          _frozenLearnStartSnapshot = _LearnStartSnapshot.fromState(
+            controller: _controller,
+            leitnerDistribution: _leitnerDistribution,
+            isLoadingLeitner: _isLoadingLeitner,
+          );
+        });
+      }
       await _waitForNextFrame();
+      didCompleteSwitchLoad = true;
     } finally {
       if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
         _mutateState(() {
@@ -122,26 +131,17 @@ extension _LearnScreenStateListeners on _LearnScreenState {
           _frozenShowReportCard = null;
           _frozenIsLessonActive = null;
           _frozenIsLoggedOut = null;
-          if (!scheduledPostSwitchRefresh) {
-            _learnHubLessonActionsPending = false;
-          }
+          _learnHubLessonActionsPending = false;
         });
         unawaited(_releaseGrammarButtonVisibilityLock(switchToken));
       }
     }
-  }
-
-  Future<void> _refreshAfterLanguageSwitchUnlock(int switchToken) async {
-    try {
-      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
-      await _handleRefresh();
-      await _controller.prefetchWorkoutsForModes(
+    if (didCompleteSwitchLoad &&
+        mounted &&
+        _languageSwitchCoordinator.isCurrent(switchToken)) {
+      unawaited(_controller.prefetchWorkoutsForModes(
         cardModes: const ['learned', 'new', 'practice'],
-      );
-    } finally {
-      if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
-        _mutateState(() => _learnHubLessonActionsPending = false);
-      }
+      ));
     }
   }
 

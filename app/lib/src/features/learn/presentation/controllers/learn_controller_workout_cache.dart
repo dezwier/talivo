@@ -156,11 +156,12 @@ extension LearnControllerWorkoutCache on LearnController {
       }
       final task = () async {
         try {
+          final scopeAtStart = _workoutCacheScopeKey;
           final loaded = await _fetchWorkout(
             requestedMode: mode,
             cardsToLearn: effectiveCardsToLearn,
           );
-          if (loaded != null) {
+          if (loaded != null && scopeAtStart == _workoutCacheScopeKey) {
             _putWorkoutCache(
               cardMode: mode,
               cardsToLearn: effectiveCardsToLearn,
