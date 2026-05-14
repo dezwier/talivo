@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bar, Line } from "react-chartjs-2";
 import { adminQueryKeys } from "../../lib/adminQueryKeys";
@@ -71,8 +71,6 @@ export function LearnTab() {
     () => [...selectedLangs].sort().join(","),
     [selectedLangs],
   );
-  const languageFeatureLangKey = languageFeatureLang;
-
   const dimQuery = useQuery({
     queryKey: adminQueryKeys.exerciseDimensions(),
     queryFn: async () => {
@@ -143,45 +141,48 @@ export function LearnTab() {
     );
   }, [languageFeatureDimQuery.data?.languages]);
 
-  const languageFeatureLangSelectionValid = useMemo(() => {
-    const trim = languageFeatureLang.trim();
-    if (!trim) return false;
-    return languageFeatureLanguages.some((l) => l.language_code === trim);
-  }, [languageFeatureLang, languageFeatureLanguages]);
-
-  useEffect(() => {
+  /** Effective language for queries and radios (auto-default when list loads or selection becomes invalid). */
+  const resolvedLanguageFeatureLang = useMemo(() => {
     if (languageFeatureDimQuery.isPending || !languageFeatureDimQuery.isSuccess) {
-      return;
+      return languageFeatureLang;
     }
     if (languageFeatureLanguages.length === 0) {
-      setLanguageFeatureLang("");
-      return;
+      return "";
     }
-    setLanguageFeatureLang((prev) => {
-      if (languageFeatureLanguages.some((l) => l.language_code === prev)) {
-        return prev;
-      }
-      return languageFeatureLanguages[0].language_code;
-    });
+    const trimmed = languageFeatureLang.trim();
+    if (
+      trimmed &&
+      languageFeatureLanguages.some((l) => l.language_code === trimmed)
+    ) {
+      return trimmed;
+    }
+    return languageFeatureLanguages[0].language_code;
   }, [
     languageFeatureDimQuery.isPending,
     languageFeatureDimQuery.isSuccess,
     languageFeatureLanguages,
+    languageFeatureLang,
   ]);
+
+  const languageFeatureLangSelectionValid = useMemo(() => {
+    const trim = resolvedLanguageFeatureLang.trim();
+    if (!trim) return false;
+    return languageFeatureLanguages.some((l) => l.language_code === trim);
+  }, [resolvedLanguageFeatureLang, languageFeatureLanguages]);
 
   const languageFeatureGrammarQueriesEnabled =
     languageFeatureDimQuery.isSuccess && languageFeatureLangSelectionValid;
 
   const languageFeatureCountsQuery = useQuery({
     queryKey: adminQueryKeys.languageFeatureLemmaCounts(
-      languageFeatureLangKey,
+      resolvedLanguageFeatureLang,
       languageFeaturePrimaryOnly,
       languageFeatureCefr,
       languageFeatureCategory,
     ),
     enabled: languageFeatureGrammarQueriesEnabled,
     queryFn: async () => {
-      const language = languageFeatureLang.trim();
+      const language = resolvedLanguageFeatureLang.trim();
       const cefrTrim = languageFeatureCefr.trim();
       const catTrim = languageFeatureCategory.trim();
       return getGrammarFeatureLemmaCounts({
@@ -195,13 +196,13 @@ export function LearnTab() {
 
   const languageFeatureReadStatsQuery = useQuery({
     queryKey: adminQueryKeys.languageFeatureReadStats(
-      languageFeatureLangKey,
+      resolvedLanguageFeatureLang,
       languageFeatureCefr,
       languageFeatureCategory,
     ),
     enabled: languageFeatureGrammarQueriesEnabled,
     queryFn: async () => {
-      const language = languageFeatureLang.trim();
+      const language = resolvedLanguageFeatureLang.trim();
       const cefrTrim = languageFeatureCefr.trim();
       const catTrim = languageFeatureCategory.trim();
       return getGrammarFeatureReadStats({
@@ -226,7 +227,10 @@ export function LearnTab() {
   const languageFeatureCefrLevels = languageFeatureDimQuery.data?.cefr_levels ?? [];
   const languageFeatureCategories = languageFeatureDimQuery.data?.categories ?? [];
   const languageFeatureDimLoading = languageFeatureDimQuery.isPending;
-  const languageFeatureRows = languageFeatureCountsQuery.data?.rows ?? [];
+  const languageFeatureRows = useMemo(
+    () => languageFeatureCountsQuery.data?.rows ?? [],
+    [languageFeatureCountsQuery.data],
+  );
   const languageFeatureCountsLoading =
     languageFeatureDimLoading ||
     (languageFeatureDimQuery.isSuccess &&
@@ -542,7 +546,9 @@ export function LearnTab() {
                         <input
                           type="radio"
                           name="grammar-learning-lang"
-                          checked={languageFeatureLang === lang.language_code}
+                          checked={
+                            resolvedLanguageFeatureLang === lang.language_code
+                          }
                           onChange={() =>
                             setLanguageFeatureLang(lang.language_code)
                           }

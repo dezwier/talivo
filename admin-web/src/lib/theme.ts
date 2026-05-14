@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 const STORAGE_KEY = 'admin-web-theme'
 
@@ -34,24 +34,30 @@ export function bootstrapTheme(): void {
   applyTheme(getThemePreference())
 }
 
+function subscribeDataTheme(onStoreChange: () => void): () => void {
+  const el = document.documentElement
+  const obs = new MutationObserver(() => {
+    onStoreChange()
+  })
+  obs.observe(el, { attributes: true, attributeFilter: ['data-theme'] })
+  return () => {
+    obs.disconnect()
+  }
+}
+
 /**
  * Resolved CSS variable (e.g. --app-text) for Chart.js canvas, which does not inherit theme color.
  * Updates when `data-theme` on <html> changes.
  */
 export function useResolvedCssVar(propertyName: string, fallback: string): string {
-  const read = () => {
-    const v = getComputedStyle(document.documentElement)
-      .getPropertyValue(propertyName)
-      .trim()
-    return v || fallback
-  }
-  const [value, setValue] = useState(read)
-  useLayoutEffect(() => {
-    setValue(read())
-    const el = document.documentElement
-    const obs = new MutationObserver(() => setValue(read()))
-    obs.observe(el, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => obs.disconnect()
-  }, [propertyName, fallback])
-  return value
+  return useSyncExternalStore(
+    subscribeDataTheme,
+    () => {
+      const v = getComputedStyle(document.documentElement)
+        .getPropertyValue(propertyName)
+        .trim()
+      return v || fallback
+    },
+    () => fallback,
+  )
 }
