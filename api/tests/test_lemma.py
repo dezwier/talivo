@@ -137,7 +137,7 @@ def test_get_lemmas_by_concept_includes_entry_kind_and_lemma_word(
 
 
 def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
-    """POST /api/v1/lemma/generate-ipa returns generated IPA."""
+    """POST /api/v1/lemma/generate-ipa returns generated IPA (normalized by schema)."""
     def _mock_call_gemini_api(prompt: str, system_instruction=None):
         _ = prompt, system_instruction
         return (
@@ -169,7 +169,8 @@ def test_generate_ipa_from_phrase_returns_200(client: TestClient, monkeypatch):
     )
     assert response.status_code == 200
     data = response.json()
-    assert data["ipa"] == "/ha.lo/"
+    # normalize_ipa() strips common IPA delimiters (e.g. slashes) on the response model.
+    assert data["ipa"] == "ha.lo"
 
 
 def test_generate_ipa_from_phrase_empty_returns_400(client: TestClient):
