@@ -181,7 +181,8 @@ class DictionaryService {
   Future<Map<String, dynamic>?> getTopicDataOnly(int? topicId) async {
     if (topicId == null) return null;
     try {
-      return await _apiClient.get('/topics/$topicId', skipAuth: true)
+      // Use auth when available so private / shared topics resolve (public still works without a token).
+      return await _apiClient.get('/topics/$topicId', skipAuth: false)
           as Map<String, dynamic>;
     } on NotFoundException {
       return null;
@@ -380,7 +381,6 @@ class DictionaryService {
     int? userId,
     String? nativeLanguageCode,
   }) async {
-    // Start all API calls in parallel
     final conceptFuture = _fetchConceptData(conceptId, userId: userId);
     final lemmasFuture = _fetchLemmas(
       conceptId,
@@ -389,35 +389,55 @@ class DictionaryService {
       nativeLanguageCode: nativeLanguageCode,
     );
 
-    // Wait for concept data first (needed to check for topic_id)
     final conceptData = await conceptFuture;
-    final topicId = conceptData['topic_id'] as int?;
+    final topicIds = _topicIdsFromConceptPayload(conceptData);
+    final topicFutures = <Future<Map<String, dynamic>?>>[
+      for (final id in topicIds) getTopicDataOnly(id),
+    ];
 
-    // Start topic fetch if needed, otherwise use completed future
-    final topicFuture = getTopicDataOnly(topicId);
-
-    // Wait for lemmas and topic in parallel
-    final results = await Future.wait([
+    final parallelResults = await Future.wait<Object?>([
       lemmasFuture,
-      topicFuture,
+      ...topicFutures,
     ]);
 
-    final lemmasData = results[0] as List<dynamic>;
-    final topicData = results[1] as Map<String, dynamic>?;
+    final lemmasData = parallelResults.first as List<dynamic>;
+    final topicDetails = parallelResults
+        .skip(1)
+        .map((e) => e as Map<String, dynamic>?)
+        .toList();
 
-    // Extract topic information
+    final topicsList = <Map<String, dynamic>>[];
+    for (var i = 0; i < topicIds.length; i++) {
+      final tid = topicIds[i];
+      final topicData = i < topicDetails.length ? topicDetails[i] : null;
+      topicsList.add({
+        'id': tid,
+        'name': (topicData?['name'] as String?) ?? '',
+        'icon': topicData?['icon'] as String?,
+      });
+    }
+
+    final int? topicId = topicIds.isNotEmpty ? topicIds.first : null;
     String? topicName;
     String? topicDescription;
     String? topicIcon;
-    if (topicData != null) {
-      topicName = topicData['name'] as String?;
-      topicDescription = topicData['description'] as String?;
-      topicIcon = topicData['icon'] as String?;
+    if (topicsList.isNotEmpty) {
+      topicName = topicsList.first['name'] as String?;
+      topicDescription = null;
+      topicIcon = topicsList.first['icon'] as String?;
     }
+
+    final rawUserId = conceptData['user_id'];
+    final int? ownerUserId = rawUserId is int
+        ? rawUserId
+        : rawUserId is num
+            ? rawUserId.toInt()
+            : null;
 
     // Construct PairedDictionaryItem format from concept + lemmas
     final item = <String, dynamic>{
       'concept_id': conceptId,
+      'user_id': ownerUserId,
       'lemmas': lemmasData,
       'concept_term': conceptData['term'],
       'concept_description': conceptData['description'],
@@ -429,10 +449,26 @@ class DictionaryService {
       'topic_name': topicName,
       'topic_description': topicDescription,
       'topic_icon': topicIcon,
+      'topics': topicsList,
     };
 
     return {
       'item': item,
     };
+  }
+
+  /// Reads [topic_ids] from GET /concepts/:id JSON (see [ConceptResponse]).
+  static List<int> _topicIdsFromConceptPayload(Map<String, dynamic> conceptData) {
+    final raw = conceptData['topic_ids'];
+    if (raw is! List<dynamic>) return [];
+    final ids = <int>[];
+    for (final e in raw) {
+      if (e is int) {
+        ids.add(e);
+      } else if (e is num) {
+        ids.add(e.toInt());
+      }
+    }
+    return ids;
   }
 }
