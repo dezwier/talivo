@@ -3,7 +3,6 @@ part of 'close_exercise_widget.dart';
 extension _CloseExerciseContent on _CloseExerciseWidgetState {
   Widget _buildCloseExerciseBody(BuildContext context) {
     const contentHorizontalPadding = 32.0;
-    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
     const nextButtonHeight = 48.0;
     const nextButtonMargin = 16.0;
     final safeBottomInset = MediaQuery.paddingOf(context).bottom;
@@ -164,10 +163,6 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         !_hasAnswered && !_waitingForAudio.value && _areAllWordsFilled();
     final showActionButtons = !_hasAnswered && !_waitingForAudio.value;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
-    _ensureInputAreaVisibleAboveKeyboard(
-      keyboardInset: keyboardInset,
-      enabled: showActionButtons,
-    );
     final evalLanguages =
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
     final canRenderEvaluationCard =
@@ -461,6 +456,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         frontLearningTitleOverrideBuilder: (_, __, ___) => buildExerciseInput(),
         compactInputDescriptionSpacing: true,
         dismissKeyboardOnInteraction: true,
+        onPhysicalBackFaceVisibleChanged: _onExerciseCardPhysicalBackVisibility,
       );
     }
 
@@ -563,95 +559,83 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
           ),
         );
       },
-      child: GestureDetector(
-        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-        behavior: HitTestBehavior.translucent,
-        child: SingleChildScrollView(
-          controller: _scrollController,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!showEvaluationOnly) ...[
-                const SizedBox(height: 12),
-                Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: contentHorizontalPadding / 2,
-                  ),
-                  child: canRenderEvaluationCard
-                      ? buildExerciseCard()
-                      : _CloseExerciseFallbackTurnableCard(
-                          imageUrl: imageUrl,
-                          frontContent: buildExerciseInput(),
-                          backContent: Text.rich(
-                            TextSpan(
-                              children: textSpansForSingleScriptPhrase(
-                                closeLearningEv
-                                    ? transcribeToTengwar(_originalPhrase)
-                                    : _originalPhrase,
-                                closeRevealedPhraseRichBaseStyle,
-                                scriptName: learningScriptMeta.scriptName,
-                                scriptCode: learningScriptMeta.scriptCode,
-                                learningFontSizeFromApi:
-                                    learningScriptMeta.learningFontSize,
-                                useTengwarFont: closeLearningEv,
-                                applyDbScriptSizing: applyExerciseSizing,
-                                learningFontSizingContext:
-                                    learningFontSizingContext,
-                              ),
-                            ),
-                            textAlign: TextAlign.center,
-                            textHeightBehavior:
-                                kScriptAwareRichTextHeightBehavior,
-                          ),
-                        ),
-                ),
-                if (showActionButtons)
-                  _CloseExerciseActionButtonsRow(
-                    showEnterButton: showEnterButton,
-                    onSkip: _handleSkip,
-                    onHint: _handleHint,
-                    onEnter: () {
-                      _evaluateAllWords();
-                      _handleComplete();
-                    },
-                  ),
-                SizedBox(
-                  height: 10 + keyboardInset,
-                ),
-              ] else ...[
-                const SizedBox(height: 12),
-                if (canRenderEvaluationCard)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: buildEvaluationCard(),
-                  )
-                else
-                  buildEvaluatedPhrase(),
-                if (_hasRedLetters)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Text('Mark as correct'),
-                          Checkbox(
-                            value: _markAsCorrectOverride,
-                            visualDensity: VisualDensity.compact,
-                            onChanged: (value) =>
-                                _setMarkAsCorrectOverride(value ?? false),
-                          ),
-                        ],
-                      ),
+      child: ClozeExercisePhaseLayout(
+        showEvaluationOnly: showEvaluationOnly,
+        inputTopSpacing: 12,
+        inputCardHorizontalPadding: contentHorizontalPadding / 2,
+        inputCard: canRenderEvaluationCard
+            ? buildExerciseCard()
+            : ClozeFallbackTurnableExerciseCard(
+                imageUrl: imageUrl,
+                faceContentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                onPhysicalBackFaceVisibleChanged:
+                    _onExerciseCardPhysicalBackVisibility,
+                frontContent: buildExerciseInput(),
+                backContent: Text.rich(
+                  TextSpan(
+                    children: textSpansForSingleScriptPhrase(
+                      closeLearningEv
+                          ? transcribeToTengwar(_originalPhrase)
+                          : _originalPhrase,
+                      closeRevealedPhraseRichBaseStyle,
+                      scriptName: learningScriptMeta.scriptName,
+                      scriptCode: learningScriptMeta.scriptCode,
+                      learningFontSizeFromApi:
+                          learningScriptMeta.learningFontSize,
+                      useTengwarFont: closeLearningEv,
+                      applyDbScriptSizing: applyExerciseSizing,
+                      learningFontSizingContext: learningFontSizingContext,
                     ),
                   ),
-                SizedBox(
-                  height: showEvaluationOnly ? bottomNextButtonSlotHeight : 24,
+                  textAlign: TextAlign.center,
+                  textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                 ),
-              ],
-            ],
-          ),
+              ),
+        inputActions: showActionButtons
+            ? _CloseExerciseActionButtonsRow(
+                showEnterButton: showEnterButton,
+                onSkip: _handleSkip,
+                onHint: _handleHint,
+                onEnter: () {
+                  _evaluateAllWords();
+                  _handleComplete();
+                },
+              )
+            : null,
+        evaluationScrollChild: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: 12),
+            if (canRenderEvaluationCard)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: buildEvaluationCard(),
+              )
+            else
+              buildEvaluatedPhrase(),
+            if (_hasRedLetters)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Mark as correct'),
+                      Checkbox(
+                        value: _markAsCorrectOverride,
+                        visualDensity: VisualDensity.compact,
+                        onChanged: (value) =>
+                            _setMarkAsCorrectOverride(value ?? false),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            SizedBox(
+              height: showEvaluationOnly ? bottomNextButtonSlotHeight : 24,
+            ),
+          ],
         ),
       ),
     );

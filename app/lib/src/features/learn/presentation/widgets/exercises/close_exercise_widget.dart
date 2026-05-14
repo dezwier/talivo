@@ -9,11 +9,12 @@ import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
-import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_exercise_phase_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_fallback_turnable_exercise_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/close_exercise_intents.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
@@ -73,8 +74,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   int _currentBlankIndex = 0; // Which blank word is currently being filled
   TextEditingController? _inputController;
   FocusNode? _inputFocusNode;
-  final ScrollController _scrollController = ScrollController();
-  double _lastKeyboardInset = 0;
   final List<bool> _isCorrect = []; // Track if each word is correct
   int _previousInputLength =
       0; // Track previous input length to detect backspace
@@ -141,36 +140,10 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     }
   }
 
-  void _ensureInputAreaVisibleAboveKeyboard({
-    required double keyboardInset,
-    required bool enabled,
-  }) {
-    final keyboardJustOpened = _lastKeyboardInset <= 0 && keyboardInset > 0;
-    final keyboardInsetIncreased = keyboardInset > _lastKeyboardInset + 1;
-    _lastKeyboardInset = keyboardInset;
-
-    if (!enabled || (!keyboardJustOpened && !keyboardInsetIncreased)) {
-      return;
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
-      final position = _scrollController.position;
-      final target = position.maxScrollExtent;
-      if (target <= position.pixels) return;
-      _scrollController.animateTo(
-        target,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-      );
-    });
-  }
-
   @override
   void dispose() {
     _cursorBlinkTimer?.cancel();
     _waitingForAudio.dispose();
-    _scrollController.dispose();
     _inputController?.dispose();
     _inputFocusNode?.dispose();
     super.dispose();
@@ -178,7 +151,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   void _resetState() {
     _blankAdvanceToken++;
-    _lastKeyboardInset = 0;
     _initializeWords();
     final imageUrl = widget.exercise.concept['image_url'] as String?;
     if (imageUrl != null && imageUrl.isNotEmpty) {
@@ -597,6 +569,16 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       );
     }
     widget.onComplete();
+  }
+
+  /// Restore IME focus when the user returns to the input face after flipping away.
+  void _onExerciseCardPhysicalBackVisibility(bool physicalBackVisible) {
+    if (physicalBackVisible) return;
+    if (_hasAnswered || _waitingForAudio.value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _hasAnswered || _waitingForAudio.value) return;
+      _inputFocusNode?.requestFocus();
+    });
   }
 
   /// Handle tap on a blank word

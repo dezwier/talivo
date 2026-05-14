@@ -207,7 +207,7 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
                 child: TextField(
                   controller: inputController,
                   focusNode: inputFocusNode,
-                  autofocus: true,
+                  autofocus: false,
                   showCursor: false,
                   cursorColor: Colors.transparent,
                   cursorWidth: 0,
@@ -326,72 +326,6 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _CloseExerciseFallbackTurnableCard extends StatelessWidget {
-  final String imageUrl;
-  final Widget frontContent;
-  final Widget backContent;
-
-  const _CloseExerciseFallbackTurnableCard({
-    required this.imageUrl,
-    required this.frontContent,
-    required this.backContent,
-  });
-
-  Widget _face(BuildContext context, Widget content) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.12),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AspectRatio(
-            aspectRatio: 1,
-            child: Image.network(
-              imageUrl,
-              fit: BoxFit.cover,
-              cacheWidth: 1024,
-              cacheHeight: 1024,
-              filterQuality: FilterQuality.medium,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  child: Icon(
-                    Icons.broken_image,
-                    size: 64,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.3),
-                  ),
-                );
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-            child: content,
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return TurnableYAxisCard(
-      borderRadius: 16,
-      outerPadding: EdgeInsets.zero,
-      dismissKeyboardOnInteraction: true,
-      front: _face(context, frontContent),
-      back: _face(context, backContent),
     );
   }
 }

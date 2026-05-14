@@ -8,11 +8,12 @@ import 'package:archipelago/src/features/learn/utils/cloze_evaluation.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
-import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_exercise_phase_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_fallback_turnable_exercise_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -77,8 +78,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
   String _originalPhrase = '';
   final TextEditingController _inputController = TextEditingController();
   final FocusNode _inputFocusNode = FocusNode();
-  final ScrollController _scrollController = ScrollController();
-  double _lastKeyboardInset = 0;
   bool _hasAnswered = false;
 
   /// Updates without [setState] when autoplay finishes so the evaluation card is not rebuilt.
@@ -98,12 +97,29 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     return learningLemma['script_id'] ?? learningLemma['id'];
   }
 
+  void _scheduleExerciseInputFocus() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _hasAnswered || _waitingForAudio.value) return;
+      _inputFocusNode.requestFocus();
+    });
+  }
+
+  void _onExerciseCardPhysicalBackVisibility(bool physicalBackVisible) {
+    if (physicalBackVisible) return;
+    if (_hasAnswered || _waitingForAudio.value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _hasAnswered || _waitingForAudio.value) return;
+      _inputFocusNode.requestFocus();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     _inputFocusNode.addListener(_handleInputFocusChange);
     _resetState();
     _startTracking();
+    _scheduleExerciseInputFocus();
   }
 
   @override
@@ -120,6 +136,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
         oldScriptIdentity != newScriptIdentity) {
       _resetState();
       _startTracking();
+      _scheduleExerciseInputFocus();
     }
   }
 
@@ -135,7 +152,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     _inputFocusNode.removeListener(_handleInputFocusChange);
     _inputController.dispose();
     _inputFocusNode.dispose();
-    _scrollController.dispose();
     _waitingForAudio.dispose();
     super.dispose();
   }
@@ -145,33 +161,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     // No programmatic scrolling here: keep keyboard/focus transitions paint-safe.
   }
 
-  void _ensureInputAreaVisibleAboveKeyboard({
-    required double keyboardInset,
-    required bool enabled,
-  }) {
-    final keyboardJustOpened = _lastKeyboardInset <= 0 && keyboardInset > 0;
-    final keyboardInsetIncreased = keyboardInset > _lastKeyboardInset + 1;
-    _lastKeyboardInset = keyboardInset;
-
-    if (!enabled || (!keyboardJustOpened && !keyboardInsetIncreased)) {
-      return;
-    }
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scrollController.hasClients) return;
-      final position = _scrollController.position;
-      final target = position.maxScrollExtent;
-      if (target <= position.pixels) return;
-      _scrollController.animateTo(
-        target,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-      );
-    });
-  }
-
   void _resetState() {
-    _lastKeyboardInset = 0;
     _initializePhrase();
     final imageUrl = widget.exercise.concept['image_url'] as String?;
     if (imageUrl != null && imageUrl.isNotEmpty) {

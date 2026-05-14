@@ -1,0 +1,95 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
+
+/// Fallback dictionary-less shell for close / cloze-free: image compresses vertically
+/// when the parent supplies a bounded height (e.g. [Expanded] input phase column).
+class ClozeFallbackTurnableExerciseCard extends StatelessWidget {
+  const ClozeFallbackTurnableExerciseCard({
+    super.key,
+    required this.imageUrl,
+    required this.frontContent,
+    required this.backContent,
+    this.faceContentPadding = const EdgeInsets.fromLTRB(16, 8, 16, 16),
+    this.onPhysicalBackFaceVisibleChanged,
+  });
+
+  final String imageUrl;
+  final Widget frontContent;
+  final Widget backContent;
+  final EdgeInsets faceContentPadding;
+  final ValueChanged<bool>? onPhysicalBackFaceVisibleChanged;
+
+  Widget _face(BuildContext context, Widget content) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border.all(
+          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.12),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final w = constraints.maxWidth;
+                final h = constraints.maxHeight;
+                final side = math.min(w, h);
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: w,
+                    height: side,
+                    child: Image.network(
+                      imageUrl,
+                      fit: BoxFit.cover,
+                      cacheWidth: 1024,
+                      cacheHeight: 1024,
+                      filterQuality: FilterQuality.medium,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          child: Icon(
+                            Icons.broken_image,
+                            size: 64,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.3),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: faceContentPadding,
+            child: content,
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TurnableYAxisCard(
+      borderRadius: 16,
+      outerPadding: const EdgeInsets.symmetric(vertical: 8.0),
+      dismissKeyboardOnInteraction: true,
+      prelayoutFacesForHeight: false,
+      fixedFaceHeight: null,
+      onPhysicalBackFaceVisibleChanged: onPhysicalBackFaceVisibleChanged,
+      front: _face(context, frontContent),
+      back: _face(context, backContent),
+    );
+  }
+}

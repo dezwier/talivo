@@ -130,6 +130,12 @@ class DictionaryItemWidget extends StatefulWidget {
   final bool reproductionShowDescriptionForAllEntries;
   final bool prelayoutHiddenSizingFaces;
 
+  /// Fires when the Y-axis flip crosses between physical front and back (edges only).
+  ///
+  /// Prefer this over polling flip angle; paired with [dismissKeyboardOnInteraction]
+  /// the widget dismisses the IME once when the back face becomes visible.
+  final ValueChanged<bool>? onPhysicalBackFaceVisibleChanged;
+
   /// After generating or refetching grammar breakdown, refresh this concept from the server.
   final Future<void> Function(int conceptId)? onRefreshConcept;
 
@@ -184,6 +190,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.dismissKeyboardOnInteraction = false,
     this.reproductionShowDescriptionForAllEntries = false,
     this.prelayoutHiddenSizingFaces = true,
+    this.onPhysicalBackFaceVisibleChanged,
     this.onRefreshConcept,
   });
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 import 'package:archipelago/src/common_widgets/card_face_specular_overlay.dart';
 
 /// Y-axis 3D flip shell aligned with dictionary cards ([DictionaryItemWidget]).
@@ -18,6 +19,7 @@ class TurnableYAxisCard extends StatefulWidget {
     this.fixedFaceHeight,
     this.dismissKeyboardOnInteraction = false,
     this.prelayoutFacesForHeight = true,
+    this.onPhysicalBackFaceVisibleChanged,
   });
 
   final Widget front;
@@ -32,6 +34,7 @@ class TurnableYAxisCard extends StatefulWidget {
   final double? fixedFaceHeight;
   final bool dismissKeyboardOnInteraction;
   final bool prelayoutFacesForHeight;
+  final ValueChanged<bool>? onPhysicalBackFaceVisibleChanged;
 
   @override
   State<TurnableYAxisCard> createState() => _TurnableYAxisCardState();
@@ -43,6 +46,7 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
   double _cardWidth = 1;
   bool _isDraggingHorizontally = false;
   double _lastTapTargetAngle = 0;
+  bool _reportedPhysicalBackFaceVisible = false;
 
   static const double _halfTurnRadians = math.pi;
   static const double _fullTurnRadians = 2 * math.pi;
@@ -55,9 +59,37 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
 
   double get _rotationAngle => _flipController.value;
 
-  void _dismissKeyboardIfNeeded() {
-    if (!widget.dismissKeyboardOnInteraction) return;
+  void _tearDownKeyboardConnection() {
+    if (!mounted) return;
     FocusManager.instance.primaryFocus?.unfocus();
+    SystemChannels.textInput.invokeMethod('TextInput.hide');
+  }
+
+  void _reportPhysicalBackFaceVisibleEdges() {
+    final angle = _normalizedSignedAngle(_rotationAngle);
+    final normalized = _normalizedAngle(angle);
+    final visibleNow =
+        normalized > (math.pi / 2) && normalized < (3 * math.pi / 2);
+    if (visibleNow == _reportedPhysicalBackFaceVisible) return;
+    final wasVisible = _reportedPhysicalBackFaceVisible;
+    _reportedPhysicalBackFaceVisible = visibleNow;
+
+    if (widget.dismissKeyboardOnInteraction && visibleNow && !wasVisible) {
+      _tearDownKeyboardConnection();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        SystemChannels.textInput.invokeMethod('TextInput.hide');
+      });
+    }
+
+    final cb = widget.onPhysicalBackFaceVisibleChanged;
+    if (cb != null) {
+      final arg = visibleNow;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        cb(arg);
+      });
+    }
   }
 
   @override
@@ -68,7 +100,9 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
       value: 0,
       duration: const Duration(milliseconds: 260),
     )..addListener(() {
-        if (mounted) setState(() {});
+        if (!mounted) return;
+        _reportPhysicalBackFaceVisibleEdges();
+        setState(() {});
       });
   }
 
@@ -78,6 +112,14 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
     if (widget.resetIdentity != oldWidget.resetIdentity) {
       _flipController.value = 0;
       _lastTapTargetAngle = 0;
+      _reportedPhysicalBackFaceVisible = false;
+      final cb = widget.onPhysicalBackFaceVisibleChanged;
+      if (cb != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          cb(false);
+        });
+      }
     }
   }
 
@@ -101,7 +143,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
   }
 
   void _onHorizontalDragStart(DragStartDetails details) {
-    _dismissKeyboardIfNeeded();
     _flipController.stop();
     _lastTapTargetAngle =
         (_rotationAngle / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
@@ -182,7 +223,8 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
         final normalizedAngle = _normalizedAngle(angle);
         final sideTilt = 0.01 * math.sin(angle);
         final shadowSideShift = 10.0 * math.sin(angle);
-        final shadowIntensity = 0.05 + (0.07 * math.sin(angle).abs());
+        // Match [DictionaryItemWidget] flip shadow so learn fallback tiles match Cards tab.
+        final shadowIntensity = 0.12 + (0.10 * math.sin(angle).abs());
         final isBackVisible = normalizedAngle > (math.pi / 2) &&
             normalizedAngle < (3 * math.pi / 2);
 
@@ -238,8 +280,9 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: shadowIntensity),
-                      blurRadius: 18,
-                      offset: Offset(shadowSideShift, 6),
+                      blurRadius: 24,
+                      spreadRadius: 1.0,
+                      offset: Offset(shadowSideShift, 8),
                     ),
                   ],
                 ),
@@ -290,7 +333,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
     final wrappedCard = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) {
-        _dismissKeyboardIfNeeded();
         final tapX = details.localPosition.dx;
         final isLeftHalf = tapX <= (_cardWidth / 2);
         _flipByOneFace(turnLeft: isLeftHalf);
