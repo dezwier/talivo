@@ -577,7 +577,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       learningLanguageCode: _controller.targetLanguageCode,
     );
     final learnEnabled = showLongPress;
-    final reportEnabled = showLongPress && _dictionaryItemCanReport(item);
+    final reportEnabled = showLongPress;
     final languagesWithGender = _allLanguages
         .where((language) => language.hasGender)
         .map((language) => language.code.toLowerCase())
@@ -750,13 +750,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       topic: topic,
       currentUser: currentUser,
     );
-  }
-
-  bool _dictionaryItemCanReport(PairedDictionaryItem item) {
-    final s = item.sourceCard;
-    final t = item.targetCard;
-    if (s == null || t == null) return false;
-    return s.id > 0 && t.id > 0;
   }
 
   String _buildPhraseCountText() {
