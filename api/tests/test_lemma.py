@@ -27,6 +27,15 @@ from app.services.prompt_service import generate_lemma_user_prompt
 
 
 def _ensure_language_has_latin_default_script(session: Session, language_code: str) -> int:
+    if session.get(Language, language_code) is None:
+        session.add(
+            Language(
+                code=language_code,
+                name=f"Test language ({language_code})",
+            )
+        )
+        session.commit()
+
     latin_script = session.exec(select(Script).where(Script.code == "latin")).first()
     if latin_script is None:
         latin_script = Script(code="latin", name="Latin", type="alphabet")
