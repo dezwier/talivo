@@ -239,8 +239,10 @@ class _TopicDrawerState extends State<TopicDrawer> {
           existingItem?.userId != null) {
         itemJson['user_id'] = existingItem!.userId;
       }
+      // Only merge when the payload has no `topics` key. Empty list means the
+      // concept truly has no topics; do not resurrect stale UI from [existingItem].
       final incomingTopics = itemJson['topics'] as List<dynamic>?;
-      if ((incomingTopics == null || incomingTopics.isEmpty) &&
+      if (incomingTopics == null &&
           existingItem != null &&
           existingItem.topics.isNotEmpty) {
         itemJson['topics'] = existingItem.topics;

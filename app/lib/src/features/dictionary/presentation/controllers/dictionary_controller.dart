@@ -533,7 +533,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         itemJson['user_id'] = existingItem!.userId;
       }
       final incomingTopics = itemJson['topics'] as List<dynamic>?;
-      if ((incomingTopics == null || incomingTopics.isEmpty) &&
+      if (incomingTopics == null &&
           existingItem != null &&
           existingItem.topics.isNotEmpty) {
         itemJson['topics'] = existingItem.topics;
