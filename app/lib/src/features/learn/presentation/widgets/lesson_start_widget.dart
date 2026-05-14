@@ -180,9 +180,10 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final dueCardsCount =
         LessonCountsSummary.dueCount(widget.leitnerDistribution);
     final colorScheme = Theme.of(context).colorScheme;
-    final canStartAnyScenario = widget.onGenerateAndStartLesson != null &&
-        widget.cardCount > 0 &&
-        widget.isOnline;
+    // Per-button `scenarioCount` (from Leitner) gates each scenario; `cardCount` is concepts for the
+    // current workout and is zero right after a learning-language switch until prefetch completes.
+    final canStartAnyScenario =
+        widget.onGenerateAndStartLesson != null && widget.isOnline;
     final labelStyle = TextStyle(
       fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 16),
     );

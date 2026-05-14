@@ -21,7 +21,8 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   bool _hasSignalledSplashReady = false;
   bool _isLanguageSwitchInProgress = false;
 
-  /// True from language-switch until post-switch `_handleRefresh` completes; lesson scenario buttons stay off until then.
+  /// True during language-switch load (topics/scripts/prefs + Leitner); hub progress and lesson
+  /// scenario buttons stay gated until this clears. Workout prefetch runs afterward without holding this.
   bool _learnHubLessonActionsPending = false;
   final UserLanguageSwitchCoordinator _languageSwitchCoordinator =
       UserLanguageSwitchCoordinator();
