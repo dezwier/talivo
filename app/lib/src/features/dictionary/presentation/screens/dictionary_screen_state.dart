@@ -658,81 +658,24 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final learningCode =
         (_controller.targetLanguageCode ?? '').trim().toLowerCase();
     if (user == null || learningCode.isEmpty) return null;
-
-    final result = await LearnService.getNewCards(
-      userId: user.id,
-      language: learningCode,
-      nativeLanguage: user.langNative,
-      maxN: 1,
-      includeWithUserLemma: false,
-      includeWithoutUserLemma: true,
-      cardMode: 'new',
+    return learnBlockedMessageForNewCard(
+      context: context,
+      user: user,
+      learningLanguageCode: learningCode,
       conceptId: item.conceptId,
-      learningScriptCodes: null,
     );
-    if (!mounted) return null;
-
-    if (result['success'] != true) {
-      return result['message'] as String? ?? 'Could not check learning status';
-    }
-
-    final concepts = result['concepts'] as List<dynamic>? ?? const [];
-    if (concepts.isNotEmpty) {
-      return null;
-    }
-
-    var hasMultipleScripts = false;
-    try {
-      final scripts = await LearnService.getLanguageScripts(
-        languageCode: learningCode,
-      );
-      hasMultipleScripts = scripts.length >= 2;
-    } catch (_) {}
-    return hasMultipleScripts
-        ? 'You are already learning this card (all scripts).'
-        : 'You are already learning this card.';
   }
 
   Future<void> _handleGenerateMissingLemmaForLanguage(
     int conceptId,
     String languageCode,
   ) async {
-    final l10n = AppLocalizations.of(context)!;
-    final isOnline =
-        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
-    if (!isOnline) {
-      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
-      return;
-    }
-    final normalizedLanguageCode = languageCode.trim().toLowerCase();
-    if (normalizedLanguageCode.isEmpty) return;
-    final quotaResult = await ConceptService.getDailyQuota();
-    final remaining =
-        (quotaResult['success'] == true && quotaResult['data'] != null)
-            ? (quotaResult['data'] as Map<String, dynamic>)['remaining_today']
-                as int?
-            : null;
-    if (remaining != null && remaining <= 0) {
-      if (mounted) {
-        AppSnackbar.showError(context, l10n.lemmaRegenerateQuotaExceeded);
-      }
-      return;
-    }
-    final result = await FlashcardService.generateCardsForConcept(
+    await generateMissingLemmaForLanguage(
+      context,
       conceptId: conceptId,
-      languages: [normalizedLanguageCode],
+      languageCode: languageCode,
+      refreshConcept: _controller.refreshConceptItem,
     );
-    if (!mounted) return;
-    if (result['success'] != true) {
-      AppSnackbar.showError(
-        context,
-        l10n.lemmaRegenerateError(
-          result['message'] as String? ?? 'Unknown error',
-        ),
-      );
-      return;
-    }
-    await _controller.refreshConceptItem(conceptId);
   }
 
   void _handleDictionaryItemTopicTap(Map<String, dynamic> topicData) {

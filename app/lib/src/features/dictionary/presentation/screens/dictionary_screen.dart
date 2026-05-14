@@ -22,13 +22,10 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
-import 'package:archipelago/src/features/learn/data/learn_service.dart';
-import 'package:archipelago/src/features/create/data/concept_service.dart';
-import 'package:archipelago/src/features/create/data/flashcard_service.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_data_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_export_helper.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/helpers/dictionary_screen_handlers.dart';
-import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';

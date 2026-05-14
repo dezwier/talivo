@@ -4,9 +4,9 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/dictionary/domain/concept_edit_permission.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
-import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -40,6 +40,10 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
   /// Refetch topic list after grammar breakdown / concept refresh (same as Cards tab).
   final Future<void> Function(int conceptId)? onRefreshConcept;
 
+  /// When non-null, missing lemmas show generate (same as dictionary hub).
+  final Future<void> Function(int conceptId, String languageCode)?
+      onGenerateMissingLemma;
+
   /// When non-null, replaces the default topic-drawer empty copy (e.g. Leitner bin drawer).
   final String? emptyTitle;
   final String? emptyHint;
@@ -67,6 +71,7 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
     this.onAcceptShareRequest,
     this.onDeclineShareRequest,
     this.onRefreshConcept,
+    this.onGenerateMissingLemma,
     this.emptyTitle,
     this.emptyHint,
   });
@@ -169,7 +174,6 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
           currentUserId: currentUser.id,
           learningLanguageCode: currentUser.langLearning,
         );
-        final learnEnabled = true;
         return DictionaryItemWidget(
           item: item,
           sourceLanguageCode: currentUser.langNative,
@@ -192,48 +196,22 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
               ? ''
               : l10n.dictionaryLongPressEditDisabled,
           onEditPressed: () => onEdit(item, null),
-          learnEnabled: learnEnabled,
+          learnEnabled: true,
           learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
           onLearnPressed: () =>
               SingleConceptLessonNotifier().request(item.conceptId),
-          onLearnBlockedMessage: () async {
-            final learningCode = currentUser.langLearning?.trim().toLowerCase() ?? '';
-            if (learningCode.isEmpty) return null;
-            final result = await LearnService.getNewCards(
-              userId: currentUser.id,
-              language: learningCode,
-              nativeLanguage: currentUser.langNative,
-              maxN: 1,
-              includeWithUserLemma: false,
-              includeWithoutUserLemma: true,
-              cardMode: 'new',
-              conceptId: item.conceptId,
-              learningScriptCodes: null,
-            );
-            if (!context.mounted) return null;
-            if (result['success'] != true) {
-              return result['message'] as String? ?? 'Could not check learning status';
-            }
-            final concepts = result['concepts'] as List<dynamic>? ?? const [];
-            if (concepts.isNotEmpty) {
-              return null;
-            }
-            var hasMultipleScripts = false;
-            try {
-              final scripts = await LearnService.getLanguageScripts(
-                languageCode: learningCode,
-              );
-              hasMultipleScripts = scripts.length >= 2;
-            } catch (_) {}
-            return hasMultipleScripts
-                ? 'You are already learning this card (all scripts).'
-                : 'You are already learning this card.';
-          },
+          onLearnBlockedMessage: () => learnBlockedMessageForNewCard(
+            context: context,
+            user: currentUser,
+            learningLanguageCode: currentUser.langLearning ?? '',
+            conceptId: item.conceptId,
+          ),
           reportEnabled: false,
           reportDisabledMessage: '',
           onReportPressed: () {},
           onDelete: () => onDelete(item),
           onItemUpdated: onItemUpdated,
+          onGenerateMissingLemma: onGenerateMissingLemma,
           currentUserId: currentUser.id,
           useHubScrollableFaces: true,
           flashcardFacePair: DictionaryFlashcardFacePair.learning,

@@ -9,6 +9,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
@@ -484,6 +485,13 @@ class _TopicDrawerState extends State<TopicDrawer> {
                   onDelete: _handleDelete,
                   onItemUpdated: _handleItemUpdated,
                   onRefreshConcept: _refreshConceptItem,
+                  onGenerateMissingLemma: (conceptId, languageCode) =>
+                      generateMissingLemmaForLanguage(
+                    context,
+                    conceptId: conceptId,
+                    languageCode: languageCode,
+                    refreshConcept: _refreshConceptItem,
+                  ),
                   canEditCardsInTopic: topic.userShareStatus != 'pending' &&
                       (topic.userTopicOwner == true ||
                           topic.createdByUserId == widget.currentUser.id),
