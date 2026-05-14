@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -23,7 +25,6 @@ import 'package:archipelago/src/features/create/domain/selected_image_data.dart'
 import 'package:archipelago/src/features/create/presentation/widgets/create_concept_title_row.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/create_selection_card.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/create_topic_chips_row.dart';
-import 'package:archipelago/src/features/create/presentation/widgets/drawers/create_drawer.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
 
 part 'create_concept_section_models.dart';
@@ -400,7 +401,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                       const SizedBox(height: 16),
                       RepaintBoundary(
                         key: _tutorialCreateButtonKey,
-                        child: _buildOpenCreateDrawerButton(context),
+                        child: _buildCreateButton(context),
                       ),
                       if (!isOnline) ...[
                         const SizedBox(height: 12),
@@ -532,7 +533,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     );
   }
 
-  Widget _buildOpenCreateDrawerButton(BuildContext context) {
+  Widget _buildCreateButton(BuildContext context) {
     const buttonHeight = 48.0;
     final n = _controller.slotCount;
     final label = n > 1
@@ -564,7 +565,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       height: buttonHeight,
       child: isDark
           ? FilledButton(
-              onPressed: enabled ? () => _openCreateDrawer(context) : null,
+              onPressed: enabled
+                  ? () {
+                      FocusScope.of(context).unfocus();
+                      unawaited(_onCreatePressed(context));
+                    }
+                  : null,
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, buttonHeight),
                 padding:
@@ -576,7 +582,12 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
               child: _controller.isCreatingConcept ? progressChild : labelChild,
             )
           : ElevatedButton(
-              onPressed: enabled ? () => _openCreateDrawer(context) : null,
+              onPressed: enabled
+                  ? () {
+                      FocusScope.of(context).unfocus();
+                      unawaited(_onCreatePressed(context));
+                    }
+                  : null,
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size(0, buttonHeight),
                 padding:
@@ -588,26 +599,35 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     );
   }
 
-  void _openCreateDrawer(BuildContext context) {
-    final isOnline =
-        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
-    if (!isOnline) {
-      AppSnackbar.showError(
-        context,
-        AppLocalizations.of(context)!.offlineReconnectToContinue,
-      );
+  Future<void> _onCreatePressed(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    _updateCreateDrawerState();
+    final state = _createDrawerState.value;
+    if (!state.isOnline) {
+      if (mounted) {
+        AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      }
       return;
     }
-    final navigator = Navigator.of(context);
-    showCreateDrawer(
-      context,
-      controller: _controller,
-      drawerState: _createDrawerState,
-      onCreate: () async {
-        await _handleCreateCards();
-        if (mounted) navigator.pop();
-      },
-      onClose: () => navigator.pop(),
-    );
+    if (!_controller.isLoggedIn) {
+      if (mounted) {
+        AppSnackbar.showError(context, l10n.createLoggedOutCaption);
+      }
+      return;
+    }
+    if (state.incompleteCount > 0) {
+      final c = state.incompleteCount;
+      if (mounted) {
+        AppSnackbar.showError(
+          context,
+          c == 1
+              ? l10n.createDrawerIncompleteSlot
+              : l10n.createDrawerIncompleteSlots(c.toString()),
+        );
+      }
+      return;
+    }
+    if (_controller.isCreatingConcept) return;
+    await _handleCreateCards();
   }
 }
