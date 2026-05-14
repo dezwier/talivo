@@ -1,0 +1,165 @@
+part of 'dictionary_item.dart';
+
+/// Lays out child with full width but reports zero height to parent (for off-screen measurement).
+class _DictionaryZeroHeightMeasureDelegate extends SingleChildLayoutDelegate {
+  @override
+  Size getSize(BoxConstraints constraints) => Size(constraints.maxWidth, 0);
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      constraints;
+
+  @override
+  Offset getPositionForChild(Size size, Size childSize) => Offset.zero;
+
+  @override
+  bool shouldRelayout(covariant SingleChildLayoutDelegate oldDelegate) => false;
+}
+
+extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
+  double? _renderBoxHeight(GlobalKey key) {
+    final ctx = key.currentContext;
+    final ro = ctx?.findRenderObject();
+    if (ro is RenderBox && ro.hasSize) {
+      return ro.size.height;
+    }
+    return null;
+  }
+
+  void _scheduleAsymmetricMeasure() {
+    if (!widget.useHubScrollableFaces) return;
+    if (_asymMeasurePostFramePending) return;
+    _asymMeasurePostFramePending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _asymMeasurePostFramePending = false;
+      if (!mounted || !widget.useHubScrollableFaces) {
+        return;
+      }
+      // Must not read the visible flip Stack: its height follows [asymH] and would
+      // poison the baseline when the card is expanded.
+      final fh = _renderBoxHeight(_asymFrontMeasureKey);
+      final bh = _renderBoxHeight(_asymBackMeasureKey);
+      final hRest = _renderBoxHeight(_asymBackRestMeasureKey);
+      final innerW = widget.showImage
+          ? math.max(1.0, _cardWidth)
+          : math.max(1.0, _cardWidth - 32.0);
+      var changed = false;
+      if (fh != null &&
+          fh > 0 &&
+          (_asymFrontIntrinsicHeight == null ||
+              (fh - _asymFrontIntrinsicHeight!).abs() > 0.5)) {
+        _asymFrontIntrinsicHeight = fh;
+        changed = true;
+      }
+      if (bh != null &&
+          bh > 0 &&
+          (_asymBackIntrinsicHeight == null ||
+              (bh - _asymBackIntrinsicHeight!).abs() > 0.5)) {
+        _asymBackIntrinsicHeight = bh;
+        changed = true;
+      }
+      final needsBackImageAspect =
+          widget.flashcardFacePair.useExplanationBackLayout ||
+              widget.flashcardFacePair.isTestingStack;
+      if (needsBackImageAspect &&
+          widget.showImage &&
+          fh != null &&
+          hRest != null &&
+          fh > 0 &&
+          hRest > 0) {
+        final avail = fh - hRest;
+        final rawAspect = avail > 0 ? innerW / avail : double.infinity;
+        final nextAspect = rawAspect.clamp(0.2, _DictionaryItemWidgetState._kAsymBackImageAspectMax);
+        final prev = _asymComputedBackAspectRatio;
+        if (prev == null || (nextAspect - prev).abs() > 0.015) {
+          _asymComputedBackAspectRatio = nextAspect;
+          changed = true;
+        }
+      }
+      if (changed) _mutateDictionaryItemState(() {});
+    });
+  }
+
+  /// Hub cards: height follows the front face; explanation back can expand with chrome.
+  double? _hubCardFixedHeight() {
+    if (!widget.useHubScrollableFaces) return null;
+    final f = _asymFrontIntrinsicHeight;
+    if (f == null || f <= 0) return null;
+    if (widget.flashcardFacePair.useExplanationBackLayout) {
+      final b = _asymBackIntrinsicHeight;
+      if (_asymCardExpanded && b != null && b > f) {
+        return math.max(b, f) + _DictionaryItemWidgetState._kAsymExpandStripHeight;
+      }
+    }
+    return f;
+  }
+
+  /// Show more / less at bottom of back face (inside rotated card), when back is taller than front.
+  Widget _buildAsymmetricExpandFooter(BuildContext context) {
+    if (!widget.useHubScrollableFaces ||
+        !widget.flashcardFacePair.useExplanationBackLayout) {
+      return const SizedBox.shrink();
+    }
+    final fh = _asymFrontIntrinsicHeight;
+    final bh = _asymBackIntrinsicHeight;
+    final tallEnough = fh != null && bh != null && bh > fh + 20;
+    // Collapse control must stay visible after expand even if a frame omits bh/fh.
+    if (!tallEnough && !_asymCardExpanded) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final subtleIcon = theme.colorScheme.onSurface.withValues(alpha: 0.45);
+    if (_asymCardExpanded) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 2),
+        child: Tooltip(
+          message: l10n?.dictionaryCardShowLess ?? 'Show less',
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => _mutateDictionaryItemState(() => _asymCardExpanded = false),
+              borderRadius: BorderRadius.circular(12),
+              splashColor: theme.colorScheme.primary.withValues(alpha: 0.06),
+              highlightColor: theme.colorScheme.primary.withValues(alpha: 0.03),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 1, 10, 2),
+                child: Icon(
+                  Icons.expand_less_rounded,
+                  size: 20,
+                  color: subtleIcon,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Tooltip(
+        message: l10n?.dictionaryCardShowMore ?? 'Show more',
+        child: Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => _mutateDictionaryItemState(() => _asymCardExpanded = true),
+              borderRadius: BorderRadius.circular(12),
+              splashColor: theme.colorScheme.primary.withValues(alpha: 0.06),
+              highlightColor: theme.colorScheme.primary.withValues(alpha: 0.03),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 1, 10, 2),
+                child: Icon(
+                  Icons.expand_more_rounded,
+                  size: 20,
+                  color: subtleIcon,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

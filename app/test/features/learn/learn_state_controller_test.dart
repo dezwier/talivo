@@ -10,7 +10,7 @@ import 'package:archipelago/src/features/learn/presentation/controllers/learn_st
 /// file split cannot change observable behavior.
 void main() {
   group('LearnStateController defaults', () {
-    test('starts in loading state with empty data and "auto" card mode', () {
+    test('starts in loading state with empty data and "learned" card mode', () {
       final c = LearnStateController();
       expect(c.isLoading, isTrue);
       expect(c.isRefreshing, isFalse);
@@ -18,9 +18,9 @@ void main() {
       expect(c.concepts, isEmpty);
       expect(c.exercises, isEmpty);
       expect(c.cardsToLearn, 10);
-      expect(c.cardMode, 'auto');
+      expect(c.cardMode, 'learned');
       expect(c.includeNewCards, isFalse);
-      expect(c.includeLearnedCards, isFalse);
+      expect(c.includeLearnedCards, isTrue);
       expect(c.isLessonActive, isFalse);
       expect(c.currentLessonIndex, 0);
       expect(c.activeLessonScenario, LessonScenario.reviewCards);

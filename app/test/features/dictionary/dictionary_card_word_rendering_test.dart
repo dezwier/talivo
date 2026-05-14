@@ -150,7 +150,6 @@ void main() {
               languageCode: 'ja',
               showAudio: false,
               showGrammarTags: false,
-              showGrammarBreakdownButton: false,
               showDescription: false,
               showExtraInfo: false,
             ),

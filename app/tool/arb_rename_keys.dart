@@ -12,9 +12,9 @@ void main(List<String> args) {
     _updateDartFiles(mapping);
   } else {
     final l10nDir = Directory('lib/src/l10n');
-    for (final f in l10nDir.listSync()) {
-      if (f is File && f.path.endsWith('.arb')) {
-        _processFile(f as File, mapping);
+    for (final entity in l10nDir.listSync()) {
+      if (entity is File && entity.path.endsWith('.arb')) {
+        _processFile(entity, mapping);
       }
     }
   }

@@ -26,6 +26,10 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 
 part 'dictionary_item_state.dart';
+part 'dictionary_item_state_flip.dart';
+part 'dictionary_item_state_asymmetric.dart';
+part 'dictionary_item_state_actions.dart';
+part 'dictionary_item_state_grammar.dart';
 part 'dictionary_item_metadata_extension.dart';
 part 'dictionary_item_face_extension.dart';
 part 'dictionary_item_face_sections.dart';

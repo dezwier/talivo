@@ -22,7 +22,7 @@ void main() {
       translation: 'house',
       description: descOnlyOnNative,
       ipa: ipaOnlyOnNative,
-      entryKind: 'word',
+      entryKind: 'phrase',
       lemmaWord: DictionaryCardLemmaWord(
         exampleSentence: exampleOnlyOnNative,
       ),
