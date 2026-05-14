@@ -346,6 +346,8 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>
             buildCardEvaluationPhrase(),
+        cardOuterPaddingOverride:
+            const EdgeInsets.only(top: 2.0, bottom: 8.0),
       );
     }
 
@@ -561,7 +563,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
       },
       child: ClozeExercisePhaseLayout(
         showEvaluationOnly: showEvaluationOnly,
-        inputTopSpacing: 12,
+        inputTopSpacing: 6,
         inputCardHorizontalPadding: contentHorizontalPadding / 2,
         inputCard: canRenderEvaluationCard
             ? buildExerciseCard()
@@ -605,7 +607,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         evaluationScrollChild: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             if (canRenderEvaluationCard)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
