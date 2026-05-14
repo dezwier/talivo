@@ -10,7 +10,7 @@ from typing import List, Optional
 import logging
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
-from app.models.models import Lemma, Concept, User, Exercise, UserLemmaScript
+from app.models.models import Lemma, Concept, User
 from app.schemas.lemma import (
     LemmaResponse,
     LemmaWithUserDataResponse,
@@ -58,6 +58,8 @@ from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdo
 from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
 from app.services import job_queue as jq
 from app.core.dependencies import get_redis
+from app.services.lemma_batch_generation_service import generate_lemmas_for_concepts_batch
+from app.services.lemma_delete_service import delete_lemma_for_editor
 from app.utils.ipa import normalize_ipa
 
 logger = logging.getLogger(__name__)
@@ -230,7 +232,7 @@ async def generate_lemmas_for_concept(
                 detail="Authentication required",
             )
         request = GenerateLemmasForConceptsRequest(**body)
-        return await _generate_lemmas_for_concepts_list(request, session, redis, current_user)
+        return await generate_lemmas_for_concepts_batch(request, session, redis, current_user)
     
     # Handle CreateConceptRequest (now uses async queue)
     request = CreateConceptRequest(**body)
@@ -298,122 +300,6 @@ async def generate_lemmas_for_concept(
     
     return CreateConceptJobResponse(
         concept=concept_response,
-        job_ids=job_ids,
-        total_jobs=len(job_ids),
-        message=f"Enqueued {len(job_ids)} lemma generation jobs. Use /lemmas/status-batch to check progress."
-    )
-
-
-async def _generate_lemmas_for_concepts_list(
-    request: GenerateLemmasForConceptsRequest,
-    session: Session,
-    redis,
-    current_user: User,
-):
-    """
-    Internal function to generate lemmas for multiple concepts.
-    Now uses background queue for non-blocking generation.
-    Requires authenticated user; enforces ownership and daily quota.
-    
-    Args:
-        request: GenerateLemmasForConceptsRequest with concept_ids and languages
-        session: Database session
-        current_user: Authenticated user (for ownership and quota)
-    
-    Returns:
-        GenerateLemmasForConceptsJobResponse with job IDs for tracking
-    """
-    # Validate concept_ids
-    if not request.concept_ids or len(request.concept_ids) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one concept ID must be specified"
-        )
-    
-    # Validate languages
-    if not request.languages or len(request.languages) == 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="At least one language must be specified"
-        )
-    
-    # Validate all language codes exist
-    language_codes = [lang.lower() for lang in request.languages]
-    validate_language_codes(session, language_codes)
-    
-    # Verify all concepts exist and current user can edit them (owner or shared topic)
-    concepts = []
-    for concept_id in request.concept_ids:
-        concept = session.get(Concept, concept_id)
-        if not concept:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Concept with id {concept_id} not found"
-            )
-        if not user_can_edit_concept(session, concept_id, current_user.id):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Concept does not belong to you",
-            )
-        concepts.append(concept)
-    
-    # Generation of lemmas: 1 quota per card — but only when the card already has lemmas.
-    # Initial lemma fill (0 → 2 lemmas) is part of "creation" and already counted at concept create.
-    from sqlalchemy import func
-    concepts_that_need_quota = []
-    for concept in concepts:
-        count = session.exec(
-            select(func.count(Lemma.id)).where(Lemma.concept_id == concept.id)
-        ).one()
-        if (count or 0) > 0:
-            concepts_that_need_quota.append(concept)
-    is_admin = getattr(current_user, "is_admin", False)
-    if not is_admin:
-        created_today = get_daily_concept_creation_count(
-            session, current_user.id, timezone_str=current_user.timezone
-        )
-        limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
-        if created_today + len(concepts_that_need_quota) > limit:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
-            )
-        for _ in concepts_that_need_quota:
-            log_concept_creation_for_quota(session, current_user.id)
-        if concepts_that_need_quota:
-            session.commit()
-
-    # Enqueue jobs immediately without checking for existing lemmas
-    # The worker will check for existing lemmas and skip if complete
-    job_ids = []
-    for concept in concepts:
-        term = concept.term
-        description = concept.description.strip() if concept.description and concept.description.strip() else None
-        attribution = concept.attribution.strip() if concept.attribution and concept.attribution.strip() else None
-
-        if not term or not term.strip():
-            logger.warning(f"Concept {concept.id} has no term, skipping")
-            continue
-
-        for lang_code in language_codes:
-            try:
-                job_id = await jq.enqueue_lemma_job(
-                    redis,
-                    term=term.strip(),
-                    target_language=lang_code,
-                    description=description,
-                    attribution=attribution,
-                    concept_id=concept.id,
-                )
-                job_ids.append(job_id)
-                logger.info(f"Enqueued job {job_id} for concept {concept.id}, language {lang_code}")
-            except Exception as e:
-                logger.error(f"Error enqueueing job for concept {concept.id}, language {lang_code}: {str(e)}")
-                continue
-    
-    logger.info(f"Enqueued {len(job_ids)} jobs for {len(concepts)} concepts")
-    
-    return GenerateLemmasForConceptsJobResponse(
         job_ids=job_ids,
         total_jobs=len(job_ids),
         message=f"Enqueued {len(job_ids)} lemma generation jobs. Use /lemmas/status-batch to check progress."
@@ -625,40 +511,5 @@ async def delete_lemma(
     Delete a lemma and all associated user progress rows.
     Requires authentication; user must own the concept or have edit access via a shared topic.
     """
-    lemma = session.get(Lemma, lemma_id)
-    if not lemma:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Lemma not found"
-        )
-    if not user_can_edit_concept(session, lemma.concept_id, current_user.id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Concept does not belong to you",
-        )
-
-    # Delete all UserLemmaScript rows that reference this lemma
-    user_lemma_scripts = session.exec(
-        select(UserLemmaScript).where(UserLemmaScript.lemma_id == lemma_id)
-    ).all()
-
-    user_lemma_script_ids = [row.id for row in user_lemma_scripts if row.id is not None]
-    if user_lemma_script_ids:
-        exercises = session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[arg-type]
-        ).all()
-        for exercise in exercises:
-            exercise.user_lemma_script_id = None
-            session.add(exercise)
-
-    for user_lemma_script in user_lemma_scripts:
-        session.delete(user_lemma_script)
-
-    delete_all_breakdowns_for_lemma(session, lemma_id)
-    
-    # Delete the lemma
-    session.delete(lemma)
-    
-    session.commit()
-    
+    delete_lemma_for_editor(session, lemma_id=lemma_id, editor_user_id=current_user.id)
     return None

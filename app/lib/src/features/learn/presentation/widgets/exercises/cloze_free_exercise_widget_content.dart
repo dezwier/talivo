@@ -14,18 +14,20 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         exerciseConcept['learning_lemma'] as Map<String, dynamic>?;
 
     if (imageUrl == null || imageUrl.isEmpty) {
-      return _buildUnavailableState(
+      return buildExerciseUnavailablePlaceholder(
         context,
         icon: Icons.image_not_supported,
         message: 'No image available for this concept',
+        onSkip: widget.onComplete,
       );
     }
 
     if (learningLemma == null || _originalPhrase.isEmpty) {
-      return _buildUnavailableState(
+      return buildExerciseUnavailablePlaceholder(
         context,
         icon: Icons.info_outline,
         message: 'No phrase available for this concept',
+        onSkip: widget.onComplete,
       );
     }
 
@@ -739,29 +741,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
             ],
           ),
         ),
-    );
-  }
-
-  Widget _buildUnavailableState(
-    BuildContext context, {
-    required IconData icon,
-    required String message,
-  }) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            size: 64,
-            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-          ),
-          const SizedBox(height: 16),
-          Text(message, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 24),
-          ElevatedButton(onPressed: widget.onComplete, child: const Text('Skip')),
-        ],
-      ),
     );
   }
 }

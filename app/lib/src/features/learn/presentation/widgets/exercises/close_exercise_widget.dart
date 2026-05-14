@@ -17,6 +17,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cl
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_fallback_turnable_exercise_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/close_exercise_intents.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_evaluation_helpers.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/exercise_unavailable_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/constants/app_typography.dart';

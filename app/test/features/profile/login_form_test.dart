@@ -33,14 +33,13 @@ void main() {
 
     testWidgets('shows username and password fields and sign in button',
         (WidgetTester tester) async {
-      var loginCalled = false;
       await tester.pumpWidget(
         wrapWithMaterialApp(
           LoginForm(
             usernameController: usernameController,
             passwordController: passwordController,
             isLoading: false,
-            onLogin: () => loginCalled = true,
+            onLogin: () {},
           ),
         ),
       );
