@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
+import 'package:archipelago/src/common_widgets/card_face_specular_overlay.dart';
 
 /// Y-axis 3D flip shell aligned with dictionary cards ([DictionaryItemWidget]).
 ///
@@ -184,14 +185,44 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
         final shadowIntensity = 0.05 + (0.07 * math.sin(angle).abs());
         final isBackVisible = normalizedAngle > (math.pi / 2) &&
             normalizedAngle < (3 * math.pi / 2);
-        final faceChild = isBackVisible
-            ? Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.identity()..rotateY(math.pi),
-                child: widget.back,
-              )
-            : widget.front;
 
+        Widget glossyFaceLayer() {
+          Widget stackFace(Widget face) => Stack(
+                fit: StackFit.expand,
+                children: [
+                  face,
+                  LayoutBuilder(
+                    builder: (context, boxConstraints) {
+                      final h =
+                          specularTopSquareImageBandHeight(boxConstraints);
+                      if (h <= 0 || boxConstraints.maxWidth <= 0) {
+                        return const SizedBox.shrink();
+                      }
+                      return Align(
+                        alignment: Alignment.topCenter,
+                        child: SizedBox(
+                          width: boxConstraints.maxWidth,
+                          height: h,
+                          child: CardFaceSpecularOverlay(
+                            motionRadians: _rotationAngle,
+                            cornerRadius: r,
+                            clipShape: SpecularOverlayClip.roundedTopStrip,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              );
+
+          return isBackVisible
+              ? Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()..rotateY(math.pi),
+                  child: stackFace(widget.back),
+                )
+              : stackFace(widget.front);
+        }
         return Stack(
           children: [
             Transform(
@@ -218,18 +249,11 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
                       ? SizedBox(
                           width: measurementWidth,
                           height: fixedH,
-                          child: faceChild,
+                          child: glossyFaceLayer(),
                         )
                       : !widget.prelayoutFacesForHeight
                           ? SizedBox.expand(
-                              child: isBackVisible
-                                  ? Transform(
-                                      alignment: Alignment.center,
-                                      transform: Matrix4.identity()
-                                        ..rotateY(math.pi),
-                                      child: widget.back,
-                                    )
-                                  : widget.front,
+                              child: glossyFaceLayer(),
                             )
                       : Stack(
                           alignment: Alignment.topCenter,
@@ -251,14 +275,7 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
                               ),
                             ),
                             Positioned.fill(
-                              child: isBackVisible
-                                  ? Transform(
-                                      alignment: Alignment.center,
-                                      transform: Matrix4.identity()
-                                        ..rotateY(math.pi),
-                                      child: widget.back,
-                                    )
-                                  : widget.front,
+                              child: glossyFaceLayer(),
                             ),
                           ],
                         ),
