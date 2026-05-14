@@ -21,7 +21,7 @@ sequenceDiagram
     Flutter->>User: Show authenticated UI
 ```
 
-**Frontend**: `app/lib/src/features/profile/data/auth_service.dart`  
+**Frontend**: `app/lib/src/features/profile/data/auth_profile_api.dart`, `auth_token_exchange.dart`, `oauth_sign_in_service.dart`, and `app/lib/src/features/shared/providers/auth_provider.dart`  
 **Backend**: `api/app/api/v1/endpoints/auth_login.py`, `auth_linking.py`, `auth_profile.py`, `auth_subscription.py`
 
 ## Flow 2: Dictionary read
