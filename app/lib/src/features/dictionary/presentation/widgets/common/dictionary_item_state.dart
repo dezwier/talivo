@@ -908,7 +908,10 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         : wrappedCard;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      padding: widget.cardOuterPaddingOverride ??
+          (widget.dismissKeyboardOnInteraction
+              ? const EdgeInsets.only(top: 4.0, bottom: 8.0)
+              : const EdgeInsets.symmetric(vertical: 8.0)),
       child: result,
     );
   }

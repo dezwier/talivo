@@ -130,6 +130,9 @@ class DictionaryItemWidget extends StatefulWidget {
   final bool reproductionShowDescriptionForAllEntries;
   final bool prelayoutHiddenSizingFaces;
 
+  /// When non-null, replaces default outer padding around the flip shell.
+  final EdgeInsets? cardOuterPaddingOverride;
+
   /// Fires when the Y-axis flip crosses between physical front and back (edges only).
   ///
   /// Prefer this over polling flip angle; paired with [dismissKeyboardOnInteraction]
@@ -190,6 +193,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.dismissKeyboardOnInteraction = false,
     this.reproductionShowDescriptionForAllEntries = false,
     this.prelayoutHiddenSizingFaces = true,
+    this.cardOuterPaddingOverride,
     this.onPhysicalBackFaceVisibleChanged,
     this.onRefreshConcept,
   });

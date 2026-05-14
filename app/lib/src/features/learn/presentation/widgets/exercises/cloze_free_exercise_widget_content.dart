@@ -291,6 +291,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>
             buildCardEvaluationPhrase(),
+        cardOuterPaddingOverride:
+            const EdgeInsets.only(top: 2.0, bottom: 8.0),
       );
     }
 
@@ -479,7 +481,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>
             buildExerciseInputField(),
-        inputDescriptionTopSpacingOverride: 12.0,
+        inputDescriptionTopSpacingOverride: 6.0,
         dismissKeyboardOnInteraction: true,
         onPhysicalBackFaceVisibleChanged: _onExerciseCardPhysicalBackVisibility,
       );
