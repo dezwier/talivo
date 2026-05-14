@@ -54,6 +54,7 @@ utility), or `controller` (persistent state) over inventing a new suffix.
 
 ## Tests
 
-- Flutter: `cd app && flutter analyze && flutter test`
+- Flutter: `cd app && flutter analyze && flutter test` and `flutter test integration_test/` (CI uses `flutter analyze --no-fatal-infos` until info-level lint debt is cleared)
+- Admin web: `cd admin-web && npm test`
 - API: `cd api && pytest tests/ -v`
-- CI runs both; do not push if either is red on your machine.
+- CI runs both; do not push if either is red on your machine. `make api-test` enforces the same coverage floor as CI.

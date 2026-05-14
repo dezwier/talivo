@@ -21,6 +21,8 @@ web/
 api/venv/
 api/.env
 api/config/firebase-service-account.json
+api/.coverage
+api/coverage.xml
 .env
 .env.local
 

@@ -58,9 +58,10 @@ flutter build web --release
 
 ## Testing
 
-- **API**: From repo root, `cd api && pip install -r requirements.txt -r requirements-dev.txt && pytest tests/ -v`. Optional coverage: `pytest tests/ -v --cov=app --cov-report=term-missing`.
-- **Flutter**: `cd app && flutter test`. One widget test (TopicsScreen) is skipped because the controller’s delayed loop leaves a FakeAsync timer pending on teardown.
-- CI runs both API and Flutter tests on push and pull requests to `main`.
+- **API**: From repo root, `cd api && pip install -r requirements.txt -r requirements-dev.txt && pytest tests/ -v`. Match CI coverage gate: `pytest tests/ -v --cov=app --cov-report=term-missing --cov-fail-under=46` (see [`api/.coveragerc`](api/.coveragerc); raise the floor as coverage improves).
+- **Flutter**: `cd app && flutter analyze && flutter test` (CI runs `flutter analyze --no-fatal-infos` until info-level lint debt is cleared). Coverage: `flutter test --coverage` (CI uploads `coverage/lcov.info` as an artifact; no global coverage gate yet).
+- **Admin web**: `cd admin-web && npm test` (Vitest); `npm run lint` and `npm run build` as in CI.
+- CI runs API tests (SQLite + coverage gate), API tests against PostgreSQL, Flutter analyze, unit tests, coverage artifacts, integration smoke, admin-web lint (informational), Vitest, build, and repo guardrails (hotspots, optional dependency audits) on push and pull requests to `main`.
 
 ## Database ERD
 

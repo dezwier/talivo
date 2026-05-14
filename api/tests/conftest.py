@@ -7,8 +7,9 @@ import os
 import tempfile
 import uuid
 
-# Set test environment before any app imports
-os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+# Set test environment before any app imports (Postgres CI sets USE_POSTGRES_FOR_TESTS=1 + DATABASE_URL).
+if os.environ.get("USE_POSTGRES_FOR_TESTS", "") != "1":
+    os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")  # Skip production CORS/SECRET checks
 # Disable API key middleware so tests don't need X-API-Key
@@ -19,15 +20,21 @@ import app.core.config as _config  # noqa: E402
 _test_assets = os.path.join(tempfile.gettempdir(), "talivo_test_assets")
 os.makedirs(_test_assets, exist_ok=True)
 _config.settings.assets_path = _test_assets
-# Use a file-based SQLite DB so all connections (app + fixtures) share the same DB.
-# (:memory: gives a separate DB per connection.)
-_test_db = os.path.join(tempfile.gettempdir(), "talivo_test.db")
-if os.path.exists(_test_db):
-    try:
-        os.remove(_test_db)
-    except OSError:
-        pass
-_config.settings.database_url = f"sqlite:///{_test_db}"
+if os.environ.get("USE_POSTGRES_FOR_TESTS", "") == "1":
+    pg_url = os.environ.get("DATABASE_URL", "")
+    if not pg_url:
+        raise RuntimeError("USE_POSTGRES_FOR_TESTS requires DATABASE_URL")
+    _config.settings.database_url = pg_url.replace("postgres://", "postgresql://", 1)
+else:
+    # Use a file-based SQLite DB so all connections (app + fixtures) share the same DB.
+    # (:memory: gives a separate DB per connection.)
+    _test_db = os.path.join(tempfile.gettempdir(), "talivo_test.db")
+    if os.path.exists(_test_db):
+        try:
+            os.remove(_test_db)
+        except OSError:
+            pass
+    _config.settings.database_url = f"sqlite:///{_test_db}"
 _config.settings.api_client_secret = ""  # So API key middleware skips in tests
 
 import pytest
@@ -49,7 +56,7 @@ def _ensure_env():
 
 @pytest.fixture(autouse=True)
 def _reset_db_between_tests():
-    """Tests share one SQLite file; clear tables each test to avoid id/code drift (e.g. script.code)."""
+    """Clear schema between tests (SQLite file or PostgreSQL when USE_POSTGRES_FOR_TESTS=1)."""
     import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
 
     SQLModel.metadata.drop_all(engine)

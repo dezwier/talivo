@@ -57,6 +57,17 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/user-lemma-stats/summary", "post"),
     ("/api/v1/user-lemma-stats/exercises-daily", "post"),
     ("/api/v1/user-lemma-stats/leitner-distribution", "post"),
+    # Media / export / social surface (regression: routes must stay registered)
+    ("/api/v1/concept-image/upload/{concept_id}", "post"),
+    ("/api/v1/concept-image/generate-caption", "post"),
+    ("/api/v1/concept-image/{concept_id}", "delete"),
+    ("/api/v1/lemma-audio/generate", "post"),
+    ("/api/v1/lemma-audio/generate-for-concept", "post"),
+    ("/api/v1/flashcard-export/quota", "get"),
+    ("/api/v1/flashcard-export/pdf", "post"),
+    ("/api/v1/user-relationships/{target_user_id}", "get"),
+    ("/api/v1/user-relationships/friend-request", "post"),
+    ("/api/v1/user-relationships/friends/me", "get"),
 }
 
 
