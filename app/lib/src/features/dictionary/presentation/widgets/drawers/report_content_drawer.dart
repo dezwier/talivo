@@ -272,12 +272,16 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
   Future<void> _submit(BuildContext context) async {
     if (_submitting) return;
     final l10n = AppLocalizations.of(context)!;
-    final src = widget.item.sourceCard;
-    final tgt = widget.item.targetCard;
-    if (src == null || tgt == null || src.id <= 0 || tgt.id <= 0) {
-      AppSnackbar.showError(context, l10n.dictionaryLongPressReportDisabled);
+    if (widget.item.conceptId <= 0) {
+      AppSnackbar.showError(context, l10n.reportErrorGeneric);
       return;
     }
+    final src = widget.item.sourceCard;
+    final tgt = widget.item.targetCard;
+    final lemmaSourceId =
+        (src != null && src.id > 0) ? src.id : null;
+    final lemmaTargetId =
+        (tgt != null && tgt.id > 0) ? tgt.id : null;
 
     setState(() => _submitting = true);
     try {
@@ -293,8 +297,8 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
       }
       await ContentReportService.submit(
         conceptId: widget.item.conceptId,
-        lemmaSourceId: src.id,
-        lemmaTargetId: tgt.id,
+        lemmaSourceId: lemmaSourceId,
+        lemmaTargetId: lemmaTargetId,
         reasonCode: _reasonCode,
         reasonText: _detailsController.text,
         screenshotBytes: bytes,
