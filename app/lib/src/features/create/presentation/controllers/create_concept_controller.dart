@@ -343,35 +343,38 @@ class CreateConceptController extends ChangeNotifier {
     await _languagesProvider.refresh();
   }
 
-  /// Always sync selected languages from logged-in user's native and learning languages.
-  /// Concepts are always created in these two languages (no UI selection).
+  /// Profile languages used for lemma generation: **learning, then native** (deduped).
+  /// Does not filter against the language catalog — the API validates codes.
   void _setDefaultLanguages() {
     final currentUser = _authProvider.currentUser;
-    final languages = _languagesProvider.languages;
-    if (currentUser == null || languages.isEmpty) {
+    if (currentUser == null) {
       return;
     }
 
+    final learning = (currentUser.langLearning ?? '').trim().toLowerCase();
+    final native = currentUser.langNative.trim().toLowerCase();
+
     final userLanguages = <String>[];
-
-    if (currentUser.langNative.isNotEmpty) {
-      final nativeLangExists = languages.any((lang) => lang.code == currentUser.langNative);
-      if (nativeLangExists) {
-        userLanguages.add(currentUser.langNative);
-      }
+    if (learning.isNotEmpty) {
+      userLanguages.add(learning);
+    }
+    if (native.isNotEmpty && native != learning) {
+      userLanguages.add(native);
     }
 
-    if (currentUser.langLearning != null && currentUser.langLearning!.isNotEmpty) {
-      final learningLangExists = languages.any((lang) => lang.code == currentUser.langLearning);
-      if (learningLangExists && !userLanguages.contains(currentUser.langLearning)) {
-        userLanguages.add(currentUser.langLearning!);
-      }
-    }
-
-    if (userLanguages.isNotEmpty && _listEquals(_selectedLanguages, userLanguages) != true) {
+    if (userLanguages.isNotEmpty &&
+        _listEquals(_selectedLanguages, userLanguages) != true) {
       _selectedLanguages = userLanguages;
       notifyListeners();
     }
+  }
+
+  /// Ensures the language catalog is loaded (for UI flags) and profile languages are synced.
+  Future<void> _syncLanguagesForCreate() async {
+    if (_languagesProvider.languages.isEmpty) {
+      await loadLanguages();
+    }
+    _setDefaultLanguages();
   }
 
   static bool _listEquals(List<String> a, List<String> b) {
@@ -540,6 +543,8 @@ class CreateConceptController extends ChangeNotifier {
       );
     }
 
+    await _syncLanguagesForCreate();
+
     _isCreatingConcept = true;
     notifyListeners();
 
@@ -658,6 +663,8 @@ class CreateConceptController extends ChangeNotifier {
       );
     }
 
+    await _syncLanguagesForCreate();
+
     _isCreatingConcept = true;
     notifyListeners();
 
@@ -775,8 +782,8 @@ class CreateConceptController extends ChangeNotifier {
     try {
       if (!_topicsProvider.isLoading && _topicsProvider.topics.isEmpty) {
         await loadTopics();
-      } else if (!_languagesProvider.isLoading &&
-          !_languagesProvider.isInitialized) {
+      }
+      if (!_languagesProvider.isLoading && !_languagesProvider.isInitialized) {
         await loadLanguages();
       }
       _updateTopics();
