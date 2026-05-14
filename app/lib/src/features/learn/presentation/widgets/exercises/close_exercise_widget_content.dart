@@ -168,55 +168,20 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         ];
       }
 
-      final inputChars = _userPhrase.characters.toList();
-      final expectedChars = _originalPhrase.characters.toList();
-      final compareLength = inputChars.length > expectedChars.length
-          ? inputChars.length
-          : expectedChars.length;
-      final spans = <InlineSpan>[];
-
-      for (int i = 0; i < compareLength; i++) {
-        final actual = i < inputChars.length ? inputChars[i] : null;
-        final expected = i < expectedChars.length ? expectedChars[i] : null;
-        final normalizedActual =
-            actual == null ? '' : normalizeClozeText(actual);
-        final normalizedExpected =
-            expected == null ? '' : normalizeClozeText(expected);
-        final isMatch = normalizedActual == normalizedExpected;
-
-        if (isMatch) {
-          if (expected != null) {
-            spans.add(TextSpan(text: expected, style: baseStyle));
-          }
-          continue;
-        }
-
-        if (actual != null && actual.isNotEmpty) {
-          spans.add(
-            TextSpan(
-              text: actual,
-              style: baseStyle.copyWith(
-                color: errorPastelColor,
-                decoration: TextDecoration.lineThrough,
-                decorationColor: errorPastelColor,
-              ),
-            ),
-          );
-        }
-        if (expected != null && expected.isNotEmpty) {
-          spans.add(
-            TextSpan(
-              text: expected,
-              style: baseStyle.copyWith(
-                color: successPastelColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          );
-        }
-      }
-
-      return spans;
+      return buildGroupedClozeDiffSpans(
+        input: _userPhrase,
+        expected: _originalPhrase,
+        matchStyle: baseStyle,
+        wrongSpanStyle: baseStyle.copyWith(
+          color: errorPastelColor,
+          decoration: TextDecoration.lineThrough,
+          decorationColor: errorPastelColor,
+        ),
+        correctionSpanStyle: baseStyle.copyWith(
+          color: successPastelColor,
+          fontWeight: FontWeight.w600,
+        ),
+      );
     }
 
     Widget buildCardEvaluationPhrase() {

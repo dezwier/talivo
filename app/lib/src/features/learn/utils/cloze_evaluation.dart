@@ -109,6 +109,88 @@ bool isClozeWordCorrect(String input, String expected) {
       normalizedInput.length == normalizedExpected.length;
 }
 
+/// Rich-text spans for “typed vs expected” feedback: compares grapheme-by-grapheme
+/// using [normalizeClozeText], but **groups** consecutive matches and consecutive
+/// mismatches so strikethrough wrong text and corrections appear as readable blocks
+/// instead of alternating letter-by-letter.
+List<InlineSpan> buildGroupedClozeDiffSpans({
+  required String input,
+  required String expected,
+  required TextStyle matchStyle,
+  required TextStyle wrongSpanStyle,
+  required TextStyle correctionSpanStyle,
+}) {
+  final inputChars = input.characters.toList();
+  final expectedChars = expected.characters.toList();
+  final compareLength = inputChars.length > expectedChars.length
+      ? inputChars.length
+      : expectedChars.length;
+
+  final spans = <InlineSpan>[];
+  final matchBuf = StringBuffer();
+  final wrongBuf = StringBuffer();
+  final rightBuf = StringBuffer();
+  var inMismatch = false;
+
+  void flushMatch() {
+    if (matchBuf.isEmpty) return;
+    spans.add(TextSpan(text: matchBuf.toString(), style: matchStyle));
+    matchBuf.clear();
+  }
+
+  void flushMismatch() {
+    if (wrongBuf.isNotEmpty) {
+      spans.add(TextSpan(text: wrongBuf.toString(), style: wrongSpanStyle));
+      wrongBuf.clear();
+    }
+    if (rightBuf.isNotEmpty) {
+      spans.add(
+        TextSpan(text: rightBuf.toString(), style: correctionSpanStyle),
+      );
+      rightBuf.clear();
+    }
+  }
+
+  for (int i = 0; i < compareLength; i++) {
+    final actual = i < inputChars.length ? inputChars[i] : null;
+    final expectedChar = i < expectedChars.length ? expectedChars[i] : null;
+    final normalizedActual =
+        actual == null ? '' : normalizeClozeText(actual);
+    final normalizedExpected =
+        expectedChar == null ? '' : normalizeClozeText(expectedChar);
+    final isMatch = normalizedActual == normalizedExpected;
+
+    if (isMatch) {
+      if (inMismatch) {
+        flushMismatch();
+        inMismatch = false;
+      }
+      if (expectedChar != null && expectedChar.isNotEmpty) {
+        matchBuf.write(expectedChar);
+      }
+    } else {
+      if (!inMismatch) {
+        flushMatch();
+        inMismatch = true;
+      }
+      if (actual != null && actual.isNotEmpty) {
+        wrongBuf.write(actual);
+      }
+      if (expectedChar != null && expectedChar.isNotEmpty) {
+        rightBuf.write(expectedChar);
+      }
+    }
+  }
+
+  if (inMismatch) {
+    flushMismatch();
+  } else {
+    flushMatch();
+  }
+
+  return spans;
+}
+
 /// True if this character is stripped during normalization (punctuation other than ' and -).
 /// Such characters are never colored red and do not affect evaluation.
 bool isClozeIgnoredPunctuation(String char) {
