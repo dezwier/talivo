@@ -69,6 +69,13 @@ extension _DictionaryItemFaceImage on _DictionaryItemWidgetState {
               ),
             ),
           ),
+          Positioned.fill(
+            child: CardFaceSpecularOverlay(
+              motionRadians: _rotationAngle,
+              cornerRadius: 16,
+              clipShape: SpecularOverlayClip.roundedTopStrip,
+            ),
+          ),
           if (_showActionOverlay) _buildImageActionOverlay(),
         ],
       ),
