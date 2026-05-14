@@ -3,6 +3,7 @@ import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -159,6 +160,54 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
     }
   }
 
+  /// Fetches a single concept and replaces it in-place in [_items].
+  Future<void> _refreshConceptItem(int conceptId) async {
+    try {
+      PairedDictionaryItem? existingItem;
+      for (final item in _items) {
+        if (item.conceptId == conceptId) {
+          existingItem = item;
+          break;
+        }
+      }
+      final result = await DictionaryService.instance.getConceptById(
+        conceptId: conceptId,
+        visibleLanguageCodes: _languagesToShow,
+        userId: widget.dictionaryUserId,
+        nativeLanguageCode:
+            widget.currentUser.langNative.trim().toLowerCase(),
+      );
+      final itemJson = result['item'] as Map<String, dynamic>?;
+      if (itemJson == null) {
+        await _loadDictionaryItems();
+        return;
+      }
+      if ((itemJson['user_id'] as int?) == null &&
+          existingItem?.userId != null) {
+        itemJson['user_id'] = existingItem!.userId;
+      }
+      final incomingTopics = itemJson['topics'] as List<dynamic>?;
+      if (incomingTopics == null &&
+          existingItem != null &&
+          existingItem.topics.isNotEmpty) {
+        itemJson['topics'] = existingItem.topics;
+      }
+      final updated = PairedDictionaryItem.fromJson(itemJson);
+      final index = _items.indexWhere((e) => e.conceptId == conceptId);
+      if (index < 0) {
+        await _loadDictionaryItems();
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _items[index] = updated;
+      });
+    } catch (e, st) {
+      debugPrint('Failed to refresh single drawer item: $e\n$st');
+      await _loadDictionaryItems();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
@@ -271,7 +320,14 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
                   onEdit: (_, __) {},
                   onDelete: (_) {},
                   onItemUpdated: (_) {},
-                  onRefreshConcept: null,
+                  onRefreshConcept: _refreshConceptItem,
+                  onGenerateMissingLemma: (conceptId, languageCode) =>
+                      generateMissingLemmaForLanguage(
+                    context,
+                    conceptId: conceptId,
+                    languageCode: languageCode,
+                    refreshConcept: _refreshConceptItem,
+                  ),
                   canEditCardsInTopic: widget.canEditCards,
                   showShareRequestActions: false,
                   emptyTitle: widget.emptyTitle,
