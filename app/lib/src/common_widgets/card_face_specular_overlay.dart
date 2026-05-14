@@ -16,6 +16,8 @@ enum SpecularOverlayClip {
 ///
 /// Uses the raw flip controller radians so phase is smooth across arbitrarily many turns
 /// (`sin` / `cos` repeat every full turn). Drawn SrcOver on top of imagery.
+///
+/// In dark theme the flare is omitted (image stays unlit).
 class CardFaceSpecularOverlay extends StatelessWidget {
   const CardFaceSpecularOverlay({
     super.key,
@@ -31,7 +33,9 @@ class CardFaceSpecularOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    if (Theme.of(context).brightness == Brightness.dark) {
+      return const IgnorePointer(child: SizedBox.expand());
+    }
     return IgnorePointer(
       child: SizedBox.expand(
         child: CustomPaint(
@@ -39,7 +43,6 @@ class CardFaceSpecularOverlay extends StatelessWidget {
             motionRadians: motionRadians,
             cornerRadius: cornerRadius,
             clipShape: clipShape,
-            isDark: isDark,
           ),
         ),
       ),
@@ -52,13 +55,11 @@ class _CardFaceSpecularPainter extends CustomPainter {
     required this.motionRadians,
     required this.cornerRadius,
     required this.clipShape,
-    required this.isDark,
   });
 
   final double motionRadians;
   final double cornerRadius;
   final SpecularOverlayClip clipShape;
-  final bool isDark;
 
   /// Periodic in the spin angle; same brightness class whether spin is wound many times.
   static double _faceFactor(double radians) =>
@@ -100,8 +101,7 @@ class _CardFaceSpecularPainter extends CustomPainter {
 
     final rawFace = _faceFactor(motionRadians);
     final strength = rawFace.clamp(0.22, 1.0);
-    final peakAlpha =
-        strength * (isDark ? 0.5 : 0.44); // visible on pale cards + imagery
+    final peakAlpha = strength * 0.2;
 
     final hi = Color.lerp(Colors.white, const Color(0xFFB8D9FF), 0.12)!
         .withValues(alpha: peakAlpha);
@@ -147,7 +147,7 @@ class _CardFaceSpecularPainter extends CustomPainter {
       band.bottom - band.height * 0.08,
     );
 
-    final core = peakAlpha.clamp(0.0, 0.92);
+    final core = peakAlpha.clamp(0.0, 0.82);
 
     final paint = Paint()
       ..shader = ui.Gradient.linear(
@@ -173,8 +173,7 @@ class _CardFaceSpecularPainter extends CustomPainter {
   bool shouldRepaint(covariant _CardFaceSpecularPainter oldDelegate) {
     return oldDelegate.motionRadians != motionRadians ||
         oldDelegate.cornerRadius != cornerRadius ||
-        oldDelegate.clipShape != clipShape ||
-        oldDelegate.isDark != isDark;
+        oldDelegate.clipShape != clipShape;
   }
 }
 
