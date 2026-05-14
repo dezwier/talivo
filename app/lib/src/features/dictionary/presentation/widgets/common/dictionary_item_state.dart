@@ -60,6 +60,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
 
   bool _asymMeasurePostFramePending = false;
 
+  /// Tracks [_isBackFaceVisibleForAngle] for edge-triggered IME dismissal + callbacks.
+  bool _reportedPhysicalBackFaceVisible = false;
+
   /// Survives flip (back subtree is not kept when showing front). Cleared when API embeds breakdown on the learning card.
   GrammarBreakdownResult? _optimisticLearningGrammarBreakdown;
   static const double _halfTurnRadians = math.pi;
@@ -73,6 +76,50 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       widget.item.conceptId != 0;
 
   double get _rotationAngle => _flipController.value;
+
+  void _tearDownKeyboardConnection() {
+    if (!mounted) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    SystemChannels.textInput.invokeMethod('TextInput.hide');
+  }
+
+  /// True when the Y rotation shows the physical back face (input lives on front).
+  bool _isBackFaceVisibleForAngle(double rawAngle) {
+    final angle = _normalizedSignedAngle(rawAngle);
+    final normalizedAngle = _normalizedAngle(angle);
+    return normalizedAngle > (math.pi / 2) &&
+        normalizedAngle < (3 * math.pi / 2);
+  }
+
+  void _reportPhysicalBackFaceVisibleEdges(double rawAngle) {
+    final visibleNow = _isBackFaceVisibleForAngle(rawAngle);
+    if (visibleNow == _reportedPhysicalBackFaceVisible) return;
+    final wasVisible = _reportedPhysicalBackFaceVisible;
+    _reportedPhysicalBackFaceVisible = visibleNow;
+
+    if (widget.dismissKeyboardOnInteraction && visibleNow && !wasVisible) {
+      _tearDownKeyboardConnection();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        SystemChannels.textInput.invokeMethod('TextInput.hide');
+      });
+    }
+
+    final cb = widget.onPhysicalBackFaceVisibleChanged;
+    if (cb != null) {
+      final arg = visibleNow;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        cb(arg);
+      });
+    }
+  }
+
+  void _onFlipAngleTick() {
+    if (!mounted) return;
+    _reportPhysicalBackFaceVisibleEdges(_rotationAngle);
+    setState(() {});
+  }
 
   void _onLongPress() {
     if (!_longPressEnabled || _showActionOverlay) return;
@@ -200,10 +247,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       vsync: this,
       value: 0,
       duration: const Duration(milliseconds: 260),
-    )..addListener(() {
-        if (!mounted) return;
-        setState(() {});
-      });
+    )..addListener(_onFlipAngleTick);
   }
 
   @override
@@ -216,6 +260,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     if (oldWidget.item.conceptId != widget.item.conceptId) {
       _flipController.value = 0;
       _lastTapTargetAngle = 0;
+      _reportedPhysicalBackFaceVisible = false;
       _grammarExpandedByFaceKey.clear();
       _asymFrontIntrinsicHeight = null;
       _asymBackIntrinsicHeight = null;
@@ -223,6 +268,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _asymComputedBackAspectRatio = null;
       _optimisticLearningGrammarBreakdown = null;
       _awaitingAutoGrammarConceptIds.clear();
+      final cb = widget.onPhysicalBackFaceVisibleChanged;
+      if (cb != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          cb(false);
+        });
+      }
     }
     if (oldWidget.flashcardFacePair.frontMode !=
             widget.flashcardFacePair.frontMode ||
@@ -230,6 +282,14 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             widget.flashcardFacePair.backMode) {
       _flipController.value = 0;
       _lastTapTargetAngle = 0;
+      _reportedPhysicalBackFaceVisible = false;
+      final cb = widget.onPhysicalBackFaceVisibleChanged;
+      if (cb != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          cb(false);
+        });
+      }
     }
     if (oldWidget.flashcardFacePair.frontMode !=
             widget.flashcardFacePair.frontMode ||
@@ -313,9 +373,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   }
 
   void _onHorizontalDragStart(DragStartDetails details) {
-    if (widget.dismissKeyboardOnInteraction) {
-      FocusManager.instance.primaryFocus?.unfocus();
-    }
     _flipController.stop();
     _lastTapTargetAngle =
         (_rotationAngle / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
@@ -670,14 +727,29 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         // Keep logic unbounded for taps/swipes, but render with a wrapped angle
         // to avoid transform precision drift after many turns.
         final angle = _normalizedSignedAngle(_rotationAngle);
-        final normalizedAngle = _normalizedAngle(angle);
         final sideTilt = 0.01 * math.sin(angle);
         final shadowSideShift = 10.0 * math.sin(angle);
         final shadowIntensity = 0.12 + (0.10 * math.sin(angle).abs());
-        final isBackVisible = normalizedAngle > (math.pi / 2) &&
-            normalizedAngle < (3 * math.pi / 2);
+        final isBackVisible = _isBackFaceVisibleForAngle(_rotationAngle);
 
         final includeHiddenSizingFaces = widget.prelayoutHiddenSizingFaces;
+        final hubHForClamp = _hubCardFixedHeight();
+        final parentMaxH =
+            constraints.maxHeight.isFinite ? constraints.maxHeight : double.infinity;
+        final double? displayHubH =
+            widget.useHubScrollableFaces && hubHForClamp != null && hubHForClamp > 0
+                ? (parentMaxH.isFinite
+                    ? math.min(hubHForClamp, parentMaxH)
+                    : hubHForClamp)
+                : null;
+        final skipHubIntrinsicFlipSizing = widget.useHubScrollableFaces &&
+            includeHiddenSizingFaces &&
+            hubHForClamp != null &&
+            hubHForClamp > 0 &&
+            parentMaxH.isFinite &&
+            displayHubH != null &&
+            displayHubH < hubHForClamp - 0.5;
+
         final flipStack = Stack(
           alignment: Alignment.topCenter,
           children: [
@@ -698,7 +770,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                   ),
                 ),
               ),
-            ] else if (widget.useHubScrollableFaces && includeHiddenSizingFaces)
+            ] else if (widget.useHubScrollableFaces &&
+                includeHiddenSizingFaces &&
+                !skipHubIntrinsicFlipSizing)
               ExcludeSemantics(
                 child: IgnorePointer(
                   child: Opacity(
@@ -735,17 +809,19 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           ),
         );
 
-        final hubH = _hubCardFixedHeight();
-        if (widget.useHubScrollableFaces && hubH != null && hubH > 0) {
-          // Rectangular clips (ClipRect / AnimatedSize hardEdge) squared off the bottom
-          // of the card and showed grey wedges beside the 16px radius.
-          decorated = AnimatedSize(
-            duration: const Duration(milliseconds: 320),
-            curve: Curves.easeInOutCubic,
-            alignment: Alignment.topCenter,
-            clipBehavior: Clip.none,
-            child: SizedBox(height: hubH, child: decorated),
-          );
+        if (widget.useHubScrollableFaces &&
+            displayHubH != null &&
+            displayHubH > 0) {
+          // Snap height: [AnimatedSize] + animated keyboard insets stack easing curves.
+          decorated = widget.dismissKeyboardOnInteraction
+              ? SizedBox(height: displayHubH, child: decorated)
+              : AnimatedSize(
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeInOutCubic,
+                  alignment: Alignment.topCenter,
+                  clipBehavior: Clip.none,
+                  child: SizedBox(height: displayHubH, child: decorated),
+                );
         }
 
         final transformChild = Transform(
@@ -806,9 +882,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     final wrappedCard = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTapUp: (details) {
-        if (widget.dismissKeyboardOnInteraction) {
-          FocusManager.instance.primaryFocus?.unfocus();
-        }
         _hideActionOverlay();
         if (widget.onTap != null) {
           widget.onTap?.call();
