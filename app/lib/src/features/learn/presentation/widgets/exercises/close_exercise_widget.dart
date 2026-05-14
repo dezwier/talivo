@@ -97,6 +97,9 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
   Timer? _cursorBlinkTimer;
   bool _showBlinkCursor = true;
 
+  /// True while the input-phase card shows its physical back face (reveal).
+  bool _inputCardPhysicalBackFaceVisible = false;
+
   dynamic _getLearningScriptIdentity(Map<String, dynamic> concept) {
     final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
     if (learningLemma == null) return null;
@@ -170,6 +173,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
         _hintUsed = false;
         _wasSkipped = false;
         _markAsCorrectOverride = false;
+        _inputCardPhysicalBackFaceVisible = false;
       });
     } else {
       _isComplete = false;
@@ -183,6 +187,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
       _hintUsed = false;
       _wasSkipped = false;
       _markAsCorrectOverride = false;
+      _inputCardPhysicalBackFaceVisible = false;
     }
   }
 
@@ -572,8 +577,13 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     widget.onComplete();
   }
 
-  /// Restore IME focus when the user returns to the input face after flipping away.
+  /// Tracks flip state and restores IME focus when the user returns to the input face.
   void _onExerciseCardPhysicalBackVisibility(bool physicalBackVisible) {
+    if (_inputCardPhysicalBackFaceVisible != physicalBackVisible) {
+      setState(() {
+        _inputCardPhysicalBackFaceVisible = physicalBackVisible;
+      });
+    }
     if (physicalBackVisible) return;
     if (_hasAnswered || _waitingForAudio.value) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {

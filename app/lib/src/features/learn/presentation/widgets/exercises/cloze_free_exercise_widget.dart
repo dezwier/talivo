@@ -92,6 +92,9 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
   bool _wasSkipped = false;
   bool _markAsCorrectOverride = false;
 
+  /// True while the input-phase card shows its physical back face (reveal).
+  bool _inputCardPhysicalBackFaceVisible = false;
+
   dynamic _getLearningScriptIdentity(Map<String, dynamic> concept) {
     final learningLemma = concept['learning_lemma'] as Map<String, dynamic>?;
     if (learningLemma == null) return null;
@@ -106,6 +109,11 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
   }
 
   void _onExerciseCardPhysicalBackVisibility(bool physicalBackVisible) {
+    if (_inputCardPhysicalBackFaceVisible != physicalBackVisible) {
+      setState(() {
+        _inputCardPhysicalBackFaceVisible = physicalBackVisible;
+      });
+    }
     if (physicalBackVisible) return;
     if (_hasAnswered || _waitingForAudio.value) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -180,6 +188,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
         _hintUsed = false;
         _wasSkipped = false;
         _markAsCorrectOverride = false;
+        _inputCardPhysicalBackFaceVisible = false;
       });
     } else {
       _hasAnswered = false;
@@ -192,6 +201,7 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
       _hintUsed = false;
       _wasSkipped = false;
       _markAsCorrectOverride = false;
+      _inputCardPhysicalBackFaceVisible = false;
     }
   }
 

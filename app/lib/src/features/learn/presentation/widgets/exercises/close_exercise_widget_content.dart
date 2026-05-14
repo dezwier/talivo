@@ -123,7 +123,9 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
 
     final showEnterButton =
         !_hasAnswered && !_waitingForAudio.value && _areAllWordsFilled();
-    final showActionButtons = !_hasAnswered && !_waitingForAudio.value;
+    final showActionButtons = !_hasAnswered &&
+        !_waitingForAudio.value &&
+        !_inputCardPhysicalBackFaceVisible;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
     final evalLanguages =
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
@@ -428,8 +430,10 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
       valueListenable: _waitingForAudio,
       builder: (context, waitingAudio, scrollChild) {
         final showContinueButton = _hasAnswered && !waitingAudio;
-        final showEnterShortcut =
-            !_hasAnswered && !waitingAudio && _areAllWordsFilled();
+        final showEnterShortcut = !_hasAnswered &&
+            !waitingAudio &&
+            _areAllWordsFilled() &&
+            !_inputCardPhysicalBackFaceVisible;
 
         return Shortcuts(
           shortcuts: {
