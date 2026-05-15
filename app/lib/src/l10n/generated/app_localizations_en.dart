@@ -2242,7 +2242,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumInfoCustomizedLessons =>
-      'Tailor your lessons to focus on certain topic decks, or cards with a given review status.';
+      'Tweak your lessons to specific cards and topic decks.';
 
   @override
   String get premiumInfoGrammaticalBreakdowns =>

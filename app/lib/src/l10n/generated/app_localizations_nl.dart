@@ -2250,7 +2250,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get premiumInfoCustomizedLessons =>
-      'Richt je lessen op bepaalde topic eilanden of kaarten met een bepaalde herhalingsstatus.';
+      'Pas je lessen aan op specifieke kaarten en topic decks.';
 
   @override
   String get premiumInfoGrammaticalBreakdowns =>
