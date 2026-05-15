@@ -7,10 +7,10 @@ const double kDictionaryCardHorizontalMargin = 16.0;
 
 /// Vertical space between hub cards (top inset lives on the card so flip/swipe is not clipped).
 const EdgeInsets kDictionaryCardVerticalGutter =
-    EdgeInsets.fromLTRB(0, 16, 0, 0);
+    EdgeInsets.fromLTRB(0, 0, 0, 16);
 
 /// Extra top inset on the first dictionary-hub card only (not topic drawer).
-const double kDictionaryFirstCardExtraTopSpacing = 12;
+const double kDictionaryFirstCardExtraTopSpacing = 22;
 
 /// Outer padding for a dictionary list card; first card adds [kDictionaryFirstCardExtraTopSpacing].
 EdgeInsets dictionaryCardOuterPadding({required bool isFirstCard}) {
