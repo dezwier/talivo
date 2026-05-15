@@ -3,7 +3,9 @@ part of 'auth_provider.dart';
 extension AuthProviderSession on AuthProvider {
   /// Login with email and password (Firebase Auth)
   Future<Map<String, dynamic>> login(String email, String password) async {
-    _mutateAuthState(() => _isLoading = true;);
+    _mutateAuthState(() {
+      _isLoading = true;
+    });
 
     try {
       final result = await AuthTokenExchange.login(email, password);
@@ -16,7 +18,9 @@ extension AuthProviderSession on AuthProvider {
           await _saveUser(user);
           syncTimezone();
         } else {
-          _mutateAuthState(() => _isLoading = false;);
+          _mutateAuthState(() {
+            _isLoading = false;
+          });
           return {
             'success': false,
             'message': 'Failed to save authentication token. Please try again.',
@@ -24,10 +28,14 @@ extension AuthProviderSession on AuthProvider {
         }
       }
 
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {
         'success': false,
         'message': 'Error during login: ${e.toString()}',
@@ -59,17 +67,23 @@ extension AuthProviderSession on AuthProvider {
           await _saveUser(user);
           syncTimezone();
         } else {
-          _mutateAuthState(() => _isLoading = false;);
+          _mutateAuthState(() {
+            _isLoading = false;
+          });
           return {
             'success': false,
             'message': 'Failed to save authentication token.',
           };
         }
       }
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {'success': false, 'message': 'Error: ${e.toString()}'};
     }
   }
@@ -100,17 +114,23 @@ extension AuthProviderSession on AuthProvider {
           await _saveUser(user);
           syncTimezone();
         } else {
-          _mutateAuthState(() => _isLoading = false;);
+          _mutateAuthState(() {
+            _isLoading = false;
+          });
           return {
             'success': false,
             'message': 'Failed to save authentication token.',
           };
         }
       }
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {'success': false, 'message': 'Error: ${e.toString()}'};
     }
   }
@@ -120,7 +140,9 @@ extension AuthProviderSession on AuthProvider {
     String email,
     String password,
   ) async {
-    _mutateAuthState(() => _isLoading = true;);
+    _mutateAuthState(() {
+      _isLoading = true;
+    });
 
     try {
       final result = await AuthTokenExchange.register(
@@ -136,10 +158,14 @@ extension AuthProviderSession on AuthProvider {
         syncTimezone();
       }
 
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {
         'success': false,
         'message': 'Error during registration: ${e.toString()}',
