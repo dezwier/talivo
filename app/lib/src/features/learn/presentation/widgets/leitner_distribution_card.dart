@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 
 /// Widget displaying Leitner bin distribution as a bar chart.
-/// Max bins shown are derived from distribution data (minimum 10). Bin 10+ use gold for "not due".
+/// Max bins shown are derived from distribution data (minimum 10). Bin 10+ "not due" use gold; due cards use warm orange.
 class LeitnerDistributionCard extends StatefulWidget {
   final LeitnerDistribution distribution;
   final int userId;
@@ -85,9 +85,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
             ? minVisualScaleCards
             : maxVisualCountFromData;
     const pastelDarkGreen = Color(0xFF6B8E5A);
-    const pastelDarkOrange = Color.fromARGB(255, 190, 190, 190);
     const pastelBlue = Color.fromARGB(255, 86, 165, 197);
     const gold = Color.fromARGB(255, 223, 175, 17);
+    const dueOrange = Color.fromARGB(255, 255, 199, 94);
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
@@ -173,7 +173,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                               : binData.countNotDue;
                       final dueCount = (binData.count - fallbackNotDue).clamp(0, binData.count);
                       final notDueColor = binData.bin >= 10 ? gold : pastelBlue;
-                      return fallbackNotDue >= dueCount ? notDueColor : pastelDarkOrange;
+                      return fallbackNotDue >= dueCount ? notDueColor : dueOrange;
                     }
 
                     // Small deterministic jitter so x-axis badges are not perfectly aligned.
@@ -256,7 +256,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                         final dominantColor =
                                                             fallbackNotDue >= dueCount
                                                                 ? notDueColor
-                                                                : pastelDarkOrange;
+                                                                : dueOrange;
                                                         return dominantColor.withValues(alpha: 0.9);
                                                       })(),
                                                       fontWeight: FontWeight.w500,
@@ -306,7 +306,7 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                               final notDueColor = binData.bin >= 10 ? gold : pastelBlue;
                                                               final baseColor = cardIndex < visualNotDueCount
                                                                   ? notDueColor
-                                                                  : pastelDarkOrange;
+                                                                  : dueOrange;
                                                               // Add a very subtle fade near the bottom of each bar.
                                                               return baseColor.withValues(alpha: bottomFadeAlpha);
                                                             })(),
