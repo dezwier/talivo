@@ -86,7 +86,7 @@ class _DictionaryBackGrammarSectionState
         lemmaId: card.id,
         explanationLanguageCode: nativeLanguageCode,
         userId: user.id,
-        forceRefresh: false,
+        generateIfMissing: false,
       );
       if (!mounted) return;
       if (result.breakdown.isNotEmpty) {
