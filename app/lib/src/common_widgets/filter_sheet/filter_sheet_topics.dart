@@ -131,7 +131,36 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       _afterPendingChanged();
     }
 
+    void selectOnlyNoTopic() {
+      _mutateFilterState(() {
+        _pendingTopicIds = {};
+        _pendingShowLemmasWithoutTopic = true;
+      });
+      _afterPendingChanged();
+    }
+
     final topicRows = <Widget>[
+      if (hasNoTopicChip)
+        _buildTopicFilterRow(
+          key: const ValueKey('filter_no_topic'),
+          icon: '∅',
+          title: AppLocalizations.of(context)!.filterNoTopicChip,
+          description: AppLocalizations.of(context)!.filterNoTopicDescription,
+          count: widget.countWithoutTopic,
+          isSelected: noTopicOn,
+          trailingActions: _buildNoTopicActionTrailing(
+            currentUser: currentUser,
+          ),
+          onTap: () {
+            _mutateFilterState(() {
+              final current = _pendingShowLemmasWithoutTopic ??
+                  widget.filterState.showLemmasWithoutTopic;
+              _pendingShowLemmasWithoutTopic = !current;
+            });
+            _afterPendingChanged();
+          },
+          onLongPress: selectOnlyNoTopic,
+        ),
       ...userTopics.map((topic) {
         final isSelected = currentTopicIds.contains(topic.id);
         return _buildTopicFilterRow(
@@ -190,22 +219,6 @@ extension _FilterSheetStateTopics on _FilterSheetState {
           onLongPress: () => selectOnlyTopic(topic.id),
         );
       }),
-      if (widget.countWithoutTopic != null && widget.countWithoutTopic! > 0)
-        _buildTopicFilterRow(
-          key: const ValueKey('filter_no_topic'),
-          icon: '∅',
-          title: AppLocalizations.of(context)!.filterNoTopicChip,
-          count: widget.countWithoutTopic,
-          isSelected: noTopicOn,
-          onTap: () {
-            _mutateFilterState(() {
-              final current = _pendingShowLemmasWithoutTopic ??
-                  widget.filterState.showLemmasWithoutTopic;
-              _pendingShowLemmasWithoutTopic = !current;
-            });
-            _afterPendingChanged();
-          },
-        ),
       _buildCreateTopicRow(
         onTap: () async {
           if (topicActionsDelegate == null) return;
@@ -271,6 +284,27 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       ),
     );
   }
+  Widget? _buildNoTopicActionTrailing({
+    required User? currentUser,
+  }) {
+    if (widget.onOpenCardsWithoutTopic == null || currentUser == null) {
+      return null;
+    }
+    final theme = Theme.of(context);
+    final iconColor = theme.colorScheme.onSurface.withValues(
+      alpha: theme.brightness == Brightness.light ? 0.58 : 0.75,
+    );
+    return _buildCompactActionIcon(
+      icon: Icons.arrow_forward_ios,
+      color: iconColor,
+      tooltip: AppLocalizations.of(context)!.topicsTopicSettingsTooltip,
+      onTap: () => widget.onOpenCardsWithoutTopic!(
+        context,
+        _pendingFilterSnapshot(),
+      ),
+    );
+  }
+
   Widget? _buildTopicActionTrailing({
     required Topic topic,
     required User? currentUser,

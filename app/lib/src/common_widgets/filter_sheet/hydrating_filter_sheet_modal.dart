@@ -30,6 +30,7 @@ void showHydratingFilterSheet({
       fetchCountPreview,
   bool hideHeaderCountsUntilFirstPreview = false,
   FilterSheetTopicActionsDelegate? topicActionsDelegate,
+  OnOpenCardsWithoutTopicDrawer? onOpenCardsWithoutTopic,
   required Future<Map<int, int>?> Function(
     List<Topic> topics,
     List<String> languageCodes,
@@ -53,6 +54,7 @@ void showHydratingFilterSheet({
         fetchCountPreview: fetchCountPreview,
         hideHeaderCountsUntilFirstPreview: hideHeaderCountsUntilFirstPreview,
         topicActionsDelegate: topicActionsDelegate,
+        onOpenCardsWithoutTopic: onOpenCardsWithoutTopic,
         loadTopicCounts: loadTopicCounts,
         sheetAnchor: sheetAnchor,
       );
@@ -115,6 +117,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
     this.fetchCountPreview,
     this.hideHeaderCountsUntilFirstPreview = false,
     this.topicActionsDelegate,
+    this.onOpenCardsWithoutTopic,
     required this.loadTopicCounts,
     this.sheetAnchor = FilterSheetAnchor.bottom,
   });
@@ -136,6 +139,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
       fetchCountPreview;
   final bool hideHeaderCountsUntilFirstPreview;
   final FilterSheetTopicActionsDelegate? topicActionsDelegate;
+  final OnOpenCardsWithoutTopicDrawer? onOpenCardsWithoutTopic;
   final Future<Map<int, int>?> Function(
     List<Topic> topics,
     List<String> languageCodes,
@@ -276,6 +280,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         stabilizeTopicOrderUntilFreshCounts: _stabilizeTopicOrder,
         sheetAnchor: FilterSheetAnchor.top,
         topicActionsDelegate: widget.topicActionsDelegate,
+        onOpenCardsWithoutTopic: widget.onOpenCardsWithoutTopic,
       );
     }
     return DraggableSheetWrapper(
@@ -299,6 +304,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         stabilizeTopicOrderUntilFreshCounts: _stabilizeTopicOrder,
         sheetAnchor: FilterSheetAnchor.bottom,
         topicActionsDelegate: widget.topicActionsDelegate,
+        onOpenCardsWithoutTopic: widget.onOpenCardsWithoutTopic,
       ),
     );
   }

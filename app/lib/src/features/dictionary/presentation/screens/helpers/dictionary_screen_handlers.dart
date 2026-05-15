@@ -5,8 +5,10 @@ import 'package:flutter/foundation.dart' show setEquals;
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/common_widgets/dictionary_cards_drawer.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/hydrating_filter_sheet_modal.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
@@ -127,6 +129,29 @@ class DictionaryScreenHandlersHelper {
         }
       },
       topicActionsDelegate: const DefaultFilterSheetTopicActionsDelegate(),
+      onOpenCardsWithoutTopic: (sheetContext, pending) {
+        final user = controller.currentUser;
+        if (user == null) return;
+        final l10n = AppLocalizations.of(sheetContext)!;
+        showDictionaryCardsDrawer(
+          context: sheetContext,
+          currentUser: user,
+          title: l10n.filterNoTopicChip,
+          totalItemsLabel: controller.totalConceptsWithoutTopic,
+          dictionaryUserId: user.id,
+          topicIds: const <int>[],
+          includeWithoutTopic: true,
+          leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
+          learningStatus: learningStatusParam(pending.learningStatus),
+          search: controller.searchQuery.trim().isEmpty
+              ? null
+              : controller.searchQuery.trim(),
+          hasImages: controller.getEffectiveHasImages(),
+          hasAudio: controller.getEffectiveHasAudio(),
+          isComplete: controller.getEffectiveIsComplete(),
+          canEditCards: true,
+        );
+      },
       loadTopicCounts: (topics, languageCodes) async {
         final currentUserId = controller.currentUser?.id;
         final topicUserPairs =

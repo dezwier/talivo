@@ -144,6 +144,22 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
     );
   }
 
+  static const double _topicFilterIconSlotSize = 24;
+
+  Widget _buildTopicFilterIcon(String icon) {
+    return SizedBox(
+      width: _topicFilterIconSlotSize,
+      height: _topicFilterIconSlotSize,
+      child: Center(
+        child: Text(
+          icon,
+          style: const TextStyle(fontSize: 25, height: 1),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+
   Widget _buildTopicFilterRow({
     Key? key,
     required String icon,
@@ -156,6 +172,8 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
     Widget? trailingActions,
   }) {
     final theme = Theme.of(context);
+    final hasDescription =
+        description != null && description.trim().isNotEmpty;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -166,11 +184,12 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment:
+                hasDescription ? CrossAxisAlignment.start : CrossAxisAlignment.center,
             children: [
-              Text(
-                icon,
-                style: const TextStyle(fontSize: 20),
+              Padding(
+                padding: EdgeInsets.only(top: hasDescription ? 2 : 0),
+                child: _buildTopicFilterIcon(icon),
               ),
               const SizedBox(width: 10),
               Expanded(

@@ -1894,6 +1894,12 @@ abstract class AppLocalizations {
   /// **'No topic'**
   String get filterNoTopicChip;
 
+  /// No description provided for @filterNoTopicDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards not belonging to any topic deck'**
+  String get filterNoTopicDescription;
+
   /// No description provided for @filterSearchHint.
   ///
   /// In en, this message translates to:

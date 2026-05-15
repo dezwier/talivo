@@ -1047,6 +1047,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterNoTopicChip => 'No topic';
 
   @override
+  String get filterNoTopicDescription =>
+      'Cards not belonging to any topic deck';
+
+  @override
   String get filterSearchHint => 'Search...';
 
   @override

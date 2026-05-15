@@ -490,6 +490,7 @@
   },
   "filterNoTopicsAvailable": "Temų nėra",
   "filterNoTopicChip": "Be temos",
+  "filterNoTopicDescription": "Kortelės, nepriklausančios jokiai temų salai",
   "filterSearchHint": "Ieškoti...",
   "filterSearchSectionLabel": "IEŠKOTI",
   "filterStatusDue": "Laika kartoti",

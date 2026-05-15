@@ -1047,6 +1047,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get filterNoTopicChip => 'Geen onderwerp';
 
   @override
+  String get filterNoTopicDescription =>
+      'Kaarten die niet bij een topic eiland horen';
+
+  @override
   String get filterSearchHint => 'Zoeken...';
 
   @override

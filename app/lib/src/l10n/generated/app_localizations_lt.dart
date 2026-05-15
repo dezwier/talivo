@@ -1053,6 +1053,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get filterNoTopicChip => 'Be temos';
 
   @override
+  String get filterNoTopicDescription =>
+      'Kortelės, nepriklausančios jokiai temų salai';
+
+  @override
   String get filterSearchHint => 'Ieškoti...';
 
   @override

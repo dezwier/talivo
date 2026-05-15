@@ -520,6 +520,7 @@
   },
   "filterNoTopicsAvailable": "No topics available",
   "filterNoTopicChip": "No topic",
+  "filterNoTopicDescription": "Cards not belonging to any topic deck",
   "filterSearchHint": "Search...",
   "filterSearchSectionLabel": "SEARCH",
   "filterStatusDue": "Due",
