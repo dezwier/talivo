@@ -1284,13 +1284,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnStartReview => 'Learn Cards';
 
   @override
-  String get learnStartNewCards => 'Learn';
+  String get learnStartNewCards => 'Learn New Cards';
 
   @override
-  String get learnStartPracticeLearnedCards => 'Practice';
+  String get learnStartPracticeLearnedCards => 'Practice Learned Cards';
 
   @override
-  String get learnStartReviewDueCards => 'Review';
+  String get learnStartReviewDueCards => 'Review Due Cards';
+
+  @override
+  String learnStartNewCardsSmallPrint(int cardsToLearn) {
+    return 'Tailored lesson of $cardsToLearn green cards';
+  }
+
+  @override
+  String learnStartPracticeLearnedCardsSmallPrint(int count) {
+    return 'Free practice run of $count blue cards';
+  }
+
+  @override
+  String get learnStartReviewDueCardsSmallPrint =>
+      'Retention test at specific review times';
 
   @override
   String learnStartReviewDueCardsNextIn(Object time) {

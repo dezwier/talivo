@@ -1283,13 +1283,27 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnStartReview => 'Herhaling starten';
 
   @override
-  String get learnStartNewCards => 'Learn';
+  String get learnStartNewCards => 'Nieuwe kaarten leren';
 
   @override
-  String get learnStartPracticeLearnedCards => 'Practice';
+  String get learnStartPracticeLearnedCards => 'Geleerde kaarten oefenen';
 
   @override
-  String get learnStartReviewDueCards => 'Herhaal';
+  String get learnStartReviewDueCards => 'Te herhalen kaarten';
+
+  @override
+  String learnStartNewCardsSmallPrint(int cardsToLearn) {
+    return 'Afgestemde les van $cardsToLearn groene kaarten';
+  }
+
+  @override
+  String learnStartPracticeLearnedCardsSmallPrint(int count) {
+    return 'Vrij oefenen met $count blauwe kaarten';
+  }
+
+  @override
+  String get learnStartReviewDueCardsSmallPrint =>
+      'Retentietest op vaste herhaaltijden';
 
   @override
   String learnStartReviewDueCardsNextIn(Object time) {

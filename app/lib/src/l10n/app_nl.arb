@@ -556,7 +556,22 @@
   "learnHowToUseGrammarCatalog": "Hoe de grammaticacatalogus werkt",
   "learnLearningCards": "Lerend",
   "learnNewCards": "Nieuw",
-  "learnStartReviewDueCards": "Herhaal",
+  "learnStartNewCards": "Nieuwe kaarten leren",
+  "learnStartPracticeLearnedCards": "Geleerde kaarten oefenen",
+  "learnStartReviewDueCards": "Te herhalen kaarten",
+  "@learnStartNewCardsSmallPrint": {
+    "placeholders": {
+      "cardsToLearn": { "type": "int" }
+    }
+  },
+  "learnStartNewCardsSmallPrint": "Afgestemde les van {cardsToLearn} groene kaarten",
+  "@learnStartPracticeLearnedCardsSmallPrint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "learnStartPracticeLearnedCardsSmallPrint": "Vrij oefenen met {count} blauwe kaarten",
+  "learnStartReviewDueCardsSmallPrint": "Retentietest op vaste herhaaltijden",
   "learnStartReviewDueCardsNextIn": "Herhaal over {time}",
   "learnReportPerfectLessonMessage": "Perfecte les. Je hebt alle kaarten zonder hints of fouten beantwoord.",
   "learnNextReviewAt": "Volgende herhaling: {time}",

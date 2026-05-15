@@ -172,20 +172,46 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
 
   Widget _buildFilterAndStartRow(BuildContext context,
       {required bool isWideScreen}) {
-    const buttonHeight = 44.0;
-    const buttonSpacing = 6.0;
+    const buttonHeight = 58.0;
+    const rowSpacing = 10.0;
     final newCardsCount = widget.leitnerDistribution?.newConceptsCount ?? 0;
+    final newCardsLessonCap =
+        LessonScenarioRegistry.configFor(LessonScenario.newCards).cardsToLearn;
+    final newCardsLessonSize = newCardsCount < newCardsLessonCap
+        ? newCardsCount
+        : newCardsLessonCap;
     final learningCardsCount =
         LessonCountsSummary.learningCount(widget.leitnerDistribution);
+    final practiceLessonCap = LessonScenarioRegistry.configFor(
+      LessonScenario.practiceCards,
+    ).cardsToLearn;
+    final practiceLessonSize = learningCardsCount < practiceLessonCap
+        ? learningCardsCount
+        : practiceLessonCap;
     final dueCardsCount =
         LessonCountsSummary.dueCount(widget.leitnerDistribution);
-    final colorScheme = Theme.of(context).colorScheme;
+    final firstNextReviewAt = widget.leitnerDistribution?.firstNextReviewAt;
+    final String? reviewDueTitleTimeSuffix = dueCardsCount == 0 &&
+            firstNextReviewAt != null &&
+            firstNextReviewAt.isAfter(DateTime.now())
+        ? LessonCountsSummary.formatFirstNextReview(firstNextReviewAt)
+        : null;
+
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     // Per-button `scenarioCount` (from Leitner) gates each scenario; `cardCount` is concepts for the
     // current workout and is zero right after a learning-language switch until prefetch completes.
     final canStartAnyScenario =
         widget.onGenerateAndStartLesson != null && widget.isOnline;
     final labelStyle = TextStyle(
-      fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 16),
+      fontSize: AppTypography.scaleFontSize(isWideScreen ? 14 : 15),
+      fontWeight: FontWeight.w600,
+    );
+    final subtitleStyle = theme.textTheme.bodySmall?.copyWith(
+      fontSize: AppTypography.scaleFontSize(isWideScreen ? 11 : 11.5),
+      color: colorScheme.onSurface.withValues(alpha: 0.62),
+      fontWeight: FontWeight.w400,
+      height: 1.2,
     );
     const baseShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(10)),
@@ -213,26 +239,80 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final l10n = AppLocalizations.of(context)!;
     Widget buildButtonLabel({
       required IconData icon,
-      required String text,
+      required String title,
+      required String subtitle,
+      required int count,
+      String? titleTimeSuffix,
       required Color? iconColor,
+      required Color foregroundColor,
     }) {
+      final countStyle = labelStyle.copyWith(
+        fontWeight: FontWeight.w500,
+        color: foregroundColor.withValues(alpha: 0.55),
+      );
+      final titleStyle = labelStyle.copyWith(color: foregroundColor);
+      final titleTimeStyle = titleStyle.copyWith(
+        fontWeight: FontWeight.w500,
+        color: foregroundColor.withValues(alpha: 0.55),
+      );
       return Row(
-        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(icon, size: 18, color: iconColor),
-          const SizedBox(width: 8),
-          Text(text, style: labelStyle),
+          Icon(icon, size: 20, color: iconColor),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: title, style: titleStyle),
+                            if (titleTimeSuffix != null)
+                              TextSpan(
+                                text: ' $titleTimeSuffix',
+                                style: titleTimeStyle,
+                              ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(count.toString(), style: countStyle),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: subtitleStyle?.copyWith(
+                    color: foregroundColor.withValues(alpha: 0.62),
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
         ],
       );
     }
 
     Widget buildScenarioButton({
+      required Key? tutorialKey,
       required LessonScenario scenario,
       required String label,
+      required String subtitle,
       required IconData icon,
       required int scenarioCount,
+      String? titleTimeSuffix,
       required Color tintColor,
-      bool isFullWidth = false,
     }) {
       final scenarioConfig = LessonScenarioRegistry.configFor(scenario);
       final isAnyStartInProgress = _startingScenario != null;
@@ -240,8 +320,11 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       final isEnabled =
           canStartAnyScenario && scenarioCount > 0 && !isAnyStartInProgress;
       final backgroundColor = isEnabled
-          ? tintColor.withValues(alpha: 0.30)
-          : colorScheme.surfaceContainerHighest.withValues(alpha: 0.65);
+          ? Color.alphaBlend(
+              tintColor.withValues(alpha: 0.38),
+              colorScheme.surface,
+            )
+          : colorScheme.surfaceContainerHighest;
       final foregroundColor = isEnabled
           ? colorScheme.onSurface
           : colorScheme.onSurface.withValues(alpha: 0.45);
@@ -257,76 +340,62 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             }
           : null;
 
-      return Container(
-        width: isFullWidth ? double.infinity : null,
-        height: buttonHeight,
-        decoration: learnHubButtonShell(backgroundColor),
-        child: ElevatedButton(
-          onPressed: onPressed,
-          style: ElevatedButton.styleFrom(
-            minimumSize: const Size(0, buttonHeight),
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            shape: baseShape,
-            backgroundColor: Colors.transparent,
-            foregroundColor: foregroundColor,
-            disabledForegroundColor: foregroundColor,
-            disabledBackgroundColor: Colors.transparent,
-            elevation: 0,
-            shadowColor: Colors.transparent,
-            surfaceTintColor: Colors.transparent,
+      return RepaintBoundary(
+        key: tutorialKey,
+        child: SizedBox(
+          height: buttonHeight,
+          width: double.infinity,
+          child: Container(
+            decoration: learnHubButtonShell(backgroundColor),
+            child: ElevatedButton(
+              onPressed: onPressed,
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(double.infinity, buttonHeight),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                shape: baseShape,
+                backgroundColor: backgroundColor,
+                foregroundColor: foregroundColor,
+                disabledForegroundColor: foregroundColor,
+                disabledBackgroundColor: backgroundColor,
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                surfaceTintColor: Colors.transparent,
+              ),
+              child: isStartingThisScenario
+                  ? SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.2,
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(foregroundColor),
+                      ),
+                    )
+                  : buildButtonLabel(
+                      icon: icon,
+                      title: label,
+                      subtitle: subtitle,
+                      count: scenarioCount,
+                      titleTimeSuffix: titleTimeSuffix,
+                      iconColor: foregroundColor,
+                      foregroundColor: foregroundColor,
+                    ),
+            ),
           ),
-          child: isStartingThisScenario
-              ? SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.2,
-                    valueColor: AlwaysStoppedAnimation<Color>(foregroundColor),
-                  ),
-                )
-              : buildButtonLabel(
-                  icon: icon,
-                  text: label,
-                  iconColor: foregroundColor,
-                ),
         ),
       );
     }
 
-    final Widget newCardsButton = buildScenarioButton(
-      scenario: LessonScenario.newCards,
-      label: l10n.learnStartNewCards,
-      icon: Icons.view_carousel_rounded,
-      scenarioCount: newCardsCount,
-      tintColor: const Color(0xFF97B68A),
-    );
-    final Widget practiceCardsButton = buildScenarioButton(
-      scenario: LessonScenario.practiceCards,
-      label: l10n.learnStartPracticeLearnedCards,
-      icon: Icons.fitness_center_rounded,
-      scenarioCount: learningCardsCount,
-      tintColor: const Color(0xFF9CC8DB),
-    );
-    final Widget reviewDueCardsButton = buildScenarioButton(
-      scenario: LessonScenario.reviewCards,
-      label: l10n.learnStartReviewDueCards,
-      icon: Icons.school_rounded,
-      scenarioCount: dueCardsCount,
-      tintColor: const Color(0xFFEACB79),
-      isFullWidth: true,
-    );
-
-    final countersCard = RepaintBoundary(
+    final combinedCard = RepaintBoundary(
       key: _tutorialCountersKey,
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
+          color: colorScheme.surface.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+            color: colorScheme.outline.withValues(alpha: 0.2),
             width: 1.0,
-            style: BorderStyle.solid,
           ),
           boxShadow: [
             BoxShadow(
@@ -344,29 +413,62 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 borderRadius: BorderRadius.circular(12),
                 child: Opacity(
                   opacity: 0.14,
-                  child: Transform.scale(
-                    scale: 1.45,
-                    alignment: Alignment.bottomLeft,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
                     child: Image.asset(
                       _learnHubBackgroundAsset,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.bottomLeft,
+                      width: double.infinity,
+                      fit: BoxFit.fitWidth,
+                      alignment: Alignment.bottomCenter,
                     ),
                   ),
                 ),
               ),
             ),
             Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: LessonCountsSummary(
-                  conceptsWithBothLanguagesCount:
-                      widget.conceptsWithBothLanguagesCount,
-                  dueCardsCount: widget.dueCardsCount,
-                  leitnerDistribution: widget.leitnerDistribution,
-                ),
+              padding: EdgeInsets.symmetric(
+                horizontal: isWideScreen ? 16.0 : 12.0,
+                vertical: isWideScreen ? 14.0 : 12.0,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  buildScenarioButton(
+                    tutorialKey: _tutorialStartKey,
+                    scenario: LessonScenario.newCards,
+                    label: l10n.learnStartNewCards,
+                    subtitle: l10n.learnStartNewCardsSmallPrint(
+                      newCardsLessonSize,
+                    ),
+                    icon: Icons.view_carousel_rounded,
+                    scenarioCount: newCardsCount,
+                    tintColor: const Color(0xFF97B68A),
+                  ),
+                  const SizedBox(height: rowSpacing),
+                  buildScenarioButton(
+                    tutorialKey: _tutorialPracticeKey,
+                    scenario: LessonScenario.practiceCards,
+                    label: l10n.learnStartPracticeLearnedCards,
+                    subtitle: l10n.learnStartPracticeLearnedCardsSmallPrint(
+                      practiceLessonSize,
+                    ),
+                    icon: Icons.fitness_center_rounded,
+                    scenarioCount: learningCardsCount,
+                    tintColor: const Color(0xFF9CC8DB),
+                  ),
+                  const SizedBox(height: rowSpacing),
+                  buildScenarioButton(
+                    tutorialKey: _tutorialDueKey,
+                    scenario: LessonScenario.reviewCards,
+                    label: l10n.learnStartReviewDueCards,
+                    subtitle: l10n.learnStartReviewDueCardsSmallPrint,
+                    icon: Icons.school_rounded,
+                    scenarioCount: dueCardsCount,
+                    titleTimeSuffix: reviewDueTitleTimeSuffix,
+                    tintColor: const Color(0xFFEACB79),
+                  ),
+                ],
               ),
             ),
           ],
@@ -374,53 +476,11 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       ),
     );
 
-    const panelHeight = (buttonHeight * 3) + (buttonSpacing * 2);
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(
-          height: panelHeight,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Flexible(
-                flex: 11,
-                child: countersCard,
-              ),
-              const SizedBox(width: 10),
-              Flexible(
-                flex: 7,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(
-                      child: RepaintBoundary(
-                        key: _tutorialStartKey,
-                        child: newCardsButton,
-                      ),
-                    ),
-                    const SizedBox(height: buttonSpacing),
-                    Expanded(
-                      child: RepaintBoundary(
-                        key: _tutorialPracticeKey,
-                        child: practiceCardsButton,
-                      ),
-                    ),
-                    const SizedBox(height: buttonSpacing),
-                    Expanded(
-                      child: RepaintBoundary(
-                        key: _tutorialDueKey,
-                        child: reviewDueCardsButton,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+        combinedCard,
         if (!widget.isOnline) ...[
           const SizedBox(height: 12),
           OfflineInlineHint(

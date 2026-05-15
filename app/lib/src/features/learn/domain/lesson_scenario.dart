@@ -34,7 +34,7 @@ class LessonScenarioRegistry {
     displayName: 'New lesson',
     iconName: 'auto_awesome',
     startCardMode: 'new',
-    cardsToLearn: 10,
+    cardsToLearn: 4,
   );
 
   static const LessonScenarioConfig practiceCards = LessonScenarioConfig(
