@@ -8,6 +8,7 @@ typedef _SwipePose = ({Offset offset, double rotation});
 class DictionaryCardSwipeShell extends StatefulWidget {
   final Widget child;
   final void Function(bool swipedRight) onDismissed;
+  final VoidCallback? onDismissWillStart;
   final EdgeInsets contentPadding;
   final bool enabled;
 
@@ -15,6 +16,7 @@ class DictionaryCardSwipeShell extends StatefulWidget {
     super.key,
     required this.child,
     required this.onDismissed,
+    this.onDismissWillStart,
     this.contentPadding = EdgeInsets.zero,
     this.enabled = true,
   });
@@ -97,6 +99,7 @@ class _DictionaryCardSwipeShellState extends State<DictionaryCardSwipeShell>
     required bool swipedRight,
     required double cardWidth,
   }) async {
+    widget.onDismissWillStart?.call();
     _locked = true;
     final targetDx = swipedRight ? cardWidth * 1.4 : -cardWidth * 1.4;
     _offsetAnimation = Tween<Offset>(

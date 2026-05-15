@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Resting horizontal inset for dictionary flashcards in hub / list layouts.
@@ -21,6 +22,35 @@ EdgeInsets dictionaryCardOuterPadding({required bool isFirstCard}) {
     0,
     kDictionaryCardVerticalGutter.bottom,
   );
+}
+
+/// Hub list spacing: which cards get the first-card top inset (22) vs only gutter (16 below).
+///
+/// Cards call [paddingFor] so they rebuild when the visible top card changes (e.g. swipe dismiss).
+class DictionaryHubCardSpacingScope extends InheritedWidget {
+  const DictionaryHubCardSpacingScope({
+    super.key,
+    required this.topInsetConceptIds,
+    required super.child,
+  });
+
+  final Set<int> topInsetConceptIds;
+
+  EdgeInsets paddingFor(int conceptId) {
+    return dictionaryCardOuterPadding(
+      isFirstCard: topInsetConceptIds.contains(conceptId),
+    );
+  }
+
+  static DictionaryHubCardSpacingScope? maybeOf(BuildContext context) {
+    return context
+        .dependOnInheritedWidgetOfExactType<DictionaryHubCardSpacingScope>();
+  }
+
+  @override
+  bool updateShouldNotify(DictionaryHubCardSpacingScope oldWidget) {
+    return !setEquals(topInsetConceptIds, oldWidget.topInsetConceptIds);
+  }
 }
 
 /// Horizontal drag progress (0 = at rest, 1 = past dismiss threshold).

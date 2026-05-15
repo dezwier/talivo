@@ -53,7 +53,6 @@ class _DictionarySwipeableListItemState extends State<DictionarySwipeableListIte
 
   Future<void> _onSwipeDismissed(bool swipedRight) async {
     if (_dismissed) return;
-    widget.onDismissStarted?.call();
     _dismissed = true;
 
     final box = _measureKey.currentContext?.findRenderObject() as RenderBox?;
@@ -85,6 +84,7 @@ class _DictionarySwipeableListItemState extends State<DictionarySwipeableListIte
         : KeyedSubtree(
             key: _measureKey,
             child: DictionaryCardSwipeShell(
+              onDismissWillStart: widget.onDismissStarted,
               onDismissed: _onSwipeDismissed,
               child: widget.child,
             ),
