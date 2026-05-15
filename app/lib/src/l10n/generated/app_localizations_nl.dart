@@ -455,7 +455,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get grammarBreakdownAdminRegenerateSheetBody =>
-      'Haalt een nieuwe ontleding van de server. Telt mee voor je daglimiet.';
+      'Haalt een nieuwe ontleding van de server. Admin-accounts hebben geen daglimiet.';
 
   @override
   String get grammarBreakdownAdminRegenerateButton => 'Opnieuw genereren';
@@ -2150,6 +2150,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get premiumAiImageCaption => 'AI-afbeelding & bijschrift';
 
   @override
+  String get premiumAiImageCaptionFree => '0 per dag';
+
+  @override
+  String get premiumAiImageCaptionMember => '10 per dag';
+
+  @override
   String get premiumExportPrint => 'Exporteren en A7-kaarten printen';
 
   @override
@@ -2169,6 +2175,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get premiumGrammaticalBreakdowns => 'Grammaticale ontledingen';
+
+  @override
+  String get premiumGrammaticalBreakdownsFree => '5 per dag';
+
+  @override
+  String get premiumGrammaticalBreakdownsMember => '100 per dag';
 
   @override
   String get premiumTopicIslands => 'Topic eilanden';

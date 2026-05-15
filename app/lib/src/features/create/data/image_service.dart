@@ -148,6 +148,35 @@ class ImageService {
     }
   }
 
+  /// Daily AI image/caption quota (used_today, limit, remaining_today, is_subscriber).
+  static Future<Map<String, dynamic>> getDailyQuota() async {
+    try {
+      final data =
+          await ApiClient().get('/concept-image/daily-quota') as Map<String, dynamic>;
+      final usedToday = data['used_today'] as int? ?? data['usedToday'] as int? ?? 0;
+      final limit = data['limit'] as int? ?? 0;
+      final remainingFromApi =
+          data['remaining_today'] as int? ?? data['remainingToday'] as int?;
+      final remainingToday =
+          remainingFromApi ?? (limit - usedToday).clamp(0, 0x7FFFFFFF);
+      return {
+        'success': true,
+        'data': {
+          'used_today': usedToday,
+          'limit': limit,
+          'remaining_today': remainingToday,
+          'is_subscriber': data['is_subscriber'] as bool? ??
+              data['isSubscriber'] as bool? ??
+              false,
+        },
+      };
+    } on ApiException catch (e) {
+      return {'success': false, 'message': e.message};
+    } catch (e) {
+      return {'success': false, 'message': NetworkUtils.formatNetworkError(e)};
+    }
+  }
+
   /// Generate a caption for an image using the backend Gemini endpoint.
   ///
   /// [contextPrompt]: Instruction and context (language, topic descriptions, 8-12 word rule).

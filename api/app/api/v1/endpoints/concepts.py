@@ -65,7 +65,7 @@ async def get_daily_quota(
 ):
     f"""
     Get daily concept creation quota (today = user's timezone; server time authoritative).
-    Free: {settings.daily_limit_free}/day, Subscriber: {settings.daily_limit_subscriber}/day.
+    Free: {settings.daily_limit_free}/day, subscriber: {settings.daily_limit_subscriber}/day, admin: unlimited.
     """
     created_today = get_daily_concept_creation_count(
         session, current_user.id, timezone_str=current_user.timezone

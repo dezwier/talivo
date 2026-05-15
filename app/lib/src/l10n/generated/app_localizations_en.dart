@@ -457,7 +457,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get grammarBreakdownAdminRegenerateSheetBody =>
-      'Fetches a new breakdown from the server. Uses your daily quota.';
+      'Fetches a new breakdown from the server. Admin accounts are not limited by the daily quota.';
 
   @override
   String get grammarBreakdownAdminRegenerateButton => 'Regenerate';
@@ -2142,6 +2142,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumAiImageCaption => 'AI image & caption';
 
   @override
+  String get premiumAiImageCaptionFree => '0 per day';
+
+  @override
+  String get premiumAiImageCaptionMember => '10 per day';
+
+  @override
   String get premiumExportPrint => 'Export and print A7 cards';
 
   @override
@@ -2160,7 +2166,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumCustomizedLessons => 'Customized lessons';
 
   @override
-  String get premiumGrammaticalBreakdowns => 'Language Feature Breakdowns';
+  String get premiumGrammaticalBreakdowns => 'Grammatical breakdown';
+
+  @override
+  String get premiumGrammaticalBreakdownsFree => '5 per day';
+
+  @override
+  String get premiumGrammaticalBreakdownsMember => '100 per day';
 
   @override
   String get premiumTopicIslands => 'Topic Decks';
@@ -2246,7 +2258,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumInfoGrammaticalBreakdowns =>
-      'See word-by-word language feature breakdown of phrases in your native language.';
+      'See word-by-word grammatical breakdown of phrases in your native language.';
 
   @override
   String get premiumInfoTrophies =>

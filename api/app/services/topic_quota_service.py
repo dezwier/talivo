@@ -19,8 +19,10 @@ def get_owned_topic_count(session: Session, user_id: int) -> int:
     return result or 0
 
 
-def get_topic_islands_limit(is_subscriber: bool) -> Optional[int]:
-    """Return max topic islands for the user. None means unlimited (subscribers)."""
-    if is_subscriber:
+def get_topic_islands_limit(
+    is_subscriber: bool, *, is_admin: bool = False
+) -> Optional[int]:
+    """Return max topic islands for the user. None means unlimited (subscribers, admins)."""
+    if is_admin or is_subscriber:
         return None
     return settings.topic_islands_limit_free

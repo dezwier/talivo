@@ -33,9 +33,12 @@ async def get_export_quota(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Get weekly flashcard export quota. Subscribers get unlimited (limit/remaining_this_week/resets_at null).
+    Get weekly flashcard export quota. Subscribers and admins get unlimited
+    (limit/remaining_this_week/resets_at null).
     """
-    if is_user_subscriber(session, current_user.id):
+    if is_user_subscriber(session, current_user.id) or getattr(
+        current_user, "is_admin", False
+    ):
         return ExportQuotaResponse(
             exported_this_week=0,
             limit=None,
@@ -66,7 +69,7 @@ async def export_flashcards_pdf(
     """
     Export flashcards. Uses HTML/CSS for styling.
     Returns PDF (print-to-PDF for vector text, or WeasyPrint fallback), or HTML if no PDF path is available.
-    Free users: 1 export per week; subscribers: unlimited.
+    Free users: 1 export per week; subscribers and admins: unlimited.
     """
     if not request.concept_ids:
         raise HTTPException(
@@ -85,7 +88,9 @@ async def export_flashcards_pdf(
         )
 
     # Free users: enforce weekly export quota (1 per week)
-    if not is_user_subscriber(session, current_user.id):
+    if not is_user_subscriber(session, current_user.id) and not getattr(
+        current_user, "is_admin", False
+    ):
         exported = get_weekly_export_count(
             session, current_user.id, timezone_str=current_user.timezone
         )

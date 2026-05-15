@@ -7,7 +7,6 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlmodel import Session, select
 
-from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import Lemma, User, GrammarBreakdown
@@ -83,16 +82,14 @@ async def get_grammar_breakdown_daily_quota(
 ):
     """
     Get daily grammar breakdown quota (today = user's timezone).
-    Free: 1/day, Subscriber: 10/day.
+    Free: 5/day, subscriber: 100/day, admin: unlimited.
     """
     used_today = get_daily_grammar_breakdown_count(
         session, current_user.id, timezone_str=current_user.timezone
     )
     is_sub = is_user_subscriber(session, current_user.id)
-    if getattr(current_user, "is_admin", False):
-        limit = ADMIN_EFFECTIVE_DAILY_QUOTA
-    else:
-        limit = get_daily_grammar_breakdown_limit(is_sub)
+    is_admin = getattr(current_user, "is_admin", False)
+    limit = get_daily_grammar_breakdown_limit(is_sub, is_admin=is_admin)
     return GrammarBreakdownDailyQuotaResponse(
         used_today=used_today,
         limit=limit,

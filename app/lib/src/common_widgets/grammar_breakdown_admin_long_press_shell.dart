@@ -83,7 +83,7 @@ class _GrammarBreakdownAdminLongPressShellState
     final title = l10n?.grammarBreakdownAdminRegenerateSheetTitle ??
         'Regenerate language feature breakdown';
     final body = l10n?.grammarBreakdownAdminRegenerateSheetBody ??
-        'Fetches a new breakdown from the server. Uses your daily quota.';
+        'Fetches a new breakdown from the server. Admin accounts are not limited by the daily quota.';
     final buttonLabel =
         l10n?.grammarBreakdownAdminRegenerateButton ?? 'Regenerate';
 

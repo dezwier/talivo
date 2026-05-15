@@ -62,9 +62,13 @@ class CreateSelectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasCaption = termController.text.trim().isNotEmpty;
     final hasImage = controller.getSlotImage(slotIndex) != null;
-    final isAdmin = controller.currentUser?.isAdmin ?? false;
-    final showGenerateImageInPlaceholder =
-        onGenerateImageTap != null && !hasImage && hasCaption && isAdmin;
+    final user = controller.currentUser;
+    final canUseAiImageCaption =
+        user?.isAdmin == true || user?.isSubscriber == true;
+    final showGenerateImageInPlaceholder = onGenerateImageTap != null &&
+        !hasImage &&
+        hasCaption &&
+        canUseAiImageCaption;
     final decoration = BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(12),

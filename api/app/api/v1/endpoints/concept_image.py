@@ -11,10 +11,17 @@ from datetime import datetime, timezone
 
 from app.core.database import get_session
 from app.core.config import settings
-from app.core.security import get_current_user, get_current_admin_user, get_current_user_optional
+from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import User
 from app.schemas.concept import GenerateImagePreviewRequest
+from app.schemas.concept_image import AiImageCaptionDailyQuotaResponse
+from app.services.concept_service import (
+    get_daily_ai_image_caption_count,
+    get_daily_ai_image_caption_limit,
+    log_ai_image_caption_for_quota,
+)
 from app.services.llm_service import call_gemini_image_caption
+from app.services.subscription_service import is_user_subscriber
 from app.services.image_service import (
     process_uploaded_image,
     resize_image_for_caption,
@@ -29,6 +36,59 @@ from app.services.concept_service import get_concept_by_id
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/concept-image", tags=["concept-image"])
+
+
+def _is_admin(user: User) -> bool:
+    return getattr(user, "is_admin", False)
+
+
+def _enforce_ai_image_caption_quota(
+    session: Session, user: User, units: int = 1
+) -> bool:
+    """
+    Enforce daily AI image/caption quota. Returns True when user is admin (skip logging).
+    Raises HTTP 403 when limit is exceeded.
+    """
+    if _is_admin(user):
+        return True
+    is_sub = is_user_subscriber(session, user.id)
+    limit = get_daily_ai_image_caption_limit(is_sub)
+    if limit <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="AI image & caption requires Premium.",
+        )
+    used_today = get_daily_ai_image_caption_count(
+        session, user.id, timezone_str=user.timezone
+    )
+    if used_today + units > limit:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"Daily limit reached ({limit} per day). "
+                "Resets at midnight in your timezone."
+            ),
+        )
+    return False
+
+
+@router.get("/daily-quota", response_model=AiImageCaptionDailyQuotaResponse)
+async def get_ai_image_caption_daily_quota(
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Daily AI image/caption quota. Free: 0/day, subscriber: 10/day, admin: unlimited."""
+    used_today = get_daily_ai_image_caption_count(
+        session, current_user.id, timezone_str=current_user.timezone
+    )
+    is_sub = is_user_subscriber(session, current_user.id)
+    limit = get_daily_ai_image_caption_limit(is_sub, is_admin=_is_admin(current_user))
+    return AiImageCaptionDailyQuotaResponse(
+        used_today=used_today,
+        limit=limit,
+        remaining_today=max(0, limit - used_today),
+        is_subscriber=is_sub,
+    )
 
 
 @router.post("/upload/{concept_id}")
@@ -92,23 +152,14 @@ async def upload_concept_image_with_id(
 @router.post("/generate-preview")
 async def generate_image_preview(
     request: GenerateImagePreviewRequest,
-    _current_admin_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Generate an image preview without requiring a concept.
-    
-    This endpoint:
-    1. Takes the term, description (if present), and topic description
-    2. Builds a prompt according to the specified format
-    3. Generates an image using Gemini
-    4. Returns the image bytes directly (does not save to database)
-    
-    Args:
-        request: GenerateImagePreviewRequest with term, description, topic_description
-        
-    Returns:
-        The generated image file as bytes
+    Daily quota applies (free: 0, subscriber: 10, admin: unlimited).
     """
+    is_admin = _enforce_ai_image_caption_quota(session, current_user, units=1)
     # Validate term is not empty
     term = request.term.strip() if request.term else ""
     if not term:
@@ -150,7 +201,11 @@ async def generate_image_preview(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Image generation returned no data"
         )
-    
+
+    if not is_admin:
+        log_ai_image_caption_for_quota(session, current_user.id)
+        session.commit()
+
     # Return the image bytes directly
     from fastapi.responses import Response as FastAPIResponse
     return FastAPIResponse(
@@ -186,15 +241,14 @@ def _mime_type_from_filename(filename: str) -> str:
 async def generate_caption_from_image(
     file: UploadFile = File(...),
     context_prompt: str = Form(...),
+    session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
     """
     Generate a short caption for an image using Gemini.
-
-    Accepts a multipart request: context_prompt (form field) and file (image).
-    The context prompt should describe the task (e.g. language, 8-12 words, topic context).
-    Returns JSON: { "caption": "<generated text>" }.
+    Daily quota applies (free: 0, subscriber: 10, admin: unlimited).
     """
+    is_admin = _enforce_ai_image_caption_quota(session, current_user, units=1)
     content = await file.read()
     if len(content) > GENERATE_CAPTION_MAX_BYTES:
         raise HTTPException(
@@ -225,6 +279,9 @@ async def generate_caption_from_image(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e),
         ) from e
+    if not is_admin:
+        log_ai_image_caption_for_quota(session, current_user.id)
+        session.commit()
     return {"caption": caption}
 
 
@@ -232,13 +289,12 @@ async def generate_caption_from_image(
 async def generate_captions_from_images(
     files: List[UploadFile] = File(..., alias="files"),
     context_prompt: str = Form(...),
+    session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
     """
     Generate captions for multiple images using Gemini (parallel).
-
-    Multipart: context_prompt (form field) and multiple files with name "files".
-    Returns JSON: { "captions": ["caption1", "caption2", ...] } in same order as files.
+    Daily quota applies; each image counts as one generation.
     """
     if len(files) == 0:
         raise HTTPException(
@@ -250,6 +306,9 @@ async def generate_captions_from_images(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Too many files (max {GENERATE_CAPTIONS_MAX_FILES})",
         )
+    is_admin = _enforce_ai_image_caption_quota(
+        session, current_user, units=len(files)
+    )
     contents = []
     for f in files:
         content = await f.read()
@@ -289,6 +348,9 @@ async def generate_captions_from_images(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=str(e),
         ) from e
+    if not is_admin:
+        log_ai_image_caption_for_quota(session, current_user.id, units=len(files))
+        session.commit()
     return {"captions": list(captions)}
 
 

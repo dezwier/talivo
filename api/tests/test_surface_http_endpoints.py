@@ -61,7 +61,26 @@ def test_concept_image_generate_caption_with_auth(
     test_user,
     monkeypatch: pytest.MonkeyPatch,
 ):
-    _, headers = test_user
+    user, headers = test_user
+    from datetime import datetime, timedelta, timezone
+
+    from sqlmodel import Session
+
+    from app.core.database import engine
+    from app.models.subscription import Subscription
+
+    with Session(engine) as session:
+        session.add(
+            Subscription(
+                user_id=user.id,
+                store="legacy",
+                store_subscription_id=f"legacy-{user.id}",
+                product_id="premium",
+                status="active",
+                expires_at_utc=datetime.now(timezone.utc) + timedelta(days=30),
+            )
+        )
+        session.commit()
 
     def fake_caption(_ctx: str, _img: bytes, _mime: str) -> str:
         return "A tiny test caption."

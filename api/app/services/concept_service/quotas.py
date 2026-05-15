@@ -14,8 +14,9 @@ from typing import Optional
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from app.core.config import settings
+from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA, settings
 from app.models.models import (
+    AiImageCaptionUsageLog,
     ConceptCreationLog,
     FlashcardExportLog,
     GrammarBreakdownUsageLog,
@@ -71,9 +72,11 @@ def get_weekly_export_count(
     return count or 0
 
 
-def get_weekly_export_limit(is_subscriber: bool) -> Optional[int]:
-    """Max exports per week. ``None`` means unlimited (subscribers)."""
-    if is_subscriber:
+def get_weekly_export_limit(
+    is_subscriber: bool, *, is_admin: bool = False
+) -> Optional[int]:
+    """Max exports per week. ``None`` means unlimited (subscribers, admins)."""
+    if is_admin or is_subscriber:
         return None
     return settings.weekly_export_limit_free
 
@@ -84,8 +87,12 @@ def log_flashcard_export(session: Session, user_id: int) -> None:
     session.add(FlashcardExportLog(user_id=user_id, created_at=now_utc))
 
 
-def get_daily_grammar_breakdown_limit(is_subscriber: bool) -> int:
-    """Return max grammar breakdowns a user can request per day."""
+def get_daily_grammar_breakdown_limit(
+    is_subscriber: bool, *, is_admin: bool = False
+) -> int:
+    """Return max grammar breakdowns a user can request per day (admins: unlimited)."""
+    if is_admin:
+        return ADMIN_EFFECTIVE_DAILY_QUOTA
     return (
         settings.grammar_breakdown_limit_subscriber
         if is_subscriber
@@ -114,3 +121,42 @@ def log_grammar_breakdown_for_quota(session: Session, user_id: int) -> None:
     """Log one grammar breakdown request for daily quota. Caller must commit."""
     now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
     session.add(GrammarBreakdownUsageLog(user_id=user_id, created_at=now_utc))
+
+
+def get_daily_ai_image_caption_limit(
+    is_subscriber: bool, *, is_admin: bool = False
+) -> int:
+    """Return max AI image/caption generations per day (admins: unlimited)."""
+    if is_admin:
+        return ADMIN_EFFECTIVE_DAILY_QUOTA
+    return (
+        settings.ai_image_caption_limit_subscriber
+        if is_subscriber
+        else settings.ai_image_caption_limit_free
+    )
+
+
+def get_daily_ai_image_caption_count(
+    session: Session,
+    user_id: int,
+    timezone_str: Optional[str] = None,
+) -> int:
+    """Count AI image/caption requests by user today in their timezone."""
+    start_naive, end_naive = user_today_utc_range(timezone_str)
+    count = session.exec(
+        select(func.count(AiImageCaptionUsageLog.id)).where(
+            AiImageCaptionUsageLog.user_id == user_id,
+            AiImageCaptionUsageLog.created_at >= start_naive,
+            AiImageCaptionUsageLog.created_at < end_naive,
+        )
+    ).one()
+    return count or 0
+
+
+def log_ai_image_caption_for_quota(
+    session: Session, user_id: int, *, units: int = 1
+) -> None:
+    """Log AI image/caption usage for daily quota. Caller must commit."""
+    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
+    for _ in range(max(0, units)):
+        session.add(AiImageCaptionUsageLog(user_id=user_id, created_at=now_utc))

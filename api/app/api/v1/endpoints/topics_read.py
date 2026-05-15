@@ -98,7 +98,10 @@ async def get_topic_quota(
 ):
     """Get topic islands quota."""
     owned = get_owned_topic_count(session, current_user.id)
-    limit = get_topic_islands_limit(is_user_subscriber(session, current_user.id))
+    is_admin = getattr(current_user, "is_admin", False)
+    limit = get_topic_islands_limit(
+        is_user_subscriber(session, current_user.id), is_admin=is_admin
+    )
     if limit is None:
         return TopicQuotaResponse(owned_count=owned, limit=None, remaining=None)
     return TopicQuotaResponse(owned_count=owned, limit=limit, remaining=max(0, limit - owned))

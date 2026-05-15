@@ -64,7 +64,8 @@ async def create_topic(
     if existing_topic:
         return build_topic_response(existing_topic, session, current_user)
 
-    if not is_user_subscriber(session, current_user.id):
+    is_admin = getattr(current_user, "is_admin", False)
+    if not is_admin and not is_user_subscriber(session, current_user.id):
         owned_count = get_owned_topic_count(session, current_user.id)
         limit = get_topic_islands_limit(False)
         if limit is not None and owned_count >= limit:

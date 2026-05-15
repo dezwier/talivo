@@ -30,6 +30,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.concept_creation_log import ConceptCreationLog
 from app.models.flashcard_export_log import FlashcardExportLog
 from app.models.grammar_breakdown_usage_log import GrammarBreakdownUsageLog
+from app.models.ai_image_caption_usage_log import AiImageCaptionUsageLog
 from app.models.user_notification import UserNotification
 from app.models.user_device_token import UserDeviceToken
 from app.models.trophy import Trophy
@@ -66,6 +67,7 @@ __all__ = [
     'ConceptCreationLog',
     'FlashcardExportLog',
     'GrammarBreakdownUsageLog',
+    'AiImageCaptionUsageLog',
     'UserNotification',
     'UserDeviceToken',
     'Trophy',
