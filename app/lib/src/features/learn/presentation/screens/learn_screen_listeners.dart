@@ -257,6 +257,10 @@ extension _LearnScreenStateListeners on _LearnScreenState {
         }
         return;
       }
+      // Empty selection after prefs were applied can mean "no topic" only.
+      if (sessionKey != null && _topicFilterPrefsAppliedKey == sessionKey) {
+        return;
+      }
       _controller.batchUpdateFilters(topicIds: allTopicIds);
       return;
     }

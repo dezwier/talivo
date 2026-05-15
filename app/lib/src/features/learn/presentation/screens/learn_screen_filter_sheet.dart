@@ -145,8 +145,7 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
           if (user == null || lang == null || lang.isEmpty) return null;
 
           const previewMaxN = 1;
-          final topicList =
-              pending.topicIds.isEmpty ? null : pending.topicIds.toList();
+          final topicList = pending.topicIds.toList();
           final learningStatus =
               learningStatusParam(pending.learningStatus);
           final List<String>? learningScriptCodesForPreview;
@@ -216,7 +215,7 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
           hasImages: learn.getEffectiveHasImages(),
           hasAudio: learn.getEffectiveHasAudio(),
           isComplete: learn.getEffectiveIsComplete(),
-          canEditCards: false,
+          canEditCards: true,
         );
       },
       loadTopicCounts: loadTopicCounts,

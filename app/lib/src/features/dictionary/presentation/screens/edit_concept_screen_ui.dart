@@ -173,7 +173,7 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                   Positioned.fill(child: preview),
                   Positioned(
                     top: 8,
-                    right: 4,
+                    right: 8,
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

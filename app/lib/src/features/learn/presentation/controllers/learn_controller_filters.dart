@@ -87,7 +87,7 @@ extension LearnControllerFilters on LearnController {
     _clearWorkoutCache();
   }
 
-  List<int>? getEffectiveTopicIds() => _filterController.getEffectiveTopicIds();
+  List<int> getEffectiveTopicIds() => _filterController.getEffectiveTopicIds();
   String? getEffectiveLeitnerBinsForUser() =>
       _filterController.getEffectiveLeitnerBinsForUser();
   int? getEffectiveHasImages() => _filterController.getEffectiveHasImages();

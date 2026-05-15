@@ -632,8 +632,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       onEditPressed: () => _handlersHelper.handleEdit(item, null),
       learnEnabled: learnEnabled,
       learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
-      onLearnPressed: () =>
-          SingleConceptLessonNotifier().request(item.conceptId),
+      onLearnPressed: () => SingleConceptLessonNotifier().request(
+            item.conceptId,
+            context: context,
+          ),
       onLearnBlockedMessage: () => _learnBlockedMessage(item),
       reportEnabled: reportEnabled,
       reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,

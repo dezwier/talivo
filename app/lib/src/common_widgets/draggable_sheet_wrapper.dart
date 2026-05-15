@@ -39,12 +39,16 @@ class _DraggableSheetWrapperState extends State<DraggableSheetWrapper> {
 
   void _onSheetSizeChanged() {
     if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
     // Only pop when the sheet has settled at the bottom (after user released),
     // not while they are still dragging. With snap: true, on release the sheet
     // animates to either min or max, so we only reach min when it has settled.
     if (_sheetController.size <= widget.minChildSize) {
       _sheetController.removeListener(_onSheetSizeChanged);
-      Navigator.of(context).pop();
+      if (route.isActive) {
+        Navigator.of(context).pop();
+      }
     }
   }
 
