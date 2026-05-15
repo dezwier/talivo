@@ -4045,7 +4045,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumInfoCustomizedLessons.
   ///
   /// In en, this message translates to:
-  /// **'Tailor your lessons to focus on certain topic decks, or cards with a given review status.'**
+  /// **'Tweak your lessons to specific cards and topic decks.'**
   String get premiumInfoCustomizedLessons;
 
   /// No description provided for @premiumInfoGrammaticalBreakdowns.

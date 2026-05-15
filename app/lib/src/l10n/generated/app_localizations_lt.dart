@@ -2258,7 +2258,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get premiumInfoCustomizedLessons =>
-      'Pritaikykite pamokas tam tikroms temų saloms arba kortelėms su tam tikra kartojimo būsena.';
+      'Pritaikykite pamokas konkrečioms kortelėms ir temų kaladėms.';
 
   @override
   String get premiumInfoGrammaticalBreakdowns =>

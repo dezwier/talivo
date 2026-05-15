@@ -398,6 +398,7 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
           (l10n.premiumCreationLimit, l10n.premiumInfoCreationLimit, cell(l10n.premiumCreationLimitFree), premiumCell(l10n.premiumCreationLimitMember)),
           (l10n.premiumAiImageCaption, l10n.premiumInfoAiImageCaption, checkCell(false), checkCell(true)),
           (l10n.premiumTopicIslands, l10n.premiumInfoTopicIslands, cell(l10n.premiumTopicIslandsFree), premiumCell(l10n.premiumTopicIslandsMember)),
+          (l10n.premiumGrammaticalBreakdowns, l10n.premiumInfoGrammaticalBreakdowns, checkCell(true), checkCell(true)),
         ],
       ),
       (
@@ -411,7 +412,7 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
         l10n.premiumSectionLessonsReviews,
         [
           (l10n.premiumLessons, l10n.premiumInfoLessons, checkCell(true), checkCell(true)),
-          (l10n.premiumGrammaticalBreakdowns, l10n.premiumInfoGrammaticalBreakdowns, checkCell(false), checkCell(true)),
+          (l10n.premiumCustomizedLessons, l10n.premiumInfoCustomizedLessons, checkCell(true), checkCell(true)),
         ],
       ),
       (
