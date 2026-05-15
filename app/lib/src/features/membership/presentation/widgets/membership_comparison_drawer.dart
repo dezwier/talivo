@@ -396,9 +396,9 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
         [
           (l10n.premiumTranslateLanguages, l10n.premiumInfoTranslateLanguages, checkCell(true), checkCell(true)),
           (l10n.premiumCreationLimit, l10n.premiumInfoCreationLimit, cell(l10n.premiumCreationLimitFree), premiumCell(l10n.premiumCreationLimitMember)),
-          (l10n.premiumAiImageCaption, l10n.premiumInfoAiImageCaption, checkCell(false), checkCell(true)),
+          (l10n.premiumAiImageCaption, l10n.premiumInfoAiImageCaption, cell(l10n.premiumAiImageCaptionFree), premiumCell(l10n.premiumAiImageCaptionMember)),
           (l10n.premiumTopicIslands, l10n.premiumInfoTopicIslands, cell(l10n.premiumTopicIslandsFree), premiumCell(l10n.premiumTopicIslandsMember)),
-          (l10n.premiumGrammaticalBreakdowns, l10n.premiumInfoGrammaticalBreakdowns, checkCell(true), checkCell(true)),
+          (l10n.premiumGrammaticalBreakdowns, l10n.premiumInfoGrammaticalBreakdowns, cell(l10n.premiumGrammaticalBreakdownsFree), premiumCell(l10n.premiumGrammaticalBreakdownsMember)),
         ],
       ),
       (

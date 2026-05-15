@@ -6,6 +6,31 @@ part of 'create_concept_section.dart';
 /// caption / generated-image RPCs against [ImageService]. Kept here as a
 /// `part` so [_CreateConceptSectionState] stays focused on layout.
 extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
+  Future<bool> _ensureAiImageCaptionQuota({required int units}) async {
+    final l10n = AppLocalizations.of(context)!;
+    final user = _controller.currentUser;
+    if (user == null) return false;
+    if (user.isAdmin) return true;
+    if (!user.isSubscriber) {
+      showPremiumComparisonDrawer(context);
+      return false;
+    }
+    final quotaResult = await ImageService.getDailyQuota();
+    if (quotaResult['success'] != true || quotaResult['data'] == null) {
+      return true;
+    }
+    final remaining =
+        (quotaResult['data'] as Map<String, dynamic>)['remaining_today'] as int?;
+    if (remaining != null && remaining < units) {
+      AppSnackbar.showWarning(
+        context,
+        l10n.grammarBreakdownDailyLimitReached,
+      );
+      return false;
+    }
+    return true;
+  }
+
   Future<void> _showGenerateCaptionChoice(int tappedSlotIndex) async {
     final l10n = AppLocalizations.of(context)!;
     final isOnline =
@@ -26,6 +51,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
       );
       return;
     }
+    if (!await _ensureAiImageCaptionQuota(units: 1)) return;
     // Count slots with image and no caption; if only one, skip the choice dialog.
     final indicesWithoutCaption = <int>[];
     for (var i = 0;
@@ -192,6 +218,8 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
       }
     }
 
+    if (!await _ensureAiImageCaptionQuota(units: indices.length)) return;
+
     _mutateCreateSectionState(
         () => _generatingCaptionSlotIndices.addAll(indices));
 
@@ -278,7 +306,7 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
         _generatingImageSlotIndices.isNotEmpty) {
       return;
     }
-    if (!(_controller.currentUser?.isAdmin ?? false)) return;
+    if (!await _ensureAiImageCaptionQuota(units: 1)) return;
     if (slotIndex >= _controller.slotCount ||
         slotIndex >= _slotControllers.length) {
       return;

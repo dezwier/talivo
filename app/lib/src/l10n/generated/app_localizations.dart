@@ -901,7 +901,7 @@ abstract class AppLocalizations {
   /// No description provided for @grammarBreakdownAdminRegenerateSheetBody.
   ///
   /// In en, this message translates to:
-  /// **'Fetches a new breakdown from the server. Uses your daily quota.'**
+  /// **'Fetches a new breakdown from the server. Admin accounts are not limited by the daily quota.'**
   String get grammarBreakdownAdminRegenerateSheetBody;
 
   /// No description provided for @grammarBreakdownAdminRegenerateButton.
@@ -3862,6 +3862,18 @@ abstract class AppLocalizations {
   /// **'AI image & caption'**
   String get premiumAiImageCaption;
 
+  /// No description provided for @premiumAiImageCaptionFree.
+  ///
+  /// In en, this message translates to:
+  /// **'0 per day'**
+  String get premiumAiImageCaptionFree;
+
+  /// No description provided for @premiumAiImageCaptionMember.
+  ///
+  /// In en, this message translates to:
+  /// **'10 per day'**
+  String get premiumAiImageCaptionMember;
+
   /// No description provided for @premiumExportPrint.
   ///
   /// In en, this message translates to:
@@ -3901,8 +3913,20 @@ abstract class AppLocalizations {
   /// No description provided for @premiumGrammaticalBreakdowns.
   ///
   /// In en, this message translates to:
-  /// **'Language Feature Breakdowns'**
+  /// **'Grammatical breakdown'**
   String get premiumGrammaticalBreakdowns;
+
+  /// No description provided for @premiumGrammaticalBreakdownsFree.
+  ///
+  /// In en, this message translates to:
+  /// **'5 per day'**
+  String get premiumGrammaticalBreakdownsFree;
+
+  /// No description provided for @premiumGrammaticalBreakdownsMember.
+  ///
+  /// In en, this message translates to:
+  /// **'100 per day'**
+  String get premiumGrammaticalBreakdownsMember;
 
   /// No description provided for @premiumTopicIslands.
   ///
@@ -4051,7 +4075,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumInfoGrammaticalBreakdowns.
   ///
   /// In en, this message translates to:
-  /// **'See word-by-word language feature breakdown of phrases in your native language.'**
+  /// **'See word-by-word grammatical breakdown of phrases in your native language.'**
   String get premiumInfoGrammaticalBreakdowns;
 
   /// No description provided for @premiumInfoTrophies.

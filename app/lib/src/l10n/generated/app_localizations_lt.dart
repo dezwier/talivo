@@ -458,7 +458,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get grammarBreakdownAdminRegenerateSheetBody =>
-      'Gauna naują analizę iš serverio. Skaičiuojama į dienos limitą.';
+      'Gauna naują analizę iš serverio. Administratoriams dienos limitas netaikomas.';
 
   @override
   String get grammarBreakdownAdminRegenerateButton => 'Generuoti iš naujo';
@@ -2159,6 +2159,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get premiumAiImageCaption => 'AI paveikslas ir antraštė';
 
   @override
+  String get premiumAiImageCaptionFree => '0 per dieną';
+
+  @override
+  String get premiumAiImageCaptionMember => '10 per dieną';
+
+  @override
   String get premiumExportPrint => 'Eksportuoti ir spausdinti A7 korteles';
 
   @override
@@ -2178,6 +2184,12 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get premiumGrammaticalBreakdowns => 'Gramatinės analizės';
+
+  @override
+  String get premiumGrammaticalBreakdownsFree => '5 per dieną';
+
+  @override
+  String get premiumGrammaticalBreakdownsMember => '100 per dieną';
 
   @override
   String get premiumTopicIslands => 'Temų salos';

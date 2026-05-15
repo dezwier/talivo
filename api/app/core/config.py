@@ -161,8 +161,12 @@ class Settings(BaseSettings):
     topic_islands_limit_free: int = 5
 
     # Daily grammar breakdown limits (breakdowns per day). Override with GRAMMAR_BREAKDOWN_LIMIT_FREE, GRAMMAR_BREAKDOWN_LIMIT_SUBSCRIBER.
-    grammar_breakdown_limit_free: int = 1
-    grammar_breakdown_limit_subscriber: int = 50
+    grammar_breakdown_limit_free: int = 5
+    grammar_breakdown_limit_subscriber: int = 100
+
+    # Daily AI image/caption limits (generations per day). Override with AI_IMAGE_CAPTION_LIMIT_FREE, AI_IMAGE_CAPTION_LIMIT_SUBSCRIBER.
+    ai_image_caption_limit_free: int = 0
+    ai_image_caption_limit_subscriber: int = 10
 
     # Strip whitespace from string-typed fields where the previous manual loader did so.
     _strip_strings = field_validator(

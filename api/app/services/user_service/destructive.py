@@ -26,6 +26,7 @@ from app.models.models import (
     Exercise,
     FlashcardExportLog,
     GrammarBreakdownUsageLog,
+    AiImageCaptionUsageLog,
     Lemma,
     Lesson,
     Subscription,
@@ -150,6 +151,13 @@ def delete_user_account(session: Session, user_id: int) -> None:
     for log in session.exec(
         select(GrammarBreakdownUsageLog).where(
             GrammarBreakdownUsageLog.user_id == user_id
+        )
+    ).all():
+        session.delete(log)
+
+    for log in session.exec(
+        select(AiImageCaptionUsageLog).where(
+            AiImageCaptionUsageLog.user_id == user_id
         )
     ).all():
         session.delete(log)
