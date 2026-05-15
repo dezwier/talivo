@@ -102,6 +102,7 @@ extension LearnControllerWorkoutCache on LearnController {
     _stateController.setErrorMessage(null);
     _stateController.resetLessonState();
     _lessonController.clearPerformance();
+    unawaited(refreshTotalConceptsWithoutTopic());
   }
 
   int _cardsToLearnForMode(String cardMode) {

@@ -29,6 +29,7 @@ class LearnFilterController extends ChangeNotifier
   Set<int> _selectedLeitnerBins = {}; // Used for API (default all bins)
   Set<String> _selectedLearningStatus = Set.of(kAllLearningStatuses); // All enabled by default
   Set<String> _selectedLearningScriptCodes = {}; // Empty = all scripts
+  int? _totalConceptsWithoutTopic; // For filter sheet "No topic" row
 
   // FilterState interface getters
   @override
@@ -46,6 +47,7 @@ class LearnFilterController extends ChangeNotifier
   bool get isIncomplete => _isIncomplete;
   Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
   Set<String> get selectedLearningScriptCodes => _selectedLearningScriptCodes;
+  int? get totalConceptsWithoutTopic => _totalConceptsWithoutTopic;
 
   /// Tracks the last user id so we can reset topic selection when user switches.
   int? _previousUserId;
@@ -100,6 +102,13 @@ class LearnFilterController extends ChangeNotifier
   void setShowLemmasWithoutTopic(bool show) {
     if (_showLemmasWithoutTopic != show) {
       _showLemmasWithoutTopic = show;
+      notifyListeners();
+    }
+  }
+
+  void setTotalConceptsWithoutTopic(int? count) {
+    if (_totalConceptsWithoutTopic != count) {
+      _totalConceptsWithoutTopic = count;
       notifyListeners();
     }
   }

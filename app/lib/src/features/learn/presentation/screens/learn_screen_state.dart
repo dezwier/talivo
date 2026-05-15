@@ -420,7 +420,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                       effectiveStartSnapshot?.cardMode ?? _controller.cardMode,
                   onCardsToLearnChanged: _controller.setCardsToLearn,
                   onFilterPressed: !effectiveIsLoggedOut && !freezeUi
-                      ? () => _showLearnFilterSheet()
+                      ? () => unawaited(_showLearnFilterSheet())
                       : null,
                   onLeitnerBinTap: !effectiveIsLoggedOut && !freezeUi
                       ? _openLeitnerBinDrawer

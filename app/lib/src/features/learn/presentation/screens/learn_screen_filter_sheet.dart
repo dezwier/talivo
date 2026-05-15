@@ -1,8 +1,10 @@
 part of 'learn_screen.dart';
 
 extension _LearnScreenFilterSheet on _LearnScreenState {
-  void _showLearnFilterSheet() {
+  Future<void> _showLearnFilterSheet() async {
     final learn = _controller;
+    await learn.refreshTotalConceptsWithoutTopic();
+    if (!context.mounted) return;
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final userId = learn.currentUser?.id;
     if (userId != null &&
@@ -191,8 +193,32 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
         }
       },
       hideHeaderCountsUntilFirstPreview: true,
+      countWithoutTopic: learn.totalConceptsWithoutTopic,
       trailingContent: scriptTrailing,
       topicActionsDelegate: const DefaultFilterSheetTopicActionsDelegate(),
+      onOpenCardsWithoutTopic: (sheetContext, pending) {
+        final user = learn.currentUser;
+        if (user == null) return;
+        final l10n = AppLocalizations.of(sheetContext)!;
+        showDictionaryCardsDrawer(
+          context: sheetContext,
+          currentUser: user,
+          title: l10n.filterNoTopicChip,
+          totalItemsLabel: learn.totalConceptsWithoutTopic,
+          dictionaryUserId: user.id,
+          topicIds: const <int>[],
+          includeWithoutTopic: true,
+          leitnerBins: learn.getEffectiveLeitnerBinsForUser(),
+          learningStatus: learningStatusParam(pending.learningStatus),
+          search: learn.searchQuery.trim().isEmpty
+              ? null
+              : learn.searchQuery.trim(),
+          hasImages: learn.getEffectiveHasImages(),
+          hasAudio: learn.getEffectiveHasAudio(),
+          isComplete: learn.getEffectiveIsComplete(),
+          canEditCards: false,
+        );
+      },
       loadTopicCounts: loadTopicCounts,
     );
   }
