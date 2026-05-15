@@ -106,7 +106,8 @@ class GrammarBreakdownService {
 
   /// Fetches language-feature breakdown for [lemmaId].
   /// Uses [explanationLanguageCode] (e.g. user's native); if null, backend uses user's profile language.
-  /// When [userId] is set and [forceRefresh] is false: tries client cache, then DB-only API, then generate API; fills cache on success.
+  /// When [userId] is set and [forceRefresh] is false: tries client cache, then DB-only API, then (if [generateIfMissing]) generate API; fills cache on success.
+  /// When [generateIfMissing] is false, returns an empty breakdown if nothing is cached (no quota, no Gemini).
   /// When [forceRefresh] is true (e.g. slidable): skips cache and DB-only; calls API with refresh to fill DB and cache.
   ///
   /// Returns [GrammarBreakdownResult] or throws [ApiException].
@@ -115,6 +116,7 @@ class GrammarBreakdownService {
     String? explanationLanguageCode,
     int? userId,
     bool forceRefresh = false,
+    bool generateIfMissing = true,
   }) async {
     try {
       if (userId != null && !forceRefresh) {
@@ -151,7 +153,13 @@ class GrammarBreakdownService {
           return result;
         } on ApiException catch (e) {
           if (e.statusCode != 404) rethrow;
-          // Not in DB: fall through to generate
+          if (!generateIfMissing) {
+            return const GrammarBreakdownResult(breakdown: []);
+          }
+        }
+
+        if (!generateIfMissing) {
+          return const GrammarBreakdownResult(breakdown: []);
         }
 
         // 3. Generate (quota applies)
