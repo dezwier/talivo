@@ -41,21 +41,19 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.showConceptInfo)
+              if (widget.showConceptInfo && _hasVisibleCenteredConceptMetadata()) ...[
                 Center(
                   child: _buildCenteredConceptMetadata(
                     context,
                     includeTutorialWrappers: includeTutorialWrappers,
                   ),
                 ),
-              if (widget.showConceptInfo)
                 SizedBox(
                   height: presentationMode ==
                           DictionaryFacePresentationMode.explanation
                       ? 10
                       : 10,
                 ),
-              if (widget.showConceptInfo)
                 Center(
                   child: SizedBox(
                     width: 180,
@@ -96,7 +94,8 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                     ),
                   ),
                 ),
-              if (widget.showConceptInfo) const SizedBox(height: 10),
+                const SizedBox(height: 10),
+              ],
               ..._wrapLemmas(
                 [languageSection],
                 includeTutorialWrappers: includeTutorialWrappers,
@@ -145,21 +144,20 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (widget.showConceptInfo)
+                    if (widget.showConceptInfo &&
+                        _hasVisibleCenteredConceptMetadata()) ...[
                       Center(
                         child: _buildCenteredConceptMetadata(
                           context,
                           includeTutorialWrappers: includeTutorialWrappers,
                         ),
                       ),
-                    if (widget.showConceptInfo)
                       SizedBox(
                         height: presentationMode ==
                                 DictionaryFacePresentationMode.explanation
                             ? 10
                             : 10,
                       ),
-                    if (widget.showConceptInfo)
                       Center(
                         child: SizedBox(
                           width: 180,
@@ -201,13 +199,13 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                           ),
                         ),
                       ),
-                    if (widget.showConceptInfo)
                       SizedBox(
                         height: presentationMode ==
                                 DictionaryFacePresentationMode.explanation
                             ? 4
                             : 10,
                       ),
+                    ],
                     ..._wrapLemmas(
                       [languageSection],
                       includeTutorialWrappers: includeTutorialWrappers,

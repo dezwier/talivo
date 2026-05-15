@@ -8,6 +8,12 @@ String? _parsedScriptLabelFromHint(String? hint) {
 }
 
 extension _DictionaryItemMetadata on _DictionaryItemWidgetState {
+  bool _hasVisibleCenteredConceptMetadata() {
+    final showTopicIcons = widget.showTopicIconsInCenteredMetadata;
+    final hasTopics = showTopicIcons && widget.item.topics.isNotEmpty;
+    return hasTopics || _conceptMetaText() != null;
+  }
+
   String? _conceptMetaText() {
     final attribution = widget.item.conceptAttribution?.trim();
     if (attribution != null && attribution.isNotEmpty) {
@@ -23,10 +29,11 @@ extension _DictionaryItemMetadata on _DictionaryItemWidgetState {
     BuildContext context, {
     required bool includeTutorialWrappers,
   }) {
+    if (!_hasVisibleCenteredConceptMetadata()) return const SizedBox.shrink();
+
     final metaText = _conceptMetaText();
     final showTopicIcons = widget.showTopicIconsInCenteredMetadata;
     final hasTopics = showTopicIcons && widget.item.topics.isNotEmpty;
-    if (!hasTopics && metaText == null) return const SizedBox.shrink();
 
     final baseColor = Theme.of(context).colorScheme.onSurface;
     final metaStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
