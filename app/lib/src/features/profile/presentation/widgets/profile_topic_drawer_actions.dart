@@ -550,7 +550,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
       await topicsProvider.refresh();
       if (!mounted) return;
       Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
-          .request();
+          .request(userId: widget.currentUser.id);
     } else {
       AppSnackbar.showError(
           context, result['error'] as String? ?? 'Failed to accept request');

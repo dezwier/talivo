@@ -839,7 +839,7 @@
   "topicsTopicUpdateFailed": "Failed to update topic",
   "topicsTopicUpdatedSuccess": "Topic updated",
   "topicsTranslationDeleteFailed": "Failed to delete translation",
-  "topicsTranslationDeletedSuccess": "Translation deleted successfully",
+  "topicsTranslationDeletedSuccess": "Card deleted successfully",
   "topicsUnfollowLabel": "Unfollow",
   "topicsYourTopicsEmptyDescription": "These are your topic decks: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.",
   "settingsDeleteAllDataSection": "Delete all data",

@@ -21,6 +21,7 @@ import 'package:archipelago/src/features/shared/providers/splash_hold_provider.d
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
@@ -84,11 +85,16 @@ void main() async {
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),
       ChangeNotifierProvider(create: (_) => UserNotificationStore()),
       ChangeNotifierProvider(create: (_) => UserCardsDataRefreshNotifier()),
+      ChangeNotifierProvider(
+        create: (_) => FilterSheetTopicCountsRefreshNotifier(),
+      ),
       ChangeNotifierProvider(create: (_) => LessonCompletionNotifier()),
       ChangeNotifierProvider(create: (_) => SplashHoldProvider()),
       ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
     ],
-    child: const TalivoApp(),
+    child: const FilterSheetTopicCountsRefreshScope(
+      child: TalivoApp(),
+    ),
   );
 
   // appRunner must call runApp in the same zone as WidgetsFlutterBinding.ensureInitialized (no extra runZonedGuarded).

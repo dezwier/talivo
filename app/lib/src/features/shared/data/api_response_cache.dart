@@ -77,6 +77,24 @@ class ApiResponseCache {
     }
   }
 
+  /// Removes filter-sheet topic count entries (`filter_tc_*`) for [userId].
+  Future<void> removeFilterTopicCountsForUser(int? userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final id = userId ?? 0;
+      final suffix = '_$id';
+      for (final key in prefs.getKeys()) {
+        if (key.startsWith('$_keyPrefix' 'filter_tc_') && key.endsWith(suffix)) {
+          await prefs.remove(key);
+        }
+      }
+    } catch (error, stackTrace) {
+      debugPrint(
+        'ApiResponseCache.removeFilterTopicCountsForUser failed user=$userId: $error\n$stackTrace',
+      );
+    }
+  }
+
   /// Removes entries whose cache [name] is `gb_<lemmaId>_<lang>` for any language and user suffix.
   /// Used when lemma text changes so stale grammar breakdown is not read from disk.
   Future<void> removeGrammarBreakdownForLemma(int lemmaId) async {

@@ -215,7 +215,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         Provider.of<UserNotificationStore>(context, listen: false)
             .refreshInBackground(authenticatedUserId: uid);
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
-            .request();
+            .request(userId: uid);
       }
     };
 

@@ -16,6 +16,7 @@ import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_share_drawer.dart'
     show TopicShareContent;
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart'
     show showUserProfileDrawer;
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_edit_sheet.dart';
@@ -320,6 +321,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
         // Delete the item by calling the API
         await DictionaryService.instance.deleteConcept(
           conceptId: item.conceptId,
+        );
+        FilterSheetTopicCountsRefresh.request(
+          userId: widget.currentUser.id,
         );
 
         // Refresh the dictionary items

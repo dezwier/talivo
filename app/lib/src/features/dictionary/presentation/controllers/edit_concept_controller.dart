@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
@@ -312,6 +313,7 @@ class EditConceptController extends ChangeNotifier {
         photoCreatedAt: photoCreatedAt,
       );
 
+      FilterSheetTopicCountsRefresh.request(userId: item.userId);
       isLoading = false;
       notifyListeners();
       return true;

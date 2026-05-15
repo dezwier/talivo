@@ -3685,7 +3685,7 @@ abstract class AppLocalizations {
   /// No description provided for @topicsTranslationDeletedSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Translation deleted successfully'**
+  /// **'Card deleted successfully'**
   String get topicsTranslationDeletedSuccess;
 
   /// No description provided for @topicsUnfollowLabel.

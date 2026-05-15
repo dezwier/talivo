@@ -72,6 +72,18 @@ class FilterSheetResourceCache {
     return Map<int, int>.from(e.value);
   }
 
+  /// Clears cached per-topic counts so the next filter sheet open refetches.
+  void invalidateTopicCountsForUser(int? userId) {
+    final prefix = '${userId ?? 0}_';
+    _topicCounts.removeWhere((key, _) => key.startsWith(prefix));
+  }
+
+  /// Memory + disk topic-count cache for [userId].
+  void invalidateTopicCounts(int? userId) {
+    invalidateTopicCountsForUser(userId);
+    unawaited(ApiResponseCache.instance.removeFilterTopicCountsForUser(userId));
+  }
+
   void putTopicCounts(
     int? userId,
     List<String> languageCodes,
