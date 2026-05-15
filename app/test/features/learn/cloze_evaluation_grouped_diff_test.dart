@@ -59,4 +59,49 @@ void main() {
     expect(spans, hasLength(1));
     expect((spans[0] as TextSpan).text, 'hello');
   });
+
+  test('sentence stays aligned when one word length differs (che vs quando)', () {
+    final expectedPhrase =
+        'Ci piace quando il sushi viene servito su una barchetta';
+    final inputPhrase =
+        'Ci piace che il sushi viene servito su una barchetta';
+
+    final spans = buildGroupedClozeDiffSpans(
+      input: inputPhrase,
+      expected: expectedPhrase,
+      matchStyle: base,
+      wrongSpanStyle: wrong,
+      correctionSpanStyle: correction,
+    );
+
+    final texts = <String>[
+      for (final s in spans)
+        if (s is TextSpan && s.text != null) s.text!,
+    ];
+
+    expect(texts, contains('che'));
+    expect(texts, contains('quando'));
+
+    final struck = [
+      for (final s in spans)
+        if (s is TextSpan &&
+            s.style?.decoration == TextDecoration.lineThrough &&
+            s.text != null)
+          s.text!,
+    ];
+    expect(struck, ['che']);
+
+    final greens = [
+      for (final s in spans)
+        if (s is TextSpan &&
+            s.style?.color == Colors.green &&
+            s.text != null)
+          s.text!,
+    ];
+    expect(greens, ['quando']);
+
+    final hinted =
+        clozeHintReplaceFirstDifference(inputPhrase, expectedPhrase);
+    expect(hinted, equals(expectedPhrase));
+  });
 }

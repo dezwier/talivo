@@ -267,33 +267,12 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
   void _handleHint() {
     if (_hasAnswered || _waitingForAudio.value) return;
 
-    final expectedChars = _originalPhrase.characters.toList();
-    final inputChars = _inputController.text.characters.toList();
-    final compareLength = expectedChars.length > inputChars.length
-        ? expectedChars.length
-        : inputChars.length;
-    int? fixIndex;
-    String replacement = '';
-    for (int i = 0; i < compareLength; i++) {
-      final expected = i < expectedChars.length ? expectedChars[i] : '';
-      final actual = i < inputChars.length ? inputChars[i] : '';
-      if (normalizeClozeText(actual) != normalizeClozeText(expected)) {
-        fixIndex = i;
-        replacement = expected;
-        break;
-      }
-    }
+    final corrected = clozeHintReplaceFirstDifference(
+      _inputController.text,
+      _originalPhrase,
+    );
+    if (corrected == _inputController.text) return;
 
-    if (fixIndex == null) return;
-
-    final updatedChars = List<String>.from(inputChars);
-    if (fixIndex < updatedChars.length) {
-      updatedChars[fixIndex] = replacement;
-    } else if (replacement.isNotEmpty) {
-      updatedChars.add(replacement);
-    }
-
-    final corrected = updatedChars.join();
     setState(() {
       _hintUsed = true;
       _hintCount++;
