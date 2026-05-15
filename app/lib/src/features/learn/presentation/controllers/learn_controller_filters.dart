@@ -18,6 +18,40 @@ extension LearnControllerFilters on LearnController {
   Set<int> get selectedLeitnerBins => _filterController.selectedLeitnerBins;
   Set<String> get selectedLearningScriptCodes =>
       _filterController.selectedLearningScriptCodes;
+  int? get totalConceptsWithoutTopic =>
+      _filterController.totalConceptsWithoutTopic;
+
+  /// Loads how many of the user's cards have no topic (same source as dictionary).
+  Future<void> refreshTotalConceptsWithoutTopic() async {
+    final user = _authProvider.currentUser;
+    final learningLanguage = _stateController.learningLanguage;
+    if (user == null ||
+        learningLanguage == null ||
+        learningLanguage.isEmpty) {
+      _filterController.setTotalConceptsWithoutTopic(null);
+      return;
+    }
+    final visible = <String>[];
+    final native = user.langNative;
+    if (native.isNotEmpty) visible.add(native);
+    if (learningLanguage.isNotEmpty && learningLanguage != native) {
+      visible.add(learningLanguage);
+    }
+    if (visible.isEmpty) visible.add('en');
+    try {
+      final result = await DictionaryService.instance.getDictionary(
+        userId: user.id,
+        page: 1,
+        pageSize: 1,
+        visibleLanguageCodes: visible,
+      );
+      _filterController.setTotalConceptsWithoutTopic(
+        result['total_concepts_without_topic'] as int?,
+      );
+    } catch (_) {
+      // Keep previous count on failure.
+    }
+  }
 
   void batchUpdateFilters({
     Set<int>? topicIds,
