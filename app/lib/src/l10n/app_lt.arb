@@ -556,7 +556,22 @@
   "learnHowToUseGrammarCatalog": "Kaip veikia gramatikos katalogas",
   "learnLearningCards": "Mokomos",
   "learnNewCards": "Naujos",
-  "learnStartReviewDueCards": "Kartoti",
+  "learnStartNewCards": "Mokytis naujų kortelių",
+  "learnStartPracticeLearnedCards": "Praktikuoti išmoktas korteles",
+  "learnStartReviewDueCards": "Kartoti laukiančias korteles",
+  "@learnStartNewCardsSmallPrint": {
+    "placeholders": {
+      "cardsToLearn": { "type": "int" }
+    }
+  },
+  "learnStartNewCardsSmallPrint": "Pritaikyta pamoka iš {cardsToLearn} žalių kortelių",
+  "@learnStartPracticeLearnedCardsSmallPrint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "learnStartPracticeLearnedCardsSmallPrint": "Laisva praktika su {count} mėlynomis kortelėmis",
+  "learnStartReviewDueCardsSmallPrint": "Įsiminimo testas nustatytais kartojimo intervalais",
   "learnStartReviewDueCardsNextIn": "Kartoti po {time}",
   "learnReportPerfectLessonMessage": "Puiki pamoka. Į visas korteles atsakei be užuominų ir klaidų.",
   "learnNextReviewAt": "Kitas kartojimas: {time}",

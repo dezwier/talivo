@@ -112,6 +112,16 @@
       "time": { "type": "Object" }
     }
   },
+  "@learnStartNewCardsSmallPrint": {
+    "placeholders": {
+      "cardsToLearn": { "type": "int" }
+    }
+  },
+  "@learnStartPracticeLearnedCardsSmallPrint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
       "language": { "type": "String" }
@@ -585,9 +595,12 @@
   "learnShowAllBins": "Show all bins",
   "learnStartLesson": "Learn Cards",
   "learnStartReview": "Learn Cards",
-  "learnStartNewCards": "Learn",
-  "learnStartPracticeLearnedCards": "Practice",
-  "learnStartReviewDueCards": "Review",
+  "learnStartNewCards": "Learn New Cards",
+  "learnStartPracticeLearnedCards": "Practice Learned Cards",
+  "learnStartReviewDueCards": "Review Due Cards",
+  "learnStartNewCardsSmallPrint": "Tailored lesson of {cardsToLearn} green cards",
+  "learnStartPracticeLearnedCardsSmallPrint": "Free practice run of {count} blue cards",
+  "learnStartReviewDueCardsSmallPrint": "Retention test at specific review times",
   "learnStartReviewDueCardsNextIn": "Review {time}",
   "learnFinishLesson": "Finish lesson",
   "learnReportPerfectLessonMessage": "Perfect lesson. You completed every card without hints or mistakes.",

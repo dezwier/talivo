@@ -185,6 +185,14 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(40, 20, 40, 30),
+          child: Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outline.withValues(alpha: 0.22),
+          ),
+        ),
         Row(
           children: [
             Icon(

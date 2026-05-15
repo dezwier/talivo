@@ -67,6 +67,19 @@ void main() {
         tester.widget<ElevatedButton>(newCardsButtonFinder).onPressed,
         isNotNull,
       );
+      expect(
+        find.descendant(
+          of: newCardsButtonFinder,
+          matching: find.text('4'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          l10n.learnStartNewCardsSmallPrint(4),
+        ),
+        findsOneWidget,
+      );
     },
   );
 }

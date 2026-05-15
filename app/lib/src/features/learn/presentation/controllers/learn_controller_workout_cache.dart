@@ -193,7 +193,9 @@ extension LearnControllerWorkoutCache on LearnController {
     final includeNewCards = requestedMode == 'new';
     final includeLearnedCards =
         requestedMode == 'learned' || requestedMode == 'practice';
-    final maxN = includeNewCards ? 4 : cardsToLearn;
+    final maxN = includeNewCards
+        ? LessonScenarioRegistry.newCards.cardsToLearn
+        : cardsToLearn;
 
     final result = await LearnService.getNewCards(
       userId: user.id,

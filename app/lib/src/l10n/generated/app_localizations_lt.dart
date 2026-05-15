@@ -1288,13 +1288,27 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnStartReview => 'Pradėti kartojimą';
 
   @override
-  String get learnStartNewCards => 'Learn';
+  String get learnStartNewCards => 'Mokytis naujų kortelių';
 
   @override
-  String get learnStartPracticeLearnedCards => 'Practice';
+  String get learnStartPracticeLearnedCards => 'Praktikuoti išmoktas korteles';
 
   @override
-  String get learnStartReviewDueCards => 'Kartoti';
+  String get learnStartReviewDueCards => 'Kartoti laukiančias korteles';
+
+  @override
+  String learnStartNewCardsSmallPrint(int cardsToLearn) {
+    return 'Pritaikyta pamoka iš $cardsToLearn žalių kortelių';
+  }
+
+  @override
+  String learnStartPracticeLearnedCardsSmallPrint(int count) {
+    return 'Laisva praktika su $count mėlynomis kortelėmis';
+  }
+
+  @override
+  String get learnStartReviewDueCardsSmallPrint =>
+      'Įsiminimo testas nustatytais kartojimo intervalais';
 
   @override
   String learnStartReviewDueCardsNextIn(Object time) {

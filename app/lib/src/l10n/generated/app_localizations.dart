@@ -2347,20 +2347,38 @@ abstract class AppLocalizations {
   /// No description provided for @learnStartNewCards.
   ///
   /// In en, this message translates to:
-  /// **'Learn'**
+  /// **'Learn New Cards'**
   String get learnStartNewCards;
 
   /// No description provided for @learnStartPracticeLearnedCards.
   ///
   /// In en, this message translates to:
-  /// **'Practice'**
+  /// **'Practice Learned Cards'**
   String get learnStartPracticeLearnedCards;
 
   /// No description provided for @learnStartReviewDueCards.
   ///
   /// In en, this message translates to:
-  /// **'Review'**
+  /// **'Review Due Cards'**
   String get learnStartReviewDueCards;
+
+  /// No description provided for @learnStartNewCardsSmallPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tailored lesson of {cardsToLearn} green cards'**
+  String learnStartNewCardsSmallPrint(int cardsToLearn);
+
+  /// No description provided for @learnStartPracticeLearnedCardsSmallPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Free practice run of {count} blue cards'**
+  String learnStartPracticeLearnedCardsSmallPrint(int count);
+
+  /// No description provided for @learnStartReviewDueCardsSmallPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Retention test at specific review times'**
+  String get learnStartReviewDueCardsSmallPrint;
 
   /// No description provided for @learnStartReviewDueCardsNextIn.
   ///
