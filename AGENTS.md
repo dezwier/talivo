@@ -12,7 +12,7 @@ that matches the role and avoid inventing new variants.
   `dictionary_screen_state.dart`). Owns `initState`/`dispose`, calls
   `setState`, holds widget-lifetime fields. One per `StatefulWidget`. Note:
   a few legacy "filter state" plain classes also use this suffix (e.g.
-  `profile_filter_state.dart`); avoid extending that pattern.
+  `profile_filter.dart` with class `ProfileFilter`); avoid extending that pattern.
 - **`*_controller.dart`** — a `ChangeNotifier` that owns business state for a
   feature and exposes it to widgets via `Provider`/`ListenableBuilder`. Lives
   longer than any single `State`. No `BuildContext` inside; widgets pass in

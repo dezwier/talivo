@@ -1,13 +1,45 @@
-part of 'dictionary_item.dart';
+import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Edit / Learn / Report circular action overlay shown on the card image
-/// while [_DictionaryItemWidgetState._showActionOverlay] is true.
-extension _DictionaryItemFaceActions on _DictionaryItemWidgetState {
-  Widget _buildImageActionOverlay() {
+/// Edit / Learn / Report circular action overlay on a dictionary card image.
+class DictionaryItemImageActionOverlay extends StatelessWidget {
+  final VoidCallback onDismiss;
+  final bool editEnabled;
+  final String editDisabledMessage;
+  final Future<void> Function(BuildContext) onEdit;
+  final void Function(BuildContext) onEditDisabled;
+  final bool learnEnabled;
+  final String learnDisabledMessage;
+  final Future<void> Function(BuildContext) onLearn;
+  final void Function(BuildContext) onLearnDisabled;
+  final bool reportEnabled;
+  final String reportDisabledMessage;
+  final Future<void> Function(BuildContext) onReport;
+  final void Function(BuildContext) onReportDisabled;
+
+  const DictionaryItemImageActionOverlay({
+    super.key,
+    required this.onDismiss,
+    required this.editEnabled,
+    required this.editDisabledMessage,
+    required this.onEdit,
+    required this.onEditDisabled,
+    required this.learnEnabled,
+    required this.learnDisabledMessage,
+    required this.onLearn,
+    required this.onLearnDisabled,
+    required this.reportEnabled,
+    required this.reportDisabledMessage,
+    required this.onReport,
+    required this.onReportDisabled,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Positioned.fill(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _hideActionOverlay,
+        onTap: onDismiss,
         child: Center(
           child: Builder(
             builder: (context) {
@@ -74,52 +106,30 @@ extension _DictionaryItemFaceActions on _DictionaryItemWidgetState {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   circleAction(
-                    enabled: widget.editEnabled,
+                    enabled: editEnabled,
                     enabledTooltip: l10n.commonEditButton,
-                    disabledHint: widget.editDisabledMessage,
+                    disabledHint: editDisabledMessage,
                     icon: Icons.settings_rounded,
-                    onEnabled: (_) async => _onEditActionTap(),
-                    onDisabled: (ctx) {
-                      if (widget.editDisabledMessage.isNotEmpty) {
-                        _showNeutralTooltipAbove(
-                          ctx,
-                          widget.editDisabledMessage,
-                          duration: const Duration(seconds: 5),
-                        );
-                      }
-                    },
+                    onEnabled: onEdit,
+                    onDisabled: onEditDisabled,
                   ),
                   const SizedBox(width: 12),
                   circleAction(
-                    enabled: widget.learnEnabled,
+                    enabled: learnEnabled,
                     enabledTooltip: l10n.learnStartLesson,
-                    disabledHint: widget.learnDisabledMessage,
+                    disabledHint: learnDisabledMessage,
                     icon: Icons.school_rounded,
-                    onEnabled: _onLearnActionTap,
-                    onDisabled: (ctx) {
-                      if (widget.learnDisabledMessage.isNotEmpty) {
-                        _showNeutralTooltipAbove(
-                          ctx,
-                          widget.learnDisabledMessage,
-                        );
-                      }
-                    },
+                    onEnabled: onLearn,
+                    onDisabled: onLearnDisabled,
                   ),
                   const SizedBox(width: 12),
                   circleAction(
-                    enabled: widget.reportEnabled,
+                    enabled: reportEnabled,
                     enabledTooltip: l10n.dictionaryLongPressReport,
-                    disabledHint: widget.reportDisabledMessage,
+                    disabledHint: reportDisabledMessage,
                     icon: Icons.flag_outlined,
-                    onEnabled: (_) async => _onReportActionTap(),
-                    onDisabled: (ctx) {
-                      if (widget.reportDisabledMessage.isNotEmpty) {
-                        _showNeutralTooltipAbove(
-                          ctx,
-                          widget.reportDisabledMessage,
-                        );
-                      }
-                    },
+                    onEnabled: onReport,
+                    onDisabled: onReportDisabled,
                   ),
                 ],
               );

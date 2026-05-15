@@ -15,9 +15,8 @@ const _apiKeyFromDefine = String.fromEnvironment('API_CLIENT_KEY', defaultValue:
 const String _apiKeyAssetPath = 'assets/config/api_key.txt';
 
 class ApiConfig {
-  // Public Railway API URL - Update this with your actual Railway deployment URL
-  // Example: 'https://your-api.railway.app' or 'https://archipelago-production.up.railway.app'
-  static const String publicApiUrl = 'https://archipelago-production.up.railway.app'; // TODO: Replace with your Railway API URL
+  /// Production Railway API URL.
+  static const String publicApiUrl = 'https://archipelago-production.up.railway.app';
   
   static const String apiPrefix = '/api/v1';
   
