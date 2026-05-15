@@ -35,7 +35,7 @@ class CreateSelectionCard extends StatelessWidget {
   final bool isGeneratingImageForThisSlot;
 
   static const int _maxCaption = 400;
-  static const double _imageSize = 180;
+  static const double _imageSize = 210;
 
   const CreateSelectionCard({
     super.key,

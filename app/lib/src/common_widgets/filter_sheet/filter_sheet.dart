@@ -19,6 +19,12 @@ part 'filter_sheet_search.dart';
 part 'filter_sheet_learning.dart';
 part 'filter_sheet_topics.dart';
 
+/// Opens a drawer listing cards that have no topic island assigned.
+typedef OnOpenCardsWithoutTopicDrawer = void Function(
+  BuildContext context,
+  PendingFilterSnapshot pending,
+);
+
 /// Where the filter surface is anchored in the window.
 enum FilterSheetAnchor {
   bottom,
@@ -73,6 +79,9 @@ class FilterSheet extends StatefulWidget {
   final FilterSheetAnchor sheetAnchor;
   final FilterSheetTopicActionsDelegate? topicActionsDelegate;
 
+  /// When set, the no-topic row shows a chevron that opens the cards drawer.
+  final OnOpenCardsWithoutTopicDrawer? onOpenCardsWithoutTopic;
+
   const FilterSheet({
     super.key,
     required this.filterState,
@@ -94,6 +103,7 @@ class FilterSheet extends StatefulWidget {
     this.stabilizeTopicOrderUntilFreshCounts = false,
     this.sheetAnchor = FilterSheetAnchor.bottom,
     this.topicActionsDelegate,
+    this.onOpenCardsWithoutTopic,
   });
 
   @override
@@ -152,11 +162,8 @@ class _FilterSheetState extends State<FilterSheet> {
     _schedulePreview();
   }
 
-  Future<void> _runPreview() async {
-    if (!mounted) return;
-    if (widget.fetchCountPreview == null) return;
-    if (_topicIslandEditRouteOpen) return;
-    final pending = PendingFilterSnapshot(
+  PendingFilterSnapshot _pendingFilterSnapshot() {
+    return PendingFilterSnapshot(
       topicIds: Set<int>.from(
           _pendingTopicIds ?? widget.filterState.selectedTopicIds),
       showLemmasWithoutTopic: _pendingShowLemmasWithoutTopic ??
@@ -164,6 +171,13 @@ class _FilterSheetState extends State<FilterSheet> {
       learningStatus: Set<String>.from(
           _pendingLearningStatus ?? widget.filterState.selectedLearningStatus),
     );
+  }
+
+  Future<void> _runPreview() async {
+    if (!mounted) return;
+    if (widget.fetchCountPreview == null) return;
+    if (_topicIslandEditRouteOpen) return;
+    final pending = _pendingFilterSnapshot();
     final req = ++_previewRequestId;
 
     ({int filtered, int total})? pair;
@@ -418,6 +432,7 @@ void showFilterSheet({
   bool hideHeaderCountsUntilFirstPreview = false,
   bool stabilizeTopicOrderUntilFreshCounts = false,
   FilterSheetTopicActionsDelegate? topicActionsDelegate,
+  OnOpenCardsWithoutTopicDrawer? onOpenCardsWithoutTopic,
 }) {
   showModalBottomSheet(
     context: context,
@@ -446,6 +461,7 @@ void showFilterSheet({
         stabilizeTopicOrderUntilFreshCounts: stabilizeTopicOrderUntilFreshCounts,
         sheetAnchor: FilterSheetAnchor.bottom,
         topicActionsDelegate: topicActionsDelegate,
+        onOpenCardsWithoutTopic: onOpenCardsWithoutTopic,
       ),
     ),
   );

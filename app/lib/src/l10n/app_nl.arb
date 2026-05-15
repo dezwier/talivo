@@ -490,6 +490,7 @@
   },
   "filterNoTopicsAvailable": "Geen onderwerpen beschikbaar",
   "filterNoTopicChip": "Geen onderwerp",
+  "filterNoTopicDescription": "Kaarten die niet bij een topic eiland horen",
   "filterSearchHint": "Zoeken...",
   "filterSearchSectionLabel": "ZOEKEN",
   "filterStatusDue": "Te herhalen",
