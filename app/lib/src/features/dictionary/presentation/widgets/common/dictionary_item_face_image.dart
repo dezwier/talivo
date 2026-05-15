@@ -20,12 +20,6 @@ extension _DictionaryItemFaceImage on _DictionaryItemWidgetState {
   }
 
   Widget _buildCollectorImage(BuildContext context) {
-    final fadeColor = Theme.of(context).colorScheme.surface;
-    final fadeStops = _DictionaryItemWidgetState._imageBottomFadeStopFactors
-        .map((factor) =>
-            factor * _DictionaryItemWidgetState._imageBottomFadePortion)
-        .toList(growable: false);
-
     final imageStack = ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
       clipBehavior: Clip.hardEdge,
@@ -44,30 +38,8 @@ extension _DictionaryItemFaceImage on _DictionaryItemWidgetState {
                     edgeToEdge: true,
                   ),
           ),
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [
-                      fadeColor,
-                      fadeColor.withValues(alpha: 0.96),
-                      fadeColor.withValues(alpha: 0.86),
-                      fadeColor.withValues(alpha: 0.70),
-                      fadeColor.withValues(alpha: 0.50),
-                      fadeColor.withValues(alpha: 0.32),
-                      fadeColor.withValues(alpha: 0.18),
-                      fadeColor.withValues(alpha: 0.08),
-                      fadeColor.withValues(alpha: 0.02),
-                      fadeColor.withValues(alpha: 0),
-                    ],
-                    stops: fadeStops,
-                  ),
-                ),
-              ),
-            ),
+          const Positioned.fill(
+            child: ConceptImageBottomFadeOverlay(),
           ),
           Positioned.fill(
             child: CardFaceSpecularOverlay(

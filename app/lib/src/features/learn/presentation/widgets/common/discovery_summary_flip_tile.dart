@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/concept_image_bottom_fade_overlay.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
@@ -138,8 +139,8 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
     // Image is flush with the top/left/right edges; only the lemma row gets
     // horizontal padding and a bottom inset.
     const horizontalTextPadding = 8.0;
-    const gapBelowImage = 4.0;
-    const bottomPadding = 4.0;
+    const gapBelowImage = _lemmaTopGap;
+    const bottomPadding = _lemmaBottomInset;
     // Small slack so real Text.rich (flag + inline audio) does not overflow; avoid
     // over-reserving width which inflates wrapped line count and total height.
     const layoutSlack = 3.0;
@@ -213,8 +214,8 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
   static const double _inlineAudioIconSize = 16;
   /// Visual breathing room between the lemma term and the inline audio button.
   static const double _termToAudioGap = 8;
-  static const double _lemmaTopGap = 4;
-  static const double _lemmaBottomInset = 4;
+  static const double _lemmaTopGap = 3;
+  static const double _lemmaBottomInset = 2;
 
   Widget _inlineLemmaLine(
     BuildContext context, {
@@ -297,12 +298,20 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final side = constraints.maxWidth;
-          return ConceptImageWidget(
-            item: item,
-            showEditButtons: false,
-            onEditButtonsChanged: () {},
-            edgeToEdge: true,
-            size: side > 0 ? side : 185.0,
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              ConceptImageWidget(
+                item: item,
+                showEditButtons: false,
+                onEditButtonsChanged: () {},
+                edgeToEdge: true,
+                size: side > 0 ? side : 185.0,
+              ),
+              const Positioned.fill(
+                child: ConceptImageBottomFadeOverlay(),
+              ),
+            ],
           );
         },
       ),
@@ -340,7 +349,8 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
           imageBlock,
           if (fillCellHeight)
             Expanded(
-              child: Center(
+              child: Align(
+                alignment: Alignment.topCenter,
                 child: Padding(
                   padding: const EdgeInsets.only(top: _lemmaTopGap),
                   child: lemmaContent,

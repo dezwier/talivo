@@ -2,21 +2,6 @@ part of 'dictionary_item.dart';
 
 class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     with SingleTickerProviderStateMixin {
-  // Adjust this to control how much of the image height is faded at bottom.
-  static const double _imageBottomFadePortion = 0.1;
-  static const List<double> _imageBottomFadeStopFactors = [
-    0.0,
-    0.10,
-    0.2333,
-    0.3667,
-    0.50,
-    0.6333,
-    0.7667,
-    0.88,
-    0.9667,
-    1.0,
-  ];
-
   /// Asymmetric back: bottom strip (Show more / collapse) is overlaid; padding keeps scroll content clear.
   static const double _kAsymExpandStripHeight = 18.0;
 
