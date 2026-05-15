@@ -225,6 +225,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     } catch (e) {
       setState(() => _isLoading = false);
+      if (OAuthSignInService.consumeLastGoogleSignInWasCancelled()) {
+        return;
+      }
       _showError('Google sign-in failed. Try again or use email sign-in.');
     }
   }
