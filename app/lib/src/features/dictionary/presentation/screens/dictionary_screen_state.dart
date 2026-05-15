@@ -63,6 +63,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   /// Session-only UI hides after swipe dismiss (cleared on refresh/filter/search/language change).
   final Set<int> _uiDismissedConceptIds = <int>{};
+
+  /// While the top hub card collapses, the next card gets [kDictionaryFirstCardExtraTopSpacing].
+  int? _hubPromotingTopInsetAfterConceptId;
+
   String _lastTrackedSearchQuery = '';
 
   // Helper instances
@@ -187,14 +191,51 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   void _clearUiDismissedConceptIds() {
-    if (_uiDismissedConceptIds.isEmpty) return;
+    if (_uiDismissedConceptIds.isEmpty &&
+        _hubPromotingTopInsetAfterConceptId == null) {
+      return;
+    }
     _uiDismissedConceptIds.clear();
+    _hubPromotingTopInsetAfterConceptId = null;
     if (mounted) setState(() {});
   }
 
   List<PairedDictionaryItem>? _displayItemsForBody() {
     if (!_isLanguageSwitchInProgress) return null;
     return _frozenLanguageSwitchItems;
+  }
+
+  List<PairedDictionaryItem> _hubDisplayItems() {
+    final frozen = _displayItemsForBody();
+    final List<PairedDictionaryItem> base;
+    if (frozen != null) {
+      base = frozen;
+    } else if (_controller.currentUser != null) {
+      base = _controller.filteredItems;
+    } else {
+      base = [dictionaryLoggedOutDummyItem];
+    }
+    if (_uiDismissedConceptIds.isEmpty) return base;
+    return base
+        .where((i) => !_uiDismissedConceptIds.contains(i.conceptId))
+        .toList();
+  }
+
+  bool _isFirstHubListItem(PairedDictionaryItem item) {
+    final items = _hubDisplayItems();
+    return items.isNotEmpty && items.first.conceptId == item.conceptId;
+  }
+
+  bool _isSecondHubListItem(PairedDictionaryItem item) {
+    final items = _hubDisplayItems();
+    return items.length >= 2 && items[1].conceptId == item.conceptId;
+  }
+
+  /// Extra top inset on the visible top card, including while the previous top card dismisses.
+  bool _hubListUsesFirstCardTopInset(PairedDictionaryItem item) {
+    if (_isFirstHubListItem(item)) return true;
+    return _hubPromotingTopInsetAfterConceptId != null &&
+        _isSecondHubListItem(item);
   }
 
   Future<void> _onDictionaryRefresh() async {
@@ -555,7 +596,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
           showLanguageSwitchIndicator: _isLanguageSwitchInProgress,
-          displayItemsOverride: _displayItemsForBody(),
+          displayItemsOverride: _hubDisplayItems(),
           fabOpacity: _suppressGenerateFabDuringSwitch
               ? 0.0
               : (_isDictionaryScrolling ? 0.5 : 1.0),
@@ -566,20 +607,21 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           flashcardsTestingMode: _cardsTestingLayout,
           onFlashcardStackModePressed:
               compact && isLoggedIn ? _toggleCardsFlashcardTestingMode : null,
-          itemBuilder: (item, isFirstCard) =>
-              _buildDictionaryItem(item, isFirstCard: isFirstCard),
+          itemBuilder: (item, _) => _buildDictionaryItem(
+                item,
+                isFirstCard: _hubListUsesFirstCardTopInset(item),
+                isTutorialAnchor: _isFirstHubListItem(item),
+              ),
         );
       },
     );
   }
 
-  Widget _buildDictionaryItem(PairedDictionaryItem item,
-      {bool isFirstCard = false}) {
-    if (_uiDismissedConceptIds.contains(item.conceptId)) {
-      return SizedBox.shrink(
-        key: ValueKey<String>('dict_dismissed_${item.conceptId}'),
-      );
-    }
+  Widget _buildDictionaryItem(
+    PairedDictionaryItem item, {
+    bool isFirstCard = false,
+    bool isTutorialAnchor = false,
+  }) {
     final isDummyItem = item.conceptId == 0;
     final effectiveSourceCode = _isLanguageSwitchInProgress
         ? (_frozenSourceLanguageCode ?? _controller.sourceLanguageCode)
@@ -685,9 +727,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       onGenerateMissingLemma:
           isDummyItem ? null : _handleGenerateMissingLemmaForLanguage,
       currentUserId: _controller.currentUser?.id,
-      tutorialCardKey: isFirstCard ? _tutorialFirstCardKey : null,
-      tutorialConceptInfoKey: isFirstCard ? _tutorialConceptInfoKey : null,
-      tutorialLemmasKey: isFirstCard ? _tutorialLemmasKey : null,
+      tutorialCardKey: isTutorialAnchor ? _tutorialFirstCardKey : null,
+      tutorialConceptInfoKey:
+          isTutorialAnchor ? _tutorialConceptInfoKey : null,
+      tutorialLemmasKey: isTutorialAnchor ? _tutorialLemmasKey : null,
       useHubScrollableFaces: !isDummyItem,
       flashcardFacePair: facePair,
       enableHorizontalFlipDrag: false,
@@ -699,9 +742,20 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     if (isDummyItem) return card;
 
     return DictionarySwipeableListItem(
+      onDismissStarted: _isFirstHubListItem(item)
+          ? () {
+              if (!mounted) return;
+              setState(
+                () => _hubPromotingTopInsetAfterConceptId = item.conceptId,
+              );
+            }
+          : null,
       onRemoved: () {
         if (!mounted) return;
-        setState(() => _uiDismissedConceptIds.add(item.conceptId));
+        setState(() {
+          _uiDismissedConceptIds.add(item.conceptId);
+          _hubPromotingTopInsetAfterConceptId = null;
+        });
       },
       child: card,
     );
