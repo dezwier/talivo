@@ -209,9 +209,20 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         // to avoid transform precision drift after many turns.
         final angle = _normalizedSignedAngle(_rotationAngle);
         final sideTilt = 0.01 * math.sin(angle);
-        final shadowSideShift = 10.0 * math.sin(angle);
-        final shadowIntensity = 0.12 + (0.10 * math.sin(angle).abs());
         final isBackVisible = _isBackFaceVisibleForAngle(_rotationAngle);
+        final layoutWidth = constraints.maxWidth;
+        final horizontalDragExtent =
+            DictionaryCardInteractionScope.horizontalDragExtentOf(context);
+        final horizontalInset = dictionaryCardHorizontalInset(
+          flipAngleRadians: angle,
+        );
+
+        Widget widthAlignedFace(Widget face) {
+          return dictionaryCardFixedWidthContent(
+            layoutWidth: layoutWidth,
+            child: face,
+          );
+        }
 
         final includeHiddenSizingFaces = widget.prelayoutHiddenSizingFaces;
         final hubHForClamp = _hubCardFixedHeight();
@@ -223,6 +234,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                     ? math.min(hubHForClamp, parentMaxH)
                     : hubHForClamp)
                 : null;
+
         final skipHubIntrinsicFlipSizing = widget.useHubScrollableFaces &&
             includeHiddenSizingFaces &&
             hubHForClamp != null &&
@@ -235,57 +247,38 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           alignment: Alignment.topCenter,
           children: [
             if (!widget.useHubScrollableFaces && includeHiddenSizingFaces) ...[
-              ExcludeSemantics(
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: 0,
-                    child: sizingFrontFace,
-                  ),
-                ),
+              Offstage(
+                child: widthAlignedFace(sizingFrontFace),
               ),
-              ExcludeSemantics(
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: 0,
-                    child: sizingBackFace,
-                  ),
-                ),
+              Offstage(
+                child: widthAlignedFace(sizingBackFace),
               ),
             ] else if (widget.useHubScrollableFaces &&
                 includeHiddenSizingFaces &&
                 !skipHubIntrinsicFlipSizing)
-              ExcludeSemantics(
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: 0,
-                    child: sizingFrontFace,
-                  ),
-                ),
+              Offstage(
+                child: widthAlignedFace(sizingFrontFace),
               ),
             isBackVisible
                 ? Transform(
                     alignment: Alignment.center,
                     transform: Matrix4.identity()..rotateY(math.pi),
-                    child: visibleBackFace,
+                    child: widthAlignedFace(visibleBackFace),
                   )
-                : visibleFrontFace,
+                : widthAlignedFace(visibleFrontFace),
           ],
         );
 
-        Widget decorated = DecoratedBox(
-          decoration: BoxDecoration(
+        final contentWidth = dictionaryCardContentWidth(layoutWidth);
+        final cardElevation = horizontalDragExtent > 0.02 ? 0.0 : 3.0;
+        Widget decorated = SizedBox(
+          width: contentWidth,
+          child: Material(
+            color: Theme.of(context).colorScheme.surface,
+            elevation: cardElevation,
+            shadowColor: Colors.black.withValues(alpha: 0.22),
             borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: shadowIntensity),
-                blurRadius: 24,
-                spreadRadius: 1.0,
-                offset: Offset(shadowSideShift, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
             child: flipStack,
           ),
         );
@@ -293,26 +286,31 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         if (widget.useHubScrollableFaces &&
             displayHubH != null &&
             displayHubH > 0) {
-          // Snap height: [AnimatedSize] + animated keyboard insets stack easing curves.
-          decorated = widget.dismissKeyboardOnInteraction
-              ? SizedBox(height: displayHubH, child: decorated)
-              : AnimatedSize(
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeInOutCubic,
-                  alignment: Alignment.topCenter,
-                  clipBehavior: Clip.none,
-                  child: SizedBox(height: displayHubH, child: decorated),
-                );
+          final Widget heightChild =
+              SizedBox(height: displayHubH, child: decorated);
+          // Dictionary hub animates snap; drawer keeps a fixed front height without animation.
+          if (widget.hubSnapCardHeight && !widget.dismissKeyboardOnInteraction) {
+            decorated = AnimatedSize(
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeInOutCubic,
+              alignment: Alignment.topCenter,
+              clipBehavior: Clip.none,
+              child: heightChild,
+            );
+          } else {
+            decorated = heightChild;
+          }
         }
 
-        final transformChild = Transform(
-          alignment: Alignment.center,
+        final transformChild = dictionaryCardInteractionShell(
+          layoutWidth: layoutWidth,
+          horizontalInset: horizontalInset,
           transform: Matrix4.identity()
             ..setEntry(3, 2, 0.0017)
             ..rotateY(angle)
             ..rotateZ(sideTilt)
             ..scale(_isDraggingHorizontally ? 0.992 : 1.0),
-          child: decorated,
+          card: decorated,
         );
 
         if (!widget.useHubScrollableFaces) {
@@ -329,7 +327,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                 delegate: _DictionaryZeroHeightMeasureDelegate(),
                 child: KeyedSubtree(
                   key: _asymFrontMeasureKey,
-                  child: sizingFrontFace,
+                  child: widthAlignedFace(sizingFrontFace),
                 ),
               ),
             ),
@@ -339,7 +337,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                 delegate: _DictionaryZeroHeightMeasureDelegate(),
                 child: KeyedSubtree(
                   key: _asymBackMeasureKey,
-                  child: sizingBackFace,
+                  child: widthAlignedFace(sizingBackFace),
                 ),
               ),
             ),
@@ -350,7 +348,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                   delegate: _DictionaryZeroHeightMeasureDelegate(),
                   child: KeyedSubtree(
                     key: _asymBackRestMeasureKey,
-                    child: sizingBackRestFace,
+                    child: widthAlignedFace(sizingBackRestFace),
                   ),
                 ),
               ),
@@ -388,11 +386,18 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         ? RepaintBoundary(key: widget.tutorialCardKey, child: wrappedCard)
         : wrappedCard;
 
+    final verticalGutter = widget.cardOuterPaddingOverride ??
+        (widget.dismissKeyboardOnInteraction
+            ? const EdgeInsets.fromLTRB(0, 2, 0, 10)
+            : kDictionaryCardVerticalGutter);
+
     return Padding(
-      padding: widget.cardOuterPaddingOverride ??
-          (widget.dismissKeyboardOnInteraction
-              ? const EdgeInsets.only(top: 4.0, bottom: 8.0)
-              : const EdgeInsets.symmetric(vertical: 8.0)),
+      padding: EdgeInsets.fromLTRB(
+        0,
+        verticalGutter.top,
+        0,
+        verticalGutter.bottom,
+      ),
       child: result,
     );
   }

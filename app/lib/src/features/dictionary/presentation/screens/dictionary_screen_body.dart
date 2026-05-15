@@ -188,10 +188,6 @@ class DictionaryScreenBody extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (compactHubLayout)
-                      const SliverToBoxAdapter(
-                        child: SizedBox(height: 12),
-                      ),
                     if (_displayItems(controller).isNotEmpty)
                       SliverLayoutBuilder(
                         builder: (context, constraints) {
@@ -236,11 +232,7 @@ class DictionaryScreenBody extends StatelessWidget {
                               delegate: SliverChildBuilderDelegate(
                                 (context, index) {
                                   final item = items[index];
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 16.0),
-                                    child: itemBuilder(item, index == 0),
-                                  );
+                                  return itemBuilder(item, index == 0);
                                 },
                                 childCount: items.length,
                               ),

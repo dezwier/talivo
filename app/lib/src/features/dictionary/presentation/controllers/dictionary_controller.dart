@@ -48,6 +48,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   void _onAuthChanged() {
     final previousUserId = _previousUserId;
     final currentUserId = _authProvider.currentUser?.id;
+    final previousNative = _sourceLanguageCode;
+    final previousLearning = _targetLanguageCode;
 
     _updateUserDependentState();
 
@@ -57,7 +59,17 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       endInitialization();
     }
     _previousUserId = currentUserId;
-    notifyListeners();
+
+    final userIdChanged = previousUserId != currentUserId;
+    final languageOnlyChange = !userIdChanged &&
+        currentUserId != null &&
+        (previousNative != _sourceLanguageCode ||
+            previousLearning != _targetLanguageCode);
+    // Same-user language changes: [DictionaryScreenState] runs one refresh;
+    // skip notify here so cards stay frozen until that load finishes.
+    if (!languageOnlyChange) {
+      notifyListeners();
+    }
   }
 
   void _updateUserDependentState() {
@@ -511,24 +523,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   Future<void> refresh() async {
     await _loadConceptCountTotal();
     return _loadUserAndDictionary(reset: true, isRefresh: true);
-  }
-
-  /// Updates filters for the new native/learning pair. Does not fetch the dictionary;
-  /// [DictionaryScreenState] runs one [refresh] after topics are synced under initialization.
-  Future<void> applyLanguageSwitchAndRefresh({
-    required List<String> visibleLanguageCodes,
-  }) async {
-    beginInitialization();
-    try {
-      batchUpdateFilters(learningScriptCodes: <String>{});
-      setVisibleLanguageCodes(visibleLanguageCodes);
-      setLanguageCodes(
-        visibleLanguageCodes,
-        triggerSearchReload: false,
-      );
-    } finally {
-      endInitialization();
-    }
   }
 
   /// Refreshes a single concept item in-place so only that card updates.

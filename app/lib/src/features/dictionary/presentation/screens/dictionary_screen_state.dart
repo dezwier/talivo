@@ -61,6 +61,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   /// `"$userId|$targetLanguageCode"` after cards filter prefs were applied for this session.
   String? _cardsFilterPrefsAppliedKey;
 
+  /// Session-only UI hides after swipe dismiss (cleared on refresh/filter/search/language change).
+  final Set<int> _uiDismissedConceptIds = <int>{};
+  String _lastTrackedSearchQuery = '';
+
   // Helper instances
   late final DictionaryScreenDataHelper _dataHelper;
   late final DictionaryScreenExportHelper _exportHelper;
@@ -182,6 +186,22 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     setState(fn);
   }
 
+  void _clearUiDismissedConceptIds() {
+    if (_uiDismissedConceptIds.isEmpty) return;
+    _uiDismissedConceptIds.clear();
+    if (mounted) setState(() {});
+  }
+
+  List<PairedDictionaryItem>? _displayItemsForBody() {
+    if (!_isLanguageSwitchInProgress) return null;
+    return _frozenLanguageSwitchItems;
+  }
+
+  Future<void> _onDictionaryRefresh() async {
+    _clearUiDismissedConceptIds();
+    await _controller.refresh();
+  }
+
   void _syncFilteredCardCountNotifier() {
     final n = widget.filteredCardCountNotifier;
     if (n == null || !mounted) return;
@@ -248,10 +268,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       final visibleCodes = _buildVisibleCodesForUser(currentUser);
       if (visibleCodes.isNotEmpty) {
         didHandleLanguageSwitch = true;
-        unawaited(_runAtomicLanguageSwitch(
-          switchToken: _languageSwitchCoordinator.beginSwitch(),
+        final switchToken = _languageSwitchCoordinator.beginSwitch();
+        _beginLanguageSwitchUiFreeze(
           frozenSourceCode: _previousLangNative,
           frozenTargetCode: _previousLangLearning,
+        );
+        unawaited(_runAtomicLanguageSwitch(
+          switchToken: switchToken,
           sourceCode: currentUser?.langNative,
           targetCode: currentUser?.langLearning,
           visibleCodes: visibleCodes,
@@ -270,10 +293,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         _controller.endInitialization();
       });
     }
-    if (mounted) {
+    if (mounted && !didHandleLanguageSwitch) {
       setState(() {});
     }
-    unawaited(_reloadCardsFlashcardTestingPref());
+    if (!didHandleLanguageSwitch) {
+      unawaited(_reloadCardsFlashcardTestingPref());
+    }
   }
 
   void _onTopicsChanged() {
@@ -296,6 +321,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   void _onLanguagesChanged() {
+    if (_isLanguageSwitchInProgress) return;
     // Update languages when provider changes
     _controller.beginInitialization();
     _dataHelper.loadLanguages();
@@ -332,6 +358,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   void _onControllerChanged() {
+    if (_isLanguageSwitchInProgress) return;
+    final searchQuery = _controller.searchQuery;
+    if (searchQuery != _lastTrackedSearchQuery) {
+      _lastTrackedSearchQuery = searchQuery;
+      _clearUiDismissedConceptIds();
+    }
     if (!_initialLoadCompleted) {
       _dataHelper.handleControllerChanged(_allLanguages, _needsResetOnLogin);
       if (_needsResetOnLogin) {
@@ -392,7 +424,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           _visibilityContentKey.currentState?.applyPendingChanges(),
       pendingScriptCodes:
           (learning != null && learning.isNotEmpty) ? scriptCodes : null,
-      onApplied: _persistCardsFilterPrefs,
+      onApplied: () async {
+        _clearUiDismissedConceptIds();
+        await _persistCardsFilterPrefs();
+      },
     );
   }
 
@@ -511,7 +546,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           tutorialExportKey: _tutorialExportKey,
           phraseCountText: isLoggedIn ? _buildPhraseCountText() : '',
           isLoggedIn: isLoggedIn,
-          onRefresh: _controller.refresh,
+          onRefresh: _onDictionaryRefresh,
           onFilterPressed: isLoggedIn ? () => showFilteringMenu(context) : null,
           onExportPressed: isLoggedIn && isOnline
               ? () => _exportHelper.showExportDrawer()
@@ -520,8 +555,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
           showLanguageSwitchIndicator: _isLanguageSwitchInProgress,
-          displayItemsOverride:
-              _isLanguageSwitchInProgress ? _frozenLanguageSwitchItems : null,
+          displayItemsOverride: _displayItemsForBody(),
           fabOpacity: _suppressGenerateFabDuringSwitch
               ? 0.0
               : (_isDictionaryScrolling ? 0.5 : 1.0),
@@ -541,6 +575,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   Widget _buildDictionaryItem(PairedDictionaryItem item,
       {bool isFirstCard = false}) {
+    if (_uiDismissedConceptIds.contains(item.conceptId)) {
+      return SizedBox.shrink(
+        key: ValueKey<String>('dict_dismissed_${item.conceptId}'),
+      );
+    }
     final isDummyItem = item.conceptId == 0;
     final effectiveSourceCode = _isLanguageSwitchInProgress
         ? (_frozenSourceLanguageCode ?? _controller.sourceLanguageCode)
@@ -604,7 +643,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
               )
             : item.cards.map((c) => c.languageCode).toList());
 
-    return DictionaryItemWidget(
+    final card = DictionaryItemWidget(
       key: ValueKey<String>(
         'dict_item_${item.conceptId}_${widget.compactHubLayout}',
       ),
@@ -651,7 +690,20 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       tutorialLemmasKey: isFirstCard ? _tutorialLemmasKey : null,
       useHubScrollableFaces: !isDummyItem,
       flashcardFacePair: facePair,
+      enableHorizontalFlipDrag: false,
       onRefreshConcept: isDummyItem ? null : _controller.refreshConceptItem,
+      cardOuterPaddingOverride:
+          isFirstCard ? dictionaryCardOuterPadding(isFirstCard: true) : null,
+    );
+
+    if (isDummyItem) return card;
+
+    return DictionarySwipeableListItem(
+      onRemoved: () {
+        if (!mounted) return;
+        setState(() => _uiDismissedConceptIds.add(item.conceptId));
+      },
+      child: card,
     );
   }
 

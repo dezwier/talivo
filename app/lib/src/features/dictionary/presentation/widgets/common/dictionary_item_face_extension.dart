@@ -28,13 +28,16 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       asymBackMeasureRestOnly: asymBackMeasureRestOnly,
     );
 
-    final skipHubFaceScroll = widget.useHubScrollableFaces &&
+    // Immersion front fills hub height; explanation back should not stretch to
+    // front height (leaves empty surface below content).
+    final skipHubMinHeightStretch = widget.useHubScrollableFaces &&
         includeTutorialWrappers &&
-        presentationMode == DictionaryFacePresentationMode.immersion;
+        (presentationMode == DictionaryFacePresentationMode.immersion ||
+            !isFrontFace);
 
     final Widget scrollOrPlain = widget.useHubScrollableFaces &&
             includeTutorialWrappers &&
-            !skipHubFaceScroll
+            !skipHubMinHeightStretch
         ? LayoutBuilder(
             builder: (context, constraints) {
               final boundedMinHeight = constraints.hasBoundedHeight &&
@@ -69,22 +72,6 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
               final bh = _asymBackIntrinsicHeight;
               final needsExpandChrome =
                   fh != null && bh != null && bh > fh + 20;
-
-              if (!needsExpandChrome && !_asymCardExpanded) {
-                return SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  clipBehavior: Clip.hardEdge,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minWidth: constraints.maxWidth,
-                    ),
-                    child: faceContent,
-                  ),
-                );
-              }
-
-              final theme = Theme.of(context);
-              final surface = theme.colorScheme.surface;
               final hasBoundedHeight = constraints.hasBoundedHeight &&
                   constraints.maxHeight.isFinite;
 
@@ -101,6 +88,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                 );
               }
 
+              final theme = Theme.of(context);
+              final surface = theme.colorScheme.surface;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -169,7 +158,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                       ),
                     ),
                   ),
-                  if (!_asymCardExpanded) _buildAsymmetricExpandFooter(context),
+                  if (!_asymCardExpanded && needsExpandChrome)
+                    _buildAsymmetricExpandFooter(context),
                 ],
               );
             },
@@ -182,9 +172,12 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
         '${languageCode ?? 'none'}_${presentationMode.name}_'
         '${includeTutorialWrappers ? 'visible' : 'measure'}',
       ),
+      width: double.infinity,
       margin: EdgeInsets.zero,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        color: widget.showImage
+            ? Colors.transparent
+            : Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: widget.showImage
             ? null
@@ -195,19 +188,11 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                     .withValues(alpha: 0.15),
                 width: 1,
               ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 10,
-            spreadRadius: 0.2,
-            offset: const Offset(0, 0),
-          ),
-        ],
       ),
       child: widget.showImage
           ? paddedInner
           : Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(kDictionaryCardHorizontalMargin),
               child: paddedInner,
             ),
     );

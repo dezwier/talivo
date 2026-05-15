@@ -104,7 +104,8 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
             constraints:
                 BoxConstraints(minHeight: constraints.maxHeight + bottomPadding),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(16.0, 8.0, 16.0, bottomPadding),
+              // Horizontal inset comes from [DictionaryItemWidget] (same as dictionary list).
+              padding: EdgeInsets.fromLTRB(0, 8.0, 0, bottomPadding),
               child: Align(
                 alignment: Alignment.topCenter,
                 child: DictionaryItemWidget(

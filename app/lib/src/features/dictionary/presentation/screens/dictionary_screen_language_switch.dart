@@ -20,15 +20,11 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
     return result;
   }
 
-  Future<void> _runAtomicLanguageSwitch({
-    required int switchToken,
+  void _beginLanguageSwitchUiFreeze({
     required String? frozenSourceCode,
     required String? frozenTargetCode,
-    required String? sourceCode,
-    required String? targetCode,
-    required List<String> visibleCodes,
-  }) async {
-    if (!mounted) return;
+  }) {
+    _clearUiDismissedConceptIds();
     _updateDictionaryScreenState(() {
       _isLanguageSwitchInProgress = true;
       _suppressGenerateFabDuringSwitch = true;
@@ -53,29 +49,42 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
                   _controller.getEffectiveLearningScriptCodes()!,
                 );
     });
+  }
+
+  Future<void> _runAtomicLanguageSwitch({
+    required int switchToken,
+    required String? sourceCode,
+    required String? targetCode,
+    required List<String> visibleCodes,
+  }) async {
+    if (!mounted) return;
     try {
-      await _controller.applyLanguageSwitchAndRefresh(
-        visibleLanguageCodes: visibleCodes,
-      );
-      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
       _controller.beginInitialization();
-      _dataHelper.loadTopics();
-      await _waitForNextFrame();
-      await _waitForNextFrame();
+      if (_allLanguages.isNotEmpty) {
+        _languageVisibilityManager.initializeForLoggedInUser(
+          _allLanguages,
+          sourceCode,
+          targetCode,
+          forceReset: true,
+        );
+      }
+      _dataHelper.syncTopicsForLanguageSwitch();
       if (widget.topicId == null) {
         await _ensureCardsFilterSheetPrefsApplied();
       }
-      _controller.endInitialization();
-      await _controller.refresh();
       if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
-      _languageVisibilityManager.initializeForLoggedInUser(
-        _allLanguages,
-        sourceCode,
-        targetCode,
-        forceReset: true,
+
+      _controller.batchUpdateFilters(learningScriptCodes: <String>{});
+      _controller.setVisibleLanguageCodes(visibleCodes);
+      _controller.setLanguageCodes(
+        visibleCodes,
+        triggerSearchReload: false,
       );
-    } finally {
       _controller.endInitialization();
+
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
+      await _controller.refresh();
+    } finally {
       if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
         _updateDictionaryScreenState(() {
           _isLanguageSwitchInProgress = false;
@@ -86,6 +95,7 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
           _frozenTargetLanguageCode = null;
           _frozenEffectiveLearningScriptCodes = null;
         });
+        unawaited(_reloadCardsFlashcardTestingPref());
         unawaited(_releaseGenerateFabSuppression(switchToken));
       }
     }
@@ -97,13 +107,5 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
     _updateDictionaryScreenState(
       () => _suppressGenerateFabDuringSwitch = false,
     );
-  }
-
-  Future<void> _waitForNextFrame() {
-    final completer = Completer<void>();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      completer.complete();
-    });
-    return completer.future;
   }
 }

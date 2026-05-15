@@ -98,7 +98,8 @@ void main() async {
   );
 
   // appRunner must call runApp in the same zone as WidgetsFlutterBinding.ensureInitialized (no extra runZonedGuarded).
-  if (sentryDsn.isNotEmpty) {
+  // Skip Sentry in debug: hot-reload exceptions (e.g. ticker misuse) flood the transport.
+  if (sentryDsn.isNotEmpty && !kDebugMode) {
     StartupTrace.mark('run_app_via_sentry');
     await SentryFlutter.init(
       (options) {

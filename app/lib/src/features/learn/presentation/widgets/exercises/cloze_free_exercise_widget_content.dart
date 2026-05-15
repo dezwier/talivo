@@ -2,7 +2,6 @@ part of 'cloze_free_exercise_widget.dart';
 
 extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
   Widget _buildClozeFreeExerciseBody(BuildContext context) {
-    const contentHorizontalPadding = 32.0;
     const nextButtonHeight = 48.0;
     const nextButtonMargin = 16.0;
     final safeBottomInset = MediaQuery.paddingOf(context).bottom;
@@ -530,7 +529,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
       child: ClozeExercisePhaseLayout(
         showEvaluationOnly: showEvaluationOnly,
         inputTopSpacing: 0,
-        inputCardHorizontalPadding: contentHorizontalPadding / 2,
+        inputCardHorizontalPadding: 0,
           inputCard: canRenderEvaluationCard
               ? buildExerciseCard()
               : ClozeFallbackTurnableExerciseCard(
@@ -560,7 +559,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                 ),
           inputActions: showActionButtons
               ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 26.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: kDictionaryCardHorizontalMargin,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
@@ -644,18 +645,22 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
             children: [
               const SizedBox(height: 8),
               if (canRenderEvaluationCard)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: buildEvaluationCard(),
-                )
+                buildEvaluationCard()
               else
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: kDictionaryCardHorizontalMargin,
+                  ),
                   child: buildEvaluationPhrase(),
                 ),
               if (_hasRedLetters)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                  padding: const EdgeInsets.fromLTRB(
+                    kDictionaryCardHorizontalMargin,
+                    4,
+                    kDictionaryCardHorizontalMargin,
+                    0,
+                  ),
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: Row(
