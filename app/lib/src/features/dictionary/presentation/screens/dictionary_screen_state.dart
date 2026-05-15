@@ -226,16 +226,17 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     return items.isNotEmpty && items.first.conceptId == item.conceptId;
   }
 
-  bool _isSecondHubListItem(PairedDictionaryItem item) {
+  /// Concept ids that receive [kDictionaryFirstCardExtraTopSpacing] (visible top + successor while top dismisses).
+  Set<int> _hubTopInsetConceptIds() {
     final items = _hubDisplayItems();
-    return items.length >= 2 && items[1].conceptId == item.conceptId;
-  }
-
-  /// Extra top inset on the visible top card, including while the previous top card dismisses.
-  bool _hubListUsesFirstCardTopInset(PairedDictionaryItem item) {
-    if (_isFirstHubListItem(item)) return true;
-    return _hubPromotingTopInsetAfterConceptId != null &&
-        _isSecondHubListItem(item);
+    if (items.isEmpty) return const {};
+    final ids = <int>{items.first.conceptId};
+    if (_hubPromotingTopInsetAfterConceptId != null &&
+        items.length >= 2 &&
+        items.first.conceptId == _hubPromotingTopInsetAfterConceptId) {
+      ids.add(items[1].conceptId);
+    }
+    return ids;
   }
 
   Future<void> _onDictionaryRefresh() async {
@@ -574,7 +575,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
             if (mounted) _syncFilteredCardCountNotifier();
           });
         }
-        return DictionaryScreenBody(
+        return DictionaryHubCardSpacingScope(
+          topInsetConceptIds: _hubTopInsetConceptIds(),
+          child: DictionaryScreenBody(
           scrollController: _scrollController,
           scaffoldKey: _scaffoldKey,
           controller: _controller,
@@ -609,9 +612,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
               compact && isLoggedIn ? _toggleCardsFlashcardTestingMode : null,
           itemBuilder: (item, _) => _buildDictionaryItem(
                 item,
-                isFirstCard: _hubListUsesFirstCardTopInset(item),
                 isTutorialAnchor: _isFirstHubListItem(item),
               ),
+        ),
         );
       },
     );
@@ -619,7 +622,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   Widget _buildDictionaryItem(
     PairedDictionaryItem item, {
-    bool isFirstCard = false,
     bool isTutorialAnchor = false,
   }) {
     final isDummyItem = item.conceptId == 0;
@@ -735,8 +737,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       flashcardFacePair: facePair,
       enableHorizontalFlipDrag: false,
       onRefreshConcept: isDummyItem ? null : _controller.refreshConceptItem,
-      cardOuterPaddingOverride:
-          isFirstCard ? dictionaryCardOuterPadding(isFirstCard: true) : null,
     );
 
     if (isDummyItem) return card;
