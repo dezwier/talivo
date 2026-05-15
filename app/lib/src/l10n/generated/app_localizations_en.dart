@@ -2048,8 +2048,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsTranslationDeleteFailed => 'Failed to delete translation';
 
   @override
-  String get topicsTranslationDeletedSuccess =>
-      'Translation deleted successfully';
+  String get topicsTranslationDeletedSuccess => 'Card deleted successfully';
 
   @override
   String get topicsUnfollowLabel => 'Unfollow';

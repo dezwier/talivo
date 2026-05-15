@@ -805,7 +805,7 @@
   "topicsTopicUpdateFailed": "Nepavyko atnaujinti temos",
   "topicsTopicUpdatedSuccess": "Tema atnaujinta",
   "topicsTranslationDeleteFailed": "Nepavyko ištrinti vertimo",
-  "topicsTranslationDeletedSuccess": "Vertimas sėkmingai ištrintas",
+  "topicsTranslationDeletedSuccess": "Kortelė sėkmingai ištrinta",
   "topicsUnfollowLabel": "Nebesekti",
   "topicsYourTopicsEmptyDescription": "Čia – jūsų temų salos: sukurtos jumis ar Talivo paruoštos, kuriomis sekate. Jos rodomos žodyne ir pamokose.",
   "settingsDeleteAllDataSection": "Delete all data",

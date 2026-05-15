@@ -46,12 +46,14 @@ class DictionaryScreenHandlersHelper {
         _getAllTopics = getAllTopics,
         _getIsLoadingTopics = getIsLoadingTopics;
 
-  void showFilteringMenu({
+  Future<void> showFilteringMenu({
     Widget? trailingContent,
     VoidCallback? onTrailingApplyPending,
     FilterSheetPendingScriptCodes? pendingScriptCodes,
     Future<void> Function()? onApplied,
-  }) {
+  }) async {
+    await controller.refreshTotalConceptsWithoutTopic();
+    if (!context.mounted) return;
     final langs = [...controller.visibleLanguageCodes]..sort();
     showHydratingFilterSheet(
       context: context,
@@ -96,6 +98,10 @@ class DictionaryScreenHandlersHelper {
       trailingContent: trailingContent,
       onTrailingApplyPending: onTrailingApplyPending,
       countWithoutTopic: controller.totalConceptsWithoutTopic,
+      onRefreshCountWithoutTopic: () async {
+        await controller.refreshTotalConceptsWithoutTopic();
+        return controller.totalConceptsWithoutTopic;
+      },
       appliedCountFiltered: controller.totalItems,
       appliedCountTotal: controller.totalConceptCount,
       fetchCountPreview: (pending) async {
@@ -234,7 +240,10 @@ class DictionaryScreenHandlersHelper {
           await navigator.maybePop();
         }
         if (success) {
-          AppSnackbar.showSuccess(context, 'Translation deleted successfully');
+          AppSnackbar.showSuccess(
+            context,
+            AppLocalizations.of(context)!.topicsTranslationDeletedSuccess,
+          );
         } else {
           AppSnackbar.showError(context,
               controller.errorMessage ?? 'Failed to delete translation');

@@ -1,4 +1,5 @@
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
@@ -227,6 +228,9 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
       try {
         await DictionaryService.instance.deleteConcept(
           conceptId: item.conceptId,
+        );
+        FilterSheetTopicCountsRefresh.request(
+          userId: widget.currentUser.id,
         );
         await _loadDictionaryItems();
         if (mounted) {

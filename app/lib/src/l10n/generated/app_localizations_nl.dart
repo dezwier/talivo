@@ -2054,8 +2054,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsTranslationDeleteFailed => 'Vertaling verwijderen mislukt';
 
   @override
-  String get topicsTranslationDeletedSuccess =>
-      'Vertaling succesvol verwijderd';
+  String get topicsTranslationDeletedSuccess => 'Kaart succesvol verwijderd';
 
   @override
   String get topicsUnfollowLabel => 'Ontvolgen';

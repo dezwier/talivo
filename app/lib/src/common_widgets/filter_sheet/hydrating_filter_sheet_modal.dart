@@ -6,9 +6,11 @@ import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
+import 'package:provider/provider.dart';
 
 /// Opens the filter sheet immediately, then hydrates topic counts in the modal.
 void showHydratingFilterSheet({
@@ -31,6 +33,7 @@ void showHydratingFilterSheet({
   bool hideHeaderCountsUntilFirstPreview = false,
   FilterSheetTopicActionsDelegate? topicActionsDelegate,
   OnOpenCardsWithoutTopicDrawer? onOpenCardsWithoutTopic,
+  Future<int?> Function()? onRefreshCountWithoutTopic,
   required Future<Map<int, int>?> Function(
     List<Topic> topics,
     List<String> languageCodes,
@@ -55,6 +58,7 @@ void showHydratingFilterSheet({
         hideHeaderCountsUntilFirstPreview: hideHeaderCountsUntilFirstPreview,
         topicActionsDelegate: topicActionsDelegate,
         onOpenCardsWithoutTopic: onOpenCardsWithoutTopic,
+        onRefreshCountWithoutTopic: onRefreshCountWithoutTopic,
         loadTopicCounts: loadTopicCounts,
         sheetAnchor: sheetAnchor,
       );
@@ -118,6 +122,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
     this.hideHeaderCountsUntilFirstPreview = false,
     this.topicActionsDelegate,
     this.onOpenCardsWithoutTopic,
+    this.onRefreshCountWithoutTopic,
     required this.loadTopicCounts,
     this.sheetAnchor = FilterSheetAnchor.bottom,
   });
@@ -140,6 +145,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
   final bool hideHeaderCountsUntilFirstPreview;
   final FilterSheetTopicActionsDelegate? topicActionsDelegate;
   final OnOpenCardsWithoutTopicDrawer? onOpenCardsWithoutTopic;
+  final Future<int?> Function()? onRefreshCountWithoutTopic;
   final Future<Map<int, int>?> Function(
     List<Topic> topics,
     List<String> languageCodes,
@@ -154,12 +160,15 @@ class _HydratingFilterSheetHost extends StatefulWidget {
 class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
   late List<Topic> _topics;
   late Map<int, int> _topicCounts;
+  late int? _countWithoutTopic;
   bool _stabilizeTopicOrder = true;
+  FilterSheetTopicCountsRefreshNotifier? _topicCountsRefreshNotifier;
 
   @override
   void initState() {
     super.initState();
     _topics = List<Topic>.from(widget.initialTopics);
+    _countWithoutTopic = widget.countWithoutTopic;
     final peek = FilterSheetResourceCache.instance.peekTopicCounts(
       widget.userId,
       widget.topicCountsLanguageCodes,
@@ -175,9 +184,41 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = context.read<FilterSheetTopicCountsRefreshNotifier>();
+    if (!identical(_topicCountsRefreshNotifier, next)) {
+      _topicCountsRefreshNotifier
+          ?.removeListener(_onTopicCountsRefreshRequested);
+      _topicCountsRefreshNotifier = next;
+      _topicCountsRefreshNotifier!.addListener(_onTopicCountsRefreshRequested);
+    }
+  }
+
+  @override
   void dispose() {
+    _topicCountsRefreshNotifier?.removeListener(_onTopicCountsRefreshRequested);
     widget.listenToTopicsProvider?.removeListener(_onTopicsProviderChanged);
     super.dispose();
+  }
+
+  void _onTopicCountsRefreshRequested() {
+    final notifier = _topicCountsRefreshNotifier;
+    if (notifier == null || !notifier.appliesTo(widget.userId) || !mounted) {
+      return;
+    }
+    unawaited(_reloadTopicCountsAfterInvalidation());
+  }
+
+  Future<void> _reloadTopicCountsAfterInvalidation() async {
+    final refreshNoTopic = widget.onRefreshCountWithoutTopic;
+    if (refreshNoTopic != null) {
+      final count = await refreshNoTopic();
+      if (mounted) {
+        setState(() => _countWithoutTopic = count);
+      }
+    }
+    await _hydrateTopicCounts(topicsListChanged: true, forceRefresh: true);
   }
 
   void _onTopicsProviderChanged() {
@@ -189,49 +230,52 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
     unawaited(_hydrateTopicCounts(topicsListChanged: true));
   }
 
-  Future<void> _hydrateTopicCounts({required bool topicsListChanged}) async {
+  Future<void> _hydrateTopicCounts({
+    required bool topicsListChanged,
+    bool forceRefresh = false,
+  }) async {
     final langs = widget.topicCountsLanguageCodes;
     if (langs.isEmpty) {
       if (mounted) setState(() => _stabilizeTopicOrder = false);
       return;
     }
 
-    final mem = FilterSheetResourceCache.instance.peekTopicCounts(
-      widget.userId,
-      langs,
-      _topics,
-    );
-    if (mem != null && !topicsListChanged) {
-      if (mounted) {
-        setState(() {
-          _topicCounts = Map<int, int>.from(mem);
-          _stabilizeTopicOrder = false;
-        });
-      }
-      return;
-    }
-
-    if (mem == null) {
-      final fromDisk =
-          await FilterSheetResourceCache.instance.readTopicCountsFromDisk(
+    if (!forceRefresh) {
+      final mem = FilterSheetResourceCache.instance.peekTopicCounts(
         widget.userId,
         langs,
         _topics,
       );
-      if (fromDisk != null &&
-          fromDisk.isNotEmpty &&
-          mounted) {
-        FilterSheetResourceCache.instance.putTopicCounts(
+      if (mem != null && !topicsListChanged) {
+        if (mounted) {
+          setState(() {
+            _topicCounts = Map<int, int>.from(mem);
+            _stabilizeTopicOrder = false;
+          });
+        }
+        return;
+      }
+
+      if (mem == null) {
+        final fromDisk =
+            await FilterSheetResourceCache.instance.readTopicCountsFromDisk(
           widget.userId,
           langs,
           _topics,
-          fromDisk,
         );
-        setState(() {
-          _topicCounts = Map<int, int>.from(fromDisk);
-          _stabilizeTopicOrder = false;
-        });
-        return;
+        if (fromDisk != null && fromDisk.isNotEmpty && mounted) {
+          FilterSheetResourceCache.instance.putTopicCounts(
+            widget.userId,
+            langs,
+            _topics,
+            fromDisk,
+          );
+          setState(() {
+            _topicCounts = Map<int, int>.from(fromDisk);
+            _stabilizeTopicOrder = false;
+          });
+          return;
+        }
       }
     }
 
@@ -271,7 +315,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         scrollController: null,
         trailingContent: widget.trailingContent,
         onTrailingApplyPending: widget.onTrailingApplyPending,
-        countWithoutTopic: widget.countWithoutTopic,
+        countWithoutTopic: _countWithoutTopic,
         topicCounts: _topicCounts,
         appliedCountFiltered: widget.appliedCountFiltered,
         appliedCountTotal: widget.appliedCountTotal,
@@ -295,7 +339,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         scrollController: scrollController,
         trailingContent: widget.trailingContent,
         onTrailingApplyPending: widget.onTrailingApplyPending,
-        countWithoutTopic: widget.countWithoutTopic,
+        countWithoutTopic: _countWithoutTopic,
         topicCounts: _topicCounts,
         appliedCountFiltered: widget.appliedCountFiltered,
         appliedCountTotal: widget.appliedCountTotal,

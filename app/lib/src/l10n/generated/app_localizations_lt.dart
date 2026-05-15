@@ -2065,7 +2065,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsTranslationDeleteFailed => 'Nepavyko ištrinti vertimo';
 
   @override
-  String get topicsTranslationDeletedSuccess => 'Vertimas sėkmingai ištrintas';
+  String get topicsTranslationDeletedSuccess => 'Kortelė sėkmingai ištrinta';
 
   @override
   String get topicsUnfollowLabel => 'Nebesekti';

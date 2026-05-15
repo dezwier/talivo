@@ -9,6 +9,7 @@ import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_state_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_filter_controller.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_search_controller.dart';
 
 /// Main dictionary controller that coordinates between focused sub-controllers.
@@ -468,9 +469,34 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     notifyListeners();
   }
 
+  /// Loads how many of the user's cards have no topic (for filter sheet).
+  Future<void> refreshTotalConceptsWithoutTopic() async {
+    final user = _authProvider.currentUser;
+    final visible = _filterController.visibleLanguageCodes;
+    if (user == null || visible.isEmpty) {
+      _filterController.setTotalConceptsWithoutTopic(null);
+      return;
+    }
+    try {
+      final result = await _dictionaryService.getDictionary(
+        userId: user.id,
+        page: 1,
+        pageSize: 1,
+        visibleLanguageCodes: visible,
+      );
+      _filterController.setTotalConceptsWithoutTopic(
+        result['total_concepts_without_topic'] as int?,
+      );
+      notifyListeners();
+    } catch (_) {
+      // Keep previous count on failure.
+    }
+  }
+
   Future<bool> deleteItem(PairedDictionaryItem item) async {
     try {
       await _dictionaryService.deleteConcept(conceptId: item.conceptId);
+      FilterSheetTopicCountsRefresh.request(userId: item.userId);
       await _loadConceptCountTotal();
       await _loadUserAndDictionary(reset: true);
       return true;

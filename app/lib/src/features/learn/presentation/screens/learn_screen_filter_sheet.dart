@@ -193,6 +193,10 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
       },
       hideHeaderCountsUntilFirstPreview: true,
       countWithoutTopic: learn.totalConceptsWithoutTopic,
+      onRefreshCountWithoutTopic: () async {
+        await learn.refreshTotalConceptsWithoutTopic();
+        return learn.totalConceptsWithoutTopic;
+      },
       trailingContent: scriptTrailing,
       topicActionsDelegate: const DefaultFilterSheetTopicActionsDelegate(),
       onOpenCardsWithoutTopic: (sheetContext, pending) {
