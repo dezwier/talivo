@@ -63,13 +63,6 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
     _updateUserDependentState();
   }
 
-  // Factory constructor preserved for callers that previously passed a state
-  // controller; the controller is no longer used (the field was unused) but
-  // the factory shape is kept so the call sites stay readable.
-  factory DictionaryFilterController.create(AuthProvider authProvider) {
-    return DictionaryFilterController(authProvider);
-  }
-  
   void _onAuthChanged() {
     _updateUserDependentState();
     notifyListeners();

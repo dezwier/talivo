@@ -1,4 +1,6 @@
 # Flutter
+app/android/build/
+app/ios/build/
 app/api_key_dart_defines.json
 app/assets/config/api_key.txt
 app/.dart_tool/

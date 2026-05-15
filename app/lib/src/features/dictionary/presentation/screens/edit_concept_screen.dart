@@ -31,13 +31,13 @@ part 'edit_concept_screen_ui.dart';
 
 class EditConceptScreen extends StatefulWidget {
   final PairedDictionaryItem item;
-  final ScrollController? scrollController;
+  final ScrollController scrollController;
   final Future<void> Function(PairedDictionaryItem item)? onDelete;
 
   const EditConceptScreen({
     super.key,
     required this.item,
-    this.scrollController,
+    required this.scrollController,
     this.onDelete,
   });
 
@@ -383,9 +383,8 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
   @override
   Widget build(BuildContext context) {
     final scrollController = widget.scrollController;
-    if (scrollController != null) {
-      // Bottom drawer layout (same pattern as other drawers)
-      return LayoutBuilder(
+    // Bottom drawer layout (same pattern as other drawers)
+    return LayoutBuilder(
         builder: (context, constraints) {
           final height = constraints.maxHeight;
           return Container(
@@ -478,68 +477,6 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
           );
         },
       );
-    }
-    // Legacy dialog layout (when no scrollController)
-    return Dialog(
-      insetPadding:
-          const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    AppLocalizations.of(context)!.createEditConceptTitle,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.of(context).pop(const EditResult(
-                        success: false,
-                        phraseChanged: false,
-                        hadLemmaMutations: false)),
-                    tooltip: AppLocalizations.of(context)!.aboutClose,
-                  ),
-                ],
-              ),
-            ),
-            Flexible(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => FocusScope.of(context).unfocus(),
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    16,
-                    16,
-                    16 +
-                        MediaQuery.viewPaddingOf(context).bottom +
-                        MediaQuery.viewInsetsOf(context).bottom,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildContent(context),
-                      const Divider(height: 1),
-                      _buildFooter(context),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
