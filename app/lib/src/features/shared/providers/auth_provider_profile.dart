@@ -12,7 +12,9 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
-    _mutateAuthState(() => _isLoading = true;);
+    _mutateAuthState(() {
+      _isLoading = true;
+    });
 
     try {
       final result = await AuthProfileApi.updateUserLanguages(
@@ -27,10 +29,14 @@ extension AuthProviderProfile on AuthProvider {
         await _saveUser(user);
       }
 
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {
         'success': false,
         'message': 'Error updating languages: ${e.toString()}',
@@ -62,7 +68,9 @@ extension AuthProviderProfile on AuthProvider {
       );
       if (result['success'] == true && result['user'] != null) {
         final user = result['user'] as User;
-        _mutateAuthState(() => _currentUser = user;);
+        _mutateAuthState(() {
+          _currentUser = user;
+        });
         await _saveUser(user);
       }
       return result;
@@ -81,7 +89,9 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
-    _mutateAuthState(() => _isLoading = true;);
+    _mutateAuthState(() {
+      _isLoading = true;
+    });
 
     try {
       final result = await AuthProfileApi.updateLeitnerConfig(
@@ -95,10 +105,14 @@ extension AuthProviderProfile on AuthProvider {
         await _saveUser(user);
       }
 
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {
         'success': false,
         'message': 'Error updating Leitner config: ${e.toString()}',
@@ -114,7 +128,9 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
-    _mutateAuthState(() => _isLoading = true;);
+    _mutateAuthState(() {
+      _isLoading = true;
+    });
 
     try {
       final result = await AuthProfileApi.uploadUserProfileImage(imageFile);
@@ -125,10 +141,14 @@ extension AuthProviderProfile on AuthProvider {
         await _saveUser(user);
       }
 
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {
         'success': false,
         'message': 'Error uploading profile image: ${e.toString()}',
@@ -144,7 +164,9 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
-    _mutateAuthState(() => _isLoading = true;);
+    _mutateAuthState(() {
+      _isLoading = true;
+    });
 
     try {
       final result = await AuthProfileApi.deleteUserData(_currentUser!.id);
@@ -153,10 +175,14 @@ extension AuthProviderProfile on AuthProvider {
         await _loadSavedUser();
       }
 
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {
         'success': false,
         'message': 'Error deleting user data: ${e.toString()}',
@@ -172,17 +198,23 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
-    _mutateAuthState(() => _isLoading = true;);
+    _mutateAuthState(() {
+      _isLoading = true;
+    });
 
     try {
       final result = await AuthProfileApi.deleteAllDataKeepAccount();
       if (result['success'] == true) {
         await _loadSavedUser();
       }
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {
         'success': false,
         'message': 'Error deleting all data: ${e.toString()}',
@@ -198,7 +230,9 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
-    _mutateAuthState(() => _isLoading = true;);
+    _mutateAuthState(() {
+      _isLoading = true;
+    });
 
     try {
       final result = await AuthProfileApi.deleteAccount();
@@ -216,10 +250,14 @@ extension AuthProviderProfile on AuthProvider {
         });
         return result;
       }
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {
         'success': false,
         'message': 'Error deleting account: ${e.toString()}',
@@ -235,7 +273,9 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
-    _mutateAuthState(() => _isLoading = true;);
+    _mutateAuthState(() {
+      _isLoading = true;
+    });
 
     try {
       final result = await AuthProfileApi.updateDailyGoal(
@@ -249,10 +289,14 @@ extension AuthProviderProfile on AuthProvider {
         await _saveUser(user);
       }
 
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {
         'success': false,
         'message': 'Error updating daily goal: ${e.toString()}',
@@ -275,7 +319,9 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
-    _mutateAuthState(() => _isLoading = true;);
+    _mutateAuthState(() {
+      _isLoading = true;
+    });
 
     try {
       final result = await AuthProfileApi.updateUserProfile(
@@ -294,10 +340,14 @@ extension AuthProviderProfile on AuthProvider {
         await _saveUser(user);
       }
 
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return result;
     } catch (e) {
-      _mutateAuthState(() => _isLoading = false;);
+      _mutateAuthState(() {
+        _isLoading = false;
+      });
       return {
         'success': false,
         'message': 'Error updating profile: ${e.toString()}',
@@ -305,7 +355,8 @@ extension AuthProviderProfile on AuthProvider {
     }
   }
 
-  Future<Map<String, dynamic>> checkUsernameAvailability(String username) async {
+  Future<Map<String, dynamic>> checkUsernameAvailability(
+      String username) async {
     if (_currentUser == null) {
       return {
         'success': false,

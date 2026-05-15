@@ -40,6 +40,13 @@ part 'dictionary_item_face_language_eval.dart';
 part 'dictionary_item_face_language.dart';
 part 'dictionary_item_face_placeholders.dart';
 
+String? _parsedScriptLabelFromHint(String? hint) {
+  if (hint == null) return null;
+  final t = hint.trim();
+  final m = RegExp(r'^script:\s*(.+)$', caseSensitive: false).firstMatch(t);
+  return m?.group(1)?.trim();
+}
+
 class DictionaryItemWidget extends StatefulWidget {
   final PairedDictionaryItem item;
   final String? sourceLanguageCode;
