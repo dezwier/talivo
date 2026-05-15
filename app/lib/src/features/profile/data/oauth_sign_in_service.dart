@@ -1,5 +1,5 @@
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb, visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
@@ -48,6 +48,27 @@ class OAuthSignInService {
     final value = _lastGoogleSignInWasCancelled;
     _lastGoogleSignInWasCancelled = false;
     return value;
+  }
+
+  static void _markGoogleSignInCancelled() {
+    _lastGoogleSignInWasCancelled = true;
+  }
+
+  /// Whether [error] from Google Sign-In indicates the user dismissed the flow.
+  @visibleForTesting
+  static bool isGoogleSignInUserCancellation(Object? error) {
+    if (error is! PlatformException) return false;
+    final code = error.code.toLowerCase();
+    final message = (error.message ?? '').toLowerCase();
+    if (code == GoogleSignIn.kSignInCanceledError) return true;
+    if (code.contains('cancel') || message.contains('cancel')) return true;
+    // Android SIGN_IN_CANCELLED (12501) is sometimes surfaced only in the message.
+    if (code.contains('12501') || message.contains('12501')) return true;
+    // Some Android builds return sign_in_failed with a generic message when the user backs out.
+    if (code == 'sign_in_failed' && message.contains('signin failed')) {
+      return true;
+    }
+    return false;
   }
 
   static String _sha256Hex(String input) {
@@ -109,21 +130,25 @@ class OAuthSignInService {
       }
       final account = await _googleSignIn.signIn();
       if (account == null) {
-        _lastGoogleSignInWasCancelled = true;
+        _markGoogleSignInCancelled();
         return null;
       }
-      final auth = await account.authentication;
+      final GoogleSignInAuthentication auth;
+      try {
+        auth = await account.authentication;
+      } catch (e) {
+        if (isGoogleSignInUserCancellation(e)) {
+          _markGoogleSignInCancelled();
+        }
+        return null;
+      }
       final idToken = auth.idToken;
       if (idToken == null || idToken.isEmpty) return null;
       return GoogleSignInResult(idToken: idToken, accessToken: auth.accessToken);
     } catch (e, st) {
-      if (e is PlatformException) {
-        final code = e.code.toLowerCase();
-        final message = (e.message ?? '').toLowerCase();
-        if (code.contains('cancel') || message.contains('cancel')) {
-          _lastGoogleSignInWasCancelled = true;
-          return null;
-        }
+      if (isGoogleSignInUserCancellation(e)) {
+        _markGoogleSignInCancelled();
+        return null;
       }
       if (kDebugMode) {
         // ignore: avoid_print
