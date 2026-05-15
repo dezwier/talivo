@@ -6,6 +6,7 @@ class DictionarySwipeableListItem extends StatefulWidget {
   final Widget child;
   final VoidCallback onRemoved;
   final VoidCallback? onDismissStarted;
+  final EdgeInsets rowPadding;
   final bool swipeEnabled;
 
   const DictionarySwipeableListItem({
@@ -13,6 +14,7 @@ class DictionarySwipeableListItem extends StatefulWidget {
     required this.child,
     required this.onRemoved,
     this.onDismissStarted,
+    this.rowPadding = EdgeInsets.zero,
     this.swipeEnabled = true,
   });
 
@@ -72,9 +74,14 @@ class _DictionarySwipeableListItemState extends State<DictionarySwipeableListIte
     widget.onRemoved();
   }
 
+  Widget _paddedChild(Widget child) {
+    if (widget.rowPadding == EdgeInsets.zero) return child;
+    return Padding(padding: widget.rowPadding, child: child);
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (!widget.swipeEnabled) return widget.child;
+    if (!widget.swipeEnabled) return _paddedChild(widget.child);
 
     final swipeContent = _collapsing
         ? SizedBox(
@@ -83,10 +90,12 @@ class _DictionarySwipeableListItemState extends State<DictionarySwipeableListIte
           )
         : KeyedSubtree(
             key: _measureKey,
-            child: DictionaryCardSwipeShell(
-              onDismissWillStart: widget.onDismissStarted,
-              onDismissed: _onSwipeDismissed,
-              child: widget.child,
+            child: _paddedChild(
+              DictionaryCardSwipeShell(
+                onDismissWillStart: widget.onDismissStarted,
+                onDismissed: _onSwipeDismissed,
+                child: widget.child,
+              ),
             ),
           );
 

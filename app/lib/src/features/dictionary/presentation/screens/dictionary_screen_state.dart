@@ -67,6 +67,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   /// While the top hub card collapses, the next card gets [kDictionaryFirstCardExtraTopSpacing].
   int? _hubPromotingTopInsetAfterConceptId;
 
+  /// Drives list row padding updates (swipe dismiss) independent of [DictionaryController].
+  final _HubListSpacingNotifier _hubListSpacing = _HubListSpacingNotifier();
+
   String _lastTrackedSearchQuery = '';
 
   // Helper instances
@@ -197,7 +200,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     }
     _uiDismissedConceptIds.clear();
     _hubPromotingTopInsetAfterConceptId = null;
-    if (mounted) setState(() {});
+    _notifyHubListSpacingChanged();
+  }
+
+  void _notifyHubListSpacingChanged() {
+    if (!mounted) return;
+    setState(() {});
+    _hubListSpacing.ping();
   }
 
   List<PairedDictionaryItem>? _displayItemsForBody() {
@@ -391,6 +400,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _controller.removeListener(_onControllerChanged);
     _scrollController.dispose();
     _controller.dispose();
+    _hubListSpacing.dispose();
     super.dispose();
   }
 
@@ -521,7 +531,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       }
     }
     return ListenableBuilder(
-      listenable: _controller,
+      listenable: Listenable.merge([_controller, _hubListSpacing]),
       builder: (context, _) {
         final isLoggedIn = _controller.currentUser != null;
         // When logged out, show body immediately with dummy card (no loading).
@@ -575,9 +585,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
             if (mounted) _syncFilteredCardCountNotifier();
           });
         }
-        return DictionaryHubCardSpacingScope(
-          topInsetConceptIds: _hubTopInsetConceptIds(),
-          child: DictionaryScreenBody(
+        return DictionaryScreenBody(
           scrollController: _scrollController,
           scaffoldKey: _scaffoldKey,
           controller: _controller,
@@ -614,7 +622,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
                 item,
                 isTutorialAnchor: _isFirstHubListItem(item),
               ),
-        ),
         );
       },
     );
@@ -687,6 +694,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
               )
             : item.cards.map((c) => c.languageCode).toList());
 
+    final topInsetIds = _hubTopInsetConceptIds();
+    final useTopInset = topInsetIds.contains(item.conceptId);
+    final rowPadding = dictionaryCardOuterPadding(isFirstCard: useTopInset);
+
     final card = DictionaryItemWidget(
       key: ValueKey<String>(
         'dict_item_${item.conceptId}_${widget.compactHubLayout}',
@@ -737,25 +748,30 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       flashcardFacePair: facePair,
       enableHorizontalFlipDrag: false,
       onRefreshConcept: isDummyItem ? null : _controller.refreshConceptItem,
+      cardOuterPaddingOverride: EdgeInsets.zero,
     );
 
-    if (isDummyItem) return card;
+    if (isDummyItem) {
+      return Padding(padding: rowPadding, child: card);
+    }
 
     return DictionarySwipeableListItem(
+      key: ValueKey<String>(
+        'dict_row_${item.conceptId}_top$useTopInset',
+      ),
+      rowPadding: rowPadding,
       onDismissStarted: _isFirstHubListItem(item)
           ? () {
               if (!mounted) return;
-              setState(
-                () => _hubPromotingTopInsetAfterConceptId = item.conceptId,
-              );
+              _hubPromotingTopInsetAfterConceptId = item.conceptId;
+              _notifyHubListSpacingChanged();
             }
           : null,
       onRemoved: () {
         if (!mounted) return;
-        setState(() {
-          _uiDismissedConceptIds.add(item.conceptId);
-          _hubPromotingTopInsetAfterConceptId = null;
-        });
+        _uiDismissedConceptIds.add(item.conceptId);
+        _hubPromotingTopInsetAfterConceptId = null;
+        _notifyHubListSpacingChanged();
       },
       child: card,
     );
@@ -812,4 +828,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         : l10n.dictionaryConceptPlural;
     return '$totalConcepts $conceptLabel • $filteredLemmas ${l10n.dictionaryFilteredLabel}';
   }
+}
+
+class _HubListSpacingNotifier extends ChangeNotifier {
+  void ping() => notifyListeners();
 }

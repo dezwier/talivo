@@ -386,9 +386,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         ? RepaintBoundary(key: widget.tutorialCardKey, child: wrappedCard)
         : wrappedCard;
 
-    final hubSpacing = DictionaryHubCardSpacingScope.maybeOf(context);
-    final verticalGutter = hubSpacing?.paddingFor(widget.item.conceptId) ??
-        widget.cardOuterPaddingOverride ??
+    final verticalGutter = widget.cardOuterPaddingOverride ??
         (widget.dismissKeyboardOnInteraction
             ? const EdgeInsets.fromLTRB(0, 2, 0, 10)
             : kDictionaryCardVerticalGutter);
