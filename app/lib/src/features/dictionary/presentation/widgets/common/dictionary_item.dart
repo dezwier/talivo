@@ -26,6 +26,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_image_action_overlay.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_tutorial.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_types.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 
 export 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_types.dart';
 
@@ -106,6 +107,10 @@ class DictionaryItemWidget extends StatefulWidget {
   /// Scroll + off-screen measure layout used by dictionary hub and lesson cards.
   final bool useHubScrollableFaces;
 
+  /// When true with [useHubScrollableFaces], flip height changes animate. When false
+  /// (topic drawer), height still snaps to the front but without [AnimatedSize].
+  final bool hubSnapCardHeight;
+
   /// How each physical face presents (immersion / explanation / reproduction).
   final DictionaryFlashcardFacePair flashcardFacePair;
   final bool enableHorizontalFlipDrag;
@@ -171,6 +176,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.onLemmaAudioUrlUpdated,
     this.evaluationData,
     this.useHubScrollableFaces = false,
+    this.hubSnapCardHeight = true,
     this.flashcardFacePair = DictionaryFlashcardFacePair.learning,
     this.enableHorizontalFlipDrag = true,
     this.frontLearningTitleOverrideBuilder,

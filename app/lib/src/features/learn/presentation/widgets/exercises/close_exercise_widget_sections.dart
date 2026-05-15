@@ -256,7 +256,9 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 26.0),
+      padding: const EdgeInsets.symmetric(
+        horizontal: kDictionaryCardHorizontalMargin,
+      ),
       child: Row(
         children: [
           Expanded(

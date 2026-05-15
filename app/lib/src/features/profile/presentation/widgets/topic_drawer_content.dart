@@ -142,7 +142,8 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
     } else {
       main = ListView.builder(
       controller: scrollController,
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      // Horizontal inset is on [DictionaryItemWidget]. Top inset is on each card.
+      padding: EdgeInsets.zero,
       itemCount: items.length + (hasNextPage ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == items.length) {
@@ -232,6 +233,7 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
           onGenerateMissingLemma: onGenerateMissingLemma,
           currentUserId: currentUser.id,
           useHubScrollableFaces: true,
+          hubSnapCardHeight: false,
           flashcardFacePair: DictionaryFlashcardFacePair.learning,
           onRefreshConcept: onRefreshConcept,
         );

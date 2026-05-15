@@ -40,9 +40,7 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
       final fh = _renderBoxHeight(_asymFrontMeasureKey);
       final bh = _renderBoxHeight(_asymBackMeasureKey);
       final hRest = _renderBoxHeight(_asymBackRestMeasureKey);
-      final innerW = widget.showImage
-          ? math.max(1.0, _cardWidth)
-          : math.max(1.0, _cardWidth - 32.0);
+      final innerW = math.max(1.0, dictionaryCardContentWidth(_cardWidth));
       var changed = false;
       if (fh != null &&
           fh > 0 &&
@@ -67,7 +65,11 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
           hRest != null &&
           fh > 0 &&
           hRest > 0) {
-        final avail = fh - hRest;
+        var avail = fh - hRest;
+        // Rest-only measure can under-count bilingual/grammar chrome; tighten image when full back is taller.
+        if (bh != null && bh > fh + 0.5) {
+          avail = math.max(1.0, avail - (bh - fh));
+        }
         final rawAspect = avail > 0 ? innerW / avail : double.infinity;
         final nextAspect = rawAspect.clamp(0.2, _DictionaryItemWidgetState._kAsymBackImageAspectMax);
         final prev = _asymComputedBackAspectRatio;
@@ -80,15 +82,16 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
     });
   }
 
-  /// Hub cards: height follows the front face; explanation back can expand with chrome.
+  /// Hub cards: snap to measured front height; back image aspect is fitted to match.
   double? _hubCardFixedHeight() {
     if (!widget.useHubScrollableFaces) return null;
     final f = _asymFrontIntrinsicHeight;
     if (f == null || f <= 0) return null;
-    if (widget.flashcardFacePair.useExplanationBackLayout) {
+    if (widget.flashcardFacePair.useExplanationBackLayout &&
+        _asymCardExpanded) {
       final b = _asymBackIntrinsicHeight;
-      if (_asymCardExpanded && b != null && b > f) {
-        return math.max(b, f) + _DictionaryItemWidgetState._kAsymExpandStripHeight;
+      if (b != null && b > f) {
+        return b + _DictionaryItemWidgetState._kAsymExpandStripHeight;
       }
     }
     return f;

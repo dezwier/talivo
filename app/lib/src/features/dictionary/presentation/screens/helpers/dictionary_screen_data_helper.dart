@@ -69,6 +69,14 @@ class DictionaryScreenDataHelper {
     });
   }
   
+  /// Updates topic metadata without adjusting topic filters (used during language switch).
+  void syncTopicsForLanguageSwitch() {
+    final topics = topicsProvider.topics;
+    setIsLoadingTopics(topicsProvider.isLoading);
+    setAllTopics(topics);
+    controller.setAllAvailableTopicIds(topics.map((t) => t.id).toSet());
+  }
+
   void loadTopics() {
     // Always get fresh data from provider (don't capture stale values)
     final topics = topicsProvider.topics;
