@@ -33,6 +33,7 @@ class ExerciseWidget extends StatelessWidget {
     required int lemmaId,
     required String audioPath,
   })? onDiscoveryAudioBackfilled;
+  final ValueChanged<bool>? onMatchImageAudioCanSubmitChanged;
   final LessonScenario? lessonScenario;
 
   const ExerciseWidget({
@@ -46,6 +47,7 @@ class ExerciseWidget extends StatelessWidget {
     this.onExerciseStart,
     this.onExerciseComplete,
     this.onDiscoveryAudioBackfilled,
+    this.onMatchImageAudioCanSubmitChanged,
     this.lessonScenario,
   });
 
@@ -128,6 +130,7 @@ class ExerciseWidget extends StatelessWidget {
           onExerciseStart: onExerciseStart,
           onExerciseComplete: onExerciseComplete,
           onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
+          onCanSubmitChanged: onMatchImageAudioCanSubmitChanged,
         );
       case ExerciseType.matchDescriptionPhrase:
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
