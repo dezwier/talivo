@@ -76,6 +76,7 @@ List<DictionaryCardScriptText> dictionaryCardResolvedScriptTextRows({
   required DictionaryCard card,
   required String languageCode,
   bool suppressScriptTexts = false,
+  bool showOnlyDefaultScript = false,
   String? targetLanguageCodeForScriptFilter,
   List<String>? enabledLearningScriptCodes,
 }) {
@@ -103,6 +104,9 @@ List<DictionaryCardScriptText> dictionaryCardResolvedScriptTextRows({
         .where((row) => allow.contains(row.scriptCode.trim().toLowerCase()))
         .toList();
   }
+  if (showOnlyDefaultScript && scriptTexts.length > 1) {
+    scriptTexts = scriptTexts.take(1).toList();
+  }
   return scriptTexts;
 }
 
@@ -112,6 +116,7 @@ String dictionaryCardPrimaryTitleText({
   required DictionaryCard card,
   required String languageCode,
   bool suppressScriptTexts = false,
+  bool showOnlyDefaultScript = false,
   String? targetLanguageCodeForScriptFilter,
   List<String>? enabledLearningScriptCodes,
 }) {
@@ -120,6 +125,7 @@ String dictionaryCardPrimaryTitleText({
     card: card,
     languageCode: languageCode,
     suppressScriptTexts: suppressScriptTexts,
+    showOnlyDefaultScript: showOnlyDefaultScript,
     targetLanguageCodeForScriptFilter: targetLanguageCodeForScriptFilter,
     enabledLearningScriptCodes: enabledLearningScriptCodes,
   );
@@ -135,6 +141,7 @@ String dictionaryCardPrimaryTitleText({
   required DictionaryCard card,
   required String languageCode,
   bool suppressScriptTexts = false,
+  bool showOnlyDefaultScript = false,
   String? targetLanguageCodeForScriptFilter,
   List<String>? enabledLearningScriptCodes,
 }) {
@@ -142,6 +149,7 @@ String dictionaryCardPrimaryTitleText({
     card: card,
     languageCode: languageCode,
     suppressScriptTexts: suppressScriptTexts,
+    showOnlyDefaultScript: showOnlyDefaultScript,
     targetLanguageCodeForScriptFilter: targetLanguageCodeForScriptFilter,
     enabledLearningScriptCodes: enabledLearningScriptCodes,
   );

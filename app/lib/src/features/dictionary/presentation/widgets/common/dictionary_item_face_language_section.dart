@@ -1,5 +1,30 @@
 part of 'dictionary_item.dart';
 extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
+  bool _isNativeLanguageCode(String normalizedLanguageCode) {
+    final src = (widget.sourceLanguageCode ?? '').trim().toLowerCase();
+    if (src.isNotEmpty) return normalizedLanguageCode == src;
+    final fromAuth = context
+        .read<AuthProvider?>()
+        ?.currentUser
+        ?.langNative
+        .trim()
+        .toLowerCase();
+    return fromAuth != null &&
+        fromAuth.isNotEmpty &&
+        normalizedLanguageCode == fromAuth;
+  }
+
+  bool _nativeShowsDefaultScriptOnlyOnFace(
+    String normalizedLanguageCode,
+    DictionaryFacePresentationMode presentationMode,
+  ) {
+    if (presentationMode != DictionaryFacePresentationMode.explanation &&
+        presentationMode != DictionaryFacePresentationMode.reproduction) {
+      return false;
+    }
+    return _isNativeLanguageCode(normalizedLanguageCode);
+  }
+
   Widget _buildLanguageSection(
     BuildContext context, {
     required DictionaryCard card,
@@ -45,6 +70,11 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
     );
     final isExplanationFace =
         presentationMode == DictionaryFacePresentationMode.explanation;
+    final nativeDefaultScriptOnly =
+        _nativeShowsDefaultScriptOnlyOnFace(
+      normalizedLanguageCode,
+      presentationMode,
+    );
 
     if (isExplanationFace) {
       const explanationWordTitleScale = 1.18;
@@ -111,6 +141,7 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
                   suppressScriptTexts: nativeApplies,
                   targetLanguageCodeForScriptFilter: widget.targetLanguageCode,
                   enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+                  showOnlyDefaultScript: nativeDefaultScriptOnly,
                 ),
               );
           var learningDisplayText = evalPrimary(learningApplies) ??
@@ -300,6 +331,7 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
               nativeLanguageCodeForScriptSizing:
                   context.read<AuthProvider?>()?.currentUser?.langNative,
               enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+              showOnlyDefaultScript: nativeDefaultScriptOnly,
               showDescription: false,
               showExtraInfo: asymBackLemmaExtraInfo(languageCode),
               showIpa: false,
@@ -396,6 +428,7 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
             nativeLanguageCodeForScriptSizing:
                 context.read<AuthProvider?>()?.currentUser?.langNative,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+            showOnlyDefaultScript: nativeDefaultScriptOnly,
             showDescription: false,
             showExtraInfo: rowIsLearningOnly
                 ? false
@@ -517,6 +550,7 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
             nativeLanguageCodeForScriptSizing:
                 context.read<AuthProvider?>()?.currentUser?.langNative,
             enabledLearningScriptCodes: widget.enabledLearningScriptCodes,
+            showOnlyDefaultScript: nativeDefaultScriptOnly,
             showDescription: showDescriptionOnReproduction,
             showExampleSentence: false,
             showExtraInfo: false,

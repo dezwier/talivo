@@ -43,6 +43,9 @@ class LanguageLemmaWidget extends StatefulWidget {
 
   /// Non-null: only these script codes are shown for the learning language (see Cards filter).
   final List<String>? enabledLearningScriptCodes;
+
+  /// When true, only the default script row is shown (no romanization / secondary lines).
+  final bool showOnlyDefaultScript;
   final bool showDescription;
   final bool showExampleSentence;
   final bool showExtraInfo;
@@ -93,6 +96,7 @@ class LanguageLemmaWidget extends StatefulWidget {
     this.targetLanguageCodeForScriptFilter,
     this.nativeLanguageCodeForScriptSizing,
     this.enabledLearningScriptCodes,
+    this.showOnlyDefaultScript = false,
     this.showDescription = true,
     this.showExampleSentence = true,
     this.showExtraInfo = true,
@@ -240,6 +244,9 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
       scriptTextsMeta = scriptTextsMeta
           .where((row) => allow.contains(row.scriptCode.trim().toLowerCase()))
           .toList();
+    }
+    if (widget.showOnlyDefaultScript && scriptTextsMeta.length > 1) {
+      scriptTextsMeta = scriptTextsMeta.take(1).toList();
     }
     final scriptTexts = widget.suppressCardScriptTexts
         ? <DictionaryCardScriptText>[]
