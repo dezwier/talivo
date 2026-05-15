@@ -24,81 +24,19 @@ extension _DictionaryItemFaceLanguageSection on _DictionaryItemWidgetState {
     final showArticle =
         widget.languagesWithMultipleArticles.contains(normalizedLanguageCode);
     final evaluation = widget.evaluationData;
-
-    bool langMatchesEval(String norm) {
-      final ev = evaluation;
-      return ev != null && ev.languageCode.trim().toLowerCase() == norm;
-    }
-
-    String? evalPrimary(bool applies) {
-      if (!applies || evaluation == null) return null;
-      final e = evaluation;
-      return e.isNeutral
-          ? e.correctText.trim()
-          : e.isSuccess
-              ? e.correctText.trim()
-              : e.layout == DictionaryItemEvaluationLayout.stacked
-                  ? e.correctText.trim()
-                  : e.enteredText.trim();
-    }
-
-    Color? evalPrimaryColor(bool applies) {
-      if (!applies || evaluation == null) return null;
-      final e = evaluation;
-      return e.isNeutral
-          ? _DictionaryItemFace._evaluationNeutralColor
-          : e.isSuccess
-              ? _DictionaryItemFace._evaluationSuccessColor
-              : e.layout == DictionaryItemEvaluationLayout.stacked
-                  ? _DictionaryItemFace._evaluationSuccessColor
-                  : _DictionaryItemFace._evaluationErrorColor;
-    }
-
-    String? evalSecondary(bool applies) {
-      if (!applies || evaluation == null) return null;
-      final e = evaluation;
-      if (e.isSuccess || e.isNeutral) return null;
-      if (e.layout == DictionaryItemEvaluationLayout.stacked) return null;
-      return e.correctText.trim();
-    }
-
-    Color? evalSecondaryColor(bool applies) {
-      if (!applies || evaluation == null) return null;
-      final e = evaluation;
-      if (e.isSuccess || e.isNeutral) return null;
-      return _DictionaryItemFace._evaluationSuccessColor;
-    }
-
-    bool evalStacked(bool applies) {
-      if (!applies || evaluation == null) return false;
-      final e = evaluation;
-      return !e.isSuccess &&
-          !e.isNeutral &&
-          e.layout == DictionaryItemEvaluationLayout.stacked;
-    }
-
-    String? evalTopLine(bool applies) {
-      if (!applies || evaluation == null) return null;
-      final e = evaluation;
-      if (e.isSuccess || e.isNeutral) return null;
-      if (e.layout != DictionaryItemEvaluationLayout.stacked) return null;
-      return e.enteredText.trim();
-    }
-
-    Color? evalTopLineColor(bool applies) {
-      if (!applies || evaluation == null) return null;
-      final e = evaluation;
-      if (e.isSuccess || e.isNeutral) return null;
-      if (e.layout != DictionaryItemEvaluationLayout.stacked) return null;
-      return _DictionaryItemFace._evaluationErrorColor;
-    }
-
-    bool evalForceSecondaryInline(bool applies) {
-      if (!applies) return false;
-      final ev = evaluation;
-      if (ev == null) return false;
-      return ev.layout == DictionaryItemEvaluationLayout.sideBySide;
-    }
+    bool langMatchesEval(String norm) => _faceLangMatchesEval(evaluation, norm);
+    String? evalPrimary(bool applies) => _faceLangEvalPrimary(evaluation, applies);
+    Color? evalPrimaryColor(bool applies) =>
+        _faceLangEvalPrimaryColor(evaluation, applies);
+    String? evalSecondary(bool applies) => _faceLangEvalSecondary(evaluation, applies);
+    Color? evalSecondaryColor(bool applies) =>
+        _faceLangEvalSecondaryColor(evaluation, applies);
+    bool evalStacked(bool applies) => _faceLangEvalStacked(evaluation, applies);
+    String? evalTopLine(bool applies) => _faceLangEvalTopLine(evaluation, applies);
+    Color? evalTopLineColor(bool applies) =>
+        _faceLangEvalTopLineColor(evaluation, applies);
+    bool evalForceSecondaryInline(bool applies) =>
+        _faceLangEvalForceSecondaryInline(evaluation, applies);
 
     final grammarStateKey = _faceGrammarStateKey(
       faceIdentity: faceIdentity,

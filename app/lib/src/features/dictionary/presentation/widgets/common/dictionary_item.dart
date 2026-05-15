@@ -35,6 +35,7 @@ part 'dictionary_item_metadata_extension.dart';
 part 'dictionary_item_face_extension.dart';
 part 'dictionary_item_face_sections.dart';
 part 'dictionary_item_face_language_section.dart';
+part 'dictionary_item_face_language_eval.dart';
 part 'dictionary_item_face_language.dart';
 part 'dictionary_item_face_image.dart';
 part 'dictionary_item_face_actions.dart';

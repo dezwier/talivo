@@ -1,0 +1,85 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
+import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs_store.dart';
+import 'package:archipelago/src/features/shared/domain/learning_status.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  test('loads v2 storage key', () async {
+    final store = ConceptFilterSheetPrefsStore(
+      storageKeyPrefix: 'test_filter_v2_',
+    );
+    const prefs = ConceptFilterSheetPrefs(
+      topicMode: ConceptTopicFilterMode.all,
+      topicIds: {},
+      includeWithoutTopic: true,
+      hasImages: true,
+      hasNoImages: true,
+      hasAudio: true,
+      hasNoAudio: true,
+      isComplete: true,
+      isIncomplete: true,
+      leitnerBins: {1, 2},
+      learningStatus: kAllLearningStatuses,
+      learningScriptCodes: {},
+    );
+
+    await store.save(
+      userId: 7,
+      learningLanguageCode: 'nl',
+      prefs: prefs,
+    );
+
+    final loaded = await store.load(7, 'nl');
+    expect(loaded, isNotNull);
+    expect(loaded!.topicMode, ConceptTopicFilterMode.all);
+    expect(loaded.leitnerBins, {1, 2});
+  });
+
+  test('migrates legacy key then removes it on save', () async {
+    final legacyStore = ConceptFilterSheetPrefsStore(
+      storageKeyPrefix: 'test_filter_v2_',
+      legacyStorageKeyPrefix: 'test_filter_v1_',
+    );
+    const legacyPrefs = ConceptFilterSheetPrefs(
+      topicMode: ConceptTopicFilterMode.subset,
+      topicIds: {3},
+      includeWithoutTopic: false,
+      hasImages: true,
+      hasNoImages: false,
+      hasAudio: true,
+      hasNoAudio: false,
+      isComplete: true,
+      isIncomplete: false,
+      leitnerBins: {1},
+      learningStatus: kAllLearningStatuses,
+      learningScriptCodes: {},
+    );
+
+    final sp = await SharedPreferences.getInstance();
+    await sp.setString(
+      'test_filter_v1_9_fr',
+      jsonEncode(legacyPrefs.toJson()),
+    );
+
+    final loaded = await legacyStore.load(9, 'fr');
+    expect(loaded, isNotNull);
+    expect(loaded!.topicIds, {3});
+
+    await legacyStore.save(
+      userId: 9,
+      learningLanguageCode: 'fr',
+      prefs: legacyPrefs,
+    );
+    expect(sp.getString('test_filter_v1_9_fr'), isNull);
+    expect(sp.getString('test_filter_v2_9_fr'), isNotNull);
+  });
+}

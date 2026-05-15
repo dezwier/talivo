@@ -3,14 +3,12 @@ User lemma-script statistics endpoints.
 """
 import logging
 from datetime import date, timedelta
-from typing import Dict
-
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlmodel import Session, func, select
+from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_user
-from app.models.models import Lemma, User, UserLemmaScript
+from app.models.models import User
 from app.schemas.filter import (
     StatsExercisesDailyRequest,
     StatsLeitnerRequest,
@@ -26,6 +24,7 @@ from app.schemas.user_lemma_script import (
 from app.services.filter_service import get_visible_language_codes
 from app.services.user_lemma_stats_service import (
     CardsMadeStrategy,
+    build_language_activity_counts,
     build_leitner_distribution_response,
     build_summary_stats_response,
     merge_time_by_language_and_date,
@@ -47,24 +46,7 @@ async def get_language_activity(
     Used to order learning-language pickers so the user's actively-learning languages
     appear first, sorted by activity descending.
     """
-    user_id = current_user.id
-    activity_query = (
-        select(
-            Lemma.language_code,
-            func.count(UserLemmaScript.id).label("count"),
-        )
-        .select_from(UserLemmaScript)
-        .join(Lemma, Lemma.id == UserLemmaScript.lemma_id)
-        .where(
-            UserLemmaScript.user_id == user_id,
-            UserLemmaScript.leitner_bin >= 1,
-        )
-        .group_by(Lemma.language_code)
-    )
-    results = session.exec(activity_query).all()
-    counts: Dict[str, int] = {
-        row.language_code: int(row.count or 0) for row in results
-    }
+    counts = build_language_activity_counts(session, user_id=current_user.id)
     return LanguageActivityResponse(counts=counts)
 
 

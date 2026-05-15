@@ -6,6 +6,7 @@ A language learning application with spaced repetition (Leitner system) for voca
 
 - **Frontend**: Flutter app (`app/`)
 - **Backend**: FastAPI Python API (`api/`)
+- **Admin web**: Internal dashboard (`admin-web/`); run with `make run-admin`
 - **Database**: PostgreSQL
 
 ## Documentation
