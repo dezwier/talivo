@@ -175,19 +175,13 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     const buttonHeight = 58.0;
     const rowSpacing = 10.0;
     final newCardsCount = widget.leitnerDistribution?.newConceptsCount ?? 0;
-    final newCardsLessonCap =
+    final newCardsLessonSize =
         LessonScenarioRegistry.configFor(LessonScenario.newCards).cardsToLearn;
-    final newCardsLessonSize = newCardsCount < newCardsLessonCap
-        ? newCardsCount
-        : newCardsLessonCap;
     final learningCardsCount =
         LessonCountsSummary.learningCount(widget.leitnerDistribution);
-    final practiceLessonCap = LessonScenarioRegistry.configFor(
+    final practiceLessonSize = LessonScenarioRegistry.configFor(
       LessonScenario.practiceCards,
     ).cardsToLearn;
-    final practiceLessonSize = learningCardsCount < practiceLessonCap
-        ? learningCardsCount
-        : practiceLessonCap;
     final dueCardsCount =
         LessonCountsSummary.dueCount(widget.leitnerDistribution);
     final firstNextReviewAt = widget.leitnerDistribution?.firstNextReviewAt;
