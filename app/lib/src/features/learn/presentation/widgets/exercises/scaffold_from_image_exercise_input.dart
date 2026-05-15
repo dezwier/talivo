@@ -155,6 +155,4 @@ extension _ScaffoldFromImageExerciseInput on _ScaffoldFromImageExerciseWidgetSta
     const borderWidth = 1.0;
     return (fontSize * lineHeight) + (verticalPadding * 2) + (borderWidth * 2);
   }
-
-  @override
 }
