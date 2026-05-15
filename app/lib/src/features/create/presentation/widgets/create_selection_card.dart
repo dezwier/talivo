@@ -415,185 +415,239 @@ class _AdvancedOptionsExpansionTile extends StatefulWidget {
       _AdvancedOptionsExpansionTileState();
 }
 
-class _AdvancedOptionsExpansionTileState extends State<_AdvancedOptionsExpansionTile> {
+class _AdvancedOptionsExpansionTileState extends State<_AdvancedOptionsExpansionTile>
+    with SingleTickerProviderStateMixin {
   bool _expanded = false;
+  AnimationController? _expandController;
+  Animation<double>? _expandAnimation;
+  Animation<double>? _chevronRotation;
 
   static const int _maxDescription = 500;
   static const int _maxAttribution = 200;
+  static const Duration _expandDuration = Duration(milliseconds: 200);
+
+  void _ensureAnimations() {
+    if (_expandController != null) return;
+    final controller = AnimationController(
+      duration: _expandDuration,
+      vsync: this,
+      value: _expanded ? 1.0 : 0.0,
+    );
+    final expandAnimation = CurvedAnimation(
+      parent: controller,
+      curve: Curves.easeInOutCubic,
+    );
+    _expandController = controller;
+    _expandAnimation = expandAnimation;
+    _chevronRotation =
+        Tween<double>(begin: 0.0, end: 0.5).animate(expandAnimation);
+  }
+
+  @override
+  void dispose() {
+    _expandController?.dispose();
+    super.dispose();
+  }
+
+  void _toggleExpanded() {
+    _ensureAnimations();
+    setState(() {
+      _expanded = !_expanded;
+      if (_expanded) {
+        _expandController!.forward();
+      } else {
+        _expandController!.reverse();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    _ensureAnimations();
     final labelStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
           color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
         );
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        dense: true,
-        minTileHeight: 0,
-        tilePadding: EdgeInsets.zero,
-        childrenPadding: EdgeInsets.zero,
-        showTrailingIcon: false,
-        onExpansionChanged: (v) => setState(() => _expanded = v),
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              AppLocalizations.of(context)!.createAdvancedLabel,
-              style: labelStyle,
-            ),
-            const SizedBox(width: 4),
-            AnimatedRotation(
-              duration: const Duration(milliseconds: 200),
-              turns: _expanded ? 0.5 : 0,
-              child: Icon(
-                Icons.expand_more,
-                size: 20,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+    final mutedIconColor =
+        Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          onTap: _toggleExpanded,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                AppLocalizations.of(context)!.createAdvancedLabel,
+                style: labelStyle,
               ),
-            ),
-          ],
+              const SizedBox(width: 4),
+              RotationTransition(
+                turns: _chevronRotation!,
+                child: Icon(
+                  Icons.expand_more,
+                  size: 20,
+                  color: mutedIconColor,
+                ),
+              ),
+            ],
+          ),
         ),
-        children: [
-          const SizedBox(height: 4),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: widget.descriptionController,
-            builder: (context, value, _) {
-              final len = value.text.length;
-              final l10n = AppLocalizations.of(context)!;
-              return TextFormField(
-                controller: widget.descriptionController,
-                enabled: widget.controller.isLoggedIn,
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: _maxDescription,
-                decoration: InputDecoration(
-                  labelText: l10n.createDescriptionLabel,
-                  hintText: l10n.createDescriptionHint,
-                  hintMaxLines: 1,
-                  isDense: true,
-                  suffixIcon:
-                      FormFieldInfoIcon(message: l10n.createContextTooltip),
-                  suffixIconConstraints:
-                      FormFieldInfoIcon.kSuffixAlignConstraints,
-                  counterText: len >= _maxDescription
-                      ? '$len / $_maxDescription'
-                      : '',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(
-                      color: Theme.of(context).brightness == Brightness.light
-                          ? Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.3)
-                          : Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.5),
-                    ),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(
-                      color: Theme.of(context).brightness == Brightness.light
-                          ? Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.3)
-                          : Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.5),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 2,
-                    ),
-                  ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
-                keyboardType: TextInputType.multiline,
-                textInputAction: TextInputAction.newline,
-                minLines: 1,
-                maxLines: 8,
-              );
-            },
+        ClipRect(
+          child: SizeTransition(
+            sizeFactor: _expandAnimation!,
+            axisAlignment: -1.0,
+            child: FadeTransition(
+              opacity: _expandAnimation!,
+              child: _buildExpandedFields(context),
+            ),
           ),
-          const SizedBox(height: 8),
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: widget.attributionController,
-            builder: (context, value, _) {
-              final len = value.text.length;
-              final l10n = AppLocalizations.of(context)!;
-              return TextFormField(
-                controller: widget.attributionController,
-                enabled: widget.controller.isLoggedIn,
-                textCapitalization: TextCapitalization.sentences,
-                maxLength: _maxAttribution,
-                decoration: InputDecoration(
-                  labelText: l10n.createAttributionLabel,
-                  hintText: l10n.createAttributionHint,
-                  hintMaxLines: 1,
-                  isDense: true,
-                  suffixIcon:
-                      FormFieldInfoIcon(message: l10n.createSourceTooltip),
-                  suffixIconConstraints:
-                      FormFieldInfoIcon.kSuffixAlignConstraints,
-                  counterText: len >= _maxAttribution
-                      ? '$len / $_maxAttribution'
-                      : '',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(
-                      color: Theme.of(context).brightness == Brightness.light
-                          ? Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.3)
-                          : Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.5),
-                    ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildExpandedFields(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 4),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: widget.descriptionController,
+          builder: (context, value, _) {
+            final len = value.text.length;
+            final l10n = AppLocalizations.of(context)!;
+            return TextFormField(
+              controller: widget.descriptionController,
+              enabled: widget.controller.isLoggedIn,
+              textCapitalization: TextCapitalization.sentences,
+              maxLength: _maxDescription,
+              decoration: InputDecoration(
+                labelText: l10n.createDescriptionLabel,
+                hintText: l10n.createDescriptionHint,
+                hintMaxLines: 1,
+                isDense: true,
+                suffixIcon:
+                    FormFieldInfoIcon(message: l10n.createContextTooltip),
+                suffixIconConstraints:
+                    FormFieldInfoIcon.kSuffixAlignConstraints,
+                counterText:
+                    len >= _maxDescription ? '$len / $_maxDescription' : '',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).brightness == Brightness.light
+                        ? Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.3)
+                        : Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.5),
                   ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(
-                      color: Theme.of(context).brightness == Brightness.light
-                          ? Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.3)
-                          : Theme.of(context)
-                              .colorScheme
-                              .outline
-                              .withValues(alpha: 0.5),
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(8),
-                    borderSide: BorderSide(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 2,
-                    ),
-                  ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 ),
-                keyboardType: TextInputType.multiline,
-                textInputAction: TextInputAction.newline,
-                minLines: 1,
-                maxLines: 4,
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-        ],
-      ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).brightness == Brightness.light
+                        ? Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.3)
+                        : Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.5),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 2,
+                  ),
+                ),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              ),
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              minLines: 1,
+              maxLines: 8,
+            );
+          },
+        ),
+        const SizedBox(height: 8),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: widget.attributionController,
+          builder: (context, value, _) {
+            final len = value.text.length;
+            final l10n = AppLocalizations.of(context)!;
+            return TextFormField(
+              controller: widget.attributionController,
+              enabled: widget.controller.isLoggedIn,
+              textCapitalization: TextCapitalization.sentences,
+              maxLength: _maxAttribution,
+              decoration: InputDecoration(
+                labelText: l10n.createAttributionLabel,
+                hintText: l10n.createAttributionHint,
+                hintMaxLines: 1,
+                isDense: true,
+                suffixIcon:
+                    FormFieldInfoIcon(message: l10n.createSourceTooltip),
+                suffixIconConstraints:
+                    FormFieldInfoIcon.kSuffixAlignConstraints,
+                counterText:
+                    len >= _maxAttribution ? '$len / $_maxAttribution' : '',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).brightness == Brightness.light
+                        ? Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.3)
+                        : Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.5),
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).brightness == Brightness.light
+                        ? Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.3)
+                        : Theme.of(context)
+                            .colorScheme
+                            .outline
+                            .withValues(alpha: 0.5),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.primary,
+                    width: 2,
+                  ),
+                ),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              ),
+              keyboardType: TextInputType.multiline,
+              textInputAction: TextInputAction.newline,
+              minLines: 1,
+              maxLines: 4,
+            );
+          },
+        ),
+      ],
     );
   }
 }
