@@ -178,7 +178,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
     final newCardsLessonSize =
         LessonScenarioRegistry.configFor(LessonScenario.newCards).cardsToLearn;
     final learningCardsCount =
-        LessonCountsSummary.learningCount(widget.leitnerDistribution);
+        LessonCountsSummary.practiceEligibleCount(widget.leitnerDistribution);
     final practiceLessonSize = LessonScenarioRegistry.configFor(
       LessonScenario.practiceCards,
     ).cardsToLearn;

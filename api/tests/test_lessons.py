@@ -944,6 +944,67 @@ def test_lesson_generate_new_includes_shared_private_topic_for_receiver(
     assert "SharedCard" in terms
 
 
+def test_lesson_generate_practice_excludes_due_and_graduated(
+    client: TestClient,
+    auth_headers: dict,
+    test_user,
+):
+    """Practice mode only returns learned (bin 1–9), not-due cards."""
+    user, _ = test_user
+    now = datetime.utcnow()
+    filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
+
+    with Session(engine) as session:
+        _ensure_learning_language_and_script(session, user.id)
+        _create_concept_unit(
+            session,
+            user.id,
+            term="PracticeDueExclude",
+            with_user_lemma_script=True,
+            next_review_at=now - timedelta(hours=1),
+            leitner_bin=2,
+        )
+        _create_concept_unit(
+            session,
+            user.id,
+            term="PracticeGraduatedExclude",
+            with_user_lemma_script=True,
+            next_review_at=now + timedelta(days=30),
+            leitner_bin=10,
+        )
+        for idx in range(3):
+            _create_concept_unit(
+                session,
+                user.id,
+                term=f"PracticeEligible{idx}",
+                with_user_lemma_script=True,
+                next_review_at=now + timedelta(hours=6 + idx),
+                leitner_bin=2,
+            )
+
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": filter_config,
+            "language": "en",
+            "native_language": "en",
+            "max_n": 10,
+            "card_mode": "practice",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    terms = {c["learning_lemma"]["translation"] for c in data.get("concepts", [])}
+    assert "PracticeDueExclude" not in terms
+    assert "PracticeGraduatedExclude" not in terms
+    assert terms == {
+        "PracticeEligible0",
+        "PracticeEligible1",
+        "PracticeEligible2",
+    }
+
+
 def test_lesson_generate_practice_samples_full_pool_when_some_cards_are_due(
     client: TestClient,
     auth_headers: dict,

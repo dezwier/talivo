@@ -21,11 +21,29 @@ class LessonCountsSummary extends StatelessWidget {
     return distribution.newConceptsCount;
   }
 
+  /// All learned cards in bins 1–9 (includes due and not-due).
   static int learningCount(LeitnerDistribution? distribution) {
     if (distribution == null) return 0;
     return distribution.distribution
         .where((d) => d.bin >= 1 && d.bin < 10)
         .fold<int>(0, (sum, d) => sum + d.count);
+  }
+
+  /// Learned cards in bins 1–9 that are not due — matches practice lesson eligibility.
+  static int practiceEligibleCount(LeitnerDistribution? distribution) {
+    if (distribution == null) return 0;
+    return distribution.distribution
+        .where((d) => d.bin >= 1 && d.bin < 10)
+        .fold<int>(0, (sum, d) => sum + _effectiveNotDueCount(d));
+  }
+
+  static int _effectiveNotDueCount(LeitnerBinData binData) {
+    if (binData.countNotDue == 0 &&
+        binData.countDue == 0 &&
+        binData.count > 0) {
+      return binData.count;
+    }
+    return binData.countNotDue;
   }
 
   static int graduatedCount(LeitnerDistribution? distribution) {

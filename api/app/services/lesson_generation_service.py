@@ -321,12 +321,20 @@ def generate_lesson_concepts(
                 )
             )
         if 'practiced' in selected_learning_statuses:
-            status_conditions_for_user_rows.append(
-                and_(
-                    UserLemmaScript.leitner_bin >= 1,
-                    UserLemmaScript.leitner_bin < 10,
-                )
+            practiced_condition = and_(
+                UserLemmaScript.leitner_bin >= 1,
+                UserLemmaScript.leitner_bin < 10,
             )
+            # Practice and "practiced-only" filters should not include overdue rows.
+            if 'due' not in selected_learning_statuses:
+                practiced_condition = and_(
+                    practiced_condition,
+                    or_(
+                        UserLemmaScript.next_review_at.is_(None),  # type: ignore[attr-defined]
+                        UserLemmaScript.next_review_at >= now_for_status_filter,  # type: ignore[attr-defined]
+                    ),
+                )
+            status_conditions_for_user_rows.append(practiced_condition)
         if 'graduated' in selected_learning_statuses:
             status_conditions_for_user_rows.append(UserLemmaScript.leitner_bin >= 10)
 
@@ -431,9 +439,8 @@ def generate_lesson_concepts(
             if next_review_at is not None and next_review_at < current_time:
                 due_units.append((unit, user_lemma_script.leitner_bin or 0))
 
-        # Review / open learned queries: when "due" applies, cap selection to overdue rows only.
-        # Practice (practiced, graduated without due): keep the full pool so sampling ignores bins
-        # and script order, matching the practice scenario.
+        # Review: when "due" applies, cap selection to overdue rows only.
+        # Practice (practiced only): pool is already not-due bin 1–9 from status filters above.
         restrict_to_due_only = due_units and (
             selected_learning_statuses is None or "due" in selected_learning_statuses
         )
