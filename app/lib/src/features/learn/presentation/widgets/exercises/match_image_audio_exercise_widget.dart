@@ -26,6 +26,8 @@ class MatchImageAudioExerciseWidget extends StatefulWidget {
     required int lemmaId,
     required String audioPath,
   })? onLemmaAudioBackfilled;
+  /// Notifies when the shared Next button may be shown (audio option selected).
+  final ValueChanged<bool>? onCanSubmitChanged;
 
   const MatchImageAudioExerciseWidget({
     super.key,
@@ -37,6 +39,7 @@ class MatchImageAudioExerciseWidget extends StatefulWidget {
     this.onExerciseStart,
     this.onExerciseComplete,
     this.onLemmaAudioBackfilled,
+    this.onCanSubmitChanged,
   });
 
   @override
@@ -58,11 +61,21 @@ class _MatchImageAudioExerciseWidgetState
   bool _hasStartedTracking = false;
   bool _hasWrongSelection = false;
 
+  bool get _canSubmitAnswer =>
+      _selectedCardIndex != null && !_hasAnswered;
+
+  void _notifyCanSubmitChanged() {
+    widget.onCanSubmitChanged?.call(_canSubmitAnswer);
+  }
+
   @override
   void initState() {
     super.initState();
     _resetState();
     _startTracking();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _notifyCanSubmitChanged();
+    });
   }
 
   @override
@@ -95,6 +108,7 @@ class _MatchImageAudioExerciseWidgetState
         _hasStartedTracking = false;
         _hasWrongSelection = false;
       });
+      _notifyCanSubmitChanged();
     } else {
       _selectedCardIndex = null;
       _isCorrect = false;
@@ -145,6 +159,7 @@ class _MatchImageAudioExerciseWidgetState
     setState(() {
       _selectedCardIndex = index;
     });
+    _notifyCanSubmitChanged();
 
     // Play audio for the selected button
     _playAudioForButton(index);
@@ -171,6 +186,7 @@ class _MatchImageAudioExerciseWidgetState
         _hasWrongSelection = true;
       }
     });
+    _notifyCanSubmitChanged();
 
     if (_isCorrect) {
       // Report completion
@@ -200,6 +216,7 @@ class _MatchImageAudioExerciseWidgetState
             _selectedCardIndex = null;
             _hasAnswered = false;
           });
+          _notifyCanSubmitChanged();
         }
       });
     }

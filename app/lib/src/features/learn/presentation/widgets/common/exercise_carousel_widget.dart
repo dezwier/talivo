@@ -54,6 +54,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
   int? _lastAutoPlayedIndex;
   final GlobalKey _matchImageAudioKey = GlobalKey();
   bool _autoPlayCallbackScheduled = false;
+  bool _matchImageAudioCanSubmit = false;
 
   @override
   void initState() {
@@ -77,6 +78,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
   @override
   void didUpdateWidget(ExerciseCarouselWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.currentIndex != oldWidget.currentIndex ||
+        widget.exercises.length != oldWidget.exercises.length) {
+      _matchImageAudioCanSubmit = false;
+    }
     // Check if we navigated forward (to next exercise)
     if (widget.currentIndex > oldWidget.currentIndex &&
         oldWidget.currentIndex >= 0) {
@@ -220,6 +225,28 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     }
   }
 
+  static bool _isMatchImageAudioExercise(ExerciseType type) =>
+      type == ExerciseType.matchImageAudio;
+
+  static bool _usesSharedNextButton(ExerciseType type) {
+    switch (type) {
+      case ExerciseType.matchImageInfo:
+      case ExerciseType.matchInfoImage:
+      case ExerciseType.matchAudioImage:
+      case ExerciseType.matchDescriptionPhrase:
+      case ExerciseType.matchPhraseDescription:
+      case ExerciseType.scaffoldFromImage:
+      case ExerciseType.closeExercise:
+      case ExerciseType.closeFreeExercise:
+      case ExerciseType.swipeExercise:
+        return false;
+      case ExerciseType.discovery:
+      case ExerciseType.summary:
+      case ExerciseType.matchImageAudio:
+        return true;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final shouldAutoPlayThisBuild = _shouldAutoPlay;
@@ -243,6 +270,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
 
     final isPracticeLesson =
         widget.lessonScenario == LessonScenario.practiceCards;
+    final usesSharedNextButton = _usesSharedNextButton(currentExercise.type);
+    final showSharedNextButton = usesSharedNextButton &&
+        (!_isMatchImageAudioExercise(currentExercise.type) ||
+            _matchImageAudioCanSubmit);
 
     return Stack(
       children: [
@@ -279,6 +310,10 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                         onExerciseComplete: widget.onExerciseComplete,
                         onDiscoveryAudioBackfilled:
                             widget.onDiscoveryAudioBackfilled,
+                        onMatchImageAudioCanSubmitChanged: (canSubmit) {
+                          if (_matchImageAudioCanSubmit == canSubmit) return;
+                          setState(() => _matchImageAudioCanSubmit = canSubmit);
+                        },
                         lessonScenario: widget.lessonScenario,
                       ),
                     ),
@@ -337,15 +372,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
             ),
           ),
         // Shared Next/Finish button (hidden for self-managed exercise flows).
-        if (currentExercise.type != ExerciseType.matchImageInfo &&
-            currentExercise.type != ExerciseType.matchInfoImage &&
-            currentExercise.type != ExerciseType.matchAudioImage &&
-            currentExercise.type != ExerciseType.matchDescriptionPhrase &&
-            currentExercise.type != ExerciseType.matchPhraseDescription &&
-            currentExercise.type != ExerciseType.scaffoldFromImage &&
-            currentExercise.type != ExerciseType.closeExercise &&
-            currentExercise.type != ExerciseType.closeFreeExercise &&
-            currentExercise.type != ExerciseType.swipeExercise)
+        if (showSharedNextButton)
           Positioned(
             left: 16,
             right: 16,

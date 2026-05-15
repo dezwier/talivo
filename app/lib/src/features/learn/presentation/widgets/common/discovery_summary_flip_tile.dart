@@ -214,7 +214,7 @@ class DiscoverySummaryFlipTile extends StatelessWidget {
   static const double _inlineAudioIconSize = 16;
   /// Visual breathing room between the lemma term and the inline audio button.
   static const double _termToAudioGap = 8;
-  static const double _lemmaTopGap = 3;
+  static const double _lemmaTopGap = 4;
   static const double _lemmaBottomInset = 2;
 
   Widget _inlineLemmaLine(
