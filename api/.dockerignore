@@ -41,8 +41,8 @@ htmlcov/
 pyrightconfig.json
 nixpacks.toml
 
-# Init scripts (likely not needed at runtime)
-init/
+# Offline script data (vocabulary lists, CSV batches — not needed at runtime)
+scripts/data/
 
 # Unnecessary font files (only need Medium and Light TT Ramillas)
 assets/fonts/tt_ramillas/TT Ramillas Trial Bold.ttf

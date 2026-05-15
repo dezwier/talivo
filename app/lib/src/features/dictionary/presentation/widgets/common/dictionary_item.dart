@@ -4,70 +4,41 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
-import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
-import 'package:archipelago/src/common_widgets/card_face_specular_overlay.dart';
-import 'package:archipelago/src/common_widgets/concept_image_bottom_fade_overlay.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_fading_tags_row.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_overview_info.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_back_grammar_section.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_collector_image.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_centered_metadata.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_image_action_overlay.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_tutorial.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_types.dart';
+
+export 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_types.dart';
 
 part 'dictionary_item_state.dart';
 part 'dictionary_item_state_flip.dart';
 part 'dictionary_item_state_asymmetric.dart';
 part 'dictionary_item_state_actions.dart';
 part 'dictionary_item_state_grammar.dart';
-part 'dictionary_item_metadata_extension.dart';
 part 'dictionary_item_face_extension.dart';
 part 'dictionary_item_face_sections.dart';
 part 'dictionary_item_face_language_section.dart';
 part 'dictionary_item_face_language_eval.dart';
 part 'dictionary_item_face_language.dart';
-part 'dictionary_item_face_image.dart';
-part 'dictionary_item_face_actions.dart';
 part 'dictionary_item_face_placeholders.dart';
-
-enum DictionaryItemEvaluationLayout { sideBySide, stacked }
-
-typedef DictionaryItemLemmaTitleOverrideBuilder = Widget Function(
-  BuildContext context,
-  DictionaryCard card,
-  String languageCode,
-);
-
-class DictionaryItemEvaluationData {
-  final String languageCode;
-  final bool isSuccess;
-  final bool isNeutral;
-  final String enteredText;
-  final String correctText;
-  final DictionaryItemEvaluationLayout layout;
-  final String? scriptHint;
-
-  const DictionaryItemEvaluationData({
-    required this.languageCode,
-    required this.isSuccess,
-    this.isNeutral = false,
-    required this.enteredText,
-    required this.correctText,
-    required this.layout,
-    this.scriptHint,
-  });
-}
 
 class DictionaryItemWidget extends StatefulWidget {
   final PairedDictionaryItem item;

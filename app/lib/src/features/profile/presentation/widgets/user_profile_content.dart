@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
-import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter_state.dart';
+import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/summary_statistics_widget.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_header_card.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
@@ -39,7 +39,7 @@ class UserProfileContent extends StatelessWidget {
   /// Calendar: when null, calendar fetches itself (e.g. drawer). When set (e.g. profile), avoids duplicate API call.
   final PracticeDaily? practiceDaily;
   final bool usePublicEndpoint;
-  final ProfileFilterState? filterState;
+  final ProfileFilter? filterState;
   final VoidCallback? onAddFriendTap;
   final VoidCallback? onAddFriendDisabledTap;
   final VoidCallback? onReportUserTap;

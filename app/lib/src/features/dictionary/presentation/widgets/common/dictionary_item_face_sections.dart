@@ -41,11 +41,18 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (widget.showConceptInfo && _hasVisibleCenteredConceptMetadata()) ...[
+              if (widget.showConceptInfo &&
+                  dictionaryItemHasVisibleCenteredConceptMetadata(
+                    item: widget.item,
+                    showTopicIcons: widget.showTopicIconsInCenteredMetadata,
+                  )) ...[
                 Center(
-                  child: _buildCenteredConceptMetadata(
-                    context,
+                  child: DictionaryItemCenteredConceptMetadata(
+                    item: widget.item,
+                    showTopicIcons: widget.showTopicIconsInCenteredMetadata,
+                    onTopicTap: widget.onTopicTap,
                     includeTutorialWrappers: includeTutorialWrappers,
+                    tutorialConceptInfoKey: widget.tutorialConceptInfoKey,
                   ),
                 ),
                 SizedBox(
@@ -145,11 +152,17 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (widget.showConceptInfo &&
-                        _hasVisibleCenteredConceptMetadata()) ...[
+                        dictionaryItemHasVisibleCenteredConceptMetadata(
+                          item: widget.item,
+                          showTopicIcons: widget.showTopicIconsInCenteredMetadata,
+                        )) ...[
                       Center(
-                        child: _buildCenteredConceptMetadata(
-                          context,
+                        child: DictionaryItemCenteredConceptMetadata(
+                          item: widget.item,
+                          showTopicIcons: widget.showTopicIconsInCenteredMetadata,
+                          onTopicTap: widget.onTopicTap,
                           includeTutorialWrappers: includeTutorialWrappers,
+                          tutorialConceptInfoKey: widget.tutorialConceptInfoKey,
                         ),
                       ),
                       SizedBox(
@@ -224,12 +237,13 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.showConceptInfo)
-          _wrapConceptInfo(
+          wrapDictionaryItemConceptInfo(
             DictionaryItemOverviewConceptInfo(
               item: widget.item,
               onTopicTap: widget.onTopicTap,
             ),
             includeTutorialWrappers: includeTutorialWrappers,
+            tutorialKey: widget.tutorialConceptInfoKey,
           ),
         if (widget.showConceptInfo) const SizedBox(height: 12),
         ..._wrapLemmas(
@@ -272,32 +286,57 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
     );
   }
 
-  Widget _wrapConceptInfo(
-    Widget child, {
-    required bool includeTutorialWrappers,
-  }) {
-    if (!includeTutorialWrappers || widget.tutorialConceptInfoKey == null) {
-      return child;
-    }
-    return RepaintBoundary(key: widget.tutorialConceptInfoKey, child: child);
+  Widget _buildCollectorImage(BuildContext context) {
+    return DictionaryItemCollectorImage(
+      item: widget.item,
+      motionRadians: _rotationAngle,
+      onItemUpdated: widget.onItemUpdated,
+      actionOverlay: _showActionOverlay ? _buildImageActionOverlay() : null,
+    );
+  }
+
+  Widget _buildImageActionOverlay() {
+    return DictionaryItemImageActionOverlay(
+      onDismiss: _hideActionOverlay,
+      editEnabled: widget.editEnabled,
+      editDisabledMessage: widget.editDisabledMessage,
+      onEdit: (_) async => _onEditActionTap(),
+      onEditDisabled: (ctx) {
+        if (widget.editDisabledMessage.isNotEmpty) {
+          _showNeutralTooltipAbove(
+            ctx,
+            widget.editDisabledMessage,
+            duration: const Duration(seconds: 5),
+          );
+        }
+      },
+      learnEnabled: widget.learnEnabled,
+      learnDisabledMessage: widget.learnDisabledMessage,
+      onLearn: _onLearnActionTap,
+      onLearnDisabled: (ctx) {
+        if (widget.learnDisabledMessage.isNotEmpty) {
+          _showNeutralTooltipAbove(ctx, widget.learnDisabledMessage);
+        }
+      },
+      reportEnabled: widget.reportEnabled,
+      reportDisabledMessage: widget.reportDisabledMessage,
+      onReport: (_) async => _onReportActionTap(),
+      onReportDisabled: (ctx) {
+        if (widget.reportDisabledMessage.isNotEmpty) {
+          _showNeutralTooltipAbove(ctx, widget.reportDisabledMessage);
+        }
+      },
+    );
   }
 
   List<Widget> _wrapLemmas(
     List<Widget> children, {
     required bool includeTutorialWrappers,
   }) {
-    if (!includeTutorialWrappers || widget.tutorialLemmasKey == null) {
-      return children;
-    }
-    return [
-      RepaintBoundary(
-        key: widget.tutorialLemmasKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: children,
-        ),
-      ),
-    ];
+    return wrapDictionaryItemLemmas(
+      children,
+      includeTutorialWrappers: includeTutorialWrappers,
+      tutorialKey: widget.tutorialLemmasKey,
+    );
   }
 }

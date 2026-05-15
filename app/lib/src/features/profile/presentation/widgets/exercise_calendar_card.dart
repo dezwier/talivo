@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/profile/data/statistics_service.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
-import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter_state.dart';
+import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:intl/intl.dart';
@@ -17,7 +17,7 @@ import 'package:archipelago/src/core/api/network_error_message.dart';
 /// and does not fetch; otherwise it loads from the API (e.g. public profile view).
 class ExerciseCalendarCard extends StatefulWidget {
   final int userId;
-  final ProfileFilterState? filterState;
+  final ProfileFilter? filterState;
   final int? maxBins;
   final String? userCreatedAt; // User account creation date (ISO 8601 string)
   final int dailyGoal; // Daily training goal in minutes

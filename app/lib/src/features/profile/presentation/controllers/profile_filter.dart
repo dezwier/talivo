@@ -3,7 +3,7 @@ import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 /// Filter state for profile statistics.
-class ProfileFilterState with BaseFilterStateMixin implements FilterState {
+class ProfileFilter with BaseFilterStateMixin implements FilterState {
   Set<int> _selectedTopicIds = {};
   bool _showLemmasWithoutTopic = true;
   bool _hasImages = true;
@@ -105,4 +105,3 @@ class ProfileFilterState with BaseFilterStateMixin implements FilterState {
     _selectedLearningStatus = Set.of(kAllLearningStatuses);
   }
 }
-

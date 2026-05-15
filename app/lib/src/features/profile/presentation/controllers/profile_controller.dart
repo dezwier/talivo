@@ -10,7 +10,7 @@ import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
-import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter_state.dart';
+import 'package:archipelago/src/features/profile/presentation/controllers/profile_filter.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/data/token_storage.dart';
 
@@ -29,7 +29,7 @@ class ProfileController extends ChangeNotifier {
   String? _statsError;
 
   // Filter state
-  final ProfileFilterState _filterState = ProfileFilterState();
+  final ProfileFilter _filterState = ProfileFilter();
   List<Trophy> _trophies = [];
   bool _isLoadingTrophies = false;
   int? _lastTrophiesLoadedUserId;
@@ -95,7 +95,7 @@ class ProfileController extends ChangeNotifier {
   PracticeDaily? get practiceDaily => _practiceDaily;
   bool get isRefreshingStats => _isRefreshingStats;
   String? get statsError => _statsError;
-  ProfileFilterState get filterState => _filterState;
+  ProfileFilter get filterState => _filterState;
   List<Trophy> get trophies => _trophies;
   bool get isLoadingTrophies => _isLoadingTrophies;
   List<Language> get languages => _languages;
