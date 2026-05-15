@@ -340,4 +340,3 @@ extension _ScaffoldFromImageExerciseContent on _ScaffoldFromImageExerciseWidgetS
     );
   }
 }
-}
