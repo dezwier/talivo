@@ -1,3 +1,5 @@
+import 'dart:math' show max;
+
 import 'package:flutter/material.dart';
 
 /// Remove diacritics from text, converting accented letters to their base equivalents.
@@ -109,28 +111,88 @@ bool isClozeWordCorrect(String input, String expected) {
       normalizedInput.length == normalizedExpected.length;
 }
 
-/// Rich-text spans for “typed vs expected” feedback: compares grapheme-by-grapheme
-/// using [normalizeClozeText], but **groups** consecutive matches and consecutive
-/// mismatches so strikethrough wrong text and corrections appear as readable blocks
-/// instead of alternating letter-by-letter.
-List<InlineSpan> buildGroupedClozeDiffSpans({
-  required String input,
-  required String expected,
+enum _ClozeAtomKind { eq, del, ins }
+
+class _ClozeAtom {
+  const _ClozeAtom(this.kind, this.text);
+  final _ClozeAtomKind kind;
+  final String text;
+}
+
+bool _isWhitespaceOnlySurfaceToken(String t) =>
+    t.isNotEmpty && RegExp(r'^\s+$').hasMatch(t);
+
+/// Words / whitespace runs for sentence-level diff (preserves alignment when one
+/// token is shorter or missing).
+bool clozeSurfaceTokensEqual(String a, String b) {
+  if (identical(a, b)) return true;
+  if (_isWhitespaceOnlySurfaceToken(a) && _isWhitespaceOnlySurfaceToken(b)) {
+    return true;
+  }
+  return normalizeClozeText(a) == normalizeClozeText(b);
+}
+
+List<String> splitClozeSurfaceTokens(String text) {
+  if (text.isEmpty) return const [];
+  final re = RegExp(r'\s+|[^\s]+');
+  return [for (final m in re.allMatches(text)) m.group(0)!];
+}
+
+bool _clozeGraphemeUnitsEqual(String a, String b) =>
+    normalizeClozeText(a) == normalizeClozeText(b);
+
+/// Longest-common-subsequence backtrack over parallel token/grapheme sequences.
+/// Insert/delete ops absorb length differences so later tokens stay aligned.
+List<_ClozeAtom> _clozeLcsAtoms(
+  List<String> expectedUnits,
+  List<String> inputUnits,
+  bool Function(String a, String b) unitEqual,
+) {
+  final n = expectedUnits.length;
+  final m = inputUnits.length;
+  final dp = List.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
+  for (var i = 1; i <= n; i++) {
+    for (var j = 1; j <= m; j++) {
+      if (unitEqual(expectedUnits[i - 1], inputUnits[j - 1])) {
+        dp[i][j] = dp[i - 1][j - 1] + 1;
+      } else {
+        dp[i][j] = max(dp[i - 1][j], dp[i][j - 1]);
+      }
+    }
+  }
+
+  final rev = <_ClozeAtom>[];
+  var i = n;
+  var j = m;
+  while (i > 0 || j > 0) {
+    if (i > 0 &&
+        j > 0 &&
+        unitEqual(expectedUnits[i - 1], inputUnits[j - 1])) {
+      rev.add(_ClozeAtom(_ClozeAtomKind.eq, expectedUnits[i - 1]));
+      i--;
+      j--;
+    } else if (j > 0 && (i == 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+      rev.add(_ClozeAtom(_ClozeAtomKind.ins, inputUnits[j - 1]));
+      j--;
+    } else if (i > 0) {
+      rev.add(_ClozeAtom(_ClozeAtomKind.del, expectedUnits[i - 1]));
+      i--;
+    }
+  }
+
+  return rev.reversed.toList();
+}
+
+List<InlineSpan> _clozeAtomsToGroupedSpans(
+  List<_ClozeAtom> atoms, {
   required TextStyle matchStyle,
   required TextStyle wrongSpanStyle,
   required TextStyle correctionSpanStyle,
 }) {
-  final inputChars = input.characters.toList();
-  final expectedChars = expected.characters.toList();
-  final compareLength = inputChars.length > expectedChars.length
-      ? inputChars.length
-      : expectedChars.length;
-
   final spans = <InlineSpan>[];
   final matchBuf = StringBuffer();
   final wrongBuf = StringBuffer();
   final rightBuf = StringBuffer();
-  var inMismatch = false;
 
   void flushMatch() {
     if (matchBuf.isEmpty) return;
@@ -151,44 +213,146 @@ List<InlineSpan> buildGroupedClozeDiffSpans({
     }
   }
 
-  for (int i = 0; i < compareLength; i++) {
-    final actual = i < inputChars.length ? inputChars[i] : null;
-    final expectedChar = i < expectedChars.length ? expectedChars[i] : null;
-    final normalizedActual =
-        actual == null ? '' : normalizeClozeText(actual);
-    final normalizedExpected =
-        expectedChar == null ? '' : normalizeClozeText(expectedChar);
-    final isMatch = normalizedActual == normalizedExpected;
+  void openMismatchFromMatch() {
+    if (matchBuf.isNotEmpty) flushMatch();
+  }
 
-    if (isMatch) {
-      if (inMismatch) {
-        flushMismatch();
-        inMismatch = false;
-      }
-      if (expectedChar != null && expectedChar.isNotEmpty) {
-        matchBuf.write(expectedChar);
-      }
-    } else {
-      if (!inMismatch) {
-        flushMatch();
-        inMismatch = true;
-      }
-      if (actual != null && actual.isNotEmpty) {
-        wrongBuf.write(actual);
-      }
-      if (expectedChar != null && expectedChar.isNotEmpty) {
-        rightBuf.write(expectedChar);
-      }
+  for (final atom in atoms) {
+    switch (atom.kind) {
+      case _ClozeAtomKind.eq:
+        if (wrongBuf.isNotEmpty || rightBuf.isNotEmpty) {
+          flushMismatch();
+        }
+        matchBuf.write(atom.text);
+      case _ClozeAtomKind.del:
+        openMismatchFromMatch();
+        rightBuf.write(atom.text);
+      case _ClozeAtomKind.ins:
+        openMismatchFromMatch();
+        wrongBuf.write(atom.text);
     }
   }
 
-  if (inMismatch) {
+  if (wrongBuf.isNotEmpty || rightBuf.isNotEmpty) {
     flushMismatch();
   } else {
     flushMatch();
   }
 
   return spans;
+}
+
+/// Rich-text spans for “typed vs expected” feedback using **alignment-aware** diff:
+/// sentences are compared on whitespace-separated tokens; single-token answers fall
+/// back to grapheme clusters. Uses [normalizeClozeText] only for equality checks.
+/// Inserts/deletes no longer shift later matches (e.g. `che` vs `quando`).
+List<InlineSpan> buildGroupedClozeDiffSpans({
+  required String input,
+  required String expected,
+  required TextStyle matchStyle,
+  required TextStyle wrongSpanStyle,
+  required TextStyle correctionSpanStyle,
+}) {
+  final useWhitespaceSplit =
+      RegExp(r'\s').hasMatch(expected) || RegExp(r'\s').hasMatch(input);
+  final List<String> expectedUnits;
+  final List<String> inputUnits;
+  final bool Function(String a, String b) unitEqual;
+
+  if (useWhitespaceSplit) {
+    expectedUnits = splitClozeSurfaceTokens(expected);
+    inputUnits = splitClozeSurfaceTokens(input);
+    unitEqual = clozeSurfaceTokensEqual;
+  } else {
+    expectedUnits = expected.characters.toList();
+    inputUnits = input.characters.toList();
+    unitEqual = _clozeGraphemeUnitsEqual;
+  }
+
+  final atoms = _clozeLcsAtoms(expectedUnits, inputUnits, unitEqual);
+  return _clozeAtomsToGroupedSpans(
+    atoms,
+    matchStyle: matchStyle,
+    wrongSpanStyle: wrongSpanStyle,
+    correctionSpanStyle: correctionSpanStyle,
+  );
+}
+
+/// Applies one hint step: inserts expected text for the **first** mismatch region
+/// from [expected], skipping what the user typed there. Uses token alignment when
+/// whitespace is present; otherwise adjusts one grapheme (legacy behavior).
+String clozeHintReplaceFirstDifference(String input, String expected) {
+  final useWhitespace =
+      RegExp(r'\s').hasMatch(expected) || RegExp(r'\s').hasMatch(input);
+  if (!useWhitespace) {
+    return _clozeSingleGraphemeHint(input, expected);
+  }
+
+  final expToks = splitClozeSurfaceTokens(expected);
+  final inpToks = splitClozeSurfaceTokens(input);
+  final atoms = _clozeLcsAtoms(expToks, inpToks, clozeSurfaceTokensEqual);
+
+  final out = StringBuffer();
+  var applied = false;
+  var idx = 0;
+
+  while (idx < atoms.length) {
+    final atom = atoms[idx];
+    if (atom.kind == _ClozeAtomKind.eq) {
+      out.write(atom.text);
+      idx++;
+      continue;
+    }
+
+    if (!applied) {
+      final correction = StringBuffer();
+      while (idx < atoms.length && atoms[idx].kind != _ClozeAtomKind.eq) {
+        if (atoms[idx].kind == _ClozeAtomKind.del) {
+          correction.write(atoms[idx].text);
+        }
+        idx++;
+      }
+      out.write(correction.toString());
+      applied = true;
+      continue;
+    }
+
+    while (idx < atoms.length && atoms[idx].kind != _ClozeAtomKind.eq) {
+      if (atoms[idx].kind == _ClozeAtomKind.ins) {
+        out.write(atoms[idx].text);
+      }
+      idx++;
+    }
+  }
+
+  return out.toString();
+}
+
+String _clozeSingleGraphemeHint(String input, String expected) {
+  final expectedChars = expected.characters.toList();
+  final inputChars = input.characters.toList();
+  final compareLength =
+      max(expectedChars.length, inputChars.length);
+  int? fixIndex;
+  var replacement = '';
+  for (var i = 0; i < compareLength; i++) {
+    final exp = i < expectedChars.length ? expectedChars[i] : '';
+    final act = i < inputChars.length ? inputChars[i] : '';
+    if (normalizeClozeText(act) != normalizeClozeText(exp)) {
+      fixIndex = i;
+      replacement = exp;
+      break;
+    }
+  }
+  if (fixIndex == null) return input;
+
+  final updatedChars = List<String>.from(inputChars);
+  if (fixIndex < updatedChars.length) {
+    updatedChars[fixIndex] = replacement;
+  } else if (replacement.isNotEmpty) {
+    updatedChars.add(replacement);
+  }
+  return updatedChars.join();
 }
 
 /// True if this character is stripped during normalization (punctuation other than ' and -).
