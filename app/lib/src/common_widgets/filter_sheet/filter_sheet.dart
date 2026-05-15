@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_actions_delegate.dart';
+import 'package:archipelago/src/common_widgets/dismiss_modal_overlays.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet_header_count.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
@@ -293,6 +294,7 @@ class _FilterSheetState extends State<FilterSheet> {
       canPop: true,
       onPopInvoked: (didPop) {
         if (didPop) {
+          if (consumeSuppressModalDismissSideEffects()) return;
           // Apply pending changes when the sheet is dismissed
           _applyPendingChanges();
           widget.onTrailingApplyPending?.call();

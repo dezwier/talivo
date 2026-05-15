@@ -251,14 +251,7 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
       ),
       const SizedBox(height: 8),
       InputDecorator(
-        decoration: const InputDecoration(
-          border: OutlineInputBorder(),
-          isDense: true,
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: 12,
-            vertical: 8,
-          ),
-        ),
+        decoration: _buildCreateStyleInputDecoration(context),
         child: DropdownButtonHideUnderline(
           child: DropdownButton<String>(
             value: _reasonCode,
@@ -297,9 +290,8 @@ class _ReportContentDrawerState extends State<ReportContentDrawer> {
           bottom: mq.viewInsets.bottom + 120,
         ),
         onTapOutside: (_) => unfocusKeyboard(),
-        decoration: const InputDecoration(
-          border: OutlineInputBorder(),
-          isDense: true,
+        decoration: _buildCreateStyleInputDecoration(
+          context,
           alignLabelWithHint: true,
         ),
       ),

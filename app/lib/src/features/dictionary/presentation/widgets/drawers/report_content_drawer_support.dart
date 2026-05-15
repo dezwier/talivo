@@ -84,6 +84,44 @@ String _reasonLabel(AppLocalizations l10n, String code) {
   }
 }
 
+/// Matches create screen / topic edit sheet outline fields (8px radius, subtle border).
+InputDecoration _buildCreateStyleInputDecoration(
+  BuildContext context, {
+  bool alignLabelWithHint = false,
+}) {
+  final outlineColor = Theme.of(context).brightness == Brightness.light
+      ? Theme.of(context).colorScheme.outline.withValues(alpha: 0.3)
+      : Theme.of(context).colorScheme.outline.withValues(alpha: 0.5);
+
+  OutlineInputBorder outlineBorder({Color? color, double width = 1}) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(
+        color: color ?? outlineColor,
+        width: width,
+      ),
+    );
+  }
+
+  return InputDecoration(
+    isDense: true,
+    alignLabelWithHint: alignLabelWithHint,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    border: outlineBorder(),
+    enabledBorder: outlineBorder(),
+    disabledBorder: outlineBorder(),
+    focusedBorder: outlineBorder(
+      color: Theme.of(context).colorScheme.primary,
+      width: 2,
+    ),
+    errorBorder: outlineBorder(color: Theme.of(context).colorScheme.error),
+    focusedErrorBorder: outlineBorder(
+      color: Theme.of(context).colorScheme.error,
+      width: 2,
+    ),
+  );
+}
+
 bool _isPendingStatus(String status) =>
     status == 'new' || status == 'in_review';
 

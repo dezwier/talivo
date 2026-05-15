@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/dictionary/domain/concept_edit_permission.dart';
+import 'package:archipelago/src/features/shared/domain/topic.dart';
+import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/report_content_drawer.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
@@ -174,6 +177,17 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
           currentUserId: currentUser.id,
           learningLanguageCode: currentUser.langLearning,
         );
+        final topicsForEdit = canEditCardsInTopic
+            ? Provider.of<TopicsProvider>(context, listen: false).topics
+            : const <Topic>[];
+        final editEnabled = canEditCardsInTopic &&
+            userCanEditConcept(
+              item,
+              currentUser.id,
+              topicsForEdit,
+              isAdmin: currentUser.isAdmin,
+            );
+        final reportEnabled = !showShareRequestActions;
         return DictionaryItemWidget(
           item: item,
           sourceLanguageCode: currentUser.langNative,
@@ -191,24 +205,28 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
           allItems: items,
           onTap: null,
           showLongPressActions: true,
-          editEnabled: canEditCardsInTopic,
-          editDisabledMessage: canEditCardsInTopic
+          editEnabled: editEnabled,
+          editDisabledMessage: editEnabled
               ? ''
               : l10n.dictionaryLongPressEditDisabled,
           onEditPressed: () => onEdit(item, null),
           learnEnabled: true,
           learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
-          onLearnPressed: () =>
-              SingleConceptLessonNotifier().request(item.conceptId),
+          onLearnPressed: () => SingleConceptLessonNotifier().request(
+                item.conceptId,
+                context: context,
+              ),
           onLearnBlockedMessage: () => learnBlockedMessageForNewCard(
             context: context,
             user: currentUser,
             learningLanguageCode: currentUser.langLearning ?? '',
             conceptId: item.conceptId,
           ),
-          reportEnabled: false,
-          reportDisabledMessage: '',
-          onReportPressed: () {},
+          reportEnabled: reportEnabled,
+          reportDisabledMessage: reportEnabled
+              ? l10n.dictionaryLongPressReportDisabled
+              : '',
+          onReportPressed: () => showReportContentDrawer(context, item: item),
           onDelete: () => onDelete(item),
           onItemUpdated: onItemUpdated,
           onGenerateMissingLemma: onGenerateMissingLemma,

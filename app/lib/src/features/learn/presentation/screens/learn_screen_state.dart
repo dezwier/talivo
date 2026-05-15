@@ -152,7 +152,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       titleDotColor: _leitnerBinColor(binData.bin),
       subtitle: reviewTimeLabel,
       dictionaryUserId: currentUser.id,
-      topicIds: _controller.getEffectiveTopicIds() ?? const <int>[],
+      topicIds: _controller.getEffectiveTopicIds(),
       includeWithoutTopic: _controller.showLemmasWithoutTopic,
       leitnerBins: '${binData.bin}',
       learningStatus: _controller.getEffectiveLearningStatus(),

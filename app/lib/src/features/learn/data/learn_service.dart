@@ -49,7 +49,9 @@ class LearnService {
     final filterConfig = FilterConfig(
       userId: userId,
       visibleLanguages: null,
-      topicIds: topicIds != null && topicIds.isNotEmpty ? topicIds.join(',') : null,
+      topicIds: topicIds == null
+          ? null
+          : (topicIds.isEmpty ? '' : topicIds.join(',')),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,

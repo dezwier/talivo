@@ -139,12 +139,19 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   void _onSingleConceptLessonRequested() {
     final conceptId = SingleConceptLessonNotifier().requestedConceptId;
     if (conceptId == null || !mounted) return;
+    _dismissShellOverlaysForSingleConceptLesson();
     setState(() {
       _pendingSingleConceptLessonId = conceptId;
       _pendingSingleConceptLessonKey++;
       _currentIndex = 2;
     });
     SingleConceptLessonNotifier().clear();
+  }
+
+  void _dismissShellOverlaysForSingleConceptLesson() {
+    if (!mounted) return;
+    _wideScreenScaffoldKey.currentState?.closeDrawer();
+    _smallScreenScaffoldKey.currentState?.closeDrawer();
   }
 
   void _consumeSingleConceptLessonRequest() {

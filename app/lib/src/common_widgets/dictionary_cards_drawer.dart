@@ -1,13 +1,19 @@
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
+import 'package:archipelago/src/features/dictionary/presentation/screens/edit_concept_screen.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_drawer_content.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 class DictionaryCardsDrawer extends StatefulWidget {
   final String title;
@@ -161,6 +167,88 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
   }
 
   /// Fetches a single concept and replaces it in-place in [_items].
+  Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
+    await _refreshConceptItem(item.conceptId);
+  }
+
+  Future<void> _handleEdit(
+    PairedDictionaryItem item,
+    void Function()? onEditDoneWithoutRegen,
+  ) async {
+    final result = await showEditConceptDrawer(
+      context,
+      item,
+      onDelete: _handleDelete,
+    );
+
+    if (result?.success != true || !mounted) return;
+    final savedResult = result!;
+    onEditDoneWithoutRegen?.call();
+    if (mounted) {
+      AppSnackbar.showSuccess(
+        context,
+        savedResult.closeMessage.isNotEmpty
+            ? savedResult.closeMessage
+            : 'Changes saved.',
+        duration: const Duration(seconds: 4),
+      );
+    }
+    if (mounted) {
+      await _refreshConceptItem(item.conceptId);
+    }
+    if (savedResult.hadLemmaMutations) {
+      final processingStore =
+          Provider.of<CardProcessingStore>(context, listen: false);
+      processingStore.addEditInProgress(item.conceptId);
+      runEditGenerationInBackground(
+        result: savedResult,
+        conceptId: item.conceptId,
+        userId: item.userId,
+      ).whenComplete(() {
+        processingStore.removeEditInProgress(item.conceptId);
+        if (mounted) {
+          Provider.of<UserNotificationStore>(context, listen: false)
+              .refreshInBackground(
+            authenticatedUserId: widget.currentUser.id,
+          );
+          _refreshConceptItem(item.conceptId);
+        }
+      });
+    }
+  }
+
+  Future<void> _handleDelete(PairedDictionaryItem item) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => const DeleteDictionaryDialog(),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        await DictionaryService.instance.deleteConcept(
+          conceptId: item.conceptId,
+        );
+        await _loadDictionaryItems();
+        if (mounted) {
+          final navigator = Navigator.of(context);
+          await navigator.maybePop();
+          await navigator.maybePop();
+          AppSnackbar.showSuccess(
+            context,
+            AppLocalizations.of(context)!.topicsTranslationDeletedSuccess,
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          AppSnackbar.showError(
+            context,
+            '${AppLocalizations.of(context)!.topicsTranslationDeleteFailed}: ${e.toString()}',
+          );
+        }
+      }
+    }
+  }
+
   Future<void> _refreshConceptItem(int conceptId) async {
     try {
       PairedDictionaryItem? existingItem;
@@ -317,9 +405,9 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
                   currentUser: widget.currentUser,
                   onRetry: _loadDictionaryItems,
                   onLoadMore: () => _loadDictionaryItems(loadMore: true),
-                  onEdit: (_, __) {},
-                  onDelete: (_) {},
-                  onItemUpdated: (_) {},
+                  onEdit: _handleEdit,
+                  onDelete: _handleDelete,
+                  onItemUpdated: _handleItemUpdated,
                   onRefreshConcept: _refreshConceptItem,
                   onGenerateMissingLemma: (conceptId, languageCode) =>
                       generateMissingLemmaForLanguage(

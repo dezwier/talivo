@@ -32,7 +32,9 @@ class StatisticsService {
       visibleLanguages: visibleLanguageCodes != null && visibleLanguageCodes.isNotEmpty 
           ? visibleLanguageCodes.join(',') 
           : null,
-      topicIds: topicIds != null && topicIds.isNotEmpty ? topicIds.join(',') : null,
+      topicIds: topicIds == null
+          ? null
+          : (topicIds.isEmpty ? '' : topicIds.join(',')),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,
@@ -102,7 +104,9 @@ class StatisticsService {
     final filterConfig = FilterConfig(
       userId: userId,
       visibleLanguages: languageCode, // Single language for this endpoint
-      topicIds: topicIds != null && topicIds.isNotEmpty ? topicIds.join(',') : null,
+      topicIds: topicIds == null
+          ? null
+          : (topicIds.isEmpty ? '' : topicIds.join(',')),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,
@@ -175,7 +179,9 @@ class StatisticsService {
       visibleLanguages: visibleLanguageCodes != null && visibleLanguageCodes.isNotEmpty 
           ? visibleLanguageCodes.join(',') 
           : null,
-      topicIds: topicIds != null && topicIds.isNotEmpty ? topicIds.join(',') : null,
+      topicIds: topicIds == null
+          ? null
+          : (topicIds.isEmpty ? '' : topicIds.join(',')),
       includeWithoutTopic: includeWithoutTopic,
       hasImages: hasImages,
       hasAudio: hasAudio,

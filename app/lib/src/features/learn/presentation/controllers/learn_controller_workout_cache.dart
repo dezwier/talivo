@@ -11,7 +11,7 @@ extension LearnControllerWorkoutCache on LearnController {
     final userId = user?.id.toString() ?? 'none';
     final learningLanguage = _stateController.learningLanguage ?? '';
     final nativeLanguage = _stateController.nativeLanguage ?? '';
-    final topicIds = _filterController.getEffectiveTopicIds() ?? const <int>[];
+    final topicIds = _filterController.getEffectiveTopicIds();
     final learningScripts =
         _filterController.getEffectiveLearningScriptCodes() ?? const <String>[];
     return [

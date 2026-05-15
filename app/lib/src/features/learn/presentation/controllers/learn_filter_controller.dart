@@ -23,7 +23,7 @@ class LearnFilterController extends ChangeNotifier
 
   // Topic filter state
   Set<int> _selectedTopicIds =
-      {}; // Selected topic IDs (empty means all topics) - will be set to all topics when loaded
+      {}; // Selected topic IDs (empty = none; all decks = every id in set)
   bool _showLemmasWithoutTopic =
       true; // Show concepts without a topic (topic_id is null) - default: true
   Set<int> _selectedLeitnerBins = {}; // Used for API (default all bins)
@@ -248,7 +248,7 @@ class LearnFilterController extends ChangeNotifier
     _isComplete = true;
     _isIncomplete = true;
 
-    // Reset topic filter: all topics (empty set means all)
+    // Reset topic filter: all topic decks selected + include no-topic
     _selectedTopicIds = {};
     _showLemmasWithoutTopic = true;
 
@@ -266,12 +266,9 @@ class LearnFilterController extends ChangeNotifier
     notifyListeners();
   }
 
-  List<int>? getEffectiveTopicIds() {
-    if (_selectedTopicIds.isEmpty) {
-      return null;
-    }
-    return _selectedTopicIds.toList();
-  }
+  /// Empty list = no topic decks selected (API uses `topic_ids: ""` with
+  /// [includeWithoutTopic] for no-topic-only). Non-empty = those decks only.
+  List<int> getEffectiveTopicIds() => _selectedTopicIds.toList();
 
   String? getEffectiveLeitnerBinsForUser() {
     return getEffectiveLeitnerBins(defaultMaxBinsForFilter);
