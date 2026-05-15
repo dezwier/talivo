@@ -5,12 +5,14 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 class DictionarySwipeableListItem extends StatefulWidget {
   final Widget child;
   final VoidCallback onRemoved;
+  final VoidCallback? onDismissStarted;
   final bool swipeEnabled;
 
   const DictionarySwipeableListItem({
     super.key,
     required this.child,
     required this.onRemoved,
+    this.onDismissStarted,
     this.swipeEnabled = true,
   });
 
@@ -51,6 +53,7 @@ class _DictionarySwipeableListItemState extends State<DictionarySwipeableListIte
 
   Future<void> _onSwipeDismissed(bool swipedRight) async {
     if (_dismissed) return;
+    widget.onDismissStarted?.call();
     _dismissed = true;
 
     final box = _measureKey.currentContext?.findRenderObject() as RenderBox?;
