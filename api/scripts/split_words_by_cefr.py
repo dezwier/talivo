@@ -128,6 +128,16 @@ def format_entry(head: str, pos: str, level: str) -> str:
     return f"{head} {pos} {level}"
 
 
+def load_cefr_index(source: Path | None = None) -> dict[tuple[str, str], str]:
+    """Map (headword lower, POS tag) -> CEFR level from words.txt."""
+    path = source or SOURCE
+    index: dict[tuple[str, str], str] = {}
+    for raw in merge_raw_lines(path.read_text().splitlines()):
+        for head, pos, level in parse_line(raw):
+            index[(head.lower(), pos.lower())] = level.upper()
+    return index
+
+
 def main() -> None:
     raw_lines = SOURCE.read_text().splitlines()
     merged = merge_raw_lines(raw_lines)
