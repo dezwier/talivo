@@ -9,19 +9,15 @@ const double kDictionaryCardHorizontalMargin = 16.0;
 const EdgeInsets kDictionaryCardVerticalGutter =
     EdgeInsets.fromLTRB(0, 0, 0, 16);
 
-/// Extra top inset on the first dictionary-hub card only (not topic drawer).
+/// Extra top inset on dictionary card lists (scroll view padding, not per-row).
 const double kDictionaryFirstCardExtraTopSpacing = 22;
 
-/// Outer padding for a dictionary list card; first card adds [kDictionaryFirstCardExtraTopSpacing].
-EdgeInsets dictionaryCardOuterPadding({required bool isFirstCard}) {
-  return EdgeInsets.fromLTRB(
-    0,
-    kDictionaryCardVerticalGutter.top +
-        (isFirstCard ? kDictionaryFirstCardExtraTopSpacing : 0),
-    0,
-    kDictionaryCardVerticalGutter.bottom,
-  );
-}
+/// Scroll padding for hub / drawer card lists (keeps spacing stable when the top row is dismissed).
+const EdgeInsets kDictionaryCardListTopPadding =
+    EdgeInsets.only(top: kDictionaryFirstCardExtraTopSpacing);
+
+/// Outer padding for a dictionary list row (bottom gutter only; top spacing is on the list).
+EdgeInsets dictionaryCardRowPadding() => kDictionaryCardVerticalGutter;
 
 /// Horizontal drag progress (0 = at rest, 1 = past dismiss threshold).
 class DictionaryCardInteractionScope extends InheritedWidget {
