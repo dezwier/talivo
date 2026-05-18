@@ -132,139 +132,14 @@ def remove_tokens(session: Session, tokens: List[str]) -> None:
     session.commit()
 
 
-# Skip creating a second card_ready for the same concept within this many minutes.
-CARD_READY_DEDUPE_MINUTES = 15
-CARD_EDIT_DEDUPE_MINUTES = 15
-
-
 def send_card_ready_push(session: Session, concept_id: int, term: str) -> None:
-    """
-    If the concept owner has "card creation" push enabled, send a push and always create an in-app
-    notification so the user sees it when opening the app (push when closed/background, in-app when open).
-    At most one card_ready per (user, concept) per CARD_READY_DEDUPE_MINUTES to avoid duplicates.
-    """
-    from app.models.concept import Concept
-    from app.models.user import User
-    from app.models.user_notification import UserNotification, UserNotificationType
-
-    concept = session.get(Concept, concept_id)
-    if not concept:
-        return
-    user = session.get(User, concept.user_id)
-    if not user:
-        return
-
-    cutoff = datetime.utcnow() - timedelta(minutes=CARD_READY_DEDUPE_MINUTES)
-    existing = session.exec(
-        select(UserNotification)
-        .where(UserNotification.user_id == user.id)
-        .where(UserNotification.type == UserNotificationType.CARD_READY)
-        .where(UserNotification.concept_id == concept_id)
-        .where(UserNotification.created_at >= cutoff)
-    ).first()
-    if existing:
-        return
-
-    # Always create in-app notification so user sees it when opening/resuming the app
-    session.add(
-        UserNotification(
-            user_id=user.id,
-            type=UserNotificationType.CARD_READY,
-            concept_id=concept_id,
-        )
-    )
-    session.commit()
-
-    # Send push if user has the preference and device tokens
-    if not getattr(user, "push_card_creation_enabled", False):
-        return
-    tokens = get_device_tokens(session, user.id)
-    if not tokens:
-        return
-    title = "Talivo"
-    body = f"Your card '{term}' is ready"
-    badge_count = _get_unread_notification_badge_count(session, user.id)
-    invalid = send_push_to_tokens(
-        tokens,
-        title=title,
-        body=body,
-        data={"type": "card_ready", "concept_id": str(concept_id)},
-        badge_count=badge_count,
-    )
-    if invalid:
-        remove_tokens(session, invalid)
+    """Deprecated: card-ready notifications are no longer sent."""
+    del session, concept_id, term
 
 
 def send_card_edit_push(session: Session, concept_id: int, term: str) -> None:
-    """
-    When an edit completes: create an in-app card_edit notification and optionally send push.
-    At most one card_edit per (user, concept) per CARD_EDIT_DEDUPE_MINUTES.
-
-    Lemma regeneration also triggers send_card_ready_push; we remove that redundant
-    card_ready for the same concept so the user only sees the edit notification.
-    """
-    from app.models.concept import Concept
-    from app.models.user import User
-    from app.models.user_notification import UserNotification, UserNotificationType
-
-    concept = session.get(Concept, concept_id)
-    if not concept:
-        return
-    user = session.get(User, concept.user_id)
-    if not user:
-        return
-
-    # Drop card_ready from the same edit session (lemma job fires ready, then client calls ensure-card-edit).
-    ready_cutoff = datetime.utcnow() - timedelta(minutes=CARD_READY_DEDUPE_MINUTES)
-    redundant_ready = session.exec(
-        select(UserNotification)
-        .where(UserNotification.user_id == user.id)
-        .where(UserNotification.type == UserNotificationType.CARD_READY)
-        .where(UserNotification.concept_id == concept_id)
-        .where(UserNotification.created_at >= ready_cutoff)
-    ).all()
-    for row in redundant_ready:
-        session.delete(row)
-    if redundant_ready:
-        session.commit()
-
-    cutoff = datetime.utcnow() - timedelta(minutes=CARD_EDIT_DEDUPE_MINUTES)
-    existing = session.exec(
-        select(UserNotification)
-        .where(UserNotification.user_id == user.id)
-        .where(UserNotification.type == UserNotificationType.CARD_EDIT)
-        .where(UserNotification.concept_id == concept_id)
-        .where(UserNotification.created_at >= cutoff)
-    ).first()
-    if existing:
-        return
-
-    session.add(
-        UserNotification(
-            user_id=user.id,
-            type=UserNotificationType.CARD_EDIT,
-            concept_id=concept_id,
-        )
-    )
-    session.commit()
-
-    if not getattr(user, "push_card_creation_enabled", False):
-        return
-    tokens = get_device_tokens(session, user.id)
-    if not tokens:
-        return
-    title = "Talivo"
-    body = f"Your card '{term}' has been updated"
-    badge_count = _get_unread_notification_badge_count(session, user.id)
-    invalid = send_push_to_tokens(
-        tokens,
-        title=title,
-        body=body,
-        data={"type": "card_edit", "concept_id": str(concept_id)},
-        badge_count=badge_count,
-    )
-    if invalid:
-        remove_tokens(session, invalid)
+    """Deprecated: card-edited notifications are no longer sent."""
+    del session, concept_id, term
 
 
 def send_cards_due_push(session: Session, user_id: int, message: str = "A review is waiting for you!") -> None:

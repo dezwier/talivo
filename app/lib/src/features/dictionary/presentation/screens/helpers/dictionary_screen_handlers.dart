@@ -16,9 +16,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
-import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
-import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/topics/presentation/coordinators/default_filter_sheet_topic_actions_delegate.dart';
 
 /// Helper class for event handlers in DictionaryScreen
@@ -200,11 +198,15 @@ class DictionaryScreenHandlersHelper {
     // Always refresh the row so concept-level fields (description, attribution,
     // term, topics, photo date) match the server — not only when lemmas regenerate.
     if (mounted()) {
+      final processingStore =
+          Provider.of<CardProcessingStore>(context, listen: false);
+      processingStore.markRecentlyTouched(item.conceptId);
       await controller.refreshConceptItem(item.conceptId);
     }
     if (savedResult.hadLemmaMutations) {
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
+      processingStore.markRecentlyTouched(item.conceptId);
       processingStore.addEditInProgress(item.conceptId);
       runEditGenerationInBackground(
         result: savedResult,
@@ -213,10 +215,6 @@ class DictionaryScreenHandlersHelper {
       ).whenComplete(() {
         processingStore.removeEditInProgress(item.conceptId);
         if (mounted()) {
-          final uid =
-              Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
-          Provider.of<UserNotificationStore>(context, listen: false)
-              .refreshInBackground(authenticatedUserId: uid);
           controller.refreshConceptItem(item.conceptId);
         }
       });

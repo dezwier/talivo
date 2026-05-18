@@ -99,8 +99,12 @@ class CreateConceptController extends ChangeNotifier {
   /// Remaining concept creations allowed today (from daily quota API). Null until loaded.
   int? _cardsRemainingToday;
 
-  // Callback for when lemma generation completes
-  Function(int conceptId, Map<String, bool>? languageVisibility, List<String>? languagesToShow)? onLemmaGenerationComplete;
+  /// Callback for when lemma generation completes for a concept.
+  Future<void> Function(
+    int conceptId,
+    Map<String, bool>? languageVisibility,
+    List<String>? languagesToShow,
+  )? onLemmaGenerationComplete;
 
   CreateConceptController(
     this._authProvider,

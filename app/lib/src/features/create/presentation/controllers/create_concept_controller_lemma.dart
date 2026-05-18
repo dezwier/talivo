@@ -27,7 +27,7 @@ extension CreateConceptControllerLemma on CreateConceptController {
         if (jobIds != null && jobIds.isNotEmpty) {
           _pollForLemmaCompletion(
             jobIds.cast<String>(),
-            conceptId: conceptId,
+            conceptIds: [conceptId],
           );
         } else if (lemmaResult['success'] == true) {
           _notifyLemmaGenerationComplete(conceptId);
@@ -41,24 +41,35 @@ extension CreateConceptControllerLemma on CreateConceptController {
   }
 
   void _notifyLemmaGenerationComplete(int conceptId) {
-    if (onLemmaGenerationComplete != null) {
-      final languageVisibility = <String, bool>{};
-      final languagesToShow = <String>[];
+    _notifyLemmaGenerationCompleteForAll([conceptId]);
+  }
 
-      for (final langCode in _selectedLanguages) {
-        languageVisibility[langCode] = true;
-        languagesToShow.add(langCode);
-      }
+  void _notifyLemmaGenerationCompleteForAll(List<int> conceptIds) {
+    if (onLemmaGenerationComplete == null) return;
+    final languageVisibility = <String, bool>{};
+    final languagesToShow = <String>[];
 
-      onLemmaGenerationComplete!(
-        conceptId,
-        languageVisibility.isNotEmpty ? languageVisibility : null,
-        languagesToShow.isNotEmpty ? languagesToShow : null,
+    for (final langCode in _selectedLanguages) {
+      languageVisibility[langCode] = true;
+      languagesToShow.add(langCode);
+    }
+
+    final visibility =
+        languageVisibility.isNotEmpty ? languageVisibility : null;
+    final languages = languagesToShow.isNotEmpty ? languagesToShow : null;
+
+    for (final conceptId in conceptIds) {
+      unawaited(
+        onLemmaGenerationComplete!(conceptId, visibility, languages),
       );
     }
   }
 
-  void _pollForLemmaCompletion(List<String> jobIds, {required int conceptId}) {
+  void _pollForLemmaCompletion(
+    List<String> jobIds, {
+    required List<int> conceptIds,
+  }) {
+    if (conceptIds.isEmpty) return;
     _isLemmaGenerationInProgress = true;
     _notifyCreateConceptListeners();
 
@@ -71,7 +82,7 @@ extension CreateConceptControllerLemma on CreateConceptController {
       if (attempt >= maxAttempts) {
         _isLemmaGenerationInProgress = false;
         _notifyCreateConceptListeners();
-        _notifyLemmaGenerationComplete(conceptId);
+        _notifyLemmaGenerationCompleteForAll(conceptIds);
         return;
       }
 
@@ -106,9 +117,11 @@ extension CreateConceptControllerLemma on CreateConceptController {
         if (completed + failed + notFound == jobIds.length) {
           _isLemmaGenerationInProgress = false;
           _notifyCreateConceptListeners();
-          _notifyLemmaGenerationComplete(conceptId);
+          _notifyLemmaGenerationCompleteForAll(conceptIds);
           if (failed == 0) {
-            unawaited(LemmaAudioService.generateAudioForConcept(conceptId));
+            for (final id in conceptIds) {
+              unawaited(LemmaAudioService.generateAudioForConcept(id));
+            }
           }
           return;
         }

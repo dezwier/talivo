@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -8,8 +9,8 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
-import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -34,10 +35,12 @@ part 'create_concept_section_image_actions.dart';
 
 class CreateConceptSection extends StatefulWidget {
   final void Function()? onNavigateToProfile;
+  final void Function()? onNavigateToCards;
 
   const CreateConceptSection({
     super.key,
     this.onNavigateToProfile,
+    this.onNavigateToCards,
   });
 
   @override
@@ -203,17 +206,29 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
     final processingStore =
         Provider.of<CardProcessingStore>(context, listen: false);
+    final refreshBridge =
+        Provider.of<PendingCardsRefreshBridge>(context, listen: false);
+    final userId =
+        Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+    final languagesToShow = _controller.selectedLanguages.isNotEmpty
+        ? List<String>.from(_controller.selectedLanguages)
+        : ['en'];
+    final topics = _controller.selectedTopics
+        .map((t) => {
+              'id': t.id,
+              'name': t.name,
+              'icon': t.icon,
+            })
+        .toList();
     _controller.onLemmaGenerationComplete = (
       int conceptId,
       Map<String, bool>? languageVisibility,
       List<String>? languagesToShow,
-    ) {
-      processingStore.removeEditInProgress(conceptId);
+    ) async {
+      await refreshBridge.notifyConceptReady(conceptId);
       if (mounted) {
         final uid =
             Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
-        Provider.of<UserNotificationStore>(context, listen: false)
-            .refreshInBackground(authenticatedUserId: uid);
         Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
             .request(userId: uid);
       }
@@ -230,30 +245,38 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       return;
     }
 
-    if (mounted) {
-      final l10n = AppLocalizations.of(context)!;
-      final count = result.conceptIds?.length ?? 1;
-      final willNotify = _controller.selectedLanguages.isNotEmpty;
-      final notifyText = willNotify
-          ? l10n.createNotifyWhenCardReady
-          : l10n.createCardAvailableInDictionarySoon;
-      final remaining = result.cardsRemainingToday;
-      final message = remaining != null
-          ? '$notifyText ${l10n.createCardsRemainingToday(remaining.toString())}'
-          : notifyText;
-      AppSnackbar.showSuccess(
-          context,
-          count > 1
-              ? '${l10n.createCardsCreated(count.toString())} $message'
-              : message);
-    }
-
     if (result.warningMessage != null && mounted) {
       AppSnackbar.showWarning(context, result.warningMessage!);
     }
 
-    if (result.conceptId != null) {
-      processingStore.addEditInProgress(result.conceptId!);
+    final conceptIds = result.conceptIds ?? <int>[];
+    if (conceptIds.isNotEmpty) {
+      for (var i = 0; i < conceptIds.length && i < inputs.length; i++) {
+        final input = inputs[i];
+        final conceptId = conceptIds[i];
+        Uint8List? localBytes;
+        if (input.image != null) {
+          localBytes = Uint8List.fromList(input.image!.bytes);
+        }
+        processingStore.registerPendingCreation(
+          PendingCardSnapshot(
+            conceptId: conceptId,
+            userId: userId,
+            conceptTerm: input.term.trim(),
+            conceptDescription: input.description,
+            conceptAttribution: input.attribution,
+            photoCreatedAt: input.photoCreatedAt,
+            topics: topics,
+            languagesToShow: languagesToShow,
+          ),
+          localImageBytes: localBytes,
+        );
+        final chrome = processingStore.chromeFor(conceptId);
+        if (chrome != null) {
+          refreshBridge.notifyRegisterPendingChrome(chrome);
+        }
+      }
+      widget.onNavigateToCards?.call();
     }
     _controller.clearAllSlots();
     for (final sc in _slotControllers) {

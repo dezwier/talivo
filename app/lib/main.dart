@@ -14,6 +14,7 @@ import 'package:archipelago/src/features/shared/services/push_notification_runti
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_bridge.dart';
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -83,6 +84,7 @@ void main() async {
         },
       ),
       ChangeNotifierProvider(create: (_) => CardProcessingStore()),
+      ChangeNotifierProvider(create: (_) => PendingCardsRefreshBridge()),
       ChangeNotifierProvider(create: (_) => UserNotificationStore()),
       ChangeNotifierProvider(create: (_) => UserCardsDataRefreshNotifier()),
       ChangeNotifierProvider(

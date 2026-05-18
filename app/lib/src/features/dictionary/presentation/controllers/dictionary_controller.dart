@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/core/images/concept_image_cache.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_sort_language.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
@@ -24,6 +26,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   String? _sourceLanguageCode;
   String? _targetLanguageCode;
   int? _previousUserId;
+  List<PairedDictionaryItem> _optimisticRowsToRestore = [];
 
   DictionaryController(this._authProvider)
       : _searchController = DictionarySearchController(),
@@ -241,6 +244,16 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         .map((json) =>
             PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
         .toList();
+
+    if (_optimisticRowsToRestore.isNotEmpty) {
+      final ids = items.map((e) => e.conceptId).toSet();
+      for (final row in _optimisticRowsToRestore.reversed) {
+        if (!ids.contains(row.conceptId)) {
+          items.insert(0, row);
+        }
+      }
+      _optimisticRowsToRestore = [];
+    }
 
     _stateController.setItems(items);
     _stateController.applySorting(
@@ -532,8 +545,16 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   /// Refreshes a single concept item in-place so only that card updates.
-  /// Falls back to a full refresh if the concept is not currently in the list.
-  Future<void> refreshConceptItem(int conceptId) async {
+  /// Returns false when the concept could not be loaded (placeholder stays visible).
+  void insertConceptChromeAtTop(DictionaryConceptChrome chrome) {
+    _stateController.prependItem(chrome.toPairedItem());
+    notifyListeners();
+  }
+
+  Future<bool> refreshConceptItem(
+    int conceptId, {
+    DictionaryConceptChrome? stableChrome,
+  }) async {
     try {
       PairedDictionaryItem? existingItem;
       for (final item in _stateController.pairedItems) {
@@ -542,6 +563,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
           break;
         }
       }
+      final stableBase = stableChrome?.toPairedItem() ?? existingItem;
       final result = await _dictionaryService.getConceptById(
         conceptId: conceptId,
         visibleLanguageCodes: _filterController.visibleLanguageCodes,
@@ -551,8 +573,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       );
       final itemJson = result['item'] as Map<String, dynamic>?;
       if (itemJson == null) {
-        await refresh();
-        return;
+        return false;
       }
       if ((itemJson['user_id'] as int?) == null &&
           existingItem?.userId != null) {
@@ -564,23 +585,49 @@ class DictionaryController extends ChangeNotifier implements FilterState {
           existingItem.topics.isNotEmpty) {
         itemJson['topics'] = existingItem.topics;
       }
-      final updated = PairedDictionaryItem.fromJson(itemJson);
+      var updated = PairedDictionaryItem.fromJson(itemJson);
+      if (updated.cards.isEmpty) {
+        return false;
+      }
+      if (stableBase != null) {
+        updated = stableBase.withLemmaPayloadFrom(updated);
+      } else {
+        final assetPath = DictionaryConceptChrome.assetPathForConcept(conceptId);
+        if ((updated.imageUrl ?? updated.imagePath1 ?? '').trim().isEmpty &&
+            ConceptImageCache.getMemoryImageBytes(assetPath) != null) {
+          updated = PairedDictionaryItem(
+            conceptId: updated.conceptId,
+            userId: updated.userId,
+            cards: updated.cards,
+            sourceCard: updated.sourceCard,
+            targetCard: updated.targetCard,
+            imagePath1: assetPath,
+            imageUrl: assetPath,
+            conceptTerm: updated.conceptTerm,
+            conceptDescription: updated.conceptDescription,
+            conceptAttribution: updated.conceptAttribution,
+            photoCreatedAt: updated.photoCreatedAt,
+            topicName: updated.topicName,
+            topicId: updated.topicId,
+            topicDescription: updated.topicDescription,
+            topicIcon: updated.topicIcon,
+            topics: updated.topics,
+          );
+        }
+      }
       final exists =
           _stateController.pairedItems.any((e) => e.conceptId == conceptId);
-      if (!exists) {
-        await refresh();
-        return;
+      if (exists) {
+        _stateController.updateLemmasForConcept(conceptId, updated);
+      } else {
+        _stateController.prependItem(updated);
       }
-      _stateController.replaceItemByConceptId(updated);
-      _stateController.applySorting(
-        _filterController.visibleLanguageCodes,
-        sourceLanguageCode: _sourceLanguageCode,
-        targetLanguageCode: _targetLanguageCode,
-      );
+      notifyListeners();
+      return true;
     } catch (error, stackTrace) {
       debugPrint(
           'Failed to refresh single dictionary item: $error\n$stackTrace');
-      await refresh();
+      return false;
     }
   }
 
@@ -590,7 +637,21 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// Clears displayed items and sets loading. Call when the dictionary tab is first
   /// shown so we never display items that were loaded in the background (e.g. from
   /// topics-changed) before the user opened the tab.
-  void prepareForFirstDisplay() {
+  void prepareForFirstDisplay({
+    List<PairedDictionaryItem> preserveRows = const [],
+  }) {
+    final seen = <int>{};
+    _optimisticRowsToRestore = <PairedDictionaryItem>[];
+    for (final row in preserveRows) {
+      if (seen.add(row.conceptId)) {
+        _optimisticRowsToRestore.add(row);
+      }
+    }
+    for (final item in _stateController.pairedItems) {
+      if (item.cards.isEmpty && seen.add(item.conceptId)) {
+        _optimisticRowsToRestore.add(item);
+      }
+    }
     _stateController.clearItems();
     _stateController.setLoading(true);
     _stateController.setErrorMessage(null);

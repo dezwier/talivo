@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
@@ -128,6 +129,9 @@ class DictionaryItemWidget extends StatefulWidget {
   /// After generating or refetching grammar breakdown, refresh this concept from the server.
   final Future<void> Function(int conceptId)? onRefreshConcept;
 
+  /// True while lemmas are being generated after create or edit.
+  final bool isLemmaGenerationInProgress;
+
   const DictionaryItemWidget({
     super.key,
     required this.item,
@@ -182,6 +186,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.cardOuterPaddingOverride,
     this.onPhysicalBackFaceVisibleChanged,
     this.onRefreshConcept,
+    this.isLemmaGenerationInProgress = false,
   });
 
   @override

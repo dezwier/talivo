@@ -177,7 +177,7 @@ extension CreateConceptControllerCreate on CreateConceptController {
       if (jobIds != null && jobIds.isNotEmpty) {
         _pollForLemmaCompletion(
           jobIds.cast<String>(),
-          conceptId: conceptIds.first,
+          conceptIds: conceptIds,
         );
       } else if (lemmaResult['success'] == true) {
         _notifyLemmaGenerationComplete(conceptIds.first);

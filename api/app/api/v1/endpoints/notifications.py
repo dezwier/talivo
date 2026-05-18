@@ -1,7 +1,7 @@
 """
 User notifications endpoint (topic followed, topic shared).
 """
-from fastapi import APIRouter, Depends, status, HTTPException, Body
+from fastapi import APIRouter, Depends, status, HTTPException
 from sqlmodel import Session, select
 from app.core.database import get_session
 from app.core.security import get_current_user
@@ -12,9 +12,6 @@ from app.models.concept import Concept
 from app.models.trophy import Trophy
 from app.schemas.common import OkResponse
 from app.schemas.notification import UserNotificationResponse, UserNotificationsResponse
-from app.services.push_service import send_card_ready_push, send_card_edit_push
-from app.services.concept_service import user_can_edit_concept
-
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
@@ -106,40 +103,6 @@ async def get_notifications(
 
     result = _notifications_to_response(session, notifications)
     return UserNotificationsResponse(notifications=result, cards_due_count=0)
-
-
-@router.post("/ensure-card-ready", response_model=OkResponse)
-async def ensure_card_ready_notification(
-    concept_id: int = Body(..., embed=True),
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Ensure a card_ready in-app notification exists for this concept (after creation when jobs complete). Creates one if none in dedupe window."""
-    concept = session.get(Concept, concept_id)
-    if not concept:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Concept not found")
-    if not user_can_edit_concept(session, concept_id, current_user.id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your concept")
-    term = (concept.term or "").strip() or "Card"
-    send_card_ready_push(session, concept_id, term)
-    return OkResponse()
-
-
-@router.post("/ensure-card-edit", response_model=OkResponse)
-async def ensure_card_edit_notification(
-    concept_id: int = Body(..., embed=True),
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Ensure a card_edit in-app notification exists for this concept (after edit when lemma jobs complete). Creates one if none in dedupe window."""
-    concept = session.get(Concept, concept_id)
-    if not concept:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Concept not found")
-    if not user_can_edit_concept(session, concept_id, current_user.id):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your concept")
-    term = (concept.term or "").strip() or "Card"
-    send_card_edit_push(session, concept_id, term)
-    return OkResponse()
 
 
 @router.patch("/{notification_id}/read", response_model=OkResponse)

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Placeholder row shown for a card whose lemma is not yet available in a
 /// given language. When [showGenerateButton] is true and [onGeneratePressed]
@@ -48,11 +49,34 @@ class MissingLemmaRow extends StatelessWidget {
         if (!showButton)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              placeholderText,
-              style: _placeholderStyle(context),
-              textAlign: centeredLayout ? TextAlign.center : TextAlign.start,
-            ),
+            child: isGenerating
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        AppLocalizations.of(context)!
+                            .dictionaryGeneratingLemmas,
+                        style: _placeholderStyle(context),
+                        textAlign:
+                            centeredLayout ? TextAlign.center : TextAlign.start,
+                      ),
+                    ],
+                  )
+                : Text(
+                    placeholderText,
+                    style: _placeholderStyle(context),
+                    textAlign:
+                        centeredLayout ? TextAlign.center : TextAlign.start,
+                  ),
           ),
         if (showButton)
           Flexible(

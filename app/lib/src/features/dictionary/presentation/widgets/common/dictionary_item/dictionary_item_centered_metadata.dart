@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_tutorial.dart';
 
 /// Centered topic row + attribution / photo date shown on dictionary card faces.
 class DictionaryItemCenteredConceptMetadata extends StatelessWidget {
-  final PairedDictionaryItem item;
+  final DictionaryConceptChrome chrome;
   final bool showTopicIcons;
   final ValueChanged<Map<String, dynamic>>? onTopicTap;
   final bool includeTutorialWrappers;
@@ -13,7 +13,7 @@ class DictionaryItemCenteredConceptMetadata extends StatelessWidget {
 
   const DictionaryItemCenteredConceptMetadata({
     super.key,
-    required this.item,
+    required this.chrome,
     required this.showTopicIcons,
     this.onTopicTap,
     required this.includeTutorialWrappers,
@@ -21,17 +21,17 @@ class DictionaryItemCenteredConceptMetadata extends StatelessWidget {
   });
 
   bool _hasVisibleMetadata() {
-    final hasTopics = showTopicIcons && item.topics.isNotEmpty;
+    final hasTopics = showTopicIcons && chrome.topics.isNotEmpty;
     return hasTopics || _conceptMetaText() != null;
   }
 
   String? _conceptMetaText() {
-    final attribution = item.conceptAttribution?.trim();
+    final attribution = chrome.conceptAttribution?.trim();
     if (attribution != null && attribution.isNotEmpty) {
       return attribution;
     }
-    if (item.photoCreatedAt != null) {
-      return DateFormat('dd-MM-yyyy').format(item.photoCreatedAt!);
+    if (chrome.photoCreatedAt != null) {
+      return DateFormat('dd-MM-yyyy').format(chrome.photoCreatedAt!);
     }
     return null;
   }
@@ -41,7 +41,7 @@ class DictionaryItemCenteredConceptMetadata extends StatelessWidget {
     if (!_hasVisibleMetadata()) return const SizedBox.shrink();
 
     final metaText = _conceptMetaText();
-    final hasTopics = showTopicIcons && item.topics.isNotEmpty;
+    final hasTopics = showTopicIcons && chrome.topics.isNotEmpty;
 
     final baseColor = Theme.of(context).colorScheme.onSurface;
     final metaStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -49,7 +49,7 @@ class DictionaryItemCenteredConceptMetadata extends StatelessWidget {
         );
     final metaBaseline = (metaStyle?.fontSize ?? 12).toDouble();
     final topicWidgets = hasTopics
-        ? item.topics.map<Widget>((topic) {
+        ? chrome.topics.map<Widget>((topic) {
             final topicTitleRaw = (topic['title'] ??
                     topic['name'] ??
                     topic['label'] ??
@@ -119,12 +119,12 @@ class DictionaryItemCenteredConceptMetadata extends StatelessWidget {
 }
 
 bool dictionaryItemHasVisibleCenteredConceptMetadata({
-  required PairedDictionaryItem item,
+  required DictionaryConceptChrome chrome,
   required bool showTopicIcons,
 }) {
-  final hasTopics = showTopicIcons && item.topics.isNotEmpty;
+  final hasTopics = showTopicIcons && chrome.topics.isNotEmpty;
   if (hasTopics) return true;
-  final attribution = item.conceptAttribution?.trim();
+  final attribution = chrome.conceptAttribution?.trim();
   if (attribution != null && attribution.isNotEmpty) return true;
-  return item.photoCreatedAt != null;
+  return chrome.photoCreatedAt != null;
 }

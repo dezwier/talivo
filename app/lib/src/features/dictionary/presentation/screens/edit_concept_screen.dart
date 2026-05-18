@@ -24,7 +24,6 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/create/data/lemma_service.dart';
-import 'package:archipelago/src/features/shared/data/notifications_service.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
 part 'edit_concept_background.dart';
 part 'edit_concept_screen_ui.dart';
