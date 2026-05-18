@@ -371,10 +371,10 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
         .join(', ');
     final imagePrefix = imageUpdated ? 'Image updated. ' : '';
     if (autoCodes.isNotEmpty && manualCodes.isNotEmpty) {
-      return '${imagePrefix}Updating full lemmas (phrase, IPA, description, audio) for: $autoCodes. Using your custom phrase and refreshing IPA, description, and audio for: $manualCodes.';
+      return '${imagePrefix}Generating card (phrase, IPA, description, audio) for: $autoCodes. Using your custom phrase and refreshing IPA, description, and audio for: $manualCodes.';
     }
     if (autoCodes.isNotEmpty) {
-      return '${imagePrefix}Updating full lemmas (phrase, IPA, description, audio) for: $autoCodes.';
+      return '${imagePrefix}Generating card (phrase, IPA, description, audio) for: $autoCodes.';
     }
     return '${imagePrefix}Using your custom phrase and refreshing IPA, description, and audio for: $manualCodes.';
   }

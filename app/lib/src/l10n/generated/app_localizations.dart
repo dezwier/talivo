@@ -799,7 +799,7 @@ abstract class AppLocalizations {
   /// No description provided for @lemmaActionEditLemma.
   ///
   /// In en, this message translates to:
-  /// **'Edit lemma'**
+  /// **'Edit translation'**
   String get lemmaActionEditLemma;
 
   /// No description provided for @lemmaActionEditHint.
@@ -829,7 +829,7 @@ abstract class AppLocalizations {
   /// No description provided for @lemmaActionRegenerateSoundHint.
   ///
   /// In en, this message translates to:
-  /// **'Re-record audio for this lemma.'**
+  /// **'Re-record audio for this card.'**
   String get lemmaActionRegenerateSoundHint;
 
   /// No description provided for @lemmaActionRegenerateLabel.
@@ -883,7 +883,7 @@ abstract class AppLocalizations {
   /// No description provided for @grammarBreakdownPhraseLanguageMismatch.
   ///
   /// In en, this message translates to:
-  /// **'Add a lemma in your learning language so explanations can stay in your native language.'**
+  /// **'Add a translation in your learning language so explanations can stay in your native language.'**
   String get grammarBreakdownPhraseLanguageMismatch;
 
   /// No description provided for @grammarBreakdownDailyLimitReached.
@@ -973,7 +973,7 @@ abstract class AppLocalizations {
   /// No description provided for @lemmaEditSaved.
   ///
   /// In en, this message translates to:
-  /// **'Lemma updated.'**
+  /// **'Translation updated.'**
   String get lemmaEditSaved;
 
   /// No description provided for @lemmaRegenerateAiSuccess.
@@ -997,7 +997,7 @@ abstract class AppLocalizations {
   /// No description provided for @lemmaRegenerateError.
   ///
   /// In en, this message translates to:
-  /// **'Failed to regenerate lemma: {error}'**
+  /// **'Failed to regenerate card: {error}'**
   String lemmaRegenerateError(Object error);
 
   /// No description provided for @lemmaRegenerateSoundError.
@@ -1321,19 +1321,19 @@ abstract class AppLocalizations {
   /// No description provided for @createEditQuotaExceededMessage.
   ///
   /// In en, this message translates to:
-  /// **'You have no cards left today. Changing the phrase would generate new lemmas but your daily limit is reached. Try again tomorrow.'**
+  /// **'You have no cards left today. Changing the phrase would generate a new card but your daily limit is reached. Try again tomorrow.'**
   String get createEditQuotaExceededMessage;
 
   /// No description provided for @createEditQuotaInfoNoLimit.
   ///
   /// In en, this message translates to:
-  /// **'Proceeding with this edit will generate new lemmas and use 1 of your daily limit. You have {remaining} left today.'**
+  /// **'Proceeding with this edit will generate a new card and use 1 of your daily limit. You have {remaining} left today.'**
   String createEditQuotaInfoNoLimit(Object remaining);
 
   /// No description provided for @createEditQuotaInfoWithLimit.
   ///
   /// In en, this message translates to:
-  /// **'Proceeding with this edit will generate new lemmas and use 1 of your daily limit. You have {remaining} of {limit} left today.'**
+  /// **'Proceeding with this edit will generate a new card and use 1 of your daily limit. You have {remaining} of {limit} left today.'**
   String createEditQuotaInfoWithLimit(Object remaining, Object limit);
 
   /// No description provided for @createFailedToCreateConcept.
@@ -1393,7 +1393,7 @@ abstract class AppLocalizations {
   /// No description provided for @createScreenDescription.
   ///
   /// In en, this message translates to:
-  /// **'Generate new flashcards by creating concepts with lemmas and phrases. Add images and audio to enhance your learning experience.'**
+  /// **'Generate new flashcards by creating concepts with phrases in each language. Add images and audio to enhance your learning experience.'**
   String get createScreenDescription;
 
   /// No description provided for @createScreenTitle.
@@ -1657,7 +1657,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryGenerateLemmasButton.
   ///
   /// In en, this message translates to:
-  /// **'Generate Lemmas'**
+  /// **'Generate card'**
   String get dictionaryGenerateLemmasButton;
 
   /// No description provided for @dictionaryGenerateOnlyOwnCardsHint.
@@ -1687,8 +1687,14 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryGeneratingLemmas.
   ///
   /// In en, this message translates to:
-  /// **'Generating Lemmas'**
+  /// **'Generating card'**
   String get dictionaryGeneratingLemmas;
+
+  /// No description provided for @dictionaryCardContentPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation pending'**
+  String get dictionaryCardContentPending;
 
   /// No description provided for @dictionaryCancelling.
   ///
@@ -1807,7 +1813,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryTutorialGenerate.
   ///
   /// In en, this message translates to:
-  /// **'Generate lemmas for new languages here!'**
+  /// **'Generate cards for new languages here!'**
   String get dictionaryTutorialGenerate;
 
   /// No description provided for @dictionaryTutorialGenerated.

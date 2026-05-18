@@ -397,7 +397,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonTutorialTapToContinue => 'Tik ergens om door te gaan.';
 
   @override
-  String get lemmaActionEditLemma => 'Lemma bewerken';
+  String get lemmaActionEditLemma => 'Vertaling bewerken';
 
   @override
   String get lemmaActionEditHint => 'Bewerk zin, IPA en beschrijving.';
@@ -413,7 +413,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get lemmaActionRegenerateSoundHint =>
-      'Audio voor dit lemma opnieuw opnemen.';
+      'Audio voor deze kaart opnieuw opnemen.';
 
   @override
   String get lemmaActionRegenerateLabel => 'Regenereren';
@@ -443,7 +443,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get grammarBreakdownPhraseLanguageMismatch =>
-      'Voeg een lemma toe in je leertaal zodat uitleg in je moedertaal kan blijven.';
+      'Voeg een vertaling in je leertaal toe zodat uitleg in je moedertaal kan blijven.';
 
   @override
   String get grammarBreakdownDailyLimitReached =>
@@ -493,7 +493,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Beschrijving genereren mislukt.';
 
   @override
-  String get lemmaEditSaved => 'Lemma bijgewerkt.';
+  String get lemmaEditSaved => 'Vertaling bijgewerkt.';
 
   @override
   String get lemmaRegenerateAiSuccess => 'Vertaling gegenereerd.';
@@ -507,7 +507,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String lemmaRegenerateError(Object error) {
-    return 'Lemma opnieuw genereren mislukt: $error';
+    return 'Kaart opnieuw genereren mislukt: $error';
   }
 
   @override
@@ -662,7 +662,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get createConceptDeleteMessage =>
-      'Weet je zeker dat je dit begrip wilt verwijderen? Dit verwijdert alle lemma\'s en het bijbehorende begrip.';
+      'Weet je zeker dat je dit begrip wilt verwijderen? Dit verwijdert alle kaarten en het bijbehorende begrip.';
 
   @override
   String get createConceptDeleteTitle => 'Begrip verwijderen';
@@ -702,16 +702,16 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get createEditQuotaExceededMessage =>
-      'Je hebt vandaag geen kaarten meer. De zin wijzigen zou nieuwe lemma\'s genereren, maar je daglimiet is bereikt. Probeer het morgen opnieuw.';
+      'Je hebt vandaag geen kaarten meer. De zin wijzigen zou een nieuwe kaart genereren, maar je daglimiet is bereikt. Probeer het morgen opnieuw.';
 
   @override
   String createEditQuotaInfoNoLimit(Object remaining) {
-    return 'Doorgaan met deze bewerking genereert nieuwe lemma\'s en gebruikt 1 van je daglimiet. Je hebt vandaag nog $remaining over.';
+    return 'Doorgaan met deze bewerking genereert een nieuwe kaart en gebruikt 1 van je daglimiet. Je hebt vandaag nog $remaining over.';
   }
 
   @override
   String createEditQuotaInfoWithLimit(Object remaining, Object limit) {
-    return 'Doorgaan met deze bewerking genereert nieuwe lemma\'s en gebruikt 1 van je daglimiet. Je hebt vandaag nog $remaining van $limit over.';
+    return 'Doorgaan met deze bewerking genereert een nieuwe kaart en gebruikt 1 van je daglimiet. Je hebt vandaag nog $remaining van $limit over.';
   }
 
   @override
@@ -747,7 +747,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get createScreenDescription =>
-      'Maak nieuwe flitskaarten met begrippen, lemma\'s en zinnen. Voeg afbeeldingen en audio toe om je leerervaring te verrijken.';
+      'Maak nieuwe flitskaarten met begrippen en zinnen in elke taal. Voeg afbeeldingen en audio toe om je leerervaring te verrijken.';
 
   @override
   String get createScreenTitle => 'Flitskaarten maken';
@@ -900,7 +900,7 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get dictionaryGenerateLemmasButton => 'Lemma\'s genereren';
+  String get dictionaryGenerateLemmasButton => 'Kaart genereren';
 
   @override
   String get dictionaryGenerateOnlyOwnCardsHint =>
@@ -918,7 +918,10 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get dictionaryGeneratingLemmas => 'Lemma\'s genereren';
+  String get dictionaryGeneratingLemmas => 'Kaart genereren';
+
+  @override
+  String get dictionaryCardContentPending => 'Vertaling in afwachting';
 
   @override
   String get dictionaryCancelling => 'Annuleren…';
@@ -996,7 +999,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get dictionaryTutorialGenerate =>
-      'Genereer hier lemma\'s voor nieuwe talen!';
+      'Genereer hier kaarten voor nieuwe talen!';
 
   @override
   String get dictionaryTutorialGenerated =>

@@ -2,12 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Placeholder row shown for a card whose lemma is not yet available in a
+/// Placeholder row shown when a card translation is not yet available in a
 /// given language. When [showGenerateButton] is true and [onGeneratePressed]
 /// is provided, exposes an inline generate trigger; otherwise renders a
-/// muted "Lemma to be retrieved" hint.
+/// muted pending hint.
 class MissingLemmaRow extends StatelessWidget {
-  static const String placeholderText = 'Lemma to be retrieved';
   static const String generateButtonText = 'Generate';
 
   final String languageCode;
@@ -72,7 +71,8 @@ class MissingLemmaRow extends StatelessWidget {
                     ],
                   )
                 : Text(
-                    placeholderText,
+                    AppLocalizations.of(context)!
+                        .dictionaryCardContentPending,
                     style: _placeholderStyle(context),
                     textAlign:
                         centeredLayout ? TextAlign.center : TextAlign.start,
