@@ -6,11 +6,17 @@ from datetime import datetime
 from typing import Any, Dict, Optional
 
 JOB_STATUS_PREFIX = "job_status:"
+CARD_SETUP_PREFIX = "card_setup:"
 JOB_STATUS_TTL = 86400
+CARD_SETUP_TTL = 86400
 
 
 def job_status_key(job_id: str) -> str:
     return f"{JOB_STATUS_PREFIX}{job_id}"
+
+
+def card_setup_key(concept_id: int) -> str:
+    return f"{CARD_SETUP_PREFIX}{concept_id}"
 
 
 def decode_job_status(raw: Any) -> Optional[Dict[str, Any]]:
@@ -39,6 +45,29 @@ def make_pending_lemma_status(
         "status": "pending",
         "term": term,
         "target_language": target_language,
+        "created_at": created_at.isoformat(),
+        "started_at": None,
+        "completed_at": None,
+        "result": None,
+        "error": None,
+    }
+
+
+def make_pending_grammar_breakdown_status(
+    *,
+    job_id: str,
+    concept_id: int,
+    lemma_id: int,
+    explanation_language_code: str,
+    created_at: datetime,
+) -> Dict[str, Any]:
+    return {
+        "job_id": job_id,
+        "status": "pending",
+        "job_type": "grammar_breakdown",
+        "concept_id": concept_id,
+        "lemma_id": lemma_id,
+        "explanation_language_code": explanation_language_code,
         "created_at": created_at.isoformat(),
         "started_at": None,
         "completed_at": None,

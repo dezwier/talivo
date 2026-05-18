@@ -119,20 +119,6 @@ def run_batch_lemma_generation_sync(
     # Local import to avoid a circular import (HTTPException is only used here for the type).
     from fastapi import HTTPException
 
-    if concept_id is not None and user_id is not None:
-        try:
-            with Session(engine) as session:
-                log_concept_creation_for_quota(session, user_id)
-                session.commit()
-            logger.info(
-                "Logged concept creation for quota (concept_id=%s, user_id=%s)",
-                concept_id,
-                user_id,
-            )
-        except Exception as e:
-            logger.exception("Failed to log concept creation for quota: %s", e)
-            raise
-
     topic_description = None
     if concept_id is not None:
         with Session(engine) as session:
@@ -234,6 +220,23 @@ def run_batch_lemma_generation_sync(
         except Exception as e:
             logger.error(f"Failed to generate lemma for language {target_language_code}: {str(e)}")
     logger.info(f"Batch lemma generation completed. Generated {len(generated_lemmas)}/{len(target_language_codes)} lemmas. Cost: ${total_cost_usd:.6f}")
+    if (
+        concept_id is not None
+        and user_id is not None
+        and len(generated_lemmas) == len(target_language_codes)
+        and len(target_language_codes) > 0
+    ):
+        try:
+            with Session(engine) as session:
+                log_concept_creation_for_quota(session, user_id)
+                session.commit()
+            logger.info(
+                "Logged concept creation quota after sync batch concept_id=%s user_id=%s",
+                concept_id,
+                user_id,
+            )
+        except Exception as e:
+            logger.exception("Failed to log quota after sync batch: %s", e)
     return GenerateLemmasBatchResponse(
         lemmas=generated_lemmas,
         total_token_usage={

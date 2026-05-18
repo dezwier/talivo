@@ -111,6 +111,22 @@ class CreateConceptOnlyResponse(BaseModel):
     cards_remaining_today: int = Field(..., description="Remaining creations allowed today")
 
 
+class CardSetupStatusResponse(BaseModel):
+    """Progress for post-create card setup (lemmas + grammar breakdown)."""
+    concept_id: int
+    lemmas: dict[str, str] = Field(
+        default_factory=dict,
+        description="Per-language lemma job status: pending, processing, completed, failed, not_found",
+    )
+    grammar_breakdown: str = Field(
+        ...,
+        description="pending, processing, completed, failed, or skipped",
+    )
+    setup_complete: bool = False
+    setup_succeeded: bool = False
+    quota_consumed: bool = False
+
+
 class DailyQuotaResponse(BaseModel):
     """Daily creation quota (concepts per day, UTC)."""
     created_today: int = Field(..., description="Concepts created today")
