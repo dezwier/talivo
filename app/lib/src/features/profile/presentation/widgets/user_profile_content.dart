@@ -9,8 +9,6 @@ import 'package:archipelago/src/features/profile/presentation/widgets/profile_he
 import 'package:archipelago/src/features/profile/presentation/widgets/exercise_calendar_card.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/features/shared/domain/language.dart';
-import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/learning_language_ordering.dart';
 
 /// Shared profile content: header card, trophies, and calendar.
@@ -79,48 +77,16 @@ class UserProfileContent extends StatelessWidget {
     return Consumer2<LanguagesProvider, LanguageActivityProvider>(
       builder: (context, languagesProvider, activityProvider, _) {
         final isOwnProfile = user.id == currentUser.id;
-        final statsActivityCounts = <String, int>{
-          for (final stat in summaryStats?.languageStats ?? const <LanguageStat>[])
-            stat.languageCode: stat.lemmaCount,
-        };
-        final effectiveActivityCounts =
-            isOwnProfile ? activityProvider.counts : statsActivityCounts;
-
-        final orderedItems = buildLearningLanguageOrderedItems(
-          languages: languagesProvider.languages,
-          activityCounts: effectiveActivityCounts,
-          displayName: (Language l) => getLanguageDisplayName(context, l),
+        final activityCounts =
+            isOwnProfile ? activityProvider.counts : const <String, int>{};
+        final sortMetrics = sortMetricsFromLanguageStats(
+          summaryStats?.languageStats ?? const <LanguageStat>[],
+          activityCounts: isOwnProfile ? activityCounts : null,
         );
-        final orderedSummaryLanguageCodes = <String>[];
-        for (final item in orderedItems) {
-          if (item is Language && (effectiveActivityCounts[item.code] ?? 0) > 0) {
-            orderedSummaryLanguageCodes.add(item.code);
-          }
-        }
-        if (orderedSummaryLanguageCodes.isEmpty && !isOwnProfile) {
-          orderedSummaryLanguageCodes.addAll(
-            (summaryStats?.languageStats ?? const <LanguageStat>[])
-                .where((s) => s.lemmaCount > 0)
-                .map((s) => s.languageCode),
-          );
-        }
-        final visibleLanguageCodes = <String>{};
-        for (final item in orderedItems) {
-          if (item is Language && (effectiveActivityCounts[item.code] ?? 0) > 0) {
-            visibleLanguageCodes.add(item.code);
-          }
-        }
-
-        if (visibleLanguageCodes.isEmpty && !isOwnProfile) {
-          visibleLanguageCodes.addAll(
-            statsActivityCounts.entries
-                .where((entry) => entry.value > 0)
-                .map((entry) => entry.key),
-          );
-        }
-        final hasSummaryLanguageTiles = visibleLanguageCodes.isNotEmpty ||
-            ((summaryStats?.languageStats ?? const <LanguageStat>[])
-                .any((s) => s.lemmaCount > 0));
+        final orderedSummaryLanguageCodes = orderedProfileLanguageCodes(
+          sortMetrics: sortMetrics,
+        );
+        final hasSummaryLanguageTiles = orderedSummaryLanguageCodes.isNotEmpty;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,7 +104,6 @@ class UserProfileContent extends StatelessWidget {
               isReadOnly: isReadOnly,
               horizontalMargin: horizontalMargin ?? 0,
               trophies: trophies,
-              visibleLanguageCodes: visibleLanguageCodes,
               orderedLanguageCodes: orderedSummaryLanguageCodes,
               isLoadingTrophies: isLoadingTrophies,
               onAddFriendTap: user.id == currentUser.id ? null : onAddFriendTap,
@@ -154,7 +119,7 @@ class UserProfileContent extends StatelessWidget {
               SummaryStatisticsWidget(
                 summaryStats: summaryStats,
                 languages: languagesProvider.languages,
-                activityCounts: effectiveActivityCounts,
+                activityCounts: activityCounts,
                 orderedLanguageCodes: orderedSummaryLanguageCodes,
                 horizontalMargin: horizontalMargin ?? 0,
               ),

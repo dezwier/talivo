@@ -60,8 +60,7 @@ class _LearningLanguageAppBarMenuState extends State<LearningLanguageAppBarMenu>
       showTrailingChevron: false,
       triggerFlagSize: 22,
       triggerPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-      activityCounts: activityProvider.counts,
-      pinnedLanguageCode: auth.currentUser?.langLearning,
+      sortMetrics: activityProvider.sortMetrics,
     );
   }
 }

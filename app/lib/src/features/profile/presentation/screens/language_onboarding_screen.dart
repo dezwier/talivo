@@ -129,8 +129,7 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
                     onChanged: (lang) => setState(() => _learning = lang),
                     languages: languages,
                     isLoading: isLoading,
-                    activityCounts: activityProvider.counts,
-                    pinnedLanguageCode: auth.currentUser?.langLearning,
+                    sortMetrics: activityProvider.sortMetrics,
                   ),
                   const SizedBox(height: 48),
                   SizedBox(

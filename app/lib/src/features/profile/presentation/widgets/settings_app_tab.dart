@@ -317,8 +317,7 @@ class SettingsAppTab extends StatelessWidget {
             builder: (context, langProvider, activityProvider, _) {
               final orderedItems = buildLearningLanguageOrderedItems(
                 languages: langProvider.languages,
-                activityCounts: activityProvider.counts,
-                pinnedLanguageCode: learningLanguageCode,
+                sortMetrics: activityProvider.sortMetrics,
                 displayName: (l) => getLanguageDisplayName(context, l),
               );
               final orderedLanguages = orderedItems.whereType<Language>().toList();
