@@ -286,6 +286,18 @@ def test_generate_lemma_user_prompt_word_includes_lexicon_context():
     assert "entry_kind" not in prompt
 
 
+def test_validate_llm_lemma_data_capitalizes_description():
+    data = validate_llm_lemma_data(
+        {
+            "description": "a learner definition",
+            "entry_kind": "sentence",
+            "scripts": [{"script_code": "latin", "text": "Hallo"}],
+        },
+        language_code="nl",
+    )
+    assert data["description"] == "A learner definition"
+
+
 def test_validate_llm_lemma_data_expected_entry_kind_strips_lemma_word_for_sentence():
     data = validate_llm_lemma_data(
         {

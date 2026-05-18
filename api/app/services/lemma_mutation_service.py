@@ -28,7 +28,7 @@ from app.services.lemma_script_service import (
 )
 from app.services.lemma_service import find_concept_by_term, validate_language_codes
 from app.utils.ipa import normalize_ipa
-from app.utils.text_utils import ensure_capitalized, normalize_lemma_term
+from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized, normalize_lemma_term
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +80,7 @@ def create_lemma_for_editor(
         concept_id=request.concept_id,
         language_code=request.language_code.lower(),
         ipa=normalize_ipa(request.ipa),
-        description=(request.description or "").strip() or None,
+        description=ensure_description_capitalized((request.description or "").strip()) or None,
         status="active",
         source="user",
     )
@@ -184,7 +184,10 @@ def update_lemma_for_editor(
             lemma.updated_by_user_id = current_user.id
 
     if request.description is not None:
-        lemma.description = request.description.strip()
+        normalized_description = request.description.strip()
+        lemma.description = (
+            ensure_description_capitalized(normalized_description) if normalized_description else None
+        )
         lemma.updated_at = datetime.utcnow()
         lemma.updated_by_user_id = current_user.id
 

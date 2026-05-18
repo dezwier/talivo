@@ -195,7 +195,7 @@ Rules:
 - Return one row for each requested script_code; keep script_code values exactly as requested.
 - The default script is "{default_script_code}".
 - Keep each scripts[].text as the bare headword only (no leading articles/determiners).
-- description must define the translated headword for learners.{pos_rule}{example_rule}
+- description must define the translated headword for learners and start with a capital letter.{pos_rule}{example_rule}
 {capability_rules_str}
 - Keep lemma_word.pos in English lowercase. Preferred values: noun, proper noun, pronoun, verb, adjective, adverb, adposition, determiner, article, numeral, conjunction, particle, interjection, auxiliary, modal verb, classifier, other.
 """
@@ -213,7 +213,7 @@ Rules:
 - Return one row for each requested script_code; keep script_code values exactly as requested.
 - The default script is "{default_script_code}".
 - Do not return lemma_word.
-- description must stay grammar-focused (do not define lexical meaning only).
+- description must stay grammar-focused (do not define lexical meaning only) and start with a capital letter.
 {capability_rules_str}
 """
 
@@ -331,6 +331,7 @@ Task:
 - Write one or two full, clear sentences (about 25 words max total).
 - Do not translate the phrase and do not explain lexical meaning only.
 - Focus on grammar (e.g. case, aspect, word order, particles, agreement).
+- Start the description with a capital letter.
 
 Phrase:
 "{phrase}"

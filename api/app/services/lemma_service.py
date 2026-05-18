@@ -11,7 +11,7 @@ from datetime import datetime
 from app.models.models import Lemma, Concept, Language
 from app.models.lemma_word import LemmaWord
 from app.models.enums import LemmaEntryKind, LemmaGender
-from app.utils.text_utils import normalize_lemma_term, ensure_capitalized
+from app.utils.text_utils import normalize_lemma_term, ensure_capitalized, ensure_description_capitalized
 from app.services.lemma_script_service import (
     build_default_script_text_subquery,
     upsert_lemma_scripts,
@@ -211,6 +211,8 @@ def validate_llm_lemma_data(
 
     if not llm_data.get("description"):
         raise ValueError(f"Missing or empty required field: description{lang_suffix}")
+
+    llm_data["description"] = ensure_description_capitalized(str(llm_data["description"]).strip())
 
     if not isinstance(llm_data.get("scripts"), (list, dict)):
         raise ValueError(f"Missing scripts payload{lang_suffix}")
