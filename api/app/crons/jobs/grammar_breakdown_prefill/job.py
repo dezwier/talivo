@@ -16,8 +16,11 @@ A `grammar_breakdown` row counts as cached only if it passes the same JSON valid
 regenerated).
 
 Uses the same `get_or_create_breakdown` path as the API (no daily quota). Prioritizes by:
-1) lesson sessions that included the lemma for users in that (learning, native) cohort (desc)
-2) number of users with that learning–native pair (desc)
+1) dictionary-visible before public-topic enrichment
+2) public topic name alphabetical (desc)
+3) lesson sessions that included the lemma for users in that (learning, native) cohort (desc)
+4) number of users with that learning–native pair (desc)
+5) lemma_id (asc)
 
 Run from the api/ directory:
   python -m app.crons.jobs.grammar_breakdown_prefill
@@ -38,10 +41,16 @@ from collections import Counter
 from typing import Any
 from urllib.parse import urlparse
 
+from sqlalchemy import func, select
 from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
+from app.models.concept import Concept
+from app.models.concept_topic import ConceptTopic
+from app.models.enums import TopicVisibility
+from app.models.lemma import Lemma
+from app.models.topic import Topic
 from app.services.grammar_breakdown_service import get_or_create_breakdown
 
 from .batching import (
@@ -137,8 +146,37 @@ def run(
         ranked.append((lemma_id, target, native, lc, uc, 1))
         seen_ranked.add(key)
 
-    # Lowest priority comes last: source=0 (dictionary-visible), source=1 (public-deck enrichment).
-    ranked.sort(key=lambda r: (r[5], -r[3], -r[4], r[0]))
+    topic_name_by_lemma: dict[int, str] = {}
+    if ranked:
+        lemma_ids = {lemma_id for lemma_id, _, _, _, _, _ in ranked}
+        for lemma_id_raw, topic_name_raw in session.exec(
+            select(
+                Lemma.id,
+                func.max(func.lower(func.trim(Topic.name))),
+            )
+            .select_from(Lemma)
+            .join(Concept, Lemma.concept_id == Concept.id)
+            .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
+            .join(Topic, Topic.id == ConceptTopic.topic_id)
+            .where(Lemma.id.in_(lemma_ids))
+            .where(Topic.visibility == TopicVisibility.PUBLIC.value)
+            .group_by(Lemma.id)
+        ).all():
+            if lemma_id_raw is None:
+                continue
+            topic_name_by_lemma[int(lemma_id_raw)] = (topic_name_raw or "").strip().lower()
+
+    # Priority (stable sorts, least significant first):
+    # 1) source: dictionary-visible before public-deck enrichment
+    # 2) public topic name alphabetical (desc)
+    # 3) lesson count (desc)
+    # 4) user count (desc)
+    # 5) lemma_id (asc)
+    ranked.sort(key=lambda r: r[0])
+    ranked.sort(key=lambda r: r[4], reverse=True)
+    ranked.sort(key=lambda r: r[3], reverse=True)
+    ranked.sort(key=lambda r: topic_name_by_lemma.get(r[0], ""), reverse=True)
+    ranked.sort(key=lambda r: r[5])
 
     n_candidates = len(ranked)
     batch_n = min(max_items, n_candidates) if n_candidates else 0

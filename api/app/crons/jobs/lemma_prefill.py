@@ -7,9 +7,10 @@ Candidate unit: (concept_id, language_code) where language_code is a user's lear
   (missing default script text, ipa, or description).
 
 Priority:
-1) number of distinct eligible users for that concept-language (desc)
-2) concept_id (asc)
-3) language_code (asc)
+1) direct dictionary users (desc)
+2) public topic name alphabetical (desc)
+3) public-topic users as enrichment (desc)
+4) concept_id (asc), language_code (asc)
 
 Run from the api/ directory:
   python -m app.crons.jobs.lemma_prefill
@@ -244,11 +245,37 @@ def _candidate_rows(
             continue
         out.append((concept_id, language_code, total_priority_users, direct_users, public_users))
 
-    # Priority:
+    topic_name_by_concept: dict[int, str] = {}
+    if out:
+        concept_ids = {concept_id for concept_id, _, _, _, _ in out}
+        for concept_id_raw, topic_name_raw in _exec_rows_with_retry(
+            session,
+            select(
+                Concept.id,
+                func.max(func.lower(func.trim(Topic.name))),
+            )
+            .select_from(Concept)
+            .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
+            .join(Topic, Topic.id == ConceptTopic.topic_id)
+            .where(Concept.id.in_(concept_ids))
+            .where(Topic.visibility == TopicVisibility.PUBLIC.value)
+            .group_by(Concept.id),
+            label="public topic name lookup for candidate ordering",
+        ):
+            if concept_id_raw is None:
+                continue
+            topic_name_by_concept[int(concept_id_raw)] = (topic_name_raw or "").strip().lower()
+
+    # Priority (stable sorts, least significant first):
     # 1) direct users (learning/native with real concept visibility)
-    # 2) public-topic users (learning language only) as lowest-priority enrichment
-    # 3) stable tie-breakers
-    out.sort(key=lambda r: (-r[3], -r[4], r[0], r[1]))
+    # 2) public topic name alphabetical (desc)
+    # 3) public-topic users (learning language only) as lowest-priority enrichment
+    # 4) stable tie-breakers
+    out.sort(key=lambda r: r[1])
+    out.sort(key=lambda r: r[0])
+    out.sort(key=lambda r: r[4], reverse=True)
+    out.sort(key=lambda r: topic_name_by_concept.get(r[0], ""), reverse=True)
+    out.sort(key=lambda r: r[3], reverse=True)
     return out
 
 
