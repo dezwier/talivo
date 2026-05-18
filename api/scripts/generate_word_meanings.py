@@ -566,6 +566,7 @@ def run(args: argparse.Namespace) -> int:
 
     def process_batch(batch: list[LemmaBatchItem], batch_label: str) -> None:
         """Call Gemini for one batch; on truncation/parse failure, halve and retry."""
+        nonlocal existing_rows
         if stats.interrupted or not batch:
             return
         lemmas = [b.lemma for b in batch]
