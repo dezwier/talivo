@@ -90,14 +90,12 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
     return {for (final exercise in widget.exercises) exercise.id: exercise};
   }
 
-  List<ExercisePerformance> _hintedOrFailedPerformances() {
+  List<ExercisePerformance> _needsReviewPerformances() {
     return widget.performances
         .where(
           (p) =>
               p.outcome == ExerciseOutcome.failed ||
-              p.outcome == ExerciseOutcome.neededHints ||
-              p.hintCount > 0 ||
-              (p.failureReason?.trim().isNotEmpty ?? false),
+              p.outcome == ExerciseOutcome.neededHints,
         )
         .toList();
   }
@@ -126,7 +124,7 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
     final l10n = AppLocalizations.of(context)!;
     final stats = _calculateStats();
     final exerciseById = _exerciseById();
-    final hintedOrFailed = _hintedOrFailedPerformances();
+    final needsReview = _needsReviewPerformances();
     final languages =
         Provider.of<LanguagesProvider>(context, listen: false).languages;
     final languagesWithGender = languages
@@ -138,7 +136,7 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
         .map((l) => l.code.toLowerCase())
         .toSet();
     final reviewCards = <Widget>[];
-    for (final performance in hintedOrFailed) {
+    for (final performance in needsReview) {
       final exercise = exerciseById[performance.exerciseId];
       if (exercise == null) {
         reviewCards.add(_buildUnavailableReviewCard(context, performance));
@@ -219,7 +217,7 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
                     const SizedBox(height: 8),
                     _buildCompactSummaryCard(context, stats),
                     const SizedBox(height: 4),
-                    if (hintedOrFailed.isEmpty)
+                    if (needsReview.isEmpty)
                       _buildDictionaryStyleCard(
                         context,
 

@@ -499,6 +499,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
             ? buildExerciseCard()
             : ClozeFallbackTurnableExerciseCard(
                 imageUrl: imageUrl,
+                conceptId: exerciseConcept['concept_id'] as int?,
                 faceContentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 onPhysicalBackFaceVisibleChanged:
                     _onExerciseCardPhysicalBackVisibility,

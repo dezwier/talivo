@@ -9,10 +9,12 @@ from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
 from app.models.models import Concept, Lemma, User
 from app.schemas.concept import (
+    CardSetupStatusResponse,
     ConceptResponse, ConceptCountResponse, CreateConceptOnlyRequest,
     CreateConceptOnlyResponse, DailyQuotaResponse,
     UpdateConceptRequest
 )
+from app.services.card_setup_service import build_setup_status
 from app.core.config import settings, ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
@@ -28,9 +30,9 @@ from app.services.concept_service import (
     create_concept_response,
     get_daily_concept_creation_count,
     get_daily_concept_limit,
-    log_concept_creation_for_quota,
     NOT_GIVEN,
 )
+from app.core.dependencies import get_redis
 from typing import List, Optional
 
 logger = logging.getLogger(__name__)
@@ -117,12 +119,10 @@ async def create_concept_only(
             topic_ids=request.topic_ids,
             photo_created_at=request.photo_created_at,
         )
-        if not is_admin:
-            log_concept_creation_for_quota(session, current_user.id)
         session.commit()
         concept_response = create_concept_response(concept, session, topic_ids=request.topic_ids or [])
-        cards_created_today = created_today + 1
-        cards_remaining_today = max(0, limit - cards_created_today)
+        cards_created_today = created_today
+        cards_remaining_today = max(0, limit - created_today)
         return CreateConceptOnlyResponse(
             concept=concept_response,
             cards_created_today=cards_created_today,
@@ -166,6 +166,28 @@ async def get_concepts_by_term(
     
     concepts = get_concepts_by_term_service(session, term)
     return [create_concept_response(concept, session) for concept in concepts]
+
+@router.get("/{concept_id}/card-setup-status", response_model=CardSetupStatusResponse)
+async def get_card_setup_status(
+    concept_id: int,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+    redis=Depends(get_redis),
+):
+    """Poll post-create setup progress: per-language lemmas and grammar breakdown."""
+    if not user_can_edit_concept(session, concept_id, current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Concept does not belong to you",
+        )
+    status_data = await build_setup_status(redis, session, concept_id)
+    if status_data is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No card setup in progress for this concept",
+        )
+    return CardSetupStatusResponse(**status_data)
+
 
 @router.get("/{concept_id}", response_model=ConceptResponse)
 async def get_concept(

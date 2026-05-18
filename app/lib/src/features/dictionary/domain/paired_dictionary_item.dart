@@ -45,6 +45,30 @@ class PairedDictionaryItem {
     return imageUrl ?? imagePath1;
   }
 
+  /// Applies lemma data from [server] while keeping concept-level fields from this item
+  /// (image, topics, attribution, photo date) stable for optimistic create UX.
+  PairedDictionaryItem withLemmaPayloadFrom(PairedDictionaryItem server) {
+    assert(conceptId == server.conceptId);
+    return PairedDictionaryItem(
+      conceptId: conceptId,
+      userId: userId ?? server.userId,
+      cards: server.cards,
+      sourceCard: server.sourceCard,
+      targetCard: server.targetCard,
+      imagePath1: imagePath1 ?? server.imagePath1,
+      imageUrl: imageUrl ?? server.imageUrl,
+      conceptTerm: conceptTerm ?? server.conceptTerm,
+      conceptDescription: conceptDescription ?? server.conceptDescription,
+      conceptAttribution: conceptAttribution ?? server.conceptAttribution,
+      photoCreatedAt: photoCreatedAt ?? server.photoCreatedAt,
+      topicName: topicName ?? server.topicName,
+      topicId: topicId ?? server.topicId,
+      topicDescription: topicDescription ?? server.topicDescription,
+      topicIcon: topicIcon ?? server.topicIcon,
+      topics: topics.isNotEmpty ? topics : server.topics,
+    );
+  }
+
   /// Cached grammatical breakdown for the learning-language lemma (phrase analyzed in explanations).
   GrammarBreakdownResult? cachedGrammarBreakdownForLearningLanguage(
     String? learningLanguageCode,

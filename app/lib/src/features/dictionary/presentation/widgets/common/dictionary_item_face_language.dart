@@ -52,7 +52,8 @@ extension _DictionaryItemFaceLanguage on _DictionaryItemWidgetState {
             targetLanguageCodeFallback: widget.targetLanguageCode,
           ),
           optimisticBreakdown: _optimisticLearningGrammarBreakdown,
-          isAwaitingGeneratedLemma: isMissingLemmaGeneratingForConcept ||
+          isAwaitingGeneratedLemma: widget.isLemmaGenerationInProgress ||
+              isMissingLemmaGeneratingForConcept ||
               isAwaitingAutoGrammarForConcept,
           onBreakdownGenerated: _onOptimisticGrammarBreakdownGenerated,
           onRefreshConcept: () async {

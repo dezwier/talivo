@@ -401,7 +401,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'Palieskite bet kur, kad tęstumėte.';
 
   @override
-  String get lemmaActionEditLemma => 'Redaguoti lemmą';
+  String get lemmaActionEditLemma => 'Redaguoti vertimą';
 
   @override
   String get lemmaActionEditHint => 'Redaguoti frazę, IPA ir aprašymą.';
@@ -417,7 +417,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get lemmaActionRegenerateSoundHint =>
-      'Įrašyti garso įrašą šiai lemmai iš naujo.';
+      'Įrašyti garso įrašą šiai kortelei iš naujo.';
 
   @override
   String get lemmaActionRegenerateLabel => 'Generuoti';
@@ -496,7 +496,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'Nepavyko sugeneruoti aprašymo.';
 
   @override
-  String get lemmaEditSaved => 'Lemma atnaujinta.';
+  String get lemmaEditSaved => 'Vertimas atnaujintas.';
 
   @override
   String get lemmaRegenerateAiSuccess => 'Vertimas atnaujintas.';
@@ -510,7 +510,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String lemmaRegenerateError(Object error) {
-    return 'Nepavyko generuoti lemmos iš naujo: $error';
+    return 'Nepavyko generuoti kortelės iš naujo: $error';
   }
 
   @override
@@ -905,7 +905,7 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get dictionaryGenerateLemmasButton => 'Generuoti lemas';
+  String get dictionaryGenerateLemmasButton => 'Generuoti kortelę';
 
   @override
   String get dictionaryGenerateOnlyOwnCardsHint =>
@@ -923,7 +923,10 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get dictionaryGeneratingLemmas => 'Generuojami lemai';
+  String get dictionaryGeneratingLemmas => 'Generuojama kortelė';
+
+  @override
+  String get dictionaryCardContentPending => 'Laukiama vertimo';
 
   @override
   String get dictionaryCancelling => 'Atšaukiama…';

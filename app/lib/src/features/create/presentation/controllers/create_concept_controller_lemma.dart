@@ -23,13 +23,9 @@ extension CreateConceptControllerLemma on CreateConceptController {
         conceptIds: [conceptId],
         languages: _selectedLanguages,
       ).then((lemmaResult) {
-        final jobIds = lemmaResult['data']?['job_ids'] as List<dynamic>?;
-        if (jobIds != null && jobIds.isNotEmpty) {
-          _pollForLemmaCompletion(
-            jobIds.cast<String>(),
-            conceptId: conceptId,
-          );
-        } else if (lemmaResult['success'] == true) {
+        if (lemmaResult['success'] == true) {
+          _pollCardSetupStatus([conceptId]);
+        } else {
           _notifyLemmaGenerationComplete(conceptId);
         }
       }).catchError((error) {
@@ -41,37 +37,65 @@ extension CreateConceptControllerLemma on CreateConceptController {
   }
 
   void _notifyLemmaGenerationComplete(int conceptId) {
-    if (onLemmaGenerationComplete != null) {
-      final languageVisibility = <String, bool>{};
-      final languagesToShow = <String>[];
+    _notifyLemmaGenerationCompleteForAll([conceptId]);
+  }
 
-      for (final langCode in _selectedLanguages) {
-        languageVisibility[langCode] = true;
-        languagesToShow.add(langCode);
-      }
+  void _notifyLemmaGenerationCompleteForAll(List<int> conceptIds) {
+    if (onLemmaGenerationComplete == null) return;
+    final languageVisibility = <String, bool>{};
+    final languagesToShow = <String>[];
 
-      onLemmaGenerationComplete!(
-        conceptId,
-        languageVisibility.isNotEmpty ? languageVisibility : null,
-        languagesToShow.isNotEmpty ? languagesToShow : null,
+    for (final langCode in _selectedLanguages) {
+      languageVisibility[langCode] = true;
+      languagesToShow.add(langCode);
+    }
+
+    final visibility =
+        languageVisibility.isNotEmpty ? languageVisibility : null;
+    final languages = languagesToShow.isNotEmpty ? languagesToShow : null;
+
+    for (final conceptId in conceptIds) {
+      unawaited(
+        onLemmaGenerationComplete!(conceptId, visibility, languages),
       );
     }
   }
 
-  void _pollForLemmaCompletion(List<String> jobIds, {required int conceptId}) {
+  /// Refreshes daily quota from the API (e.g. after card setup completes).
+  Future<void> refreshDailyQuotaFromApi() async {
+    final userId = _authProvider.currentUser?.id;
+    if (!_authProvider.isLoggedIn || userId == null) return;
+    final result = await ConceptService.getDailyQuota();
+    if (result['success'] != true) return;
+    final data = result['data'] as Map<String, dynamic>?;
+    final remaining = data?['remaining_today'] as int?;
+    if (remaining == null) return;
+    final user = _authProvider.currentUser!;
+    if (user.isAdmin) {
+      _cardsRemainingToday = remaining;
+    } else {
+      final tierCap = user.isSubscriber ? 100 : 5;
+      _cardsRemainingToday = min(remaining, tierCap);
+    }
+    _notifyCreateConceptListeners();
+  }
+
+  void _pollCardSetupStatus(List<int> conceptIds) {
+    if (conceptIds.isEmpty) return;
     _isLemmaGenerationInProgress = true;
     _notifyCreateConceptListeners();
 
     const pollInterval = Duration(milliseconds: 500);
     const maxAttempts = 240;
 
+    final lastNotifiedPhase = <int, String>{};
     int attempt = 0;
 
     Future<void> poll() async {
       if (attempt >= maxAttempts) {
         _isLemmaGenerationInProgress = false;
         _notifyCreateConceptListeners();
-        _notifyLemmaGenerationComplete(conceptId);
+        _notifyLemmaGenerationCompleteForAll(conceptIds);
         return;
       }
 
@@ -79,36 +103,59 @@ extension CreateConceptControllerLemma on CreateConceptController {
       attempt++;
 
       try {
-        final statusData = await ApiClient().post(
-          '/lemmas/status-batch',
-          body: {'job_ids': jobIds},
-        ) as Map<String, dynamic>;
+        var allComplete = true;
+        var anySucceeded = false;
 
-        final jobs = statusData['jobs'] as List<dynamic>? ?? [];
+        for (final conceptId in conceptIds) {
+          Map<String, dynamic>? statusData;
+          try {
+            statusData = await ApiClient().get(
+              '/concepts/$conceptId/card-setup-status',
+            ) as Map<String, dynamic>?;
+          } on ApiException catch (e) {
+            if (e.statusCode == 404) {
+              allComplete = false;
+              continue;
+            }
+            rethrow;
+          }
 
-        int completed = 0;
-        int failed = 0;
-        int notFound = 0;
+          if (statusData == null) {
+            allComplete = false;
+            continue;
+          }
 
-        for (final job in jobs) {
-          final jobMap = job as Map<String, dynamic>;
-          final status = jobMap['status'] as String?;
+          final lemmas = statusData['lemmas'] as Map<String, dynamic>? ?? {};
+          final gbStatus =
+              statusData['grammar_breakdown'] as String? ?? 'pending';
+          final setupComplete = statusData['setup_complete'] as bool? ?? false;
+          final setupSucceeded =
+              statusData['setup_succeeded'] as bool? ?? false;
 
-          if (status == 'completed') {
-            completed++;
-          } else if (status == 'failed') {
-            failed++;
-          } else if (status == 'not_found') {
-            notFound++;
+          final phaseKey = _cardSetupPhaseKey(lemmas, gbStatus, setupComplete);
+          if (lastNotifiedPhase[conceptId] != phaseKey) {
+            lastNotifiedPhase[conceptId] = phaseKey;
+            if (onCardSetupPartialUpdate != null) {
+              await onCardSetupPartialUpdate!(conceptId);
+            }
+          }
+
+          if (!setupComplete) {
+            allComplete = false;
+          } else if (setupSucceeded) {
+            anySucceeded = true;
           }
         }
 
-        if (completed + failed + notFound == jobIds.length) {
+        if (allComplete) {
           _isLemmaGenerationInProgress = false;
           _notifyCreateConceptListeners();
-          _notifyLemmaGenerationComplete(conceptId);
-          if (failed == 0) {
-            unawaited(LemmaAudioService.generateAudioForConcept(conceptId));
+          await refreshDailyQuotaFromApi();
+          _notifyLemmaGenerationCompleteForAll(conceptIds);
+          if (anySucceeded) {
+            for (final id in conceptIds) {
+              unawaited(LemmaAudioService.generateAudioForConcept(id));
+            }
           }
           return;
         }
@@ -122,5 +169,17 @@ extension CreateConceptControllerLemma on CreateConceptController {
     }
 
     poll();
+  }
+
+  String _cardSetupPhaseKey(
+    Map<String, dynamic> lemmas,
+    String gbStatus,
+    bool setupComplete,
+  ) {
+    final lemmaParts = lemmas.entries
+        .map((e) => '${e.key}:${e.value}')
+        .toList()
+      ..sort();
+    return '${lemmaParts.join(',')}|gb:$gbStatus|done:$setupComplete';
   }
 }

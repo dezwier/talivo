@@ -53,9 +53,11 @@ class UserNotificationStore extends ChangeNotifier {
       _items
         ..clear()
         ..addAll(
-          list.map(
-            (e) => UserNotificationItem.fromJson(e as Map<String, dynamic>),
-          ),
+          list
+              .map(
+                (e) => UserNotificationItem.fromJson(e as Map<String, dynamic>),
+              )
+              .where((e) => !e.isCardRelated),
         );
       notifyListeners();
       AppIconBadgeService.update(unreadCount);
@@ -120,7 +122,7 @@ class UserNotificationStore extends ChangeNotifier {
       final result = await NotificationsService.getNotifications();
       _items
         ..clear()
-        ..addAll(result.items);
+        ..addAll(result.items.where((e) => !e.isCardRelated));
       await _persistItems();
     } catch (e, st) {
       debugPrint('UserNotificationStore._fetchAndApply: $e\n$st');

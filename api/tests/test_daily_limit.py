@@ -25,19 +25,19 @@ def test_get_daily_quota_returns_remaining(client: TestClient, auth_headers: dic
 
 
 def test_create_concept_over_daily_limit_returns_403(
-    client: TestClient, auth_headers: dict
+    client: TestClient, test_user, auth_headers: dict
 ):
-    """After creating daily_limit_free concepts, next create returns 403."""
+    """After daily_limit_free completed card setups (quota logs), next create returns 403."""
+    from app.services.concept_service import log_concept_creation_for_quota
+
     limit = settings.daily_limit_free
-    # Create exactly `limit` concepts
-    for i in range(limit):
-        resp = client.post(
-            "/api/v1/concepts/generate-only",
-            json={"term": f"Concept {i}", "description": None, "topic_ids": None},
-            headers=auth_headers,
-        )
-        assert resp.status_code == 201, f"Create {i} failed: {resp.json()}"
-    # Next create should be 403
+    user, _headers = test_user
+    user_id = user.id
+    with Session(engine) as session:
+        for _ in range(limit):
+            log_concept_creation_for_quota(session, user_id)
+        session.commit()
+
     resp = client.post(
         "/api/v1/concepts/generate-only",
         json={"term": "Over limit", "description": None, "topic_ids": None},

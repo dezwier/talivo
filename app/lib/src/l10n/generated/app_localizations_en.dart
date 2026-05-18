@@ -399,7 +399,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonTutorialTapToContinue => 'Tap anywhere to continue.';
 
   @override
-  String get lemmaActionEditLemma => 'Edit lemma';
+  String get lemmaActionEditLemma => 'Edit translation';
 
   @override
   String get lemmaActionEditHint => 'Edit phrase, IPA and description.';
@@ -414,8 +414,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lemmaActionRegenerateSound => 'Regenerate sound';
 
   @override
-  String get lemmaActionRegenerateSoundHint =>
-      'Re-record audio for this lemma.';
+  String get lemmaActionRegenerateSoundHint => 'Re-record audio for this card.';
 
   @override
   String get lemmaActionRegenerateLabel => 'Regenerate';
@@ -445,7 +444,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get grammarBreakdownPhraseLanguageMismatch =>
-      'Add a lemma in your learning language so explanations can stay in your native language.';
+      'Add a translation in your learning language so explanations can stay in your native language.';
 
   @override
   String get grammarBreakdownDailyLimitReached =>
@@ -495,7 +494,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Failed to generate description.';
 
   @override
-  String get lemmaEditSaved => 'Lemma updated.';
+  String get lemmaEditSaved => 'Translation updated.';
 
   @override
   String get lemmaRegenerateAiSuccess => 'Translation regenerated.';
@@ -509,7 +508,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String lemmaRegenerateError(Object error) {
-    return 'Failed to regenerate lemma: $error';
+    return 'Failed to regenerate card: $error';
   }
 
   @override
@@ -703,16 +702,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createEditQuotaExceededMessage =>
-      'You have no cards left today. Changing the phrase would generate new lemmas but your daily limit is reached. Try again tomorrow.';
+      'You have no cards left today. Changing the phrase would generate a new card but your daily limit is reached. Try again tomorrow.';
 
   @override
   String createEditQuotaInfoNoLimit(Object remaining) {
-    return 'Proceeding with this edit will generate new lemmas and use 1 of your daily limit. You have $remaining left today.';
+    return 'Proceeding with this edit will generate a new card and use 1 of your daily limit. You have $remaining left today.';
   }
 
   @override
   String createEditQuotaInfoWithLimit(Object remaining, Object limit) {
-    return 'Proceeding with this edit will generate new lemmas and use 1 of your daily limit. You have $remaining of $limit left today.';
+    return 'Proceeding with this edit will generate a new card and use 1 of your daily limit. You have $remaining of $limit left today.';
   }
 
   @override
@@ -748,7 +747,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createScreenDescription =>
-      'Generate new flashcards by creating concepts with lemmas and phrases. Add images and audio to enhance your learning experience.';
+      'Generate new flashcards by creating concepts with phrases in each language. Add images and audio to enhance your learning experience.';
 
   @override
   String get createScreenTitle => 'Create Flashcards';
@@ -901,7 +900,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dictionaryGenerateLemmasButton => 'Generate Lemmas';
+  String get dictionaryGenerateLemmasButton => 'Generate card';
 
   @override
   String get dictionaryGenerateOnlyOwnCardsHint =>
@@ -919,7 +918,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get dictionaryGeneratingLemmas => 'Generating Lemmas';
+  String get dictionaryGeneratingLemmas => 'Generating card';
+
+  @override
+  String get dictionaryCardContentPending => 'Translation pending';
 
   @override
   String get dictionaryCancelling => 'Cancelling…';
@@ -996,7 +998,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryTutorialGenerate =>
-      'Generate lemmas for new languages here!';
+      'Generate cards for new languages here!';
 
   @override
   String get dictionaryTutorialGenerated =>

@@ -15,7 +15,7 @@ part 'notification_icon_button_list.dart';
 // Fixed color for top bar - match TopAppBar
 const Color _iconColor = Colors.white;
 
-enum _ServerNotificationKind { cardsDue, cardReady, batchReady, trophy, topicShare, friendRequest }
+enum _ServerNotificationKind { cardsDue, batchReady, trophy, topicShare, friendRequest }
 
 /// Unified entry for merged notification list.
 final class _ServerEntry {
@@ -116,17 +116,6 @@ class NotificationIconButton extends StatelessWidget {
                         WidgetsBinding.instance.addPostFrameCallback((_) {
                           _notificationTapScheduled = false;
                           onTapItem(HeavyTaskType.cardsDue, null);
-                        });
-                      },
-                      onTapCardReadyServer: (item) async {
-                        if (_notificationTapScheduled) return;
-                        _notificationTapScheduled = true;
-                        await userStore.markRead(item.id);
-                        if (!context.mounted) return;
-                        remove();
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          _notificationTapScheduled = false;
-                          onTapItem(HeavyTaskType.cardCreated, {'conceptId': item.conceptId});
                         });
                       },
                       onTapBatchReadyServer: (item) async {

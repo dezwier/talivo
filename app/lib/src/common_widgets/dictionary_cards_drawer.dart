@@ -3,6 +3,7 @@ import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_c
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
@@ -226,8 +227,14 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
 
     if (confirmed == true && mounted) {
       try {
-        await DictionaryService.instance.deleteConcept(
-          conceptId: item.conceptId,
+        final conceptId = item.conceptId;
+        await DictionaryService.instance.deleteConcept(conceptId: conceptId);
+        final processingStore =
+            Provider.of<CardProcessingStore>(context, listen: false);
+        await DictionaryLocalConceptSync.onConceptDeleted(
+          conceptId: conceptId,
+          userId: widget.currentUser.id,
+          processingStore: processingStore,
         );
         FilterSheetTopicCountsRefresh.request(
           userId: widget.currentUser.id,
