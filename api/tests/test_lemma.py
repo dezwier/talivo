@@ -23,7 +23,11 @@ from app.services.lemma_script_service import (
     get_default_script_text_for_lemma,
     get_pronunciation_script_text_for_lemma,
 )
-from app.services.prompt_service import generate_lemma_user_prompt
+from app.services.prompt_service import (
+    generate_lemma_system_instruction,
+    generate_lemma_user_prompt,
+)
+from app.services.lemma_generation_context import LemmaGenerationContext
 
 
 def _ensure_language_has_latin_default_script(session: Session, language_code: str) -> int:
@@ -243,14 +247,56 @@ def test_generate_lemma_user_prompt_lists_requested_scripts():
             {"script_code": "kanji", "script_name": "Kanji", "is_default": True},
             {"script_code": "latin_translit", "script_name": "Latin (Transliteration)", "is_default": False},
         ],
+        context=LemmaGenerationContext(term="hello"),
     )
     assert '"scripts"' in prompt
     assert '"script_code": "kanji"' in prompt
     assert '"script_code": "latin_translit"' in prompt
     assert 'default script is "kanji"' in prompt.lower()
-    assert '"entry_kind": "word | phrase | sentence"' in prompt
+    assert '"lemma_word"' not in prompt
+    assert "Do not return lemma_word" in prompt
+
+
+def test_generate_lemma_user_prompt_word_includes_lexicon_context():
+    prompt = generate_lemma_user_prompt(
+        target_language="fr",
+        scripts=[{"script_code": "latin", "script_name": "Latin", "is_default": True}],
+        context=LemmaGenerationContext(
+            term="cat",
+            description="a small animal with fur",
+            word_type="noun",
+            cefr="A1",
+            example_sentence="The cat sat on the wall.",
+        ),
+    )
+    system = generate_lemma_system_instruction(
+        LemmaGenerationContext(
+            term="cat",
+            description="a small animal with fur",
+            word_type="noun",
+            cefr="A1",
+            example_sentence="The cat sat on the wall.",
+        )
+    )
     assert '"lemma_word"' in prompt
-    assert "bare headword only (no leading articles/determiners" in prompt
+    assert "dictionary word" in prompt.lower()
+    assert "CEFR level: A1" in system
+    assert "Example sentence (English):" in system
+    assert "Part of speech: noun" in system
+    assert "entry_kind" not in prompt
+
+
+def test_validate_llm_lemma_data_expected_entry_kind_strips_lemma_word_for_sentence():
+    data = validate_llm_lemma_data(
+        {
+            "description": "grammar note",
+            "scripts": [{"script_code": "latin", "text": "..."}],
+            "lemma_word": {"pos": "noun", "example_sentence": "x"},
+        },
+        expected_entry_kind="sentence",
+    )
+    assert data["entry_kind"] == "sentence"
+    assert data["lemma_word"] is None
 
 
 def test_validate_llm_lemma_data_requires_lemma_word_for_word():

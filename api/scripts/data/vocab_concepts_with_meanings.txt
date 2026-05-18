@@ -1,0 +1,322 @@
+concept_id	en_headword	topic	CEFR	lemma	word_type	meaning	example	match_method	match_confidence
+50709	cat	Vocab - Nouns I	A1	cat	noun	a small animal with fur, four legs and a tail that is often kept as a pet	The cat sat on the garden wall and watched the birds in the trees.	unique	1.0000
+50710	dog	Vocab - Nouns I	A1	dog	noun	a common animal with four legs and a tail, often kept as a pet	Our neighbour takes his dog for a long walk in the park every morning.	unique	1.0000
+50711	Water	Vocab - Nouns I	A1	water	noun	the clear liquid that falls as rain and is found in rivers and lakes	Would you like a glass of cold water with your meal?	unique	1.0000
+50712	person	Vocab - Nouns I	A1	person	noun	a human being as an individual, rather than as part of a group	She is a very kind person who is always willing to help others in need.	unique	1.0000
+50713	mountain	Vocab - Nouns I	A1	mountain	noun	a very high hill, often with rocks near the top	We enjoyed a beautiful view of the snow-capped mountain from our hotel window.	unique	1.0000
+50714	River	Vocab - Nouns I	A1	river	noun	a natural flow of water that continues in a long line across land to the sea	We took a boat trip down the river to see the historic bridges.	unique	1.0000
+50715	Flower	Vocab - Nouns I	A1	flower	noun	the part of a plant that is often brightly coloured and has a pleasant smell	She planted some yellow flowers in the garden at the front.	unique	1.0000
+50716	Car	Vocab - Nouns I	A1	car	noun	a road vehicle with an engine and four wheels that carries a small number of passengers	He decided to sell his old car and buy a new electric one instead.	unique	1.0000
+50717	Sky	Vocab - Nouns I	A2	sky	noun	the space above the earth that you see when you look up	The sun was shining brightly in a clear blue sky this morning.	unique	1.0000
+50718	House	Vocab - Nouns I	A1	house	noun	a building that is made for people to live in	They are planning to move into a bigger house in the countryside next year.	description	0.7167
+50719	Sea	Vocab - Nouns I	A2	sea	noun	the large body of salt water that covers most of the earth	We spent the whole afternoon swimming in the sea during our holiday.	unique	1.0000
+50720	station	Vocab - Nouns I	A1	station	noun	a place where trains or buses stop for people to get on or off	I will meet you outside the main entrance of the railway station at noon.	description	0.4551
+50721	Country	Vocab - Nouns I	A1	country	noun	an area of land that has or used to have its own government and laws	She has travelled to almost every country in Europe during her summer holidays.	description	0.3440
+50722	Salt	Vocab - Nouns I	A1	salt	noun	a white substance used for seasoning or preserving food	Could you please pass the salt so I can season my chips?	unique	1.0000
+50723	Moon	Vocab - Nouns I	A2	moon	noun	the large round object that shines in the sky at night and moves around the earth	The moon was so bright that we could see the path through the woods.	unique	1.0000
+50724	Bird	Vocab - Nouns I	A1	bird	noun	a creature that has feathers and wings and can usually fly	We watched a large bird flying high above the mountains this morning.	unique	1.0000
+50725	Summer	Vocab - Nouns I	A1	summer	noun	the warmest season of the year, coming between spring and autumn	We spent most of the summer holidays playing outside in the garden.	unique	1.0000
+50726	star	Vocab - Nouns I	A1	star	noun	a massive ball of burning gas in space that gives off light	The sky was so clear that we could see every single star tonight.	description	0.2893
+50727	Forest	Vocab - Nouns I	A2	forest	noun	a large area of land that is thickly covered with trees	The hikers spent the entire afternoon walking through the ancient pine forest.	unique	1.0000
+50728	Snow	Vocab - Nouns I	A1	snow	noun	small soft white pieces of frozen water that fall from the sky in cold weather	The children ran outside to play in the deep white snow on Christmas morning.	unique	1.0000
+50729	Money	Vocab - Nouns I	A1	money	noun	the coins or notes that you use to buy things	I need to earn some money before I can afford a holiday abroad.	unique	1.0000
+50730	bread	Vocab - Nouns I	A1	bread	noun	a type of food made from flour, water and usually yeast, mixed together and baked	She bought a fresh loaf of wholemeal bread from the local bakery.	unique	1.0000
+50731	Umbrella	Vocab - Nouns I	A1	umbrella	noun	a folding frame covered in cloth, used for protection against rain or hot sun	I forgot to bring my umbrella and got completely soaked in the heavy rain.	description	0.5647
+50732	Boat	Vocab - Nouns I	A1	boat	noun	a vehicle (smaller than a ship) that is used for travelling on water	We spent the afternoon rowing a small boat across the calm lake.	unique	1.0000
+50733	Rain	Vocab - Nouns I	A1	rain	noun	water that falls from the sky in separate drops	We had to cancel the football match because of the heavy rain this morning.	unique	1.0000
+50734	Window	Vocab - Nouns I	A1	window	noun	an opening in a wall or vehicle that is filled with glass	She sat by the window and watched the rain falling in the garden.	description	0.5227
+50735	Night	Vocab - Nouns I	A2	night	noun	the period of time from late afternoon until you go to bed	We are planning to have a quiet night at home watching a film.	description_weak	0.2629
+50737	Book	Vocab - Nouns I	A1	book	noun	a set of printed pages that are fastened together inside a cover for people to read	I am currently reading a very interesting book about the history of London.	unique	1.0000
+50739	Silver	Vocab - Nouns I	A2	silver	noun	a shiny grey-white precious metal used for making jewellery and coins	The ring is made of solid silver and has a small diamond.	unique	1.0000
+50740	Elephant	Vocab - Nouns I	A1	elephant	noun	a very large animal with thick grey skin, large ears and a long trunk	We saw a large herd of elephants during our safari in Africa.	unique	1.0000
+50741	Apple	Vocab - Nouns I	A1	apple	noun	a round fruit with shiny red or green skin and firm white flesh	He took a large bite out of a crisp green apple.	unique	1.0000
+50742	Bicycle	Vocab - Nouns I	A1	bicycle	noun	a road vehicle with two wheels that you ride by pushing metal pedals with your feet	He rode his bicycle to the park every morning to get some exercise.	unique	1.0000
+50743	Candle	Vocab - Nouns I	B2	candle	noun	a round stick of wax with a piece of string inside that you burn to give light	She lit a scented candle to make the living room feel more relaxing.	unique	1.0000
+50744	Lemon	Vocab - Nouns I	A2	lemon	noun	a yellow citrus fruit with a lot of sour juice	She added a slice of lemon to her tea to give it more flavour.	description	0.6431
+50745	Chair	Vocab - Nouns I	A1	chair	noun	a piece of furniture for one person to sit on, with a back	Please pull up a chair and join us for a cup of tea in the kitchen.	description	0.4504
+50746	Clock	Vocab - Nouns I	A1	clock	noun	an instrument for measuring and showing the time, not worn like a watch	The old clock on the wall struck twelve just as we finished dinner.	unique	1.0000
+50747	Key	Vocab - Nouns I	A1	key	noun	a piece of metal with a special shape used for opening a lock	I cannot find my house key anywhere in my bag or pockets.	description	0.4575
+50748	Door	Vocab - Nouns I	A1	door	noun	a flat object that is used to close the entrance to something such as a room or building	Please remember to lock the front door when you leave the house this morning.	unique	1.0000
+50749	Telephone	Vocab - Nouns I	A1	telephone	noun	a device used for speaking to someone who is in another place	He picked up the telephone and dialled the number for the local police.	unique	1.0000
+50750	Tree	Vocab - Nouns I	A1	tree	noun	a tall plant that has a hard trunk, branches, and leaves	We sat in the shade of an old oak tree to escape the sun.	unique	1.0000
+50751	Sun	Vocab - Nouns I	A1	sun	noun	the star that the earth moves around and that provides light and heat	The sun rises in the east and sets in the west every day.	description	0.4687
+50752	Cloud	Vocab - Nouns I	B2	cloud	noun	a large mass of something in the air, such as smoke, dust, or insects	A huge cloud of smoke rose into the air after the explosion occurred.	description_weak	0.3064
+50753	Road	Vocab - Nouns I	A1	road	noun	a hard surface built for vehicles to travel on, especially one connecting cities or towns	The road was closed for several hours while the maintenance crew repaired the surface.	unique	1.0000
+50754	Park	Vocab - Nouns I	A1	park	noun	a large public garden or area of land used for recreation	We decided to take the dog for a long walk in the park.	unique	1.0000
+50755	School	Vocab - Nouns I	A1	school	noun	a place where children go to be educated	The children are at school until half past three in the afternoon.	description	0.3231
+50756	Shop	Vocab - Nouns I	A1	shop	noun	a building or part of a building where you can buy goods or services	I am just going down to the local shop to buy some milk and bread.	unique	1.0000
+50757	Market	Vocab - Nouns I	A1	market	noun	an open area or building where people meet to buy and sell goods	We went to the local market to buy some fresh fish and vegetables.	description	0.4959
+50758	Farm	Vocab - Nouns I	A1	farm	noun	an area of land and its buildings used for growing crops and keeping animals	The family lives on a large dairy farm in the south of England.	unique	1.0000
+50759	Garden	Vocab - Nouns I	A1	garden	noun	a piece of land next to a house, with grass, flowers, and trees	The children are playing outside in the garden while the sun is shining.	unique	1.0000
+50760	City	Vocab - Nouns I	A1	city	noun	a large and important town, often one that has a cathedral or a university	London is one of the most famous and historic cities in the world.	unique	1.0000
+50761	Village	Vocab - Nouns I	A2	village	noun	a very small town in the countryside	We live in a small village about ten miles from the nearest city.	unique	1.0000
+50762	Beach	Vocab - Nouns I	A1	beach	noun	an area of sand or small stones next to the sea or a lake	We spent the whole day sunbathing and swimming at the beach.	unique	1.0000
+50763	Island	Vocab - Nouns I	A1	island	noun	a piece of land that is completely surrounded by water	They spent their summer holiday on a small island off the west coast of Scotland.	unique	1.0000
+50764	Lake	Vocab - Nouns I	A2	lake	noun	a large area of water that is surrounded by land	We spent the whole afternoon swimming and rowing a small boat on the lake.	unique	1.0000
+50765	Bridge	Vocab - Nouns I	A2	bridge	noun	a structure built over a river, road, or railway so that people can cross	We walked across the old stone bridge to get to the other side of the river.	description	0.6640
+50766	Wall	Vocab - Nouns I	A1	wall	noun	a long vertical structure made of stone or brick that surrounds an area	The garden is surrounded by a high brick wall to ensure privacy.	description	0.5319
+50767	Floor	Vocab - Nouns I	A1	floor	noun	the surface of a room that you walk on	Please don't leave your dirty clothes lying on the bedroom floor.	description	0.5805
+50768	Ceiling	Vocab - Nouns I	B1	ceiling	noun	the top inside surface of a room	The old house had beautiful patterns painted on the living room ceiling.	description	0.2940
+50769	Room	Vocab - Nouns I	A1	room	noun	a part of the inside of a building that is separated from other parts by walls	The hotel room was very clean and had a beautiful view of the sea.	description	0.8447
+50770	Kitchen	Vocab - Nouns I	A1	kitchen	noun	a room in which food is cooked and prepared	We usually eat our breakfast at the small table in the kitchen.	unique	1.0000
+50771	Bathroom	Vocab - Nouns I	A1	bathroom	noun	a room in which there is a bath, a washbasin, and often a toilet	The house has three bedrooms and a modern bathroom on the first floor.	unique	1.0000
+50772	Bedroom	Vocab - Nouns I	A1	bedroom	noun	a room for sleeping in, usually in a house or hotel	Our new house has three large bedrooms and a very modern kitchen.	unique	1.0000
+50773	Table	Vocab - Nouns I	A1	table	noun	a piece of furniture with a flat top and legs, used for eating, writing, etc.	We sat around the kitchen table to discuss our plans for the summer holiday.	description	0.6151
+50774	Bed	Vocab - Nouns I	A1	bed	noun	a piece of furniture that you lie on to rest or sleep	He was so exhausted that he went straight to bed after dinner.	description	0.3833
+50776	Mirror	Vocab - Nouns I	A2	mirror	noun	a piece of special glass in which you can see yourself or what is behind you	He stopped to look at his reflection in the mirror before leaving the house.	unique	1.0000
+50777	Lamp	Vocab - Nouns I	A2	lamp	noun	a device that uses electricity, gas, or oil to produce light	She switched on the bedside lamp so that she could read her book.	unique	1.0000
+50778	Bag	Vocab - Nouns I	A1	bag	noun	a container made of paper, plastic, or leather, used for carrying things	She put the groceries into a large paper bag and walked home.	unique	1.0000
+50779	Box	Vocab - Nouns I	A1	box	noun	a container made of cardboard, wood, or metal, usually with a lid and flat sides	He kept all his old photographs in a small metal box under his bed.	unique	1.0000
+50780	Bottle	Vocab - Nouns I	A1	bottle	noun	a glass or plastic container with a narrow neck, used for storing liquids	He drank a whole bottle of water after finishing his long morning run.	unique	1.0000
+50781	Cup	Vocab - Nouns I	A1	cup	noun	a small container with a handle, used for drinking tea or coffee	She sat down and poured herself a hot cup of tea.	description	0.4694
+50782	Plate	Vocab - Nouns I	A2	plate	noun	a flat, usually round, dish that you put food on	He carefully placed a large plate of sandwiches in the middle of the table.	description	0.4892
+50783	Spoon	Vocab - Nouns I	A2	spoon	noun	a tool with a handle and a small shallow bowl, used for eating or stirring	She used a small silver spoon to add some sugar to her tea.	unique	1.0000
+50784	Fork	Vocab - Nouns I	A2	fork	noun	a tool with a handle and three or four sharp points used for picking up and eating food	He picked up his knife and fork and began to eat his dinner.	description	0.6113
+50785	Knife	Vocab - Nouns I	A2	knife	noun	a sharp tool or weapon used for cutting or as a utensil	Please use a sharp knife to cut the bread into thin slices.	unique	1.0000
+50786	Pencil	Vocab - Nouns I	A1	pencil	noun	a narrow piece of wood with a thin black or coloured centre used for writing or drawing	Please use a pencil so that you can rub out any mistakes you make on the map.	unique	1.0000
+50787	Pen	Vocab - Nouns I	A1	pen	noun	an instrument used for writing or drawing with ink	Please sign your name at the bottom of the form using a black pen.	description	0.5011
+50788	Paper	Vocab - Nouns I	A1	paper	noun	thin material made from wood or cloth, used for writing, printing, or wrapping things	Please write your name and address on a clean piece of paper.	description	0.4735
+50789	Notebook	Vocab - Nouns I	B2	notebook	noun	a small book with empty pages for writing things in	She carried a small notebook to write down her ideas during the meeting.	unique	1.0000
+50790	Map	Vocab - Nouns I	A1	map	noun	a drawing or plan of the earth's surface or part of it	We used a detailed map to find our way through the mountains.	unique	1.0000
+50791	Photo	Vocab - Nouns I	A1	photo	noun	a picture that is made by using a camera	She showed me a photo of her family on her mobile.	unique	1.0000
+50792	Ball	Vocab - Nouns I	A1	ball	noun	a round object used for throwing, hitting, or kicking in games and sports	The children were playing with a large red ball in the local park.	description	0.5152
+50793	Toy	Vocab - Nouns I	A2	toy	noun	an object for children to play with	The young boy was playing with his favourite toy car on the rug.	unique	1.0000
+50794	Shirt	Vocab - Nouns I	A1	shirt	noun	a piece of clothing worn on the upper part of the body, usually with a collar and buttons	He wore a smart white shirt and a tie to the job interview.	unique	1.0000
+50795	Shoe	Vocab - Nouns I	A1	shoe	noun	one of a pair of outer coverings for your feet, usually made of leather or plastic	Please take your shoes off before you walk across the new carpet.	unique	1.0000
+50796	Hat	Vocab - Nouns I	A1	hat	noun	a piece of clothing that you wear on your head	She put on her sun hat before going out into the garden.	unique	1.0000
+50797	Coat	Vocab - Nouns I	A1	coat	noun	a piece of outdoor clothing with sleeves, worn over other clothes for warmth	You should put on a warm coat before you go out into the snow.	description	0.2566
+50798	Dress	Vocab - Nouns I	A1	dress	noun	a piece of clothing for a woman or girl that covers the top of the body and part or all of the legs	She decided to wear a long blue dress to the summer garden party.	unique	1.0000
+50799	Sock	Vocab - Nouns I	A2	sock	noun	a piece of clothing that you wear on your foot inside a shoe	He realised he was wearing a blue sock on one foot and a black one.	unique	1.0000
+50800	Glove	Vocab - Nouns I	B1	glove	noun	a piece of clothing that covers your hand and each finger separately	She pulled on her leather gloves before stepping out into the cold air.	unique	1.0000
+50801	Ring	Vocab - Nouns I	A2	ring	noun	a piece of jewellery that you wear on your finger	She wore a beautiful gold ring on her left hand.	description_weak	0.2167
+50802	Watch	Vocab - Nouns I	A1	watch	noun	a small clock that you wear on your wrist or carry in a pocket	She looked at her watch to see if she was late for the meeting.	unique	1.0000
+50804	Ticket	Vocab - Nouns I	A1	ticket	noun	a printed piece of paper that gives you the right to travel on a bus, train, etc.	I bought a return ticket to London at the station this morning.	description	0.5296
+50805	Bus	Vocab - Nouns I	A1	bus	noun	a large road vehicle that carries passengers along a fixed route	I usually take the bus to work because it is cheaper than driving.	unique	1.0000
+50806	Train	Vocab - Nouns I	A1	train	noun	a railway engine connected to a series of carriages or wagons for carrying people or goods	The train was delayed by twenty minutes because of engineering works on the line.	unique	1.0000
+50811	Face	Vocab - Nouns II	A1	face	noun	the front part of the head from the forehead to the chin	She had a big smile on her face when she saw the surprise.	description	0.4759
+50812	Head	Vocab - Nouns II	A1	head	noun	the part of the body that contains the brain, eyes, ears, nose, and mouth	He fell off his bike and hit his head on the hard pavement yesterday.	description	0.5873
+50813	Eye	Vocab - Nouns II	A1	eye	noun	either of the two organs on the face that you see with	She closed her eyes and tried to get some sleep on the long flight.	description_weak	0.2701
+50814	Ear	Vocab - Nouns II	A1	ear	noun	either of the two organs on the sides of the head that you hear with	She whispered something softly into his ear so no one else heard.	unique	1.0000
+50815	Nose	Vocab - Nouns II	A1	nose	noun	the part of the face that you breathe through and smell with	She has a small scar on her nose from a childhood cycling accident.	unique	1.0000
+50816	Mouth	Vocab - Nouns II	A1	mouth	noun	the part of the face that you use for eating and speaking	He opened his mouth to say something but then decided to stay silent.	description	0.5654
+50817	Tooth	Vocab - Nouns II	A1	tooth	noun	any of the hard white structures in the mouth used for biting and chewing	She brushed her teeth carefully before going to bed at night.	unique	1.0000
+50818	Tongue	Vocab - Nouns II	B1	tongue	noun	the soft part inside your mouth that you use for tasting and speaking	The doctor asked the small child to stick out his tongue.	description	0.4050
+50819	Hair	Vocab - Nouns II	A1	hair	noun	the mass of thin threads that grows on the head of a person	He has short curly hair and always wears a hat when it is cold.	unique	1.0000
+50820	Neck	Vocab - Nouns II	A2	neck	noun	the part of the body that joins the head to the rest of the body	He wore a thick woollen scarf to keep his neck warm in winter.	unique	1.0000
+50821	Hand	Vocab - Nouns II	A1	hand	noun	the part of the body at the end of the arm, including the fingers	He held the delicate glass carefully in the palm of his right hand.	description	0.6710
+50822	Arm	Vocab - Nouns II	A1	arm	noun	either of the two long parts of the body that are attached to the shoulders	She fell off her bicycle and broke her left arm in two places.	unique	1.0000
+50823	Leg	Vocab - Nouns II	A1	leg	noun	one of the parts of the body that a human or animal uses for standing or walking	He broke his leg while he was skiing in the Alps.	description	0.3975
+50824	Foot	Vocab - Nouns II	A1	foot	noun	the part of the body at the end of the leg that a person or animal stands on	He injured his left foot while he was playing football in the park.	description	0.3412
+50825	Finger	Vocab - Nouns II	A2	finger	noun	one of the five long parts at the end of each hand	She wore a beautiful gold ring on her middle finger.	unique	1.0000
+50826	Shoulder	Vocab - Nouns II	A2	shoulder	noun	the part of the body between the neck and the top of the arm	He carried his young daughter on his shoulders through the park.	description	0.3191
+50827	Knee	Vocab - Nouns II	A2	knee	noun	the joint between the top and bottom parts of the leg	The little boy fell over on the pavement and grazed his knee.	unique	1.0000
+50828	Stomach	Vocab - Nouns II	A2	stomach	noun	the organ inside the body where food is stored and begins to digest	He had a sharp pain in his stomach after eating the spicy meal.	description_weak	0.3513
+50829	Back	Vocab - Nouns II	A1	back	noun	the part of the human body from the neck to the bottom	He has been suffering from back pain for several weeks.	description	0.5436
+50830	Heart	Vocab - Nouns II	A2	heart	noun	the organ in your chest that sends blood around your body	The doctor listened to his heart to check for any unusual sounds.	description	0.5060
+50831	Skin	Vocab - Nouns II	B2	skin	noun	the outer layer of a fruit, vegetable, or nut	It is often healthier to eat an apple without peeling off the skin.	description_weak	0.3828
+50832	Blood	Vocab - Nouns II	A2	blood	noun	the red liquid that flows through the bodies of humans and animals	He needed a blood test to check if he was healthy enough.	unique	1.0000
+50833	Body	Vocab - Nouns II	A1	body	noun	the whole physical structure of a human being or an animal	It is important to exercise regularly to keep your body healthy and strong.	description	0.6020
+50834	Mother	Vocab - Nouns II	A1	mother	noun	a female parent	She lives with her mother and two younger brothers in a small flat.	unique	1.0000
+50835	Father	Vocab - Nouns II	A1	father	noun	a male parent of a child or an animal	My father works as a teacher at the local primary school in town.	unique	1.0000
+50836	Parent	Vocab - Nouns II	A1	parent	noun	a person's father or mother	It is important for a parent to spend quality time with their children.	unique	1.0000
+50837	Brother	Vocab - Nouns II	A1	brother	noun	a boy or man who has the same parents as another person	I have one older brother and two younger sisters in my family.	unique	1.0000
+50838	Sister	Vocab - Nouns II	A1	sister	noun	a girl or woman who has the same parents as another person	My older sister is currently studying medicine at a university in London.	description	1.0000
+50839	Family	Vocab - Nouns II	A1	family	noun	a group of people who are related to each other, such as parents and children	Most of my family live in a small village in the north of England.	unique	1.0000
+50840	Friend	Vocab - Nouns II	A1	friend	noun	a person you know well and like, but who is not a relative	She is going to the cinema with a close friend this evening.	unique	1.0000
+50841	Child	Vocab - Nouns II	A1	child	noun	a young human who is not yet an adult	A small child was playing with a ball in the middle of the park.	description	0.4086
+50842	Baby	Vocab - Nouns II	A1	baby	noun	a very young child who cannot yet speak or walk	My sister is expecting a baby in the spring.	unique	1.0000
+50843	Boy	Vocab - Nouns II	A1	boy	noun	a male child or a young man	The young boy ran across the park to catch the ball his father threw.	unique	1.0000
+50844	Girl	Vocab - Nouns II	A1	girl	noun	a female child or a young woman	A group of young girls were playing football in the park.	description	0.5489
+50845	Man	Vocab - Nouns II	A1	man	noun	an adult male human being	A tall man in a dark suit was waiting at the entrance.	description	0.8255
+50846	Woman	Vocab - Nouns II	A1	woman	noun	an adult female human being	A young woman was sitting at the desk waiting for her appointment.	unique	1.0000
+50847	Husband	Vocab - Nouns II	A1	husband	noun	the man that a person is married to	Her husband works as a senior doctor at the local hospital in the city.	unique	1.0000
+50848	Wife	Vocab - Nouns II	A1	wife	noun	the woman that a person is married to	He lives in London with his wife and their two young children.	unique	1.0000
+50849	Son	Vocab - Nouns II	A1	son	noun	a person's male child	They have two daughters and a son who is still at school.	unique	1.0000
+50850	Daughter	Vocab - Nouns II	A1	daughter	noun	a person's female child	They have two sons and a daughter who is still at school.	unique	1.0000
+50851	Grandmother	Vocab - Nouns II	A1	grandmother	noun	the mother of your father or mother	Every Sunday we go to visit my grandmother and have tea with her.	unique	1.0000
+50852	Grandfather	Vocab - Nouns II	A1	grandfather	noun	the father of your father or mother	My grandfather still lives in the same small village where he was born.	unique	1.0000
+50853	Horse	Vocab - Nouns II	A1	horse	noun	a large animal with four legs, a mane, and a tail, used for riding or pulling heavy loads	The rider jumped off the horse and led it into the stable.	unique	1.0000
+50854	Cow	Vocab - Nouns II	A1	cow	noun	a large female animal kept on farms for its milk or meat	The farmer spent the whole morning milking the cows in the large barn.	unique	1.0000
+50855	Pig	Vocab - Nouns II	A1	pig	noun	a pink or brown farm animal with short legs and a curved tail, kept for its meat	The farmer kept several pigs in a large wooden pen near the main barn.	unique	1.0000
+50856	Sheep	Vocab - Nouns II	A1	sheep	noun	a farm animal with a thick woolly coat kept for its meat or wool	The farmer spent the whole morning moving the sheep into the top field.	unique	1.0000
+50857	Chicken	Vocab - Nouns II	A1	chicken	noun	a large bird that is often kept on a farm for its eggs or meat	The farmer keeps a flock of chickens in the field behind the house.	description	0.3969
+50860	Mouse	Vocab - Nouns II	A1	mouse	noun	a small animal with a long tail and a pointed face	The cat sat patiently by the hole waiting for the mouse to appear.	description	0.4535
+50861	Fish	Vocab - Nouns II	A1	fish	noun	a creature that lives in water, breathes through gills, and uses fins and a tail for swimming	The children enjoyed watching the colourful fish swimming in the large garden pond.	unique	1.0000
+50862	Bear	Vocab - Nouns II	A2	bear	noun	a large, heavy wild animal with thick fur and sharp claws	The children were excited to see a large brown bear at the wildlife park.	unique	1.0000
+50863	Lion	Vocab - Nouns II	A1	lion	noun	a large powerful wild animal of the cat family that lives in Africa and Asia	The pride of lions rested quietly in the shade of the large acacia tree.	description	0.5061
+50864	Monkey	Vocab - Nouns II	A2	monkey	noun	an animal with a long tail that lives in hot countries and climbs trees	We watched a small monkey swinging through the trees at the local zoo.	unique	1.0000
+50865	Snake	Vocab - Nouns II	A1	snake	noun	a long thin reptile with no legs and a smooth skin	We saw a small green snake slithering through the long grass in the garden.	unique	1.0000
+50866	Insect	Vocab - Nouns II	A2	insect	noun	a small creature with six legs and a body divided into three parts	Ants and bees are common insects that can be found in most gardens.	unique	1.0000
+50868	Bee	Vocab - Nouns II	B1	bee	noun	a black and yellow flying insect that can sting and makes honey	A large bee was buzzing around the bright flowers in the garden.	unique	1.0000
+50869	Spider	Vocab - Nouns II	A2	spider	noun	a small creature with eight legs that often spins a web to catch insects	A large spider was crawling slowly across the ceiling of the living room.	unique	1.0000
+50873	Rice	Vocab - Nouns II	A1	rice	noun	short, narrow white or brown seeds from a plant, which are cooked and eaten	We usually serve plain boiled rice with our spicy vegetable curry on Sunday evenings.	unique	1.0000
+50874	Meat	Vocab - Nouns II	A1	meat	noun	the flesh of an animal or bird eaten as food	I have decided to stop eating meat and become a vegetarian.	unique	1.0000
+50875	Cheese	Vocab - Nouns II	A1	cheese	noun	a type of food made from the pressed curds of milk	I usually have a cheese and tomato sandwich for my lunch.	unique	1.0000
+50876	Egg	Vocab - Nouns II	A1	egg	noun	a round or oval object with a hard shell, produced by a bird	He cracked an egg into the frying pan to make breakfast for everyone.	unique	1.0000
+50877	Soup	Vocab - Nouns II	A1	soup	noun	a liquid food made by boiling meat, vegetables, or fish in water	I usually have a bowl of hot tomato soup for my lunch.	unique	1.0000
+50878	Sugar	Vocab - Nouns II	A1	sugar	noun	a sweet substance, often in the form of white or brown crystals	Do you take sugar in your tea or do you prefer it plain?	unique	1.0000
+50879	Coffee	Vocab - Nouns II	A1	coffee	noun	a hot drink made from the roasted seeds of a tropical plant	I usually drink a cup of black coffee every morning before work.	description	0.4527
+50880	Tea	Vocab - Nouns II	A1	tea	noun	a hot drink made by infusing the dried leaves of a plant in boiling water	She sat down in the garden with a nice cup of tea and a book.	description	0.6462
+50881	Milk	Vocab - Nouns II	A1	milk	noun	a white liquid produced by female mammals to feed their young, or the same liquid from cows used as food by humans	Would you like a splash of cold milk in your tea or do you prefer it black?	unique	1.0000
+50882	Fruit	Vocab - Nouns II	A1	fruit	noun	the part of a plant that contains seeds and is often eaten as food	You should try to eat at least five portions of fresh fruit every day.	description_weak	0.3392
+50883	Vegetable	Vocab - Nouns II	A1	vegetable	noun	a plant or part of a plant that is eaten as food	It is important to eat plenty of fresh vegetables every single day.	unique	1.0000
+50884	Oil	Vocab - Nouns II	A2	oil	noun	a smooth liquid made from plants or animals, used in cooking or for the skin	Heat a little olive oil in a large frying pan before adding the onions.	description	0.4150
+50885	Butter	Vocab - Nouns II	A1	butter	noun	a soft yellow food made from cream, used in cooking or spread on bread	Would you like some butter on your toast or do you prefer jam?	unique	1.0000
+50887	Hospital	Vocab - Nouns II	A1	hospital	noun	a place where people who are ill or injured are treated by doctors and nurses	He had to stay in hospital for several days after the operation.	unique	1.0000
+50888	Office	Vocab - Nouns II	A1	office	noun	a room, set of rooms, or building where people work at desks	I usually arrive at the office at nine o'clock every morning.	description	0.7995
+50889	Bank	Vocab - Nouns II	A1	bank	noun	an organisation that provides financial services, such as keeping money safe and lending money	I need to go to the bank to withdraw some cash for the trip.	description	0.2701
+50890	Library	Vocab - Nouns II	A1	library	noun	a building or room where books, magazines, and other materials are kept for people to read or borrow	I spent the whole afternoon studying for my exams in the local library.	description_weak	0.4945
+50891	Hotel	Vocab - Nouns II	A1	hotel	noun	a building where people stay and pay for meals and rooms	We decided to stay in a small hotel near the centre of London.	unique	1.0000
+50892	Church	Vocab - Nouns II	A2	church	noun	a building where Christians go to worship	The old stone church stands in the middle of the village square.	description	0.4979
+50893	Restaurant	Vocab - Nouns II	A1	restaurant	noun	a place where you can buy and eat a meal	We decided to go to a small Italian restaurant for dinner.	unique	1.0000
+50894	Morning	Vocab - Nouns II	A1	morning	noun	the part of the day from the time when the sun rises until midday	I usually drink a large cup of coffee first thing in the morning.	unique	1.0000
+50895	Evening	Vocab - Nouns II	A1	evening	noun	the part of the day between the end of the afternoon and the time you go to bed	I enjoy relaxing in the garden on a warm summer evening after work.	unique	1.0000
+50896	Week	Vocab - Nouns II	A1	week	noun	a period of seven days, especially from Monday to Sunday	I am going to visit my grandparents for a week during the holidays.	unique	1.0000
+50897	Year	Vocab - Nouns II	A2	year	noun	a period of twelve months starting from any particular date	She has been working for this company for over a year now.	description	0.4731
+50898	Day	Vocab - Nouns II	A1	day	noun	the time between sunrise and sunset when it is light outside	It was a beautiful day so we decided to go for a walk.	description_weak	0.3805
+50899	Month	Vocab - Nouns II	A1	month	noun	one of the twelve periods of time into which a year is divided	It has been a very busy month for everyone in the sales department.	unique	1.0000
+50900	Hour	Vocab - Nouns II	A1	hour	noun	a period of 60 minutes; one of the 24 parts of a day	The journey to the airport takes about one hour by train from here.	description	0.4287
+50901	Wind	Vocab - Nouns II	A2	wind	noun	a natural current of air that moves across the earth's surface	The strong wind blew several large branches off the trees during the storm.	unique	1.0000
+50902	Fire	Vocab - Nouns II	A1	fire	noun	the heat, light, and flames produced when something burns	The campers sat around the fire to keep warm at night.	description	0.8751
+50903	Ice	Vocab - Nouns II	A1	ice	noun	water that has frozen and become solid	The lake was covered in a thick layer of ice during the winter.	unique	1.0000
+50904	Earth	Vocab - Nouns II	A2	earth	noun	the planet on which we live, often distinguished from other planets	The astronauts looked back at the Earth from their small spacecraft window.	description_weak	0.4196
+50905	Stone	Vocab - Nouns II	A2	stone	noun	a hard solid mineral substance that is found in the ground	The castle walls were built of heavy grey stone many hundreds of years ago.	cefr_tiebreak	0.1823
+50906	Sand	Vocab - Nouns II	B1	sand	noun	a substance that consists of very small grains of rock, found on beaches and in deserts	The children spent the whole afternoon playing in the sand on the beach.	unique	1.0000
+50907	Grass	Vocab - Nouns II	A2	grass	noun	a common wild plant with narrow green leaves that grows on the ground	The children were playing on the green grass in the middle of the park.	unique	1.0000
+50908	Leaf	Vocab - Nouns II	A1	leaf	noun	one of the flat green parts of a plant that grow from a stem or branch	In the autumn, the leaves on the trees turn brown and fall to the ground.	description	0.5608
+50910	Name	Vocab - Nouns II	A1	name	noun	a word or words by which a person, animal, place or thing is known	Please write your full name and address at the top of the form.	unique	1.0000
+50911	Be	Vocab - Verbs I	A1	be	verb	to exist or be present in a particular place or situation	There are several books on the table in the living room.	description	0.5985
+50912	Have	Vocab - Verbs I	A1	have	verb	to own, hold, or possess something	I have a small car that I use to drive to work every day.	description	0.6990
+50913	Do	Vocab - Verbs I	A1	do	verb	to perform an action, activity, or job	What are you going to do when you finish your university degree?	description	0.5652
+50914	Say	Vocab - Verbs I	A1	say	verb	to speak or write something, especially using particular words	She didn't say a word about her new job all evening.	unique	1.0000
+50915	Get	Vocab - Verbs I	A1	get	verb	to receive, obtain, or buy something	I need to get some milk from the local shop on my way home.	description	0.7875
+50916	Make	Vocab - Verbs I	A1	make	verb	to create or prepare something by combining materials or putting parts together	I am going to make a cake for my sister's birthday party.	description	0.3811
+50917	Go	Vocab - Verbs I	A1	go	verb	to move or travel from one place to another	We are planning to go to the cinema this Friday evening.	description	0.7409
+50918	Know	Vocab - Verbs I	A1	know	verb	to have information or facts about something in your mind	I do not know the answer to that difficult question right now.	description_weak	0.3304
+50919	Take	Vocab - Verbs I	A1	take	verb	to carry or move something or someone from one place to another	Don't forget to take your umbrella with you when you go out.	description	0.6050
+50920	See	Vocab - Verbs I	A1	see	verb	to use your eyes to look at somebody or something	I can see the mountains in the distance from my bedroom window.	description	0.5943
+50921	Come	Vocab - Verbs I	A1	come	verb	to move towards or arrive at a place where the speaker is	Please come to my office when you have finished writing that short report.	description	0.5529
+50922	Think	Vocab - Verbs I	A1	think	verb	to use your mind to consider something or to form an opinion	I need some time to think about your offer before I decide.	description	0.5667
+50923	Look	Vocab - Verbs I	A1	look	verb	to turn your eyes in a particular direction to see what is there	If you look closely, you can see the tiny insects on the leaf.	description_weak	0.2960
+50924	Want	Vocab - Verbs I	A1	want	verb	to have a desire or a wish for something	Do you want another cup of tea before you start your work?	description	0.7993
+50925	Use	Vocab - Verbs I	A1	use	verb	to do something with a machine, object, or method for a particular purpose	You should use a sharp knife if you want to cut the bread easily.	description	0.4441
+50926	Find	Vocab - Verbs I	A1	find	verb	to discover somebody/something by searching for them or by chance	I managed to find my lost keys under the sofa this morning.	description	0.4692
+50927	Give	Vocab - Verbs I	A1	give	verb	to hand something to somebody so that they can look at it, use it or keep it	Can you give me that book on the table, please?	description	0.4337
+50928	Tell	Vocab - Verbs I	B1	tell	verb	to know or recognise something from what you see, hear, or experience	It is often difficult to tell the difference between these two types of bird.	description_weak	0.3343
+50929	Work	Vocab - Verbs I	A1	work	verb	to have a job or to spend time doing something that requires effort	My sister works as a nurse in a large hospital in central London.	description	0.3605
+50930	Call	Vocab - Verbs I	A1	call	verb	to give somebody or something a particular name	They decided to call their daughter Sophie after her grandmother.	description	0.3073
+50931	Try	Vocab - Verbs I	A1	try	verb	to make an effort to do something or to see if it is possible	I will try to finish my homework before the football match starts tonight.	description	0.5809
+50932	Ask	Vocab - Verbs I	A2	ask	verb	to invite somebody to go somewhere or to do something with you	He finally gathered the courage to ask her out for a coffee.	description_weak	0.3434
+50933	Need	Vocab - Verbs I	A1	need	verb	to require something because it is essential or very important	I need some help with these heavy bags if you are not busy.	unique	1.0000
+50934	Feel	Vocab - Verbs I	A1	feel	verb	to experience a particular physical sensation or a specific emotion	I feel very tired after working in the garden all day.	description	0.6290
+50935	Become	Vocab - Verbs I	A1	become	verb	to start to be something or to begin to have a particular quality	It was starting to become dark as we finally reached the small village.	unique	1.0000
+50936	Leave	Vocab - Verbs I	A1	leave	verb	to go away from a person or place	I will leave the office at five o'clock today.	description	0.6829
+50937	Put	Vocab - Verbs I	A1	put	verb	to move something into a particular place, position, or state	Please put your dirty clothes in the washing basket in the bathroom.	description	0.3292
+50938	Mean	Vocab - Verbs I	A2	mean	verb	to intend to say or do something	I am sorry if I upset you; I didn't mean to be rude.	description	0.6068
+50939	Keep	Vocab - Verbs I	A1	keep	verb	to continue to have or hold something and not give it back	You can keep the change from the coffee I bought for you.	description	0.4568
+50941	Begin	Vocab - Verbs I	A1	begin	verb	to start to happen or exist; to start doing something	The class will begin at nine o'clock in the morning.	unique	1.0000
+50942	Seem	Vocab - Verbs I	A2	seem	verb	to give the impression of being or doing something	The new neighbours seem very friendly and have invited us for tea.	unique	1.0000
+50943	Help	Vocab - Verbs I	A1	help	verb	to make it easier for somebody to do something by doing part of the work	Could you help me carry these heavy shopping bags into the kitchen, please?	unique	1.0000
+50944	Show	Vocab - Verbs I	B1	show	verb	to prove something or make it clear by giving evidence	The latest figures show that the economy is starting to improve.	description	0.4249
+50945	Hear	Vocab - Verbs I	A1	hear	verb	to be aware of sounds with your ears	She could hear the sound of children playing in the park nearby.	description	0.5576
+50946	Play	Vocab - Verbs I	A1	play	verb	to take part in a game or sport	The children like to play football in the park every Saturday morning.	description	0.7821
+50947	Run	Vocab - Verbs I	A1	run	verb	to move using your legs at a speed that is faster than walking	The children had to run fast to catch the bus before it pulled away.	description_weak	0.2068
+50948	Move	Vocab - Verbs I	A1	move	verb	to change position or to make somebody or something change position	Please do not move while I am trying to take your photograph.	description	0.5576
+50950	Live	Vocab - Verbs I	A1	live	verb	to have your home in a particular place	My grandparents live in a small village near the coast of Cornwall.	unique	1.0000
+50951	Believe	Vocab - Verbs I	A1	believe	verb	to feel sure that something is true or that somebody is telling the truth	I find it very hard to believe anything that he says to me.	description_weak	0.4255
+50952	Bring	Vocab - Verbs I	A1	bring	verb	to come to a place with somebody or something	Don't forget to bring your umbrella in case it starts to rain.	description	0.6073
+50954	Write	Vocab - Verbs I	A1	write	verb	to make letters or numbers on a surface, especially using a pen or pencil	Please write your name and address clearly at the top of the page.	description	0.5292
+50955	Sit	Vocab - Verbs I	A1	sit	verb	to rest your weight on your bottom with your back upright, usually on a chair	Please come into the living room and sit down on the comfortable sofa.	description	0.4395
+50956	Stand	Vocab - Verbs I	A1	stand	verb	to be in a vertical position on your feet	I had to stand on the bus because there were no seats left.	description	0.4047
+50957	Lose	Vocab - Verbs I	A2	lose	verb	to have something taken away from you or no longer have it	Many workers are afraid they will lose their jobs next month.	description	0.4289
+50958	Pay	Vocab - Verbs I	A1	pay	verb	to give somebody money for work, goods, or services	I need to pay the waiter for our meal before we can leave.	description	0.6473
+50959	Meet	Vocab - Verbs I	A1	meet	verb	to come together with somebody at a particular time and place	I will meet you outside the cinema at seven o'clock tonight.	description	0.4076
+50961	Continue	Vocab - Verbs I	A2	continue	verb	to keep happening or existing without stopping, or to keep doing something	The rain will continue throughout the afternoon, so please take an umbrella.	description	0.4600
+50962	Learn	Vocab - Verbs I	A1	learn	verb	to gain knowledge or skill by study, experience, or being taught	Children usually learn to speak their first language by listening to their parents.	description	0.6853
+50963	Change	Vocab - Verbs I	A1	change	verb	to become different or to make somebody or something different	The weather is starting to change as we move into autumn.	description	0.5994
+50964	Lead	Vocab - Verbs I	B1	lead	verb	to be in control of a group of people, a country, or a situation	She was chosen to lead the project because of her extensive professional experience.	description	0.4274
+50966	Follow	Vocab - Verbs I	A1	follow	verb	to happen or come after something else in time or order	A short period of silence followed the announcement of the election results.	description	0.3940
+50967	Stop	Vocab - Verbs I	A1	stop	verb	to finish doing something or to not continue an activity	You should stop biting your nails because it is a very bad habit.	description	0.4261
+50968	Create	Vocab - Verbs I	A1	create	verb	to make something happen or exist; to produce something new	The government plans to create more jobs for young people this year.	unique	1.0000
+50970	Read	Vocab - Verbs I	A1	read	verb	to look at and understand the meaning of written or printed words	I like to read a few chapters of a book before going to sleep.	description_weak	0.3242
+50971	Allow	Vocab - Verbs I	A2	allow	verb	to let somebody do something or let something happen; to permit	The management does not allow smoking anywhere inside the main office building.	description	0.6349
+50973	Spend	Vocab - Verbs I	A1	spend	verb	to use time for a particular purpose or in a particular place	We decided to spend the entire weekend relaxing by the seaside.	description	0.3648
+50974	Grow	Vocab - Verbs I	A2	grow	verb	to gradually become something or begin to do something	As the evening went on, it began to grow dark and cold.	description_weak	0.3243
+50975	Open	Vocab - Verbs I	A1	open	verb	to move a door, window, or lid so that an opening is no longer covered	He opened the window to let some cool air into the room.	description_weak	0.2003
+50976	Walk	Vocab - Verbs I	A1	walk	verb	to move along by putting one foot in front of the other	We decided to walk to the station instead of taking the bus.	description_weak	0.2990
+50977	Win	Vocab - Verbs I	A1	win	verb	to be the most successful in a competition, game, or election	Our local football team managed to win the championship for the first time.	description	0.3739
+50978	Offer	Vocab - Verbs I	A2	offer	verb	to say that you are willing to do something for somebody or give something to somebody	He offered to help me with my heavy suitcases at the station.	description_weak	0.3797
+50979	Remember	Vocab - Verbs I	A1	remember	verb	to have in your mind a person, place, or experience from the past	I can still remember the first time I visited London when I was a child.	description_weak	0.2720
+50980	Love	Vocab - Verbs I	A1	love	verb	to have very strong feelings of liking and caring for somebody	She really loves her grandchildren and visits them every single weekend.	unique	1.0000
+50981	Consider	Vocab - Verbs I	A2	consider	verb	to think about something carefully, especially before making a choice or decision	You should consider all the options before you make a final decision.	description	0.5667
+50982	Appear	Vocab - Verbs I	A2	appear	verb	to start to be seen or to arrive at a place	A small figure began to appear on the horizon as the sun rose.	description_weak	0.3079
+50983	Buy	Vocab - Verbs I	A1	buy	verb	to obtain something by paying money for it	I am going to the shops to buy some milk and a newspaper.	unique	1.0000
+50984	Wait	Vocab - Verbs I	A1	wait	verb	to stay in a particular place until something happens or someone arrives	I had to wait for over an hour at the bus stop this morning.	unique	1.0000
+50985	Serve	Vocab - Verbs I	A2	serve	verb	to give somebody food or drink, for example in a restaurant or shop	The waiter arrived to serve our main course just as we finished the starters.	description	0.5292
+50986	Die	Vocab - Verbs I	B2	die	verb	to stop working or functioning	My phone died just as I was about to call for a taxi.	description_weak	0.3600
+50987	Send	Vocab - Verbs I	A1	send	verb	to make something go or be taken to a place, especially by post or email	I will send you an email with all the details tomorrow morning.	description	0.4502
+50989	Build	Vocab - Verbs I	A1	build	verb	to make something by putting bricks, wood, or other materials together	They are planning to build a new primary school in the village.	description	0.4859
+50990	Stay	Vocab - Verbs I	A1	stay	verb	to continue to be in a particular place or situation and not leave	I decided to stay at home and watch a film instead of going out.	description	0.6190
+50991	Fall	Vocab - Verbs I	A1	fall	verb	to move downwards quickly and without control from a higher level	Be careful not to fall on the ice while you are walking to school.	description	0.3270
+50992	Cut	Vocab - Verbs I	A1	cut	verb	to use a sharp tool such as a knife or scissors to divide or open something	She used a sharp knife to cut the cake into eight equal slices.	description_weak	0.3021
+50993	Reach	Vocab - Verbs I	A2	reach	verb	to arrive at a place or a particular point in time	They finally managed to reach the hotel just before the sun went down.	description	0.5055
+50994	Raise	Vocab - Verbs I	A2	raise	verb	to lift something to a higher position or level	Please raise your hand if you know the answer to the teacher's question.	description	0.5704
+50995	Pass	Vocab - Verbs I	A2	pass	verb	to move past something or somebody or go further than them	I saw him pass my house on his way to the station.	description	0.5628
+50997	Decide	Vocab - Verbs I	A1	decide	verb	to choose something after thinking about several possibilities	I can't decide which dress to wear for the party tonight.	description	0.4467
+50998	Return	Vocab - Verbs I	A1	return	verb	to come or go back to a place that you were in before	She decided to return to London after living in Paris for three years.	description	0.6329
+50999	Explain	Vocab - Verbs I	A1	explain	verb	to tell somebody about something in a way that makes it easy to understand	The teacher took some time to explain the rules of the game to us.	description_weak	0.2567
+51000	Hope	Vocab - Verbs I	A1	hope	verb	to want something to happen and think that it is possible	I hope that you have a wonderful time on your summer holiday.	unique	1.0000
+51002	Carry	Vocab - Verbs I	A1	carry	verb	to support the weight of somebody or something and move them	He helped her carry the heavy shopping bags into the kitchen.	description_weak	0.2783
+51003	Break	Vocab - Verbs I	A1	break	verb	to separate into two or more pieces, or to make something do this	Be careful not to break that expensive glass vase while you are cleaning.	description_weak	0.2906
+51004	Receive	Vocab - Verbs I	A2	receive	verb	to get or accept something that is sent or given to you	She was delighted to receive a beautiful bunch of flowers on her birthday.	description	0.8360
+51005	Agree	Vocab - Verbs I	A1	agree	verb	to have the same opinion as somebody or to say that you do	I agree with you that the weather is much better in the south.	description	0.5608
+51006	Support	Vocab - Verbs I	A2	support	verb	to help or encourage somebody by saying or showing that you agree with them	My family and friends supported me throughout the entire duration of my university studies.	unique	1.0000
+51008	Produce	Vocab - Verbs I	A2	produce	verb	to make or grow something, especially in large quantities to be sold	This factory can produce over five hundred cars every single day to meet high demand.	description	0.3734
+51009	Eat	Vocab - Verbs I	A1	eat	verb	to put food into your mouth and chew and swallow it	We usually eat our main meal of the day in the evening.	unique	1.0000
+51010	Cover	Vocab - Verbs I	A2	cover	verb	to put something over or on top of something else	Please cover the food with a cloth to keep the flies away.	description	0.5526
+51116	Good	Vocab - Adjectives I	A1	good	adjective	of a high standard or quality	The hotel we stayed in was very good and the staff were helpful.	description	0.3438
+51121	Great	Vocab - Adjectives I	A1	great	adjective	very large in amount, degree, or size	The project was a great success and earned the company much money.	description	0.5050
+51122	Little	Vocab - Adjectives I	A1	little	adjective	small in size, amount, or degree	The little girl was playing with her toys in the garden.	unique	1.0000
+51126	Right	Vocab - Adjectives I	A1	right	adjective	correct according to the facts or a particular situation	Please make sure you have the right tools before you start the job.	description	0.4211
+51127	Big	Vocab - Adjectives I	A1	big	adjective	large in size, degree, or amount	They live in a big house in the suburbs with a very large garden.	description	0.6078
+51128	High	Vocab - Adjectives I	A1	high	adjective	measuring a long distance from the bottom to the top	The garden is surrounded by a high brick wall for privacy.	description	0.2295
+51131	Large	Vocab - Adjectives I	A1	large	adjective	big in size or quantity; of a size that is greater than average	The company has a large office in the centre of London.	unique	1.0000
+51134	Young	Vocab - Adjectives I	A1	young	adjective	having lived or existed for only a short time; not old	The young girl was excited to start her first day at primary school.	unique	1.0000
+51137	Public	Vocab - Adjectives I	B1	public	adjective	known to many people; not kept secret or private	The news of their divorce became public after it was reported in the newspapers.	description	0.2016
+51139	Same	Vocab - Adjectives I	A1	same	adjective	exactly like another person or thing; not different	We have lived in the same house for more than twenty years.	unique	1.0000
+51143	Major	Vocab - Adjectives I	A2	major	adjective	very large, important, or serious when compared with others	The company has just signed a major contract with a new supplier.	unique	1.0000
+51144	Better	Vocab - Adjectives I	A1	better	adjective	of a higher standard or quality than something else or than before	The service in this restaurant is much better than it used to be.	description	0.4067
+51149	Free	Vocab - Adjectives I	B1	free	adjective	not restricted or controlled by another person, a government, or a set of rules	Every citizen should have the right to a free press and independent legal advice.	description	0.2566
+51151	True	Vocab - Adjectives I	A1	true	adjective	connected with facts rather than things that have been invented	The film is based on a true story about a famous explorer.	description_weak	0.1967
+51152	Federal	Vocab - Adjectives I	B1	federal	adjective	connected with a system of government in which several states form a central government but remain independent in internal affairs	The federal government is responsible for national defence and the country's foreign policy.	unique	1.0000
+51153	International	Vocab - Adjectives I	A2	international	adjective	involving or shared by two or more countries	The airport handles hundreds of international flights to various countries every day.	unique	1.0000
+51156	Easy	Vocab - Adjectives I	B1	easy	adjective	relaxed and without worry, pain, or trouble	He has a very easy manner that makes everyone feel comfortable.	description	0.2543
+51157	Clear	Vocab - Adjectives I	A2	clear	adjective	easy to understand and not causing any confusion	The instructions were very clear, so I finished the task quickly.	description	0.4080
+51158	Recent	Vocab - Adjectives I	A2	recent	adjective	that happened or began only a short time ago	There have been many changes in the company during recent years.	unique	1.0000
+51159	Certain	Vocab - Adjectives I	A2	certain	adjective	completely sure that something is true or will happen	I am certain that I locked the front door before leaving.	description	0.2552
+51162	Red	Vocab - Adjectives I	A1	red	adjective	having the colour of blood or fire	She wore a bright red dress that stood out in the crowd.	unique	1.0000
+51164	Available	Vocab - Adjectives I	A2	available	adjective	that you can get, buy, or use	Further information is available on our website for anyone who is interested.	description	0.2355
+51170	Wrong	Vocab - Adjectives I	B1	wrong	adjective	not morally right or acceptable	It is wrong to take things that do not belong to you without asking.	description	0.3978
+51171	Private	Vocab - Adjectives I	B1	private	adjective	belonging to or for the use of one particular person or group only	The hotel has a private beach that is only for the use of guests.	description_weak	0.2308
+51177	Natural	Vocab - Adjectives I	A1	natural	adjective	existing in nature; not made or caused by humans	This fruit juice contains no added sugar and is made from purely natural ingredients.	description	0.4709
+51179	Similar	Vocab - Adjectives I	A1	similar	adjective	like somebody or something but not exactly the same	My brother and I have very similar views on most political issues.	unique	1.0000
+51180	Hot	Vocab - Adjectives I	A1	hot	adjective	having a high temperature; producing a lot of heat	Be careful because the soup is very hot and might burn you.	description	0.3801
+51182	Central	Vocab - Adjectives I	B1	central	adjective	located in the middle of an area or an object	The hotel is in a very central position, close to all the main shops.	description	0.3915
+51184	Serious	Vocab - Adjectives I	A2	serious	adjective	bad, dangerous, or important enough to need a lot of thought or attention	The doctor said that his injuries were serious but not life-threatening.	description_weak	0.2341
+51185	Ready	Vocab - Adjectives I	A1	ready	adjective	fully prepared for what you are going to do or what is going to happen	Are you ready to leave for the station yet?	description_weak	0.2458
+51187	Left	Vocab - Adjectives I	A1	left	adjective	on or towards the side of the body that is towards the west when facing north	Please write your name in the top left corner of the page.	unique	1.0000
+51190	Environmental	Vocab - Adjectives I	B1	environmental	adjective	connected with the natural conditions in which people, animals, and plants live	The government is facing pressure to change its policy on several environmental issues.	unique	1.0000
+51192	Blue	Vocab - Adjectives I	A1	blue	adjective	having the colour of a clear sky or the sea on a bright day	The sky was bright blue and there was not a cloud in sight.	description	0.2819
+51195	Various	Vocab - Adjectives I	B1	various	adjective	several different; of many different kinds	The author has lived in various countries around the world during her career.	unique	1.0000
+51196	Entire	Vocab - Adjectives I	B2	entire	adjective	including everything, everyone, or every part; whole or complete	I was so hungry that I managed to eat the entire pizza by myself.	unique	1.0000
+51197	Close	Vocab - Adjectives I	A2	close	adjective	only a short distance away in space or time	The hotel is very close to the beach and the city centre.	description	0.3411
+51198	Legal	Vocab - Adjectives I	B1	legal	adjective	connected with the law or allowed by the law	You should seek legal advice before you sign any official contract.	description	0.3848
+51199	Religious	Vocab - Adjectives I	B1	religious	adjective	believing strongly in a religion and obeying all its rules or principles	He comes from a very religious family who attend church every Sunday.	description	0.2030
+51200	Cold	Vocab - Adjectives I	A1	cold	adjective	having a low temperature; not hot or warm	It is much too cold to go swimming in the sea today.	description	0.3952
+51203	Green	Vocab - Adjectives I	A1	green	adjective	having the colour of grass or the leaves of most plants	The hills were covered in beautiful green grass after the rain.	description	0.3089
+51204	Nice	Vocab - Adjectives I	A1	nice	adjective	pleasant, enjoyable, or attractive	We had a very nice time walking through the park yesterday afternoon.	description	0.2647
+51208	Cultural	Vocab - Adjectives I	B1	cultural	adjective	connected with the culture of a particular society or group	The festival is a great way to celebrate our cultural heritage.	description_weak	0.1936
+51209	Modern	Vocab - Adjectives I	A1	modern	adjective	of the present time or recent times	Modern technology has completely changed the way we communicate with each other.	description	0.2855
+51210	Southern	Vocab - Adjectives I	B1	southern	adjective	located in, or connected with, the south part of a place	They spent their summer holidays exploring several small southern Italian villages.	unique	1.0000
+51213	Safe	Vocab - Adjectives I	A2	safe	adjective	protected from any danger, harm, or risk	The children are safe in the garden while their parents are watching them.	description	0.4591
+51215	Negative	Vocab - Adjectives I	A1	negative	adjective	expressing the answer 'no' or a refusal	We received a negative response to our request for more time and money.	description	0.2846

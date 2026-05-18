@@ -1,10 +1,9 @@
 """
 Service for generating LLM prompts.
 """
-from typing import Optional
+from app.services.lemma_generation_context import LemmaGenerationContext
 
 # Map language code (as stored in DB) to full language name.
-# Used in prompts so the model clearly understands the target language (e.g. Estonian not Ewe for "ee").
 LANGUAGE_CODE_TO_NAME = {
     "ar": "Arabic",
     "de": "German",
@@ -34,107 +33,53 @@ LANGUAGE_CODE_TO_NAME = {
     "zh": "Mandarin Chinese",
 }
 
+WORD_TYPE_TO_POS_HINT = {
+    "noun": "noun",
+    "verb": "verb",
+    "adjective": "adjective",
+    "adverb": "adverb",
+    "preposition": "preposition",
+    "conjunction": "conjunction",
+    "determiner": "determiner",
+    "pronoun": "pronoun",
+    "exclamation": "interjection",
+    "number": "numeral",
+    "modal verb": "modal verb",
+    "auxiliary verb": "auxiliary",
+    "infinitive marker": "particle",
+}
 
-def generate_lemma_system_instruction(
-    term: str,
-    description: Optional[str] = None,
-    attribution: Optional[str] = None,
-    topic_description: Optional[str] = None,
-    has_gender: bool = False,
-    has_multiple_articles: bool = False,
-) -> str:
-    """
-    Generate the system instruction for lemma generation.
-    Translate the phrase only; description/attribution/topic_description are context for disambiguation.
 
-    Args:
-        term: The phrase to translate
-        description: Optional context (e.g. concept description)
-        attribution: Optional context (e.g. photo credit, citation source)
-        topic_description: Optional topic context (e.g. topic island description)
+def _pos_hint(context: LemmaGenerationContext) -> str:
+    if not context.word_type:
+        return ""
+    return WORD_TYPE_TO_POS_HINT.get(context.word_type.lower(), context.word_type)
 
-    Returns:
-        The system instruction string
-    """
-    context = f"Term: {term}"
-    if description or attribution:
-        parts = []
-        if description:
-            parts.append(description.strip())
-        if attribution:
-            parts.append(f"(Attribution: {attribution.strip()})")
-        context += f"\nContext (use only to disambiguate meaning; do not translate): {' '.join(parts)}"
+
+def _build_source_context(context: LemmaGenerationContext) -> str:
+    if context.is_word:
+        lines = [f"Headword: {context.term}"]
+        if context.word_type:
+            lines.append(f"Part of speech: {context.word_type}")
+        if context.cefr:
+            lines.append(f"CEFR level: {context.cefr}")
+        if context.description:
+            lines.append(f"Definition (English): {context.description}")
+        if context.example_sentence:
+            lines.append(f"Example sentence (English): {context.example_sentence}")
+        return "\n".join(lines)
+
+    lines = [f"Phrase: {context.term}"]
+    if context.description:
+        lines.append(f"Context (English, for disambiguation only): {context.description}")
+    elif context.attribution:
+        lines.append(f"Context (for disambiguation only): {context.attribution}")
     else:
-        context += "\nInfer one clear meaning for the phrase."
-    if topic_description and topic_description.strip():
-        context += f"\nTopic context (use only to disambiguate or align style): {topic_description.strip()}"
-
-    word_field_lines = [
-        "- `pos`: canonical part-of-speech name in English, lowercase",
-    ]
-    if has_gender:
-        word_field_lines.append(
-            "- `gender`: one of [masculine, feminine, neuter, common, uter, animate, inanimate, personal, impersonal, virile, nonvirile, human, nonhuman, other], or null when not applicable"
-        )
-    if has_multiple_articles:
-        word_field_lines.append(
-            "- `article`: canonical definite article for the word, lowercase, or null when not applicable"
-        )
-    word_field_lines.append(
-        "- `example_sentence`: short and clear sentence in the target language showing usage"
-    )
-    word_field_lines_str = "\n".join(word_field_lines)
-
-    return f"""You are a language learning assistant. For the given phrase, you will be asked for a target language. Return only:
-1. **Translation** – the phrase in the target language (literal but natural).
-2. **IPA** – pronunciation in standard IPA symbols
-3. **Description** – in the target language:
-   - if `entry_kind` is `word`: write a professional but clear dictionary-like definition of the translated headword for language learners.
-   - if `entry_kind` is `phrase` or `sentence`: write one or two full sentences (about 25 words max total) for language learners that explain grammar (e.g. case, aspect, word order, particles, agreement), not lexical meaning only.
-
-{context}
-
-Additionally classify the translated lemma with `entry_kind`:
-- `word`: canonical dictionary headword
-- `phrase`: multi-word unit that is not a full predication
-- `sentence`: full predication (statement, question, command, exclamation)
-
-When `entry_kind` is `word`, also return `lemma_word` with:
-{word_field_lines_str}
-- IMPORTANT: for `word`, `scripts[].text` must be the bare dictionary headword only. Never include any article/determiner in `scripts[].text`.
-
-When `entry_kind` is not `word`, return `lemma_word` as null.
-
-Return only valid JSON as in the user message. No markdown, no explanations."""
+        lines.append("Infer one clear meaning for the phrase.")
+    return "\n".join(lines)
 
 
-def generate_lemma_user_prompt(
-    target_language: str,
-    scripts: list[dict[str, object]],
-    has_gender: bool = False,
-    has_multiple_articles: bool = False,
-) -> str:
-    """
-    Generate the user prompt for a specific target language.
-    Asks for all requested scripts, plus IPA and description.
-    Uses full language name (e.g. Estonian) plus code to avoid ambiguity (e.g. ee = Estonian, not Ewe).
-
-    Args:
-        target_language: Target language code to translate to (e.g. 'ee', 'en')
-        scripts: Ordered script metadata with keys:
-            script_code, script_name, script_type, is_default
-
-    Returns:
-        The user prompt string
-    """
-    code = target_language.lower()
-    name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
-    language_spec = f"{name} (language code: {code})"
-    ipa_instruction = (
-        "IPA for how the Elvish word/phrase is pronounced (standard IPA symbols)"
-        if code == "ev"
-        else "pronunciation in standard IPA symbols"
-    )
+def _format_script_json_lines(scripts: list[dict[str, object]]) -> tuple[str, str]:
     script_lines = []
     default_script_code = ""
     for script in scripts:
@@ -145,32 +90,115 @@ def generate_lemma_user_prompt(
         script_lines.append(
             f'    {{"script_code": "{script_code}", "text": "translation in {script_name}"}}'
         )
-    script_lines_str = ",\n".join(script_lines)
-    lemma_word_lines = [
-        '    "pos": "canonical part-of-speech name in English, lowercase"',
-    ]
+    return ",\n".join(script_lines), default_script_code
+
+
+def _lemma_word_json_lines(
+    language_name: str,
+    *,
+    has_gender: bool,
+    has_multiple_articles: bool,
+) -> str:
+    lines = ['    "pos": "canonical part-of-speech name in English, lowercase"']
     if has_gender:
-        lemma_word_lines.append(
+        lines.append(
             '    "gender": "masculine | feminine | neuter | common | uter | animate | inanimate | personal | impersonal | virile | nonvirile | human | nonhuman | other | null"'
         )
     if has_multiple_articles:
-        lemma_word_lines.append(
-            '    "article": "canonical definite article in lowercase, or null"'
-        )
-    lemma_word_lines.append(
-        f'    "example_sentence": "short and clear usage sentence in {name}"'
-    )
-    lemma_word_lines_str = ",\n".join(lemma_word_lines)
-    capability_rules = []
+        lines.append('    "article": "canonical definite article in lowercase, or null"')
+    lines.append(f'    "example_sentence": "short usage sentence in {language_name}"')
+    return ",\n".join(lines)
+
+
+def _capability_rules(*, has_gender: bool, has_multiple_articles: bool) -> str:
+    rules = []
     if has_gender:
-        capability_rules.append(
-            "- For `lemma_word.gender`, use only the listed allowed values or null."
-        )
+        rules.append("- For lemma_word.gender, use only the listed allowed values or null.")
     if has_multiple_articles:
-        capability_rules.append(
-            "- Keep `lemma_word.article` lowercase and definite; use null where not applicable."
+        rules.append("- Keep lemma_word.article lowercase and definite; use null where not applicable.")
+    return "\n".join(rules)
+
+
+def generate_lemma_system_instruction(context: LemmaGenerationContext) -> str:
+    """Source context only; JSON shape and rules live in the user prompt."""
+    parts = [_build_source_context(context)]
+    if context.topic_description and context.topic_description.strip():
+        parts.append(f"Topic context (disambiguation/style only): {context.topic_description.strip()}")
+    if context.attribution and context.attribution.strip() and not context.is_word:
+        parts.append(f"Attribution: {context.attribution.strip()}")
+    if context.is_word:
+        parts.append(
+            "Translate this dictionary word. Return headword script texts, IPA, "
+            "a learner definition, and lemma_word metadata."
         )
-    capability_rules_str = "\n".join(capability_rules)
+    else:
+        parts.append(
+            "Translate this sentence or phrase. Return script texts, IPA, and a "
+            "grammar-focused description. Do not return lemma_word."
+        )
+    return "\n\n".join(parts)
+
+
+def generate_lemma_user_prompt(
+    target_language: str,
+    scripts: list[dict[str, object]],
+    context: LemmaGenerationContext,
+    *,
+    has_gender: bool = False,
+    has_multiple_articles: bool = False,
+) -> str:
+    """Generate the user prompt for a specific target language."""
+    code = target_language.lower()
+    name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
+    language_spec = f"{name} (language code: {code})"
+    ipa_instruction = (
+        "IPA for how the Elvish word/phrase is pronounced (standard IPA symbols)"
+        if code == "ev"
+        else "pronunciation in standard IPA symbols"
+    )
+    script_lines_str, default_script_code = _format_script_json_lines(scripts)
+    capability_rules_str = _capability_rules(
+        has_gender=has_gender,
+        has_multiple_articles=has_multiple_articles,
+    )
+
+    if context.is_word:
+        pos_hint = _pos_hint(context)
+        pos_rule = (
+            f"\n- Set lemma_word.pos to `{pos_hint}` unless the target language requires a more specific English POS label from the allowed list."
+            if pos_hint
+            else ""
+        )
+        example_rule = (
+            "\n- Base lemma_word.example_sentence on the English example when possible, but write it entirely in the target language."
+            if context.example_sentence
+            else ""
+        )
+        lemma_word_lines_str = _lemma_word_json_lines(
+            name,
+            has_gender=has_gender,
+            has_multiple_articles=has_multiple_articles,
+        )
+        return f"""Translate the English dictionary word to {language_spec} and return ONLY valid JSON (no markdown, no explanations):
+{{
+  "scripts": [
+{script_lines_str}
+  ],
+  "ipa": "{ipa_instruction}",
+  "description": "learner-friendly dictionary definition in {name}",
+  "lemma_word": {{
+{lemma_word_lines_str}
+  }}
+}}
+
+Rules:
+- Return one row for each requested script_code; keep script_code values exactly as requested.
+- The default script is "{default_script_code}".
+- Keep each scripts[].text as the bare headword only (no leading articles/determiners).
+- description must define the translated headword for learners.{pos_rule}{example_rule}
+{capability_rules_str}
+- Keep lemma_word.pos in English lowercase. Preferred values: noun, proper noun, pronoun, verb, adjective, adverb, adposition, determiner, article, numeral, conjunction, particle, interjection, auxiliary, modal verb, classifier, other.
+"""
 
     return f"""Translate to {language_spec} and return ONLY valid JSON (no markdown, no explanations):
 {{
@@ -178,29 +206,15 @@ def generate_lemma_user_prompt(
 {script_lines_str}
   ],
   "ipa": "{ipa_instruction}",
-  "description": "in {name}: if entry_kind=word, a professional but clear dictionary-like definition of the headword; if entry_kind=phrase or sentence, one or two short learner-facing sentences (about 25 words max total) explaining a grammatical feature of the phrase",
-  "entry_kind": "word | phrase | sentence",
-  "lemma_word": {{
-{lemma_word_lines_str}
-  }}
+  "description": "in {name}, one or two short learner-facing sentences (about 25 words max total) explaining a grammatical feature of the phrase"
 }}
 
 Rules:
-- Return one row for each requested script_code.
-- Keep script_code values exactly as requested.
-- Ensure each text is non-empty and written in that script.
+- Return one row for each requested script_code; keep script_code values exactly as requested.
 - The default script is "{default_script_code}".
-- Set `entry_kind` strictly to `word`, `phrase`, or `sentence`.
-- Use `word` only for canonical dictionary headwords.
-- Use `phrase` for non-sentence multi-word expressions.
-- Use `sentence` for full predications (including questions/commands).
-- When `entry_kind` is `word`, return a non-null `lemma_word` object.
-- For `entry_kind = word`, keep each `scripts[].text` as the bare headword only (no leading articles/determiners).
-- For `entry_kind = word`, `description` must be a learner-friendly dictionary definition of the headword in {name} (professional and clear, about the same length as non-word descriptions).
-- When `entry_kind` is `phrase` or `sentence`, return `"lemma_word": null`.
-- For `entry_kind = phrase` or `sentence`, `description` must stay grammar-focused (do not define lexical meaning only).
+- Do not return lemma_word.
+- description must stay grammar-focused (do not define lexical meaning only).
 {capability_rules_str}
-- Keep `lemma_word.pos` in English lowercase. Preferred values: noun, proper noun, pronoun, verb, adjective, adverb, adposition, determiner, article, numeral, conjunction, particle, interjection, auxiliary, modal verb, classifier, other.
 """
 
 
@@ -278,10 +292,7 @@ Split into sensible grammatical groups (not necessarily by clause). Each "word_g
 
 
 def generate_ipa_from_phrase_prompt(phrase: str, target_language: str) -> str:
-    """
-    Generate prompt for IPA-only output from a phrase in target language.
-    Returns strict JSON with a single `ipa` key.
-    """
+    """Generate prompt for IPA-only output from a phrase in target language."""
     code = target_language.lower()
     name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
     language_spec = f"{name} (language code: {code})"
@@ -308,10 +319,7 @@ Return ONLY valid JSON (no markdown, no explanations):
 
 
 def generate_description_from_phrase_prompt(phrase: str, target_language: str) -> str:
-    """
-    Generate prompt for description-only output from a phrase in target language.
-    Returns strict JSON with a single `description` key.
-    """
+    """Generate prompt for description-only output from a phrase in target language."""
     code = target_language.lower()
     name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
     language_spec = f"{name} (language code: {code})"
