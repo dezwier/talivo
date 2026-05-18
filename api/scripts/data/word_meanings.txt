@@ -634,7 +634,63 @@ A1	moment	noun	a very short period of time	Wait a moment while I find my keys in
 A1	Monday	noun	the day of the week after Sunday and before Tuesday	Most people in the UK start their working week on Monday morning.
 A1	money	noun	the coins or notes that you use to buy things	I need to earn some money before I can afford a holiday abroad.
 A1	month	noun	one of the twelve periods of time into which a year is divided	It has been a very busy month for everyone in the sales department.
+A1	more	adverb	to a greater degree or extent; used to form the comparative	You should try to be more careful when you cross the road.
+A1	more	determiner	a larger number or amount of people or things	We need to buy some more milk for the cereal tomorrow morning.
+A1	more	pronoun	a larger number or amount of people or things than before	Some people enjoyed the film, but more found it quite boring.
+A1	morning	noun	the part of the day from the time when the sun rises until midday	I usually drink a large cup of coffee first thing in the morning.
+A1	most	adverb	used to form the superlative of many adjectives and adverbs	This is the most interesting book I have read in a long time.
+A1	most	determiner	the largest number or amount of something	Most people in the office prefer to start work early in the morning.
+A1	most	pronoun	the largest number or amount of people or things	Most of the students had already finished their exams before the weekend.
+A1	mother	noun	a female parent	She lives with her mother and two younger brothers in a small flat.
+A1	mountain	noun	a very high hill, often with rocks near the top	We enjoyed a beautiful view of the snow-capped mountain from our hotel window.
+A1	mouse	noun	a small animal with a long tail and a pointed face	The cat sat patiently by the hole waiting for the mouse to appear.
+A1	mouse	noun	a small device that you move with your hand to control a computer	Simply click the mouse on the icon to open the new software program.
+A1	mouth	noun	the part of the face that you use for eating and speaking	He opened his mouth to say something but then decided to stay silent.
+A1	move	verb	to change position or to make somebody or something change position	Please do not move while I am trying to take your photograph.
+A1	movie	noun	a series of moving pictures recorded with sound that tells a story	We are going to the cinema to see the latest horror movie tonight.
+A1	much	adverb	to a great degree or very often	Thank you very much for your help with my heavy luggage today.
+A1	much	determiner	used with uncountable nouns to mean a large amount of something	I do not have much money left after paying all the bills.
+A1	much	pronoun	a large amount of something	Much of what he said was true, even if it was difficult to hear.
+A1	museum	noun	a building where objects of historical, scientific, or artistic interest are kept	The local museum has a wonderful collection of ancient Roman coins.
+A1	music	noun	sounds that are arranged in a way that is pleasant or exciting to listen to	She enjoys listening to classical music while she is studying for exams.
+A1	must	modal verb	used to say that something is necessary or very important	You must remember to lock the front door when you leave the house.
+A1	my	determiner	belonging to or connected with the person who is speaking or writing	I need to find my glasses before I can start reading this book.
+A1	name	noun	a word or words by which a person, animal, place or thing is known	Please write your full name and address at the top of the form.
+A1	name	verb	to give a name to a person, animal, place or thing	They decided to name their new baby daughter after her grandmother.
+A1	natural	adjective	existing in nature; not made or caused by humans	This fruit juice contains no added sugar and is made from purely natural ingredients.
+A1	near	adjective	only a short distance away in space or time	The nearest post office is just around the corner from the supermarket.
+A1	near	adverb	at or to a short distance away in space or time	The exams are drawing near, so I must start studying every evening.
+A1	near	preposition	at a short distance from somebody or something	Do you live near the city centre or in the suburbs?
+A1	need	verb	to require something because it is essential or very important	I need some help with these heavy bags if you are not busy.
+A1	negative	adjective	expressing the answer 'no' or a refusal	We received a negative response to our request for more time and money.
+A1	neighbor	noun	a person who lives next to or very near you	Our next-door neighbour is very friendly and often helps us with the garden.
+A1	neighborhood	noun	a particular area of a town or city and the people living there	They have recently moved to a very quiet neighbourhood on the outskirts of London.
+A1	never	adverb	not at any time; not on any occasion	I have never been to Japan, but I would love to go one day.
+A1	new	adjective	not existing before; recently made, invented, introduced, or bought	I need to buy a new pair of shoes for the wedding next week.
+A1	news	noun	new information about something that has happened recently	I have some good news for you regarding your job application.
+A1	newspaper	noun	a set of large printed sheets of paper containing news, articles, and advertisements	He sat in the cafe reading a daily newspaper and drinking coffee.
+A1	next	adjective	coming straight after the current one in time, order, or space	The next train to London leaves from platform four in ten minutes.
+A1	next	adverb	at the time or event immediately following the present one	What happened next after you finished your conversation with the manager?
+A1	next to	preposition	in or into a position right beside somebody or something	The pharmacy is located next to the supermarket on the high street.
+A1	nice	adjective	kind, friendly, or polite	It was very nice of you to help me with my heavy bags.
+A1	nice	adjective	pleasant, enjoyable, or attractive	We had a very nice time walking through the park yesterday afternoon.
+A1	night	noun	the time between evening and morning when it is dark and most people sleep	The stars were shining brightly in the clear sky during the middle of the night.
+A1	nine	number	the number 9	The children were divided into nine groups for the school sports day.
+A1	nineteen	number	the number 19	It took nineteen hours for the rescue team to reach the remote village.
+A1	ninety	number	the number 90	The speed limit on this stretch of the motorway is ninety kilometres per hour.
+A1	no	determiner	not any; used to say that something does not exist or is not allowed	There is no reason to be worried about the results of your exam.
+A1	no	exclamation	used to give a negative answer to a question, request or offer	No, I don't think I will be able to come to the party.
+A1	no one	pronoun	not a single person; nobody	I knocked on the door several times but no one answered my call.
+A1	nobody	pronoun	not any person; no one	I knocked on the door for several minutes but nobody answered the bell.
+A1	north	adjective	located in or towards the north; facing the north	The north coast of Scotland is famous for its beautiful and rugged scenery.
+A1	north	adverb	towards the north direction	We travelled north for three hours before reaching the border of the country.
+A1	north	noun	the direction that is on your left when you watch the sun rise	The birds fly towards the north during the spring to find cooler weather.
+A1	nose	noun	the part of the face that you breathe through and smell with	She has a small scar on her nose from a childhood cycling accident.
+A1	not	adverb	used to give a negative meaning to a word or to a sentence	She is not coming to the party with us this evening.
+A1	note	noun	a short piece of writing that you use to help you remember something	I left a note on the fridge to remind him about dinner.
+A1	nothing	pronoun	not anything; no single thing	There was nothing in the cupboard except for an old box of biscuits.
 A1	November	noun	the eleventh month of the year, between October and December	The weather usually starts to get much colder during the month of November.
+A1	now	adverb	at the present time; at this moment	I am busy right now, but I can help you in ten minutes.
 A1	October	noun	the tenth month of the year, between September and November	The leaves on the trees change colour beautifully during the month of October.
 A1	OK	adjective	good enough; not very good but not bad	The film was OK, but I have seen much better ones recently.
 A1	OK	adverb	in a way that is satisfactory or acceptable	Did everything go OK with your driving test this morning?
@@ -1358,6 +1414,39 @@ A2	model	noun	a particular version of a product, especially a vehicle or a machi
 A2	modern	adjective	new and involving the latest designs, methods, or equipment	The museum is a striking example of modern architecture in the city centre.
 A2	moment	noun	a particular point in time	At that moment, she realised that she had forgotten her passport at home.
 A2	monkey	noun	an animal with a long tail that lives in hot countries and climbs trees	We watched a small monkey swinging through the trees at the local zoo.
+A2	moon	noun	the large round object that shines in the sky at night and moves around the earth	The moon was so bright that we could see the path through the woods.
+A2	mostly	adverb	mainly or generally; in most cases	The weather was mostly sunny, although there were a few light showers.
+A2	motorcycle	noun	a road vehicle with two wheels and an engine	He enjoys riding his motorcycle through the countryside on warm summer weekends.
+A2	move	verb	to go to live or work in a different place	My family decided to move to a larger house in the countryside.
+A2	movement	noun	an act of moving the body or a part of the body	The doctor observed the patient's eye movement to check for any neurological issues.
+A2	musical	adjective	connected with music; having a natural ability or interest in music	Most members of her family are very musical and play several instruments.
+A2	musician	noun	a person who plays a musical instrument or writes music, especially as a job	The young musician practiced the violin for several hours every single day.
+A2	must	modal verb	used to recommend that somebody does something because it is very good	You must see that new film; it is absolutely brilliant.
+A2	myself	pronoun	used as the object of a verb or preposition when the speaker is also the person affected by the action	I managed to teach myself how to play the guitar during the holidays.
+A2	narrow	adjective	measuring only a small distance from one side to the other	The car struggled to drive through the narrow streets of the old village.
+A2	national	adjective	connected with a particular nation; shared by a whole nation	The national newspapers are all reporting on the results of the recent election.
+A2	nature	noun	all the animals, plants, rocks, and weather in the world and all the forces that happen on Earth	It is important to protect nature and the environment for future generations.
+A2	nearly	adverb	almost; not quite	It is nearly ten o'clock, so we should probably start the meeting.
+A2	necessary	adjective	that is needed for a purpose or a particular result	It is necessary to bring your passport when you travel to another country.
+A2	neck	noun	the part of the body that joins the head to the rest of the body	He wore a thick woollen scarf to keep his neck warm in winter.
+A2	need	noun	a situation in which something is necessary or must be done	There is a growing need for new housing in this part of the city.
+A2	neither	determiner	not one and not the other of two people or things	Neither parent was able to attend the school meeting yesterday.
+A2	neither	pronoun	not the one nor the other of two people or things	We tried two different hotels but neither of them was very clean.
+A2	nervous	adjective	anxious or afraid about something that is going to happen	She felt very nervous before her driving test and couldn't eat anything.
+A2	network	noun	a complicated system of roads, lines, or wires that cross each other and are connected	The railway network connects all the major cities in the north of England.
+A2	new	adjective	different from one that existed before; replacing a previous one	The company has a new manager who wants to change how things work.
+A2	news	noun	reports of recent events on television, radio, or in newspapers	I always watch the evening news to find out what is happening.
+A2	night	noun	the period of time from late afternoon until you go to bed	We are planning to have a quiet night at home watching a film.
+A2	noise	noun	a sound, especially one that is loud, unpleasant, or causes a disturbance	The loud noise from the construction site made it very difficult to concentrate.
+A2	noisy	adjective	making a lot of loud or unpleasant noise	The noisy children were playing loudly in the garden all through the afternoon.
+A2	none	pronoun	not any amount of something or not one of a group of people or things	I checked all the local shops for bread, but there was none left.
+A2	normal	adjective	typical, usual or ordinary; what you would expect in a particular situation	It is perfectly normal to feel a little nervous before a job interview.
+A2	normally	adverb	in the way that usually happens; under ordinary circumstances	I normally cycle to work, but today I decided to take the bus.
+A2	note	noun	a piece of paper money	He took a ten-pound note out of his wallet to pay for the coffee.
+A2	notice	noun	a board, sign, or piece of paper that gives information or a warning	There is a large notice on the wall saying that smoking is forbidden.
+A2	notice	verb	to see, hear, or become aware of somebody or something	I didn't notice that you had changed your hair until you mentioned it.
+A2	novel	noun	a story long enough to fill a complete book, usually about imaginary characters and events	She is currently reading a historical novel set during the French Revolution.
+A2	nowhere	adverb	not in or to any place	I have looked everywhere for my keys, but they are nowhere to be found.
 B1	absolutely	adverb	used to agree strongly with someone	‘Do you think we should leave now?’ ‘Absolutely, it is getting very late.’
 B1	absolutely	adverb	used to emphasize that something is completely true	It is absolutely vital that we finish this project before the deadline tomorrow.
 B1	academic	adjective	connected with education, especially in schools and universities	The university offers a wide range of academic courses for international students.
@@ -2202,6 +2291,46 @@ B1	mix	verb	to combine two or more different substances together to form a singl
 B1	mix	verb	to meet and talk to different people at a social event	The party is a great opportunity for new students to mix with each other.
 B1	mixture	noun	a combination of different feelings, ideas, or objects	She looked at the old photographs with a mixture of sadness and happy memories.
 B1	mixture	noun	a substance made by combining two or more different things together	Pour the cake mixture into a greased tin and bake it for forty minutes.
+B1	mood	noun	the way you are feeling at a particular time	She has been in a very good mood since she passed her driving test.
+B1	most	adverb	to the greatest degree or extent	What I like most about the city is the variety of restaurants.
+B1	move	noun	a change of place, position, or the act of moving	She watched every move the cat made as it stalked the bird.
+B1	move	noun	an action that you take in order to achieve something	Buying those shares was a very clever move for his financial future.
+B1	mud	noun	soft, wet earth that is sticky and often difficult to walk through	The children were covered in mud after playing football in the rain.
+B1	murder	noun	the crime of intentionally killing a person	The police are investigating the murder of a local businessman found yesterday.
+B1	murder	verb	to kill somebody deliberately and illegally	He was sent to prison for life after he tried to murder his rival.
+B1	muscle	noun	a piece of body tissue that you can tighten or relax to produce movement	He spent hours at the gym trying to build up his leg muscles.
+B1	musical	noun	a play or film in which part of the story is sung to music	We went to London to see a popular musical in the West End.
+B1	must	modal verb	used to say that you are sure something is true or certain	She has been working all day, so she must be very tired now.
+B1	myself	pronoun	used to emphasize the subject 'I' or to mean 'without help from others'	I don't need any help because I can carry these heavy bags myself.
+B1	mystery	noun	a story, film or play in which a crime or strange event is solved	She enjoys reading a good murder mystery before she goes to sleep at night.
+B1	mystery	noun	something that is difficult to understand or explain	The police are still trying to solve the mystery of his sudden disappearance.
+B1	nail	noun	a small thin piece of metal with a point and a flat head	He used a hammer to drive a long nail into the wooden fence.
+B1	nail	noun	the thin hard layer that covers the outer tip of the fingers or toes	She spent the afternoon painting her finger nails a bright shade of red.
+B1	name	verb	to say what the name of somebody or something is	Can you name the three longest rivers in the United Kingdom?
+B1	narrative	adjective	describing events or telling a story in a sequential way	The artist is famous for his narrative style of painting historical scenes.
+B1	narrative	noun	a description of events, especially in a novel or a story	The author uses a complex narrative to explore the history of the family.
+B1	nation	noun	a country considered as a group of people with the same government	The president will address the nation on television at eight o'clock tonight.
+B1	native	adjective	connected with the place where you were born and lived as a child	She returned to her native country after spending twenty years working in South America.
+B1	native	noun	a person who was born in a particular country, town, or area	As a native of the city, he knew all the best places to eat.
+B1	natural	adjective	normal and as you would expect in a particular situation	It is natural to feel a bit anxious before you start a new job.
+B1	naturally	adverb	in a way that is normal and not artificial	The product is designed to help your skin look healthy and glow naturally.
+B1	naturally	adverb	in a way that you would expect; of course	Naturally, we will let you know as soon as we have any further information.
+B1	neat	adjective	tidy and in good order	She keeps her desk very neat and always knows where everything is.
+B1	necessarily	adverb	used to say that something cannot be avoided or is a natural result	A higher price does not necessarily mean that the product is better quality.
+B1	need	modal verb	used to say that something is necessary or must be done	You need not worry about the bill as everything has been paid for.
+B1	needle	noun	a small thin piece of steel with a hole for thread used for sewing	She threaded the needle carefully before she started to repair the old shirt.
+B1	needle	noun	a very thin pointed piece of metal used for giving medical injections	The nurse used a sterile needle to take a small sample of blood.
+B1	negative	adjective	bad or harmful; focusing on the bad qualities of a situation	The report highlighted the negative effects of the new policy on local businesses.
+B1	neither	adverb	used to show that a negative statement is also true of somebody or something else	I don't like spicy food and neither does my brother.
+B1	net	noun	material made of threads or wires woven together with many small gaps	The fisherman spent the morning repairing a large hole in his fishing net.
+B1	next	noun	the person or thing that comes immediately after the present one	One student finished the exam and then the next began her essay.
+B1	nor	adverb	used to show that a negative statement also applies to somebody or something else	I have never been to Paris, nor has my brother ever visited France.
+B1	nor	conjunction	used before the second or last of a set of negative possibilities	She does not eat meat, nor does she drink any kind of alcohol.
+B1	normal	noun	the usual or average state, level or condition of something	After the busy holiday period, life in the village soon returned to normal.
+B1	northern	adjective	located in or connected with the north part of a country or area	Many northern cities in England played a major role during the Industrial Revolution.
+B1	note	verb	to notice or pay careful attention to something	Please note that the office will be closed for the bank holiday.
+B1	notice	noun	information or a warning that something is going to happen in the future	The company closed down with only two days' notice for the staff.
+B1	now	conjunction	used to explain that something is happening because of a new situation	Now that the exams are over, we can finally go on holiday together.
 B2	abandon	verb	to leave a person, place, or thing, especially when you should stay and look after them	The captain was the last person to abandon the ship after it hit the rocks.
 B2	abandon	verb	to stop doing something because there are too many problems or it is impossible to continue	The search for the missing climbers was abandoned because of the extremely bad weather.
 B2	abroad	adverb	in or to a foreign country	Many students choose to study abroad to improve their language skills and experience new cultures.
@@ -3697,6 +3826,62 @@ B2	modify	verb	to change something slightly, especially in order to make it bett
 B2	monitor	noun	a screen that shows information from a computer or television	She looked at the monitor to see the latest data from the experiment.
 B2	monitor	verb	to watch and check something over a period of time	The security cameras are used to monitor everyone who enters the building.
 B2	monster	noun	an imaginary creature that is very large, ugly, and frightening	The children were afraid that a scary monster was hiding under their bed.
+B2	monthly	adjective	happening, done or published once a month	The company holds a monthly meeting to discuss the latest sales figures.
+B2	monument	noun	a building, statue or structure built to remind people of a famous person or event	A large stone monument was built in the square to honour the fallen soldiers.
+B2	mood	noun	the atmosphere of a place or a piece of writing, music or art	The dark lighting and soft music created a romantic mood in the restaurant.
+B2	moral	adjective	connected with principles of right and wrong behaviour	The government faces a moral dilemma over whether to increase taxes on the poor.
+B2	moral	noun	a practical lesson that a story, an event or an experience teaches you	The moral of the story is that honesty is always the best policy.
+B2	moral	noun	standards or principles of good behaviour	The older generation often complains that young people today have no morals.
+B2	moreover	adverb	used to introduce a piece of information that adds to or supports what has just been said	The house is too expensive; moreover, it is located far from the city.
+B2	mortgage	noun	a legal agreement by which a bank lends you money to buy a house	They took out a thirty-year mortgage to buy their first family home.
+B2	mosque	noun	a building where Muslims go to worship	The local community gathered at the mosque for Friday afternoon prayers.
+B2	motion	noun	the act or process of moving or the way something moves	The rocking motion of the boat made several of the passengers feel sick.
+B2	motivate	verb	to make somebody want to do something, especially something that involves hard work	The teacher knows how to motivate her students to work hard for their exams.
+B2	motivation	noun	the feeling of wanting to do something, especially something that involves hard work	Some students lack the motivation to study unless they have an exam coming up.
+B2	motivation	noun	the reason why somebody does something or behaves in a particular way	The police are still trying to establish the motivation for the sudden attack.
+B2	motor	adjective	connected with movement or the muscles that produce movement	The disease affects the motor skills and coordination of the young patients.
+B2	motor	adjective	connected with vehicles that have engines	The company is a leading provider of motor insurance in the United Kingdom.
+B2	motor	noun	a device that uses electricity or fuel to produce movement and provide power	The pump is driven by a small electric motor located at the back.
+B2	mount	verb	to go up something such as stairs, a hill, or a platform	The speaker began to mount the steps to the stage to address the audience.
+B2	mount	verb	to increase gradually in amount, size, or degree	Pressure is beginning to mount on the government to change the current law.
+B2	mouth	noun	the place where a river joins the sea	The boat sailed slowly towards the mouth of the river and the sea.
+B2	movement	noun	a group of people who share the same ideas or political aims	She was a prominent leader in the environmental movement for many years.
+B2	moving	adjective	causing strong feelings of sadness or sympathy	The veteran gave a very moving speech about his experiences during the war.
+B2	multiple	adjective	involving many different people, things, or parts	The driver suffered multiple injuries in the accident and was taken to hospital.
+B2	multiply	verb	to calculate the total of a number when it is added to itself a particular number of times	If you multiply seven by eight, the answer you get is fifty-six.
+B2	mysterious	adjective	deliberately avoiding giving information about yourself or your plans	She was being very mysterious about who she was meeting for dinner.
+B2	mysterious	adjective	difficult to understand or explain; strange and full of secrets	A mysterious light appeared in the sky late on Friday night.
+B2	myth	noun	an ancient story about gods or heroes, often explaining the origins of the world	The children studied the ancient Greek myth of Icarus and Daedalus in school.
+B2	myth	noun	something that many people believe but that is actually false or does not exist	It is a common myth that eating carrots helps you see in the dark.
+B2	naked	adjective	not wearing any clothes on the body or a part of the body	The children were running around the garden completely naked in the summer heat.
+B2	narrow	adjective	limited in variety or including only a small number of things	The candidate won the election by a very narrow margin of five votes.
+B2	narrow	verb	to become less wide or to make something less wide	The police have managed to narrow down the list of potential suspects.
+B2	nasty	adjective	dangerous or serious, especially when describing an injury or illness	She had a nasty fall on the ice and broke her arm.
+B2	nasty	adjective	very bad or unpleasant; unkind or offensive in behaviour	He has a nasty habit of interrupting people while they are speaking.
+B2	national	noun	a person who is a citizen of a particular country	The government has issued a warning to all British nationals living in the region.
+B2	nature	noun	the basic qualities or character of a person, animal, or thing	It is simply not in his nature to be rude to other people.
+B2	navigation	noun	the skill or process of planning a route for a ship, aircraft, or car	The ship's navigation system failed during the storm, causing it to lose its way.
+B2	nearby	adjective	located a short distance away	We decided to have lunch at a nearby cafe after the meeting.
+B2	nearby	adverb	at or to a short distance away	Her parents live nearby, so she visits them almost every weekend.
+B2	necessity	noun	a thing that you must have or do	A mobile phone has become a daily necessity for most people living today.
+B2	negative	noun	a word or statement that means 'no' or expresses a refusal	He answered in the negative when asked if he had seen the car.
+B2	negotiate	verb	to try to reach an agreement by formal discussion with others	The government is prepared to negotiate with the strikers to reach a deal.
+B2	negotiation	noun	formal discussion between people who are trying to reach an agreement	The contract is still under negotiation between the two companies' legal teams.
+B2	nerve	noun	a long fibre that carries messages between the brain and other parts of the body	The accident caused permanent damage to the main nerve in his left arm.
+B2	nerve	noun	the courage or confidence that you need to do something difficult or dangerous	I wanted to ask her out but I didn't have the nerve.
+B2	nervous	adjective	connected with the body's nerves	The patient suffered from a serious disorder of the central nervous system.
+B2	network	noun	a group of people or organisations that are closely connected and work together	She has a large network of friends who helped her find a new job.
+B2	neutral	adjective	not supporting or helping either side in a disagreement, competition, or war	Switzerland remained neutral during the conflict and did not join either side.
+B2	nevertheless	adverb	despite something that you have just mentioned or done	The weather was terrible; nevertheless, we decided to go ahead with the hike.
+B2	newly	adverb	only a very short time ago	The newly married couple are currently away on their honeymoon in Italy.
+B2	nightmare	noun	a frightening or unpleasant dream	The child woke up crying because he had a nightmare about a giant spider.
+B2	nightmare	noun	an extremely unpleasant or frightening situation or experience	Driving through the city centre during the rush hour was a complete nightmare.
+B2	norm	noun	a situation or a pattern of behaviour that is usual or expected	Working from home has quickly become the norm for many office employees.
+B2	norm	noun	standards of behaviour that are typical of or accepted within a particular group	Children must learn the social norms of their community as they grow up.
+B2	notebook	noun	a small book with empty pages for writing things in	She carried a small notebook to write down her ideas during the meeting.
+B2	notion	noun	an idea, a belief, or an understanding of something	He has a vague notion that he will travel around the world someday.
+B2	novelist	noun	a person who writes novels as their profession or main activity	He is a successful novelist who has published several best-selling crime stories.
+B2	nowadays	adverb	at the present time, in contrast with the past	Nowadays, most people use their mobile phones to check the time instead of watches.
 C1	2	adjective	amounting to two in number	The recipe requires 2 large eggs and a small amount of butter for the cake.
 C1	abolish	verb	to officially end a law, a system, or an institution	Many people campaigned for years to abolish the death penalty in the United Kingdom.
 C1	abortion	noun	a medical operation or procedure to end a pregnancy	The government is debating whether to change the laws regarding abortion.
@@ -5012,6 +5197,51 @@ C1	modification	noun	a slight change made to something to improve it or make it 
 C1	momentum	noun	the ability to keep increasing or developing after it has started	The political movement gained momentum after the successful protest in the capital.
 C1	monk	noun	a member of a religious community of men who live together in a monastery	The young monk spent most of his day in silent prayer and meditation.
 C1	monopoly	noun	the complete control of trade in particular goods or the supply of a service	The government is trying to prevent any single company from having a monopoly.
+C1	morality	noun	principles concerning the distinction between right and wrong or good and bad behaviour	The book examines the morality of using animals for medical research.
+C1	motion	noun	a formal proposal that is discussed and voted on at a meeting	The committee rejected the motion to increase the annual membership fees.
+C1	motivate	verb	to be the reason why somebody does something or behaves in a particular way	It is difficult to understand what motivates people to commit such terrible crimes.
+C1	motive	noun	a reason for doing something, especially one that is kept secret	The police believe that the motive for the murder was probably jealousy.
+C1	motorist	noun	a person who drives a car	The police are appealing to every motorist who travelled along this road yesterday.
+C1	mount	verb	to organize and begin something such as a campaign or exhibition	The local gallery is planning to mount a major exhibition of modern art.
+C1	multiply	verb	to increase greatly in number or amount	Complaints about the new traffic system have begun to multiply over the last week.
+C1	municipal	adjective	connected with a town or city that has its own local government	The municipal elections are held every four years to choose new local councillors.
+C1	muscle	noun	physical power or political influence used to achieve a particular result	The government used its financial muscle to force the company to stay.
+C1	mutual	adjective	felt or done by two or more people equally towards each other	The decision to end the partnership was made by mutual agreement.
+C1	mutual	adjective	shared by two or more people	They discovered that they had several mutual friends from their university days.
+C1	naked	adjective	not covered by anything; without its usual covering or protection	The naked flame of the candle flickered in the cold draught from the window.
+C1	namely	adverb	used to introduce more exact and specific information about something just mentioned	We need to focus on our main problem, namely the lack of funding.
+C1	nationwide	adjective	happening or existing in all parts of a particular country	The company is planning to launch a nationwide advertising campaign for its new product.
+C1	naval	adjective	connected with the navy or ships used for fighting wars	The country is planning to increase its naval strength in the Mediterranean Sea.
+C1	navigation	noun	the act of moving around a website or computer screen to find information	The website design is very clear, making navigation easy for all users.
+C1	neat	adjective	(of a drink) not mixed with water or anything else	He ordered a neat whisky and sat quietly in the corner of the bar.
+C1	necessity	noun	the state of being needed	The sudden increase in crime created a necessity for more police on the streets.
+C1	neglect	verb	to fail to take care of somebody or something properly	The local council was criticised for having neglected the park for many years.
+C1	negotiate	verb	to successfully get over, under or through a difficult path or obstacle	The driver managed to negotiate the narrow bend without hitting the wall.
+C1	neighbouring	adjective	located very close to or next to a particular place	Many people from neighbouring villages come to the town for the weekly market.
+C1	nest	noun	a structure built by a bird or insect to leave its eggs in	The swallows have built a nest under the roof of the old barn.
+C1	net	adjective	the amount that remains after all costs or taxes have been taken away	The company reported a significant increase in its net profit this year.
+C1	neutral	adjective	having no very strong or distinctive character or colour	The walls were painted in neutral colours like cream and light grey.
+C1	newsletter	noun	a printed or electronic report containing news of the activities of a club or organisation	The school sends out a monthly newsletter to keep parents informed of events.
+C1	niche	noun	a comfortable or suitable role or position in life or employment	After years of searching, he finally found his niche as a landscape gardener.
+C1	niche	noun	a specialized segment of the market for a particular kind of product or service	The company has found a profitable niche in the organic baby food market.
+C1	noble	adjective	belonging to a family of high social rank that has a title such as duke or earl	He was born into a noble family with a long history of service to the crown.
+C1	noble	adjective	having or showing fine personal qualities that people admire, such as courage, honesty, and care for others	It was a noble gesture to offer his seat to the elderly woman on the bus.
+C1	nod	verb	to move your head in a particular direction to show someone something or give a signal	She nodded towards the door to suggest that it was time for us to leave.
+C1	nod	verb	to move your head up and down to show agreement, understanding, or to say hello	The manager nodded in agreement when I suggested the new plan for the project.
+C1	nominate	verb	to choose somebody to do a particular job or task	The president will nominate a new judge to the Supreme Court next week.
+C1	nominate	verb	to formally suggest that somebody should be chosen for a prize, position, or job	The committee decided to nominate her for the position of company director.
+C1	nomination	noun	the act of formally suggesting somebody for a prize, position, or job	The film received a nomination for best picture at the Academy Awards.
+C1	nominee	noun	a person who has been formally suggested for a job, prize, or position	The presidential nominee addressed the crowd during the national party convention.
+C1	non-profit	adjective	not established for the purpose of making money but for social or charitable goals	She works for a non-profit organisation that provides clean water to rural areas.
+C1	nonetheless	adverb	despite what has just been said or done	The hike was exhausting, but we enjoyed the beautiful views nonetheless.
+C1	nonsense	noun	ideas, statements or beliefs that you think are ridiculous or not true	You are talking complete nonsense if you think that plan will work.
+C1	nonsense	noun	spoken or written words that have no meaning or do not make sense	The computer program produced a page of nonsense that nobody could read.
+C1	noon	noun	twelve o'clock in the middle of the day	The meeting is scheduled to start at noon and will last an hour.
+C1	notable	adjective	deserving to be noticed or to receive attention because it is important	The town is notable for its ancient church and beautiful market square.
+C1	notably	adverb	used to give a particular example of something you have just mentioned	The company has many problems, notably a lack of investment in technology.
+C1	notify	verb	to formally or officially tell somebody about something	You must notify the insurance company immediately if your car is stolen.
+C1	notorious	adjective	well known for being bad or for doing something bad	This stretch of the motorway is notorious for its frequent traffic accidents.
+C1	novel	adjective	different from anything known before; new and interesting	The company has come up with a novel way to recycle plastic waste.
 C2	constitution	noun	the condition of a person's body and how healthy they are	She has a very strong constitution and has never been seriously ill.
 C2	demon	noun	a powerful negative feeling or force that makes somebody suffer	He has been struggling with his personal demons for many years since the accident.
 C2	denial	noun	a refusal to accept that something unpleasant or painful is true	She is still in denial about her illness and refuses to see a doctor.

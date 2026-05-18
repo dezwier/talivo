@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/report_content_drawer.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_long_press.dart';
@@ -142,8 +143,8 @@ class DictionaryItemsDrawerContent extends StatelessWidget {
     } else {
       main = ListView.builder(
       controller: scrollController,
-      // Horizontal inset is on [DictionaryItemWidget]. Top inset is on each card.
-      padding: EdgeInsets.zero,
+      // Horizontal inset is on [DictionaryItemWidget]. Top inset on the list.
+      padding: kDictionaryCardListTopPadding,
       itemCount: items.length + (hasNextPage ? 1 : 0),
       itemBuilder: (context, index) {
         if (index == items.length) {

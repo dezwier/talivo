@@ -64,10 +64,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   /// Session-only UI hides after swipe dismiss (cleared on refresh/filter/search/language change).
   final Set<int> _uiDismissedConceptIds = <int>{};
 
-  /// While the top hub card collapses, the next card gets [kDictionaryFirstCardExtraTopSpacing].
-  int? _hubPromotingTopInsetAfterConceptId;
-
-  /// Drives list row padding updates (swipe dismiss) independent of [DictionaryController].
+  /// Drives list rebuilds on swipe dismiss independent of [DictionaryController].
   final _HubListSpacingNotifier _hubListSpacing = _HubListSpacingNotifier();
 
   String _lastTrackedSearchQuery = '';
@@ -305,12 +302,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   void _clearUiDismissedConceptIds() {
-    if (_uiDismissedConceptIds.isEmpty &&
-        _hubPromotingTopInsetAfterConceptId == null) {
-      return;
-    }
+    if (_uiDismissedConceptIds.isEmpty) return;
     _uiDismissedConceptIds.clear();
-    _hubPromotingTopInsetAfterConceptId = null;
     _notifyHubListSpacingChanged();
   }
 
@@ -345,19 +338,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   bool _isFirstHubListItem(PairedDictionaryItem item) {
     final items = _hubDisplayItems();
     return items.isNotEmpty && items.first.conceptId == item.conceptId;
-  }
-
-  /// Concept ids that receive [kDictionaryFirstCardExtraTopSpacing] (visible top + successor while top dismisses).
-  Set<int> _hubTopInsetConceptIds() {
-    final items = _hubDisplayItems();
-    if (items.isEmpty) return const {};
-    final ids = <int>{items.first.conceptId};
-    if (_hubPromotingTopInsetAfterConceptId != null &&
-        items.length >= 2 &&
-        items.first.conceptId == _hubPromotingTopInsetAfterConceptId) {
-      ids.add(items[1].conceptId);
-    }
-    return ids;
   }
 
   Future<void> _onDictionaryRefresh() async {
@@ -825,9 +805,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
               )
             : item.cards.map((c) => c.languageCode).toList());
 
-    final topInsetIds = _hubTopInsetConceptIds();
-    final useTopInset = topInsetIds.contains(item.conceptId);
-    final rowPadding = dictionaryCardOuterPadding(isFirstCard: useTopInset);
+    final rowPadding = dictionaryCardRowPadding();
     final isLemmaGenerationInProgress =
         processingStore.isBeingProcessed(item.conceptId);
 
@@ -892,21 +870,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     }
 
     return DictionarySwipeableListItem(
-      key: ValueKey<String>(
-        'dict_row_${item.conceptId}_top$useTopInset',
-      ),
+      key: ValueKey<String>('dict_row_${item.conceptId}'),
       rowPadding: rowPadding,
-      onDismissStarted: _isFirstHubListItem(item)
-          ? () {
-              if (!mounted) return;
-              _hubPromotingTopInsetAfterConceptId = item.conceptId;
-              _notifyHubListSpacingChanged();
-            }
-          : null,
       onRemoved: () {
         if (!mounted) return;
         _uiDismissedConceptIds.add(item.conceptId);
-        _hubPromotingTopInsetAfterConceptId = null;
         _notifyHubListSpacingChanged();
       },
       child: card,

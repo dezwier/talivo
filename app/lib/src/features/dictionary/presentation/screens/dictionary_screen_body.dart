@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
 
 /// Body of the dictionary screen: Scaffold with RefreshIndicator, CustomScrollView (header, title row, list, empty, loading more), and FAB.
@@ -83,6 +84,14 @@ class DictionaryScreenBody extends StatelessWidget {
     if (displayItemsOverride != null) return displayItemsOverride!;
     if (isLoggedIn) return controller.filteredItems;
     return [dictionaryLoggedOutDummyItem];
+  }
+
+  Widget _cardListSliver(Widget sliver, {required bool hasItems}) {
+    if (!compactHubLayout || !hasItems) return sliver;
+    return SliverPadding(
+      padding: kDictionaryCardListTopPadding,
+      sliver: sliver,
+    );
   }
 
   @override
@@ -198,44 +207,51 @@ class DictionaryScreenBody extends StatelessWidget {
                             final itemCount = items.length;
                             const cols = 4;
                             final rowCount = (itemCount + cols - 1) ~/ cols;
-                            return SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  final base = index * cols;
-                                  return Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 16.0, vertical: 0),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        for (var i = 0; i < cols; i++) ...[
-                                          if (i > 0) const SizedBox(width: 12),
-                                          Expanded(
-                                            child: base + i < itemCount
-                                                ? itemBuilder(
-                                                    items[base + i],
-                                                    base == 0 && i == 0,
-                                                  )
-                                                : const SizedBox.shrink(),
-                                          ),
+                            return _cardListSliver(
+                              SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) {
+                                    final base = index * cols;
+                                    return Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 16.0, vertical: 0),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          for (var i = 0; i < cols; i++) ...[
+                                            if (i > 0)
+                                              const SizedBox(width: 12),
+                                            Expanded(
+                                              child: base + i < itemCount
+                                                  ? itemBuilder(
+                                                      items[base + i],
+                                                      base == 0 && i == 0,
+                                                    )
+                                                  : const SizedBox.shrink(),
+                                            ),
+                                          ],
                                         ],
-                                      ],
-                                    ),
-                                  );
-                                },
-                                childCount: rowCount,
+                                      ),
+                                    );
+                                  },
+                                  childCount: rowCount,
+                                ),
                               ),
+                              hasItems: itemCount > 0,
                             );
                           } else {
-                            return SliverList(
-                              delegate: SliverChildBuilderDelegate(
-                                (context, index) {
-                                  final item = items[index];
-                                  return itemBuilder(item, index == 0);
-                                },
-                                childCount: items.length,
+                            return _cardListSliver(
+                              SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) {
+                                    final item = items[index];
+                                    return itemBuilder(item, index == 0);
+                                  },
+                                  childCount: items.length,
+                                ),
                               ),
+                              hasItems: items.isNotEmpty,
                             );
                           }
                         },
