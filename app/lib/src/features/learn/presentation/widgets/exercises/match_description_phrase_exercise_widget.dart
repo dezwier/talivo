@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/exercises/ma
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
+import 'package:archipelago/src/utils/text_utils.dart';
 
 /// Widget that displays a Match Description Phrase exercise
 /// Shows a description at the top and phrase cards below
@@ -188,7 +189,9 @@ class _MatchDescriptionPhraseExerciseWidgetState
       return const SizedBox.shrink();
     }
 
-    final learningDescription = learningLemma['description'] as String?;
+    final learningDescription = normalizedDescriptionText(
+      learningLemma['description'] as String?,
+    );
     final learningLanguageCode =
         (learningLemma['language_code'] as String? ?? '').toLowerCase();
     final learningScriptMeta = scriptMetaFromLemmaJson(learningLemma);

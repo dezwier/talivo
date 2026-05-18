@@ -7,6 +7,7 @@ import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
+import 'package:archipelago/src/utils/text_utils.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 
@@ -116,7 +117,9 @@ class _SelectableConceptCardWidgetState
     final learningTerm =
         widget.learningLemma['translation'] as String? ?? 'Unknown';
     final learningIpa = widget.learningLemma['ipa'] as String?;
-    final learningDescription = widget.learningLemma['description'] as String?;
+    final learningDescription = normalizedDescriptionText(
+      widget.learningLemma['description'] as String?,
+    );
     final learningLanguageCode =
         (widget.learningLemma['language_code'] as String? ?? '').toLowerCase();
     final learningScriptMeta = scriptMetaFromLemmaJson(widget.learningLemma);

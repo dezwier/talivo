@@ -2,6 +2,7 @@ import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/network_utils.dart';
 import 'package:archipelago/src/utils/ipa_utils.dart';
+import 'package:archipelago/src/utils/text_utils.dart';
 
 class ConceptService {
   /// Preview a concept with cards for multiple languages using LLM generation.
@@ -94,9 +95,12 @@ class ConceptService {
     try {
       // Ensure conceptData only contains valid fields and types
       final cleanConceptData = <String, dynamic>{
-        'description': conceptData['description'] is String
-            ? (conceptData['description'] as String).trim()
-            : conceptData['description']?.toString().trim() ?? '',
+        'description': normalizedDescriptionText(
+              conceptData['description'] is String
+                  ? conceptData['description'] as String
+                  : conceptData['description']?.toString(),
+            ) ??
+            '',
         'frequency_bucket': conceptData['frequency_bucket'] is String
             ? (conceptData['frequency_bucket'] as String).trim()
             : conceptData['frequency_bucket']?.toString().trim() ?? 'medium',
@@ -124,10 +128,12 @@ class ConceptService {
           if (cleanCard['ipa'] == null) cleanCard.remove('ipa');
         }
         if (card.containsKey('description') && card['description'] != null) {
-          cleanCard['description'] = card['description'] is String
-              ? (card['description'] as String).trim()
-              : card['description']?.toString().trim();
-          if (cleanCard['description'] == '') cleanCard.remove('description');
+          cleanCard['description'] = normalizedDescriptionText(
+            card['description'] is String
+                ? card['description'] as String
+                : card['description']?.toString(),
+          );
+          if (cleanCard['description'] == null) cleanCard.remove('description');
         }
 
         return cleanCard;
@@ -303,7 +309,8 @@ class ConceptService {
 
       // Only include description if provided
       if (description != null && description.trim().isNotEmpty) {
-        body['description'] = description.trim();
+        body['description'] =
+            normalizedDescriptionText(description.trim()) ?? description.trim();
       }
       if (attribution != null && attribution.trim().isNotEmpty) {
         body['attribution'] = attribution.trim();

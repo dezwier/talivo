@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/network_utils.dart';
+import 'package:archipelago/src/utils/text_utils.dart';
 
 class LemmaService {
   /// Generate IPA pronunciation from a phrase already written in target language.
@@ -72,6 +73,11 @@ class LemmaService {
           'target_language': targetLanguage.toLowerCase(),
         },
       ) as Map<String, dynamic>;
+      final normalizedDescription =
+          normalizedDescriptionText(data['description'] as String?);
+      if (normalizedDescription != null) {
+        data['description'] = normalizedDescription;
+      }
       return {
         'success': true,
         'message': 'Description generated successfully',
@@ -111,7 +117,8 @@ class LemmaService {
       };
       
       if (description != null && description.trim().isNotEmpty) {
-        body['description'] = description.trim();
+        body['description'] =
+            normalizedDescriptionText(description.trim()) ?? description.trim();
       }
       if (attribution != null && attribution.trim().isNotEmpty) {
         body['attribution'] = attribution.trim();
@@ -177,7 +184,8 @@ class LemmaService {
         'target_languages': targetLanguages.map((lang) => lang.toLowerCase()).toList(),
       };
       if (description != null && description.trim().isNotEmpty) {
-        body['description'] = description.trim();
+        body['description'] =
+            normalizedDescriptionText(description.trim()) ?? description.trim();
       }
       if (attribution != null && attribution.trim().isNotEmpty) {
         body['attribution'] = attribution.trim();

@@ -1,5 +1,6 @@
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/utils/text_utils.dart';
 
 class PairedDictionaryItem {
   final int conceptId;
@@ -229,7 +230,8 @@ class PairedDictionaryItem {
       imagePath1: json['image_path_1'] as String?,
       imageUrl: json['image_url'] as String?,
       conceptTerm: json['concept_term'] as String?,
-      conceptDescription: json['concept_description'] as String?,
+      conceptDescription:
+          normalizedDescriptionText(json['concept_description'] as String?),
       conceptAttribution: json['concept_attribution'] as String?,
       photoCreatedAt: json['photo_created_at'] != null
           ? DateTime.tryParse(json['photo_created_at'] as String)

@@ -1,4 +1,5 @@
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
+import 'package:archipelago/src/utils/text_utils.dart';
 
 class DictionaryCardGrammarTag {
   final int grammarCatalogId;
@@ -130,7 +131,7 @@ class DictionaryCard {
       conceptId: json['concept_id'] as int,
       languageCode: json['language_code'] as String,
       translation: json['translation'] as String,
-      description: json['description'] as String?,
+      description: normalizedDescriptionText(json['description'] as String?),
       ipa: json['ipa'] as String?,
       audioPath: json['audio_path'] as String?,
       notes: json['notes'] as String?,
