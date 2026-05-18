@@ -4,13 +4,17 @@
 Reads api/scripts/data/words.txt (lemma + part-of-speech + Oxford CEFR hints).
 Homograph glosses in parentheses (e.g. ``bank (money)``) are stripped to the base lemma
 (``bank``); senses in the output disambiguate instead.
-calls Gemini in batches with a fixed instruction prefix (implicit context caching),
+
+Calls Gemini in batches with a fixed instruction prefix (implicit context caching),
 and writes one TSV line per distinct sense:
 
     CEFR<TAB>lemma<TAB>word_type<TAB>meaning<TAB>example
 
 Resume: completed lemmas are tracked in ``<output>.progress``; re-run skips them.
-Use ``--overwrite`` to delete output and progress and start fresh.
+
+Output rows are filtered to word types listed in words.txt for each lemma.
+``--overwrite`` requires ``--confirm-delete`` and creates a ``.bak`` backup first.
+``--prune-only`` drops sense rows with POS not in words.txt and rebuilds progress.
 
 Usage:
     cd api && python scripts/generate_word_meanings.py
@@ -23,8 +27,10 @@ import argparse
 import json
 import logging
 import re
+import shutil
 import signal
 import sys
+from datetime import datetime, timezone
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -76,10 +82,12 @@ flashcard app. Write in British English (BrE spelling and usage). Style and thor
 the Oxford Advanced Learner's Dictionary: clear, official, learner-friendly definitions using \
 controlled defining vocabulary; include grammatical patterns (e.g. somebody/something) where natural.
 
-For each input word, output only the parts of speech listed in oxford_pos. Split into separate senses \
-when a learner would want separate flashcards: distinct, non-overlapping meanings that are not mere \
-collocations or trivial nuances. Do NOT explode into dozens of subsenses; merge near-synonymous or \
-rare subsenses. Typical words have 1–3 senses per part of speech; only common headwords may have more.
+For each input word, use ONLY the parts of speech listed in allowed_word_types / oxford_pos — never add \
+a word type that is not on the list (e.g. do not output verb if only noun is listed). Split into \
+separate senses only within the same word_type when a learner would want separate flashcards: distinct, \
+non-overlapping meanings that are not mere collocations or trivial nuances. Do NOT explode into dozens \
+of subsenses; merge near-synonymous or rare subsenses. Typical words have 1–3 senses per listed \
+part of speech; only common headwords may have more.
 
 Each sense needs:
 - word_type: exactly one from the allowed list for that word
@@ -104,8 +112,9 @@ to the input batch. Each element:
 }
 
 Rules:
-- Include every oxford_pos entry for that lemma at least once (one or more senses per listed POS).
-- word_type must be one of the allowed values given for that word.
+- word_type on every sense MUST be one of allowed_word_types only; never introduce a POS that is not listed.
+- Include every listed word_type at least once (one or more senses per listed POS, never zero).
+- Extra senses are only allowed by splitting meanings within the same listed word_type (never a new POS).
 - Split only clearly distinct senses (separate flashcards); do not list every subsense from a full dictionary.
 - Definitions must be exhaustive for learners but concise (one or two clauses).
 - Examples must be grammatical British English and clearly show the sense.
@@ -227,6 +236,31 @@ def load_lemma_items(source: Path) -> list[LemmaBatchItem]:
     return items
 
 
+def load_allowed_pos_index(source: Path) -> dict[str, set[str]]:
+    """lemma (lower) -> word types permitted by words.txt."""
+    index: dict[str, set[str]] = defaultdict(set)
+    for item in load_lemma_items(source):
+        for hint in item.oxford_pos:
+            index[item.lemma.lower()].add(hint.word_type)
+    return dict(index)
+
+
+def filter_rows_to_allowed_pos(
+    rows: list[OutputRow],
+    allowed_index: dict[str, set[str]],
+) -> tuple[list[OutputRow], list[OutputRow]]:
+    """Drop senses whose word_type is not listed in words.txt for that lemma."""
+    kept: list[OutputRow] = []
+    dropped: list[OutputRow] = []
+    for row in rows:
+        allowed = allowed_index.get(row.lemma.lower())
+        if allowed is None or row.word_type in allowed:
+            kept.append(row)
+        else:
+            dropped.append(row)
+    return kept, dropped
+
+
 def chunk_batches(items: list[LemmaBatchItem], batch_size: int) -> list[list[LemmaBatchItem]]:
     return [items[i : i + batch_size] for i in range(0, len(items), batch_size)]
 
@@ -311,7 +345,10 @@ def parse_llm_rows(batch: list[LemmaBatchItem], llm_data: dict) -> list[OutputRo
                 raise ValueError(f"invalid sense for {lemma!r}")
             word_type = str(sense.get("word_type", "")).strip().lower()
             if word_type not in allowed_types:
-                raise ValueError(f"word_type {word_type!r} not in {allowed_types} for {lemma!r}")
+                raise ValueError(
+                    f"word_type {word_type!r} not allowed for {lemma!r} "
+                    f"(allowed: {sorted(allowed_types)})"
+                )
             cefr = str(sense.get("cefr", "")).strip().upper()
             if cefr not in VALID_CEFR:
                 raise ValueError(f"invalid CEFR {cefr!r} for {lemma!r}")
@@ -334,7 +371,15 @@ def parse_llm_rows(batch: list[LemmaBatchItem], llm_data: dict) -> list[OutputRo
         if missing:
             raise ValueError(f"lemma {lemma!r} missing senses for: {sorted(missing)}")
 
-    return rows
+    kept, dropped = filter_rows_to_allowed_pos(
+        rows, {item.lemma.lower(): {h.word_type for h in item.oxford_pos} for item in batch}
+    )
+    if dropped:
+        raise ValueError(
+            f"model returned disallowed POS: "
+            f"{[(r.lemma, r.word_type) for r in dropped]}"
+        )
+    return kept
 
 
 def read_output_rows(path: Path) -> list[OutputRow]:
@@ -364,7 +409,41 @@ def read_output_rows(path: Path) -> list[OutputRow]:
 def write_sorted_output(path: Path, rows: list[OutputRow]) -> None:
     sorted_rows = sorted(rows, key=lambda r: r.sort_key())
     text = "\n".join(r.to_tsv() for r in sorted_rows)
-    path.write_text(text + ("\n" if sorted_rows else ""), encoding="utf-8")
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(text + ("\n" if sorted_rows else ""), encoding="utf-8")
+    tmp.replace(path)
+
+
+def backup_file(path: Path) -> Path | None:
+    if not path.is_file() or path.stat().st_size == 0:
+        return None
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    dest = path.with_name(f"{path.name}.{stamp}.bak")
+    shutil.copy2(path, dest)
+    return dest
+
+
+def prune_invalid_pos_rows(
+    output: Path,
+    progress_file: Path,
+    allowed_index: dict[str, set[str]],
+    *,
+    sync_progress: bool = True,
+) -> tuple[int, int]:
+    """
+    Remove sense rows whose word_type is not in words.txt for that lemma.
+    Optionally rebuild .progress from lemmas still present in output.
+    Returns (rows_before, rows_removed).
+    """
+    rows = read_output_rows(output)
+    before = len(rows)
+    kept, dropped = filter_rows_to_allowed_pos(rows, allowed_index)
+    if dropped:
+        write_sorted_output(output, kept)
+    if sync_progress:
+        lemmas = sorted({normalize_lemma(r.lemma).lower() for r in kept if r.lemma.strip()})
+        progress_file.write_text("\n".join(lemmas) + ("\n" if lemmas else ""), encoding="utf-8")
+    return before, len(dropped)
 
 
 def progress_path_for(output: Path) -> Path:
@@ -399,13 +478,43 @@ def run(args: argparse.Namespace) -> int:
         print(f"Input not found: {source}", file=sys.stderr)
         return 1
 
+    if args.overwrite and not args.confirm_delete:
+        print(
+            "Refusing --overwrite without --confirm-delete "
+            "(your output file will not be deleted).",
+            file=sys.stderr,
+        )
+        return 1
+
+    allowed_pos_index = load_allowed_pos_index(source)
+
+    if args.prune_only:
+        if not output.is_file():
+            print(f"No output file to prune: {output}", file=sys.stderr)
+            return 1
+        before, removed = prune_invalid_pos_rows(
+            output, progress_file, allowed_pos_index, sync_progress=True
+        )
+        print(
+            f"Pruned {removed} of {before} sense row(s) with POS not listed in words.txt",
+            flush=True,
+        )
+        if removed:
+            print(f"Updated {output} and {progress_file}", flush=True)
+        else:
+            print("No invalid rows; progress synced to output lemmas.", flush=True)
+        return 0
+
+    all_items = load_lemma_items(source)
+
     if args.overwrite:
         for p in (output, progress_file):
             if p.exists():
+                bak = backup_file(p)
+                if bak:
+                    print(f"Backed up {p.name} -> {bak.name}", flush=True)
                 p.unlink()
         print(f"Cleared {output} and {progress_file}", flush=True)
-
-    all_items = load_lemma_items(source)
     if args.limit is not None:
         all_items = all_items[: args.limit]
 
@@ -434,6 +543,20 @@ def run(args: argparse.Namespace) -> int:
 
     stats = RunStats()
     existing_rows = read_output_rows(output) if output.is_file() else []
+    if existing_rows:
+        before, removed = prune_invalid_pos_rows(
+            output,
+            progress_file,
+            allowed_pos_index,
+            sync_progress=False,
+        )
+        existing_rows = read_output_rows(output)
+        if removed:
+            print(
+                f"Pruned {removed} sense row(s) with POS not in words.txt; "
+                f"{before - removed} rows kept",
+                flush=True,
+            )
 
     def _handle_interrupt(_signum: int, _frame: object) -> None:
         stats.interrupted = True
@@ -481,8 +604,16 @@ def run(args: argparse.Namespace) -> int:
         stats.add_usage(usage)
         stats.batches_ok += 1
         stats.lemmas_done += len(batch)
+        new_rows, rejected = filter_rows_to_allowed_pos(new_rows, allowed_pos_index)
+        if rejected:
+            logger.error(
+                "Dropped %d sense(s) with disallowed POS: %s",
+                len(rejected),
+                [(r.lemma, r.word_type) for r in rejected],
+            )
         stats.rows_written += len(new_rows)
         existing_rows.extend(new_rows)
+        existing_rows, _ = filter_rows_to_allowed_pos(existing_rows, allowed_pos_index)
         append_progress(progress_file, lemmas)
         write_sorted_output(output, existing_rows)
         cached = int(usage.get("cached_content_token_count", 0) or 0)
@@ -526,7 +657,17 @@ def main() -> None:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Delete output and progress files before running",
+        help="Delete output and progress before running (requires --confirm-delete; backs up first)",
+    )
+    parser.add_argument(
+        "--confirm-delete",
+        action="store_true",
+        help="Required with --overwrite to allow deleting existing output/progress",
+    )
+    parser.add_argument(
+        "--prune-only",
+        action="store_true",
+        help="Remove output rows whose POS is not in words.txt; sync progress; no API calls",
     )
     parser.add_argument(
         "--batch-size",
