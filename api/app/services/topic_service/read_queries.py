@@ -68,10 +68,9 @@ def build_topics_query(
             select(Topic)
             .where(Topic.visibility == TopicVisibility.PUBLIC)
             .outerjoin(subq, Topic.id == subq.c.topic_id)
-            .outerjoin(ctq, Topic.id == ctq.c.topic_id)
             .order_by(
                 func.coalesce(subq.c.sub_cnt, 0).desc(),
-                func.coalesce(ctq.c.concept_cnt, 0).desc(),
+                func.lower(Topic.name).asc(),
             )
         )
 
@@ -106,10 +105,9 @@ def build_topics_query(
             select(Topic)
             .where(Topic.visibility == TopicVisibility.PUBLIC)
             .outerjoin(subq, Topic.id == subq.c.topic_id)
-            .outerjoin(ctq, Topic.id == ctq.c.topic_id)
             .order_by(
                 func.coalesce(subq.c.sub_cnt, 0).desc(),
-                func.coalesce(ctq.c.concept_cnt, 0).desc(),
+                func.lower(Topic.name).asc(),
             )
         )
 
