@@ -3,7 +3,6 @@ part of 'notification_icon_button.dart';
 class _NotificationListContent extends StatelessWidget {
   final UserNotificationStore userStore;
   final void Function(UserNotificationItem item) onTapCardsDueServer;
-  final void Function(UserNotificationItem item) onTapCardReadyServer;
   final void Function(UserNotificationItem item) onTapBatchReadyServer;
   final void Function(UserNotificationItem item) onTapTrophyServer;
   final void Function(UserNotificationItem item) onTapTopicShareServer;
@@ -13,7 +12,6 @@ class _NotificationListContent extends StatelessWidget {
   const _NotificationListContent({
     required this.userStore,
     required this.onTapCardsDueServer,
-    required this.onTapCardReadyServer,
     required this.onTapBatchReadyServer,
     required this.onTapTrophyServer,
     required this.onTapTopicShareServer,
@@ -28,7 +26,6 @@ class _NotificationListContent extends StatelessWidget {
     // displayed time for consistency across web and mobile.
     final list = <_ServerEntry>[
       ...userStore.items.where((e) => e.isCardsDue).map((e) => _ServerEntry(e, _ServerNotificationKind.cardsDue)),
-      ...userStore.items.where((e) => e.isCardRelated).map((e) => _ServerEntry(e, _ServerNotificationKind.cardReady)),
       ...userStore.items.where((e) => e.isBatchReady).map((e) => _ServerEntry(e, _ServerNotificationKind.batchReady)),
       ...userStore.items.where((e) => e.isTrophyAwarded).map((e) => _ServerEntry(e, _ServerNotificationKind.trophy)),
       ...userStore.items.where((e) => e.isTopicShareRelated).map((e) => _ServerEntry(e, _ServerNotificationKind.topicShare)),
@@ -123,12 +120,6 @@ class _NotificationListContent extends StatelessWidget {
                         l10n.settingsNotificationsCardsDueMessage,
                         onTapCardsDueServer,
                       ),
-                  _ServerNotificationKind.cardReady => _buildCardReadyServerTile(
-                        context,
-                        e.item,
-                        onTapCardReadyServer,
-                        l10n,
-                      ),
                   _ServerNotificationKind.batchReady => _buildBatchReadyServerTile(
                         context,
                         e.item,
@@ -207,60 +198,6 @@ class _NotificationListContent extends StatelessWidget {
           color: Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
-      onTap: () => onTap(item),
-    );
-  }
-
-  Widget _buildCardReadyServerTile(
-    BuildContext context,
-    UserNotificationItem item,
-    void Function(UserNotificationItem) onTap,
-    AppLocalizations l10n,
-  ) {
-    final label = item.isCardEdit ? l10n.notificationCardUpdated : l10n.notificationCardReady;
-    final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
-      leading: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.edit_note,
-            color: item.read
-                ? Theme.of(context).colorScheme.onSurfaceVariant
-                : Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 2),
-          Text(
-            timeText,
-            style: TextStyle(
-              fontSize: AppTypography.scaleFontSize(11),
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-      title: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontWeight: item.read ? FontWeight.normal : FontWeight.w600,
-          fontSize: AppTypography.scaleFontSize(15),
-        ),
-      ),
-      subtitle: item.conceptTerm.isNotEmpty
-          ? Text(
-              item.conceptTerm,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: AppTypography.scaleFontSize(12),
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            )
-          : null,
       onTap: () => onTap(item),
     );
   }

@@ -30,7 +30,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
 
     final skipHubFaceScroll = widget.useHubScrollableFaces &&
         includeTutorialWrappers &&
-        presentationMode == DictionaryFacePresentationMode.immersion;
+        (presentationMode == DictionaryFacePresentationMode.immersion ||
+            presentationMode == DictionaryFacePresentationMode.reproduction);
 
     final Widget scrollOrPlain = widget.useHubScrollableFaces &&
             includeTutorialWrappers &&
@@ -176,6 +177,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
           )
         : scrollOrPlain;
 
+    final surface = Theme.of(context).colorScheme.surface;
     return Container(
       key: ValueKey<String>(
         'dictionary_face_${isFrontFace ? 'front' : 'back'}_'
@@ -184,7 +186,8 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       ),
       margin: EdgeInsets.zero,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
+        // Shell [DecoratedBox] in [DictionaryItemWidget] owns surface + shadow.
+        color: widget.showImage ? Colors.transparent : surface,
         borderRadius: BorderRadius.circular(16),
         border: widget.showImage
             ? null
@@ -195,14 +198,16 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
                     .withValues(alpha: 0.15),
                 width: 1,
               ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 10,
-            spreadRadius: 0.2,
-            offset: const Offset(0, 0),
-          ),
-        ],
+        boxShadow: widget.showImage
+            ? null
+            : [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  spreadRadius: 0.2,
+                  offset: const Offset(0, 0),
+                ),
+              ],
       ),
       child: widget.showImage
           ? paddedInner

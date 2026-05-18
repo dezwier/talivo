@@ -73,6 +73,13 @@ class ConceptImageCache {
       );
       final bytes = await file.readAsBytes();
       _memoryBytesByUrl[normalizedUrl] = bytes;
+      final conceptId = _extractConceptIdFromUrl(normalizedUrl);
+      if (conceptId != null) {
+        final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
+        if (baseKey != null) {
+          _memoryBytesByUrl[baseKey] = bytes;
+        }
+      }
       return bytes;
     } catch (_) {
       return null;
@@ -83,6 +90,27 @@ class ConceptImageCache {
     final normalizedUrl = normalizeUrl(rawUrl);
     if (normalizedUrl == null) return null;
     return _memoryBytesByUrl[normalizedUrl];
+  }
+
+  /// Memory hit by concept id (covers bare `/assets/{id}.jpg` and `?v=` keys).
+  static Uint8List? getMemoryImageBytesForConcept(int conceptId) {
+    if (conceptId <= 0) return null;
+    final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
+    if (baseKey == null) return null;
+    final direct = _memoryBytesByUrl[baseKey];
+    if (direct != null) return direct;
+    final withRevision = normalizeUrl('/assets/$conceptId.jpg');
+    if (withRevision != null && withRevision != baseKey) {
+      return _memoryBytesByUrl[withRevision];
+    }
+    return null;
+  }
+
+  /// Preload picker bytes for a concept before the server image is available.
+  static void warmLocalImageForConcept(int conceptId, Uint8List bytes) {
+    final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
+    if (baseKey == null) return;
+    _memoryBytesByUrl[baseKey] = bytes;
   }
 
   static Future<void> _removeFileQuiet(String url) async {

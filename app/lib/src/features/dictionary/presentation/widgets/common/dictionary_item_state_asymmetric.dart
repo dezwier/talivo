@@ -81,16 +81,19 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
   }
 
   /// Hub cards: height follows the front face; explanation back can expand with chrome.
+  /// Exercise input/testing pairs (reproduction face, no explanation expand) use the taller face.
   double? _hubCardFixedHeight() {
     if (!widget.useHubScrollableFaces) return null;
     final f = _asymFrontIntrinsicHeight;
     if (f == null || f <= 0) return null;
+    final b = _asymBackIntrinsicHeight;
     if (widget.flashcardFacePair.useExplanationBackLayout) {
-      final b = _asymBackIntrinsicHeight;
       if (_asymCardExpanded && b != null && b > f) {
         return math.max(b, f) + _DictionaryItemWidgetState._kAsymExpandStripHeight;
       }
+      return f;
     }
+    if (b != null && b > f) return b;
     return f;
   }
 

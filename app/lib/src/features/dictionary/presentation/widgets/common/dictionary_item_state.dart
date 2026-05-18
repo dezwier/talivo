@@ -29,6 +29,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
 
   bool _asymMeasurePostFramePending = false;
 
+  /// Stable image/topics/date; not replaced when lemma [widget.item] updates.
+  late DictionaryConceptChrome _latchedChrome;
+
   /// Tracks [_isBackFaceVisibleForAngle] for edge-triggered IME dismissal + callbacks.
   bool _reportedPhysicalBackFaceVisible = false;
 
@@ -51,6 +54,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   @override
   void initState() {
     super.initState();
+    _latchedChrome = DictionaryConceptChrome.fromItem(widget.item);
     _flipController = AnimationController.unbounded(
       vsync: this,
       value: 0,
@@ -65,7 +69,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         _showActionOverlay) {
       _showActionOverlay = false;
     }
+    final lemmasJustArrived = oldWidget.item.conceptId == widget.item.conceptId &&
+        oldWidget.item.cards.isEmpty &&
+        widget.item.cards.isNotEmpty;
     if (oldWidget.item.conceptId != widget.item.conceptId) {
+      _latchedChrome = DictionaryConceptChrome.fromItem(widget.item);
       _flipController.value = 0;
       _lastTapTargetAngle = 0;
       _reportedPhysicalBackFaceVisible = false;
@@ -99,11 +107,12 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         });
       }
     }
-    if (oldWidget.flashcardFacePair.frontMode !=
-            widget.flashcardFacePair.frontMode ||
-        oldWidget.flashcardFacePair.backMode !=
-            widget.flashcardFacePair.backMode ||
-        oldWidget.useHubScrollableFaces != widget.useHubScrollableFaces) {
+    if (!lemmasJustArrived &&
+        (oldWidget.flashcardFacePair.frontMode !=
+                widget.flashcardFacePair.frontMode ||
+            oldWidget.flashcardFacePair.backMode !=
+                widget.flashcardFacePair.backMode ||
+            oldWidget.useHubScrollableFaces != widget.useHubScrollableFaces)) {
       _asymFrontIntrinsicHeight = null;
       _asymBackIntrinsicHeight = null;
       _asymCardExpanded = false;
@@ -231,8 +240,10 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             displayHubH != null &&
             displayHubH < hubHForClamp - 0.5;
 
+        final hubClampedToParent = skipHubIntrinsicFlipSizing;
         final flipStack = Stack(
           alignment: Alignment.topCenter,
+          fit: hubClampedToParent ? StackFit.expand : StackFit.loose,
           children: [
             if (!widget.useHubScrollableFaces && includeHiddenSizingFaces) ...[
               ExcludeSemantics(
@@ -262,19 +273,33 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                   ),
                 ),
               ),
-            isBackVisible
-                ? Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.identity()..rotateY(math.pi),
-                    child: visibleBackFace,
-                  )
-                : visibleFrontFace,
+            if (hubClampedToParent)
+              Positioned.fill(
+                child: isBackVisible
+                    ? Transform(
+                        alignment: Alignment.center,
+                        transform: Matrix4.identity()..rotateY(math.pi),
+                        child: visibleBackFace,
+                      )
+                    : visibleFrontFace,
+              )
+            else if (isBackVisible)
+              Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.identity()..rotateY(math.pi),
+                child: visibleBackFace,
+              )
+            else
+              visibleFrontFace,
           ],
         );
 
+        const cardRadius = BorderRadius.all(Radius.circular(16));
+        final cardSurface = Theme.of(context).colorScheme.surface;
         Widget decorated = DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            color: cardSurface,
+            borderRadius: cardRadius,
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withValues(alpha: shadowIntensity),
@@ -285,7 +310,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             ],
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: cardRadius,
+            clipBehavior: Clip.antiAlias,
             child: flipStack,
           ),
         );
@@ -294,14 +320,22 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             displayHubH != null &&
             displayHubH > 0) {
           // Snap height: [AnimatedSize] + animated keyboard insets stack easing curves.
+          final heightLocked = SizedBox(
+            height: displayHubH,
+            child: ClipRRect(
+              borderRadius: cardRadius,
+              clipBehavior: Clip.antiAlias,
+              child: decorated,
+            ),
+          );
           decorated = widget.dismissKeyboardOnInteraction
-              ? SizedBox(height: displayHubH, child: decorated)
+              ? heightLocked
               : AnimatedSize(
                   duration: const Duration(milliseconds: 320),
                   curve: Curves.easeInOutCubic,
                   alignment: Alignment.topCenter,
                   clipBehavior: Clip.none,
-                  child: SizedBox(height: displayHubH, child: decorated),
+                  child: heightLocked,
                 );
         }
 

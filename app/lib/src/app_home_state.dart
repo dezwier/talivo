@@ -195,6 +195,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     setState(() => _currentIndex = 3);
   }
 
+  void _goToCardsTab() {
+    setState(() => _currentIndex = 1);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _cardsScreenKey.currentState?.scrollToTop();
+    });
+  }
+
   void _startStartupLoadingCycle({required bool coldRestart}) {
     if (!mounted) return;
     _clearStartupPreloadTimers();
@@ -304,7 +311,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     return [
       GenerateFlashcardsScreen(
           isCurrentTab: currentIndex == 0,
-          onNavigateToProfile: onNavigateToProfile),
+          onNavigateToProfile: onNavigateToProfile,
+          onNavigateToCards: _goToCardsTab),
       CardsScreen(
         key: _cardsScreenKey,
         isCurrentTab: currentIndex == 1,
@@ -333,12 +341,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   void _onNotificationTap(HeavyTaskType type, Map<String, dynamic>? payload,
       BuildContext scaffoldContext) {
-    if (type == HeavyTaskType.cardCreated || type == HeavyTaskType.cardEdited) {
-      setState(() {
-        _currentIndex = 1; // Cards tab
-      });
-      return;
-    }
     if (type == HeavyTaskType.cardsDue) {
       setState(() {
         _currentIndex = 2; // Learn tab

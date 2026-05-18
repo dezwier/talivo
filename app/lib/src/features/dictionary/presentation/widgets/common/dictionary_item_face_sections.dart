@@ -43,12 +43,12 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
             children: [
               if (widget.showConceptInfo &&
                   dictionaryItemHasVisibleCenteredConceptMetadata(
-                    item: widget.item,
+                    chrome: _latchedChrome,
                     showTopicIcons: widget.showTopicIconsInCenteredMetadata,
                   )) ...[
                 Center(
                   child: DictionaryItemCenteredConceptMetadata(
-                    item: widget.item,
+                    chrome: _latchedChrome,
                     showTopicIcons: widget.showTopicIconsInCenteredMetadata,
                     onTopicTap: widget.onTopicTap,
                     includeTutorialWrappers: includeTutorialWrappers,
@@ -113,121 +113,142 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
           ),
         );
       }
-      final useExpandedHubImmersionImage = widget.useHubScrollableFaces &&
-          includeTutorialWrappers &&
-          presentationMode == DictionaryFacePresentationMode.immersion &&
-          !testingImmersionBack;
       return LayoutBuilder(
         builder: (context, constraints) {
-          final canUseExpandedImage = useExpandedHubImmersionImage &&
+          final hubIntrinsic = _hubCardFixedHeight();
+          final compressImage = widget.useHubScrollableFaces &&
+              !useCompactBackImageLayout &&
+              hubIntrinsic != null &&
               constraints.hasBoundedHeight &&
-              constraints.maxHeight.isFinite;
+              constraints.maxHeight.isFinite &&
+              constraints.maxHeight > 0 &&
+              constraints.maxHeight < hubIntrinsic - 0.5;
+          final imageAspect = useCompactBackImageLayout
+              ? (_asymComputedBackAspectRatio ??
+                  _DictionaryItemFace._kAsymBackImageAspectBeforeMeasure)
+              : 1.0;
+          final lemmaBlock = Padding(
+            padding: EdgeInsets.fromLTRB(
+              16,
+              0,
+              16,
+              standardBackBottomPadding,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.showConceptInfo &&
+                    dictionaryItemHasVisibleCenteredConceptMetadata(
+                      chrome: _latchedChrome,
+                      showTopicIcons: widget.showTopicIconsInCenteredMetadata,
+                    )) ...[
+                  Center(
+                    child: DictionaryItemCenteredConceptMetadata(
+                      chrome: _latchedChrome,
+                      showTopicIcons: widget.showTopicIconsInCenteredMetadata,
+                      onTopicTap: widget.onTopicTap,
+                      includeTutorialWrappers: includeTutorialWrappers,
+                      tutorialConceptInfoKey: widget.tutorialConceptInfoKey,
+                    ),
+                  ),
+                  SizedBox(
+                    height: presentationMode ==
+                            DictionaryFacePresentationMode.explanation
+                        ? 10
+                        : 10,
+                  ),
+                  Center(
+                    child: SizedBox(
+                      width: 180,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              height: 1,
+                              thickness: 0.8,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.12),
+                            ),
+                          ),
+                          Padding(
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 8),
+                            child: Icon(
+                              Icons.circle,
+                              size: 4,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.22),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              height: 1,
+                              thickness: 0.8,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.12),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    height: presentationMode ==
+                            DictionaryFacePresentationMode.explanation
+                        ? 4
+                        : 10,
+                  ),
+                ],
+                ..._wrapLemmas(
+                  [languageSection],
+                  includeTutorialWrappers: includeTutorialWrappers,
+                ),
+                if (testingImmersionBottomSpacing > 0)
+                  SizedBox(height: testingImmersionBottomSpacing),
+              ],
+            ),
+          );
+
+          if (compressImage) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Flexible(
+                  child: LayoutBuilder(
+                    builder: (context, imageBox) {
+                      final width = imageBox.maxWidth;
+                      final height = imageBox.maxHeight;
+                      if (width <= 0 || height <= 0) {
+                        return const SizedBox.shrink();
+                      }
+                      // Full card width; height shrinks above keyboard (cover crop).
+                      return SizedBox(
+                        width: width,
+                        height: height,
+                        child: _buildCollectorImage(context),
+                      );
+                    },
+                  ),
+                ),
+                lemmaBlock,
+              ],
+            );
+          }
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (canUseExpandedImage)
-                Expanded(
-                  child: _buildCollectorImage(
-                    context,
-                  ),
-                )
-              else
-                AspectRatio(
-                  aspectRatio: useCompactBackImageLayout
-                      ? (_asymComputedBackAspectRatio ??
-                          _DictionaryItemFace._kAsymBackImageAspectBeforeMeasure)
-                      : 1.0,
-                  child: _buildCollectorImage(
-                    context,
-                  ),
-                ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  0,
-                  16,
-                  standardBackBottomPadding,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (widget.showConceptInfo &&
-                        dictionaryItemHasVisibleCenteredConceptMetadata(
-                          item: widget.item,
-                          showTopicIcons: widget.showTopicIconsInCenteredMetadata,
-                        )) ...[
-                      Center(
-                        child: DictionaryItemCenteredConceptMetadata(
-                          item: widget.item,
-                          showTopicIcons: widget.showTopicIconsInCenteredMetadata,
-                          onTopicTap: widget.onTopicTap,
-                          includeTutorialWrappers: includeTutorialWrappers,
-                          tutorialConceptInfoKey: widget.tutorialConceptInfoKey,
-                        ),
-                      ),
-                      SizedBox(
-                        height: presentationMode ==
-                                DictionaryFacePresentationMode.explanation
-                            ? 10
-                            : 10,
-                      ),
-                      Center(
-                        child: SizedBox(
-                          width: 180,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Divider(
-                                  height: 1,
-                                  thickness: 0.8,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.12),
-                                ),
-                              ),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 8),
-                                child: Icon(
-                                  Icons.circle,
-                                  size: 4,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.22),
-                                ),
-                              ),
-                              Expanded(
-                                child: Divider(
-                                  height: 1,
-                                  thickness: 0.8,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.12),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      SizedBox(
-                        height: presentationMode ==
-                                DictionaryFacePresentationMode.explanation
-                            ? 4
-                            : 10,
-                      ),
-                    ],
-                    ..._wrapLemmas(
-                      [languageSection],
-                      includeTutorialWrappers: includeTutorialWrappers,
-                    ),
-                    if (testingImmersionBottomSpacing > 0)
-                      SizedBox(height: testingImmersionBottomSpacing),
-                  ],
-                ),
+              AspectRatio(
+                aspectRatio: imageAspect,
+                child: _buildCollectorImage(context),
               ),
+              lemmaBlock,
             ],
           );
         },
@@ -288,7 +309,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
 
   Widget _buildCollectorImage(BuildContext context) {
     return DictionaryItemCollectorImage(
-      item: widget.item,
+      chrome: _latchedChrome,
       motionRadians: _rotationAngle,
       onItemUpdated: widget.onItemUpdated,
       actionOverlay: _showActionOverlay ? _buildImageActionOverlay() : null,

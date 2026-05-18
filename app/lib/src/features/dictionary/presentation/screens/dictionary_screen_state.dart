@@ -144,13 +144,112 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_reloadCardsFlashcardTestingPref());
     });
+
+    final refreshBridge =
+        Provider.of<PendingCardsRefreshBridge>(context, listen: false);
+    refreshBridge.onRegisterPendingChrome = (chrome) {
+      if (!mounted) return;
+      Provider.of<CardProcessingStore>(context, listen: false)
+          .markRecentlyTouched(chrome.conceptId);
+      _controller.insertConceptChromeAtTop(chrome);
+    };
+    refreshBridge.onConceptReady = (conceptId) async {
+      if (!mounted) return;
+      final store = Provider.of<CardProcessingStore>(context, listen: false);
+      store.beginRefreshingConcept(conceptId);
+      try {
+        final stableChrome = store.chromeFor(conceptId);
+        final refreshed = await _controller.refreshConceptItem(
+          conceptId,
+          stableChrome: stableChrome,
+        );
+        if (mounted && refreshed) {
+          store.completeGeneration(conceptId);
+          for (final item in _controller.filteredItems) {
+            if (item.conceptId == conceptId) {
+              store.setLemmaPayload(conceptId, item);
+              break;
+            }
+          }
+        }
+      } finally {
+        if (mounted) {
+          store.endRefreshingConcept(conceptId);
+        }
+      }
+    };
+  }
+
+  List<PairedDictionaryItem> _mergedDisplayItems(
+    CardProcessingStore processingStore,
+  ) {
+    final base = _isLanguageSwitchInProgress
+        ? (_frozenLanguageSwitchItems ?? _controller.filteredItems)
+        : _controller.filteredItems;
+    return buildDictionaryDisplayItems(
+      serverItems: base,
+      processingStore: processingStore,
+    );
+  }
+
+  Future<void> _onDictionaryPullRefresh() async {
+    await _controller.refresh();
+    await _hydrateRecentlyTouchedLemmas();
+  }
+
+  /// Fetches full lemma rows for pinned recent cards missing from the list page.
+  Future<void> _hydrateRecentlyTouchedLemmas() async {
+    if (!mounted) return;
+    final store = Provider.of<CardProcessingStore>(context, listen: false);
+    final ids = store.recentlyTouchedConceptIdsNewestFirst;
+    if (ids.isEmpty) return;
+
+    final serverById = {
+      for (final item in _controller.filteredItems) item.conceptId: item,
+    };
+    var changed = false;
+
+    for (final conceptId in ids) {
+      if (!mounted) break;
+      final server = serverById[conceptId];
+      if (server != null && server.cards.isNotEmpty) {
+        store.setLemmaPayload(conceptId, server);
+        continue;
+      }
+      final cached = store.lemmaPayloadFor(conceptId);
+      if (cached != null && cached.cards.isNotEmpty) {
+        continue;
+      }
+
+      final refreshed = await _controller.refreshConceptItem(
+        conceptId,
+        stableChrome: store.chromeFor(conceptId),
+      );
+      if (!mounted) break;
+      if (!refreshed) continue;
+      changed = true;
+      for (final item in _controller.filteredItems) {
+        if (item.conceptId == conceptId) {
+          store.setLemmaPayload(conceptId, item);
+          break;
+        }
+      }
+    }
+
+    if (changed && mounted) {
+      setState(() {});
+    }
   }
 
   /// Runs the first-time data load (dictionary, languages, topics, card generation state). Called when the tab becomes current.
   void _performInitialLoad() {
     if (!mounted) return;
+    final processingStore =
+        Provider.of<CardProcessingStore>(context, listen: false);
     // Clear any items loaded in background (e.g. from topics-changed before tab was shown) so we never show wrong cards first.
-    _controller.prepareForFirstDisplay();
+    _controller.prepareForFirstDisplay(
+      preserveRows: processingStore.rowsToPreserveOnDictionaryReload(),
+    );
     _controller.beginInitialization();
     _dataHelper.loadLanguages();
     _dataHelper.loadTopics();
@@ -169,7 +268,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           await _ensureCardsFilterSheetPrefsApplied();
         }
         _controller.initialize(onFirstLoadComplete: () {
-          if (mounted) setState(() => _initialLoadCompleted = true);
+          if (!mounted) return;
+          setState(() => _initialLoadCompleted = true);
+          unawaited(_hydrateRecentlyTouchedLemmas());
         });
         _controller.endInitialization();
         if (mounted) setState(() {});
@@ -321,6 +422,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     languagesProvider.removeListener(_onLanguagesChanged);
     _userCardsDataRefreshNotifier.removeListener(_onUserCardsDataRefresh);
     _controller.removeListener(_onControllerChanged);
+    Provider.of<PendingCardsRefreshBridge>(context, listen: false)
+        .onConceptReady = null;
     _scrollController.dispose();
     _controller.dispose();
     super.dispose();
@@ -328,7 +431,19 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
     // Refresh only the edited concept item to avoid rebuilding the full list.
-    await _controller.refreshConceptItem(item.conceptId);
+    final store = Provider.of<CardProcessingStore>(context, listen: false);
+    final refreshed = await _controller.refreshConceptItem(
+      item.conceptId,
+      stableChrome: store.chromeFor(item.conceptId),
+    );
+    if (!mounted || !refreshed) return;
+    for (final row in _controller.filteredItems) {
+      if (row.conceptId == item.conceptId) {
+        store.setLemmaPayload(item.conceptId, row);
+        store.markRecentlyTouched(item.conceptId);
+        break;
+      }
+    }
   }
 
   void _onControllerChanged() {
@@ -443,10 +558,14 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         );
       }
     }
+    final processingStore = context.watch<CardProcessingStore>();
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
         final isLoggedIn = _controller.currentUser != null;
+        final mergedItems = isLoggedIn
+            ? _mergedDisplayItems(processingStore)
+            : null;
         // When logged out, show body immediately with dummy card (no loading).
         // When logged in, show empty/loading until OUR initial load has completed; never show items from any other load.
         if (isLoggedIn && !_initialLoadCompleted) {
@@ -511,7 +630,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           tutorialExportKey: _tutorialExportKey,
           phraseCountText: isLoggedIn ? _buildPhraseCountText() : '',
           isLoggedIn: isLoggedIn,
-          onRefresh: _controller.refresh,
+          onRefresh: _onDictionaryPullRefresh,
           onFilterPressed: isLoggedIn ? () => showFilteringMenu(context) : null,
           onExportPressed: isLoggedIn && isOnline
               ? () => _exportHelper.showExportDrawer()
@@ -520,8 +639,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
           showLanguageSwitchIndicator: _isLanguageSwitchInProgress,
-          displayItemsOverride:
-              _isLanguageSwitchInProgress ? _frozenLanguageSwitchItems : null,
+          displayItemsOverride: mergedItems,
           fabOpacity: _suppressGenerateFabDuringSwitch
               ? 0.0
               : (_isDictionaryScrolling ? 0.5 : 1.0),
@@ -541,7 +659,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   Widget _buildDictionaryItem(PairedDictionaryItem item,
       {bool isFirstCard = false}) {
+    final processingStore = context.watch<CardProcessingStore>();
     final isDummyItem = item.conceptId == 0;
+    final isPendingItem = processingStore.isPendingPlaceholder(item.conceptId);
     final effectiveSourceCode = _isLanguageSwitchInProgress
         ? (_frozenSourceLanguageCode ?? _controller.sourceLanguageCode)
         : _controller.sourceLanguageCode;
@@ -555,15 +675,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     final effectiveLanguagesToShow = _isLanguageSwitchInProgress
         ? (_frozenLanguagesToShow ?? _languageVisibilityManager.languagesToShow)
         : _languageVisibilityManager.languagesToShow;
-    final effectiveAllItems = _isLanguageSwitchInProgress
-        ? (_frozenLanguageSwitchItems ?? _controller.filteredItems)
-        : _controller.filteredItems;
+    final effectiveAllItems = _mergedDisplayItems(processingStore);
     final effectiveLearningScriptCodes = _isLanguageSwitchInProgress
         ? _frozenEffectiveLearningScriptCodes
         : _controller.getEffectiveLearningScriptCodes();
     final uid = _controller.currentUser?.id;
     final l10n = AppLocalizations.of(context)!;
-    final showLongPress = !isDummyItem && uid != null;
+    final showLongPress = !isDummyItem && !isPendingItem && uid != null;
     final editEnabled = showLongPress &&
         userCanEditConcept(
           item,
@@ -620,7 +738,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       languagesToShow: languagesToShowResolved,
       showImage: true,
       showConceptInfo: true,
-      showActionButtons: !isDummyItem,
+      showActionButtons: !isDummyItem && !isPendingItem,
       showTopicIconsInCenteredMetadata: widget.compactHubLayout,
       allItems: effectiveAllItems,
       onTap: null,
@@ -651,7 +769,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       tutorialLemmasKey: isFirstCard ? _tutorialLemmasKey : null,
       useHubScrollableFaces: !isDummyItem,
       flashcardFacePair: facePair,
-      onRefreshConcept: isDummyItem ? null : _controller.refreshConceptItem,
+      onRefreshConcept: isDummyItem || isPendingItem
+          ? null
+          : _controller.refreshConceptItem,
+      isLemmaGenerationInProgress:
+          processingStore.isBeingProcessed(item.conceptId),
     );
   }
 

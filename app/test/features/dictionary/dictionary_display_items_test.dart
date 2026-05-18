@@ -1,0 +1,88 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_display_items.dart';
+import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+
+void main() {
+  test('recently touched concepts appear before server sort order', () {
+    final store = CardProcessingStore();
+    final server = [
+      PairedDictionaryItem(conceptId: 1, conceptTerm: 'A'),
+      PairedDictionaryItem(conceptId: 2, conceptTerm: 'B'),
+      PairedDictionaryItem(conceptId: 3, conceptTerm: 'C'),
+    ];
+    store.markRecentlyTouched(3);
+
+    final display = buildDictionaryDisplayItems(
+      serverItems: server,
+      processingStore: store,
+    );
+
+    expect(display.map((e) => e.conceptId).toList(), [3, 1, 2]);
+  });
+
+  test('pending concepts precede other recently touched', () {
+    final store = CardProcessingStore();
+    store.registerPendingCreation(
+      PendingCardSnapshot(
+        conceptId: 99,
+        conceptTerm: 'pending',
+        languagesToShow: const ['en'],
+      ),
+    );
+    store.markRecentlyTouched(2);
+    final server = [
+      PairedDictionaryItem(conceptId: 1, conceptTerm: 'A'),
+      PairedDictionaryItem(conceptId: 2, conceptTerm: 'B'),
+    ];
+
+    final display = buildDictionaryDisplayItems(
+      serverItems: server,
+      processingStore: store,
+    );
+
+    expect(display.first.conceptId, 99);
+    expect(display[1].conceptId, 2);
+  });
+
+  test('cached lemma payload fills chrome row when server list omits concept', () {
+    final store = CardProcessingStore();
+    store.registerPendingCreation(
+      PendingCardSnapshot(
+        conceptId: 42,
+        conceptTerm: 'chrome term',
+        languagesToShow: const ['en'],
+      ),
+    );
+    store.completeGeneration(42);
+    store.setLemmaPayload(
+      42,
+      PairedDictionaryItem(
+        conceptId: 42,
+        cards: [
+          DictionaryCard(
+            id: 1,
+            conceptId: 42,
+            languageCode: 'en',
+            translation: 'hello',
+            description: 'greeting',
+          ),
+        ],
+      ),
+    );
+    store.markRecentlyTouched(42);
+
+    final display = buildDictionaryDisplayItems(
+      serverItems: [
+        PairedDictionaryItem(conceptId: 1, conceptTerm: 'other'),
+      ],
+      processingStore: store,
+    );
+
+    expect(display.first.conceptId, 42);
+    expect(display.first.cards.single.translation, 'hello');
+    expect(display.first.conceptTerm, 'chrome term');
+  });
+}
