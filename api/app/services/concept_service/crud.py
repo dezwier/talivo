@@ -18,7 +18,11 @@ from app.services.filter_service import apply_user_id_filter
 from app.services.image_service import get_concept_image_url
 from app.services.lemma_script_service import build_default_script_text_subquery
 
-from .acl import user_can_edit_concept, validate_user_can_assign_to_topics
+from .acl import (
+    user_can_edit_concept,
+    user_can_edit_topic,
+    validate_user_can_assign_to_topics,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -120,19 +124,29 @@ def update_concept_logic(
         updated = True
 
     if topic_ids is not None:
-        if topic_ids:
-            validate_user_can_assign_to_topics(session, topic_ids, user_id)
-
         existing_concept_topics = session.exec(
             select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
         ).all()
+        existing_topic_ids = {ct.topic_id for ct in existing_concept_topics}
+        requested_topic_ids = set(topic_ids)
+        # Keep associations on topics the editor cannot manage (e.g. admin editing
+        # a concept in another user's deck without that deck in the picker).
+        preserved_topic_ids = {
+            topic_id
+            for topic_id in existing_topic_ids
+            if not user_can_edit_topic(session, topic_id, user_id)
+        }
+        final_topic_ids = requested_topic_ids | preserved_topic_ids
+        new_topic_ids = final_topic_ids - existing_topic_ids
+        if new_topic_ids:
+            validate_user_can_assign_to_topics(session, list(new_topic_ids), user_id)
+
         for ct in existing_concept_topics:
             session.delete(ct)
 
-        if topic_ids:
-            for topic_id in topic_ids:
-                concept_topic = ConceptTopic(concept_id=concept.id, topic_id=topic_id)
-                session.add(concept_topic)
+        for topic_id in final_topic_ids:
+            concept_topic = ConceptTopic(concept_id=concept.id, topic_id=topic_id)
+            session.add(concept_topic)
         concept.updated_at = datetime.now(timezone.utc)
         concept.updated_by_user_id = user_id
         updated = True

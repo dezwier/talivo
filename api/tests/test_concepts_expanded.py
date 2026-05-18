@@ -5,6 +5,9 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
+from app.core.security import create_access_token
+from app.models.concept_topic import ConceptTopic
+from app.models.enums import TopicVisibility
 from app.models.models import (
     Concept,
     GrammarBreakdown,
@@ -16,7 +19,10 @@ from app.models.models import (
     LemmaScript,
     LemmaWord,
     Script,
+    Topic,
+    UserTopic,
 )
+from conftest import _create_user
 
 
 def test_get_concepts_returns_200(client: TestClient):
@@ -187,3 +193,58 @@ def test_delete_concept_with_lemma_script_and_word_succeeds(
             session.exec(select(LemmaWord).where(LemmaWord.lemma_id == lemma_id)).first()
             is None
         )
+
+
+def test_admin_update_concept_preserves_other_users_topic(client: TestClient):
+    """Admin editing a concept must not drop topic links they cannot manage."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(
+            session, f"owner_{suffix}", f"owner_{suffix}@example.com"
+        )
+        admin = _create_user(
+            session, f"admin_{suffix}", f"admin_{suffix}@example.com"
+        )
+        admin.is_admin = True
+        session.add(admin)
+        session.commit()
+        session.refresh(admin)
+
+        topic = Topic(name=f"Owner deck {suffix}", visibility=TopicVisibility.PRIVATE)
+        session.add(topic)
+        session.flush()
+        session.add(
+            UserTopic(
+                user_id=owner.id,
+                topic_id=topic.id,
+                owner=True,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        concept = Concept(user_id=owner.id, term="keep topic")
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+        session.commit()
+        concept_id = concept.id
+        topic_id = topic.id
+        admin_id = admin.id
+
+    admin_headers = {
+        "Authorization": f"Bearer {create_access_token(data={'sub': str(admin_id)})}"
+    }
+    response = client.put(
+        f"/api/v1/concepts/{concept_id}",
+        json={"term": "updated term", "topic_ids": []},
+        headers=admin_headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["topic_ids"] == [topic_id]
+
+    with Session(engine) as session:
+        links = session.exec(
+            select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
+        ).all()
+        assert [link.topic_id for link in links] == [topic_id]

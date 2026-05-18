@@ -245,7 +245,7 @@ async def update_concept(
             topic_ids=body.get('topic_ids'),
             photo_created_at=body['photo_created_at'] if 'photo_created_at' in body else NOT_GIVEN,
         )
-        return create_concept_response(concept, session, topic_ids=request.topic_ids)
+        return create_concept_response(concept, session)
     except ValueError as e:
         # Handle validation errors
         error_message = str(e)
