@@ -41,12 +41,12 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
             children: [
               if (widget.showConceptInfo &&
                   dictionaryItemHasVisibleCenteredConceptMetadata(
-                    item: widget.item,
+                    chrome: _latchedChrome,
                     showTopicIcons: widget.showTopicIconsInCenteredMetadata,
                   )) ...[
                 Center(
                   child: DictionaryItemCenteredConceptMetadata(
-                    item: widget.item,
+                    chrome: _latchedChrome,
                     showTopicIcons: widget.showTopicIconsInCenteredMetadata,
                     onTopicTap: widget.onTopicTap,
                     includeTutorialWrappers: includeTutorialWrappers,
@@ -233,12 +233,12 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
         children: [
           if (widget.showConceptInfo &&
               dictionaryItemHasVisibleCenteredConceptMetadata(
-                item: widget.item,
+                chrome: _latchedChrome,
                 showTopicIcons: widget.showTopicIconsInCenteredMetadata,
               )) ...[
             Center(
               child: DictionaryItemCenteredConceptMetadata(
-                item: widget.item,
+                chrome: _latchedChrome,
                 showTopicIcons: widget.showTopicIconsInCenteredMetadata,
                 onTopicTap: widget.onTopicTap,
                 includeTutorialWrappers: includeTutorialWrappers,
@@ -343,7 +343,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
 
   Widget _buildCollectorImage(BuildContext context) {
     return DictionaryItemCollectorImage(
-      item: widget.item,
+      chrome: _latchedChrome,
       motionRadians: _rotationAngle,
       onItemUpdated: widget.onItemUpdated,
       actionOverlay: _showActionOverlay ? _buildImageActionOverlay() : null,
