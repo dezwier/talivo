@@ -104,7 +104,7 @@ async def run_lemma_generation(
                 f"Lemma generation timed out: Gemini did not respond within {LEMMA_GENERATION_TIMEOUT_SECONDS} seconds"
             ) from None
 
-        validate_llm_lemma_data(
+        llm_data = validate_llm_lemma_data(
             llm_data,
             target_language_code,
             has_gender=has_gender,
