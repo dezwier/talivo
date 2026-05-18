@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/turnable_y_axis_card.dart';
+import 'package:archipelago/src/core/images/concept_card_image.dart';
 
 /// Fallback dictionary-less shell for close / cloze-free: image compresses vertically
 /// when the parent supplies a bounded height (e.g. [Expanded] input phase column).
@@ -9,6 +10,7 @@ class ClozeFallbackTurnableExerciseCard extends StatelessWidget {
   const ClozeFallbackTurnableExerciseCard({
     super.key,
     required this.imageUrl,
+    this.conceptId,
     required this.frontContent,
     required this.backContent,
     this.faceContentPadding = const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -16,6 +18,7 @@ class ClozeFallbackTurnableExerciseCard extends StatelessWidget {
   });
 
   final String imageUrl;
+  final int? conceptId;
   final Widget frontContent;
   final Widget backContent;
   final EdgeInsets faceContentPadding;
@@ -38,33 +41,41 @@ class ClozeFallbackTurnableExerciseCard extends StatelessWidget {
                 final w = constraints.maxWidth;
                 final h = constraints.maxHeight;
                 final side = math.min(w, h);
+                final resolvedConceptId = conceptId ??
+                    ConceptCardImage.conceptIdFromImageUrl(imageUrl);
                 return Align(
                   alignment: Alignment.topCenter,
                   child: SizedBox(
                     width: w,
                     height: side,
-                    child: Image.network(
-                      imageUrl,
-                      fit: BoxFit.cover,
-                      cacheWidth: 1024,
-                      cacheHeight: 1024,
-                      filterQuality: FilterQuality.medium,
-                      errorBuilder: (context, error, stackTrace) {
-                        return Container(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                          child: Icon(
-                            Icons.broken_image,
-                            size: 64,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.3),
+                    child: resolvedConceptId != null && resolvedConceptId > 0
+                        ? ConceptCardImage(
+                            conceptId: resolvedConceptId,
+                            imageUrl: imageUrl,
+                          )
+                        : Image.network(
+                            imageUrl,
+                            fit: BoxFit.cover,
+                            gaplessPlayback: true,
+                            cacheWidth: 1024,
+                            cacheHeight: 1024,
+                            filterQuality: FilterQuality.medium,
+                            errorBuilder: (context, error, stackTrace) {
+                              return Container(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
+                                child: Icon(
+                                  Icons.broken_image,
+                                  size: 64,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.3),
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
                   ),
                 );
               },

@@ -48,9 +48,9 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   final ImagePicker _imagePicker = ImagePicker();
 
   String? _previousImageUrl;
-  /// Fetched with no-cache so refresh always shows current file (no HTTP/image cache).
   Uint8List? _fetchedImageBytes;
   String? _fetchedForImageUrl;
+  int? _stableDecodeSide;
 
   int get _conceptId => widget.conceptId;
 
@@ -85,30 +85,48 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     }
   }
 
+  /// Bytes to paint: widget state first, then global memory (survives remounts).
+  Uint8List? get _displayBytes => _fetchedImageBytes ?? _warmMemoryBytes();
+
+  void _applyDisplayBytes(Uint8List bytes, {String? forUrl}) {
+    _pinBytesInMemoryCache(bytes);
+    _fetchedImageBytes = bytes;
+    _fetchedForImageUrl = forUrl ?? _fullAssetUrl;
+  }
+
   @override
   void didUpdateWidget(ConceptImageWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_conceptId == oldWidget.conceptId && _hasLoadedBytesForCurrentConcept()) {
-      _previousImageUrl = _rawImageUrl;
+    final currentImageUrl = _rawImageUrl;
+    if (_conceptId != oldWidget.conceptId) {
+      _stableDecodeSide = null;
+      _previousImageUrl = currentImageUrl;
+      final warmBytes = _warmMemoryBytes();
+      if (warmBytes != null) {
+        _applyDisplayBytes(warmBytes);
+      } else {
+        _fetchedImageBytes = null;
+        _fetchedForImageUrl = null;
+      }
+      _loadNetworkImageIfNeeded();
+      if (warmBytes != null) setState(() {});
       return;
     }
-    final currentImageUrl = _rawImageUrl;
-    final changed = currentImageUrl != _previousImageUrl ||
-        _conceptId != oldWidget.conceptId;
-    if (changed) {
+
+    if (currentImageUrl != _previousImageUrl) {
       _previousImageUrl = currentImageUrl;
-      _fetchedImageBytes = null;
-      _fetchedForImageUrl = null;
       final warmBytes = _warmMemoryBytes();
-      final fullUrl = _fullAssetUrl;
-      if (warmBytes != null && fullUrl != null && fullUrl.isNotEmpty) {
-        _fetchedImageBytes = warmBytes;
-        _fetchedForImageUrl = fullUrl;
-        _pinBytesInMemoryCache(warmBytes);
+      if (warmBytes != null) {
+        _applyDisplayBytes(warmBytes);
+        setState(() {});
       }
-      setState(() {});
+      _loadNetworkImageIfNeeded();
+      return;
     }
-    _loadNetworkImageIfNeeded();
+
+    if (!_hasLoadedBytesForCurrentConcept()) {
+      _loadNetworkImageIfNeeded();
+    }
   }
 
   @override
@@ -118,9 +136,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     final warmBytes = _warmMemoryBytes();
     final fullUrl = _fullAssetUrl;
     if (warmBytes != null && fullUrl != null && fullUrl.isNotEmpty) {
-      _fetchedImageBytes = warmBytes;
-      _fetchedForImageUrl = fullUrl;
-      _pinBytesInMemoryCache(warmBytes);
+      _applyDisplayBytes(warmBytes, forUrl: fullUrl);
     }
     _loadNetworkImageIfNeeded();
   }
@@ -132,35 +148,22 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
 
     final warmBytes = _warmMemoryBytes();
     if (warmBytes != null) {
-      _pinBytesInMemoryCache(warmBytes);
       if (_fetchedImageBytes != warmBytes || _fetchedForImageUrl != fullUrl) {
-        setState(() {
-          _fetchedForImageUrl = fullUrl;
-          _fetchedImageBytes = warmBytes;
-        });
+        setState(() => _applyDisplayBytes(warmBytes, forUrl: fullUrl));
       }
       return;
     }
 
     final urlToFetch = fullUrl;
-    if (_fetchedForImageUrl == urlToFetch && _fetchedImageBytes != null) return;
+    if (_fetchedForImageUrl == urlToFetch && _displayBytes != null) return;
     try {
       final bytes = await ConceptImageCache.getImageBytes(urlToFetch);
       if (!mounted) return;
       if (_fullAssetUrl != urlToFetch) return;
-      if (bytes != null) {
-        _pinBytesInMemoryCache(bytes);
-      }
-      setState(() {
-        _fetchedForImageUrl = urlToFetch;
-        _fetchedImageBytes = bytes;
-      });
+      if (bytes == null) return;
+      setState(() => _applyDisplayBytes(bytes, forUrl: urlToFetch));
     } catch (_) {
-      if (!mounted) return;
-      if (_fullAssetUrl != urlToFetch) return;
-      setState(() {
-        _fetchedImageBytes = null;
-      });
+      // Keep last good frame visible; never flash blank on transient errors.
     }
   }
 
@@ -241,13 +244,13 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         // Force image reload by updating the key and cache-bust timestamp
         if (mounted) {
           setState(() {
-            _fetchedImageBytes = null;
-            _fetchedForImageUrl = null;
+            _applyDisplayBytes(Uint8List.fromList(bytes));
             _showButtons = false;
             _previousImageUrl = updatedItem.imageUrl;
           });
+        } else {
+          _applyDisplayBytes(Uint8List.fromList(bytes));
         }
-        _loadNetworkImageIfNeeded();
 
         AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.createImageUploadSuccess);
       } else {
@@ -350,15 +353,16 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         topics: _item.topics,
       );
       widget.onItemUpdated?.call(updatedItem);
+      final uploaded = Uint8List.fromList(bytes);
       if (mounted) {
         setState(() {
-          _fetchedImageBytes = null;
-          _fetchedForImageUrl = null;
+          _applyDisplayBytes(uploaded);
           _showButtons = false;
           _previousImageUrl = updatedItem.imageUrl;
         });
+      } else {
+        _applyDisplayBytes(uploaded);
       }
-      _loadNetworkImageIfNeeded();
       AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.createImageUploadSuccess);
     } catch (e) {
       if (!mounted) return;
@@ -443,19 +447,19 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
 
   Widget _buildBody(BuildContext context, {required double layoutSide}) {
     final fullUrl = _fullAssetUrl;
-    final hasFetchedBytes = fullUrl != null && _fetchedForImageUrl == fullUrl && _fetchedImageBytes != null;
-    final hasImage = hasFetchedBytes;
-    final isLoading = fullUrl != null && _fetchedForImageUrl == fullUrl && _fetchedImageBytes == null;
+    final bytes = _displayBytes;
+    final hasImage = bytes != null;
+    final isLoading = !hasImage && fullUrl != null && fullUrl.isNotEmpty;
     final shouldShowButtons = widget.showEditButtons &&
         (!hasImage && !isLoading || _showButtons);
 
     if (hasImage) {
-      final bytes = _fetchedImageBytes!;
       // Decode at display width; omit cacheHeight so portrait sources are not squashed.
       const maxDecode = 1024;
       final dpr = MediaQuery.devicePixelRatioOf(context);
-      final decodeSide =
+      _stableDecodeSide ??=
           math.min(maxDecode, (layoutSide * dpr).ceil()).clamp(1, maxDecode);
+      final decodeSide = _stableDecodeSide!;
       final imageBorderRadius = widget.edgeToEdge
           ? BorderRadius.zero
           : BorderRadius.circular(8);
