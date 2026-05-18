@@ -241,14 +241,18 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     return exerciseLanguageVisibility(codes);
   }
 
-  bool get _isFailureAttempt => _hasRedLetters || _hintUsed || _wasSkipped;
-  bool get _isEffectiveFailureAttempt =>
-      _isFailureAttempt && !_markAsCorrectOverride;
+  bool get _isEffectiveFailureAttempt => isClozeEffectiveFailureAttempt(
+        markAsCorrectOverride: _markAsCorrectOverride,
+        wasSkipped: _wasSkipped,
+        hasRedLetters: _hasRedLetters,
+      );
 
-  ExerciseOutcome _resolveOutcome() {
-    if (_isEffectiveFailureAttempt) return ExerciseOutcome.failed;
-    return ExerciseOutcome.succeeded;
-  }
+  ExerciseOutcome _resolveOutcome() => resolveClozeExerciseOutcome(
+        markAsCorrectOverride: _markAsCorrectOverride,
+        wasSkipped: _wasSkipped,
+        hasRedLetters: _hasRedLetters,
+        hintUsed: _hintUsed,
+      );
 
   String? _failureReason() {
     if (_wasSkipped) return 'Skipped';
@@ -323,7 +327,8 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     });
 
     final resolvedOutcome = _resolveOutcome();
-    if (resolvedOutcome == ExerciseOutcome.succeeded) {
+    if (resolvedOutcome == ExerciseOutcome.succeeded ||
+        resolvedOutcome == ExerciseOutcome.neededHints) {
       _outcomeReported = true;
       widget.onExerciseComplete?.call(
         widget.exercise,
@@ -344,12 +349,15 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
   void _handleSecondNext() {
     if (!_hasAnswered || _waitingForAudio.value) return;
     if (!_outcomeReported) {
+      final resolvedOutcome = _resolveOutcome();
       _outcomeReported = true;
       widget.onExerciseComplete?.call(
         widget.exercise,
-        _resolveOutcome(),
+        resolvedOutcome,
         hintCount: _hintCount,
-        failureReason: _failureReason(),
+        failureReason: resolvedOutcome == ExerciseOutcome.failed
+            ? _failureReason()
+            : null,
       );
     }
     widget.onComplete();
