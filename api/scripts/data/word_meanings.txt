@@ -536,11 +536,15 @@ A1	language	noun	the system of communication in speech and writing used by peopl
 A1	large	adjective	big in size or quantity; of a size that is greater than average	The company has a large office in the centre of London.
 A1	last	determiner	coming after all others in time or order; most recent	This is the last piece of cake, so you should probably have it.
 A1	late	adjective	arriving, happening or done after the expected, arranged or usual time	I'm sorry I'm late, but the traffic was absolutely terrible this morning.
+A1	late	adjective	near the end of a period of time, a person's life or a process	It was late afternoon by the time we finally reached the top of the hill.
 A1	late	adjective	near the end of a period of time, a person's life, etc.	He started his career in his late twenties after finishing university.
 A1	late	adverb	after the expected, arranged or usual time	The train arrived ten minutes late because of the heavy snow.
 A1	late	adverb	towards the end of a period of time	It happened late in the evening when everyone had already gone to bed.
+A1	late	adverb	towards the end of a period of time or a particular activity	He stayed up late to finish his book before he went to sleep.
 A1	later	adverb	at a time in the future; after the time you are talking about	We are going to the cinema now and will eat dinner later.
+A1	laugh	noun	an act of laughing or the sound that you make when you laugh	The comedian's jokes were so funny that they got a big laugh from the audience.
 A1	laugh	noun	the sound or act of laughing	She gave a nervous laugh when she realised she was being watched.
+A1	laugh	verb	to make the sounds and movements of your face that show you are happy or think something is funny	She couldn't help but laugh when she saw the funny expression on his face.
 A1	laugh	verb	to make the sounds and movements of your face that show you think something is funny	The children began to laugh loudly when the clown started his performance.
 A1	leaf	noun	one of the flat green parts of a plant that grow from a stem or branch	In the autumn, the leaves on the trees turn brown and fall to the ground.
 A1	learn	verb	to gain knowledge or skill by study, experience, or being taught	Children usually learn to speak their first language by listening to their parents.
@@ -551,14 +555,20 @@ A1	left	noun	the left side or direction	The hospital is the large building on yo
 A1	leg	noun	one of the parts of the body that a human or animal uses for standing or walking	He broke his leg while he was skiing in the Alps.
 A1	lesson	noun	a period of time when somebody is taught something	I have a piano lesson every Tuesday afternoon after school.
 A1	let	verb	to allow somebody to do something or something to happen	My parents won't let me go to the party tonight.
+A1	letter	noun	a written or printed message that is usually put in an envelope	She wrote a long letter to her grandmother about her holiday.
 A1	letter	noun	a written or printed message that you send to somebody	She wrote a long letter to her grandmother in Australia.
 A1	letter	noun	a written symbol that represents a sound in a language	The word 'apple' begins with the first letter of the alphabet.
+A1	library	noun	a building or room containing collections of books, periodicals, and sometimes films and recorded music for people to read, borrow, or refer to	I went to the local library to borrow some books for my research project.
 A1	library	noun	a building or room where books, magazines, and other materials are kept for people to read or borrow	I spent the whole afternoon studying for my exams in the local library.
 A1	lie	verb	to be in or move into a flat, horizontal position on a surface	The doctor told him to lie down on the bed for a few minutes.
+A1	lie	verb	to be in or move into a horizontal position on a surface	The doctor told him to lie on the bed so she could examine his stomach.
 A1	life	noun	the state of being alive as a human, animal, or plant, rather than being dead	The doctors worked through the night to save the young man's life after the accident.
+A1	life	noun	the state of being alive as a human; the period between birth and death	My grandfather lived a long and happy life in a small village in Devon.
 A1	like	preposition	similar to somebody or something; in the same way as	She looks just like her mother when she smiles at you.
 A1	like	verb	to find somebody or something pleasant or attractive	I really like the new teacher because she explains everything so clearly.
 A1	line	noun	a long, thin mark on a surface	Please sign your name on the dotted line at the bottom of the application form.
+A1	line	noun	a row of people or things	The children stood in a straight line waiting for the school bus to arrive.
+A1	lion	noun	a large powerful animal of the cat family that lives in parts of Africa and southern Asia	We were lucky enough to see a pride of lions resting under a tree.
 A1	lion	noun	a large powerful wild animal of the cat family that lives in Africa and Asia	The pride of lions rested quietly in the shade of the large acacia tree.
 A1	list	noun	a series of names, items, or figures written or printed, usually one below the other	I have made a shopping list of all the things we need for dinner.
 A1	list	verb	to write or print a series of names, items, or things in a list	The names of the winners are listed at the end of the official report.
@@ -580,9 +590,50 @@ A1	lot	determiner	a large number or amount of people or things	There are a lot o
 A1	lot	pronoun	a large number or amount	I have a lot to learn before I can pass my exam.
 A1	love	noun	a very strong feeling of liking and caring for somebody or something	The young couple's love for each other was obvious to all their friends.
 A1	love	verb	to have very strong feelings of liking and caring for somebody	She really loves her grandchildren and visits them every single weekend.
+A1	lunch	noun	a meal eaten in the middle of the day	What would you like to have for lunch at the cafe today?
+A1	machine	noun	a piece of equipment with moving parts that uses power to do a particular job	The factory has installed a new machine to speed up the production process.
+A1	magazine	noun	a type of thin book with a paper cover that is published regularly	She enjoys reading a fashion magazine while she is waiting at the hairdresser's.
+A1	main	adjective	larger, more important or having more influence than others of the same type	The main reason for the delay was a heavy fall of snow.
+A1	make	verb	to create or prepare something by combining materials or putting parts together	I am going to make a cake for my sister's birthday party.
+A1	mall	noun	a large, usually covered, shopping area where cars are not allowed	We spent the whole Saturday afternoon walking around the new shopping mall.
+A1	man	noun	an adult male human being	A tall man in a dark suit was waiting at the entrance.
+A1	many	determiner	used with plural nouns to mean a large number of people or things	There are many different ways to solve this particular mathematical problem.
+A1	many	pronoun	a large number of people or things	Many of the students were unhappy with the new rules at school.
+A1	map	noun	a drawing or plan of the earth's surface or part of it	We used a detailed map to find our way through the mountains.
 A1	March	noun	the third month of the year, between February and April	The weather starts to get a bit warmer in March as spring finally arrives.
+A1	market	noun	an open area or building where people meet to buy and sell goods	We went to the local market to buy some fresh fish and vegetables.
+A1	married	adjective	having a husband, wife or legal partner	My sister is married to a doctor and they live in London.
+A1	match	noun	a sports game or contest between two people or teams	We are going to watch the football match at the stadium this Saturday.
+A1	match	verb	to be the same as or similar to something else in colour or style	I need to find a tie that will match my new navy blue suit.
 A1	May	noun	the fifth month of the year, between April and June	Many beautiful flowers begin to bloom in the garden during the month of May.
+A1	maybe	adverb	used when you are not certain that something is true or will happen	Maybe we can go to the cinema if I finish my work early.
+A1	me	pronoun	used by a speaker or writer to refer to themselves as the object of a verb or preposition	Can you help me with these heavy bags, please?
+A1	meal	noun	an occasion when people sit down to eat food, especially breakfast, lunch, or dinner	We enjoyed a delicious three-course meal at the new Italian restaurant.
+A1	mean	verb	to have something as a meaning, especially in another language	What does this word mean in the context of this sentence?
+A1	meaning	noun	the thing or idea that a word, expression, or sign represents	The dictionary provides several different meanings for the word 'spring'.
+A1	meat	noun	the flesh of an animal or bird eaten as food	I have decided to stop eating meat and become a vegetarian.
+A1	meet	verb	to come together with somebody at a particular time and place	I will meet you outside the cinema at seven o'clock tonight.
+A1	meet	verb	to see and know somebody for the first time	I am very pleased to meet you after hearing so much about you.
+A1	meeting	noun	an occasion when people come together to discuss or decide something	The manager called a meeting to discuss the budget for next year.
+A1	member	noun	a person, animal or plant that belongs to a particular group or organisation	Every member of the committee must agree before a final decision is made.
+A1	menu	noun	a list of the food and drinks that you can order in a restaurant	The waiter handed us the menu and asked if we wanted drinks.
+A1	message	noun	a written, spoken or electronic communication sent to somebody who cannot be spoken to directly	I left a message on his voicemail because he did not answer the phone.
+A1	midnight	noun	twelve o'clock at night	The party did not finish until long after midnight when everyone went home.
+A1	mile	noun	a unit for measuring distance, equal to 1,609 metres or 1,760 yards	The nearest village is about five miles away from our house along a very narrow road.
+A1	milk	noun	a white liquid produced by female mammals to feed their young, or the same liquid from cows used as food by humans	Would you like a splash of cold milk in your tea or do you prefer it black?
+A1	million	number	the number 1,000,000	The company reported a profit of over one million pounds during the last financial year.
+A1	minute	noun	a unit of time equal to 60 seconds; one of the 60 parts that an hour is divided into	The train should be arriving at the station in about ten minutes.
+A1	miss	verb	to fail to hit, reach, catch, or see something that you were aiming at	He tried to kick the ball but he missed it completely.
+A1	miss	verb	to feel sad because someone you love is not with you anymore	I really miss my family now that I am living abroad.
+A1	mistake	noun	an action or an opinion that is not correct or that produces a result you did not want	It is easy to make a mistake when you are tired and not concentrating.
+A1	model	noun	a person whose job is to wear and show new clothes to people	She started working as a professional fashion model when she was eighteen years old.
+A1	model	noun	a small-scale copy or representation of an object	He spent the whole weekend building a plastic model of a vintage aeroplane.
+A1	modern	adjective	of the present time or recent times	Modern technology has completely changed the way we communicate with each other.
+A1	mom	noun	a person's mother	My mom always makes a special cake for my birthday every year.
+A1	moment	noun	a very short period of time	Wait a moment while I find my keys in my bag, please.
 A1	Monday	noun	the day of the week after Sunday and before Tuesday	Most people in the UK start their working week on Monday morning.
+A1	money	noun	the coins or notes that you use to buy things	I need to earn some money before I can afford a holiday abroad.
+A1	month	noun	one of the twelve periods of time into which a year is divided	It has been a very busy month for everyone in the sales department.
 A1	November	noun	the eleventh month of the year, between October and December	The weather usually starts to get much colder during the month of November.
 A1	October	noun	the tenth month of the year, between September and November	The leaves on the trees change colour beautifully during the month of October.
 A1	OK	adjective	good enough; not very good but not bad	The film was OK, but I have seen much better ones recently.
@@ -1211,8 +1262,11 @@ A2	later	adjective	happening or existing towards the end of a period of time	The
 A2	laughter	noun	the sound of people laughing, or the act of laughing	We could hear the sound of happy laughter coming from the garden next door.
 A2	law	noun	the whole system of rules that everyone in a country or society must obey	The government is planning to introduce a new law to protect the environment.
 A2	lawyer	noun	a person who is trained and qualified to advise people about the law and to represent them in court	You should consult a lawyer before you sign any legal documents or contracts.
+A2	lawyer	noun	a person whose job is to give advice to people about the law	You should consult a lawyer before you sign any of these legal documents.
 A2	lazy	adjective	unwilling to work or be active; doing as little as possible	He was too lazy to get out of bed and make some breakfast.
+A2	lazy	adjective	unwilling to work or use any effort	He is a lazy student who never finishes his homework on time.
 A2	lead	verb	to go with or in front of a person or animal to show the way	The tour guide will lead the group through the historic city centre.
+A2	leader	noun	a person who leads a group of people, especially at work or in politics	She is a natural leader who knows how to motivate her entire team.
 A2	leader	noun	a person who leads a group of people, especially the head of a country or an organisation	The party leader gave a speech about the importance of economic reform.
 A2	learning	noun	the process of gaining knowledge or skills	The school provides a positive environment for learning and personal development.
 A2	least	adverb	to the smallest degree or extent	This is the least expensive laptop available in the shop today.
@@ -1221,6 +1275,7 @@ A2	least	pronoun	the smallest amount or number	The least you can do is apologise
 A2	leave	verb	to not take something with you when you go	I accidentally left my umbrella on the bus this morning.
 A2	lecture	noun	a formal talk given to a group of people to teach them about a subject	The professor gave an interesting lecture on the history of art.
 A2	lecture	verb	to give a formal talk to a group of people	He lectures in economics at the University of London.
+A2	lemon	noun	a yellow citrus fruit with a lot of sour juice	She added a slice of lemon to her tea to give it more flavour.
 A2	lemon	noun	a yellow fruit with sour juice, used for giving flavour to food and drink	She squeezed some fresh lemon juice over the fish before serving it.
 A2	lend	verb	to give something to somebody for a period of time, expecting it back	Could you lend me your umbrella until I get home this evening?
 A2	less	adverb	to a smaller degree or extent	This new model of the car is significantly less expensive than the old one.
@@ -1228,12 +1283,19 @@ A2	less	determiner	a smaller amount of something; not as much	I should try to sp
 A2	less	pronoun	a smaller amount or quantity	He eats less than he used to since he started his new diet.
 A2	level	noun	a floor or storey of a building	The main entrance to the shopping centre is on the upper level.
 A2	level	noun	the amount, size, or height of something, especially when compared to other things	The water level in the river rose significantly after the heavy rain.
+A2	level	noun	the amount, size, or number of something	The water level in the lake has risen significantly after the heavy rain.
+A2	life	noun	living things such as animals, plants, or people in general	Scientists are searching for signs of intelligent life on other planets in our galaxy.
 A2	life	noun	the period of time between when a person is born and when they die	She spent most of her life living and working in a small village in France.
 A2	lifestyle	noun	the way in which a person or a group of people lives and works	Many people are trying to adopt a healthier lifestyle by exercising more regularly.
+A2	lift	verb	to move somebody or something to a higher level or position	Could you help me lift this table so I can clean underneath it?
 A2	lift	verb	to move somebody or something to a higher position	Please help me lift this heavy suitcase onto the top shelf of the wardrobe.
 A2	light	adjective	having a lot of light; not dark in colour	We chose a light blue paint to make the small bathroom look much bigger.
 A2	light	adjective	not heavy and easy to carry or move	This laptop is very light, making it perfect for people who travel for work.
+A2	light	adjective	not heavy in weight; easy to lift or move	This bag is surprisingly light even though it is full of heavy books.
+A2	light	adjective	pale in colour or having a lot of natural light	She prefers wearing light colours like pale blue and white during the summer.
+A2	light	noun	a device such as a lamp or electric fixture that produces light	She reached for the switch and turned on the light in the hallway.
 A2	light	noun	a device such as a lamp that produces brightness	Could you please turn the light off when you leave the room?
+A2	light	noun	the energy from the sun or a lamp that allows you to see	The natural light in this room is perfect for painting and drawing.
 A2	light	noun	the energy from the sun or a lamp that allows you to see things	The morning light filtered through the curtains and woke her up at dawn.
 A2	like	adjective	similar to somebody or something else	The two brothers have very like personalities and often think the same way.
 A2	line	noun	a row of people or things waiting for something	There was a long line of people waiting outside the cinema for the premiere.
@@ -1254,6 +1316,48 @@ A2	low	adjective	not high or tall; close to the ground	The ceiling in this old c
 A2	low	adjective	small in amount, level, or value	The car is running low on petrol so we must stop.
 A2	low	adverb	at or to a low level or position	The sun was hanging low in the sky as evening approached.
 A2	luck	noun	good things that happen to you by chance, not because of your own efforts	It was pure luck that I found my keys in the grass.
+A2	lucky	adjective	having good luck; having or bringing good fortune	I was lucky enough to find a seat on the crowded train.
+A2	mail	noun	the system used for sending letters and parcels, or the items themselves	I checked the mail this morning but there were only a few bills.
+A2	mail	verb	to send a letter, parcel or email to somebody	Please mail these documents to the head office as soon as possible.
+A2	major	adjective	very large, important, or serious when compared with others	The company has just signed a major contract with a new supplier.
+A2	make	verb	to cause somebody or something to be in a particular state or to do something	The news of his arrival made everyone in the room feel very happy.
+A2	male	adjective	belonging to the sex that cannot give birth or produce eggs	The company is trying to recruit more male nurses into the profession.
+A2	male	noun	a person, animal, or plant belonging to the male sex	The researchers observed that the males of the species were more colourful.
+A2	manage	verb	to succeed in doing something, especially something difficult	I do not know how she manages to look after three children and work full-time.
+A2	manager	noun	a person who is in charge of running a business, a shop, or a similar organisation	If you are unhappy with the service, you should ask to speak to the manager.
+A2	manner	noun	the way in which something is done or happens	She answered the difficult questions in a calm and professional manner.
+A2	mark	noun	a point or number given to a student for the quality of their work	She was very happy because she got a high mark in her English exam.
+A2	mark	verb	to write a number or letter on a piece of work to show how good it is	The teacher spent the whole weekend marking the students' final essays.
+A2	marry	verb	to become the husband or wife of somebody in a legal ceremony	They decided to marry in a small ceremony with just their close family.
+A2	match	noun	a small stick of wood or cardboard used for lighting a fire	She struck a match to light the candles on the birthday cake.
+A2	material	noun	a substance that things can be made from, such as cloth, wood, or metal	The dress was made from a soft, lightweight material that felt like silk.
+A2	math	noun	the study of numbers, shapes, and quantities (short for mathematics, used mainly in North America)	She was always very good at math and decided to study engineering at university.
+A2	mathematics	noun	the science of numbers and shapes, including subjects like algebra and geometry	Mathematics is a compulsory subject for all students until they reach the age of sixteen.
+A2	matter	noun	a subject, situation, or problem that you are thinking about or dealing with	I will discuss this matter with my manager when she returns from her holiday.
+A2	matter	verb	to be important or have a significant effect on a person or situation	It does not matter if you are late, as long as you arrive safely.
+A2	mean	verb	to intend to say or do something	I am sorry if I upset you; I didn't mean to be rude.
+A2	media	noun	the main ways that large numbers of people receive information and entertainment, such as television, newspapers, and the internet	The local media reported extensively on the opening of the new community centre.
+A2	medical	adjective	connected with illness and injury and their treatment	The patient required urgent medical attention after the accident on the motorway.
+A2	medicine	noun	a substance used for treating illness or pain, especially a liquid that you drink	The doctor told her to take the medicine three times a day after meals.
+A2	memory	noun	the ability to remember information, experiences, and people	He has a very good memory for names and faces even after many years.
+A2	mention	verb	to write or speak about something or somebody briefly or without giving details	Did she happen to mention where she was going for her lunch break?
+A2	metal	noun	a type of solid substance such as gold, iron or copper that is usually hard and shiny	The gate is made of heavy metal and it is very difficult to open.
+A2	method	noun	a particular way of doing something, especially one that is systematic or well-established	The school is trying a new method of teaching languages to help students learn faster.
+A2	middle	adjective	placed in the centre or between two other things	He is the middle child and has an older brother and a younger sister.
+A2	middle	noun	the central part of a period of time or an event	I woke up in the middle of the night and could not sleep.
+A2	middle	noun	the part of something that is at an equal distance from all its sides	There is a large wooden table standing in the middle of the room.
+A2	might	modal verb	used to say that something is possible or that it may happen	We might go to the cinema tonight if we finish our work early.
+A2	mind	noun	the part of a person that makes them able to be aware of things, to think and to feel	It is important to keep your mind active by reading and learning new skills.
+A2	mind	verb	to be annoyed or worried by something; to object to something	Do you mind if I open the window to let some fresh air into the room?
+A2	mine	pronoun	the thing or things that belong to or are connected with the person speaking	I have lost my pen, so could I please borrow mine for a moment?
+A2	minute	noun	a very short period of time	Wait a minute, I think I have forgotten to lock the back door.
+A2	mirror	noun	a piece of special glass in which you can see yourself or what is behind you	He stopped to look at his reflection in the mirror before leaving the house.
+A2	miss	verb	to fail to go to an event or be present at a place	She had to miss the meeting because her train was delayed.
+A2	missing	adjective	that cannot be found or that is not in its usual place	The police are searching for a young girl who has been missing since Monday.
+A2	model	noun	a particular version of a product, especially a vehicle or a machine	This latest model of the smartphone has a much better camera than before.
+A2	modern	adjective	new and involving the latest designs, methods, or equipment	The museum is a striking example of modern architecture in the city centre.
+A2	moment	noun	a particular point in time	At that moment, she realised that she had forgotten her passport at home.
+A2	monkey	noun	an animal with a long tail that lives in hot countries and climbs trees	We watched a small monkey swinging through the trees at the local zoo.
 B1	absolutely	adverb	used to agree strongly with someone	‘Do you think we should leave now?’ ‘Absolutely, it is getting very late.’
 B1	absolutely	adverb	used to emphasize that something is completely true	It is absolutely vital that we finish this project before the deadline tomorrow.
 B1	academic	adjective	connected with education, especially in schools and universities	The university offers a wide range of academic courses for international students.
@@ -1986,35 +2090,54 @@ B1	laboratory	noun	a room or building used for scientific research, experiments 
 B1	lack	noun	the state of not having something or not having enough of something	The project failed because of a complete lack of interest from the public.
 B1	lack	verb	to have none or not enough of something that is needed or wanted	He is a very talented musician but he seems to lack confidence on stage.
 B1	latest	adjective	the most recent or newest	Have you heard the latest news about the royal family's visit to Australia?
+B1	latest	adjective	the newest or most recent of a particular type of thing	The company has just released its latest model of smartphone to the public.
+B1	law	noun	a single rule made by the government that people in a country must obey	The government has recently passed a new law to reduce plastic waste in the ocean.
 B1	law	noun	the study of the law as a subject at a university or college	After finishing his first degree, he decided to stay at university to study law.
 B1	lay	verb	(of a bird, insect, or fish) to produce eggs from the body	The hens in the garden lay several fresh eggs for us every single morning.
+B1	lay	verb	of a bird, insect, or fish: to produce eggs from out of the body	The hens lay several fresh eggs every morning in the farm shed.
 B1	lay	verb	to prepare a table for a meal by putting knives, forks, and plates on it	Could you please help me to lay the table before the guests arrive for dinner?
+B1	lay	verb	to put somebody or something down in a flat or horizontal position	Please lay the tablecloth on the table before the dinner guests arrive.
 B1	lay	verb	to put somebody or something in a particular position, especially a flat or horizontal one	He decided to lay the baby down in the cot for a short afternoon nap.
 B1	layer	noun	a quantity or thickness of something that lies over a surface or between other things	A thick layer of dust had settled on the old books in the attic.
 B1	lazy	adjective	showing a lack of effort or care	The student made several lazy mistakes in his final piece of coursework.
+B1	lead	noun	the position of being ahead of others in a race or competition	The British runner took the lead in the final lap of the race.
 B1	lead	noun	the state of being ahead of others in a race or competition	The British runner took the lead in the final lap of the race.
 B1	lead	verb	to be in control of a group of people, a country, or a situation	She was chosen to lead the project because of her extensive professional experience.
+B1	lead	verb	to cause something to happen or to exist in a particular state	Eating too much sugar can lead to serious health problems in later life.
 B1	lead	verb	to result in a particular action or situation	Eating too much sugar can lead to serious health problems in later life.
 B1	leader	noun	a person or thing that is the best or most successful in a particular activity	The company is a world leader in the development of renewable energy technology.
 B1	leading	adjective	most important or most successful	She is a leading expert in the field of climate change research.
+B1	leading	adjective	most important or most successful in a particular group, area, or activity	He is a leading expert in the field of climate change research.
 B1	learn	verb	to become aware of something by being told it or by reading it	We were very sorry to learn that your grandmother had passed away.
 B1	leather	noun	material made from the skin of an animal by tanning	She bought a stylish black leather jacket to wear during the winter.
 B1	leave	verb	to allow something to remain in a particular state	Leave the door open so the cat can come in.
 B1	leg	noun	one of the long thin parts that support a piece of furniture	One leg of the kitchen table is shorter than the others.
+B1	legal	adjective	allowed by the law; not forbidden	It is not legal to drive a car without a valid licence.
 B1	legal	adjective	connected with the law or allowed by the law	You should seek legal advice before you sign any official contract.
+B1	legal	adjective	connected with the law or the system of rules in a country	You should seek legal advice before you sign any official contract.
 B1	leisure	noun	time when you are not working or studying and can relax	Most people now have more leisure time than their grandparents used to have.
 B1	lend	verb	to give money to somebody on condition that they pay it back	The bank agreed to lend the couple the money for their first home.
+B1	lend	verb	to give somebody money that they must pay back after a period of time	The bank agreed to lend the couple the money they needed to buy a house.
 B1	length	noun	the amount of time that something lasts	The length of the film was nearly three hours, which felt too long.
 B1	length	noun	the measurement of how long something is from one end to the other	The total length of the swimming pool is exactly twenty-five metres.
+B1	lesson	noun	an experience that teaches you how you should behave in future	Losing his job was a hard lesson for him to learn at that age.
 B1	lesson	noun	something that is learned from experience, especially a mistake	The accident taught him a valuable lesson about road safety.
+B1	let	verb	to allow somebody to use a house or room in return for payment	They decided to let their spare room to a local university student.
 B1	level	adjective	having a flat and even surface without any slopes or bumps	Make sure the ground is level before you start building the shed.
+B1	level	adjective	having a flat surface that is not higher in one place than another	Make sure the ground is level before you start building the garden shed.
 B1	level	adjective	having the same height, value, or score as something else	The two teams were level at three goals each at half-time.
+B1	level	noun	a floor in a building or a specific height above the ground	The museum has a small cafe located on the upper level of the building.
+B1	lie	noun	a statement that somebody knows is not true	She told a white lie to avoid hurting her friend's feelings about the dress.
 B1	lie	noun	a statement that someone knows is not true, made to deceive others	It was a complete lie when she said she had finished all her homework.
+B1	lie	verb	to say something that you know is not true	He lied to his parents about where he had been on Friday night.
 B1	lie	verb	to say something that you know is not true in order to deceive someone	He lied to his parents about where he had been on Saturday night.
+B1	life	noun	the quality of being active, exciting, or full of energy	The city centre is full of life at night when all the clubs are open.
 B1	limit	noun	the greatest amount, number, or level of something that is allowed	The speed limit on this stretch of the motorway is seventy miles per hour.
 B1	limit	verb	to stop something from increasing beyond a particular amount or level	We must limit our spending this month if we want to go on holiday.
 B1	line	noun	a telephone connection or a route for a train or bus	I am sorry, but the line is busy at the moment; please try again later.
+B1	line	noun	a telephone connection or a specific route for a bus or train	I am sorry, the line is busy at the moment; would you like to hold?
 B1	lip	noun	either of the two soft edges at the opening of the mouth	She bit her lower lip nervously while she waited for the exam results.
+B1	liquid	adjective	in the form of a liquid; not solid or gas	The chocolate is heated until it becomes liquid and can be poured into moulds.
 B1	liquid	adjective	in the form of a substance that flows freely rather than being solid	The recipe requires you to add liquid detergent to the mixture very slowly.
 B1	liquid	noun	a substance that flows freely and is not a solid or a gas	You should drink plenty of clear liquids like water when you have a fever.
 B1	literature	noun	pieces of writing that are valued as works of art, especially novels, plays and poems	She decided to study English literature because she enjoyed reading classic novels at school.
@@ -2031,6 +2154,54 @@ B1	look	noun	the appearance of somebody or something	I really like the modern lo
 B1	loss	noun	an amount of money that a person or business loses	The company reported a huge financial loss at the end of the year.
 B1	loss	noun	the state of no longer having something or having less of it	The sudden loss of his hearing changed his life in many ways.
 B1	lost	adjective	confused and not knowing what to do or say	I felt completely lost during the lecture because it was too difficult.
+B1	luxury	noun	a state of great comfort and extravagant living, usually involving great expense	The hotel guests enjoyed the ultimate luxury of a private heated swimming pool.
+B1	luxury	noun	something that is expensive and enjoyable but not essential for everyday life	I cannot afford many luxuries now that I am a full-time student.
+B1	mad	adjective	having a mind that does not work normally; mentally ill	In the old days, people used to think that he was completely mad.
+B1	mad	adjective	very angry with somebody or about something	Please don't be mad at me for forgetting to call you last night.
+B1	mad	adjective	very stupid, silly, or not sensible	It was a mad idea to go hill walking in such a terrible storm.
+B1	magic	adjective	having or using special powers that cannot be explained by science	In the fairy tale, the boy trades his cow for some magic beans.
+B1	magic	noun	the secret power of appearing to make impossible things happen by using special words	The children watched in wonder as the wizard performed his ancient magic.
+B1	mainly	adverb	more than anything else; for the most part	The audience consisted mainly of students and young people from the local area.
+B1	manage	verb	to be in charge of a business, a team, an organisation, or a project	He has been hired to manage the new department and oversee the budget.
+B1	management	noun	the act or skill of running and controlling a business or similar organisation	The company's success is largely due to its excellent financial management over the years.
+B1	manager	noun	a person who organises the business affairs of a sports team, an actor, or a musician	The football manager was blamed for the team's poor performance during the last season.
+B1	manner	noun	behaviour that is considered polite in a particular society or culture	It is considered bad manners to talk with your mouth full of food.
+B1	mark	noun	a small area of dirt, a scratch, or damage on the surface of something	The coffee cup left a brown mark on the white wooden table.
+B1	market	noun	the business of buying and selling a particular type of product	The company is looking for new ways to expand into the Asian market.
+B1	market	verb	to advertise or promote a product or service to potential customers	The new organic skincare range is being marketed specifically at young women.
+B1	marketing	noun	the activity of presenting, advertising and selling a company's products in the best way	The success of the product was largely due to a very clever marketing campaign.
+B1	marriage	noun	a wedding ceremony	The marriage took place in a small village church in front of close friends.
+B1	marriage	noun	the legal relationship between two people who are joined as partners	They have a very strong marriage based on mutual respect and trust.
+B1	mask	noun	something that you wear over your face to hide it or protect it	The doctor wore a surgical mask to prevent the spread of the infection.
+B1	mate	noun	a friend; used especially by men to address each other	I am going for a few drinks with my mates after work tonight.
+B1	material	noun	information or ideas used in books, reports, or for a particular activity	The students were given extra reading material to help them prepare for the exam.
+B1	mean	verb	to have something as a result or a necessary part of an action	Taking this new job will mean moving to a different city.
+B1	meanwhile	adverb	while something else is happening or in the period of time between two events	The children were playing outside; meanwhile, their mother was busy preparing the dinner.
+B1	measure	noun	a unit or system used for stating the size, weight, or amount of something	The metre is a standard measure of length used in the metric system.
+B1	measure	verb	to be a particular size, length, or amount	The main bedroom measures four metres by five metres in total floor area.
+B1	measure	verb	to find the size, quantity, or degree of something by using a device	A nurse came to measure my height and weight during the medical check-up.
+B1	medicine	noun	the study and treatment of diseases and injuries	She decided to study medicine at university because she wanted to become a surgeon.
+B1	medium	adjective	middle in size, quantity, or degree; not extremely large or small	The jacket is available in small, medium, and large sizes.
+B1	meet	verb	to satisfy a need, a condition, or a requirement	The company is struggling to meet the growing demand for its new product.
+B1	meeting	noun	a situation where two or more people happen to be in the same place	Their first meeting took place by chance at a crowded railway station.
+B1	memory	noun	something that you remember from the past	I have many happy childhood memories of our summer holidays by the sea.
+B1	mental	adjective	connected with or happening in the mind; involving the process of thinking	The doctor conducted a series of tests to check the patient's mental health.
+B1	mention	noun	an act of referring to something or somebody in speech or writing	There was no mention of the recent budget cuts in the chairman's annual report.
+B1	menu	noun	a list of choices that appears on a computer screen for you to choose from	Select the 'Print' option from the file menu at the top of the screen.
+B1	mess	noun	a dirty or untidy state or a place that is dirty or untidy	The kitchen was in a terrible mess after the party last night.
+B1	meter	noun	a device that measures and records the amount of gas, electricity or water that is used	The technician came to the house yesterday to read the electricity meter in the hall.
+B1	might	modal verb	used to make a polite suggestion or to ask for permission	I thought you might like to see the photos from our recent holiday.
+B1	mild	adjective	not severe or strong, especially describing weather that is warmer than usual for the time of year	We have had a very mild winter this year with almost no frost or snow at all.
+B1	mild	adjective	not strong or spicy in flavour	I prefer a mild curry because I cannot eat food that is too hot and spicy.
+B1	mind	verb	to take care of somebody or something; to be careful of something	Please mind your head as the ceiling is very low in this part of the cottage.
+B1	mine	noun	a deep hole or system of holes under the ground from which coal or metal is dug	The local men used to work in the coal mine before it was closed.
+B1	minimize	verb	to make a window on a computer screen very small when you are not using it	You can minimize the browser window while you are working on your document.
+B1	missing	adjective	not included in something although it should be there	Several pages are missing from the back of this library book.
+B1	mix	noun	a combination of different people or things in a single group or place	The team has a good mix of experienced players and talented young athletes.
+B1	mix	verb	to combine two or more different substances together to form a single substance	You need to mix the flour and the sugar before adding the eggs.
+B1	mix	verb	to meet and talk to different people at a social event	The party is a great opportunity for new students to mix with each other.
+B1	mixture	noun	a combination of different feelings, ideas, or objects	She looked at the old photographs with a mixture of sadness and happy memories.
+B1	mixture	noun	a substance made by combining two or more different things together	Pour the cake mixture into a greased tin and bake it for forty minutes.
 B2	abandon	verb	to leave a person, place, or thing, especially when you should stay and look after them	The captain was the last person to abandon the ship after it hit the rocks.
 B2	abandon	verb	to stop doing something because there are too many problems or it is impossible to continue	The search for the missing climbers was abandoned because of the extremely bad weather.
 B2	abroad	adverb	in or to a foreign country	Many students choose to study abroad to improve their language skills and experience new cultures.
@@ -3366,32 +3537,49 @@ B2	language	noun	the use by humans of a system of sounds and words to communicat
 B2	lap	noun	the top part of your legs that forms a flat surface when you are sitting down	The small child sat quietly on her mother's lap while they read a story.
 B2	largely	adverb	to a great extent; for the most part or mainly	The success of the event was largely due to the hard work of volunteers.
 B2	lately	adverb	in the period of time just before now; recently	I haven't seen much of him lately as he is very busy.
+B2	lately	adverb	in the recent period of time; not long ago	I haven't seen much of him lately as he has been working very hard.
+B2	latest	noun	the most recent news or the newest fashion or development	Have you heard the latest about the manager leaving the football club?
 B2	latest	noun	the most recent news, fashion, or information about something	This magazine features all the latest from the world of international fashion.
 B2	launch	noun	an event at which a new product, book, or service is introduced to the public	The author attended a special launch for her latest novel at the city library.
+B2	launch	verb	to send a spacecraft or a weapon into the sky or into space	The agency is preparing to launch a satellite into orbit early tomorrow morning.
 B2	launch	verb	to send a weapon or spacecraft into the sky or into space	The space agency is preparing to launch a satellite into orbit this evening.
 B2	launch	verb	to start an activity or an organisation, or to make a new product available	The company plans to launch its new range of electric cars next month.
+B2	launch	verb	to start an activity or an organisation, or to make a new product available for sale	The company is planning to launch its new range of electric cars next month.
+B2	lead	noun	a piece of information that may help to find out or solve something	The police are following a new lead in the investigation of the robbery.
 B2	lead	noun	a piece of information that may help to find the answer to a problem	The police are following several new leads in their investigation of the crime.
+B2	leadership	noun	the ability to be a leader or the qualities that a leader should have	The job requires excellent leadership skills and the ability to work under pressure.
 B2	leadership	noun	the quality of being able to lead others effectively	The job requires strong leadership skills and the ability to motivate a team.
 B2	leadership	noun	the state or position of being a leader	The team flourished under her leadership and won several major industry awards.
+B2	leadership	noun	the state or position of being a leader of a group or organisation	The party flourished under his strong leadership during the difficult economic crisis.
 B2	leading	adjective	in the first position in a race or competition	The leading runner was several metres ahead of the rest of the pack.
 B2	leaf	noun	a single sheet of paper that forms two pages of a book	He carefully turned the leaf of the old manuscript to avoid tearing the fragile paper.
+B2	leaflet	noun	a printed sheet of paper, sometimes folded, containing information or advertising	I picked up a leaflet about the local museum at the tourist information centre.
 B2	leaflet	noun	a printed sheet of paper, sometimes folded, that gives information or advertises something	A volunteer was handing out a leaflet about the new recycling scheme in the city centre.
 B2	league	noun	a group of sports teams or players who compete against each other for a championship	Our local football team has finally been promoted to the top league this season.
+B2	league	noun	a group of sports teams who play each other to see who is best	Our local football team has just been promoted to the first league.
+B2	lean	verb	to bend your body forwards, backwards, or to the side	She had to lean forward to hear what the man was whispering to her.
 B2	lean	verb	to bend your body in a particular direction	She had to lean forward to hear what the man was whispering to her.
 B2	lean	verb	to rest against something for support, or to put something in this position	You can lean your bicycle against the wall while you go inside the shop.
 B2	leave	noun	time allowed away from work or duty	She is currently on maternity leave and will return in June.
 B2	lecture	verb	to talk seriously or angrily to someone because they have done something wrong	My parents lectured me for hours about the importance of honesty.
 B2	legal	adjective	required or permitted by law rather than by custom	The legal age for buying alcohol in the United Kingdom is eighteen.
+B2	legend	noun	a very famous person who is admired by many people	The retired footballer is a true legend in his home town.
+B2	legend	noun	a very old story from ancient times that may not be true	The local legend tells of a giant who lived in these mountains.
 B2	legend	noun	a very old story from ancient times that may or may not be true	The local people tell a legend about a dragon living in the mountains.
 B2	lens	noun	a curved piece of glass or plastic used in glasses, cameras, or microscopes	He cleaned the camera lens carefully before taking a photo of the landscape.
-B2	let	verb	to allow somebody to use a house or room in return for payment	They decided to let their spare room to a local student.
+B2	level	adjective	having the same score, standard, or value as someone else	The two teams were level at the end of the first half of the match.
 B2	level	verb	to destroy a building or a group of trees completely by knocking them down	The old factory was levelled to make way for a new housing development.
+B2	level	verb	to make something flat or smooth	The workers used a heavy roller to level the surface of the new road.
+B2	library	noun	a collection of similar items, such as books, records, or software, kept for use or reference	He has built up an impressive library of classical music over the last ten years.
 B2	license	noun	an official document that gives you permission to own, do, or use something	You must have a valid driving license before you can operate a motor vehicle.
 B2	lifetime	noun	the length of time that a person lives or that a thing exists	He achieved more in his short lifetime than most people do in eighty years.
+B2	lifetime	noun	the length of time that somebody lives or that something exists	It was a wonderful opportunity that only happens once in a lifetime.
 B2	lighting	noun	the arrangement or type of lights in a place	The soft lighting in the restaurant created a very relaxed and romantic atmosphere.
+B2	lighting	noun	the arrangement or type of lights in a place, especially a building	The modern lighting in the art gallery makes the paintings look very impressive.
 B2	likewise	adverb	in the same way; also or similarly	He voted for the proposal and his colleagues decided to do likewise.
 B2	limitation	noun	a rule, fact, or condition that restricts what somebody can do or what can happen	The new law imposes a strict limitation on the amount of waste companies can produce.
 B2	limited	adjective	not very great in amount, range, or degree	The hotel has a limited number of rooms available during the busy summer season.
+B2	limited	adjective	not very great in amount, range, or degree; restricted to a particular size or level	The company only produced a limited number of these cars, making them very expensive.
 B2	line	verb	to form a row along the side of something	Thousands of people lined the streets to watch the royal procession pass by.
 B2	literally	adverb	in a way that uses the real or original meaning of a word or phrase	The word 'idiot' literally means a person of low intelligence in its original context.
 B2	literary	adjective	connected with literature or the study of books as a form of art	The city is famous for its rich literary history and many famous writers.
@@ -3421,6 +3609,94 @@ B2	low	noun	a level or point that is low	Share prices reached a new low for the 
 B2	lower	verb	to move something or someone down to a lower position	They carefully lowered the heavy box onto the floor using a rope.
 B2	lower	verb	to reduce the amount, level, or value of something	The shop decided to lower its prices to attract more customers.
 B2	loyal	adjective	remaining faithful to somebody or something and continuing to support them	He has been a loyal friend to me for many years.
+B2	lung	noun	either of the two organs in the chest that you use for breathing	The doctor listened to his lungs to check for any signs of infection.
+B2	lyric	noun	the words of a song, especially a popular or modern one	He wrote the lyrics to the song while he was travelling across Europe.
+B2	magnificent	adjective	extremely attractive and impressive; deserving great admiration	The view from the top of the mountain was absolutely magnificent in the morning sun.
+B2	maintain	verb	to keep a building, machine, or road in good condition	The house is large and will be very expensive to maintain.
+B2	maintain	verb	to make something continue at the same level, standard, or rate	The government is determined to maintain law and order in the city.
+B2	major	noun	an officer of fairly high rank in the army	Her father was a major in the British Army for many years.
+B2	majority	noun	the largest part of a group of people or things	The majority of people in the survey said they preferred the new design.
+B2	make	noun	the name or type of a machine or product made by a company	What make of car do you drive, or do you prefer using public transport?
+B2	make-up	noun	substances such as lipstick or powder used on the face to improve or change your appearance	She spent a long time putting on her make-up before the party started.
+B2	making	noun	the process of creating, preparing, or producing something	The documentary shows the making of their latest award-winning feature film.
+B2	man	noun	human beings in general; the human race	The history of man has been shaped by the discovery of fire.
+B2	manage	verb	to use money, time, or information in a sensible and effective way	You need to learn how to manage your time more effectively during the exam.
+B2	management	noun	the people who are in charge of running a business or organisation	The management has decided to close the factory despite protests from the local workers.
+B2	manufacture	verb	to make goods in large quantities, usually in a factory using machines	The company plans to manufacture the new car model at its plant in Oxford.
+B2	manufacturing	noun	the business or industry of producing goods in large quantities in factories	The country has seen a significant decline in its manufacturing sector recently.
+B2	map	verb	to make a map of an area or to show where something is	Scientists are working hard to map the entire floor of the Atlantic Ocean.
+B2	marathon	noun	a long-distance running race of about 42 kilometres or 26 miles	She has been training for months to run her first London Marathon.
+B2	margin	noun	the amount by which one thing is different from another, such as in a competition	The minister won the election by a very narrow margin of only ten votes.
+B2	margin	noun	the empty space at the side of a written or printed page	Please leave a wide margin on the left for the teacher's comments.
+B2	mark	verb	to celebrate or officially recognise an important event or date	A special ceremony was held to mark the fiftieth anniversary of the school.
+B2	marker	noun	a pen with a thick felt tip used for drawing or writing	He used a black marker to write his name clearly on the box.
+B2	marker	noun	an object used to show the position of something or to provide information	The hikers used piles of stones as markers to find their way back.
+B2	martial	adjective	connected with fighting or war, or suitable for a soldier	The country has a long history of martial traditions and military excellence.
+B2	mass	adjective	involving or affecting a large number of people or things	The government is planning a mass vaccination programme to protect the whole population.
+B2	mass	noun	a large amount of a substance that does not have a definite shape	The thick mass of clouds in the sky suggested that rain was coming.
+B2	mass	noun	a large number of people or things grouped together	A mass of protesters gathered in the city centre to demand better pay.
+B2	massive	adjective	extremely large in size, amount, or degree	The company suffered a massive loss of over two million pounds this year.
+B2	master	noun	a person who has great skill or proficiency in a particular subject or activity	He was a master of disguise and could easily blend into any crowd.
+B2	master	verb	to learn or understand something completely so that you can do it well	It takes many years of practice to truly master a foreign language like Japanese.
+B2	match	verb	to find somebody or something that goes together with another person or thing	The computer program is designed to match volunteers with local charities that need help.
+B2	matching	adjective	having the same colour, pattern, or style and therefore looking attractive together	The bedroom was decorated with matching curtains and cushions in a floral print.
+B2	mate	noun	the sexual partner of an animal	The male bird performs a complex dance to attract a mate during spring.
+B2	mate	verb	to come together in order to have sex and produce young	Some species of insects only mate once in their entire lives before dying.
+B2	material	adjective	connected with physical objects rather than the mind or spirit	He was not interested in material wealth and preferred to live a simple life.
+B2	matter	noun	physical substance in general, as distinct from mind and spirit	The universe is composed of both visible matter and mysterious dark matter.
+B2	mature	adjective	behaving in a sensible way, like an adult	Jane is very mature for her age and handles responsibility well.
+B2	maximum	adjective	being the largest amount or number that is possible or allowed	The maximum speed limit on this stretch of motorway is seventy miles per hour.
+B2	maximum	noun	the greatest amount, size, or number that is possible	The auditorium can hold a maximum of five hundred people at once.
+B2	mayor	noun	the head of the government of a town or city	The mayor announced a new plan to improve public transport in the city.
+B2	meaning	noun	the quality or purpose that makes something seem important or worth doing	Many people find a sense of meaning through their charity work.
+B2	means	noun	an action, an object, or a system by which a result is achieved	Television is an effective means of communication for reaching a very large audience.
+B2	measure	noun	an official action that is taken in order to achieve a particular aim	The government is introducing new measures to reduce crime in the city centre.
+B2	measurement	noun	the act or the process of finding the size, quantity, or degree of something	Accurate measurement of the ingredients is essential for a successful and tasty cake.
+B2	measurement	noun	the size, length, or amount of something that is found by measuring it	The tailor took my measurements to ensure the new suit fitted me perfectly.
+B2	mechanic	noun	a person whose job is repairing and maintaining engines and machinery	The mechanic told me that my car needs a new exhaust pipe.
+B2	mechanical	adjective	connected with machines or their parts, or operated by a machine	The breakdown was caused by a mechanical fault in the engine's cooling system.
+B2	mechanism	noun	a set of moving parts in a machine that performs a specific task	The locking mechanism on the front door seems to be jammed today.
+B2	mechanism	noun	a system or method for achieving something or dealing with a problem	The company has a formal mechanism for dealing with staff complaints.
+B2	medal	noun	a flat piece of metal, usually round, given as a prize in a competition	She won a gold medal for the long jump at the Olympic Games.
+B2	medication	noun	a drug or another form of medicine that is used to treat or prevent an illness	He has been taking medication for his high blood pressure for several years.
+B2	meditation	noun	the practice of focusing your mind in silence, especially for religious reasons or to relax	She practices daily meditation to help reduce her stress levels at work.
+B2	medium	noun	a way of communicating information or expressing ideas to people	Television is a powerful medium for spreading news to a global audience.
+B2	melt	verb	to become liquid as a result of heating; to make something do this	The ice on the lake will melt quickly when the temperature starts to rise.
+B2	membership	noun	all the people who belong to a particular group or organisation	The union membership voted to accept the latest offer from the company.
+B2	membership	noun	the state of being a member of a group, club or organisation	You need to pay an annual fee to renew your library membership.
+B2	memorable	adjective	worth remembering or easy to remember because of being special or unusual	The holiday was a truly memorable experience that we will never forget.
+B2	memory	noun	the part of a computer where information is stored	My phone is running slowly because the internal memory is almost completely full.
+B2	mess	noun	a situation that is full of problems or difficulties	The government has got itself into a real mess over the new tax.
+B2	mess	verb	to make something dirty or untidy	The dog ran through the house and messed the clean carpets.
+B2	message	noun	the most important idea or moral that a book, speech or film is trying to communicate	The film sends a powerful message about the dangers of climate change to the audience.
+B2	metaphor	noun	a word or phrase used to describe somebody or something by comparing it to something else	The writer uses the ocean as a metaphor for the character's deep and complex emotions.
+B2	military	adjective	connected with soldiers or the armed forces of a country	The country is increasing its military spending to improve national security and protect its borders.
+B2	military	noun	the armed forces of a country, such as the army, navy, and air force	He decided to join the military as soon as he finished his university degree last summer.
+B2	miner	noun	a person who works in a mine, especially one that is deep underground	The rescue team worked through the night to save the trapped gold miner.
+B2	mineral	noun	a chemical substance that your body needs to stay healthy, often found in food	Fresh vegetables are an excellent source of essential vitamins and minerals for your body.
+B2	mineral	noun	a valuable or useful substance that is dug out of the ground	The country is very rich in natural resources such as oil and other minerals.
+B2	minimum	adjective	used to describe the smallest amount or number that is possible, allowed, or needed	The minimum age for buying alcohol in the United Kingdom is eighteen years.
+B2	minimum	noun	the smallest possible or allowed amount or degree of something	You should try to keep the noise to a minimum during the exam.
+B2	minister	noun	a senior member of the government who is in charge of a department	The health minister is expected to make an important announcement later today.
+B2	minor	adjective	not very large, important, or serious when compared with others	The car was slightly damaged in a minor accident on the way home.
+B2	minority	noun	a group of people who differ racially or politically from the larger group of which it is a part	The government is committed to protecting the rights of every ethnic minority.
+B2	minority	noun	the smaller part of a group; less than half of the people or things in a large group	Only a small minority of students voted against the new school policy.
+B2	miserable	adjective	very unhappy or uncomfortable	The cold and rainy weather made everyone feel quite miserable during the trip.
+B2	mission	noun	a flight into space by a spacecraft to perform a specific task	The astronauts successfully completed their mission to repair the damaged satellite in orbit.
+B2	mission	noun	an important official job that a person or group of people is given to do	The government sent a special mission to the region to discuss the peace treaty.
+B2	mistake	verb	to think wrongly that somebody or something is somebody or something else	I am sorry, I mistook you for my sister because you look so similar.
+B2	mixed	adjective	consisting of many different types of people or things	The school provides a mixed environment where children from many cultures learn together.
+B2	mixed	adjective	showing both good and bad qualities or feelings	The film received mixed reviews from the critics when it was released last week.
+B2	mode	noun	a particular way in which something is done or happens	Rail is often the most efficient mode of transport for long-distance travel.
+B2	mode	noun	a specific setting or status on a piece of equipment or a machine	Switch your mobile phone to silent mode before the meeting begins this morning.
+B2	model	verb	to create a physical or computer representation of something to study how it works	Scientists use powerful computers to model the potential effects of global climate change.
+B2	model	verb	to work as a model by wearing and showing clothes to people	He was asked to model the new winter collection for a famous designer.
+B2	moderate	adjective	average in amount, intensity, or quality; not extreme	The hotel offers rooms at a moderate price for budget travellers.
+B2	modest	adjective	not talking much about your own abilities or achievements	He was very modest about his success despite winning the top prize.
+B2	modify	verb	to change something slightly, especially in order to make it better or more suitable	We had to modify our travel plans because of the unexpected weather conditions.
+B2	monitor	noun	a screen that shows information from a computer or television	She looked at the monitor to see the latest data from the experiment.
+B2	monitor	verb	to watch and check something over a period of time	The security cameras are used to monitor everyone who enters the building.
+B2	monster	noun	an imaginary creature that is very large, ugly, and frightening	The children were afraid that a scary monster was hiding under their bed.
 C1	2	adjective	amounting to two in number	The recipe requires 2 large eggs and a small amount of butter for the cake.
 C1	abolish	verb	to officially end a law, a system, or an institution	Many people campaigned for years to abolish the death penalty in the United Kingdom.
 C1	abortion	noun	a medical operation or procedure to end a pregnancy	The government is debating whether to change the laws regarding abortion.
@@ -4550,16 +4826,26 @@ C1	landscape	noun	a painting or photograph that shows a scene of the countryside
 C1	lap	noun	one journey around a track during a race	The lead runner managed to complete the final lap in record-breaking time.
 C1	large-scale	adjective	involving many people or things, or happening over a very wide area	The government has announced a large-scale project to improve the national rail network.
 C1	laser	noun	a device that produces a narrow and very powerful beam of light	The surgeon used a laser to perform the delicate operation on his eye.
+C1	late	adjective	no longer alive, especially used when referring to someone who died recently	The late Mr Smith was a very generous man who helped many local charities.
+C1	latter	adjective	happening or existing near the end of a period of time or process	The latter half of the twentieth century saw huge changes in digital technology.
 C1	latter	adjective	near the end of a period of time, a process, or a book	The latter half of the twentieth century saw many significant technological changes.
+C1	latter	noun	the second of two people or things that have just been mentioned	He was offered a choice between a refund or a replacement, choosing the latter.
 C1	latter	noun	the second of two people, things, or groups that have just been mentioned	He offered me tea or coffee, and I chose the latter.
 C1	lawn	noun	an area of ground covered in short grass in a garden or park	He spent the entire Saturday afternoon mowing the lawn and tidying the flower beds.
 C1	lawsuit	noun	a claim or complaint against somebody that a person or an organization can make in a court of law	The company is facing a massive lawsuit over the safety of its new products.
+C1	lawsuit	noun	a claim or dispute brought to a court of law for a decision	The company is facing a multi-million pound lawsuit for breach of contract.
+C1	layout	noun	the way in which the parts of something such as a page or room are arranged	The designer changed the layout of the magazine to make it more modern.
 C1	layout	noun	the way in which the parts of something such as a page, building, or garden are arranged	The designer changed the layout of the magazine to make it look more modern.
 C1	league	noun	a group of people or countries who join together for a particular purpose	The nations formed a league to promote trade and ensure peace across the entire region.
+C1	league	noun	a level of quality, ability, or importance	When it comes to cooking, my brother is in a different league from me.
 C1	leak	noun	a hole or crack that allows liquid or gas to escape accidentally	The plumber was called to fix a serious leak in the pipe under the kitchen sink.
+C1	leak	noun	a small hole or crack that lets liquid or gas escape accidentally	The plumber arrived quickly to fix a serious leak under the kitchen sink.
+C1	leak	noun	the act of giving secret information to the media or the public	The government is investigating a leak of confidential documents to the national press.
 C1	leak	noun	the act of giving secret information to the public or the media	The government is investigating a security leak regarding the new budget proposals.
+C1	leak	verb	to allow liquid or gas to get in or out through a hole	The roof began to leak heavily during the storm last night.
 C1	leak	verb	to allow liquid or gas to get in or out through a small hole or crack	The roof began to leak during the heavy storm, dripping water onto the carpet.
 C1	leak	verb	to give secret information to somebody, such as a journalist, deliberately	An anonymous source decided to leak the confidential documents to a national newspaper.
+C1	leak	verb	to give secret information to the public or the media	Someone within the company leaked the private report to a local journalist.
 C1	leap	noun	a long or high jump	The athlete broke the record with a spectacular leap into the sand pit.
 C1	leap	noun	a sudden large change or increase	The new technology represents a major leap forward in the field of medicine.
 C1	leap	verb	to increase or improve suddenly and by a large amount	Share prices leapt by ten per cent following the news of the merger.
@@ -4567,36 +4853,56 @@ C1	leap	verb	to jump high or a long way	The cat prepared to leap from the fence 
 C1	legacy	noun	a situation or result that exists because of events in the past	The war left a legacy of hatred that lasted for generations.
 C1	legacy	noun	money or property that is given to you by somebody when they die	She received a small legacy from her grandmother's will last year.
 C1	legend	noun	a person who is very famous and admired for a particular skill	The retired striker is a true football legend in his home town.
+C1	legend	noun	an explanation of the symbols used on a map or diagram	Please check the legend at the bottom of the map for symbols.
+C1	legendary	adjective	mentioned in or based on old stories or legends	The quest for the legendary city of gold lasted for many centuries.
+C1	legendary	adjective	very famous and admired or spoken about by many people	The singer is known for her legendary performances on the stage.
 C1	legendary	adjective	very famous and talked about by many people	The band gave a legendary performance that fans still talk about today.
 C1	legislation	noun	a law or a set of laws passed by a parliament	The government is introducing new legislation to reduce plastic waste in oceans.
 C1	legislative	adjective	connected with the making and passing of laws	The council has limited legislative powers to change the local tax system.
+C1	legislative	adjective	connected with the making of laws or a legislature	The country is planning major legislative changes to its tax system.
 C1	legislature	noun	a group of people who have the power to make and change laws	The national legislature is currently debating a new bill on environmental protection.
 C1	legitimate	adjective	allowed by law or according to the rules	The court ruled that the company had a legitimate reason for dismissing the employee.
+C1	legitimate	adjective	allowed by the law or according to specific rules	The new government was recognized as the legitimate ruling body of the country.
+C1	legitimate	adjective	for which there is a fair and acceptable reason	It is a legitimate concern that the new tax might hurt small businesses.
 C1	legitimate	adjective	reasonable and acceptable; valid	It is a legitimate concern that the new tax might hurt small businesses.
 C1	lengthy	adjective	continuing for a long time, especially longer than is expected or necessary	The two sides are involved in a lengthy legal battle over the property.
 C1	lesbian	adjective	connected with women who are sexually and emotionally attracted to other women	The city has a vibrant lesbian community and many inclusive social spaces.
+C1	lesser	adjective	not as large, important, or good as something else	The lesser of the two evils was to accept the deal immediately.
 C1	lesser	adjective	smaller in size, amount, or importance	The lesser of the two evils was to stay at home.
 C1	lethal	adjective	causing or able to cause death	The snake's venom is lethal to humans if not treated quickly.
+C1	level	verb	to destroy a building or group of trees completely	The entire village was levelled by the powerful earthquake last year.
 C1	liable	adjective	legally responsible for paying the cost of something	The court ruled that the company was liable for the damage caused.
 C1	liable	adjective	likely to do something or to happen in a particular way	If you don't get enough sleep, you are liable to make mistakes.
+C1	liable	adjective	likely to do something or to happen, especially something unpleasant	If you do not wear a coat, you are liable to catch a cold.
 C1	liberal	adjective	given or used in large or generous amounts	He was very liberal with the wine and kept topping up our glasses.
 C1	liberal	adjective	willing to understand and respect other people's behaviour and opinions	She has very liberal views on education and encourages children to be creative.
+C1	liberal	noun	a person who respects different opinions and supports social change	As a dedicated liberal, he campaigned for greater equality in the workplace.
 C1	liberal	noun	a person who respects different opinions and supports social reform	As a lifelong liberal, he always campaigned for greater equality in society.
+C1	liberation	noun	the act of freeing a person or a country from someone else's control	The people celebrated in the streets following the liberation of their capital city.
 C1	liberation	noun	the act or process of freeing a person or place from someone else's control	The liberation of the occupied territory was celebrated by the local population.
 C1	liberty	noun	the freedom to live as you choose or go where you want	The new security laws were seen as a threat to individual liberty.
+C1	liberty	noun	the freedom to live as you wish or go where you want	The new law was seen as a threat to individual liberty and rights.
 C1	license	verb	to give official permission for someone to do something or for an activity to take place	The restaurant is licensed to sell alcohol only until eleven o'clock at night.
 C1	lifelong	adjective	lasting or existing all through your life or for a very long time	My grandmother and her best friend have shared a lifelong friendship since they were children.
+C1	lifelong	adjective	lasting or existing through the whole of a person's life	It has been her lifelong ambition to travel across the world in a sailing boat.
 C1	lift	verb	to end a rule or law that prevents people from doing something	The government has finally decided to lift the ban on all international travel.
 C1	likelihood	noun	the chance of something happening; how probable something is	There is a strong likelihood that the price of petrol will rise again.
 C1	limb	noun	an arm or a leg of a person or animal	The accident left him with several broken limbs and a head injury.
 C1	limitation	noun	a fault or a lack of ability that stops someone or something from being as good as they could be	Every specialist software has its own limitation that users must learn to work around.
+C1	limitation	noun	a weakness or shortcoming in somebody's abilities or in a system	Every scientist must eventually recognise the limitation of their own knowledge and expertise.
 C1	limitation	noun	the act of limiting something, or the state of being limited	The limitation of nuclear weapons is a major goal for international peace organisations.
 C1	limited	adjective	restricted to a particular size, amount, or area	The offer is for a limited time only, so you should book your tickets soon.
 C1	line	verb	to cover the inside of something with a layer of different material	You should line the baking tin with greaseproof paper before pouring in the cake mixture.
+C1	line	verb	to cover the inside of something with a layer of material	She decided to line the old wooden chest with some beautiful floral silk fabric.
 C1	line-up	noun	a group of people or things that have been gathered together for a particular purpose	The festival organisers have announced an impressive line-up of bands for this year's event.
+C1	line-up	noun	a group of people, such as performers or players, who have been organised for an event	The festival organisers have announced an impressive line-up of bands for this summer.
+C1	linear	adjective	consisting of lines or related to lines	The artist used a series of linear patterns to create a sense of movement.
 C1	linear	adjective	consisting of lines, or relating to lines	The artist is known for her use of precise linear patterns and geometric shapes.
 C1	linear	adjective	progressing directly from one stage to another in a single series of steps	The book does not follow a linear narrative, jumping instead between different time periods.
+C1	linear	adjective	progressing from one stage to another in a single series of steps	The book does not follow a linear narrative, jumping back and forth in time.
 C1	linger	verb	to continue to exist for a long time, often gradually becoming weaker	The smell of fresh paint continued to linger in the bedroom for several days.
+C1	linger	verb	to continue to exist for longer than expected, often gradually disappearing	The smell of fresh coffee continued to linger in the kitchen long after breakfast.
+C1	linger	verb	to stay somewhere for longer than is expected because you are reluctant to leave	We decided to linger in the park for a while to enjoy the sunshine.
 C1	linger	verb	to stay somewhere for longer than is necessary or expected, often because you do not want to leave	The students tended to linger in the corridor after the final bell had rung.
 C1	listing	noun	a list of things, such as films, plays, or properties that are available	You can check the local cinema listings in the Friday edition of the newspaper.
 C1	literacy	noun	the ability to read and write, or knowledge of a particular subject	The government is launching a new campaign to improve adult literacy in the region.
@@ -4615,6 +4921,97 @@ C1	loom	verb	to be likely to happen soon and cause worry or difficulty	The threa
 C1	loop	noun	a series of instructions in a computer program that is repeated	The programmer used a loop to process each item in the long list.
 C1	loop	noun	a shape like a curve or a circle made by a line crossing itself	The road makes a wide loop around the lake before heading north.
 C1	loyalty	noun	the quality of being faithful in your support of somebody or something	The company rewards customer loyalty with special discounts and exclusive offers.
+C1	machinery	noun	machines as a group, or the large parts of a machine that make it work	The workers were trained on how to operate the heavy machinery safely.
+C1	machinery	noun	the organisation or system that is used to make something happen	The government is trying to simplify the administrative machinery of the state.
+C1	magical	adjective	containing magic; used in magic or having strange powers	The children were enthralled by the magical world described in the storybook.
+C1	magical	adjective	wonderful and exciting in a way that seems like magic	We spent a magical evening walking along the moonlit beach in Cornwall.
+C1	magistrate	noun	an official who acts as a judge in the lowest courts of law	The magistrate decided that there was enough evidence to send the case to trial.
+C1	magnetic	adjective	having a very strong power to attract people	His magnetic personality made him the centre of attention at every social gathering.
+C1	magnetic	adjective	having the properties of a magnet or produced by a magnet	The fridge door is held shut by a magnetic strip along the edge.
+C1	magnitude	noun	the great size or importance of something	The government failed to realise the full magnitude of the economic crisis at first.
+C1	mainland	noun	the main part of a country or continent, not including the islands around it	The ferry takes about forty minutes to reach the mainland from the island.
+C1	mainstream	adjective	considered normal and accepted by most people in a society	Most mainstream political parties agree that the economy needs to grow faster.
+C1	mainstream	noun	the ideas and opinions that are thought to be normal because most people share them	His views are quite radical and fall outside the mainstream of political thought.
+C1	maintain	verb	to state strongly that something is true, even when other people doubt it	She has always maintained that she was innocent of the crime.
+C1	maintenance	noun	money that somebody gives to a former partner to support them or their children	He has to pay monthly maintenance to his ex-wife for their children.
+C1	maintenance	noun	the act of keeping something in good condition by checking or repairing it	The school is closed for a week for essential building maintenance.
+C1	major	noun	the main subject that a student studies at a college or university	She is a history major and plans to become a teacher.
+C1	make-up	noun	the different things, people, or parts that something is made of	The committee is reviewing the internal make-up of the local government departments.
+C1	mandate	noun	an official order or requirement to do something	The court issued a mandate requiring the company to stop its illegal logging activities.
+C1	mandate	noun	the authority to carry out a policy, given by the people to their elected representative	The government has a clear mandate from the voters to introduce these new tax reforms.
+C1	mandatory	adjective	required by law or by a rule; that must be done	It is mandatory for all foreign visitors to carry a valid passport at all times.
+C1	manifest	verb	to show something clearly, especially a feeling, an attitude or a quality	The workers chose to manifest their dissatisfaction by going on a short strike.
+C1	manipulate	verb	to control or influence somebody or something in a clever or dishonest way	He was accused of trying to manipulate the results of the public election.
+C1	manipulate	verb	to control or use something in a skilful way, especially with your hands	The computer program allows you to manipulate images with great ease and precision.
+C1	manipulation	noun	the act of controlling or influencing somebody or something in a dishonest way	The investigation revealed widespread manipulation of the company's financial records and accounts.
+C1	manipulation	noun	the act of using or controlling something with skill, especially with the hands	The surgeon's delicate manipulation of the instruments ensured the operation was a success.
+C1	manuscript	noun	a copy of a book, piece of music, etc. before it has been printed	The author sent the final manuscript to her publisher earlier this morning.
+C1	marathon	noun	an activity that lasts a very long time and requires a lot of effort	The final negotiations turned into a twelve-hour marathon for the exhausted diplomats.
+C1	margin	noun	the extreme edge or limit of a place or an area	Many people in the city are living on the margins of society.
+C1	marginal	adjective	small and not important or significant	There has been only a marginal improvement in the patient's condition this week.
+C1	marine	adjective	connected with the sea or the creatures that live in it	The biologists are studying the effects of pollution on local marine life.
+C1	marketplace	noun	the world of commercial activity where goods and services are bought and sold	Companies must adapt quickly to survive in the increasingly competitive global marketplace.
+C1	mask	noun	a way of behaving that hides your true feelings or character	He maintained a mask of calm even though he was feeling very nervous.
+C1	massacre	noun	the killing of a large number of people, especially in a cruel way	The international community was shocked by the massacre of innocent civilians during the war.
+C1	master	noun	a person who has control or power over others or over a situation	The dog always looked to its master for a signal before it started eating.
+C1	material	adjective	important or relevant to a particular subject or situation	The witness failed to provide any material evidence that could help the police investigation.
+C1	mathematical	adjective	connected with or using mathematics	The researchers used a complex mathematical model to predict the growth of the population.
+C1	mature	adjective	fully grown or developed in body or mind	The trees will take several years to reach their mature height.
+C1	maximize	verb	to increase something as much as possible	The company is trying to maximize its profits by reducing production costs.
+C1	meaningful	adjective	intended to show a particular meaning or feeling without using words	She gave him a meaningful look across the crowded dinner table.
+C1	meaningful	adjective	serious, important, or useful in a way that is easy to understand	The two countries are finally engaging in meaningful dialogue about peace.
+C1	means	noun	the amount of money that a person or an organisation has available	They do not have the financial means to buy such an expensive house.
+C1	meantime	noun	the period of time between two events; usually used in the phrase 'in the meantime'	The doctor will see you soon; in the meantime, please wait in this room.
+C1	mechanical	adjective	done without thinking or feeling, as if by a machine	He gave a mechanical response to the question without really considering it.
+C1	medieval	adjective	connected with the Middle Ages, the period in European history from about AD 1000 to 1500	The city is famous for its beautiful medieval cathedral and narrow cobbled streets.
+C1	meditation	noun	serious and deep thought about a particular subject	The book is a profound meditation on the nature of human suffering.
+C1	medium	noun	a substance through which something else exists or moves	Air is the medium through which sound waves travel to our ears.
+C1	melody	noun	a sequence of musical notes that are pleasant to listen to	The haunting melody of the folk song stayed in my head all day.
+C1	melt	verb	to become or to make somebody become more friendly or less angry	His heart began to melt when he saw the small child's sad face.
+C1	memo	noun	a short official note that is sent from one person to another within an organisation	The director circulated a memo to all staff regarding the new security procedures.
+C1	memoir	noun	a written account in which somebody describes their past life and experiences	The actress published a moving memoir about her childhood in post-war London.
+C1	memorial	noun	a statue, stone, or structure built in order to remind people of a person or event	A simple stone memorial was erected in the park to honour the local soldiers.
+C1	mentor	noun	an experienced person who advises and helps a less experienced person over a period of time	He acted as a mentor to the new students during their first term.
+C1	merchant	noun	a person who buys and sells goods in large quantities, especially one who trades internationally	The merchant dealt in spices and tea imported from the Far East.
+C1	mercy	noun	a kind or forgiving attitude shown towards somebody that you have the power to punish	The judge showed mercy to the young man and gave him a light sentence.
+C1	mere	adjective	used to emphasize how small or insignificant someone or something is	It is a mere five-minute walk from the station to the hotel.
+C1	merely	adverb	used to emphasize that something is only what you say and nothing more important	He said he was merely trying to help when the accident happened.
+C1	merge	verb	to combine or join together to form a single thing	The two small companies decided to merge to form a larger corporation.
+C1	merger	noun	the act of joining two or more organisations or businesses into one	The proposed merger between the two airlines was blocked by the government.
+C1	merit	noun	the quality of being good and deserving praise or reward	The committee will consider each application on its own merit before deciding.
+C1	methodology	noun	a set of methods and principles used to perform a particular activity or research	The researchers explained the methodology they used to collect and analyse the data.
+C1	midst	noun	the middle part of something or the period when something is happening	The country was in the midst of a major political crisis at the time.
+C1	migration	noun	the movement of people to a new area or country in order to find work or better living conditions	The government is discussing new policies to manage the high levels of migration into the country.
+C1	migration	noun	the seasonal movement of animals or birds from one part of the world to another	Scientists are tracking the annual migration of whales across the Atlantic Ocean to study their behaviour.
+C1	mild	adjective	gentle and calm in manner or character	He is a mild man who rarely gets angry even when he is under a lot of pressure.
+C1	militant	adjective	using, or willing to use, force or strong pressure to achieve your aims	The group has taken a more militant approach to their protests over the last few months.
+C1	militant	noun	a person who uses, or is willing to use, force or strong pressure to achieve their aims	Militants have occupied the government building to demand immediate changes to the current political system.
+C1	militia	noun	a group of people who are not professional soldiers but who have had military training and can be used as an army	The local militia was called out to defend the town against the advancing rebels.
+C1	mill	noun	a factory used for making a particular material, such as paper, wool, or steel	Many people in this northern town used to work in the local cotton mill.
+C1	mill	noun	a small machine used for crushing or grinding something into powder, such as coffee or pepper	He ground the fresh peppercorns in a wooden mill before adding them to the soup.
+C1	mine	noun	a type of bomb that is hidden underground or underwater and explodes when touched	The soldiers had to be very careful to avoid any land mines in the field.
+C1	minimal	adjective	very small in amount or as small as is possible	The storm caused only minimal damage to the houses along the coast.
+C1	minimize	verb	to reduce something, especially something bad, to the lowest possible level	We must take all necessary precautions to minimize the risk of any further accidents.
+C1	mining	noun	the process or industry of getting coal, gold, or other minerals from the ground	Coal mining was once the main source of employment in this industrial region.
+C1	minister	noun	a trained religious leader in certain Christian churches, especially Protestant ones	The local minister conducted the wedding ceremony at the village church on Saturday.
+C1	ministry	noun	a government department that has a particular area of responsibility	The Ministry of Defence is responsible for the country's armed forces and security.
+C1	miracle	noun	a lucky thing that happens that you did not expect or think was possible	It is a miracle that nobody was seriously injured in the car accident.
+C1	miracle	noun	an act or event that does not follow the laws of nature and is believed to be caused by God	The Bible describes many stories where Jesus performed a miracle for the people.
+C1	miserable	adjective	too small in amount; of very poor quality	The workers were forced to live in miserable conditions for a very low wage.
+C1	misery	noun	a state of great physical or mental suffering	The war brought nothing but misery to the local population.
+C1	misery	noun	very poor living conditions	Thousands of people are living in misery after the floods.
+C1	misleading	adjective	giving the wrong idea or impression and making you believe something that is not true	The advertisement was misleading because it did not mention the extra costs.
+C1	missile	noun	a powerful weapon that is sent through the air and explodes when it hits a target	The army launched a missile at the enemy base during the night.
+C1	mob	noun	a large crowd of people that is often violent or difficult to control	An angry mob gathered outside the courthouse to protest against the verdict.
+C1	mobility	noun	the ability to move between different levels in society or at work	The government is introducing new policies to improve social mobility for young people.
+C1	mobility	noun	the ability to move or be moved easily and freely	Regular exercise is essential for maintaining joint mobility as you get older.
+C1	mobilize	verb	to organize a group of people or a set of resources to take action	The charity is trying to mobilize local volunteers to help with the rescue effort.
+C1	moderate	adjective	having opinions, especially political ones, that are not extreme	He is considered a moderate politician who seeks compromise with his opponents.
+C1	modest	adjective	not very large, expensive, or important in size or amount	They live in a modest house on the outskirts of the town.
+C1	modification	noun	a slight change made to something to improve it or make it more suitable	The engineers had to make a few modifications to the original engine design.
+C1	momentum	noun	the ability to keep increasing or developing after it has started	The political movement gained momentum after the successful protest in the capital.
+C1	monk	noun	a member of a religious community of men who live together in a monastery	The young monk spent most of his day in silent prayer and meditation.
+C1	monopoly	noun	the complete control of trade in particular goods or the supply of a service	The government is trying to prevent any single company from having a monopoly.
 C2	constitution	noun	the condition of a person's body and how healthy they are	She has a very strong constitution and has never been seriously ill.
 C2	demon	noun	a powerful negative feeling or force that makes somebody suffer	He has been struggling with his personal demons for many years since the accident.
 C2	denial	noun	a refusal to accept that something unpleasant or painful is true	She is still in denial about her illness and refuses to see a doctor.

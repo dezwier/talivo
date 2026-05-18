@@ -14,7 +14,7 @@ Resume: completed lemmas are tracked in ``<output>.progress``; re-run skips them
 
 Output rows are filtered to word types listed in words.txt for each lemma.
 ``--overwrite`` requires ``--confirm-delete`` and creates a ``.bak`` backup first.
-``--prune-only`` drops sense rows with POS not in words.txt and rebuilds progress.
+``--prune-only`` drops invalid POS, dedupes senses (lemma + word_type + meaning), rebuilds progress.
 
 Usage:
     cd api && python scripts/generate_word_meanings.py
@@ -261,6 +261,31 @@ def filter_rows_to_allowed_pos(
     return kept, dropped
 
 
+def sense_dedup_key(row: OutputRow) -> tuple[str, str, str]:
+    """Identity for a sense: lemma + word_type + meaning text."""
+    return (
+        row.lemma.lower(),
+        row.word_type.lower(),
+        " ".join(row.meaning.lower().split()),
+    )
+
+
+def dedupe_sense_rows(rows: list[OutputRow]) -> tuple[list[OutputRow], int]:
+    """Keep first occurrence (sort order) of each lemma + word_type + meaning."""
+    sorted_rows = sorted(rows, key=lambda r: r.sort_key())
+    seen: set[tuple[str, str, str]] = set()
+    kept: list[OutputRow] = []
+    removed = 0
+    for row in sorted_rows:
+        key = sense_dedup_key(row)
+        if key in seen:
+            removed += 1
+            continue
+        seen.add(key)
+        kept.append(row)
+    return kept, removed
+
+
 def chunk_batches(items: list[LemmaBatchItem], batch_size: int) -> list[list[LemmaBatchItem]]:
     return [items[i : i + batch_size] for i in range(0, len(items), batch_size)]
 
@@ -407,6 +432,7 @@ def read_output_rows(path: Path) -> list[OutputRow]:
 
 
 def write_sorted_output(path: Path, rows: list[OutputRow]) -> None:
+    rows, _ = dedupe_sense_rows(rows)
     sorted_rows = sorted(rows, key=lambda r: r.sort_key())
     text = "\n".join(r.to_tsv() for r in sorted_rows)
     tmp = path.with_suffix(path.suffix + ".tmp")
@@ -423,6 +449,31 @@ def backup_file(path: Path) -> Path | None:
     return dest
 
 
+def clean_output_rows(
+    output: Path,
+    progress_file: Path,
+    allowed_index: dict[str, set[str]],
+    *,
+    sync_progress: bool = True,
+) -> tuple[int, int, int]:
+    """
+    Prune invalid POS and dedupe senses (lemma + word_type + meaning).
+    Returns (rows_before, pos_removed, dupes_removed).
+    """
+    rows = read_output_rows(output)
+    before = len(rows)
+    kept, pos_dropped = filter_rows_to_allowed_pos(rows, allowed_index)
+    kept, dupes_removed = dedupe_sense_rows(kept)
+    if pos_dropped or dupes_removed:
+        write_sorted_output(output, kept)
+    elif sync_progress:
+        kept = read_output_rows(output)
+    if sync_progress:
+        lemmas = sorted({normalize_lemma(r.lemma).lower() for r in kept if r.lemma.strip()})
+        progress_file.write_text("\n".join(lemmas) + ("\n" if lemmas else ""), encoding="utf-8")
+    return before, len(pos_dropped), dupes_removed
+
+
 def prune_invalid_pos_rows(
     output: Path,
     progress_file: Path,
@@ -430,20 +481,11 @@ def prune_invalid_pos_rows(
     *,
     sync_progress: bool = True,
 ) -> tuple[int, int]:
-    """
-    Remove sense rows whose word_type is not in words.txt for that lemma.
-    Optionally rebuild .progress from lemmas still present in output.
-    Returns (rows_before, rows_removed).
-    """
-    rows = read_output_rows(output)
-    before = len(rows)
-    kept, dropped = filter_rows_to_allowed_pos(rows, allowed_index)
-    if dropped:
-        write_sorted_output(output, kept)
-    if sync_progress:
-        lemmas = sorted({normalize_lemma(r.lemma).lower() for r in kept if r.lemma.strip()})
-        progress_file.write_text("\n".join(lemmas) + ("\n" if lemmas else ""), encoding="utf-8")
-    return before, len(dropped)
+    """Backward-compatible wrapper. Returns (rows_before, pos_removed + dupes_removed)."""
+    before, pos_removed, dupes_removed = clean_output_rows(
+        output, progress_file, allowed_index, sync_progress=sync_progress
+    )
+    return before, pos_removed + dupes_removed
 
 
 def progress_path_for(output: Path) -> Path:
@@ -492,17 +534,16 @@ def run(args: argparse.Namespace) -> int:
         if not output.is_file():
             print(f"No output file to prune: {output}", file=sys.stderr)
             return 1
-        before, removed = prune_invalid_pos_rows(
+        before, pos_removed, dupes_removed = clean_output_rows(
             output, progress_file, allowed_pos_index, sync_progress=True
         )
-        print(
-            f"Pruned {removed} of {before} sense row(s) with POS not listed in words.txt",
-            flush=True,
-        )
-        if removed:
+        print(f"Rows before: {before}", flush=True)
+        print(f"Removed {pos_removed} row(s) with POS not in words.txt", flush=True)
+        print(f"Removed {dupes_removed} duplicate sense row(s)", flush=True)
+        if pos_removed or dupes_removed:
             print(f"Updated {output} and {progress_file}", flush=True)
         else:
-            print("No invalid rows; progress synced to output lemmas.", flush=True)
+            print("No changes; progress synced to output lemmas.", flush=True)
         return 0
 
     all_items = load_lemma_items(source)
@@ -544,17 +585,17 @@ def run(args: argparse.Namespace) -> int:
     stats = RunStats()
     existing_rows = read_output_rows(output) if output.is_file() else []
     if existing_rows:
-        before, removed = prune_invalid_pos_rows(
+        before, pos_removed, dupes_removed = clean_output_rows(
             output,
             progress_file,
             allowed_pos_index,
             sync_progress=False,
         )
         existing_rows = read_output_rows(output)
-        if removed:
+        if pos_removed or dupes_removed:
             print(
-                f"Pruned {removed} sense row(s) with POS not in words.txt; "
-                f"{before - removed} rows kept",
+                f"Cleaned output: {before} -> {len(existing_rows)} rows "
+                f"(-{pos_removed} invalid POS, -{dupes_removed} duplicates)",
                 flush=True,
             )
 
@@ -612,6 +653,8 @@ def run(args: argparse.Namespace) -> int:
                 len(rejected),
                 [(r.lemma, r.word_type) for r in rejected],
             )
+        existing_keys = {sense_dedup_key(r) for r in existing_rows}
+        new_rows = [r for r in new_rows if sense_dedup_key(r) not in existing_keys]
         stats.rows_written += len(new_rows)
         existing_rows.extend(new_rows)
         existing_rows, _ = filter_rows_to_allowed_pos(existing_rows, allowed_pos_index)
@@ -668,7 +711,7 @@ def main() -> None:
     parser.add_argument(
         "--prune-only",
         action="store_true",
-        help="Remove output rows whose POS is not in words.txt; sync progress; no API calls",
+        help="Dedupe senses and drop POS not in words.txt; sync progress; no API calls",
     )
     parser.add_argument(
         "--batch-size",

@@ -58,28 +58,13 @@ class SummaryStatisticsWidget extends StatelessWidget {
         stat.languageCode: stat,
     };
 
-    final orderedLearningCodes = List<String>.from(orderedLanguageCodes ?? const <String>[]);
-    if (orderedLearningCodes.isEmpty) {
-      final orderedItems = buildLearningLanguageOrderedItems(
-        languages: languages,
-        activityCounts: activityCounts,
-        displayName: (l) => getLanguageDisplayName(context, l),
-      );
-
-      for (final item in orderedItems) {
-        if (item is Language && (activityCounts[item.code] ?? 0) > 0) {
-          orderedLearningCodes.add(item.code);
-        }
-      }
-
-      if (orderedLearningCodes.isEmpty && statsByCode.isNotEmpty) {
-        final statsCodes = (summaryStats?.languageStats ?? const <LanguageStat>[])
-            .where((s) => s.lemmaCount > 0)
-            .map((s) => s.languageCode)
-            .toList();
-        orderedLearningCodes.addAll(statsCodes);
-      }
-    }
+    final orderedLearningCodes = orderedLanguageCodes ??
+        orderedProfileLanguageCodes(
+          sortMetrics: sortMetricsFromLanguageStats(
+            summaryStats?.languageStats ?? const <LanguageStat>[],
+            activityCounts: activityCounts,
+          ),
+        );
 
     if (orderedLearningCodes.isEmpty) {
       return const SizedBox.shrink();

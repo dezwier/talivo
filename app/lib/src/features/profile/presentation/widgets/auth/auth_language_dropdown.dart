@@ -13,14 +13,8 @@ class AuthLanguageDropdown extends StatelessWidget {
   final List<Language> languages;
   final bool isLoading;
 
-  /// Per-language practiced (`leitner_bin >= 1`) `user_lemma_script` counts for
-  /// the current user. When provided, languages with a positive count are shown
-  /// first (sorted by count desc), separated from the rest by a divider.
-  final Map<String, int>? activityCounts;
-
-  /// Language code that should always appear at the top of the learning-languages
-  /// section, even if it has zero activity (typically `user.langLearning`).
-  final String? pinnedLanguageCode;
+  /// Per-language summary stats used to sort the learning-languages section.
+  final Map<String, LanguageLearningSortMetrics>? sortMetrics;
 
   const AuthLanguageDropdown({
     super.key,
@@ -30,8 +24,7 @@ class AuthLanguageDropdown extends StatelessWidget {
     required this.onChanged,
     required this.languages,
     required this.isLoading,
-    this.activityCounts,
-    this.pinnedLanguageCode,
+    this.sortMetrics,
   });
 
   @override
@@ -49,11 +42,10 @@ class AuthLanguageDropdown extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       borderSide: BorderSide(color: scheme.primary, width: 2),
     );
-    final orderedItems = activityCounts != null
+    final orderedItems = sortMetrics != null
         ? buildLearningLanguageOrderedItems(
             languages: languages,
-            activityCounts: activityCounts!,
-            pinnedLanguageCode: pinnedLanguageCode,
+            sortMetrics: sortMetrics!,
             displayName: (l) => getLanguageDisplayName(context, l),
           )
         : (List<Language>.from(languages)

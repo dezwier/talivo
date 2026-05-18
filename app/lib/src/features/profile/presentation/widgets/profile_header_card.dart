@@ -22,7 +22,6 @@ class ProfileHeaderCard extends StatelessWidget {
   final bool showLogoutButton;
   final bool isReadOnly;
   final List<Trophy> trophies;
-  final Set<String> visibleLanguageCodes;
   final List<String> orderedLanguageCodes;
   final bool isLoadingTrophies;
   final VoidCallback? onAddFriendTap;
@@ -47,7 +46,6 @@ class ProfileHeaderCard extends StatelessWidget {
     this.showLogoutButton = true,
     this.isReadOnly = false,
     this.trophies = const [],
-    this.visibleLanguageCodes = const {},
     this.orderedLanguageCodes = const [],
     this.isLoadingTrophies = false,
     this.onAddFriendTap,
@@ -70,12 +68,6 @@ class ProfileHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final filteredTrophies = visibleLanguageCodes.isEmpty
-        ? trophies
-        : trophies
-            .where((t) => t.languageCode != null && visibleLanguageCodes.contains(t.languageCode))
-            .toList();
-
     return Container(
       margin: EdgeInsets.symmetric(horizontal: horizontalMargin ?? 16.0),
       decoration: BoxDecoration(
@@ -250,7 +242,7 @@ class ProfileHeaderCard extends StatelessWidget {
             if (currentUser.isSubscriber) ...[
               const SizedBox(height: 12),
               TrophiesContent(
-                trophies: filteredTrophies,
+                trophies: trophies,
                 isLoading: isLoadingTrophies,
                 languageOrder: orderedLanguageCodes,
                 trophyOwner: currentUser,
