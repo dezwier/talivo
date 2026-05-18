@@ -124,6 +124,19 @@ Example output item (illustrative):
 _DEFAULT_BATCH_SIZE = 5
 _MAX_OUTPUT_TOKENS = 32768
 _REQUEST_TIMEOUT = 120
+# Gemini 3 defaults to heavy internal reasoning; "low" cuts thinking-token cost sharply.
+_DEFAULT_THINKING_LEVEL = "low"
+
+
+def resolve_thinking_level(model_name: str | None, explicit: str | None) -> str | None:
+    """Return thinkingLevel for Gemini 3+ models, or None to omit (2.5, off)."""
+    if explicit and explicit.strip().lower() in ("off", "none", ""):
+        return None
+    level = (explicit or _DEFAULT_THINKING_LEVEL).strip().lower()
+    resolved = (model_name or settings.gemini_model or "").strip().lower()
+    if "gemini-3" in resolved or "3.1-flash" in resolved or "3-flash" in resolved:
+        return level
+    return None
 
 
 @dataclass
@@ -410,6 +423,11 @@ def run(args: argparse.Namespace) -> int:
         flush=True,
     )
     print(f"Output: {output}", flush=True)
+    model = args.model or settings.gemini_model
+    thinking_level = resolve_thinking_level(model, args.thinking_level)
+    print(f"Model: {model}", flush=True)
+    if thinking_level:
+        print(f"Thinking level: {thinking_level} (Gemini 3+)", flush=True)
     if not settings.google_gemini_api_key:
         print("GOOGLE_GEMINI_API_KEY is not set (see api/.env)", file=sys.stderr)
         return 1
@@ -440,6 +458,7 @@ def run(args: argparse.Namespace) -> int:
                 temperature=0.0,
                 timeout_seconds=_REQUEST_TIMEOUT,
                 log_context=f"word_meanings {batch_label}",
+                thinking_level=thinking_level,
             )
             new_rows = parse_llm_rows(batch, llm_data)
         except (ValueError, Exception) as exc:
@@ -526,6 +545,15 @@ def main() -> None:
         type=str,
         default=None,
         help="Gemini model id (default: settings.gemini_model)",
+    )
+    parser.add_argument(
+        "--thinking-level",
+        type=str,
+        default=_DEFAULT_THINKING_LEVEL,
+        help=(
+            "Gemini 3+ reasoning depth: low (default), minimal, medium, high; "
+            "use 'off' to omit. Ignored for 2.5 models."
+        ),
     )
     args = parser.parse_args()
     if args.batch_size < 1:
