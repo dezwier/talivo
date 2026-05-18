@@ -175,7 +175,7 @@ class TopicService {
   }
 
   /// Get a page of public-only topics (all public topics by any user).
-  /// Ordered by followers desc then cards desc. Returns topics and total for incremental loading.
+  /// Ordered by followers desc then topic name asc. Returns topics and total for incremental loading.
   static Future<Map<String, dynamic>> getPublicTopicsPage({
     int? limit,
     int offset = 0,

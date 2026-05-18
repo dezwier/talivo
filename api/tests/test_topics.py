@@ -19,6 +19,75 @@ def test_get_topics_public_returns_200(client: TestClient):
     assert isinstance(data["topics"], list)
 
 
+def test_get_topics_public_orders_by_followers_then_name(client: TestClient):
+    """GET /api/v1/topics?only_public=true sorts followers desc, then name asc."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(session, f"pubsort_{suffix}", f"pubsort_{suffix}@example.com")
+        follower_a = _create_user(session, f"fa_{suffix}", f"fa_{suffix}@example.com")
+        follower_b = _create_user(session, f"fb_{suffix}", f"fb_{suffix}@example.com")
+
+        topic_low = Topic(name="Zebra Deck", visibility=TopicVisibility.PUBLIC)
+        topic_high = Topic(name="Apple Deck", visibility=TopicVisibility.PUBLIC)
+        topic_tie_b = Topic(name="Beta Deck", visibility=TopicVisibility.PUBLIC)
+        topic_tie_a = Topic(name="Alpha Deck", visibility=TopicVisibility.PUBLIC)
+        session.add_all([topic_low, topic_high, topic_tie_b, topic_tie_a])
+        session.flush()
+
+        for topic in (topic_low, topic_high, topic_tie_b, topic_tie_a):
+            session.add(
+                UserTopic(
+                    user_id=owner.id,
+                    topic_id=topic.id,
+                    owner=True,
+                    liked=False,
+                    subscribed=False,
+                    shared=False,
+                )
+            )
+
+        for follower in (follower_a, follower_b):
+            session.add(
+                UserTopic(
+                    user_id=follower.id,
+                    topic_id=topic_high.id,
+                    owner=False,
+                    liked=False,
+                    subscribed=True,
+                    shared=False,
+                )
+            )
+        session.add(
+            UserTopic(
+                user_id=follower_a.id,
+                topic_id=topic_tie_b.id,
+                owner=False,
+                liked=False,
+                subscribed=True,
+                shared=False,
+            )
+        )
+        session.add(
+            UserTopic(
+                user_id=follower_a.id,
+                topic_id=topic_tie_a.id,
+                owner=False,
+                liked=False,
+                subscribed=True,
+                shared=False,
+            )
+        )
+        session.commit()
+
+        expected_ids = [topic_high.id, topic_tie_a.id, topic_tie_b.id, topic_low.id]
+
+    response = client.get("/api/v1/topics", params={"only_public": True})
+    assert response.status_code == 200
+    topics = response.json()["topics"]
+    returned_ids = [t["id"] for t in topics if t["id"] in expected_ids]
+    assert returned_ids == expected_ids
+
+
 def test_get_topics_with_auth_returns_200(client: TestClient, auth_headers: dict):
     """GET /api/v1/topics with auth returns 200."""
     response = client.get(

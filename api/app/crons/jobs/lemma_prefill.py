@@ -14,6 +14,8 @@ Priority:
 
 Run from the api/ directory:
   python -m app.crons.jobs.lemma_prefill
+  python -m app.crons.jobs.lemma_prefill --topics 12 34
+  python -m app.crons.jobs.lemma_prefill --topics "Oxford A1" "Vocab B2"
   python -m app.crons.runner --job lemma_prefill
 """
 
@@ -92,10 +94,51 @@ def _db_target_line(database_url: str) -> str:
         return "DATABASE_URL set (could not parse for display)."
 
 
+def _resolve_topic_filter(session: Session, topics: list[str | int]) -> set[int]:
+    """Resolve topic ids and case-insensitive exact names to topic ids."""
+    resolved: set[int] = set()
+    unknown_ids: list[int] = []
+    unknown_names: list[str] = []
+
+    for raw in topics:
+        token = str(raw).strip()
+        if not token:
+            continue
+        if token.isdigit():
+            topic_id = int(token)
+            if session.get(Topic, topic_id) is None:
+                unknown_ids.append(topic_id)
+                continue
+            resolved.add(topic_id)
+            continue
+
+        matches = session.exec(
+            select(Topic.id).where(func.lower(func.trim(Topic.name)) == token.lower())
+        ).all()
+        if not matches:
+            unknown_names.append(token)
+            continue
+        resolved.update(int(row[0]) for row in matches if row[0] is not None)
+
+    if unknown_ids or unknown_names:
+        parts: list[str] = []
+        if unknown_ids:
+            parts.append(f"unknown topic id(s): {', '.join(str(i) for i in unknown_ids)}")
+        if unknown_names:
+            parts.append(f"unknown topic name(s): {', '.join(repr(n) for n in unknown_names)}")
+        raise ValueError("; ".join(parts))
+
+    if not resolved:
+        raise ValueError("topics list did not resolve to any topic ids")
+
+    return resolved
+
+
 def _candidate_rows(
     session: Session,
     *,
     language_filter: set[str] | None,
+    topic_filter: set[int] | None,
 ) -> list[tuple[int, str, int, int, int]]:
     """
     Returns sorted rows:
@@ -108,6 +151,13 @@ def _candidate_rows(
     default_text_subquery = build_default_script_text_subquery()
     learning_lang = func.lower(func.trim(User.lang_learning))
     native_lang = func.lower(func.trim(User.lang_native))
+    allowed_concepts = None
+    if topic_filter is not None:
+        allowed_concepts = (
+            select(ConceptTopic.concept_id)
+            .where(ConceptTopic.topic_id.in_(list(topic_filter)))
+            .distinct()
+        )
 
     def _missing_or_incomplete_for(lang_expr: Any) -> Any:
         return and_(
@@ -142,6 +192,8 @@ def _candidate_rows(
         .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
         .where(_missing_or_incomplete_for(learning_lang))
     )
+    if allowed_concepts is not None:
+        learning_user_rows = learning_user_rows.where(Concept.id.in_(allowed_concepts))
     if language_filter is not None:
         learning_user_rows = learning_user_rows.where(learning_lang.in_(list(language_filter)))
 
@@ -163,6 +215,8 @@ def _candidate_rows(
         .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
         .where(_missing_or_incomplete_for(native_lang))
     )
+    if allowed_concepts is not None:
+        native_user_rows = native_user_rows.where(Concept.id.in_(allowed_concepts))
     if language_filter is not None:
         native_user_rows = native_user_rows.where(native_lang.in_(list(language_filter)))
 
@@ -198,6 +252,8 @@ def _candidate_rows(
         .where(_missing_or_incomplete_for(learning_lang))
         .group_by(Concept.id, learning_lang)
     )
+    if allowed_concepts is not None:
+        public_stmt = public_stmt.where(Concept.id.in_(allowed_concepts))
     if language_filter is not None:
         public_stmt = public_stmt.where(learning_lang.in_(list(language_filter)))
 
@@ -250,17 +306,23 @@ def _candidate_rows(
         concept_ids = {concept_id for concept_id, _, _, _, _ in out}
         for concept_id_raw, topic_name_raw in _exec_rows_with_retry(
             session,
-            select(
-                Concept.id,
-                func.max(func.lower(func.trim(Topic.name))),
-            )
-            .select_from(Concept)
-            .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
-            .join(Topic, Topic.id == ConceptTopic.topic_id)
-            .where(Concept.id.in_(concept_ids))
-            .where(Topic.visibility == TopicVisibility.PUBLIC.value)
-            .group_by(Concept.id),
-            label="public topic name lookup for candidate ordering",
+            (
+                select(
+                    Concept.id,
+                    func.max(func.lower(func.trim(Topic.name))),
+                )
+                .select_from(Concept)
+                .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
+                .join(Topic, Topic.id == ConceptTopic.topic_id)
+                .where(Concept.id.in_(concept_ids))
+                .where(
+                    Topic.id.in_(list(topic_filter))
+                    if topic_filter is not None
+                    else Topic.visibility == TopicVisibility.PUBLIC.value
+                )
+                .group_by(Concept.id)
+            ),
+            label="topic name lookup for candidate ordering",
         ):
             if concept_id_raw is None:
                 continue
@@ -300,14 +362,22 @@ def run(
     *,
     max_items: int,
     language_filter: set[str] | None,
+    topic_filter: set[int] | None,
     dry_run: bool,
 ) -> dict[str, Any]:
-    candidates = _candidate_rows(session, language_filter=language_filter)
+    candidates = _candidate_rows(
+        session,
+        language_filter=language_filter,
+        topic_filter=topic_filter,
+    )
     n_candidates = len(candidates)
 
     print("=== lemma_prefill: start overview ===", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
     print(f"Candidates: {n_candidates}", flush=True)
+    if topic_filter is not None:
+        topic_ids = ", ".join(str(topic_id) for topic_id in sorted(topic_filter))
+        print(f"Topic filter: {topic_ids}", flush=True)
     _print_language_breakdown(candidates)
     print(
         f"Processing mode: {'dry-run' if dry_run else 'generate'}",
@@ -320,10 +390,11 @@ def run(
     )
     print("=== lemma_prefill: begin items ===", flush=True)
     logger.info(
-        "lemma_prefill starting: candidates=%s max_items=%s dry_run=%s",
+        "lemma_prefill starting: candidates=%s max_items=%s dry_run=%s topic_filter=%s",
         n_candidates,
         max_items,
         dry_run,
+        sorted(topic_filter) if topic_filter is not None else None,
     )
 
     stats: dict[str, Any] = {
@@ -486,14 +557,26 @@ def run_prefill_job(
     *,
     max_items: int = 100,
     languages: list[str] | None = None,
+    topics: list[str | int] | None = None,
     dry_run: bool = False,
 ) -> int:
     if languages is not None and len(languages) == 0:
         print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
         return 1
+    if topics is not None and len(topics) == 0:
+        print("ERROR: topics list must be non-empty when provided", file=sys.stderr)
+        return 1
     filter_set: set[str] | None = None
     if languages is not None:
         filter_set = {c.lower() for c in languages}
+    topic_filter_set: set[int] | None = None
+    if topics is not None:
+        try:
+            with Session(engine) as session:
+                topic_filter_set = _resolve_topic_filter(session, topics)
+        except ValueError as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            return 1
 
     # Keep cron terminal output clean: only warnings/errors from Python logging.
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
@@ -513,6 +596,7 @@ def run_prefill_job(
                 session,
                 max_items=max_items,
                 language_filter=filter_set,
+                topic_filter=topic_filter_set,
                 dry_run=dry_run,
             )
         print("=== lemma_prefill: end overview ===", flush=True)
@@ -555,6 +639,13 @@ def main() -> int:
         help="Only candidates for these learning language codes (e.g. nl jp)",
     )
     parser.add_argument(
+        "--topics",
+        nargs="*",
+        default=None,
+        metavar="ID_OR_NAME",
+        help="Only concepts on these topics (numeric id or exact name, e.g. 12 \"Oxford A1\")",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="List prioritized work without generating lemmas",
@@ -563,9 +654,13 @@ def main() -> int:
     if args.languages is not None and len(args.languages) == 0:
         print("ERROR: --languages requires at least one code", file=sys.stderr)
         return 1
+    if args.topics is not None and len(args.topics) == 0:
+        print("ERROR: --topics requires at least one id or name", file=sys.stderr)
+        return 1
     return run_prefill_job(
         max_items=max(1, args.max_items),
         languages=args.languages,
+        topics=args.topics,
         dry_run=args.dry_run,
     )
 
