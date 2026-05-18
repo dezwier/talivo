@@ -34,6 +34,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
 
   /// Survives flip (back subtree is not kept when showing front). Cleared when API embeds breakdown on the learning card.
   GrammarBreakdownResult? _optimisticLearningGrammarBreakdown;
+
+  /// Stable concept-level chrome (image, topics); not refreshed when only lemmas change.
+  late DictionaryConceptChrome _latchedChrome;
   static const double _halfTurnRadians = math.pi;
   static const double _fullTurnRadians = 2 * math.pi;
   // >1.0 means less drag distance needed to rotate the same amount.
@@ -48,9 +51,32 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
 
   void _mutateDictionaryItemState(VoidCallback fn) => setState(fn);
 
+  void _latchConceptChrome({bool force = false}) {
+    if (force) {
+      _latchedChrome = DictionaryConceptChrome.fromItem(widget.item);
+      return;
+    }
+    final fresh = DictionaryConceptChrome.fromItem(widget.item);
+    if (_latchedChrome.imageAssetPath == null && fresh.imageAssetPath != null) {
+      _latchedChrome = DictionaryConceptChrome(
+        conceptId: _latchedChrome.conceptId,
+        userId: _latchedChrome.userId ?? fresh.userId,
+        imageAssetPath: fresh.imageAssetPath,
+        conceptTerm: _latchedChrome.conceptTerm ?? fresh.conceptTerm,
+        conceptDescription:
+            _latchedChrome.conceptDescription ?? fresh.conceptDescription,
+        conceptAttribution:
+            _latchedChrome.conceptAttribution ?? fresh.conceptAttribution,
+        photoCreatedAt: _latchedChrome.photoCreatedAt ?? fresh.photoCreatedAt,
+        topics: _latchedChrome.topics.isNotEmpty ? _latchedChrome.topics : fresh.topics,
+      );
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _latchedChrome = DictionaryConceptChrome.fromItem(widget.item);
     _flipController = AnimationController.unbounded(
       vsync: this,
       value: 0,
@@ -66,6 +92,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _showActionOverlay = false;
     }
     if (oldWidget.item.conceptId != widget.item.conceptId) {
+      _latchConceptChrome(force: true);
       _flipController.value = 0;
       _lastTapTargetAngle = 0;
       _reportedPhysicalBackFaceVisible = false;
@@ -83,6 +110,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           cb(false);
         });
       }
+    } else {
+      _latchConceptChrome();
     }
     if (oldWidget.flashcardFacePair.frontMode !=
             widget.flashcardFacePair.frontMode ||
