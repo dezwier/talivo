@@ -14,7 +14,9 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/edit_concept_controller.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -24,7 +26,6 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/create/data/lemma_service.dart';
-import 'package:archipelago/src/features/shared/data/notifications_service.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
 part 'edit_concept_background.dart';
 part 'edit_concept_screen_ui.dart';
@@ -255,8 +256,15 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     if (confirmed != true || !mounted) return;
 
     try {
-      await DictionaryService.instance.deleteConcept(
-        conceptId: widget.item.conceptId,
+      final conceptId = widget.item.conceptId;
+      final userId = context.read<AuthProvider?>()?.currentUser?.id;
+      await DictionaryService.instance.deleteConcept(conceptId: conceptId);
+      final processingStore =
+          Provider.of<CardProcessingStore>(context, listen: false);
+      await DictionaryLocalConceptSync.onConceptDeleted(
+        conceptId: conceptId,
+        userId: userId,
+        processingStore: processingStore,
       );
       if (!mounted) return;
       final navigator = Navigator.of(context);
@@ -372,10 +380,10 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
         .join(', ');
     final imagePrefix = imageUpdated ? 'Image updated. ' : '';
     if (autoCodes.isNotEmpty && manualCodes.isNotEmpty) {
-      return '${imagePrefix}Updating full lemmas (phrase, IPA, description, audio) for: $autoCodes. Using your custom phrase and refreshing IPA, description, and audio for: $manualCodes.';
+      return '${imagePrefix}Generating card (phrase, IPA, description, audio) for: $autoCodes. Using your custom phrase and refreshing IPA, description, and audio for: $manualCodes.';
     }
     if (autoCodes.isNotEmpty) {
-      return '${imagePrefix}Updating full lemmas (phrase, IPA, description, audio) for: $autoCodes.';
+      return '${imagePrefix}Generating card (phrase, IPA, description, audio) for: $autoCodes.';
     }
     return '${imagePrefix}Using your custom phrase and refreshing IPA, description, and audio for: $manualCodes.';
   }

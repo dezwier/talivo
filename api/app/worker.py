@@ -14,6 +14,8 @@ from app.core.database import engine
 from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
 from app.services.lemma_generation_queue import run_lemma_generation
 from app.services.image_service import generate_concept_image_logic, get_concept_image_url
+from app.services.grammar_breakdown_service import get_or_create_breakdown
+from app.services.card_setup_service import on_grammar_breakdown_job_finished, on_lemma_job_finished
 from app.services.job_status_contract import (
     JOB_STATUS_TTL,
     coalesce_created_at,
@@ -71,6 +73,16 @@ async def lemma_task(
             "error": error,
         }
         await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+        if concept_id is not None:
+            try:
+                await on_lemma_job_finished(redis, concept_id, job_id)
+            except Exception as setup_err:
+                logger.warning(
+                    "Card setup after lemma job failed concept_id=%s: %s",
+                    concept_id,
+                    setup_err,
+                    exc_info=True,
+                )
         # Send push notification if card creation push is enabled for concept owner
         if not error and concept_id is not None:
             try:
@@ -94,6 +106,16 @@ async def lemma_task(
             "error": str(e),
         }
         await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+        if concept_id is not None:
+            try:
+                await on_lemma_job_finished(redis, concept_id, job_id)
+            except Exception as setup_err:
+                logger.warning(
+                    "Card setup after failed lemma job concept_id=%s: %s",
+                    concept_id,
+                    setup_err,
+                    exc_info=True,
+                )
 
 
 async def image_task(
@@ -158,7 +180,70 @@ async def image_task(
         await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
 
 
+async def grammar_breakdown_task(
+    ctx: dict,
+    job_id: str,
+    concept_id: int,
+    lemma_id: int,
+    explanation_language_code: str,
+) -> None:
+    """ARQ task: generate and cache grammar breakdown for card setup."""
+    redis: ArqRedis = ctx["redis"]
+    key = job_status_key(job_id)
+    started_at = datetime.utcnow()
+    try:
+        raw = await redis.get(key)
+        previous_status = decode_job_status(raw)
+        if previous_status:
+            status_data = dict(previous_status)
+            status_data["status"] = "processing"
+            status_data["started_at"] = started_at.isoformat()
+            await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+        with Session(engine) as session:
+            get_or_create_breakdown(
+                session=session,
+                lemma_id=lemma_id,
+                explanation_language_code=explanation_language_code,
+            )
+            session.commit()
+        completed_at = datetime.utcnow()
+        created_at_str = coalesce_created_at(previous_status, completed_at)
+        status_data = {
+            "job_id": job_id,
+            "status": "completed",
+            "job_type": "grammar_breakdown",
+            "concept_id": concept_id,
+            "lemma_id": lemma_id,
+            "explanation_language_code": explanation_language_code,
+            "created_at": created_at_str,
+            "started_at": started_at.isoformat(),
+            "completed_at": completed_at.isoformat(),
+            "result": {"lemma_id": lemma_id, "concept_id": concept_id},
+            "error": None,
+        }
+        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+        await on_grammar_breakdown_job_finished(redis, concept_id, succeeded=True)
+    except Exception as e:
+        logger.exception("grammar_breakdown_task %s failed", job_id)
+        completed_at = datetime.utcnow()
+        status_data = {
+            "job_id": job_id,
+            "status": "failed",
+            "job_type": "grammar_breakdown",
+            "concept_id": concept_id,
+            "lemma_id": lemma_id,
+            "explanation_language_code": explanation_language_code,
+            "created_at": datetime.utcnow().isoformat(),
+            "started_at": started_at.isoformat(),
+            "completed_at": completed_at.isoformat(),
+            "result": None,
+            "error": str(e),
+        }
+        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+        await on_grammar_breakdown_job_finished(redis, concept_id, succeeded=False)
+
+
 class WorkerSettings:
     """ARQ worker settings. Run with: arq app.worker.WorkerSettings"""
     redis_settings = RedisSettings.from_dsn(settings.redis_url or "redis://localhost:6379")
-    functions = [lemma_task, image_task]
+    functions = [lemma_task, image_task, grammar_breakdown_task]

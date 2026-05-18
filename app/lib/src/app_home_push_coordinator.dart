@@ -23,8 +23,6 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
   static bool _notificationPushTypeRefreshesStore(String type) {
     if (type == 'daily_reminder') return false;
     if (type == 'cards_due' ||
-        type == 'card_ready' ||
-        type == 'card_edit' ||
         type == 'batch_ready' ||
         type == 'trophy_awarded') {
       return true;

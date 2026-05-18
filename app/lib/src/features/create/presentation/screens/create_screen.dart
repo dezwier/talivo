@@ -6,11 +6,13 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 class GenerateFlashcardsScreen extends StatefulWidget {
   final bool isCurrentTab;
   final void Function()? onNavigateToProfile;
+  final void Function()? onNavigateToCards;
 
   const GenerateFlashcardsScreen({
     super.key,
     this.isCurrentTab = true,
     this.onNavigateToProfile,
+    this.onNavigateToCards,
   });
 
   @override
@@ -40,7 +42,10 @@ class _GenerateFlashcardsScreenState extends State<GenerateFlashcardsScreen> {
                   const SizedBox(height: 16),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    child: CreateConceptSection(onNavigateToProfile: widget.onNavigateToProfile),
+                    child: CreateConceptSection(
+                      onNavigateToProfile: widget.onNavigateToProfile,
+                      onNavigateToCards: widget.onNavigateToCards,
+                    ),
                   ),
                   const SizedBox(height: 8),
                 ],

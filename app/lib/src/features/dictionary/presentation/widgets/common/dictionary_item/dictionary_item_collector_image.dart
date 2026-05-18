@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/card_face_specular_overlay.dart';
 import 'package:archipelago/src/common_widgets/concept_image_bottom_fade_overlay.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 
 /// Card-image stack: dummy logged-out artwork or collector image with fade + specular.
 class DictionaryItemCollectorImage extends StatelessWidget {
-  final PairedDictionaryItem item;
+  final DictionaryConceptChrome chrome;
   final double motionRadians;
   final Widget? actionOverlay;
   final void Function(PairedDictionaryItem updatedItem)? onItemUpdated;
 
   const DictionaryItemCollectorImage({
     super.key,
-    required this.item,
+    required this.chrome,
     required this.motionRadians,
     this.actionOverlay,
     this.onItemUpdated,
@@ -24,11 +25,11 @@ class DictionaryItemCollectorImage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
-      clipBehavior: Clip.hardEdge,
+      clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
           Positioned.fill(
-            child: item.conceptId == 0
+            child: chrome.conceptId == 0
                 ? Image.asset(
                     dictionaryLoggedOutDummyImageAsset,
                     fit: BoxFit.cover,
@@ -36,10 +37,11 @@ class DictionaryItemCollectorImage extends StatelessWidget {
                     height: double.infinity,
                   )
                 : ConceptImageWidget(
-                    item: item,
-                    onItemUpdated: (updatedItem) {
-                      onItemUpdated?.call(updatedItem);
-                    },
+                    key: ValueKey<int>(chrome.conceptId),
+                    chrome: chrome,
+                    onItemUpdated: onItemUpdated == null
+                        ? null
+                        : (updated) => onItemUpdated!(updated),
                     showEditButtons: false,
                     onEditButtonsChanged: () {},
                     edgeToEdge: true,

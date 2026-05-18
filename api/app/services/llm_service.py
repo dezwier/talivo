@@ -156,6 +156,7 @@ def call_gemini_api(
     temperature: Optional[float] = None,
     timeout_seconds: Optional[int] = None,
     log_context: Optional[str] = None,
+    thinking_level: Optional[str] = None,
 ) -> tuple[dict, dict]:
     """
     Call Gemini API to generate concept and lemma data.
@@ -171,6 +172,8 @@ def call_gemini_api(
         temperature: Override settings.gemini_temperature for this call
         timeout_seconds: HTTP timeout (default GEMINI_REQUEST_TIMEOUT_SECONDS)
         log_context: Optional short text appended to logs for traceability (e.g. concept/term/lang)
+        thinking_level: Gemini 3+ only — e.g. "low", "minimal", "medium", "high". Passed as
+            generationConfig.thinkingConfig.thinkingLevel to reduce reasoning token cost.
 
     Returns:
         Tuple of (parsed JSON response from the LLM, token usage dict with keys:
@@ -200,6 +203,8 @@ def call_gemini_api(
     }
     if response_mime_type_json:
         generation_config["responseMimeType"] = "application/json"
+    if thinking_level:
+        generation_config["thinkingConfig"] = {"thinkingLevel": str(thinking_level).strip().lower()}
 
     payload = {
         "contents": [{

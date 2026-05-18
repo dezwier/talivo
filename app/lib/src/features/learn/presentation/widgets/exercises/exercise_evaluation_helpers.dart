@@ -1,5 +1,6 @@
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 
 void addExerciseLanguageCode(List<String> out, String? raw) {
   final normalized = raw?.trim().toLowerCase();
@@ -56,4 +57,26 @@ DictionaryItemEvaluationLayout exerciseEvaluationLayoutForEntryKind(
     String? entryKind) {
   if (entryKind == 'word') return DictionaryItemEvaluationLayout.sideBySide;
   return DictionaryItemEvaluationLayout.stacked;
+}
+
+/// Final outcome for cloze-style exercises (free cloze, close, etc.).
+ExerciseOutcome resolveClozeExerciseOutcome({
+  required bool markAsCorrectOverride,
+  required bool wasSkipped,
+  required bool hasRedLetters,
+  required bool hintUsed,
+}) {
+  if (markAsCorrectOverride) return ExerciseOutcome.succeeded;
+  if (wasSkipped || hasRedLetters) return ExerciseOutcome.failed;
+  if (hintUsed) return ExerciseOutcome.neededHints;
+  return ExerciseOutcome.succeeded;
+}
+
+/// Whether the evaluated answer should render as incorrect in the UI.
+bool isClozeEffectiveFailureAttempt({
+  required bool markAsCorrectOverride,
+  required bool wasSkipped,
+  required bool hasRedLetters,
+}) {
+  return (wasSkipped || hasRedLetters) && !markAsCorrectOverride;
 }

@@ -9,14 +9,9 @@ from sqlmodel import Session, select
 from app.models.models import Concept, Lemma, User
 from app.schemas.concept import GenerateLemmasForConceptsRequest, GenerateLemmasForConceptsJobResponse
 from app.services import job_queue as jq
-from app.services.concept_service import (
-    get_daily_concept_creation_count,
-    get_daily_concept_limit,
-    log_concept_creation_for_quota,
-    user_can_edit_concept,
-)
+from app.services.card_setup_service import check_can_start_setup, register_card_setup
+from app.services.concept_service import user_can_edit_concept
 from app.services.lemma_service import validate_language_codes
-from app.services.subscription_service import is_user_subscriber
 
 logger = logging.getLogger(__name__)
 
@@ -67,21 +62,14 @@ async def generate_lemmas_for_concepts_batch(
         ).one()
         if (count or 0) > 0:
             concepts_that_need_quota.append(concept)
+
     is_admin = getattr(current_user, "is_admin", False)
-    if not is_admin:
-        created_today = get_daily_concept_creation_count(
-            session, current_user.id, timezone_str=current_user.timezone
+    if not is_admin and concepts_that_need_quota:
+        check_can_start_setup(
+            session,
+            current_user,
+            additional_slots=len(concepts_that_need_quota),
         )
-        limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
-        if created_today + len(concepts_that_need_quota) > limit:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
-            )
-        for _ in concepts_that_need_quota:
-            log_concept_creation_for_quota(session, current_user.id)
-        if concepts_that_need_quota:
-            session.commit()
 
     job_ids = []
     for concept in concepts:
@@ -101,6 +89,8 @@ async def generate_lemmas_for_concepts_batch(
             logger.warning(f"Concept {concept.id} has no term, skipping")
             continue
 
+        lemma_job_entries: list[tuple[str, str]] = []
+
         for lang_code in language_codes:
             try:
                 job_id = await jq.enqueue_lemma_job(
@@ -112,6 +102,7 @@ async def generate_lemmas_for_concepts_batch(
                     concept_id=concept.id,
                 )
                 job_ids.append(job_id)
+                lemma_job_entries.append((job_id, lang_code))
                 logger.info(
                     f"Enqueued job {job_id} for concept {concept.id}, language {lang_code}"
                 )
@@ -121,10 +112,19 @@ async def generate_lemmas_for_concepts_batch(
                 )
                 continue
 
+        if lemma_job_entries:
+            await register_card_setup(
+                redis,
+                concept_id=concept.id,
+                user_id=current_user.id,
+                lemma_job_entries=lemma_job_entries,
+                charge_quota_on_success=True,
+            )
+
     logger.info(f"Enqueued {len(job_ids)} jobs for {len(concepts)} concepts")
 
     return GenerateLemmasForConceptsJobResponse(
         job_ids=job_ids,
         total_jobs=len(job_ids),
-        message=f"Enqueued {len(job_ids)} lemma generation jobs. Use /lemmas/status-batch to check progress.",
+        message=f"Enqueued {len(job_ids)} lemma generation jobs. Poll GET /concepts/{{id}}/card-setup-status for progress.",
     )

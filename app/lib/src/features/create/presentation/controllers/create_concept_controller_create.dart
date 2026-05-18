@@ -173,14 +173,10 @@ extension CreateConceptControllerCreate on CreateConceptController {
         conceptIds: conceptIds,
         languages: _selectedLanguages,
       );
-      final jobIds = lemmaResult['data']?['job_ids'] as List<dynamic>?;
-      if (jobIds != null && jobIds.isNotEmpty) {
-        _pollForLemmaCompletion(
-          jobIds.cast<String>(),
-          conceptId: conceptIds.first,
-        );
-      } else if (lemmaResult['success'] == true) {
-        _notifyLemmaGenerationComplete(conceptIds.first);
+      if (lemmaResult['success'] == true) {
+        _pollCardSetupStatus(conceptIds);
+      } else {
+        _notifyLemmaGenerationCompleteForAll(conceptIds);
       }
     } else {
       _notifyLemmaGenerationComplete(conceptIds.first);

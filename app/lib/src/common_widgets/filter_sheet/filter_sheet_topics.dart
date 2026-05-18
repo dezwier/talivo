@@ -1,14 +1,6 @@
 part of 'filter_sheet.dart';
 
 extension _FilterSheetStateTopics on _FilterSheetState {
-  String _capitalizeWords(String text) {
-    if (text.isEmpty) return text;
-    return text.split(' ').map((word) {
-      if (word.isEmpty) return word;
-      return word[0].toUpperCase() + word.substring(1).toLowerCase();
-    }).join(' ');
-  }
-
   List<Topic> get _effectiveTopics => _topicsOverride ?? widget.topics;
 
   /// Keeps first occurrence per id so list rows never get duplicate [ValueKey]s.
@@ -38,12 +30,13 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     }
   }
 
-  /// Display order: private with ≥1 share recipient, then private with none, then public.
+  /// Display order for non-public topics: shared private, then other private.
   static int _topicIslandDisplayGroup(Topic t) {
-    if (t.visibility == 'public') return 2;
     if (t.sharedWithUsersCount > 0) return 0;
     return 1;
   }
+
+  static bool _isPublicTopic(Topic t) => t.visibility == 'public';
 
   /// Display card count in a topic row for all topic types.
   int? _topicRowDisplayCount(Topic t) {
@@ -62,6 +55,12 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     });
   }
 
+  void _sortPublicTopicsAlphabetically(List<Topic> list) {
+    list.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
+  }
+
   Widget _buildTopicsFilter() {
     final topics = _dedupeTopicsById(_effectiveTopics);
     final userTopics = topics.where((topic) {
@@ -69,14 +68,23 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       return topic.createdByUserId == widget.userId ||
           topic.userTopicOwner == true;
     }).toList();
-    _sortTopicsIslandDisplayOrder(userTopics);
+    final userNonPublicTopics =
+        userTopics.where((t) => !_isPublicTopic(t)).toList();
+    _sortTopicsIslandDisplayOrder(userNonPublicTopics);
     final borrowedTopics = topics.where((topic) {
       if (widget.userId == null) return false;
       if (topic.userTopicOwner == true) return false;
       return topic.createdByUserId != widget.userId &&
           (topic.userSubscribed == true || topic.userShared == true);
     }).toList();
-    _sortTopicsIslandDisplayOrder(borrowedTopics);
+    final borrowedNonPublicTopics =
+        borrowedTopics.where((t) => !_isPublicTopic(t)).toList();
+    _sortTopicsIslandDisplayOrder(borrowedNonPublicTopics);
+    final publicTopics = [
+      ...userTopics.where(_isPublicTopic),
+      ...borrowedTopics.where(_isPublicTopic),
+    ];
+    _sortPublicTopicsAlphabetically(publicTopics);
     final allTopicIds = topics.map((t) => t.id).toSet();
 
     if (allTopicIds.isEmpty &&
@@ -139,6 +147,40 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       _afterPendingChanged();
     }
 
+    Widget buildTopicRow(Topic topic, {required bool borrowed}) {
+      final isSelected = currentTopicIds.contains(topic.id);
+      return _buildTopicFilterRow(
+        key: ValueKey(
+          borrowed ? 'borrowed_topic_${topic.id}' : 'topic_${topic.id}',
+        ),
+        icon: topic.icon ?? '📚',
+        title: topic.name,
+        count: _topicRowDisplayCount(topic),
+        description: topic.description,
+        isSelected: isSelected,
+        trailingActions: _buildTopicActionTrailing(
+          topic: topic,
+          currentUser: currentUser,
+          currentTopicIds: currentTopicIds,
+        ),
+        onTap: () {
+          _mutateFilterState(() {
+            final newSet = Set<int>.from(currentTopicIds);
+            if (isSelected) {
+              newSet.remove(topic.id);
+            } else {
+              newSet.add(topic.id);
+            }
+            _pendingTopicIds = newSet;
+          });
+          _afterPendingChanged();
+        },
+        onLongPress: () => selectOnlyTopic(topic.id),
+      );
+    }
+
+    final ownTopicIds = userTopics.map((t) => t.id).toSet();
+
     final topicRows = <Widget>[
       if (hasNoTopicChip)
         _buildTopicFilterRow(
@@ -161,64 +203,11 @@ extension _FilterSheetStateTopics on _FilterSheetState {
           },
           onLongPress: selectOnlyNoTopic,
         ),
-      ...userTopics.map((topic) {
-        final isSelected = currentTopicIds.contains(topic.id);
-        return _buildTopicFilterRow(
-          key: ValueKey('topic_${topic.id}'),
-          icon: topic.icon ?? '📚',
-          title: _capitalizeWords(topic.name),
-          count: _topicRowDisplayCount(topic),
-          description: topic.description,
-          isSelected: isSelected,
-          trailingActions: _buildTopicActionTrailing(
-            topic: topic,
-            currentUser: currentUser,
-            currentTopicIds: currentTopicIds,
-          ),
-          onTap: () {
-            _mutateFilterState(() {
-              final newSet = Set<int>.from(currentTopicIds);
-              if (isSelected) {
-                newSet.remove(topic.id);
-              } else {
-                newSet.add(topic.id);
-              }
-              _pendingTopicIds = newSet;
-            });
-            _afterPendingChanged();
-          },
-          onLongPress: () => selectOnlyTopic(topic.id),
-        );
-      }),
-      ...borrowedTopics.map((topic) {
-        final isSelected = currentTopicIds.contains(topic.id);
-        return _buildTopicFilterRow(
-          key: ValueKey('borrowed_topic_${topic.id}'),
-          icon: topic.icon ?? '📚',
-          title: _capitalizeWords(topic.name),
-          count: _topicRowDisplayCount(topic),
-          description: topic.description,
-          isSelected: isSelected,
-          trailingActions: _buildTopicActionTrailing(
-            topic: topic,
-            currentUser: currentUser,
-            currentTopicIds: currentTopicIds,
-          ),
-          onTap: () {
-            _mutateFilterState(() {
-              final newSet = Set<int>.from(currentTopicIds);
-              if (isSelected) {
-                newSet.remove(topic.id);
-              } else {
-                newSet.add(topic.id);
-              }
-              _pendingTopicIds = newSet;
-            });
-            _afterPendingChanged();
-          },
-          onLongPress: () => selectOnlyTopic(topic.id),
-        );
-      }),
+      ...userNonPublicTopics.map((t) => buildTopicRow(t, borrowed: false)),
+      ...borrowedNonPublicTopics.map((t) => buildTopicRow(t, borrowed: true)),
+      ...publicTopics.map(
+        (t) => buildTopicRow(t, borrowed: !ownTopicIds.contains(t.id)),
+      ),
       _buildCreateTopicRow(
         onTap: () async {
           if (topicActionsDelegate == null) return;

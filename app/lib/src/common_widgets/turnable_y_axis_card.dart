@@ -276,6 +276,7 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
                 ..scale(_isDraggingHorizontally ? 0.992 : 1.0),
               child: DecoratedBox(
                 decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(r),
                   boxShadow: [
                     BoxShadow(
@@ -288,6 +289,7 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(r),
+                  clipBehavior: Clip.antiAlias,
                   child: fixedH != null && fixedH > 0 && measurementWidth > 0
                       ? SizedBox(
                           width: measurementWidth,

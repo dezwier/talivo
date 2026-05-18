@@ -47,8 +47,7 @@ Future<void> runEditGenerationInBackground({
   required int? userId,
 }) async {
   if (!result.hadLemmaMutations) return;
-  try {
-    for (final languageCode in result.autoGenerateLanguages) {
+  for (final languageCode in result.autoGenerateLanguages) {
       final generateResult = await LemmaService.generateLemma(
         term: result.updatedTerm,
         targetLanguage: languageCode,
@@ -157,9 +156,6 @@ Future<void> runEditGenerationInBackground({
         // Background regen — skip this lemma if TTS gen fails, keep the loop.
       }
     }
-  } finally {
-    await NotificationsService.ensureCardEdit(conceptId);
-  }
 }
 
 Future<int?> _resolveBackgroundLemmaId({

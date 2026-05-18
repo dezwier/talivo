@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/data/topic_service.dart'
     show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/helpers/dictionary_card_remote_actions.dart';
@@ -319,8 +320,14 @@ class _TopicDrawerState extends State<TopicDrawer> {
     if (confirmed == true && mounted) {
       try {
         // Delete the item by calling the API
-        await DictionaryService.instance.deleteConcept(
-          conceptId: item.conceptId,
+        final conceptId = item.conceptId;
+        await DictionaryService.instance.deleteConcept(conceptId: conceptId);
+        final processingStore =
+            Provider.of<CardProcessingStore>(context, listen: false);
+        await DictionaryLocalConceptSync.onConceptDeleted(
+          conceptId: conceptId,
+          userId: widget.currentUser.id,
+          processingStore: processingStore,
         );
         FilterSheetTopicCountsRefresh.request(
           userId: widget.currentUser.id,

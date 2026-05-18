@@ -85,6 +85,43 @@ class DictionaryStateController extends ChangeNotifier {
     _pairedItems[index] = item;
     notifyListeners();
   }
+
+  void prependItem(PairedDictionaryItem item) {
+    _pairedItems.removeWhere((e) => e.conceptId == item.conceptId);
+    _pairedItems.insert(0, item);
+    notifyListeners();
+  }
+
+  void upsertItem(PairedDictionaryItem item) {
+    final index = _pairedItems.indexWhere((e) => e.conceptId == item.conceptId);
+    if (index >= 0) {
+      _pairedItems[index] = item;
+    } else {
+      _pairedItems.insert(0, item);
+    }
+    notifyListeners();
+  }
+
+  void removeItemByConceptId(int conceptId) {
+    final before = _pairedItems.length;
+    _pairedItems.removeWhere((e) => e.conceptId == conceptId);
+    if (_pairedItems.length != before) {
+      notifyListeners();
+    }
+  }
+
+  /// Updates only lemma fields on an existing row; no-op if concept is missing.
+  void updateLemmasForConcept(
+    int conceptId,
+    PairedDictionaryItem lemmaPayload,
+  ) {
+    final index = _pairedItems.indexWhere((e) => e.conceptId == conceptId);
+    if (index < 0) return;
+    final updated = _pairedItems[index].withLemmaPayloadFrom(lemmaPayload);
+    _pairedItems.removeAt(index);
+    _pairedItems.insert(0, updated);
+    notifyListeners();
+  }
   
   void clearItems() {
     _pairedItems = [];

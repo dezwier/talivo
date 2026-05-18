@@ -218,7 +218,7 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     );
     final isPlaceholder = widget.card.id == 0;
     final titleText = isPlaceholder
-        ? MissingLemmaRow.placeholderText
+        ? AppLocalizations.of(context)!.dictionaryCardContentPending
         : HtmlEntityDecoder.decode(widget.card.translation);
     final tFilter =
         widget.targetLanguageCodeForScriptFilter?.trim().toLowerCase();
