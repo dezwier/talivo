@@ -153,7 +153,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           .markRecentlyTouched(chrome.conceptId);
       _controller.insertConceptChromeAtTop(chrome);
     };
-    refreshBridge.onConceptReady = (conceptId) async {
+    Future<void> refreshConceptFromServer(
+      int conceptId, {
+      required bool finalizePending,
+    }) async {
       if (!mounted) return;
       final store = Provider.of<CardProcessingStore>(context, listen: false);
       store.beginRefreshingConcept(conceptId);
@@ -164,12 +167,14 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           stableChrome: stableChrome,
         );
         if (mounted && refreshed) {
-          store.completeGeneration(conceptId);
           for (final item in _controller.filteredItems) {
             if (item.conceptId == conceptId) {
               store.setLemmaPayload(conceptId, item);
               break;
             }
+          }
+          if (finalizePending) {
+            store.completeGeneration(conceptId);
           }
         }
       } finally {
@@ -177,7 +182,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           store.endRefreshingConcept(conceptId);
         }
       }
-    };
+    }
+
+    refreshBridge.onConceptPartialUpdate = (conceptId) =>
+        refreshConceptFromServer(conceptId, finalizePending: false);
+    refreshBridge.onConceptReady = (conceptId) =>
+        refreshConceptFromServer(conceptId, finalizePending: true);
   }
 
   List<PairedDictionaryItem> _mergedDisplayItems(

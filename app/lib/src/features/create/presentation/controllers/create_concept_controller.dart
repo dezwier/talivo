@@ -106,6 +106,9 @@ class CreateConceptController extends ChangeNotifier {
     List<String>? languagesToShow,
   )? onLemmaGenerationComplete;
 
+  /// Called after each card-setup step (per-language lemma or grammar breakdown).
+  Future<void> Function(int conceptId)? onCardSetupPartialUpdate;
+
   CreateConceptController(
     this._authProvider,
     this._topicsProvider,

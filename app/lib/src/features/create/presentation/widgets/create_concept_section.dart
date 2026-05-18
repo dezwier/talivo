@@ -220,6 +220,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
               'icon': t.icon,
             })
         .toList();
+    _controller.onCardSetupPartialUpdate = (int conceptId) async {
+      await refreshBridge.notifyConceptPartialUpdate(conceptId);
+    };
     _controller.onLemmaGenerationComplete = (
       int conceptId,
       Map<String, bool>? languageVisibility,
@@ -238,6 +241,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
 
     if (!result.success) {
       _controller.onLemmaGenerationComplete = null;
+      _controller.onCardSetupPartialUpdate = null;
       if (mounted) {
         AppSnackbar.showError(
             context, result.message ?? l10n.createFailedToCreateConcept);

@@ -99,17 +99,9 @@ async def generate_lemma(
         ).one()
         if (lemma_count or 0) > 0:
             if not getattr(current_user, "is_admin", False):
-                created_today = get_daily_concept_creation_count(
-                    session, current_user.id, timezone_str=current_user.timezone
-                )
-                limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
-                if created_today >= limit:
-                    raise HTTPException(
-                        status_code=status.HTTP_403_FORBIDDEN,
-                        detail=f"Daily limit reached ({limit} cards per day). Resets at midnight in your timezone.",
-                    )
-                log_concept_creation_for_quota(session, current_user.id)
-                session.commit()
+                from app.services.card_setup_service import check_can_start_setup
+
+                check_can_start_setup(session, current_user, additional_slots=1)
     logger.info("Lemma generate: term=%r target_language=%s concept_id=%s", request.term, target_language_code, request.concept_id)
     job_id = await jq.enqueue_lemma_job(
         redis,

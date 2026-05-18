@@ -13,6 +13,7 @@ from app.services.job_status_contract import (
     JOB_STATUS_TTL,
     decode_job_status,
     job_status_key,
+    make_pending_grammar_breakdown_status,
     make_pending_image_status,
     make_pending_lemma_status,
 )
@@ -58,6 +59,45 @@ async def enqueue_lemma_job(
         attribution=attribution,
         concept_id=concept_id,
     )
+
+
+async def enqueue_grammar_breakdown_job(
+    redis: Any,
+    *,
+    concept_id: int,
+    lemma_id: int,
+    explanation_language_code: str,
+) -> Optional[str]:
+    """
+    Enqueue a grammar breakdown job. Only works when redis is set; returns None otherwise.
+    """
+    if redis is None:
+        return None
+    job_id = str(uuid.uuid4())
+    now = datetime.utcnow()
+    status_data = make_pending_grammar_breakdown_status(
+        job_id=job_id,
+        concept_id=concept_id,
+        lemma_id=lemma_id,
+        explanation_language_code=explanation_language_code,
+        created_at=now,
+    )
+    key = job_status_key(job_id)
+    await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+    await redis.enqueue_job(
+        "grammar_breakdown_task",
+        job_id,
+        concept_id,
+        lemma_id,
+        explanation_language_code,
+    )
+    logger.info(
+        "Enqueued grammar breakdown job %s concept_id=%s lemma_id=%s",
+        job_id,
+        concept_id,
+        lemma_id,
+    )
+    return job_id
 
 
 async def enqueue_image_job(
