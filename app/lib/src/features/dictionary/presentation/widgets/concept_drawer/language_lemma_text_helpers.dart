@@ -1,5 +1,6 @@
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
+import 'package:archipelago/src/utils/text_utils.dart';
 
 /// One-line metadata for a word lemma (gender / article / part-of-speech).
 ///
@@ -49,27 +50,9 @@ String? dictionaryCardWordMetadataLine(
   return metaSegments.join(' · ');
 }
 
-/// Sentence-case the first cased letter (same behavior as the lemma title line).
-String dictionaryLemmaSentenceCase(String value) {
-  final trimmed = value.trim();
-  if (trimmed.isEmpty) return trimmed;
-  final chars = trimmed.split('');
-  for (var index = 0; index < chars.length; index++) {
-    final char = chars[index];
-    final upper = char.toUpperCase();
-    final lower = char.toLowerCase();
-    final isCasedLetter = upper != lower;
-    if (!isCasedLetter) {
-      continue;
-    }
-    if (char != upper) {
-      chars[index] = upper;
-      return chars.join();
-    }
-    return trimmed;
-  }
-  return trimmed;
-}
+/// Sentence-case the first cased letter for learner-facing descriptions/definitions.
+String dictionaryLemmaSentenceCase(String value) =>
+    ensureDescriptionCapitalized(value);
 
 /// Ordered script rows for a card, matching `LanguageLemmaWidget` / primary title logic.
 List<DictionaryCardScriptText> dictionaryCardResolvedScriptTextRows({

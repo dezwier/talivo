@@ -10,6 +10,7 @@ import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
+import 'package:archipelago/src/utils/text_utils.dart';
 
 /// Widget that displays concept content (term, IPA, description)
 /// with toggle functionality between learning and native language
@@ -118,14 +119,18 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
     final learningTerm =
         widget.learningLemma['translation'] as String? ?? 'Unknown';
     final learningIpa = widget.learningLemma['ipa'] as String?;
-    final learningDescription = widget.learningLemma['description'] as String?;
+    final learningDescription = normalizedDescriptionText(
+      widget.learningLemma['description'] as String?,
+    );
     final learningLanguageCode =
         (widget.learningLemma['language_code'] as String? ?? '').toLowerCase();
     final learningAudioPath = widget.learningLemma['audio_path'] as String?;
     final learningLemmaId = widget.learningLemma['id'] as int?;
 
     final nativeTerm = widget.nativeLemma?['translation'] as String?;
-    final nativeDescription = widget.nativeLemma?['description'] as String?;
+    final nativeDescription = normalizedDescriptionText(
+      widget.nativeLemma?['description'] as String?,
+    );
     final nativeLanguageCode = widget.nativeLemma != null
         ? (widget.nativeLemma!['language_code'] as String? ?? '').toLowerCase()
         : null;

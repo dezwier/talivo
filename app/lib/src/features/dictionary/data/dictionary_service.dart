@@ -3,6 +3,7 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 import 'package:archipelago/src/utils/ipa_utils.dart';
+import 'package:archipelago/src/utils/text_utils.dart';
 
 /// Unified dictionary service for querying, mutating, and generating dictionary data.
 class DictionaryService {
@@ -223,7 +224,8 @@ class DictionaryService {
     final normalizedIpa = normalizeIpaOrNull(ipa);
     if (normalizedIpa != null) body['ipa'] = normalizedIpa;
     if (description != null && description.trim().isNotEmpty) {
-      body['description'] = description.trim();
+      body['description'] =
+          normalizedDescriptionText(description.trim()) ?? description.trim();
     }
 
     final card =
@@ -261,7 +263,10 @@ class DictionaryService {
           .toList();
     }
     if (description != null) {
-      body['description'] = description;
+      final trimmed = description.trim();
+      body['description'] = trimmed.isEmpty
+          ? trimmed
+          : ensureDescriptionCapitalized(trimmed);
     }
     if (ipa != null) {
       body['ipa'] = normalizeIpa(ipa);
@@ -303,7 +308,10 @@ class DictionaryService {
       body['term'] = term.trim();
     }
     if (description != null) {
-      body['description'] = description;
+      final trimmed = description.trim();
+      body['description'] = trimmed.isEmpty
+          ? trimmed
+          : ensureDescriptionCapitalized(trimmed);
     }
     if (attribution != null) {
       body['attribution'] = attribution;
