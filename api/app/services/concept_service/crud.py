@@ -17,6 +17,7 @@ from app.schemas.concept import ConceptResponse
 from app.services.filter_service import apply_user_id_filter
 from app.services.image_service import get_concept_image_url
 from app.services.lemma_script_service import build_default_script_text_subquery
+from app.utils.text_utils import ensure_description_capitalized
 
 from .acl import (
     user_can_edit_concept,
@@ -51,7 +52,9 @@ def create_concept_with_topics(
     now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
     concept = Concept(
         term=term_stripped,
-        description=description.strip() if description else None,
+        description=(
+            ensure_description_capitalized(description.strip()) if description else None
+        ),
         attribution=attribution.strip() if attribution else None,
         user_id=user_id,
         photo_created_at=photo_created_at,
@@ -104,7 +107,12 @@ def update_concept_logic(
         updated = True
 
     if description is not None:
-        concept.description = description.strip() if description else None
+        normalized_description = description.strip() if description else None
+        concept.description = (
+            ensure_description_capitalized(normalized_description)
+            if normalized_description
+            else None
+        )
         concept.updated_at = datetime.now(timezone.utc)
         concept.updated_by_user_id = user_id
         updated = True

@@ -43,6 +43,7 @@ from app.services.lemma_service import (
 from app.services.lemma_generation_service import (
     run_batch_lemma_generation_sync,
 )
+from app.utils.text_utils import ensure_description_capitalized
 from app.services import job_queue as jq
 from app.core.dependencies import get_redis
 from app.core.security import get_current_user, get_current_user_optional
@@ -182,7 +183,7 @@ async def generate_description_from_phrase(
         if not isinstance(description_value, str) or not description_value.strip():
             raise ValueError("LLM response missing description")
         return GenerateDescriptionFromPhraseResponse(
-            description=description_value.strip(),
+            description=ensure_description_capitalized(description_value.strip()),
             token_usage=token_usage,
         )
     except HTTPException:

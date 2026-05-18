@@ -61,6 +61,20 @@ def ensure_capitalized(text: str) -> str:
     return text[0].upper() + text[1:] if len(text) > 0 else text
 
 
+def ensure_description_capitalized(text: str) -> str:
+    """Ensure learner-facing descriptions/definitions start with a capital letter."""
+    if not text:
+        return text
+    chars = list(text)
+    for index, char in enumerate(chars):
+        if char.isalpha() and char.islower():
+            chars[index] = char.upper()
+            return "".join(chars)
+        if char.isalpha():
+            return text
+    return text
+
+
 def normalize_lemma_term(term: str) -> str:
     """
     Normalize a lemma term by trimming leading and trailing dots (.) and whitespace.
