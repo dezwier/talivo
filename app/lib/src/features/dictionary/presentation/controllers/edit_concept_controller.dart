@@ -215,6 +215,24 @@ class EditConceptController extends ChangeNotifier {
         .toList();
   }
 
+  /// Topic ids from the loaded card that are not shown in the picker (e.g. another
+  /// user's deck when editing as admin). These must be sent back on save so they
+  /// are not dropped server-side.
+  List<int> _preservedTopicIds() {
+    final editableIds = _getUserTopics().map((topic) => topic.id).toSet();
+    return item.topics
+        .map((topicMap) => topicMap['id'])
+        .whereType<int>()
+        .where((id) => !editableIds.contains(id))
+        .toList();
+  }
+
+  List<int> _topicIdsForSave() {
+    final ids = selectedTopics.map((topic) => topic.id).toSet();
+    ids.addAll(_preservedTopicIds());
+    return ids.toList();
+  }
+
   /// Topics the user can assign concepts to (first owner or co-owner).
   List<Topic> get topics => _getUserTopics();
   bool get isLoadingTopics => topicsProvider.isLoading;
@@ -308,7 +326,7 @@ class EditConceptController extends ChangeNotifier {
         attribution: attributionController.text.trim().isEmpty
             ? null
             : attributionController.text.trim(),
-        topicIds: selectedTopics.map((t) => t.id).toList(),
+        topicIds: _topicIdsForSave(),
         updatePhotoMetadata: true,
         photoCreatedAt: photoCreatedAt,
       );
