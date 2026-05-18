@@ -8,16 +8,16 @@ from datetime import datetime, timedelta
 from typing import Dict, Optional, Any
 from enum import Enum
 import logging
-from sqlmodel import Session, select
+from sqlmodel import Session
 from app.core.database import engine
-from app.models.concept_topic import ConceptTopic
-from app.models.topic import Topic
+from app.models.models import Language
 
 from app.services.llm_service import (
     call_gemini_api,
     LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
     LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
 )
+from app.services.lemma_generation_context import load_lemma_generation_context
 from app.services.prompt_service import (
     generate_lemma_system_instruction,
     generate_lemma_user_prompt
@@ -58,16 +58,14 @@ async def run_lemma_generation(
     Returns (result_dict, error_str); if error_str is not None, generation failed.
     """
     target_language_code = target_language.lower()
-    topic_description = None
-    if concept_id is not None:
-        with Session(engine) as session:
-            concept_topic = session.exec(
-                select(ConceptTopic).where(ConceptTopic.concept_id == concept_id).limit(1)
-            ).first()
-            if concept_topic:
-                topic = session.get(Topic, concept_topic.topic_id)
-                if topic and topic.description and topic.description.strip():
-                    topic_description = topic.description.strip()
+    with Session(engine) as session:
+        generation_context = load_lemma_generation_context(
+            session,
+            concept_id=concept_id,
+            term=term,
+            description=description,
+            attribution=attribution,
+        )
     try:
         has_gender = False
         has_multiple_articles = False
@@ -78,17 +76,11 @@ async def run_lemma_generation(
             has_multiple_articles = language.has_multiple_articles
             script_prompt_metadata = build_script_prompt_metadata(session, target_language_code)
         # Always call LLM and overwrite; same behaviour for missing or existing lemma (replace_existing=True below)
-        system_instruction = generate_lemma_system_instruction(
-            term=term,
-            description=description,
-            attribution=attribution,
-            topic_description=topic_description,
-            has_gender=has_gender,
-            has_multiple_articles=has_multiple_articles,
-        )
+        system_instruction = generate_lemma_system_instruction(generation_context)
         user_prompt = generate_lemma_user_prompt(
             target_language=target_language_code,
             scripts=script_prompt_metadata,
+            context=generation_context,
             has_gender=has_gender,
             has_multiple_articles=has_multiple_articles,
         )
@@ -117,6 +109,7 @@ async def run_lemma_generation(
             target_language_code,
             has_gender=has_gender,
             has_multiple_articles=has_multiple_articles,
+            expected_entry_kind=generation_context.entry_kind,
         )
         with Session(engine) as session:
             script_texts, default_script_code = validate_and_collect_script_texts(

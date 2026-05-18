@@ -11,13 +11,11 @@ from __future__ import annotations
 import logging
 import os
 
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
-from app.models.concept_topic import ConceptTopic
 from app.models.models import Language
-from app.models.topic import Topic
 from app.schemas.lemma import (
     GenerateLemmaResponse,
     GenerateLemmasBatchResponse,
@@ -37,6 +35,7 @@ from app.services.llm_service import (
     LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
     call_gemini_api,
 )
+from app.services.lemma_generation_context import load_lemma_generation_context
 from app.services.prompt_service import (
     generate_lemma_system_instruction,
     generate_lemma_user_prompt,
@@ -119,16 +118,14 @@ def run_batch_lemma_generation_sync(
     # Local import to avoid a circular import (HTTPException is only used here for the type).
     from fastapi import HTTPException
 
-    topic_description = None
-    if concept_id is not None:
-        with Session(engine) as session:
-            concept_topic = session.exec(
-                select(ConceptTopic).where(ConceptTopic.concept_id == concept_id).limit(1)
-            ).first()
-            if concept_topic:
-                topic = session.get(Topic, concept_topic.topic_id)
-                if topic and topic.description and topic.description.strip():
-                    topic_description = topic.description.strip()
+    with Session(engine) as session:
+        generation_context = load_lemma_generation_context(
+            session,
+            concept_id=concept_id,
+            term=term,
+            description=description,
+            attribution=attribution,
+        )
 
     generated_lemmas = []
     total_prompt_tokens = 0
@@ -142,17 +139,11 @@ def run_batch_lemma_generation_sync(
                 if language is None:
                     raise ValueError(f"Invalid language code: {target_language_code}")
                 script_prompt_metadata = build_script_prompt_metadata(session, target_language_code)
-            system_instruction = generate_lemma_system_instruction(
-                term=term,
-                description=description,
-                attribution=attribution,
-                topic_description=topic_description,
-                has_gender=language.has_gender,
-                has_multiple_articles=language.has_multiple_articles,
-            )
+            system_instruction = generate_lemma_system_instruction(generation_context)
             user_prompt = generate_lemma_user_prompt(
                 target_language=target_language_code,
                 scripts=script_prompt_metadata,
+                context=generation_context,
                 has_gender=language.has_gender,
                 has_multiple_articles=language.has_multiple_articles,
             )
@@ -161,7 +152,10 @@ def run_batch_lemma_generation_sync(
                 system_instruction=system_instruction,
                 max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
                 timeout_seconds=LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
-                log_context=f"concept_id={concept_id} term={term!r} language={target_language_code}",
+                log_context=(
+                    f"concept_id={concept_id} term={generation_context.term!r} "
+                    f"language={target_language_code} entry_kind={generation_context.entry_kind}"
+                ),
             )
             total_prompt_tokens += token_usage.get('prompt_tokens', 0)
             total_output_tokens += token_usage.get('output_tokens', 0)
@@ -174,6 +168,7 @@ def run_batch_lemma_generation_sync(
                     target_language_code,
                     has_gender=language.has_gender,
                     has_multiple_articles=language.has_multiple_articles,
+                    expected_entry_kind=generation_context.entry_kind,
                 )
             except ValueError as e:
                 logger.error(f"Validation error for {target_language_code}: {str(e)}")

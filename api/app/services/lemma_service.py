@@ -187,33 +187,32 @@ def validate_llm_lemma_data(
     language_code: Optional[str] = None,
     has_gender: Optional[bool] = None,
     has_multiple_articles: Optional[bool] = None,
+    expected_entry_kind: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
     Validate LLM output for lemma generation.
-    
-    Args:
-        llm_data: The LLM output data (should be a dict)
-        language_code: Optional language code for error messages
-        
-    Returns:
-        Validated LLM data as dict
-        
-    Raises:
-        ValueError: If validation fails
+
+    When ``expected_entry_kind`` is set (from concept metadata), the model no
+    longer needs to classify entry kind; non-word responses drop ``lemma_word``.
     """
     lang_suffix = f" for {language_code}" if language_code else ""
-    
-    # Validate required fields
+
     if not isinstance(llm_data, dict):
         raise ValueError(f"LLM output must be a JSON object{lang_suffix}")
-    
-    required_fields = ['description', 'entry_kind']
-    for field in required_fields:
-        if field not in llm_data or not llm_data[field]:
-            raise ValueError(f"Missing or empty required field: {field}{lang_suffix}")
 
-    has_scripts = isinstance(llm_data.get("scripts"), (list, dict))
-    if not has_scripts:
+    llm_data = dict(llm_data)
+
+    if expected_entry_kind is not None:
+        llm_data["entry_kind"] = _normalize_entry_kind(expected_entry_kind)
+        if llm_data["entry_kind"] != LemmaEntryKind.WORD.value:
+            llm_data["lemma_word"] = None
+    elif not llm_data.get("entry_kind"):
+        raise ValueError(f"Missing or empty required field: entry_kind{lang_suffix}")
+
+    if not llm_data.get("description"):
+        raise ValueError(f"Missing or empty required field: description{lang_suffix}")
+
+    if not isinstance(llm_data.get("scripts"), (list, dict)):
         raise ValueError(f"Missing scripts payload{lang_suffix}")
 
     entry_kind = _normalize_entry_kind(llm_data.get("entry_kind"))
@@ -248,8 +247,6 @@ def validate_llm_lemma_data(
             "example_sentence": example_sentence,
         }
     else:
-        if lemma_word_payload not in (None, {}):
-            logger.info("Ignoring lemma_word payload for non-word entry_kind%s", lang_suffix)
         llm_data["lemma_word"] = None
     
     return llm_data

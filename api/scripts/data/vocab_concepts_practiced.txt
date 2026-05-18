@@ -1,0 +1,336 @@
+50708	すし	
+50709	ねこ	
+50710	いぬ	
+50711	みず	
+50712	ひと	
+50713	やま	
+50714	かわ	
+50715	はな	
+50716	くるま	
+50717	そら	
+50718	いえ	
+50719	うみ	
+50720	えき	
+50721	くに	
+50722	しお	
+50723	つき	
+50724	とり	
+50725	なつ	
+50726	ほし	
+50727	もり	
+50728	ゆき	
+50729	Money	
+50730	ぱん	
+50731	かさ	
+50732	ふね	
+50733	あめ	Rain
+50734	まど	
+50735	よる	
+50736	りす	
+50737	ほん	
+50738	わに	
+50739	ぎん	
+50740	ぞう	
+50741	りんご	
+50742	じてんしゃ	
+50743	ろうそく	
+50744	れもん	
+50745	いす	
+50746	とけい	
+50747	かぎ	
+50748	ドア	
+50749	でんわ	
+50750	tree	
+50751	sun	
+50752	cloud	
+50753	road	
+50754	park	
+50755	school	
+50756	store	
+50757	market	
+50758	farm	
+50759	garden	
+50760	city	
+50761	village	
+50762	beach	
+50763	island	
+50764	lake	
+50765	bridge	
+50766	wall	
+50767	floor	
+50768	ceiling	
+50769	room	
+50770	kitchen	
+50771	bathroom	
+50772	bedroom	
+50773	table	
+50774	bed	
+50775	sofa	
+50776	mirror	
+50777	lamp	
+50778	bag	Handbag, purse
+50779	box	
+50780	bottle	
+50781	cup	
+50782	plate	
+50783	spoon	
+50784	fork	
+50785	knife	
+50786	pencil	
+50787	pen	
+50788	paper	
+50789	notebook	
+50790	map	
+50791	photo	
+50792	ball	
+50793	toy	
+50794	shirt	
+50795	shoe	
+50796	hat	
+50797	coat	
+50798	dress	
+50799	sock	
+50800	glove	
+50801	ring	
+50802	watch	
+50803	wallet	
+50804	ticket	
+50805	bus	
+50806	train	
+50807	airplane	
+50811	face	Noun: the front part of the head where the eyes nose and mouth are
+50812	head	Noun: the upper part of the body that contains the brain and major sense organs
+50813	eye	Noun: the organ of sight
+50814	ear	Noun: the organ used for hearing and balance
+50815	nose	Noun: the part of the face used for breathing and smelling
+50816	mouth	Noun: the opening in the face used for eating and speaking
+50817	tooth	Noun: one of the hard white structures in the mouth used for biting and chewing
+50818	tongue	Noun: the movable muscular organ in the mouth used for tasting and speech
+50819	hair	Noun: the fine strands that grow from the skin especially on the head
+50820	neck	Noun: the part of the body connecting the head to the shoulders
+50821	hand	Noun: the body part at the end of the arm with fingers for holding
+50822	arm	Noun: either of the two upper limbs of the human body
+50823	leg	Noun: either of the two lower limbs used for standing and walking
+50824	foot	Noun: the lower end of the leg below the ankle
+50825	finger	Noun: one of the five movable parts at the end of the hand
+50826	shoulder	Noun: the joint connecting the arm to the trunk of the body
+50827	knee	Noun: the joint between the thigh and the lower leg
+50828	stomach	Noun: the organ where food is digested or the front part of the belly
+50829	back	Noun: the rear surface of the human body from shoulders to hips
+50830	heart	Noun: the organ that pumps blood through the body
+50831	skin	Noun: the outer covering of the body
+50832	blood	Noun: the red fluid that circulates in the arteries and veins
+50833	body	Noun: the whole physical structure of a person
+50834	mother	Noun: a female parent
+50835	father	Noun: a male parent
+50836	parent	Noun: a father or mother
+50837	brother	Noun: a boy or man who has the same parents as another person
+50838	sister	Noun: a girl or woman who has the same parents as another person
+50839	family	Noun: a group of people related by blood marriage or adoption
+50840	friend	Noun: a person whom one knows and likes
+50841	child	Noun: a young human being
+50842	baby	Noun: a very young child
+50843	boy	Noun: a male child
+50844	girl	Noun: a female child
+50845	man	Noun: an adult male human
+50846	woman	Noun: an adult female human
+50847	husband	Noun: a married man in relation to his spouse
+50848	wife	Noun: a married woman in relation to her spouse
+50849	son	Noun: a boy or man in relation to his parents
+50850	daughter	Noun: a girl or woman in relation to her parents
+50851	grandmother	Noun: the mother of a person’s father or mother
+50852	grandfather	Noun: the father of a person’s father or mother
+50853	horse	Noun: a large domestic animal used for riding and farm work
+50854	cow	Noun: a female domestic cattle animal raised for milk
+50855	pig	Noun: a domestic farm animal often raised for meat
+50856	sheep	Noun: a farm animal with woolly fleece often raised for wool or meat
+50857	chicken	Noun: a domestic bird often raised for meat and eggs
+50858	duck	Noun: a water bird with a broad flat bill
+50859	rabbit	Noun: a small burrowing mammal with long ears
+50860	mouse	Noun: a small rodent with a pointed snout
+50861	fish	Noun: a cold-blooded animal living in water with fins and gills
+50862	bear	Noun: a large heavy mammal with thick fur and a short tail
+50863	lion	Noun: a large wild cat of Africa and Asia with a mane in males
+50864	monkey	Noun: a small to medium primate that typically lives in trees
+50865	snake	Noun: a long legless reptile
+50866	insect	Noun: a small animal with six legs and usually wings such as a bee or fly
+50867	ant	Noun: a small social insect living in organized colonies
+50868	bee	Noun: a flying insect that makes honey and can sting
+50869	spider	Noun: an eight-legged arachnid that spins webs
+50870	wolf	Noun: a wild canine that hunts in packs
+50871	fox	Noun: a wild canine with a pointed snout and bushy tail
+50872	deer	Noun: a hoofed grazing animal with branching antlers in males
+50873	rice	Noun: small white or brown grains used as a staple food
+50874	meat	Noun: the flesh of animals eaten as food
+50875	cheese	Noun: a food made from milk curds
+50876	egg	Noun: an oval object laid by birds and especially chickens eaten as food
+50877	soup	Noun: a liquid food made by boiling meat fish or vegetables
+50878	sugar	Noun: a sweet crystalline substance used to sweeten food
+50879	coffee	Noun: a drink made from roasted ground coffee beans
+50880	tea	Noun: a drink made by steeping dried leaves in hot water
+50881	milk	Noun: a white liquid produced by female mammals to feed their young
+50882	fruit	Noun: the sweet edible part of a plant such as an apple or berry
+50883	vegetable	Noun: a plant or part of a plant used as food
+50884	oil	Noun: a thick liquid fat used in cooking
+50885	butter	Noun: a yellow fatty food made from cream
+50886	honey	Noun: a sweet sticky food made by bees from nectar
+50887	hospital	Noun: a place where sick or injured people receive medical care
+50888	office	Noun: a room or building where people work at desks
+50889	bank	Noun: an institution where money is kept lent and exchanged
+50890	library	Noun: a building or room containing books to read or borrow
+50891	hotel	Noun: a building providing lodging and meals for travelers
+50892	church	Noun: a building used for Christian worship
+50893	restaurant	Noun: a place where meals are bought and eaten
+50894	morning	Noun: the early part of the day from sunrise to noon
+50895	evening	Noun: the part of the day between afternoon and night
+50896	week	Noun: a period of seven days
+50897	year	Noun: a period of twelve months or about 365 days
+50898	day	Noun: a twenty-four hour period or the hours of light between sunrise and sunset
+50899	month	Noun: one of the twelve named parts of the year
+50900	hour	Noun: a period of sixty minutes
+50901	wind	Noun: natural movement of air
+50902	fire	Noun: the heat and light produced when something burns
+50903	ice	Noun: frozen water
+50904	earth	Noun: the planet we live on or the soil on the ground
+50905	stone	Noun: a small piece of rock
+50906	sand	Noun: tiny grains of worn rock found on beaches and deserts
+50907	grass	Noun: low green plants that cover lawns and fields
+50908	leaf	Noun: a flat green part of a plant growing from a stem
+50909	color	Noun: the quality of an object described by words like red or blue
+50910	name	Noun: a word or words by which a person or thing is known
+50911	be	Verb: to exist or to be in a place or have a quality
+50912	have	Verb: to possess hold or experience something
+50913	do	Verb: to perform or carry out an action
+50914	say	Verb: to speak or express something in words
+50915	get	Verb: to obtain or receive something
+50916	make	Verb: to create or form something
+50917	go	Verb: to move or travel to another place
+50918	know	Verb: to understand a fact or have knowledge of something
+50919	take	Verb: to move something from one place to another with your hands
+50920	see	Verb: to use your eyes to perceive something
+50921	come	Verb: to move toward the speaker or a place
+50922	think	Verb: to use your mind to form ideas or opinions
+50923	look	Verb: to direct your eyes toward something
+50924	want	Verb: to desire or wish for something
+50925	use	Verb: to employ something for a purpose
+50926	find	Verb: to discover something after searching
+50927	give	Verb: to hand something to someone or provide it
+50928	tell	Verb: to say something to someone or narrate
+50929	work	Verb: to do a job or perform tasks for pay or effort
+50930	call	Verb: to use a name for a person or thing
+50931	try	Verb: to make an effort to do something
+50932	ask	Verb: to put a question to someone or request something
+50933	need	Verb: to require something to be necessary
+50934	feel	Verb: to experience an emotion or physical sensation
+50935	become	Verb: to start to be something or change into a new state
+50936	leave	Verb: to go away from a place or end a stay
+50937	put	Verb: to place something somewhere
+50938	mean	Verb: to intend to express or signify something
+50939	keep	Verb: to continue having or holding something
+50941	begin	Verb: to start an action or process
+50942	seem	Verb: to give the impression of being a certain way
+50943	help	Verb: to assist someone or make a task easier
+50944	show	Verb: to make something visible or present it to others
+50945	hear	Verb: to perceive sound with your ears
+50946	play	Verb: to take part in a game
+50947	run	Verb: to move quickly on foot
+50948	move	Verb: to change position or change the place of something
+50950	live	Verb: to be alive
+50951	believe	Verb: to accept that something is true or trust a person or idea
+50952	bring	Verb: to carry something with you to a place or cause something to come
+50954	write	Verb: to form letters or words on a surface with a pen or keyboard
+50955	sit	Verb: to rest on a chair or the ground with your body supported
+50956	stand	Verb: to be upright on your feet and not sit or lie
+50957	lose	Verb: to no longer have something or be defeated
+50958	pay	Verb: to give money for goods or a service
+50959	meet	Verb: to come together with someone by arrangement or by chance
+50961	continue	Verb: to keep going without stopping or resume after a pause
+50962	learn	Verb: to gain knowledge or skill through study or experience
+50963	change	Verb: to make or become different
+50964	lead	Verb: to guide a group or be first in a process or path
+50966	follow	Verb: to go or come after someone or obey rules or advice
+50967	stop	Verb: to cease movement or end an activity
+50968	create	Verb: to make something new such
+50970	read	Verb: to interpret written text or consume written words silently
+50971	allow	Verb: to permit something or let someone do something
+50973	spend	Verb: to use money or pass time in an activity
+50974	grow	Verb: to become larger or older or increase over time
+50975	open	Verb: to move something from closed to open
+50976	walk	Verb: to move on foot at a normal pace
+50977	win	Verb: to succeed in a contest or achieve victory
+50978	offer	Verb: to present something for acceptance or suggest something
+50979	remember	Verb: to recall facts events or people from memory
+50980	love	Verb: to feel strong affection for someone or something
+50981	consider	Verb: to think about something carefully as a possible choice
+50982	appear	Verb: to become visible or to seem to be present
+50983	buy	Verb: to get something by paying money for it
+50984	wait	Verb: to stay until an expected time or event occurs
+50985	serve	Verb: to give food or drink to people in a public place or role
+50986	die	Verb: to stop living or to fail to live on in a metaphor
+50987	send	Verb: to make something go to another person or place
+50989	build	Verb: to construct something by putting parts together
+50990	stay	Verb: to remain in a place or condition and not leave
+50991	fall	Verb: to drop from a higher place or decrease suddenly
+50992	cut	Verb: to divide something with a blade
+50993	reach	Verb: to arrive at or stretch as far as a point
+50994	raise	Verb: to lift something higher
+50995	pass	Verb: to move past something or someone
+50997	decide	Verb: to make a choice after thinking about options
+50998	return	Verb: to come or go back to a place
+50999	explain	Verb: to make something clear by describing or reasoning
+51000	hope	Verb: to wish for a future outcome that might happen
+51002	carry	Verb: to hold or transport something from one place to another
+51003	break	Verb: to damage something so it is in pieces or not working
+51004	receive	Verb: to get something that is given or sent to you
+51005	agree	Verb: to have the same opinion as someone
+51006	support	Verb: to help someone or something to succeed
+51008	produce	Verb: to make goods or results in quantity
+51009	eat	Verb: to put food in your mouth and swallow it
+51010	cover	Verb: to place something over something else
+51116	good	Adjective: Something good has a high quality or gives a positive result.
+51121	great	Adjective: Something great is very large in degree or very impressive.
+51122	little	Adjective: Something little is small in size amount or importance.
+51126	right	Adjective: Right describes what is correct or true according to facts or rules.
+51127	big	Adjective: Something big is large in size amount or degree.
+51128	high	Adjective: Something high is far above the ground or above a usual level.
+51131	large	Adjective: Something large is big in size amount or scope.
+51134	young	Adjective: Someone or something young has lived or existed for only a short time.
+51137	public	Adjective: Public describes something that is open to or belongs to all people in a community.
+51139	same	Adjective: Same describes two or more things that are exactly alike.
+51143	major	Adjective: Major describes something that is very important serious or large in effect.
+51144	better	Adjective: Better describes something of higher quality or suitability than another thing.
+51149	free	Adjective: Free describes someone or something not controlled or limited.
+51151	true	Adjective: True describes something that matches facts and is not false.
+51152	federal	Adjective: Federal describes something related to the national government of a federation.
+51153	international	Adjective: International describes something involving two or more countries.
+51156	easy	Adjective: Something easy can be done without much effort or difficulty.
+51157	clear	Adjective: Something clear is easy to understand or perceive without confusion.
+51158	recent	Adjective: Something recent happened only a short time ago.
+51159	certain	Adjective: Certain describes something known to be true without doubt.
+51162	red	Adjective: Red describes a color like blood or a ripe tomato.
+51164	available	Adjective: Available describes something that can be used obtained or reached now.
+51165	likely	Adjective: Likely describes something that has a high chance of happening.
+51170	wrong	Adjective: Wrong describes something that is not correct or morally acceptable.
+51171	private	Adjective: Private describes something not open to the public and meant for limited people.
+51177	natural	Adjective: Natural describes something existing in nature and not made by people.
+51179	similar	Adjective: Similar describes things that are alike in important ways.
+51180	hot	Adjective: Something hot has a high temperature.
+51182	central	Adjective: Central describes something located in the middle or most important part.
+51184	serious	Adjective: Serious describes something that is important and requires careful attention.
+51185	ready	Adjective: Ready describes someone or something prepared for immediate action or use.
+51187	left	Adjective: Left describes the side of the body that is opposite the right side.
+51190	environmental	Adjective: Environmental describes something related to the natural world and its conditions.
+51192	blue	Adjective: Blue describes a color like the clear daytime sky.
+51195	various	Adjective: Various describes several different kinds of people or things.
+51196	entire	Adjective: Entire describes something complete with no part left out.
+51197	close	Adjective: Something close is near in distance time or relationship.
+51198	legal	Adjective: Legal describes something allowed or required by law.
+51199	religious	Adjective: Religious describes something related to belief in a god and worship practices.
+51200	cold	Adjective: Something cold has a low temperature.
+51203	green	Adjective: Green describes a color like fresh grass or many leaves.
+51204	nice	Adjective: Nice describes someone or something pleasant kind or agreeable.
+51208	cultural	Adjective: Cultural describes something related to shared ideas arts and customs of a group.
+51209	modern	Adjective: Modern describes something connected with present times and current styles.
+51210	southern	Adjective: Southern describes something located in or toward the south.
+51213	safe	Adjective: Safe describes someone or something protected from harm or danger.
+51215	negative	Adjective: Negative describes something unfavorable harmful or expressing refusal.

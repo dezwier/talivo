@@ -19,6 +19,9 @@ class Concept(SQLModel, table=True):
     updated_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
     term: str  # English translation for the concept (mandatory)
     description: Optional[str] = None
+    cefr: Optional[str] = Field(default=None, max_length=4)
+    example_sentence: Optional[str] = None
+    word_type: Optional[str] = Field(default=None, max_length=32)
     attribution: Optional[str] = None  # e.g. photo credit; shown below image in PDF
     photo_created_at: Optional[datetime] = None  # When the photo was taken (from EXIF or manual)
     created_at: datetime = Field(default_factory=datetime.utcnow)
