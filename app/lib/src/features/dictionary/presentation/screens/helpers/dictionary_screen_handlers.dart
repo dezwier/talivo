@@ -228,7 +228,12 @@ class DictionaryScreenHandlersHelper {
     );
 
     if (confirmed == true && mounted()) {
-      final success = await controller.deleteItem(item);
+      final processingStore =
+          Provider.of<CardProcessingStore>(context, listen: false);
+      final success = await controller.deleteItem(
+        item,
+        processingStore: processingStore,
+      );
 
       if (mounted()) {
         if (success) {

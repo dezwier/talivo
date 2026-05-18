@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_sort_language.dart';
@@ -506,12 +508,24 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     }
   }
 
-  Future<bool> deleteItem(PairedDictionaryItem item) async {
+  Future<bool> deleteItem(
+    PairedDictionaryItem item, {
+    CardProcessingStore? processingStore,
+  }) async {
     try {
-      await _dictionaryService.deleteConcept(conceptId: item.conceptId);
+      final conceptId = item.conceptId;
+      final userId = _authProvider.currentUser?.id;
+      await _dictionaryService.deleteConcept(conceptId: conceptId);
+      _optimisticRowsToRestore.removeWhere((r) => r.conceptId == conceptId);
+      _stateController.removeItemByConceptId(conceptId);
+      await DictionaryLocalConceptSync.onConceptDeleted(
+        conceptId: conceptId,
+        userId: userId,
+        processingStore: processingStore,
+      );
       FilterSheetTopicCountsRefresh.request(userId: item.userId);
       await _loadConceptCountTotal();
-      await _loadUserAndDictionary(reset: true);
+      await _loadUserAndDictionary(reset: true, isRefresh: true);
       return true;
     } catch (e) {
       _stateController
@@ -622,6 +636,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       } else {
         _stateController.prependItem(updated);
       }
+      await DictionaryLocalConceptSync.onConceptUpdatedFromApi(
+        userId: _authProvider.currentUser?.id,
+        itemJson: itemJson,
+      );
       notifyListeners();
       return true;
     } catch (error, stackTrace) {

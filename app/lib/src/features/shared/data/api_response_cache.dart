@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -110,6 +112,91 @@ class ApiResponseCache {
     } catch (error, stackTrace) {
       debugPrint(
         'ApiResponseCache.removeGrammarBreakdownForLemma failed lemma=$lemmaId: $error\n$stackTrace',
+      );
+    }
+  }
+
+  /// Drops one concept from the cached dictionary page-1 payload, if present.
+  Future<bool> removeConceptFromDictionary(int? userId, int conceptId) async {
+    if (conceptId <= 0) return false;
+    try {
+      final raw = await get('dictionary', userId);
+      if (raw == null || raw.isEmpty) return false;
+      final decoded = jsonDecode(raw) as Map<String, dynamic>?;
+      if (decoded == null) return false;
+      final items = (decoded['items'] as List<dynamic>?) ?? <dynamic>[];
+      final before = items.length;
+      items.removeWhere((entry) {
+        if (entry is! Map<String, dynamic>) return false;
+        final id = entry['concept_id'];
+        if (id is int) return id == conceptId;
+        if (id is num) return id.toInt() == conceptId;
+        return false;
+      });
+      if (items.length == before) return false;
+      decoded['items'] = items;
+      final total = decoded['total'];
+      if (total is int) {
+        decoded['total'] = math.max(0, total - 1);
+      } else if (total is num) {
+        decoded['total'] = math.max(0, total.toInt() - 1);
+      }
+      await set('dictionary', userId, jsonEncode(decoded));
+      return true;
+    } catch (error, stackTrace) {
+      debugPrint(
+        'ApiResponseCache.removeConceptFromDictionary failed concept=$conceptId: $error\n$stackTrace',
+      );
+      return false;
+    }
+  }
+
+  /// Replaces or inserts a concept in the cached dictionary list payload.
+  Future<void> upsertDictionaryConcept(
+    int? userId,
+    Map<String, dynamic> itemJson,
+  ) async {
+    final conceptId = itemJson['concept_id'];
+    if (conceptId is! int && conceptId is! num) return;
+    final id = conceptId is int ? conceptId : conceptId.toInt();
+    if (id <= 0) return;
+    try {
+      Map<String, dynamic> decoded;
+      final raw = await get('dictionary', userId);
+      if (raw == null || raw.isEmpty) {
+        decoded = {
+          'items': <dynamic>[itemJson],
+          'page': 1,
+          'total': 1,
+          'has_next': false,
+        };
+      } else {
+        decoded = jsonDecode(raw) as Map<String, dynamic>? ?? <String, dynamic>{};
+        final items = (decoded['items'] as List<dynamic>?) ?? <dynamic>[];
+        final index = items.indexWhere((entry) {
+          if (entry is! Map<String, dynamic>) return false;
+          final cid = entry['concept_id'];
+          if (cid is int) return cid == id;
+          if (cid is num) return cid.toInt() == id;
+          return false;
+        });
+        if (index >= 0) {
+          items[index] = itemJson;
+        } else {
+          items.insert(0, itemJson);
+          final total = decoded['total'];
+          if (total is int) {
+            decoded['total'] = total + 1;
+          } else if (total is num) {
+            decoded['total'] = total.toInt() + 1;
+          }
+        }
+        decoded['items'] = items;
+      }
+      await set('dictionary', userId, jsonEncode(decoded));
+    } catch (error, stackTrace) {
+      debugPrint(
+        'ApiResponseCache.upsertDictionaryConcept failed concept=$id: $error\n$stackTrace',
       );
     }
   }

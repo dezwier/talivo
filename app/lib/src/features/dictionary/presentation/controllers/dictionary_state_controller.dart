@@ -102,6 +102,14 @@ class DictionaryStateController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void removeItemByConceptId(int conceptId) {
+    final before = _pairedItems.length;
+    _pairedItems.removeWhere((e) => e.conceptId == conceptId);
+    if (_pairedItems.length != before) {
+      notifyListeners();
+    }
+  }
+
   /// Updates only lemma fields on an existing row; no-op if concept is missing.
   void updateLemmasForConcept(
     int conceptId,

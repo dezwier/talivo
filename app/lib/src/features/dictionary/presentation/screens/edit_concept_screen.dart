@@ -14,7 +14,9 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/edit_concept_controller.dart';
+import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
+import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -254,8 +256,15 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     if (confirmed != true || !mounted) return;
 
     try {
-      await DictionaryService.instance.deleteConcept(
-        conceptId: widget.item.conceptId,
+      final conceptId = widget.item.conceptId;
+      final userId = context.read<AuthProvider?>()?.currentUser?.id;
+      await DictionaryService.instance.deleteConcept(conceptId: conceptId);
+      final processingStore =
+          Provider.of<CardProcessingStore>(context, listen: false);
+      await DictionaryLocalConceptSync.onConceptDeleted(
+        conceptId: conceptId,
+        userId: userId,
+        processingStore: processingStore,
       );
       if (!mounted) return;
       final navigator = Navigator.of(context);

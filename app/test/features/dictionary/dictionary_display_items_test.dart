@@ -85,4 +85,25 @@ void main() {
     expect(display.first.cards.single.translation, 'hello');
     expect(display.first.conceptTerm, 'chrome term');
   });
+
+  test('forgetConcept removes pin so deleted card does not reappear', () {
+    final store = CardProcessingStore();
+    store.registerPendingCreation(
+      PendingCardSnapshot(
+        conceptId: 77,
+        conceptTerm: 'gone',
+        languagesToShow: const ['en'],
+      ),
+    );
+    store.completeGeneration(77);
+    store.markRecentlyTouched(77);
+
+    store.forgetConcept(77);
+
+    final display = buildDictionaryDisplayItems(
+      serverItems: const [],
+      processingStore: store,
+    );
+    expect(display, isEmpty);
+  });
 }

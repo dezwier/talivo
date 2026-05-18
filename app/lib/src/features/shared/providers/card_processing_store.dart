@@ -180,4 +180,22 @@ class CardProcessingStore extends ChangeNotifier {
     _recentlyTouched[conceptId] = DateTime.now();
     notifyListeners();
   }
+
+  /// Clears pin/processing state so a deleted concept cannot reappear from cache.
+  void forgetConcept(int conceptId) {
+    var changed = false;
+    if (_recentlyTouched.remove(conceptId) != null) changed = true;
+    if (_chromeByConceptId.remove(conceptId) != null) changed = true;
+    if (_lemmaPayloadByConceptId.remove(conceptId) != null) changed = true;
+    if (_pendingSnapshots.remove(conceptId) != null) changed = true;
+    if (_pendingOrder.remove(conceptId)) changed = true;
+    if (_editInProgress.remove(conceptId)) changed = true;
+    if (_refreshingAfterGeneration.remove(conceptId)) changed = true;
+    if (_batchConceptIds.remove(conceptId)) changed = true;
+    if (_currentlyGeneratingConceptId == conceptId) {
+      _currentlyGeneratingConceptId = null;
+      changed = true;
+    }
+    if (changed) notifyListeners();
+  }
 }
