@@ -535,6 +535,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
               ? buildExerciseCard()
               : ClozeFallbackTurnableExerciseCard(
                   imageUrl: imageUrl,
+                  conceptId: exerciseConcept['concept_id'] as int?,
                   onPhysicalBackFaceVisibleChanged:
                       _onExerciseCardPhysicalBackVisibility,
                   frontContent: buildExerciseInputField(),
