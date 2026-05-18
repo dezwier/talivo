@@ -163,7 +163,7 @@ def run_batch_lemma_generation_sync(
             if model_name is None:
                 model_name = token_usage.get('model_name', settings.gemini_model)
             try:
-                validate_llm_lemma_data(
+                llm_data = validate_llm_lemma_data(
                     llm_data,
                     target_language_code,
                     has_gender=language.has_gender,
