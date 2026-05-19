@@ -130,7 +130,7 @@ class _FilterSheetState extends State<FilterSheet> {
   /// True while the topic-island edit modal is open (nested over this sheet).
   /// Prevents [_runPreview] from calling [setState] while that route is active,
   /// which can trigger "wrong build scope" / framework assertions.
-  bool _topicIslandEditRouteOpen = false;
+  final bool _topicIslandEditRouteOpen = false;
 
   bool get _showSearchSection {
     return widget.searchQuery != null && widget.onSearchQueryChanged != null;
@@ -292,7 +292,7 @@ class _FilterSheetState extends State<FilterSheet> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: true,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, _) {
         if (didPop) {
           if (consumeSuppressModalDismissSideEffects()) return;
           // Apply pending changes when the sheet is dismissed

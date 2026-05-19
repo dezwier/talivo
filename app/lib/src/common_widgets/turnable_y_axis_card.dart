@@ -273,6 +273,7 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
                 ..setEntry(3, 2, 0.0017)
                 ..rotateY(angle)
                 ..rotateZ(sideTilt)
+                // ignore: deprecated_member_use
                 ..scale(_isDraggingHorizontally ? 0.992 : 1.0),
               child: DecoratedBox(
                 decoration: BoxDecoration(

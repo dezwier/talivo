@@ -26,12 +26,19 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
   Set<String> get selectedLearningStatus => _selectedLearningStatus;
 
   // Used for API params (getEffective*), not in filter sheet UI
+  @override
   bool get hasImages => _hasImages;
+  @override
   bool get hasNoImages => _hasNoImages;
+  @override
   bool get hasAudio => _hasAudio;
+  @override
   bool get hasNoAudio => _hasNoAudio;
+  @override
   bool get isComplete => _isComplete;
+  @override
   bool get isIncomplete => _isIncomplete;
+  @override
   Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
 
   // Setters

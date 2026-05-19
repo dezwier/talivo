@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -13,11 +15,11 @@ class LanguageService {
           .toList();
     } on ApiException catch (e) {
       // Log error for debugging
-      print('Error fetching languages: ${e.message}');
+      debugPrint('Error fetching languages: ${e.message}');
       return [];
     } catch (e) {
       // Log unexpected errors
-      print('Unexpected error fetching languages: $e');
+      debugPrint('Unexpected error fetching languages: $e');
       return [];
     }
   }

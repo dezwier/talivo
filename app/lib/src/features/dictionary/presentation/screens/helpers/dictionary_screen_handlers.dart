@@ -67,7 +67,7 @@ class DictionaryScreenHandlersHelper {
         final nextLearningStatus =
             learningStatus ?? controller.selectedLearningStatus;
         final pendingScripts =
-            pendingScriptCodes == null ? null : pendingScriptCodes.codes;
+            pendingScriptCodes?.codes;
         final scriptChanged = pendingScripts != null &&
             !setEquals(
               Set<String>.from(pendingScripts),

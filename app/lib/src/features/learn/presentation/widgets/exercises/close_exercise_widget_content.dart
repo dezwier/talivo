@@ -110,9 +110,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         applyExerciseSizing && nativeTranslation.isEmpty;
     final evalItem =
         PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
-    final evalLearningCard = evalItem == null
-        ? null
-        : evalItem.getCardByLanguage(learningLanguageCode);
+    final evalLearningCard = evalItem?.getCardByLanguage(learningLanguageCode);
     final isWordEvaluationEntry = evalItem
             ?.getCardByLanguage(learningLanguageCode)
             ?.entryKind

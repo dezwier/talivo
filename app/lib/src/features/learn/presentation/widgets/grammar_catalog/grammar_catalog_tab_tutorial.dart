@@ -34,10 +34,10 @@ extension _GrammarCatalogTabTutorial on _GrammarCatalogTabState {
     if (overlay == null) return;
 
     const config = TutorialStepConfig(
-      messages: const [
+      messages: [
         'Explore the language features catalog, switch grouping (Category/CEFR), and tap a feature to read its article.'
       ],
-      keys: const [],
+      keys: [],
     );
 
     _tutorialOverlayEntry = createTutorialOverlayEntry(

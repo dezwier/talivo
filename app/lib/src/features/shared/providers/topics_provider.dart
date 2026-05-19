@@ -52,9 +52,7 @@ class TopicsProvider extends ChangeNotifier {
 
   Future<void> _loadTopics({bool skipCache = false}) async {
     final userId = _authProvider.currentUser?.id;
-    if (_firstLoadCompleter == null) {
-      _firstLoadCompleter = Completer<void>();
-    }
+    _firstLoadCompleter ??= Completer<void>();
 
     if (!skipCache) {
       final cached = await ApiResponseCache.instance.get('topics', userId);

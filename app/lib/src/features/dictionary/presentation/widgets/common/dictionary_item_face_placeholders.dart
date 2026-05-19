@@ -118,8 +118,9 @@ extension _DictionaryItemFacePlaceholders on _DictionaryItemWidgetState {
       if (!mounted) return;
       _markAwaitingAutoGrammarForConcept(conceptId);
     } finally {
-      if (!mounted) return;
-      _setMissingLemmaGeneration(stateKey, isGenerating: false);
+      if (mounted) {
+        _setMissingLemmaGeneration(stateKey, isGenerating: false);
+      }
     }
   }
 }

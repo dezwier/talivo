@@ -2,6 +2,7 @@
 ///
 /// Output is a string of keyboard characters (1, q, a, #, `, etc.) that the Tengwar Annatar
 /// font (TengwarAnnatar.ttf) renders as the Ring inscription style script.
+library;
 
 const Map<String, String> _consonant = {
   't': '1',

@@ -8,8 +8,8 @@ import 'package:archipelago/src/constants/api_config.dart';
 /// Controller for managing lesson flow, exercise tracking, and performance.
 class LearnLessonController extends ChangeNotifier {
   // Performance tracking
-  List<ExercisePerformance> _exercisePerformances = [];
-  Map<String, DateTime> _exerciseStartTimes =
+  final List<ExercisePerformance> _exercisePerformances = [];
+  final Map<String, DateTime> _exerciseStartTimes =
       {}; // Map exercise ID to start time
 
   // Track DB update future so we can wait for it when user clicks "Done"

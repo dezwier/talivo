@@ -103,8 +103,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
       await action();
     } finally {
       spinnerDelay.cancel();
-      if (!mounted || requestToken != _startScenarioRequestToken) return;
-      setState(() => _startingScenario = null);
+      if (mounted && requestToken == _startScenarioRequestToken) {
+        setState(() => _startingScenario = null);
+      }
     }
   }
 

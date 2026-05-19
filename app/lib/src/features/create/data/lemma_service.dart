@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/network_utils.dart';
@@ -412,7 +415,7 @@ class LemmaService {
         }
       } catch (e) {
         // On error, continue polling (might be temporary network issue)
-        print('Error polling job status: $e');
+        debugPrint('Error polling job status: $e');
       }
     }
     
