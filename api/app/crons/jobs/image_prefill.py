@@ -21,7 +21,7 @@ Run from the api/ directory:
   python -m app.crons.jobs.image_prefill --topics 12 --topics-only
   python -m app.crons.runner --job image_prefill
 
-On exit or KeyboardInterrupt, prints cost report (Imagen per-image; no text-token cache).
+On exit, KeyboardInterrupt, or Gemini quota exceeded, prints a concise summary (counts + cost).
 
 Writes to ASSETS_PATH (e.g. Railway volume /data/assets). Does not fall back to repo assets/.
 
@@ -70,15 +70,60 @@ from app.services.image_service import (
     get_concept_image_path,
     get_concept_ids_with_images,
 )
-from app.services.lemma_generation_usage import (
-    LemmaGenerationRunStats,
-    print_lemma_generation_run_report,
-)
+from app.services.lemma_generation_usage import LemmaGenerationRunStats
 
 logger = logging.getLogger(__name__)
 GENERATION_ATTEMPTS = 3
 GENERATION_RETRY_BACKOFF_SECONDS = 1.0
 CANDIDATE_QUERY_ATTEMPTS = 3
+
+
+class GeminiQuotaExceededError(Exception):
+    """Gemini/Imagen API daily quota exhausted; abort the run."""
+
+
+def _is_gemini_quota_error(message: str) -> bool:
+    lower = message.lower()
+    return "quota exceeded" in lower or "exceeded your current quota" in lower
+
+
+def _print_image_prefill_summary(
+    stats: dict[str, Any],
+    cost_stats: LemmaGenerationRunStats,
+    *,
+    assets_root: Any = None,
+    dry_run: bool = False,
+    quota_exceeded: bool = False,
+) -> None:
+    if quota_exceeded:
+        status = "aborted (Gemini quota exceeded)"
+    elif cost_stats.interrupted:
+        status = "interrupted"
+    else:
+        status = "complete"
+
+    lines = [
+        "",
+        "=== image_prefill: summary ===",
+        f"Status: {status}",
+        f"Candidates={stats.get('candidates', 0)} | Processed={stats.get('processed', 0)} | "
+        f"Generated={stats.get('filled', 0)} | Failed={stats.get('errors', 0)} | "
+        f"DryRunLines={stats.get('dry_run_list_len', 0)}",
+    ]
+    if assets_root is not None and not dry_run:
+        lines.append(f"Assets: {assets_root}")
+    if not dry_run:
+        n_images = cost_stats.lemmas_generated
+        cost = cost_stats.total_cost_usd
+        if n_images:
+            avg = cost / n_images
+            lines.append(
+                f"Cost (USD, estimated): ${cost:.4f} ({n_images} images, ${avg:.4f}/image)"
+            )
+        else:
+            lines.append("Cost (USD, estimated): $0.0000 (no images generated)")
+    lines.append("===============================")
+    print("\n".join(lines), flush=True)
 
 
 def _exec_rows_with_retry(
@@ -224,6 +269,7 @@ def run(
     priority_topics: set[int] | None,
     dry_run: bool,
     cost_stats: LemmaGenerationRunStats | None = None,
+    out_stats: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     candidates = _candidate_rows(
         session,
@@ -271,6 +317,9 @@ def run(
         "errors": 0,
         "dry_run_list_len": 0,
     }
+    if out_stats is not None:
+        out_stats.clear()
+        out_stats.update(stats)
 
     for concept_id, concept_term, eligible_users in candidates:
         if stats["filled"] >= max_items and not dry_run:
@@ -279,9 +328,13 @@ def run(
             break
 
         stats["processed"] += 1
+        if out_stats is not None:
+            out_stats["processed"] = stats["processed"]
 
         if dry_run:
             stats["dry_run_list_len"] += 1
+            if out_stats is not None:
+                out_stats["dry_run_list_len"] = stats["dry_run_list_len"]
             print(
                 f"{stats['dry_run_list_len']}/{max_items} dry-run "
                 f"{concept_id} {concept_term!r} users={eligible_users}",
@@ -320,6 +373,13 @@ def run(
                 )
             except Exception as e:
                 last_error = str(e)
+                if _is_gemini_quota_error(last_error):
+                    logger.error(
+                        "image_prefill quota exceeded concept_id=%s: %s",
+                        concept_id,
+                        e,
+                    )
+                    raise GeminiQuotaExceededError(last_error) from e
                 logger.warning(
                     "image_prefill failed concept_id=%s attempt=%s/%s: %s",
                     concept_id,
@@ -332,6 +392,8 @@ def run(
 
         if generated:
             stats["filled"] += 1
+            if out_stats is not None:
+                out_stats["filled"] = stats["filled"]
             if cost_stats is not None:
                 cost_stats.lemmas_generated += 1
             print(
@@ -340,6 +402,8 @@ def run(
             )
         else:
             stats["errors"] += 1
+            if out_stats is not None:
+                out_stats["errors"] = stats["errors"]
             print(
                 f"{stats['filled']}/{max_items} FAIL {concept_id} {concept_term!r}: {last_error}",
                 file=sys.stderr,
@@ -401,25 +465,26 @@ def run_prefill_job(
         return 1
 
     cost_stats = LemmaGenerationRunStats()
+    stats: dict[str, Any] = {
+        "candidates": 0,
+        "processed": 0,
+        "filled": 0,
+        "errors": 0,
+        "dry_run_list_len": 0,
+    }
+    quota_exceeded = False
     exit_code = 0
     try:
         with Session(engine) as session:
-            stats = run(
+            run(
                 session,
                 max_items=max_items,
                 topics_only=topics_only_set,
                 priority_topics=priority_topics_set,
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
+                out_stats=stats,
             )
-        print("=== image_prefill: end overview ===", flush=True)
-        print(f"Assets directory: {assets_root}", flush=True)
-        print(
-            f"Candidates={stats.get('candidates', 0)} | Processed={stats.get('processed', 0)} | "
-            f"Done={stats.get('filled', 0)} | Failed={stats.get('errors', 0)} | "
-            f"DryRunLines={stats.get('dry_run_list_len', 0)}",
-            flush=True,
-        )
         logger.info(
             "image_prefill done: candidates=%s processed=%s filled=%s errors=%s dry_run_lines=%s",
             stats.get("candidates", 0),
@@ -432,12 +497,22 @@ def run_prefill_job(
         cost_stats.interrupted = True
         logger.warning("Interrupted by user (KeyboardInterrupt)")
         exit_code = 130
+    except GeminiQuotaExceededError as e:
+        quota_exceeded = True
+        print(f"ABORT: {e}", file=sys.stderr, flush=True)
+        logger.error("image_prefill aborted: %s", e)
+        exit_code = 1
     except Exception:
         logger.exception("image_prefill job failed")
         exit_code = 1
     finally:
-        if not dry_run:
-            print_lemma_generation_run_report(cost_stats, title="image_prefill")
+        _print_image_prefill_summary(
+            stats,
+            cost_stats,
+            assets_root=assets_root,
+            dry_run=dry_run,
+            quota_exceeded=quota_exceeded,
+        )
     return exit_code
 
 

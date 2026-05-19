@@ -1,17 +1,55 @@
-"""Tests for image_prefill candidate selection."""
+"""Tests for image_prefill candidate selection and quota abort."""
 import uuid
+from unittest.mock import patch
 
 import pytest
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.crons.jobs.image_prefill import _candidate_rows
+from app.crons.jobs.image_prefill import (
+    GeminiQuotaExceededError,
+    _candidate_rows,
+    _is_gemini_quota_error,
+    run,
+)
 from app.crons.topic_filter import resolve_topic_filter
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.topic import Topic
 from conftest import _create_user
+
+
+def test_is_gemini_quota_error_detects_quota_messages():
+    assert _is_gemini_quota_error(
+        "Gemini API error: You exceeded your current quota, please check your plan"
+    )
+    assert _is_gemini_quota_error("Quota exceeded for metric: predict_requests_per_model_per_day")
+    assert not _is_gemini_quota_error("Connection timeout")
+    assert not _is_gemini_quota_error("file missing at /data/assets/123.jpg")
+
+
+def test_run_aborts_on_gemini_quota_error():
+    quota_msg = (
+        "Failed to generate image: Gemini API error: You exceeded your current quota"
+    )
+
+    with patch(
+        "app.crons.jobs.image_prefill._candidate_rows",
+        return_value=[(42, "apple", 1)],
+    ), patch(
+        "app.crons.jobs.image_prefill.generate_concept_image_logic",
+        side_effect=Exception(quota_msg),
+    ):
+        with Session(engine) as session:
+            with pytest.raises(GeminiQuotaExceededError, match="exceeded your current quota"):
+                run(
+                    session,
+                    max_items=10,
+                    topics_only=None,
+                    priority_topics=None,
+                    dry_run=False,
+                )
 
 
 def test_candidate_rows_topics_only_limits_to_selected_topics():
