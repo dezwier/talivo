@@ -20,7 +20,7 @@ from app.services.topic_service import (
 )
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
-from app.models.enums import TopicShareStatus, TopicVisibility
+from app.models.enums import TopicShareStatus, TopicVisibility, TopicWordType
 from app.models.models import User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import SharedWithResponse, SharedWithUserResponse, TopicQuotaResponse, TopicResponse, TopicsResponse
@@ -34,6 +34,7 @@ router = APIRouter(prefix="/topics", tags=["topics"])
 async def get_topics(
     only_own: bool = False,
     only_public: bool = False,
+    word_type: Optional[TopicWordType] = Query(None, description="Filter public topics by deck kind (words or sentences)"),
     limit: Optional[int] = Query(None, ge=1, le=100, description="Max items to return; when set, response includes total"),
     offset: int = Query(0, ge=0, description="Number of items to skip (used with limit)"),
     current_user: Optional[User] = Depends(get_current_user_optional),
@@ -46,6 +47,7 @@ async def get_topics(
         user_id=user_id,
         only_own=only_own,
         only_public=only_public,
+        word_type=word_type,
     )
     return execute_topics_query(
         session=session,

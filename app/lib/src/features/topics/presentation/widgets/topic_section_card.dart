@@ -21,6 +21,8 @@ class TopicSectionCard extends StatefulWidget {
   final bool isLoadingMore;
   /// Number of topics to show by default before "Show more" (small screens). Default 3; e.g. 7 for public section when logged out.
   final int? initialVisibleCount;
+  /// Optional subtle header rendered at the top inside the card.
+  final String? header;
 
   const TopicSectionCard({
     super.key,
@@ -34,6 +36,7 @@ class TopicSectionCard extends StatefulWidget {
     this.onLoadMore,
     this.isLoadingMore = false,
     this.initialVisibleCount,
+    this.header,
   });
 
   @override
@@ -102,6 +105,20 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (widget.header != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(
+                  widget.header!,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.6),
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ),
             ...displayedTopics.asMap().entries.map((entry) {
               final index = entry.key;
               final topic = entry.value;

@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.security import create_access_token
-from app.models.enums import TopicVisibility
+from app.models.enums import TopicVisibility, TopicWordType
 from app.models.models import Concept, ConceptTopic, Topic, UserTopic
 from conftest import _create_user, engine
 
@@ -86,6 +86,75 @@ def test_get_topics_public_orders_by_followers_then_name(client: TestClient):
     topics = response.json()["topics"]
     returned_ids = [t["id"] for t in topics if t["id"] in expected_ids]
     assert returned_ids == expected_ids
+
+
+def test_get_topics_public_filters_by_word_type(client: TestClient):
+    """GET /api/v1/topics?only_public=true&word_type= filters by deck kind."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(session, f"wt_{suffix}", f"wt_{suffix}@example.com")
+        words_topic = Topic(
+            name=f"Oxford A1 - Nouns {suffix}",
+            visibility=TopicVisibility.PUBLIC,
+            word_type=TopicWordType.WORDS,
+        )
+        sentences_topic = Topic(
+            name=f"Travel Phrases {suffix}",
+            visibility=TopicVisibility.PUBLIC,
+            word_type=TopicWordType.SENTENCES,
+        )
+        session.add_all([words_topic, sentences_topic])
+        session.flush()
+        for topic in (words_topic, sentences_topic):
+            session.add(
+                UserTopic(
+                    user_id=owner.id,
+                    topic_id=topic.id,
+                    owner=True,
+                    liked=False,
+                    subscribed=False,
+                    shared=False,
+                )
+            )
+        session.commit()
+        words_id = words_topic.id
+        sentences_id = sentences_topic.id
+
+    words_response = client.get(
+        "/api/v1/topics",
+        params={"only_public": True, "word_type": "words"},
+    )
+    assert words_response.status_code == 200
+    words_ids = {t["id"] for t in words_response.json()["topics"]}
+    assert words_id in words_ids
+    assert sentences_id not in words_ids
+
+    sentences_response = client.get(
+        "/api/v1/topics",
+        params={"only_public": True, "word_type": "sentences"},
+    )
+    assert sentences_response.status_code == 200
+    sentences_ids = {t["id"] for t in sentences_response.json()["topics"]}
+    assert sentences_id in sentences_ids
+    assert words_id not in sentences_ids
+
+
+def test_post_topic_defaults_word_type_to_sentences(client: TestClient, test_user, auth_headers: dict):
+    """POST /api/v1/topics sets word_type to sentences by default."""
+    user, _ = test_user
+    response = client.post(
+        "/api/v1/topics",
+        json={
+            "name": f"Default Word Type {uuid.uuid4().hex[:8]}",
+            "description": "Desc",
+            "icon": None,
+            "user_id": user.id,
+            "visibility": "private",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 201
+    assert response.json()["word_type"] == "sentences"
 
 
 def test_get_topics_with_auth_returns_200(client: TestClient, auth_headers: dict):

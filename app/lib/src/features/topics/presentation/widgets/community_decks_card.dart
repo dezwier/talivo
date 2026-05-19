@@ -17,6 +17,9 @@ class CommunityDecksCard extends StatelessWidget {
   final bool isLoadingMore;
   final int? initialVisibleCount;
   final Key? repaintKey;
+  final String? header;
+  /// When true, renders nothing if [topics] is empty (for split public deck sections).
+  final bool hideWhenEmpty;
 
   const CommunityDecksCard({
     super.key,
@@ -30,36 +33,42 @@ class CommunityDecksCard extends StatelessWidget {
     this.isLoadingMore = false,
     this.initialVisibleCount,
     this.repaintKey,
+    this.header,
+    this.hideWhenEmpty = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isOnline = context.watch<ConnectivityProvider>().isOnline;
-    if (topics.isNotEmpty) {
+    if (topics.isEmpty) {
+      if (hideWhenEmpty) {
+        return const SizedBox.shrink();
+      }
       return RepaintBoundary(
         key: repaintKey,
-        child: TopicSectionCard(
-          topics: topics,
-          topicCardCounts: topicCardCounts,
-          onTopicTap: onTopicTap,
-          onTopicUpdated: onTopicUpdated,
-          isOwnTopicsSection: false,
-          total: total,
-          hasMore: hasMore,
-          onLoadMore: onLoadMore,
-          isLoadingMore: isLoadingMore,
-          initialVisibleCount: initialVisibleCount,
+        child: EmptySectionPlaceholder(
+          message: l10n.topicsNoCommunityDecksAvailable,
+          isOffline: !isOnline,
+          offlineMessage: !isOnline ? l10n.offlineReconnectToContinue : null,
         ),
       );
     }
 
     return RepaintBoundary(
       key: repaintKey,
-      child: EmptySectionPlaceholder(
-        message: l10n.topicsNoCommunityDecksAvailable,
-        isOffline: !isOnline,
-        offlineMessage: !isOnline ? l10n.offlineReconnectToContinue : null,
+      child: TopicSectionCard(
+        header: header,
+        topics: topics,
+        topicCardCounts: topicCardCounts,
+        onTopicTap: onTopicTap,
+        onTopicUpdated: onTopicUpdated,
+        isOwnTopicsSection: false,
+        total: total,
+        hasMore: hasMore,
+        onLoadMore: onLoadMore,
+        isLoadingMore: isLoadingMore,
+        initialVisibleCount: initialVisibleCount,
       ),
     );
   }

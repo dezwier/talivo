@@ -802,6 +802,8 @@
   "topicsPrivateLabel": "Private",
   "topicsPublicLabel": "Public",
   "topicsCommunityDecks": "Community decks",
+  "topicsPublicDeckSentences": "Sentences",
+  "topicsPublicDeckWords": "Words",
   "topicsTopicDecks": "Topic Decks",
   "topicsNoTopicDecksAvailable": "No topic decks available",
   "topicsRemoveAccessTooltip": "Remove access",

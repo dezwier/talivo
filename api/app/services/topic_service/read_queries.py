@@ -9,7 +9,7 @@ from sqlalchemy import and_, case, func, or_
 from sqlmodel import Session, select
 
 from app.models.concept_topic import ConceptTopic
-from app.models.enums import TopicShareStatus, TopicVisibility
+from app.models.enums import TopicShareStatus, TopicVisibility, TopicWordType
 from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import TopicsResponse
@@ -26,6 +26,7 @@ def build_topics_query(
     user_id: Optional[int],
     only_own: bool,
     only_public: bool,
+    word_type: Optional[TopicWordType] = None,
 ):
     """Build the canonical topic list query used by /topics."""
     subq = (
@@ -64,9 +65,12 @@ def build_topics_query(
     )
 
     if only_public:
+        conditions = [Topic.visibility == TopicVisibility.PUBLIC]
+        if word_type is not None:
+            conditions.append(Topic.word_type == word_type)
         return (
             select(Topic)
-            .where(Topic.visibility == TopicVisibility.PUBLIC)
+            .where(*conditions)
             .outerjoin(subq, Topic.id == subq.c.topic_id)
             .order_by(
                 func.coalesce(subq.c.sub_cnt, 0).desc(),

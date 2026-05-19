@@ -11,6 +11,8 @@ class Topic {
   /// Full creator user when provided by API (same as leaderboard entries); used to open profile drawer.
   final User? createdByUser;
   final String visibility; // 'public' or 'private'
+  /// Deck kind: 'words' or 'sentences'.
+  final String wordType;
   final int likedCount;
   final int subscribedCount;
   /// Number of users with [UserTopic.shared] for this topic (recipients).
@@ -35,6 +37,7 @@ class Topic {
     this.createdByImageUrl,
     this.createdByUser,
     this.visibility = 'private',
+    this.wordType = 'sentences',
     this.likedCount = 0,
     this.subscribedCount = 0,
     this.sharedWithUsersCount = 0,
@@ -46,6 +49,8 @@ class Topic {
     this.userIsFirstTopicOwner,
     this.createdAt,
   });
+
+  bool get isWordsDeck => wordType == 'words';
 
   factory Topic.fromJson(Map<String, dynamic> json) {
     final createdByUserJson = json['created_by_user'] as Map<String, dynamic>?;
@@ -59,6 +64,10 @@ class Topic {
       createdByImageUrl: json['created_by_image_url'] as String?,
       createdByUser: createdByUserJson != null ? User.fromJson(createdByUserJson) : null,
       visibility: json['visibility'] as String? ?? 'private',
+      wordType: json['word_type'] as String? ??
+          ((json['name'] as String?)?.startsWith('Oxford') == true
+              ? 'words'
+              : 'sentences'),
       likedCount: json['liked_count'] as int? ?? 0,
       subscribedCount: json['subscribed_count'] as int? ?? 0,
       sharedWithUsersCount: json['shared_with_users_count'] as int? ?? 0,
@@ -85,6 +94,7 @@ class Topic {
       'created_by_image_url': createdByImageUrl,
       'created_by_user': createdByUser?.toJson(),
       'visibility': visibility,
+      'word_type': wordType,
       'liked_count': likedCount,
       'subscribed_count': subscribedCount,
       'shared_with_users_count': sharedWithUsersCount,

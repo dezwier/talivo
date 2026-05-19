@@ -179,12 +179,14 @@ class TopicService {
   static Future<Map<String, dynamic>> getPublicTopicsPage({
     int? limit,
     int offset = 0,
+    String? wordType,
   }) async {
     try {
       final params = <String, String>{
         'only_public': 'true',
         if (limit != null) 'limit': limit.toString(),
         if (offset > 0) 'offset': offset.toString(),
+        if (wordType != null) 'word_type': wordType,
       };
       final data = await ApiClient().get('/topics', queryParameters: params) as Map<String, dynamic>;
       final topicsList = data['topics'] as List<dynamic>;

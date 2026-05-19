@@ -4,7 +4,7 @@ Topic schemas.
 from pydantic import BaseModel, Field
 from typing import List, Optional
 from datetime import datetime
-from app.models.enums import TopicVisibility
+from app.models.enums import TopicVisibility, TopicWordType
 from app.schemas.auth import UserResponse
 
 
@@ -26,6 +26,7 @@ class TopicResponse(BaseModel):
     created_by_image_url: Optional[str] = None  # Creator avatar URL
     created_by_user: Optional[UserResponse] = None  # Full creator for profile drawer (same as leaderboard entries)
     visibility: TopicVisibility = TopicVisibility.PRIVATE
+    word_type: TopicWordType = TopicWordType.SENTENCES
     liked_count: int = 0
     subscribed_count: int = 0
     shared_with_users_count: int = 0
@@ -49,6 +50,7 @@ class CreateTopicRequest(BaseModel):
     icon: Optional[str] = None
     user_id: int  # Keep as user_id for backward compatibility in API, maps to created_by_user_id
     visibility: Optional[TopicVisibility] = TopicVisibility.PRIVATE
+    word_type: Optional[TopicWordType] = TopicWordType.SENTENCES
 
 
 class UpdateTopicRequest(BaseModel):
@@ -57,6 +59,7 @@ class UpdateTopicRequest(BaseModel):
     description: Optional[str] = None
     icon: Optional[str] = None
     visibility: Optional[TopicVisibility] = None
+    word_type: Optional[TopicWordType] = None
 
 
 class ShareTopicRequest(BaseModel):
