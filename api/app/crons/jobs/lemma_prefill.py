@@ -17,6 +17,13 @@ Run from the api/ directory:
   python -m app.crons.jobs.lemma_prefill --topics 12 34
   python -m app.crons.jobs.lemma_prefill --topics "Oxford A1" "Vocab B2"
   python -m app.crons.runner --job lemma_prefill
+
+On exit or KeyboardInterrupt, prints a token/cost report including implicit cache
+(cached_content_token_count) and USD breakdown per published Gemini rates.
+
+Lemma prompts put the static JSON/rules block first in the user message and concept
+fields after a delimiter (see ``build_lemma_user_prompt``); run many rows for the same
+``--languages`` code in one session to maximize implicit cache hits.
 """
 
 from __future__ import annotations
@@ -34,6 +41,10 @@ from sqlalchemy import and_, func, or_, select, true
 from sqlmodel import Session
 
 from app.services.lemma_generation_service import run_batch_lemma_generation_sync
+from app.services.lemma_generation_usage import (
+    LemmaGenerationRunStats,
+    print_lemma_generation_run_report,
+)
 from app.core.config import settings
 from app.core.database import engine
 from app.models.concept import Concept
@@ -364,6 +375,7 @@ def run(
     language_filter: set[str] | None,
     topic_filter: set[int] | None,
     dry_run: bool,
+    cost_stats: LemmaGenerationRunStats | None = None,
 ) -> dict[str, Any]:
     candidates = _candidate_rows(
         session,
@@ -502,6 +514,8 @@ def run(
                     generate_audio=False,
                     schedule_grammar_breakdown_prefill_enabled=False,
                 )
+                if cost_stats is not None and response.total_token_usage:
+                    cost_stats.add_batch_total_usage(response.total_token_usage)
                 generated_count = len(response.lemmas or [])
                 if generated_count > 0:
                     break
@@ -517,6 +531,8 @@ def run(
 
             if generated_count > 0:
                 stats["filled"] += 1
+                if cost_stats is not None:
+                    cost_stats.lemmas_generated += generated_count
                 print(
                     f'"{concept_term}" -> {language_code} | users={eligible_users} | OK',
                     flush=True,
@@ -590,6 +606,8 @@ def run_prefill_job(
         "app.services.grammar_breakdown_service",
     ):
         logging.getLogger(noisy_logger).setLevel(logging.ERROR)
+    cost_stats = LemmaGenerationRunStats()
+    exit_code = 0
     try:
         with Session(engine) as session:
             stats = run(
@@ -598,6 +616,7 @@ def run_prefill_job(
                 language_filter=filter_set,
                 topic_filter=topic_filter_set,
                 dry_run=dry_run,
+                cost_stats=cost_stats if not dry_run else None,
             )
         print("=== lemma_prefill: end overview ===", flush=True)
         print(
@@ -615,10 +634,17 @@ def run_prefill_job(
             stats.get("skipped", 0),
             stats.get("dry_run_list_len", 0),
         )
+    except KeyboardInterrupt:
+        cost_stats.interrupted = True
+        logger.warning("Interrupted by user (KeyboardInterrupt)")
+        exit_code = 130
     except Exception:
         logger.exception("lemma_prefill job failed")
-        return 1
-    return 0
+        exit_code = 1
+    finally:
+        if not dry_run:
+            print_lemma_generation_run_report(cost_stats)
+    return exit_code
 
 
 def main() -> int:

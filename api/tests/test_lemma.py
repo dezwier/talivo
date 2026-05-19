@@ -24,8 +24,9 @@ from app.services.lemma_script_service import (
     get_pronunciation_script_text_for_lemma,
 )
 from app.services.prompt_service import (
-    generate_lemma_system_instruction,
-    generate_lemma_user_prompt,
+    _LEMMA_SOURCE_DELIM,
+    build_lemma_static_user_prefix,
+    build_lemma_user_prompt,
 )
 from app.services.lemma_generation_context import LemmaGenerationContext
 
@@ -240,50 +241,71 @@ def test_generate_description_from_phrase_empty_returns_400(client: TestClient):
     assert response.status_code == 400
 
 
-def test_generate_lemma_user_prompt_lists_requested_scripts():
-    prompt = generate_lemma_user_prompt(
+def test_lemma_static_prefix_lists_requested_scripts():
+    static = build_lemma_static_user_prefix(
         target_language="jp",
         scripts=[
             {"script_code": "kanji", "script_name": "Kanji", "is_default": True},
             {"script_code": "latin_translit", "script_name": "Latin (Transliteration)", "is_default": False},
         ],
-        context=LemmaGenerationContext(term="hello"),
+        entry_kind="sentence",
     )
-    assert '"scripts"' in prompt
-    assert '"script_code": "kanji"' in prompt
-    assert '"script_code": "latin_translit"' in prompt
-    assert 'default script is "kanji"' in prompt.lower()
-    assert '"lemma_word"' not in prompt
-    assert "Do not return lemma_word" in prompt
+    assert '"scripts"' in static
+    assert '"script_code": "kanji"' in static
+    assert '"script_code": "latin_translit"' in static
+    assert 'default script is "kanji"' in static.lower()
+    assert "Do not return lemma_word" in static
 
 
-def test_generate_lemma_user_prompt_word_includes_lexicon_context():
-    prompt = generate_lemma_user_prompt(
+def test_lemma_user_prompt_static_before_dynamic():
+    scripts = [{"script_code": "latin", "script_name": "Latin", "is_default": True}]
+    prompt = build_lemma_user_prompt(
+        LemmaGenerationContext(term="hello"),
+        "jp",
+        scripts=scripts,
+    )
+    static = build_lemma_static_user_prefix(
+        target_language="jp",
+        scripts=scripts,
+        entry_kind="sentence",
+    )
+    delim_idx = prompt.index(_LEMMA_SOURCE_DELIM)
+    assert prompt[:delim_idx] == static
+    dynamic = prompt[delim_idx + len(_LEMMA_SOURCE_DELIM) :]
+    assert "Phrase: hello" in dynamic
+    assert "Translate" in dynamic
+    assert "Japanese" in dynamic
+    assert '"scripts"' not in dynamic
+    assert '"lemma_word"' not in dynamic
+
+
+def test_lemma_user_prompt_word_includes_lexicon_context():
+    context = LemmaGenerationContext(
+        term="cat",
+        description="a small animal with fur",
+        word_type="noun",
+        cefr="A1",
+        example_sentence="The cat sat on the wall.",
+    )
+    scripts = [{"script_code": "latin", "script_name": "Latin", "is_default": True}]
+    prompt = build_lemma_user_prompt(context, "fr", scripts=scripts)
+    static = build_lemma_static_user_prefix(
         target_language="fr",
-        scripts=[{"script_code": "latin", "script_name": "Latin", "is_default": True}],
-        context=LemmaGenerationContext(
-            term="cat",
-            description="a small animal with fur",
-            word_type="noun",
-            cefr="A1",
-            example_sentence="The cat sat on the wall.",
-        ),
+        scripts=scripts,
+        entry_kind="word",
     )
-    system = generate_lemma_system_instruction(
-        LemmaGenerationContext(
-            term="cat",
-            description="a small animal with fur",
-            word_type="noun",
-            cefr="A1",
-            example_sentence="The cat sat on the wall.",
-        )
-    )
-    assert '"lemma_word"' in prompt
-    assert "dictionary word" in prompt.lower()
-    assert "CEFR level: A1" in system
-    assert "Example sentence (English):" in system
-    assert "Part of speech: noun" in system
-    assert "entry_kind" not in prompt
+    assert prompt.startswith(static)
+    assert _LEMMA_SOURCE_DELIM in prompt
+    assert '"lemma_word"' in static
+    assert "dictionary headword" in static.lower()
+    dynamic = prompt.split(_LEMMA_SOURCE_DELIM, 1)[1]
+    assert "CEFR level: A1" in dynamic
+    assert "Example sentence (English):" in dynamic
+    assert "Part of speech: noun" in dynamic
+    assert dynamic.strip().endswith("target language.")
+    assert "Headword: cat" in dynamic
+    assert dynamic.index("Headword: cat") > dynamic.index("Part of speech: noun")
+    assert "Translate this headword" in dynamic
 
 
 def test_validate_llm_lemma_data_capitalizes_description():
