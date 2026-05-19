@@ -78,7 +78,7 @@ async def create_topic(
     if not getattr(current_user, "is_admin", False) and visibility == TopicVisibility.PUBLIC:
         visibility = TopicVisibility.PRIVATE
 
-    word_type = request.word_type or TopicWordType.SENTENCES
+    word_type = TopicWordType.SENTENCES
 
     topic = Topic(
         name=topic_name_stripped,
@@ -160,9 +160,6 @@ async def update_topic(
                 user_topic.share_status = TopicShareStatus.CANCELLED.value
             if new_visibility == TopicVisibility.PRIVATE and user_topic.subscribed:
                 user_topic.subscribed = False
-
-    if request.word_type is not None:
-        topic.word_type = request.word_type
 
     session.add(topic)
     session.commit()

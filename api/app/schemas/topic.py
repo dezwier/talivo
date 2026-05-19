@@ -50,7 +50,6 @@ class CreateTopicRequest(BaseModel):
     icon: Optional[str] = None
     user_id: int  # Keep as user_id for backward compatibility in API, maps to created_by_user_id
     visibility: Optional[TopicVisibility] = TopicVisibility.PRIVATE
-    word_type: Optional[TopicWordType] = TopicWordType.SENTENCES
 
 
 class UpdateTopicRequest(BaseModel):
@@ -59,7 +58,6 @@ class UpdateTopicRequest(BaseModel):
     description: Optional[str] = None
     icon: Optional[str] = None
     visibility: Optional[TopicVisibility] = None
-    word_type: Optional[TopicWordType] = None
 
 
 class ShareTopicRequest(BaseModel):

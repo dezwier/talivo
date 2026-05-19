@@ -140,7 +140,7 @@ def test_get_topics_public_filters_by_word_type(client: TestClient):
 
 
 def test_post_topic_defaults_word_type_to_sentences(client: TestClient, test_user, auth_headers: dict):
-    """POST /api/v1/topics sets word_type to sentences by default."""
+    """POST /api/v1/topics always sets word_type to sentences for user-created topics."""
     user, _ = test_user
     response = client.post(
         "/api/v1/topics",
@@ -155,6 +155,21 @@ def test_post_topic_defaults_word_type_to_sentences(client: TestClient, test_use
     )
     assert response.status_code == 201
     assert response.json()["word_type"] == "sentences"
+
+    override_response = client.post(
+        "/api/v1/topics",
+        json={
+            "name": f"Override Word Type {uuid.uuid4().hex[:8]}",
+            "description": "Desc",
+            "icon": None,
+            "user_id": user.id,
+            "visibility": "private",
+            "word_type": "words",
+        },
+        headers=auth_headers,
+    )
+    assert override_response.status_code == 201
+    assert override_response.json()["word_type"] == "sentences"
 
 
 def test_get_topics_with_auth_returns_200(client: TestClient, auth_headers: dict):
