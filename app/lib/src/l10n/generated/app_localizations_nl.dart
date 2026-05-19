@@ -677,7 +677,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createCreateTopicIslandTitle => 'Topic eiland maken';
 
   @override
-  String get createAddCommunityDeckSubtitle => 'Add Community Deck';
+  String get createAddOwnTopicDeckSubtitle => 'Add your own topic deck';
+
+  @override
+  String get createAddCommunityDeckSubtitle => 'Add an existing community deck';
 
   @override
   String get createTopicIslandsLimitReached =>
