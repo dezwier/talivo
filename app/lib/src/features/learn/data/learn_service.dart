@@ -1,3 +1,4 @@
+import 'package:archipelago/src/constants/visible_language_scripts.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/shared/domain/filter_config.dart';
@@ -13,10 +14,12 @@ class LearnService {
           .get('/languages/${languageCode.toLowerCase()}/scripts')
           as Map<String, dynamic>;
       final scripts = data['scripts'] as List<dynamic>? ?? [];
-      return scripts
-          .whereType<Map<String, dynamic>>()
-          .map((row) => Map<String, dynamic>.from(row))
-          .toList();
+      return visibleLanguageScriptRows(
+        scripts
+            .whereType<Map<String, dynamic>>()
+            .map((row) => Map<String, dynamic>.from(row))
+            .toList(),
+      );
     } on ApiException {
       return const [];
     } catch (_) {
