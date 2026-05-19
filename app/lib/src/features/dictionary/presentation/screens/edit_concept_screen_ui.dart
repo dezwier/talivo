@@ -328,7 +328,9 @@ extension _EditConceptScreenStateUi on _EditConceptScreenState {
                         textCapitalization: TextCapitalization.sentences,
                         decoration: InputDecoration(
                           labelText: state.scriptStates.length > 1
-                              ? scriptState.scriptName
+                              ? (scriptState.showInApp
+                                  ? scriptState.scriptName
+                                  : '${scriptState.scriptName} (audio)')
                               : null,
                           hintText: scriptState.isDefault
                               ? 'Default script text'

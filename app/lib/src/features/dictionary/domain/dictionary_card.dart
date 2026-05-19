@@ -189,6 +189,8 @@ class DictionaryCardScriptText {
   final bool isDefault;
   final int learningOrder;
   final String text;
+  /// From API `script.show_in_app`; false for auxiliary scripts like hiragana (TTS only).
+  final bool showInApp;
   /// From API `script.learning_font_size`; null falls back to cached language scripts / 1.0.
   final double? learningFontSize;
 
@@ -199,6 +201,7 @@ class DictionaryCardScriptText {
     required this.isDefault,
     required this.learningOrder,
     required this.text,
+    this.showInApp = true,
     this.learningFontSize,
   });
 
@@ -217,6 +220,7 @@ class DictionaryCardScriptText {
       isDefault: json['is_default'] == true,
       learningOrder: (json['learning_order'] as num?)?.toInt() ?? 1,
       text: (json['text'] as String? ?? '').trim(),
+      showInApp: json['show_in_app'] != false,
       learningFontSize: learningFontSize,
     );
   }

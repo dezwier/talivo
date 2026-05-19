@@ -55,6 +55,7 @@ class ScriptLemmaEditState {
   final String scriptType;
   final bool isDefault;
   final int learningOrder;
+  final bool showInApp;
   final TextEditingController textController;
   final String originalText;
 
@@ -64,6 +65,7 @@ class ScriptLemmaEditState {
     required this.scriptType,
     required this.isDefault,
     required this.learningOrder,
+    this.showInApp = true,
     required this.textController,
     required this.originalText,
   });
@@ -127,6 +129,7 @@ class EditConceptController extends ChangeNotifier {
           scriptType: scriptText.scriptType,
           isDefault: scriptText.isDefault,
           learningOrder: scriptText.learningOrder,
+          showInApp: scriptText.showInApp,
           textController: TextEditingController(text: scriptText.text),
           originalText: scriptText.text,
         ),
@@ -177,6 +180,7 @@ class EditConceptController extends ChangeNotifier {
         item.conceptId,
         _languagesToEdit,
         userId: authProvider.currentUser?.id,
+        includeHiddenScripts: true,
       );
       if (_isDisposed || lemmas.isEmpty) return;
       final cards = lemmas

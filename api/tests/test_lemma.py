@@ -831,6 +831,12 @@ def test_build_lemma_script_payloads_excludes_hidden_scripts(test_user):
         assert codes == {"latin_translit", "kanji"}
         assert "hiragana" not in codes
 
+        all_payloads = build_lemma_script_payloads(
+            session, [lemma.id], visible_only=False
+        )
+        all_codes = {row["script_code"] for row in all_payloads[lemma.id]}
+        assert "hiragana" in all_codes
+
 
 def test_build_script_prompt_metadata_includes_hidden_scripts(test_user):
     """Lemma generation prompts include hidden auxiliary scripts like hiragana."""

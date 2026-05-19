@@ -47,6 +47,7 @@ def list_lemmas_by_concept_id(
     concept_id: int,
     native_language_code: Optional[str],
     current_user: Optional[User],
+    include_hidden_scripts: bool = False,
 ) -> List[LemmaWithUserDataResponse]:
     """Return lemmas for a concept with grammar tags for the native language."""
     concept = session.get(Concept, concept_id)
@@ -68,4 +69,9 @@ def list_lemmas_by_concept_id(
     elif current_user is not None:
         native_code = (current_user.lang_native or "").strip().lower()
 
-    return attach_grammar_tags(session, lemmas, native_code)
+    return attach_grammar_tags(
+        session,
+        lemmas,
+        native_code,
+        include_hidden_scripts=include_hidden_scripts,
+    )
