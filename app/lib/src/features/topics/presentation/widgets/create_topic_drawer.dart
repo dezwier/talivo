@@ -333,7 +333,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                       final isAdmin = Provider.of<AuthProvider>(context, listen: false).currentUser?.isAdmin ?? false;
                       if (!isAdmin) return const SizedBox.shrink();
                       return DropdownButtonFormField<String>(
-                        initialValue: _visibility,
+                        value: _visibility,
                         decoration: _buildCreateStyleDecoration(
                           labelText:
                               AppLocalizations.of(context)!.dictionaryVisibilityLabel,

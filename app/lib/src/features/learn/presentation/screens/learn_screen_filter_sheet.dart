@@ -110,6 +110,7 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
             },
           );
 
+    if (!context.mounted) return;
     showHydratingFilterSheet(
       context: context,
       filterState: learn,
