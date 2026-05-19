@@ -260,7 +260,10 @@ def generate_lesson_concepts(
     script_rows = session.exec(
         select(Script.id, Script.code, Script.name, LanguageScript.learning_order)
         .join(LanguageScript, LanguageScript.script_id == Script.id)
-        .where(LanguageScript.language_code == learning_language_code)
+        .where(
+            LanguageScript.language_code == learning_language_code,
+            Script.show_in_app == True,  # noqa: E712
+        )
         .order_by(LanguageScript.learning_order.asc())
     ).all()
     if not script_rows:
