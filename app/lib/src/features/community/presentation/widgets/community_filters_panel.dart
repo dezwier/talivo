@@ -172,8 +172,8 @@ extension _CommunityFiltersPanel on _CommunityDrawerTabState {
           SizedBox(
             width: 60,
             child: languagesProvider.isLoading
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                ? const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
                     child: SizedBox(
                       width: 16,
                       height: 16,

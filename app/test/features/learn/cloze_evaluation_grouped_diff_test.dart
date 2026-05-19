@@ -61,9 +61,9 @@ void main() {
   });
 
   test('sentence stays aligned when one word length differs (che vs quando)', () {
-    final expectedPhrase =
+    const expectedPhrase =
         'Ci piace quando il sushi viene servito su una barchetta';
-    final inputPhrase =
+    const inputPhrase =
         'Ci piace che il sushi viene servito su una barchetta';
 
     final spans = buildGroupedClozeDiffSpans(

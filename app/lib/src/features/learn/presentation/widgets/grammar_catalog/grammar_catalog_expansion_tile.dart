@@ -65,8 +65,8 @@ class _GrammarCatalogGroupExpansionTileState
         childrenPadding: EdgeInsets.zero,
         expansionAnimationStyle: _instantExpandedLayout
             ? AnimationStyle.noAnimation
-            : AnimationStyle(
-                duration: const Duration(milliseconds: 280),
+            : const AnimationStyle(
+                duration: Duration(milliseconds: 280),
                 curve: Curves.easeInOutCubic,
               ),
         onExpansionChanged: widget.onExpandedChanged,

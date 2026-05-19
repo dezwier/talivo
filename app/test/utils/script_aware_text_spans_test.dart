@@ -236,7 +236,7 @@ void main() {
   });
 
   test('learningFontSizeScaleForLemma floors values below 1.2 from cached rows', () {
-    final ctx = LearningFontSizingContext(
+    const ctx = LearningFontSizingContext(
       sessionLearningLanguageCode: 'jp',
       sessionNativeLanguageCode: 'nl',
       learningLanguageScripts: [
@@ -256,7 +256,7 @@ void main() {
   });
 
   test('learningFontSizeScaleForLemma skips single-script shared with native', () {
-    final ctx = LearningFontSizingContext(
+    const ctx = LearningFontSizingContext(
       sessionLearningLanguageCode: 'it',
       sessionNativeLanguageCode: 'nl',
       learningLanguageScripts: [
@@ -277,7 +277,7 @@ void main() {
   });
 
   test('learningFontSizeScaleForLemma skips when native uses latin_translit only', () {
-    final ctx = LearningFontSizingContext(
+    const ctx = LearningFontSizingContext(
       sessionLearningLanguageCode: 'it',
       sessionNativeLanguageCode: 'nl',
       learningLanguageScripts: [
@@ -298,7 +298,7 @@ void main() {
   });
 
   test('learningFontSizeScaleForLemma does not skip multi-script native', () {
-    final ctx = LearningFontSizingContext(
+    const ctx = LearningFontSizingContext(
       sessionLearningLanguageCode: 'it',
       sessionNativeLanguageCode: 'jp',
       learningLanguageScripts: [
@@ -320,7 +320,7 @@ void main() {
   });
 
   test('Latin-only native skips latin_translit even if learning is multi-script', () {
-    final ctx = LearningFontSizingContext(
+    const ctx = LearningFontSizingContext(
       sessionLearningLanguageCode: 'jp',
       sessionNativeLanguageCode: 'en',
       learningLanguageScripts: [

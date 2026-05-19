@@ -33,7 +33,7 @@ OverlayEntry createTutorialOverlayEntry({
   final l10n = AppLocalizations.of(overlayContext)!;
   final messages = config.messages;
   final keys = config.keys;
-  final defaultInflate = 8.0;
+  const defaultInflate = 8.0;
   double inflateForStep(int stepIndex) {
     if (config.inflates == null || stepIndex >= config.inflates!.length) {
       return defaultInflate;

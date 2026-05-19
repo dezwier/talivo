@@ -83,7 +83,7 @@ void main() {
 
     test('restored subset with empty ids stays empty after intersecting available', () {
       const allTopicIds = {1, 2, 3};
-      final prefs = ConceptFilterSheetPrefs(
+      const prefs = ConceptFilterSheetPrefs(
         topicMode: ConceptTopicFilterMode.subset,
         topicIds: const <int>{},
         includeWithoutTopic: true,

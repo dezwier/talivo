@@ -176,7 +176,7 @@ class _ImageSelectorWidgetState extends State<ImageSelectorWidget> {
               borderRadius: BorderRadius.circular(4),
             ),
             child: isLoading
-                ? SizedBox(
+                ? const SizedBox(
                     width: 18,
                     height: 18,
                     child: CircularProgressIndicator(

@@ -20,9 +20,9 @@ class CreateTopicChipsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (controller.isLoadingTopics) {
-      return Center(
+      return const Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
+          padding: EdgeInsets.symmetric(vertical: 16.0),
           child: SizedBox(
             width: 16,
             height: 16,

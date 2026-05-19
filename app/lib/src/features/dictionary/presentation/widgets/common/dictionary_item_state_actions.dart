@@ -97,7 +97,7 @@ extension _DictionaryItemStateActions on _DictionaryItemWidgetState {
               shadowColor: Colors.black.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(8),
               child: Padding(
-                padding: EdgeInsets.symmetric(
+                padding: const EdgeInsets.symmetric(
                   horizontal: horizontalPad,
                   vertical: verticalPad,
                 ),

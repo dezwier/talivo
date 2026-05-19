@@ -33,7 +33,7 @@ extension _GrammarCatalogTabTutorial on _GrammarCatalogTabState {
     final overlay = Overlay.maybeOf(context);
     if (overlay == null) return;
 
-    final config = TutorialStepConfig(
+    const config = TutorialStepConfig(
       messages: const [
         'Explore the language features catalog, switch grouping (Category/CEFR), and tap a feature to read its article.'
       ],

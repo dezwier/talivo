@@ -26,9 +26,9 @@ OutlineInputBorder _editConceptFocusedInputBorder(BuildContext context) {
 extension _EditConceptScreenStateUi on _EditConceptScreenState {
   Widget _buildTopicButtons(BuildContext context) {
     if (_controller.isLoadingTopics) {
-      return Center(
+      return const Center(
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16.0),
+          padding: EdgeInsets.symmetric(vertical: 16.0),
           child: SizedBox(
             width: 16,
             height: 16,

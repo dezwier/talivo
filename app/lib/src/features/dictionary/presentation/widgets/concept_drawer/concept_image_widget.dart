@@ -396,7 +396,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
             borderRadius: BorderRadius.circular(4),
           ),
           child: isLoading
-              ? SizedBox(
+              ? const SizedBox(
                   width: 18,
                   height: 18,
                   child: CircularProgressIndicator(
