@@ -121,6 +121,7 @@ def _run_image_prefill(params: dict[str, Any]) -> int:
     return image_prefill.run_prefill_job(
         max_items=int(mi) if mi is not None else 100,
         topics=topics,
+        topics_only=bool(p.get("topics_only", False)),
         dry_run=bool(p.get("dry_run", False)),
     )
 

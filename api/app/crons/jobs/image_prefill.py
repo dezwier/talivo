@@ -10,13 +10,15 @@ Generation uses the same path as the app (generate-preview prompt + Imagen save)
 ``generate_concept_image_logic`` with topic context from all linked topics (drawer behaviour).
 
 Priority:
-1) direct dictionary users (desc)
-2) public topic name alphabetical (desc)
-3) concept_id (asc)
+1) concepts on --topics first (when provided; use --topics-only to restrict to those topics only)
+2) direct dictionary users (desc)
+3) matching topic name alphabetical (desc)
+4) concept_id (asc)
 
 Run from the api/ directory:
   python -m app.crons.jobs.image_prefill
-  python -m app.crons.jobs.image_prefill --topics 12
+  python -m app.crons.jobs.image_prefill --topics 12 "Oxford A1"
+  python -m app.crons.jobs.image_prefill --topics 12 --topics-only
   python -m app.crons.runner --job image_prefill
 
 On exit or KeyboardInterrupt, prints cost report (Imagen per-image; no text-token cache).
@@ -157,20 +159,49 @@ def _resolve_topic_filter(session: Session, topics: list[str | int]) -> set[int]
     return resolved
 
 
+def _format_topics_overview(session: Session, topic_ids: set[int]) -> str:
+    parts: list[str] = []
+    for topic_id in sorted(topic_ids):
+        topic = session.get(Topic, topic_id)
+        if topic is None:
+            parts.append(str(topic_id))
+        else:
+            parts.append(f"{topic_id} ({topic.name})")
+    return ", ".join(parts)
+
+
+def _concept_ids_on_topics(
+    session: Session,
+    concept_ids: set[int],
+    topic_ids: set[int],
+) -> set[int]:
+    if not concept_ids or not topic_ids:
+        return set()
+    rows = _exec_rows_with_retry(
+        session,
+        select(ConceptTopic.concept_id)
+        .where(ConceptTopic.concept_id.in_(list(concept_ids)))
+        .where(ConceptTopic.topic_id.in_(list(topic_ids))),
+        label="priority topic membership",
+    )
+    return {int(row[0]) for row in rows if row[0] is not None}
+
+
 def _candidate_rows(
     session: Session,
     *,
-    topic_filter: set[int] | None,
+    topics_only: set[int] | None,
+    priority_topics: set[int] | None,
 ) -> list[tuple[int, str, int]]:
     """
     Returns sorted rows: (concept_id, term, direct_users).
     """
     ids_with_images = get_concept_ids_with_images()
     allowed_concepts = None
-    if topic_filter is not None:
+    if topics_only is not None:
         allowed_concepts = (
             select(ConceptTopic.concept_id)
-            .where(ConceptTopic.topic_id.in_(list(topic_filter)))
+            .where(ConceptTopic.topic_id.in_(list(topics_only)))
             .distinct()
         )
 
@@ -210,8 +241,12 @@ def _candidate_rows(
     ]
 
     topic_name_by_concept: dict[int, str] = {}
+    on_priority_topics: set[int] = set()
     if out:
         concept_ids = {concept_id for concept_id, _, _ in out}
+        if priority_topics is not None:
+            on_priority_topics = _concept_ids_on_topics(session, concept_ids, priority_topics)
+        topic_ids_for_name = priority_topics if priority_topics is not None else None
         for concept_id_raw, topic_name_raw in _exec_rows_with_retry(
             session,
             (
@@ -224,8 +259,8 @@ def _candidate_rows(
                 .join(Topic, Topic.id == ConceptTopic.topic_id)
                 .where(Concept.id.in_(concept_ids))
                 .where(
-                    Topic.id.in_(list(topic_filter))
-                    if topic_filter is not None
+                    Topic.id.in_(list(topic_ids_for_name))
+                    if topic_ids_for_name is not None
                     else Topic.visibility == TopicVisibility.PUBLIC.value
                 )
                 .group_by(Concept.id)
@@ -239,6 +274,8 @@ def _candidate_rows(
     out.sort(key=lambda r: r[0])
     out.sort(key=lambda r: topic_name_by_concept.get(r[0], ""), reverse=True)
     out.sort(key=lambda r: r[2], reverse=True)
+    if priority_topics is not None:
+        out.sort(key=lambda r: 0 if r[0] in on_priority_topics else 1)
     return out
 
 
@@ -246,19 +283,30 @@ def run(
     session: Session,
     *,
     max_items: int,
-    topic_filter: set[int] | None,
+    topics_only: set[int] | None,
+    priority_topics: set[int] | None,
     dry_run: bool,
     cost_stats: LemmaGenerationRunStats | None = None,
 ) -> dict[str, Any]:
-    candidates = _candidate_rows(session, topic_filter=topic_filter)
+    candidates = _candidate_rows(
+        session,
+        topics_only=topics_only,
+        priority_topics=priority_topics,
+    )
     n_candidates = len(candidates)
 
     print("=== image_prefill: start overview ===", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
     print(f"Candidates: {n_candidates}", flush=True)
-    if topic_filter is not None:
-        topic_ids = ", ".join(str(topic_id) for topic_id in sorted(topic_filter))
-        print(f"Topic filter: {topic_ids}", flush=True)
+    if priority_topics is not None:
+        print(
+            f"Priority topics: {_format_topics_overview(session, priority_topics)}",
+            flush=True,
+        )
+        if topics_only is not None:
+            print("Topics mode: only concepts on listed topics", flush=True)
+        else:
+            print("Topics mode: prioritize listed topics, then all other candidates", flush=True)
     print(
         f"Processing mode: {'dry-run' if dry_run else 'generate'}",
         flush=True,
@@ -270,11 +318,13 @@ def run(
     )
     print("=== image_prefill: begin items ===", flush=True)
     logger.info(
-        "image_prefill starting: candidates=%s max_items=%s dry_run=%s topic_filter=%s",
+        "image_prefill starting: candidates=%s max_items=%s dry_run=%s "
+        "priority_topics=%s topics_only=%s",
         n_candidates,
         max_items,
         dry_run,
-        sorted(topic_filter) if topic_filter is not None else None,
+        sorted(priority_topics) if priority_topics is not None else None,
+        sorted(topics_only) if topics_only is not None else None,
     )
 
     stats: dict[str, Any] = {
@@ -304,11 +354,19 @@ def run(
         session.rollback()
         request = GenerateImageRequest(concept_id=concept_id)
         generated = False
+        item_label = stats["processed"]
         for attempt in range(1, GENERATION_ATTEMPTS + 1):
+            print(
+                f"[item {item_label}] Generating image concept_id={concept_id} "
+                f'term="{concept_term}" eligible_users={eligible_users} '
+                f"attempt={attempt}/{GENERATION_ATTEMPTS}",
+                flush=True,
+            )
             logger.info(
-                "image_prefill generating concept_id=%s term=%r attempt=%s/%s",
+                "image_prefill generating concept_id=%s term=%r eligible_users=%s attempt=%s/%s",
                 concept_id,
                 concept_term,
+                eligible_users,
                 attempt,
                 GENERATION_ATTEMPTS,
             )
@@ -321,12 +379,40 @@ def run(
                         captured_usage=token_usage,
                     )
                     work_session.commit()
-                if get_concept_image_path(concept_id).exists():
+                image_path = get_concept_image_path(concept_id)
+                if image_path.exists():
                     generated = True
                     if cost_stats is not None and token_usage:
                         cost_stats.add_imagen_usage(token_usage)
+                    print(
+                        f"[item {item_label}] OK concept_id={concept_id} saved {image_path} "
+                        f"({stats['filled'] + 1}/{max_items} successful this run)",
+                        flush=True,
+                    )
+                    logger.info(
+                        "image_prefill OK concept_id=%s path=%s filled=%s/%s",
+                        concept_id,
+                        image_path,
+                        stats["filled"] + 1,
+                        max_items,
+                    )
                     break
+                print(
+                    f"[item {item_label}] WARN concept_id={concept_id} commit succeeded "
+                    f"but file missing at {image_path}",
+                    flush=True,
+                )
+                logger.warning(
+                    "image_prefill missing file after generation concept_id=%s path=%s",
+                    concept_id,
+                    image_path,
+                )
             except Exception as e:
+                print(
+                    f"[item {item_label}] ERROR concept_id={concept_id} attempt={attempt}/"
+                    f"{GENERATION_ATTEMPTS}: {e}",
+                    flush=True,
+                )
                 logger.warning(
                     "image_prefill failed concept_id=%s attempt=%s/%s: %s",
                     concept_id,
@@ -341,15 +427,11 @@ def run(
             stats["filled"] += 1
             if cost_stats is not None:
                 cost_stats.lemmas_generated += 1
-            print(
-                f'"{concept_term}" (concept_id={concept_id}) | users={eligible_users} | OK',
-                flush=True,
-            )
         else:
             stats["errors"] += 1
             print(
-                f'concept_id={concept_id} "{concept_term}" | users={eligible_users} | '
-                f"ERROR: image not created after {GENERATION_ATTEMPTS} attempts",
+                f"[item {item_label}] FAILED concept_id={concept_id} term={concept_term!r} "
+                f"eligible_users={eligible_users} after {GENERATION_ATTEMPTS} attempts",
                 file=sys.stderr,
                 flush=True,
             )
@@ -361,17 +443,21 @@ def run_prefill_job(
     *,
     max_items: int = 100,
     topics: list[str | int] | None = None,
+    topics_only: bool = False,
     dry_run: bool = False,
     assets_path: str | None = None,
 ) -> int:
     if topics is not None and len(topics) == 0:
         print("ERROR: topics list must be non-empty when provided", file=sys.stderr)
         return 1
-    topic_filter_set: set[int] | None = None
+    priority_topics_set: set[int] | None = None
+    topics_only_set: set[int] | None = None
     if topics is not None:
         try:
             with Session(engine) as session:
-                topic_filter_set = _resolve_topic_filter(session, topics)
+                priority_topics_set = _resolve_topic_filter(session, topics)
+                if topics_only:
+                    topics_only_set = priority_topics_set
         except ValueError as e:
             print(f"ERROR: {e}", file=sys.stderr)
             return 1
@@ -385,7 +471,8 @@ def run_prefill_job(
 
         config_module.settings.assets_path = assets_path.strip()
 
-    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    logging.getLogger(__name__).setLevel(logging.INFO)
     for noisy_logger in (
         "app.services.image_service",
         "app.api.v1.endpoints.concept_image",
@@ -411,7 +498,8 @@ def run_prefill_job(
             stats = run(
                 session,
                 max_items=max_items,
-                topic_filter=topic_filter_set,
+                topics_only=topics_only_set,
+                priority_topics=priority_topics_set,
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
             )
@@ -456,10 +544,16 @@ def main() -> int:
     )
     parser.add_argument(
         "--topics",
-        nargs="*",
+        nargs="+",
         default=None,
         metavar="ID_OR_NAME",
-        help="Only concepts on these topics (numeric id or exact name)",
+        help="Prioritize concepts on these topics (numeric id or exact name); "
+        "use with --topics-only to restrict to them",
+    )
+    parser.add_argument(
+        "--topics-only",
+        action="store_true",
+        help="With --topics, only process concepts on those topics (default: prioritize first)",
     )
     parser.add_argument(
         "--dry-run",
@@ -489,8 +583,8 @@ def main() -> int:
         help="Railway service with the assets volume (default: linked service or RAILWAY_ASSETS_SERVICE)",
     )
     args = parser.parse_args()
-    if args.topics is not None and len(args.topics) == 0:
-        print("ERROR: --topics requires at least one id or name", file=sys.stderr)
+    if args.topics_only and args.topics is None:
+        print("ERROR: --topics-only requires --topics", file=sys.stderr)
         return 1
 
     if should_delegate_to_railway_ssh(
@@ -506,6 +600,7 @@ def main() -> int:
     return run_prefill_job(
         max_items=max(1, args.max_items),
         topics=args.topics,
+        topics_only=args.topics_only,
         dry_run=args.dry_run,
         assets_path=args.assets_path,
     )
