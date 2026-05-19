@@ -145,7 +145,7 @@ class GrammarCatalogGroupCard extends StatelessWidget {
               children: [
                 for (int i = 0; i < group.items.length; i++) ...[
                   if (i > 0)
-                    Divider(
+                    const Divider(
                       height: 1,
                       thickness: 1,
                       indent: 16,

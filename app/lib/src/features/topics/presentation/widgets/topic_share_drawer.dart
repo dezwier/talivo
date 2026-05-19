@@ -323,7 +323,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
                         const BoxConstraints(minWidth: 36, minHeight: 36),
                   ),
                   IconButton(
-                    icon: Icon(
+                    icon: const Icon(
                       Icons.remove_circle_outline,
                       size: 20,
                     ),

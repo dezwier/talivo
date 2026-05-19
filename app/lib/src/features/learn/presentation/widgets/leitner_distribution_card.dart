@@ -419,13 +419,13 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                     );
                       },
                     ),
-                    Positioned(
+                    const Positioned(
                       top: 8,
                       right: 0,
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const SizedBox.shrink(),
+                          SizedBox.shrink(),
                         ],
                       ),
                     ),

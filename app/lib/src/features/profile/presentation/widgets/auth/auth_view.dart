@@ -289,7 +289,7 @@ class _NetworkLogo extends StatelessWidget {
             child: SizedBox(
               width: size * 0.7,
               height: size * 0.7,
-              child: CircularProgressIndicator(strokeWidth: 1.8),
+              child: const CircularProgressIndicator(strokeWidth: 1.8),
             ),
           ),
         );

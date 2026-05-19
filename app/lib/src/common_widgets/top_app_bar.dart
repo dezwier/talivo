@@ -42,8 +42,8 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
       end: Alignment.bottomRight,
       stops: const [0.0, 0.6, 1.0],
       colors: isDark
-          ? [glossDark, baseDark, Color(0xFF5C5C5C)]
-          : [glossLight, baseLight, Color(0xFF353535)],
+          ? [glossDark, baseDark, const Color(0xFF5C5C5C)]
+          : [glossLight, baseLight, const Color(0xFF353535)],
     );
     return Container(
       decoration: BoxDecoration(
@@ -65,9 +65,9 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                   child: InkWell(
                     onTap: onLogoPressed,
                     borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-                      child: const AppLogo(
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                      child: AppLogo(
                         assetPath: 'assets/images/app_logo_transparant.png',
                         width: 40,
                         height: 32,

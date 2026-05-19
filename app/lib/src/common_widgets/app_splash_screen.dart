@@ -15,7 +15,7 @@ class AppSplashScreen extends StatelessWidget {
 
     return ColoredBox(
       color: backgroundColor,
-      child: Center(
+      child: const Center(
         child: AppLogo(
           assetPath: _logoPath,
           width: 120,

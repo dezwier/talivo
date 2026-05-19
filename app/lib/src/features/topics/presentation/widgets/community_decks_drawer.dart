@@ -73,12 +73,12 @@ class _CommunityDecksDrawerState extends State<CommunityDecksDrawer> {
               child: ListView(
                 controller: widget.scrollController,
                 padding: EdgeInsets.zero,
-                children: [
-                  const TopicDecksCardSection(
+                children: const [
+                  TopicDecksCardSection(
                     padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
                   ),
                   CommunityDecksCardSection(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
                   ),
                 ],
               ),

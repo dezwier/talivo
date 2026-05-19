@@ -526,7 +526,7 @@ class _GrammarCatalogTabState extends State<GrammarCatalogTab>
                   ),
                 ),
               ),
-              SizedBox(width: 16),
+              const SizedBox(width: 16),
               SizedBox(width: 520, child: articlePanel),
             ],
           ),

@@ -108,7 +108,7 @@ class _TopicSectionCardState extends State<TopicSectionCard> {
               return Column(
                 children: [
                   if (index > 0)
-                    Divider(
+                    const Divider(
                       height: 1,
                       thickness: 1,
                       indent: 16,

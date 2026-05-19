@@ -50,7 +50,7 @@ extension _DictionaryItemStateFlip on _DictionaryItemWidgetState {
     double initialAngularVelocity = 0,
   }) {
     // Softer spring: slower flip for tap, swipe release, and cancel (was ~700ms).
-    final spring = SpringDescription(
+    const spring = SpringDescription(
       mass: 1.5,
       stiffness: 100,
       damping: 12,

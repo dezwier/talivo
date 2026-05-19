@@ -99,7 +99,7 @@ class FlashcardExportService {
             await Share.shareXFiles(
               [XFile(file.path)],
               subject: filename.endsWith('.html') ? 'Flashcards HTML' : 'Flashcards PDF',
-              sharePositionOrigin: Rect.fromLTWH(0, 0, 1, 1),
+              sharePositionOrigin: const Rect.fromLTWH(0, 0, 1, 1),
             );
           } on MissingPluginException {
             return {

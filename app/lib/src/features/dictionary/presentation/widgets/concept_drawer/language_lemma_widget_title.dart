@@ -21,11 +21,11 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
               decoration: BoxDecoration(
                 color: theme.colorScheme.inverseSurface,
                 borderRadius: BorderRadius.circular(6),
-                boxShadow: [
+                boxShadow: const [
                   BoxShadow(
                     color: Colors.black26,
                     blurRadius: 6,
-                    offset: const Offset(0, 2),
+                    offset: Offset(0, 2),
                   ),
                 ],
               ),

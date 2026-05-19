@@ -160,8 +160,8 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
     if (widget.isLoading) {
       return Card(
         margin: EdgeInsets.only(bottom: cardBottomMargin),
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
+        child: const Padding(
+          padding: EdgeInsets.all(32.0),
           child: Center(
             child: CircularProgressIndicator(),
           ),
@@ -240,7 +240,7 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
                   return Column(
                     children: [
                       if (index > 0)
-                        Divider(
+                        const Divider(
                           height: 1,
                           thickness: 1,
                           indent: 16,

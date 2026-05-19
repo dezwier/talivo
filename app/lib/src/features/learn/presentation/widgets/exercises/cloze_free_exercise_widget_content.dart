@@ -436,10 +436,10 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
           shortcuts: {
             if (showEnterShortcut || showContinueButton)
               const SingleActivator(LogicalKeyboardKey.enter):
-                  _ClozeFreeNextButtonIntent(),
+                  const _ClozeFreeNextButtonIntent(),
             if (showEscapeShortcuts)
               const SingleActivator(LogicalKeyboardKey.escape):
-                  _ClozeFreeSkipButtonIntent(),
+                  const _ClozeFreeSkipButtonIntent(),
           },
           child: Actions(
             actions: {

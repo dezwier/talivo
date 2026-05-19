@@ -210,11 +210,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
-  Future<void> _onDictionaryPullRefresh() async {
-    await _controller.refresh();
-    await _hydrateRecentlyTouchedLemmas();
-  }
-
   /// Fetches full lemma rows for pinned recent cards missing from the list page.
   Future<void> _hydrateRecentlyTouchedLemmas() async {
     if (!mounted) return;

@@ -30,7 +30,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
           compactImageBack || testingImmersionBack;
       if (useCompactBackImageLayout && asymBackMeasureRestOnly) {
         return Padding(
-          padding: EdgeInsets.fromLTRB(
+          padding: const EdgeInsets.fromLTRB(
             kDictionaryCardHorizontalMargin,
             0,
             kDictionaryCardHorizontalMargin,
