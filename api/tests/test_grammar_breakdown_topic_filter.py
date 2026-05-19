@@ -9,6 +9,7 @@ from app.crons.topic_filter import filter_lemma_native_pairs_by_topics, lemma_id
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
+from app.models.language import Language
 from app.models.lemma import Lemma
 from app.models.topic import Topic
 from conftest import _create_user
@@ -28,14 +29,17 @@ def test_filter_lemma_native_pairs_by_topics():
         session.add(topic_b)
         session.flush()
 
+        if session.get(Language, "en") is None:
+            session.add(Language(code="en", name="English"))
+
         concept_a = Concept(user_id=user.id, term=f"a-{suffix}")
         concept_b = Concept(user_id=user.id, term=f"b-{suffix}")
         session.add(concept_a)
         session.add(concept_b)
         session.flush()
 
-        lemma_a = Lemma(concept_id=concept_a.id, language_code="en", term="a")
-        lemma_b = Lemma(concept_id=concept_b.id, language_code="en", term="b")
+        lemma_a = Lemma(concept_id=concept_a.id, language_code="en")
+        lemma_b = Lemma(concept_id=concept_b.id, language_code="en")
         session.add(lemma_a)
         session.add(lemma_b)
         session.flush()

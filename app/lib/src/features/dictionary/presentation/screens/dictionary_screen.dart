@@ -45,6 +45,7 @@ import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
 
 part 'dictionary_screen_state.dart';
+part 'dictionary_screen_state_build.dart';
 part 'dictionary_screen_language_switch.dart';
 part 'dictionary_screen_tutorial.dart';
 part 'dictionary_screen_cards_prefs.dart';
