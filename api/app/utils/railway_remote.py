@@ -1,0 +1,127 @@
+"""
+Run API cron/CLI commands on a Railway service via ``railway ssh``.
+
+``railway run`` only injects env vars locally; it does not mount volumes.
+Concept images must be written where ``ASSETS_PATH`` is mounted (e.g. ``/data/assets``).
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from typing import Sequence
+
+from app.core.config import settings
+from app.utils.assets_utils import get_assets_directory
+
+ARCHIPELAGO_RAILWAY_REMOTE_ENV = "ARCHIPELAGO_RAILWAY_REMOTE"
+RAILWAY_ASSETS_SERVICE_ENV = "RAILWAY_ASSETS_SERVICE"
+
+
+def is_assets_path_writable() -> bool:
+    """True if the configured assets root can be created and written."""
+    if not settings.assets_path:
+        return True
+    root = get_assets_directory()
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        probe = root / ".write_probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
+
+
+def strip_railway_cli_flags(argv: Sequence[str]) -> list[str]:
+    """Remove flags that only apply to the local launcher, not the remote process."""
+    skip = frozenset({"--on-railway", "--local-only"})
+    out: list[str] = []
+    i = 0
+    n = len(argv)
+    while i < n:
+        arg = argv[i]
+        if arg in skip:
+            i += 1
+            continue
+        if arg == "--railway-service":
+            i += 2
+            continue
+        if arg.startswith("--railway-service="):
+            i += 1
+            continue
+        out.append(arg)
+        i += 1
+    return out
+
+
+def should_delegate_to_railway_ssh(
+    *,
+    local_only: bool,
+    force_on_railway: bool,
+) -> bool:
+    if os.environ.get(ARCHIPELAGO_RAILWAY_REMOTE_ENV) == "1":
+        return False
+    if local_only:
+        return False
+    if force_on_railway:
+        return True
+    if not settings.assets_path:
+        return False
+    return not is_assets_path_writable()
+
+
+def run_via_railway_ssh(
+    module: str,
+    argv: Sequence[str],
+    *,
+    service: str | None = None,
+) -> int:
+    """
+    Execute ``python -m <module>`` inside the linked Railway service (``railway ssh``).
+    """
+    railway_bin = shutil.which("railway")
+    if railway_bin is None:
+        print(
+            "ERROR: railway CLI not found. Install: https://docs.railway.com/guides/cli",
+            file=sys.stderr,
+        )
+        return 1
+
+    resolved_service = service or os.environ.get(RAILWAY_ASSETS_SERVICE_ENV)
+    cmd: list[str] = [railway_bin, "ssh"]
+    if resolved_service:
+        cmd.extend(["-s", resolved_service])
+    # Container WORKDIR is /app (see api/Dockerfile); ssh may not start there.
+    remote = " ".join(
+        ["cd /app && exec python -m", module, *[repr(a) for a in argv]]
+    )
+    cmd.extend(["--", "sh", "-c", remote])
+
+    env = os.environ.copy()
+    env[ARCHIPELAGO_RAILWAY_REMOTE_ENV] = "1"
+
+    assets_path = settings.assets_path or "(repo assets/)"
+    print(
+        f"ASSETS_PATH ({assets_path}) is not writable on this machine; "
+        f"running on Railway:\n  {' '.join(cmd)}",
+        flush=True,
+    )
+    if not resolved_service:
+        print(
+            "Tip: link the service with the assets volume (often Web/API): "
+            "railway link, or set RAILWAY_ASSETS_SERVICE / --railway-service",
+            flush=True,
+        )
+    return subprocess.call(cmd, env=env)
+
+
+def assets_path_not_writable_hint(*, module: str) -> str:
+    return (
+        f" When ASSETS_PATH is set (e.g. /data/assets on Railway), volumes are only "
+        f"available inside a deployed service — not via `railway run`. Use:\n"
+        f"  railway ssh -- python -m {module}\n"
+        f"  ./scripts/run_image_prefill_on_railway.sh\n"
+        f"Or re-run with --on-railway (auto when ASSETS_PATH is not writable locally)."
+    )

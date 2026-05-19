@@ -13,6 +13,24 @@ _warned_assets_fallback = False
 _logged_assets_dir_once = False
 
 
+def reset_assets_directory_cache() -> None:
+    """Clear cached assets root (e.g. after changing ASSETS_PATH or fallback mode)."""
+    global _resolved_assets_dir, _warned_assets_fallback, _logged_assets_dir_once
+    _resolved_assets_dir = None
+    _warned_assets_fallback = False
+    _logged_assets_dir_once = False
+
+
+def ensure_concept_assets_directory() -> Path:
+    """
+    Assets root for concept images/audio on disk.
+
+    Does not fall back to repo ``assets/`` when ``ASSETS_PATH`` is set but not writable
+    (e.g. ``/data/assets`` on Railway). Use ``railway ssh`` or ``--on-railway`` on prefill jobs.
+    """
+    return ensure_assets_directory(allow_local_fallback=False)
+
+
 def get_assets_directory() -> Path:
     """
     Get the assets directory path.
@@ -78,7 +96,16 @@ def ensure_assets_directory(
             assets_dir = fallback_assets_dir
             assets_dir.mkdir(parents=True, exist_ok=True)
         else:
-            raise
+            hint = ""
+            if settings.assets_path:
+                from app.utils.railway_remote import assets_path_not_writable_hint
+
+                hint = assets_path_not_writable_hint(
+                    module="app.crons.jobs.image_prefill"
+                )
+            raise OSError(
+                f"Assets directory is not writable: {assets_dir} ({exc}).{hint}"
+            ) from exc
     _resolved_assets_dir = assets_dir
     
     # Ensure subdirectories exist if specified

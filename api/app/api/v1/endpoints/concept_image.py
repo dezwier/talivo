@@ -181,7 +181,7 @@ async def generate_image_preview(
     image_bytes = None
     try:
         if settings.google_gemini_api_key:
-            image_bytes = await asyncio.to_thread(generate_image_with_gemini, prompt)
+            image_bytes, _usage = await asyncio.to_thread(generate_image_with_gemini, prompt)
         else:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
