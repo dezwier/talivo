@@ -80,7 +80,11 @@ def print_lemma_generation_run_report(
         "",
         f"========== {title} token / cost report ==========",
         f"Status: {status}",
-        f"Lemmas generated: {stats.lemmas_generated}",
+        (
+            f"Breakdowns generated: {stats.lemmas_generated}"
+            if "grammar_breakdown" in title
+            else f"Lemmas generated: {stats.lemmas_generated}"
+        ),
         f"Gemini calls (languages): {stats.gemini_calls}",
         f"Tokens — prompt (non-cached): {stats.total_prompt_tokens:,}  "
         f"output: {stats.total_output_tokens:,}  "
@@ -93,9 +97,17 @@ def print_lemma_generation_run_report(
         ),
         f"Total cost (USD, estimated): ${stats.total_cost_usd:.6f}",
         (
-            f"Avg cost per lemma generated (USD): ${avg_cost_per_lemma:.6f}"
+            (
+                f"Avg cost per breakdown generated (USD): ${avg_cost_per_lemma:.6f}"
+                if "grammar_breakdown" in title
+                else f"Avg cost per lemma generated (USD): ${avg_cost_per_lemma:.6f}"
+            )
             if avg_cost_per_lemma is not None
-            else "Avg cost per lemma generated (USD): n/a (no lemmas generated)"
+            else (
+                "Avg cost per breakdown generated (USD): n/a (no breakdowns generated)"
+                if "grammar_breakdown" in title
+                else "Avg cost per lemma generated (USD): n/a (no lemmas generated)"
+            )
         ),
         "Cost breakdown (USD) — input (non-cached): "
         f"${stats.total_cost_input_fresh_usd:.6f}  cache read: ${stats.total_cost_cache_read_usd:.6f}  "

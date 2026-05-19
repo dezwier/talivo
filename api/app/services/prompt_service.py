@@ -341,6 +341,109 @@ def generate_lemma_system_instruction(context: LemmaGenerationContext) -> str:
     return "\n\n".join(parts)
 
 
+_GRAMMAR_BREAKDOWN_SOURCE_DELIM = "\n\n---\n\nText to analyse:\n\n"
+
+
+def build_grammar_breakdown_static_user_prefix(
+    *,
+    entry_kind: str,
+    phrase_language_code: str,
+    explanation_language_code: str,
+) -> str:
+    """
+    Stable leading user-prompt prefix for grammar breakdown (identical bytes per language pair).
+
+    Pair with ``build_grammar_breakdown_dynamic_user_suffix`` via ``build_grammar_breakdown_user_prompt``.
+    """
+    phrase_code = phrase_language_code.lower()
+    expl_code = explanation_language_code.lower()
+    phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
+    expl_lang_name = LANGUAGE_CODE_TO_NAME.get(expl_code, expl_code.upper())
+    kind = (entry_kind or "phrase").strip().lower()
+
+    if kind == "word":
+        json_footer = (
+            'Return ONLY valid JSON: an array of 1–3 objects. Keys per object: "feature" '
+            '(short label), "explanation" (one brief sentence). No markdown.\n\n'
+            '[{"feature": "...", "explanation": "..."}, ...]'
+        )
+        return f"""You write grammar notes for a learner. The headword is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
+
+Analyse the headword in the section below the delimiter.
+
+Up to 3 bullets. BOTH "feature" and "explanation" must be written entirely in {expl_lang_name} (same language for the short title and the sentence). Describe grammar of this {phrase_lang_name} word (e.g. plural/inflection, verb pattern, gender/class, register, false friends, collocation, morphology)—omit the rest.
+
+Rules:
+- Do not draft "feature" or "explanation" in {phrase_lang_name}; both fields are learner-facing text in {expl_lang_name} only. You may quote the headword or a tiny morphological fragment inside "explanation" when necessary.
+
+{json_footer}"""
+
+    json_footer = (
+        f'Return ONLY valid JSON: an array of objects with "word_group" (chunk in {phrase_lang_name}) '
+        f'and "explanation" (one brief sentence in {expl_lang_name}). No markdown.\n\n'
+        '[{"word_group": "...", "explanation": "..."}, ...]'
+    )
+    if kind == "sentence":
+        task_rules = f"""Analyse the sentence in the section below the delimiter.
+
+Split by clause if there is more than one; inside each clause, group words that belong together. Each "word_group" is in {phrase_lang_name}. One short grammar note per group in {expl_lang_name}—keep explanations brief."""
+    else:
+        task_rules = f"""Analyse the phrase in the section below the delimiter.
+
+Split into sensible grammatical groups (not necessarily by clause). Each "word_group" in {phrase_lang_name}. One short grammar note per group in {expl_lang_name}—keep explanations brief."""
+
+    swap_guard = (
+        f"Critical: do not swap JSON columns—\"word_group\" must be only {phrase_lang_name} "
+        f"(fragments from the text); each \"explanation\" must be a full grammar note in "
+        f"{expl_lang_name} only (the learner's language for notes), not in {phrase_lang_name}."
+    )
+    return f"""You write grammar notes for a learner. The text is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
+
+{task_rules}
+
+{swap_guard}
+
+{json_footer}"""
+
+
+def build_grammar_breakdown_dynamic_user_suffix(
+    phrase: str,
+    *,
+    entry_kind: str,
+    phrase_language_code: str,
+) -> str:
+    """Trailing suffix: surface form only (most variable field last)."""
+    phrase_code = phrase_language_code.lower()
+    phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
+    kind = (entry_kind or "phrase").strip().lower()
+    text = phrase.strip()
+    if kind == "word":
+        return f"Headword ({phrase_lang_name}): \"{text}\""
+    if kind == "sentence":
+        return f"Sentence ({phrase_lang_name}): \"{text}\""
+    return f"Phrase ({phrase_lang_name}): \"{text}\""
+
+
+def build_grammar_breakdown_user_prompt(
+    phrase: str,
+    phrase_language_code: str,
+    explanation_language_code: str,
+    entry_kind: str,
+) -> str:
+    """Full user prompt: static rules first, delimiter, then headword/phrase/sentence text."""
+    static_prefix = build_grammar_breakdown_static_user_prefix(
+        entry_kind=entry_kind,
+        phrase_language_code=phrase_language_code,
+        explanation_language_code=explanation_language_code,
+    )
+    dynamic_suffix = build_grammar_breakdown_dynamic_user_suffix(
+        phrase,
+        entry_kind=entry_kind,
+        phrase_language_code=phrase_language_code,
+    )
+    return f"{static_prefix}{_GRAMMAR_BREAKDOWN_SOURCE_DELIM}{dynamic_suffix}"
+
+
 def generate_word_grammar_features_prompt(
     phrase: str,
     phrase_language_code: str,
@@ -351,25 +454,12 @@ def generate_word_grammar_features_prompt(
     the explanation (user/native) language only, about the headword in phrase_language.
     JSON keys: feature, explanation.
     """
-    phrase_code = phrase_language_code.lower()
-    expl_code = explanation_language_code.lower()
-    phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
-    expl_lang_name = LANGUAGE_CODE_TO_NAME.get(expl_code, expl_code.upper())
-
-    json_footer = f"""Return ONLY valid JSON: an array of 1–3 objects. Keys per object: "feature" (short label), "explanation" (one brief sentence). No markdown.
-
-[{{"feature": "...", "explanation": "..."}}, ...]"""
-
-    return f"""You write grammar notes for a learner. The headword is in {phrase_lang_name}; the learner reads every note in {expl_lang_name} only.
-
-Headword ({phrase_lang_name}): "{phrase}"
-
-Up to 3 bullets. BOTH "feature" and "explanation" must be written entirely in {expl_lang_name} (same language for the short title and the sentence). Describe grammar of this {phrase_lang_name} word (e.g. plural/inflection, verb pattern, gender/class, register, false friends, collocation, morphology)—omit the rest.
-
-Rules:
-- Do not draft "feature" or "explanation" in {phrase_lang_name}; both fields are learner-facing text in {expl_lang_name} only. You may quote the headword or a tiny morphological fragment inside "explanation" when necessary.
-
-{json_footer}"""
+    return build_grammar_breakdown_user_prompt(
+        phrase,
+        phrase_language_code,
+        explanation_language_code,
+        entry_kind="word",
+    )
 
 
 def generate_phrase_sentence_grammar_breakdown_prompt(
@@ -383,35 +473,15 @@ def generate_phrase_sentence_grammar_breakdown_prompt(
     user's language. JSON keys: word_group, explanation.
     Sentences: emphasize clause-by-clause breakdown; phrases: sensible grammatical groups.
     """
-    phrase_code = phrase_language_code.lower()
-    expl_code = explanation_language_code.lower()
-    phrase_lang_name = LANGUAGE_CODE_TO_NAME.get(phrase_code, phrase_code.upper())
-    expl_lang_name = LANGUAGE_CODE_TO_NAME.get(expl_code, expl_code.upper())
-
-    json_footer = f"""Return ONLY valid JSON: an array of objects with "word_group" (chunk in {phrase_lang_name}) and "explanation" (one brief sentence in {expl_lang_name}). No markdown.
-
-[{{"word_group": "...", "explanation": "..."}}, ...]"""
-
-    kind = (entry_kind or "").strip().lower()
-    if kind == "sentence":
-        task_block = f"""Sentence ({phrase_lang_name}): "{phrase}"
-
-Split by clause if there is more than one; inside each clause, group words that belong together. Each "word_group" is in {phrase_lang_name}. One short grammar note per group in {expl_lang_name}—keep explanations brief."""
-
-    else:
-        task_block = f"""Phrase ({phrase_lang_name}): "{phrase}"
-
-Split into sensible grammatical groups (not necessarily by clause). Each "word_group" in {phrase_lang_name}. One short grammar note per group in {expl_lang_name}—keep explanations brief."""
-
-    swap_guard = (
-        f"Critical: do not swap JSON columns—\"word_group\" must be only {phrase_lang_name} "
-        f"(fragments from the phrase); each \"explanation\" must be a full grammar note in "
-        f"{expl_lang_name} only (the learner's language for notes), not in {phrase_lang_name}.\n\n"
+    kind = (entry_kind or "phrase").strip().lower()
+    if kind not in ("phrase", "sentence"):
+        kind = "phrase"
+    return build_grammar_breakdown_user_prompt(
+        phrase,
+        phrase_language_code,
+        explanation_language_code,
+        entry_kind=kind,
     )
-
-    return f"""{task_block}
-
-{swap_guard}{json_footer}"""
 
 
 def generate_ipa_from_phrase_prompt(phrase: str, target_language: str) -> str:

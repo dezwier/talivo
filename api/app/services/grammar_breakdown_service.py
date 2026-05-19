@@ -4,7 +4,7 @@ Uses Gemini to generate and caches results in grammar_breakdown table.
 """
 import json
 import logging
-from typing import List
+from typing import Any, List
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -14,8 +14,7 @@ from app.models.models import Lemma, GrammarBreakdown, Language
 from app.schemas.grammar_breakdown import GrammarBreakdownItem, GrammarBreakdownResponse
 from app.services.lemma_script_service import get_default_script_text_for_lemma
 from app.services.prompt_service import (
-    generate_word_grammar_features_prompt,
-    generate_phrase_sentence_grammar_breakdown_prompt,
+    build_grammar_breakdown_user_prompt,
     LANGUAGE_CODE_TO_NAME,
 )
 from app.services.llm_service import call_gemini_api
@@ -259,6 +258,8 @@ def get_or_create_breakdown(
     session: Session,
     lemma_id: int,
     explanation_language_code: str,
+    *,
+    captured_usage: dict[str, Any] | None = None,
 ) -> list[dict[str, str]]:
     """
     Get grammatical breakdown for a lemma in the given explanation language.
@@ -321,22 +322,21 @@ def get_or_create_breakdown(
     if lemma.language_code.lower() not in LANGUAGE_CODE_TO_NAME:
         raise ValueError(f"Lemma language '{lemma.language_code}' is not supported for breakdown")
 
-    # 3. Call Gemini
-    if entry_kind == "word":
-        prompt = generate_word_grammar_features_prompt(
-            phrase=phrase.strip(),
-            phrase_language_code=lemma.language_code,
-            explanation_language_code=explanation_language_code,
-        )
-    else:
-        prompt = generate_phrase_sentence_grammar_breakdown_prompt(
-            phrase=phrase.strip(),
-            phrase_language_code=lemma.language_code,
-            explanation_language_code=explanation_language_code,
-            entry_kind=entry_kind,
-        )
-
-    data, _ = call_gemini_api(prompt=prompt)
+    # 3. Call Gemini (static rules first in user prompt; surface text after delimiter)
+    prompt = build_grammar_breakdown_user_prompt(
+        phrase.strip(),
+        lemma.language_code,
+        explanation_language_code,
+        entry_kind,
+    )
+    data, token_usage = call_gemini_api(
+        prompt=prompt,
+        system_instruction=None,
+        response_mime_type_json=True,
+    )
+    if captured_usage is not None:
+        captured_usage.clear()
+        captured_usage.update(token_usage)
 
     if not isinstance(data, list):
         raise ValueError("LLM did not return a list")
