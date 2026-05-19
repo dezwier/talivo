@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# GitHub Actions: JS actions run on Node 24 (Node 20 deprecated on runners).
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
 # Cancel older runs on the same branch/PR when a new commit lands.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -33,10 +37,10 @@ jobs:
         working-directory: api
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -68,7 +72,7 @@ jobs:
         run: pytest tests/ -v --cov=app --cov-report=term-missing --cov-report=xml --cov-fail-under=46
 
       - name: Upload API coverage artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: api-coverage-xml
           path: api/coverage.xml
@@ -92,7 +96,7 @@ jobs:
         working-directory: app
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Ensure api_key asset exists
         run: mkdir -p assets/config && touch assets/config/api_key.txt
@@ -118,7 +122,7 @@ jobs:
         run: flutter test -d flutter-tester integration_test/
 
       - name: Upload Flutter coverage artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: flutter-lcov
           path: app/coverage/lcov.info
@@ -132,12 +136,12 @@ jobs:
         working-directory: admin-web
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
           cache-dependency-path: admin-web/package-lock.json
 
@@ -161,9 +165,9 @@ jobs:
     name: Repo guardrails
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - name: Run hotspot complexity checks
