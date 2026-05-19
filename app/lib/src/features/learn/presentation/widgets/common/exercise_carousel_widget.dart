@@ -27,6 +27,10 @@ class ExerciseCarouselWidget extends StatefulWidget {
     required int lemmaId,
     required String audioPath,
   })? onDiscoveryAudioBackfilled;
+  final Future<void> Function({
+    required int conceptId,
+    required String imageUrl,
+  })? onDiscoveryImageBackfilled;
 
   const ExerciseCarouselWidget({
     super.key,
@@ -43,6 +47,7 @@ class ExerciseCarouselWidget extends StatefulWidget {
     this.onExerciseStart,
     this.onExerciseComplete,
     this.onDiscoveryAudioBackfilled,
+    this.onDiscoveryImageBackfilled,
   });
 
   @override
@@ -310,6 +315,8 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                         onExerciseComplete: widget.onExerciseComplete,
                         onDiscoveryAudioBackfilled:
                             widget.onDiscoveryAudioBackfilled,
+                        onDiscoveryImageBackfilled:
+                            widget.onDiscoveryImageBackfilled,
                         onMatchImageAudioCanSubmitChanged: (canSubmit) {
                           if (_matchImageAudioCanSubmit == canSubmit) return;
                           setState(() => _matchImageAudioCanSubmit = canSubmit);
