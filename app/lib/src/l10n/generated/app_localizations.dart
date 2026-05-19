@@ -2500,6 +2500,12 @@ abstract class AppLocalizations {
   /// **'Type the word in {language}'**
   String learnClozeFreeInputHintWord(String language);
 
+  /// No description provided for @learnClozeFreeInputHintScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Type {script}'**
+  String learnClozeFreeInputHintScript(String script);
+
   /// No description provided for @navCreate.
   ///
   /// In en, this message translates to:

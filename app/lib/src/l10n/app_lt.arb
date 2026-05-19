@@ -107,6 +107,11 @@
       "language": { "type": "String" }
     }
   },
+  "@learnClozeFreeInputHintScript": {
+    "placeholders": {
+      "script": { "type": "String" }
+    }
+  },
   "@notificationFollowedTopic": {
     "placeholders": {
       "username": { "type": "Object" },
@@ -596,6 +601,7 @@
   "learnLogInToSeeProgress": "Prisijunkite, kad matytumėte savo pažangą",
   "learnClozeFreeInputHintFullSentence": "Įveskite visą sakinį {language} kalba",
   "learnClozeFreeInputHintWord": "Įveskite žodį {language} kalba",
+  "learnClozeFreeInputHintScript": "Įveskite {script}",
   "navCreate": "Kurti",
   "navCards": "Kortelės",
   "cardsScreenDescription": "Naršykite ir tvarkykite korteles, filtruokite ir eksportuokite, organizuokite temų salas mokymuisi.",

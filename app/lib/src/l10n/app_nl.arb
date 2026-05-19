@@ -107,6 +107,11 @@
       "language": { "type": "String" }
     }
   },
+  "@learnClozeFreeInputHintScript": {
+    "placeholders": {
+      "script": { "type": "String" }
+    }
+  },
   "@notificationFollowedTopic": {
     "placeholders": {
       "username": { "type": "Object" },
@@ -596,6 +601,7 @@
   "learnLogInToSeeProgress": "Log in om je eigen voortgang te zien",
   "learnClozeFreeInputHintFullSentence": "Typ de volledige zin in {language}",
   "learnClozeFreeInputHintWord": "Typ het woord in {language}",
+  "learnClozeFreeInputHintScript": "Typ {script}",
   "navCreate": "Maken",
   "navCards": "Kaarten",
   "cardsScreenDescription": "Bekijk en beheer je flitskaarten, filter en exporteer, en organiseer topic eilanden voor je leerpad.",
