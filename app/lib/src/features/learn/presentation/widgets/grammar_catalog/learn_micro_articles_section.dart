@@ -342,7 +342,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
             ),
             Switch(
               value: _groupBy == GrammarCatalogGroupBy.cefr,
-              activeThumbColor: colorScheme.onSurface,
+              activeColor: colorScheme.onSurface,
               activeTrackColor: colorScheme.outline.withValues(alpha: 0.35),
               inactiveThumbColor: colorScheme.onSurface.withValues(alpha: 0.75),
               inactiveTrackColor: colorScheme.outline.withValues(alpha: 0.2),

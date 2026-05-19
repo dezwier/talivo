@@ -22,7 +22,7 @@ extension _DictionaryItemStateActions on _DictionaryItemWidgetState {
   Future<void> _onLearnActionTap(BuildContext anchorContext) async {
     if (widget.learnEnabled) {
       final blockedMessage = await widget.onLearnBlockedMessage?.call();
-      if (!mounted) return;
+      if (!anchorContext.mounted) return;
       if (blockedMessage != null && blockedMessage.trim().isNotEmpty) {
         _showNeutralTooltipAbove(anchorContext, blockedMessage.trim());
         return;

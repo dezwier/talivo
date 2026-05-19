@@ -325,12 +325,12 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                                         setState(() => _friendDecisionBusy = true);
                                         try {
                                           final rel = await UserRelationshipService.rejectFriendRequest(widget.viewedUser.id);
-                                          if (!mounted) return;
+                                          if (!context.mounted) return;
                                           setState(() => _relationship = rel);
                                           AppSnackbar.showSuccess(context, 'Friend request declined');
                                           Navigator.of(context).pop();
                                         } catch (e) {
-                                          if (!mounted) return;
+                                          if (!context.mounted) return;
                                           AppSnackbar.showError(context, e.toString());
                                         } finally {
                                           if (mounted) setState(() => _friendDecisionBusy = false);
@@ -348,11 +348,11 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                                         setState(() => _friendDecisionBusy = true);
                                         try {
                                           final rel = await UserRelationshipService.acceptFriendRequest(widget.viewedUser.id);
-                                          if (!mounted) return;
+                                          if (!context.mounted) return;
                                           setState(() => _relationship = rel);
                                           AppSnackbar.showSuccess(context, 'Friend request accepted');
                                         } catch (e) {
-                                          if (!mounted) return;
+                                          if (!context.mounted) return;
                                           AppSnackbar.showError(context, e.toString());
                                         } finally {
                                           if (mounted) setState(() => _friendDecisionBusy = false);
@@ -391,13 +391,13 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
                         setState(() => _friendBusy = true);
                         try {
                           final rel = await UserRelationshipService.sendFriendRequest(widget.viewedUser.id);
-                          if (!mounted) return;
+                          if (!messengerContext.mounted) return;
                           setState(() {
                             _relationship = rel;
                           });
                           AppSnackbar.showSuccess(messengerContext, 'Friend request sent');
                         } catch (e) {
-                          if (!mounted) return;
+                          if (!messengerContext.mounted) return;
                           AppSnackbar.showError(messengerContext, e.toString());
                         } finally {
                           if (mounted) setState(() => _friendBusy = false);

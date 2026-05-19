@@ -183,10 +183,10 @@ class DictionaryScreenHandlersHelper {
       onDelete: handleDelete,
     );
 
-    if (result?.success != true || !mounted()) return;
+    if (result?.success != true || !context.mounted) return;
     final savedResult = result!;
     onEditDoneWithoutRegen?.call();
-    if (mounted()) {
+    if (context.mounted) {
       AppSnackbar.showSuccess(
         context,
         savedResult.closeMessage.isNotEmpty
@@ -197,13 +197,14 @@ class DictionaryScreenHandlersHelper {
     }
     // Always refresh the row so concept-level fields (description, attribution,
     // term, topics, photo date) match the server — not only when lemmas regenerate.
-    if (mounted()) {
+    if (context.mounted) {
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
       processingStore.markRecentlyTouched(item.conceptId);
       await controller.refreshConceptItem(item.conceptId);
     }
     if (savedResult.hadLemmaMutations) {
+      if (!context.mounted) return;
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
       processingStore.markRecentlyTouched(item.conceptId);
@@ -214,7 +215,7 @@ class DictionaryScreenHandlersHelper {
         userId: item.userId,
       ).whenComplete(() {
         processingStore.removeEditInProgress(item.conceptId);
-        if (mounted()) {
+        if (context.mounted) {
           controller.refreshConceptItem(item.conceptId);
         }
       });
@@ -227,7 +228,7 @@ class DictionaryScreenHandlersHelper {
       builder: (context) => const DeleteDictionaryDialog(),
     );
 
-    if (confirmed == true && mounted()) {
+    if (confirmed == true && context.mounted) {
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
       final success = await controller.deleteItem(
@@ -235,22 +236,23 @@ class DictionaryScreenHandlersHelper {
         processingStore: processingStore,
       );
 
-      if (mounted()) {
-        if (success) {
-          final navigator = Navigator.of(context);
-          // Close edit + concept drawers when delete originated from edit.
-          await navigator.maybePop();
-          await navigator.maybePop();
-        }
-        if (success) {
-          AppSnackbar.showSuccess(
-            context,
-            AppLocalizations.of(context)!.topicsTranslationDeletedSuccess,
-          );
-        } else {
-          AppSnackbar.showError(context,
-              controller.errorMessage ?? 'Failed to delete translation');
-        }
+      if (!context.mounted) return;
+      if (success) {
+        final navigator = Navigator.of(context);
+        // Close edit + concept drawers when delete originated from edit.
+        await navigator.maybePop();
+        if (!context.mounted) return;
+        await navigator.maybePop();
+      }
+      if (!context.mounted) return;
+      if (success) {
+        AppSnackbar.showSuccess(
+          context,
+          AppLocalizations.of(context)!.topicsTranslationDeletedSuccess,
+        );
+      } else {
+        AppSnackbar.showError(context,
+            controller.errorMessage ?? 'Failed to delete translation');
       }
     }
   }

@@ -296,7 +296,7 @@ class TopicEditSheet extends StatelessWidget {
                                 'private';
                             return DropdownButtonFormField<String>(
                               key: const ValueKey('topic_edit_visibility'),
-                              initialValue: v,
+                              value: v,
                               decoration: _buildCreateStyleDecoration(
                                 context,
                                 labelText: AppLocalizations.of(context)!
