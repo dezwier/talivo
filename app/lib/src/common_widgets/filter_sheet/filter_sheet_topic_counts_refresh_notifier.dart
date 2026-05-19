@@ -1,5 +1,4 @@
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
