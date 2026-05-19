@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
@@ -97,18 +99,115 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     }
   }
 
-  Future<void> _openFeature(GrammarCatalogFeature feature) async {
+  Future<void> _refreshReadFlagsOnly() async {
+    if (!mounted) return;
+    final learningCode = widget.learningLanguageCode?.trim();
+    final nativeCode = widget.nativeLanguageCode?.trim();
+    if (learningCode == null ||
+        learningCode.isEmpty ||
+        nativeCode == null ||
+        nativeCode.isEmpty ||
+        _features.isEmpty) {
+      return;
+    }
+
+    List<GrammarCatalogFeature> fresh;
+    try {
+      fresh = await GrammarCatalogService.getFeatures(
+        learningLanguageCode: learningCode,
+        nativeLanguageCode: nativeCode,
+      );
+    } catch (_) {
+      return;
+    }
+    if (!mounted) return;
+
+    final byId = {for (final f in fresh) f.id: f};
+    setState(() {
+      _features = _features.map((f) {
+        final u = byId[f.id];
+        if (u == null) return f;
+        if (f.articleRead == u.articleRead &&
+            f.articleFavorite == u.articleFavorite) {
+          return f;
+        }
+        return GrammarCatalogFeature(
+          id: f.id,
+          name: f.name,
+          articleTitle: f.articleTitle,
+          articleDescription: f.articleDescription,
+          cefr: f.cefr,
+          lemmaCount: f.lemmaCount,
+          step: f.step,
+          articleRead: u.articleRead,
+          articleFavorite: u.articleFavorite,
+        );
+      }).toList();
+    });
+  }
+
+  void _patchFeatureRead(int grammarCatalogFeatureId, bool articleRead) {
+    setState(() {
+      _features = _features.map((f) {
+        if (f.id != grammarCatalogFeatureId || f.articleRead == articleRead) {
+          return f;
+        }
+        return GrammarCatalogFeature(
+          id: f.id,
+          name: f.name,
+          articleTitle: f.articleTitle,
+          articleDescription: f.articleDescription,
+          cefr: f.cefr,
+          lemmaCount: f.lemmaCount,
+          step: f.step,
+          articleRead: articleRead,
+          articleFavorite: f.articleFavorite,
+        );
+      }).toList();
+    });
+  }
+
+  List<GrammarCatalogFeature> _featuresForTileKey(String tileKey) {
+    final groups = buildGrammarCatalogFeatureGroups(_features, _groupBy);
+    for (final group in groups) {
+      if ('group:${group.key}' == tileKey) {
+        return group.items;
+      }
+    }
+    return const [];
+  }
+
+  Future<void> _onArticleReadStateChanged([
+    VoidCallback? onAfterRefresh,
+  ]) async {
+    await _refreshReadFlagsOnly();
+    onAfterRefresh?.call();
+  }
+
+  Future<void> _openFeature(
+    GrammarCatalogFeature feature, {
+    VoidCallback? onAfterReadStateChange,
+  }) async {
     final nativeCode = widget.nativeLanguageCode?.trim();
     if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
+    final featureId = feature.id;
     await showGrammarArticleDrawer(
       context: context,
-      grammarCatalogId: feature.id,
+      grammarCatalogId: featureId,
       nativeLanguageCode: nativeCode,
       learningLanguageCode: widget.learningLanguageCode,
       feature: feature,
+      onReadingStopped: () {
+        unawaited(_onArticleReadStateChanged(onAfterReadStateChange));
+      },
+      onReadChanged: (read) {
+        _patchFeatureRead(featureId, read);
+        onAfterReadStateChange?.call();
+      },
+      onReadMutationApplied: () {
+        unawaited(_onArticleReadStateChanged(onAfterReadStateChange));
+      },
     );
-    if (!mounted) return;
-    await _loadFeaturesIfNeeded(force: true);
   }
 
   Future<void> _showArticlesModal(_LearnMicroArticlesTileData tile) async {
@@ -118,15 +217,38 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) {
-        return DraggableSheetWrapper(
-          childBuilder: (scrollController) => _LearnMicroArticlesTileDrawer(
-            tile: tile,
-            isOnline: widget.isOnline,
-            scrollController: scrollController,
-            onOpenFeature: (feature) async {
-              await _openFeature(feature);
-            },
-          ),
+        var features = tile.features;
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final modalTile = _LearnMicroArticlesTileData(
+              key: tile.key,
+              title: tile.title,
+              subtitle: tile.subtitle,
+              icon: tile.icon,
+              iconBg: tile.iconBg,
+              iconColor: tile.iconColor,
+              showCategoryIconOnRows: tile.showCategoryIconOnRows,
+              features: features,
+            );
+            return DraggableSheetWrapper(
+              childBuilder: (scrollController) => _LearnMicroArticlesTileDrawer(
+                tile: modalTile,
+                isOnline: widget.isOnline,
+                scrollController: scrollController,
+                onOpenFeature: (feature) async {
+                  await _openFeature(
+                    feature,
+                    onAfterReadStateChange: () {
+                      if (!sheetContext.mounted) return;
+                      setModalState(() {
+                        features = _featuresForTileKey(tile.key);
+                      });
+                    },
+                  );
+                },
+              ),
+            );
+          },
         );
       },
     );
