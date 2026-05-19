@@ -361,6 +361,7 @@ def build_topic_response(
         created_by_image_url=created_by_image_url,
         created_by_user=created_by_user,
         visibility=topic.visibility,
+        word_type=topic.word_type,
         liked_count=liked_count,
         subscribed_count=subscribed_count,
         shared_with_users_count=shared_with_users_count,

@@ -38,6 +38,13 @@ extension _FilterSheetStateTopics on _FilterSheetState {
 
   static bool _isPublicTopic(Topic t) => t.visibility == 'public';
 
+  static int _publicTopicWordTypeSortGroup(Topic t) {
+    final wordType = t.wordType.isNotEmpty
+        ? t.wordType
+        : (t.name.startsWith('Oxford') ? 'words' : 'sentences');
+    return wordType == 'words' ? 1 : 0;
+  }
+
   /// Display card count in a topic row for all topic types.
   int? _topicRowDisplayCount(Topic t) {
     if (widget.stabilizeTopicOrderUntilFreshCounts) return null;
@@ -55,10 +62,13 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     });
   }
 
-  void _sortPublicTopicsAlphabetically(List<Topic> list) {
-    list.sort(
-      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-    );
+  void _sortPublicTopicsByWordTypeThenName(List<Topic> list) {
+    list.sort((a, b) {
+      final ga = _publicTopicWordTypeSortGroup(a);
+      final gb = _publicTopicWordTypeSortGroup(b);
+      if (ga != gb) return ga.compareTo(gb);
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
   }
 
   Widget _buildTopicsFilter() {
@@ -84,7 +94,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       ...userTopics.where(_isPublicTopic),
       ...borrowedTopics.where(_isPublicTopic),
     ];
-    _sortPublicTopicsAlphabetically(publicTopics);
+    _sortPublicTopicsByWordTypeThenName(publicTopics);
     final allTopicIds = topics.map((t) => t.id).toSet();
 
     if (allTopicIds.isEmpty &&

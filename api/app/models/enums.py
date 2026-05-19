@@ -28,6 +28,12 @@ class TopicVisibility(str, Enum):
     PRIVATE = "private"
 
 
+class TopicWordType(str, Enum):
+    """Deck kind for topics: vocabulary words vs sentence decks."""
+    WORDS = "words"
+    SENTENCES = "sentences"
+
+
 class TopicShareStatus(str, Enum):
     """Share request status for user-topic relation."""
     NONE = "none"

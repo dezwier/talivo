@@ -1914,6 +1914,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsCommunityDecks => 'Community decks';
 
   @override
+  String get topicsPublicDeckSentences => 'Sentences';
+
+  @override
+  String get topicsPublicDeckWords => 'Words';
+
+  @override
   String get topicsTopicDecks => 'Topic Decks';
 
   @override

@@ -3430,6 +3430,18 @@ abstract class AppLocalizations {
   /// **'Community decks'**
   String get topicsCommunityDecks;
 
+  /// No description provided for @topicsPublicDeckSentences.
+  ///
+  /// In en, this message translates to:
+  /// **'Sentences'**
+  String get topicsPublicDeckSentences;
+
+  /// No description provided for @topicsPublicDeckWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get topicsPublicDeckWords;
+
   /// No description provided for @topicsTopicDecks.
   ///
   /// In en, this message translates to:

@@ -13,7 +13,7 @@ from app.services.topic_service.shared import (
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.concept_topic import ConceptTopic
-from app.models.enums import TopicShareStatus, TopicVisibility
+from app.models.enums import TopicShareStatus, TopicVisibility, TopicWordType
 from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import CreateTopicRequest, TopicResponse, UpdateTopicRequest
@@ -78,11 +78,14 @@ async def create_topic(
     if not getattr(current_user, "is_admin", False) and visibility == TopicVisibility.PUBLIC:
         visibility = TopicVisibility.PRIVATE
 
+    word_type = request.word_type or TopicWordType.SENTENCES
+
     topic = Topic(
         name=topic_name_stripped,
         description=request.description,
         icon=icon_value,
         visibility=visibility,
+        word_type=word_type,
     )
     session.add(topic)
     session.commit()
@@ -157,6 +160,9 @@ async def update_topic(
                 user_topic.share_status = TopicShareStatus.CANCELLED.value
             if new_visibility == TopicVisibility.PRIVATE and user_topic.subscribed:
                 user_topic.subscribed = False
+
+    if request.word_type is not None:
+        topic.word_type = request.word_type
 
     session.add(topic)
     session.commit()

@@ -5,7 +5,7 @@ from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime
 from sqlalchemy import Column, String as SAString
-from app.models.enums import TopicVisibility
+from app.models.enums import TopicVisibility, TopicWordType
 
 if TYPE_CHECKING:
     from app.models.concept_topic import ConceptTopic
@@ -24,6 +24,10 @@ class Topic(SQLModel, table=True):
         default=TopicVisibility.PRIVATE,
         sa_column=Column(SAString, default=TopicVisibility.PRIVATE.value)
     )  # 'public' or 'private' - stored as string, converted to enum
+    word_type: TopicWordType = Field(
+        default=TopicWordType.SENTENCES,
+        sa_column=Column(SAString, default=TopicWordType.SENTENCES.value)
+    )  # 'words' or 'sentences' - deck kind
     created_at: datetime = Field(default_factory=datetime.utcnow)
     
     # Relationships

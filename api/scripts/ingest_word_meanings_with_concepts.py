@@ -37,7 +37,7 @@ if str(API_ROOT) not in sys.path:
 from app.core.database import engine
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
-from app.models.enums import TopicShareStatus, TopicVisibility
+from app.models.enums import TopicShareStatus, TopicVisibility, TopicWordType
 from app.models.topic import Topic
 from app.models.user_topic import UserTopic
 
@@ -155,6 +155,7 @@ def ensure_topics(
                 description=f"Oxford learner vocabulary ({key[0]} {key[1]}).",
                 icon=None,
                 visibility=TopicVisibility.PUBLIC,
+                word_type=TopicWordType.WORDS,
             )
             session.add(topic)
             session.flush()
