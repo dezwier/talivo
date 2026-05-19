@@ -587,6 +587,15 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                   audioPath: audioPath,
                 );
               },
+              onDiscoveryImageBackfilled: ({
+                required int conceptId,
+                required String imageUrl,
+              }) async {
+                _controller.backfillConceptImageInLesson(
+                  conceptId: conceptId,
+                  imageUrl: imageUrl,
+                );
+              },
             );
           }
 

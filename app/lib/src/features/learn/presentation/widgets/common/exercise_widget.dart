@@ -33,6 +33,10 @@ class ExerciseWidget extends StatelessWidget {
     required int lemmaId,
     required String audioPath,
   })? onDiscoveryAudioBackfilled;
+  final Future<void> Function({
+    required int conceptId,
+    required String imageUrl,
+  })? onDiscoveryImageBackfilled;
   final ValueChanged<bool>? onMatchImageAudioCanSubmitChanged;
   final LessonScenario? lessonScenario;
 
@@ -47,6 +51,7 @@ class ExerciseWidget extends StatelessWidget {
     this.onExerciseStart,
     this.onExerciseComplete,
     this.onDiscoveryAudioBackfilled,
+    this.onDiscoveryImageBackfilled,
     this.onMatchImageAudioCanSubmitChanged,
     this.lessonScenario,
   });
@@ -62,6 +67,7 @@ class ExerciseWidget extends StatelessWidget {
           autoPlay: autoPlay,
           onComplete: onComplete,
           onLemmaAudioBackfilled: onDiscoveryAudioBackfilled,
+          onConceptImageBackfilled: onDiscoveryImageBackfilled,
         );
       case ExerciseType.summary:
         return DiscoverySummaryExerciseWidget(

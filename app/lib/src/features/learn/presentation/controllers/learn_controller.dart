@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/learn/data/lesson_service.dart';
+import 'package:archipelago/src/features/learn/domain/concept_id_json.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
@@ -361,6 +362,73 @@ class LearnController extends ChangeNotifier implements FilterState {
             return rawConcept;
           }
           final updatedConceptMap = updateLearningLemmaAudio(rawConcept);
+          if (!identical(updatedConceptMap, rawConcept)) {
+            allConceptsChanged = true;
+          }
+          return updatedConceptMap;
+        }).toList();
+        if (allConceptsChanged) {
+          updatedExerciseData = {
+            ...(exercise.exerciseData ?? <String, dynamic>{}),
+            'all_concepts': updatedAllConcepts,
+          };
+        }
+      }
+
+      if (!identical(updatedConcept, exercise.concept) ||
+          !identical(updatedExerciseData, exercise.exerciseData)) {
+        return exercise.copyWith(
+          concept: updatedConcept,
+          exerciseData: updatedExerciseData,
+        );
+      }
+      return exercise;
+    }).toList();
+
+    if (anyChanged) {
+      _stateController.setExercises(updatedExercises);
+    }
+  }
+
+  /// Backfill a generated/uploaded concept image across all in-memory lesson exercises.
+  ///
+  /// Discovery updates the card locally first; later image exercises read
+  /// [Exercise.concept]['image_url'] from this shared lesson payload.
+  void backfillConceptImageInLesson({
+    required int conceptId,
+    required String imageUrl,
+  }) {
+    final normalizedImageUrl = imageUrl.trim();
+    if (normalizedImageUrl.isEmpty) return;
+    var anyChanged = false;
+
+    Map<String, dynamic> updateConceptImage(Map<String, dynamic> container) {
+      if (conceptIdAsIntFromJson(container) != conceptId) {
+        return container;
+      }
+      final existing = (container['image_url'] as String?)?.trim();
+      if (existing == normalizedImageUrl) {
+        return container;
+      }
+      anyChanged = true;
+      return {
+        ...container,
+        'image_url': normalizedImageUrl,
+      };
+    }
+
+    final updatedExercises = _stateController.exercises.map((exercise) {
+      final updatedConcept = updateConceptImage(exercise.concept);
+      Map<String, dynamic>? updatedExerciseData = exercise.exerciseData;
+
+      final allConcepts = exercise.exerciseData?['all_concepts'];
+      if (allConcepts is List) {
+        var allConceptsChanged = false;
+        final updatedAllConcepts = allConcepts.map((rawConcept) {
+          if (rawConcept is! Map<String, dynamic>) {
+            return rawConcept;
+          }
+          final updatedConceptMap = updateConceptImage(rawConcept);
           if (!identical(updatedConceptMap, rawConcept)) {
             allConceptsChanged = true;
           }

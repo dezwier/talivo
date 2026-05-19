@@ -34,6 +34,10 @@ class DiscoveryExerciseWidget extends StatefulWidget {
     required int lemmaId,
     required String audioPath,
   })? onLemmaAudioBackfilled;
+  final Future<void> Function({
+    required int conceptId,
+    required String imageUrl,
+  })? onConceptImageBackfilled;
 
   const DiscoveryExerciseWidget({
     super.key,
@@ -43,6 +47,7 @@ class DiscoveryExerciseWidget extends StatefulWidget {
     this.autoPlay = false,
     required this.onComplete,
     this.onLemmaAudioBackfilled,
+    this.onConceptImageBackfilled,
   });
 
   @override
@@ -96,6 +101,16 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
     return PairedDictionaryItem.tryFromWorkoutConcept(widget.exercise.concept);
   }
 
+  void _backfillLessonImageIfNeeded(PairedDictionaryItem item) {
+    final imageUrl = item.imageUrl?.trim();
+    if (imageUrl == null || imageUrl.isEmpty) return;
+    final backfill = widget.onConceptImageBackfilled;
+    if (backfill == null) return;
+    unawaited(
+      backfill(conceptId: item.conceptId, imageUrl: imageUrl),
+    );
+  }
+
   Future<PairedDictionaryItem?> _fetchFullConceptItem(
     int conceptId, {
     required List<String> languagesToShow,
@@ -143,6 +158,7 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
       previousItem: previousItem,
     );
     if (updated == null || !mounted) return;
+    _backfillLessonImageIfNeeded(updated);
     setState(() {
       _displayItem = updated;
     });
@@ -361,11 +377,16 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
                   reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,
                   onReportPressed: () =>
                       showReportContentDrawer(context, item: item),
-                  onItemUpdated: (updatedItem) => _refreshDisplayItem(
-                    updatedItem.conceptId,
-                    languagesToShow: languagesToShow,
-                    previousItem: updatedItem,
-                  ),
+                  onItemUpdated: (updatedItem) {
+                    _backfillLessonImageIfNeeded(updatedItem);
+                    unawaited(
+                      _refreshDisplayItem(
+                        updatedItem.conceptId,
+                        languagesToShow: languagesToShow,
+                        previousItem: updatedItem,
+                      ),
+                    );
+                  },
                   onGenerateMissingLemma: showLongPress
                       ? _handleGenerateMissingLemma
                       : null,
