@@ -107,9 +107,12 @@ def _run_grammar_breakdown_prefill(params: dict[str, Any]) -> int:
     if isinstance(langs, list):
         langs = [str(x) for x in langs]
     mi = p.get("max_items", 100)
+    topics = p.get("topics")
     return grammar_breakdown_prefill.run_prefill_job(
         max_items=int(mi) if mi is not None else 100,
         languages=langs,
+        topics=topics,
+        topics_only=bool(p.get("topics_only", False)),
         dry_run=bool(p.get("dry_run", False)),
     )
 

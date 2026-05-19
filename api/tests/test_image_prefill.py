@@ -5,10 +5,8 @@ import pytest
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.crons.jobs.image_prefill import (
-    _candidate_rows,
-    _resolve_topic_filter,
-)
+from app.crons.jobs.image_prefill import _candidate_rows
+from app.crons.topic_filter import resolve_topic_filter
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
@@ -117,8 +115,8 @@ def test_resolve_topic_filter_accepts_id_and_name():
         topic_id = topic.id
 
     with Session(engine) as session:
-        by_id = _resolve_topic_filter(session, [str(topic_id)])
-        by_name = _resolve_topic_filter(session, [topic_name])
+        by_id = resolve_topic_filter(session, [str(topic_id)])
+        by_name = resolve_topic_filter(session, [topic_name])
 
     assert by_id == {topic_id}
     assert by_name == {topic_id}
@@ -127,4 +125,4 @@ def test_resolve_topic_filter_accepts_id_and_name():
 def test_resolve_topic_filter_unknown_name_raises():
     with Session(engine) as session:
         with pytest.raises(ValueError, match="unknown topic name"):
-            _resolve_topic_filter(session, [f"Missing Topic {uuid.uuid4().hex}"])
+            resolve_topic_filter(session, [f"Missing Topic {uuid.uuid4().hex}"])

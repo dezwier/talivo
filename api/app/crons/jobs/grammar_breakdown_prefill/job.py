@@ -33,6 +33,8 @@ for the same (lemma language, explanation language, entry_kind) in one session f
 Options (CLI):
   --max-items N   Stop after N successful generations (default 100)
   --languages     Only lemma/target language codes (e.g. nl fr)
+  --topics        Prioritize lemmas on these topics (id or exact name)
+  --topics-only   With --topics, only lemmas on those topics
   --dry-run       Print ordered work list without calling Gemini
 """
 
@@ -50,6 +52,12 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
+from app.crons.topic_filter import (
+    filter_lemma_native_pairs_by_topics,
+    format_topics_overview,
+    lemma_ids_on_topics,
+    resolve_topic_filter,
+)
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
@@ -102,6 +110,8 @@ def run(
     *,
     max_items: int,
     language_filter: set[str] | None,
+    topics_only: set[int] | None,
+    priority_topics: set[int] | None,
     dry_run: bool,
     cost_stats: LemmaGenerationRunStats | None = None,
 ) -> dict[str, Any]:
@@ -131,6 +141,12 @@ def run(
         invalid_breakdown_pairs=invalid_breakdown_pairs,
     )
 
+    if topics_only is not None:
+        candidates = filter_lemma_native_pairs_by_topics(session, candidates, topics_only)
+        public_candidates = filter_lemma_native_pairs_by_topics(
+            session, public_candidates, topics_only
+        )
+
     combo_lemma_card_rows, _total_distinct_lemmas, total_card_rows = _lemma_and_card_counts_missing_by_combo(
         session,
         pair_user_counts=pair_user_counts,
@@ -155,10 +171,14 @@ def run(
         ranked.append((lemma_id, target, native, lc, uc, 1))
         seen_ranked.add(key)
 
+    on_priority_topics: set[int] = set()
     topic_name_by_lemma: dict[int, str] = {}
     if ranked:
         lemma_ids = {lemma_id for lemma_id, _, _, _, _, _ in ranked}
-        for lemma_id_raw, topic_name_raw in session.exec(
+        if priority_topics is not None:
+            on_priority_topics = lemma_ids_on_topics(session, lemma_ids, priority_topics)
+        topic_ids_for_name = priority_topics if priority_topics is not None else None
+        topic_name_stmt = (
             select(
                 Lemma.id,
                 func.max(func.lower(func.trim(Topic.name))),
@@ -168,8 +188,17 @@ def run(
             .join(ConceptTopic, ConceptTopic.concept_id == Concept.id)
             .join(Topic, Topic.id == ConceptTopic.topic_id)
             .where(Lemma.id.in_(lemma_ids))
-            .where(Topic.visibility == TopicVisibility.PUBLIC.value)
-            .group_by(Lemma.id)
+        )
+        if topic_ids_for_name is not None:
+            topic_name_stmt = topic_name_stmt.where(
+                Topic.id.in_(list(topic_ids_for_name))
+            )
+        else:
+            topic_name_stmt = topic_name_stmt.where(
+                Topic.visibility == TopicVisibility.PUBLIC.value
+            )
+        for lemma_id_raw, topic_name_raw in session.exec(
+            topic_name_stmt.group_by(Lemma.id)
         ).all():
             if lemma_id_raw is None:
                 continue
@@ -186,6 +215,8 @@ def run(
     ranked.sort(key=lambda r: r[3], reverse=True)
     ranked.sort(key=lambda r: topic_name_by_lemma.get(r[0], ""), reverse=True)
     ranked.sort(key=lambda r: r[5])
+    if priority_topics is not None:
+        ranked.sort(key=lambda r: 0 if r[0] in on_priority_topics else 1)
 
     n_candidates = len(ranked)
     batch_n = min(max_items, n_candidates) if n_candidates else 0
@@ -194,6 +225,18 @@ def run(
 
     print("=== grammar_breakdown_prefill: start overview ===", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
+    if priority_topics is not None:
+        print(
+            f"Priority topics: {format_topics_overview(session, priority_topics)}",
+            flush=True,
+        )
+        if topics_only is not None:
+            print("Topics mode: only lemmas on listed topics", flush=True)
+        else:
+            print(
+                "Topics mode: prioritize listed topics, then other candidates",
+                flush=True,
+            )
     if invalid_breakdown_pairs:
         print(
             f"Unusable stored grammar_breakdown row(s) (invalid JSON or shape; same as API not-cached): "
@@ -330,14 +373,30 @@ def run_prefill_job(
     *,
     max_items: int = 100,
     languages: list[str] | None = None,
+    topics: list[str | int] | None = None,
+    topics_only: bool = False,
     dry_run: bool = False,
 ) -> int:
     if languages is not None and len(languages) == 0:
         print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
         return 1
+    if topics is not None and len(topics) == 0:
+        print("ERROR: topics list must be non-empty when provided", file=sys.stderr)
+        return 1
     filter_set: set[str] | None = None
     if languages is not None:
         filter_set = {c.lower() for c in languages}
+    priority_topics_set: set[int] | None = None
+    topics_only_set: set[int] | None = None
+    if topics is not None:
+        try:
+            with Session(engine) as session:
+                priority_topics_set = resolve_topic_filter(session, topics)
+                if topics_only:
+                    topics_only_set = priority_topics_set
+        except ValueError as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            return 1
 
     # Keep cron output clean: terminal prints concise progress lines; logs only warn/error.
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
@@ -354,6 +413,8 @@ def run_prefill_job(
                 session,
                 max_items=max_items,
                 language_filter=filter_set,
+                topics_only=topics_only_set,
+                priority_topics=priority_topics_set,
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
             )
@@ -408,6 +469,18 @@ def main() -> int:
         help="Only lemmas whose language_code is one of these (e.g. nl jp)",
     )
     parser.add_argument(
+        "--topics",
+        nargs="+",
+        default=None,
+        metavar="ID_OR_NAME",
+        help="Prioritize lemmas on these topics (numeric id or exact name)",
+    )
+    parser.add_argument(
+        "--topics-only",
+        action="store_true",
+        help="With --topics, only lemmas on those topics",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="List prioritized work without calling Gemini",
@@ -416,9 +489,14 @@ def main() -> int:
     if args.languages is not None and len(args.languages) == 0:
         print("ERROR: --languages requires at least one code", file=sys.stderr)
         return 1
+    if args.topics_only and args.topics is None:
+        print("ERROR: --topics-only requires --topics", file=sys.stderr)
+        return 1
 
     return run_prefill_job(
         max_items=max(1, args.max_items),
         languages=args.languages,
+        topics=args.topics,
+        topics_only=args.topics_only,
         dry_run=args.dry_run,
     )

@@ -49,6 +49,11 @@ from app.core.config import settings
 from app.core.database import engine
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
+from app.crons.topic_filter import (
+    concept_ids_on_topics,
+    format_topics_overview,
+    resolve_topic_filter,
+)
 from app.models.enums import TopicVisibility
 from app.models.topic import Topic
 from app.models.user import User
@@ -119,74 +124,6 @@ def _db_target_line(database_url: str) -> str:
         return "DATABASE_URL set (could not parse for display)."
 
 
-def _resolve_topic_filter(session: Session, topics: list[str | int]) -> set[int]:
-    """Resolve topic ids and case-insensitive exact names to topic ids."""
-    resolved: set[int] = set()
-    unknown_ids: list[int] = []
-    unknown_names: list[str] = []
-
-    for raw in topics:
-        token = str(raw).strip()
-        if not token:
-            continue
-        if token.isdigit():
-            topic_id = int(token)
-            if session.get(Topic, topic_id) is None:
-                unknown_ids.append(topic_id)
-                continue
-            resolved.add(topic_id)
-            continue
-
-        matches = session.exec(
-            select(Topic.id).where(func.lower(func.trim(Topic.name)) == token.lower())
-        ).all()
-        if not matches:
-            unknown_names.append(token)
-            continue
-        resolved.update(int(row[0]) for row in matches if row[0] is not None)
-
-    if unknown_ids or unknown_names:
-        parts: list[str] = []
-        if unknown_ids:
-            parts.append(f"unknown topic id(s): {', '.join(str(i) for i in unknown_ids)}")
-        if unknown_names:
-            parts.append(f"unknown topic name(s): {', '.join(repr(n) for n in unknown_names)}")
-        raise ValueError("; ".join(parts))
-
-    if not resolved:
-        raise ValueError("topics list did not resolve to any topic ids")
-
-    return resolved
-
-
-def _format_topics_overview(session: Session, topic_ids: set[int]) -> str:
-    parts: list[str] = []
-    for topic_id in sorted(topic_ids):
-        topic = session.get(Topic, topic_id)
-        if topic is None:
-            parts.append(str(topic_id))
-        else:
-            parts.append(f"{topic_id} ({topic.name})")
-    return ", ".join(parts)
-
-
-def _concept_ids_on_topics(
-    session: Session,
-    concept_ids: set[int],
-    topic_ids: set[int],
-) -> set[int]:
-    if not concept_ids or not topic_ids:
-        return set()
-    rows = _exec_rows_with_retry(
-        session,
-        select(ConceptTopic.concept_id)
-        .where(ConceptTopic.concept_id.in_(list(concept_ids)))
-        .where(ConceptTopic.topic_id.in_(list(topic_ids))),
-        label="priority topic membership",
-    )
-    return {int(row[0]) for row in rows if row[0] is not None}
-
-
 def _candidate_rows(
     session: Session,
     *,
@@ -245,7 +182,7 @@ def _candidate_rows(
     if out:
         concept_ids = {concept_id for concept_id, _, _ in out}
         if priority_topics is not None:
-            on_priority_topics = _concept_ids_on_topics(session, concept_ids, priority_topics)
+            on_priority_topics = concept_ids_on_topics(session, concept_ids, priority_topics)
         topic_ids_for_name = priority_topics if priority_topics is not None else None
         for concept_id_raw, topic_name_raw in _exec_rows_with_retry(
             session,
@@ -300,7 +237,7 @@ def run(
     print(f"Candidates: {n_candidates}", flush=True)
     if priority_topics is not None:
         print(
-            f"Priority topics: {_format_topics_overview(session, priority_topics)}",
+            f"Priority topics: {format_topics_overview(session, priority_topics)}",
             flush=True,
         )
         if topics_only is not None:
@@ -428,7 +365,7 @@ def run_prefill_job(
     if topics is not None:
         try:
             with Session(engine) as session:
-                priority_topics_set = _resolve_topic_filter(session, topics)
+                priority_topics_set = resolve_topic_filter(session, topics)
                 if topics_only:
                     topics_only_set = priority_topics_set
         except ValueError as e:
