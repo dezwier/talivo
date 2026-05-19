@@ -166,12 +166,14 @@ class DictionaryService {
     List<String> visibleLanguageCodes, {
     int? userId,
     String? nativeLanguageCode,
+    bool includeHiddenScripts = false,
   }) async {
     return await _fetchLemmas(
       conceptId,
       visibleLanguageCodes,
       userId: userId,
       nativeLanguageCode: nativeLanguageCode,
+      includeHiddenScripts: includeHiddenScripts,
     );
   }
 
@@ -351,6 +353,7 @@ class DictionaryService {
     List<String> visibleLanguageCodes, {
     int? userId,
     String? nativeLanguageCode,
+    bool includeHiddenScripts = false,
   }) async {
     final params = <String, String>{};
     if (userId != null) {
@@ -359,6 +362,9 @@ class DictionaryService {
     final nativeCode = nativeLanguageCode?.trim().toLowerCase();
     if (nativeCode != null && nativeCode.isNotEmpty) {
       params['native_language_code'] = nativeCode;
+    }
+    if (includeHiddenScripts) {
+      params['include_hidden_scripts'] = 'true';
     }
     final query = params.entries.map((e) => '${e.key}=${e.value}').join('&');
     final path = query.isEmpty

@@ -188,12 +188,14 @@ def normalize_script_text_request(script_texts: Any) -> list[dict[str, str]]:
 def build_lemma_script_payloads(
     session: Session,
     lemma_ids: list[int],
+    *,
+    visible_only: bool = True,
 ) -> dict[int, list[dict[str, object]]]:
     """Build script payloads grouped by lemma id for API responses."""
     if not lemma_ids:
         return {}
 
-    rows = session.exec(
+    query = (
         select(
             Lemma.id,
             Script.code,
@@ -203,6 +205,7 @@ def build_lemma_script_payloads(
             LanguageScript.learning_order,
             LemmaScript.text,
             Script.learning_font_size,
+            Script.show_in_app,
         )
         .select_from(Lemma)
         .join(
@@ -215,11 +218,12 @@ def build_lemma_script_payloads(
             (LemmaScript.lemma_id == Lemma.id)
             & (LemmaScript.script_id == LanguageScript.script_id),
         )
-        .where(
-            Lemma.id.in_(lemma_ids),  # type: ignore[arg-type]
-            Script.show_in_app == True,  # noqa: E712
-        )
-        .order_by(Lemma.id.asc(), LanguageScript.learning_order.asc())
+        .where(Lemma.id.in_(lemma_ids))  # type: ignore[arg-type]
+    )
+    if visible_only:
+        query = query.where(Script.show_in_app == True)  # noqa: E712
+    rows = session.exec(
+        query.order_by(Lemma.id.asc(), LanguageScript.learning_order.asc())
     ).all()
 
     payloads: dict[int, list[dict[str, object]]] = {}
@@ -234,6 +238,7 @@ def build_lemma_script_payloads(
                 "learning_order": int(row[5]),
                 "text": str(row[6] or ""),
                 "learning_font_size": float(row[7] or 1.2),
+                "show_in_app": bool(row[8]),
             }
         )
     return payloads

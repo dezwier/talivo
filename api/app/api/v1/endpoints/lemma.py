@@ -61,6 +61,7 @@ async def get_lemmas(
 async def get_lemmas_by_concept_id(
     concept_id: int,
     native_language_code: Optional[str] = None,
+    include_hidden_scripts: bool = False,
     current_user: Optional[User] = Depends(get_current_user_optional),
     session: Session = Depends(get_session),
 ):
@@ -70,6 +71,7 @@ async def get_lemmas_by_concept_id(
         concept_id=concept_id,
         native_language_code=native_language_code,
         current_user=current_user,
+        include_hidden_scripts=include_hidden_scripts,
     )
 
 

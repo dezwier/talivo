@@ -145,6 +145,8 @@ def attach_grammar_tags(
     session: Session,
     lemmas: Iterable[Lemma],
     native_code: str,
+    *,
+    include_hidden_scripts: bool = False,
 ) -> List[LemmaWithUserDataResponse]:
     """Build per-concept lemma responses with localized grammar tags.
 
@@ -154,7 +156,9 @@ def attach_grammar_tags(
     """
     lemmas_list = list(lemmas)
     script_payloads = build_lemma_script_payloads(
-        session, [lemma.id for lemma in lemmas_list if lemma.id is not None]
+        session,
+        [lemma.id for lemma in lemmas_list if lemma.id is not None],
+        visible_only=not include_hidden_scripts,
     )
     tags_by_lemma = _grammar_tags_by_lemma_id(
         session,
