@@ -1354,11 +1354,11 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get learnTutorialLearnBinButton =>
-      'Learn 4 new cards in a tailored lesson that maximises retention.';
+      'Išmokite 4 naujas korteles pritaikytoje pamokoje, kuri maksimaliai sustiprina įsiminimą.';
 
   @override
   String get learnTutorialPracticeButton =>
-      'Practice freely your learned cards, without tracking results.';
+      'Laisvai praktikuokite išmoktas korteles, nefiksuodami rezultatų.';
 
   @override
   String get learnTutorialDueButton =>
@@ -1366,7 +1366,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get learnTutorialFilterButton =>
-      'Filter your lessons to focus learning on specific cards or topics.';
+      'Filtruokite pamokas, kad sutelktumėte mokymąsi į konkrečias korteles ar temas.';
 
   @override
   String get learnTutorialLanguageFeatures =>

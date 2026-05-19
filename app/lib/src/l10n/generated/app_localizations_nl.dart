@@ -1349,11 +1349,11 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get learnTutorialLearnBinButton =>
-      'Learn 4 new cards in a tailored lesson that maximises retention.';
+      'Leer 4 nieuwe kaarten in een afgestemde les die het onthouden maximaliseert.';
 
   @override
   String get learnTutorialPracticeButton =>
-      'Practice freely your learned cards, without tracking results.';
+      'Oefen vrij met je geleerde kaarten, zonder resultaten bij te houden.';
 
   @override
   String get learnTutorialDueButton =>
@@ -1361,7 +1361,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get learnTutorialFilterButton =>
-      'Filter your lessons to focus learning on specific cards or topics.';
+      'Filter je lessen om te focussen op specifieke kaarten of onderwerpen.';
 
   @override
   String get learnTutorialLanguageFeatures =>
