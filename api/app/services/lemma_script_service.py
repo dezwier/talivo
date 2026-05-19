@@ -10,16 +10,33 @@ from app.models.models import LanguageScript, Lemma, LemmaScript, Script
 from app.utils.text_utils import ensure_capitalized
 
 
-def get_language_scripts(session: Session, language_code: str) -> list[tuple[LanguageScript, Script]]:
+def get_language_scripts(
+    session: Session,
+    language_code: str,
+    *,
+    visible_only: bool = False,
+) -> list[tuple[LanguageScript, Script]]:
     """Return configured scripts for a language ordered by learning_order."""
+    query = (
+        select(LanguageScript, Script)
+        .join(Script, Script.id == LanguageScript.script_id)
+        .where(LanguageScript.language_code == language_code)
+    )
+    if visible_only:
+        query = query.where(Script.show_in_app == True)  # noqa: E712
     return list(
         session.exec(
-            select(LanguageScript, Script)
-            .join(Script, Script.id == LanguageScript.script_id)
-            .where(LanguageScript.language_code == language_code)
-            .order_by(LanguageScript.learning_order.asc())
+            query.order_by(LanguageScript.learning_order.asc())
         ).all()
     )
+
+
+def get_visible_language_scripts(
+    session: Session,
+    language_code: str,
+) -> list[tuple[LanguageScript, Script]]:
+    """Return app-visible scripts for a language ordered by learning_order."""
+    return get_language_scripts(session, language_code, visible_only=True)
 
 
 def build_script_prompt_metadata(
@@ -198,7 +215,10 @@ def build_lemma_script_payloads(
             (LemmaScript.lemma_id == Lemma.id)
             & (LemmaScript.script_id == LanguageScript.script_id),
         )
-        .where(Lemma.id.in_(lemma_ids))  # type: ignore[arg-type]
+        .where(
+            Lemma.id.in_(lemma_ids),  # type: ignore[arg-type]
+            Script.show_in_app == True,  # noqa: E712
+        )
         .order_by(Lemma.id.asc(), LanguageScript.learning_order.asc())
     ).all()
 

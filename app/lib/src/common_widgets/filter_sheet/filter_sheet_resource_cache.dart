@@ -149,7 +149,7 @@ class FilterSheetResourceCache {
     final copy = rows.map((m) => Map<String, dynamic>.from(m)).toList();
     _languageScripts[_scriptsMemKey(code)] =
         _Stamped(copy, DateTime.now());
-    final name = 'filter_lang_scripts_$code';
+    final name = 'filter_lang_scripts_v2_$code';
     ApiResponseCache.instance.set(name, 0, jsonEncode(copy));
   }
 
@@ -158,7 +158,7 @@ class FilterSheetResourceCache {
   ) async {
     final code = languageCode.trim().toLowerCase();
     if (code.isEmpty) return null;
-    final name = 'filter_lang_scripts_$code';
+    final name = 'filter_lang_scripts_v2_$code';
     final raw = await ApiResponseCache.instance.get(
       name,
       0,

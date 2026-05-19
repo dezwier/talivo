@@ -3,6 +3,10 @@ Populate language_script rows from languages and script tables.
 
 Usage:
     cd api && python scripts/populate_language_scripts.py
+
+Note: script.show_in_app is managed by Alembic migrations (e.g. hiragana is hidden).
+This script only upserts the language_script rows listed below; it does not delete
+extra links or modify show_in_app.
 """
 from sqlmodel import Session, select
 
@@ -30,7 +34,7 @@ LANGUAGE_SCRIPT_CODES = {
     "tr": ["latin"],
     "ev": ["latin"],
     "ee": ["latin"],
-    "jp": ["latin_translit", "kanji"],
+    "jp": ["latin_translit", "kanji", "hiragana"],
     "zh": ["latin_translit", "han_simplified", "han_traditional"],
     "ar": ["latin_translit", "arabic"],
     "el": ["latin_translit", "greek"],
@@ -51,9 +55,8 @@ DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
 }
 
 PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
-    # Align pronunciation script with native script defaults.
-    # Japanese is intentionally set to kanji per product decision.
-    "jp": "kanji",
+    # Japanese TTS uses hiragana (hidden auxiliary script).
+    "jp": "hiragana",
     "zh": "han_simplified",
     "ar": "arabic",
     "el": "greek",

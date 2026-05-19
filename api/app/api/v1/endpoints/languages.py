@@ -40,7 +40,10 @@ async def get_language_scripts(
     rows = session.exec(
         select(LanguageScript, Script)
         .join(Script, Script.id == LanguageScript.script_id)
-        .where(LanguageScript.language_code == language_code.lower())
+        .where(
+            LanguageScript.language_code == language_code.lower(),
+            Script.show_in_app == True,  # noqa: E712
+        )
         .order_by(LanguageScript.learning_order)
     ).all()
     return LanguageScriptsResponse(

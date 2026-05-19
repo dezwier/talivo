@@ -4,7 +4,7 @@ Prefill missing/incomplete lemmas for concept-language combinations.
 Candidate unit: (concept_id, language_code) where language_code is a user's learning language and:
 - the user has dictionary visibility to the concept (owner/shared/public),
 - the lemma for that concept-language is missing or incomplete
-  (missing default script text, ipa, or description).
+  (missing default script text, pronunciation script text, ipa, or description).
 
 Priority:
 1) direct dictionary users (desc)
@@ -54,7 +54,10 @@ from app.models.topic import Topic
 from app.models.user import User
 from app.models.enums import TopicVisibility
 from app.services.filter_service import concept_dictionary_visible_for_user
-from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.lemma_script_service import (
+    build_default_script_text_subquery,
+    build_pronunciation_script_text_subquery,
+)
 
 logger = logging.getLogger(__name__)
 GENERATION_ATTEMPTS = 3
@@ -160,6 +163,7 @@ def _candidate_rows(
       (lower priority tie-breaker only)
     """
     default_text_subquery = build_default_script_text_subquery()
+    pronunciation_text_subquery = build_pronunciation_script_text_subquery()
     learning_lang = func.lower(func.trim(User.lang_learning))
     native_lang = func.lower(func.trim(User.lang_native))
     allowed_concepts = None
@@ -176,6 +180,8 @@ def _candidate_rows(
                 Lemma.id.is_(None),
                 default_text_subquery.c.default_text.is_(None),
                 func.trim(default_text_subquery.c.default_text) == "",
+                pronunciation_text_subquery.c.pronunciation_text.is_(None),
+                func.trim(pronunciation_text_subquery.c.pronunciation_text) == "",
                 Lemma.ipa.is_(None),
                 func.trim(Lemma.ipa) == "",
                 Lemma.description.is_(None),
@@ -201,6 +207,10 @@ def _candidate_rows(
             ),
         )
         .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+        .outerjoin(
+            pronunciation_text_subquery,
+            pronunciation_text_subquery.c.lemma_id == Lemma.id,
+        )
         .where(_missing_or_incomplete_for(learning_lang))
     )
     if allowed_concepts is not None:
@@ -224,6 +234,10 @@ def _candidate_rows(
             ),
         )
         .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+        .outerjoin(
+            pronunciation_text_subquery,
+            pronunciation_text_subquery.c.lemma_id == Lemma.id,
+        )
         .where(_missing_or_incomplete_for(native_lang))
     )
     if allowed_concepts is not None:
@@ -259,6 +273,10 @@ def _candidate_rows(
             ),
         )
         .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+        .outerjoin(
+            pronunciation_text_subquery,
+            pronunciation_text_subquery.c.lemma_id == Lemma.id,
+        )
         .where(Topic.visibility == TopicVisibility.PUBLIC.value)
         .where(_missing_or_incomplete_for(learning_lang))
         .group_by(Concept.id, learning_lang)

@@ -20,8 +20,10 @@ from app.services.lemma_service import create_or_update_lemma_from_llm_data, val
 from app.services import audio_service
 from app.services.lemma_script_service import (
     build_lemma_script_payloads,
+    build_script_prompt_metadata,
     get_default_script_text_for_lemma,
     get_pronunciation_script_text_for_lemma,
+    get_visible_language_scripts,
 )
 from app.services.prompt_service import (
     _LEMMA_SOURCE_DELIM,
@@ -541,7 +543,20 @@ def test_get_pronunciation_script_text_for_lemma_uses_marked_script(test_user):
         if session.get(Script, 12) is None:
             session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
         if session.get(Script, 10) is None:
-            session.add(Script(id=10, code="hiragana", name="Hiragana", type="syllabary"))
+            session.add(
+                Script(
+                    id=10,
+                    code="hiragana",
+                    name="Hiragana",
+                    type="syllabary",
+                    show_in_app=False,
+                )
+            )
+        else:
+            hiragana = session.get(Script, 10)
+            assert hiragana is not None
+            hiragana.show_in_app = False
+            session.add(hiragana)
         session.commit()
 
         if session.get(LanguageScript, ("jp", 12)) is None:
@@ -615,7 +630,20 @@ def test_generate_and_store_lemma_audio_prefers_pronunciation_and_fallbacks(
         if session.get(Script, 12) is None:
             session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
         if session.get(Script, 10) is None:
-            session.add(Script(id=10, code="hiragana", name="Hiragana", type="syllabary"))
+            session.add(
+                Script(
+                    id=10,
+                    code="hiragana",
+                    name="Hiragana",
+                    type="syllabary",
+                    show_in_app=False,
+                )
+            )
+        else:
+            hiragana = session.get(Script, 10)
+            assert hiragana is not None
+            hiragana.show_in_app = False
+            session.add(hiragana)
         session.commit()
 
         if session.get(LanguageScript, ("jp", 12)) is None:
@@ -729,3 +757,135 @@ def test_build_lemma_script_payloads_includes_learning_font_size(test_user):
             for r in rows
             if r["script_code"] == "latin"
         )
+
+
+def test_build_lemma_script_payloads_excludes_hidden_scripts(test_user):
+    """Hidden scripts (show_in_app=false) are stored but omitted from API payloads."""
+    user, _ = test_user
+    with Session(engine) as session:
+        if session.get(Language, "jp") is None:
+            session.add(Language(code="jp", name="Japanese"))
+            session.commit()
+
+        if session.get(Script, 12) is None:
+            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
+        if session.get(Script, 2) is None:
+            session.add(
+                Script(id=2, code="latin_translit", name="Latin (Transliteration)", type="alphabet")
+            )
+        if session.get(Script, 10) is None:
+            session.add(
+                Script(
+                    id=10,
+                    code="hiragana",
+                    name="Hiragana",
+                    type="syllabary",
+                    show_in_app=False,
+                )
+            )
+        else:
+            hiragana = session.get(Script, 10)
+            assert hiragana is not None
+            hiragana.show_in_app = False
+            session.add(hiragana)
+        session.commit()
+
+        for script_id, order, is_default, is_pronunciation in (
+            (2, 1, False, False),
+            (12, 2, True, False),
+            (10, 3, False, True),
+        ):
+            if session.get(LanguageScript, ("jp", script_id)) is None:
+                session.add(
+                    LanguageScript(
+                        language_code="jp",
+                        script_id=script_id,
+                        is_default=is_default,
+                        is_pronunciation=is_pronunciation,
+                        learning_order=order,
+                    )
+                )
+        session.commit()
+
+        concept = Concept(user_id=user.id, term="HiddenScriptTest")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="jp",
+            entry_kind="word",
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.flush()
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=12, text="雨"))
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=10, text="あめ"))
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=2, text="ame"))
+        session.commit()
+
+        payloads = build_lemma_script_payloads(session, [lemma.id])
+        codes = {row["script_code"] for row in payloads[lemma.id]}
+        assert codes == {"latin_translit", "kanji"}
+        assert "hiragana" not in codes
+
+
+def test_build_script_prompt_metadata_includes_hidden_scripts(test_user):
+    """Lemma generation prompts include hidden auxiliary scripts like hiragana."""
+    user, _ = test_user
+    with Session(engine) as session:
+        if session.get(Language, "jp") is None:
+            session.add(Language(code="jp", name="Japanese"))
+            session.commit()
+
+        if session.get(Script, 12) is None:
+            session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
+        if session.get(Script, 10) is None:
+            session.add(
+                Script(
+                    id=10,
+                    code="hiragana",
+                    name="Hiragana",
+                    type="syllabary",
+                    show_in_app=False,
+                )
+            )
+        else:
+            hiragana = session.get(Script, 10)
+            assert hiragana is not None
+            hiragana.show_in_app = False
+            session.add(hiragana)
+        session.commit()
+
+        if session.get(LanguageScript, ("jp", 12)) is None:
+            session.add(
+                LanguageScript(
+                    language_code="jp",
+                    script_id=12,
+                    is_default=True,
+                    is_pronunciation=False,
+                    learning_order=1,
+                )
+            )
+        if session.get(LanguageScript, ("jp", 10)) is None:
+            session.add(
+                LanguageScript(
+                    language_code="jp",
+                    script_id=10,
+                    is_default=False,
+                    is_pronunciation=True,
+                    learning_order=2,
+                )
+            )
+        session.commit()
+
+        metadata = build_script_prompt_metadata(session, "jp")
+        codes = {str(row["script_code"]) for row in metadata}
+        assert "kanji" in codes
+        assert "hiragana" in codes
+
+        visible = get_visible_language_scripts(session, "jp")
+        visible_codes = {script.code for _, script in visible}
+        assert visible_codes == {"kanji"}

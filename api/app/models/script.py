@@ -29,6 +29,8 @@ class Script(SQLModel, table=True):
             server_default="1.2",
         ),
     )
+    # When false, script text is generated/stored but hidden from cards, filters, and lessons.
+    show_in_app: bool = Field(default=True)
 
     language_links: List["LanguageScript"] = Relationship(back_populates="script")
     lemma_links: List["LemmaScript"] = Relationship(back_populates="script")
