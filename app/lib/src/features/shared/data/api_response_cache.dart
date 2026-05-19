@@ -21,7 +21,7 @@ class ApiResponseCache {
   static final ApiResponseCache instance = ApiResponseCache._();
 
   String _key(String name, int? userId) {
-    return '${_keyPrefix}${name}_${userId ?? 0}';
+    return '$_keyPrefix${name}_${userId ?? 0}';
   }
 
   /// Returns cached JSON payload if present and not expired; otherwise null.

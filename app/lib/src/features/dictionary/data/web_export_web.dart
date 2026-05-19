@@ -1,3 +1,6 @@
+// Web-only export helper; dart:html is intentional until migrated to package:web.
+// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
+
 import 'dart:html' as html show AnchorElement, Blob, Url;
 
 /// Web-specific implementation for downloading files (PDF or HTML).

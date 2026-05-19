@@ -1,4 +1,5 @@
 /// Statistics domain models for profile page.
+library;
 
 class LanguageStat {
   final String languageCode;

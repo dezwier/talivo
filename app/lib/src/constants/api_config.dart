@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'package:archipelago/src/constants/api_key_env_stub.dart'
@@ -70,7 +70,7 @@ class ApiConfig {
     }
     if (!_apiKeyConfigLogged) {
       _apiKeyConfigLogged = true;
-      print('flutter: API key sent with requests: ${key.isNotEmpty}');
+      debugPrint('flutter: API key sent with requests: ${key.isNotEmpty}');
     }
     return headers;
   }

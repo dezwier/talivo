@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 // One-off script to rename ARB keys per the strict naming convention.
 // Run from app dir: dart run tool/arb_rename_keys.dart
 // Pass --dart to also update Dart references in lib/.
@@ -457,6 +458,6 @@ void _processFile(File file, Map<String, String> mapping) {
     sorted[k] = newMap[k];
   }
   const encoder = JsonEncoder.withIndent('  ');
-  file.writeAsStringSync(encoder.convert(sorted) + '\n');
+  file.writeAsStringSync('${encoder.convert(sorted)}\n');
   print('Updated ${file.path}');
 }

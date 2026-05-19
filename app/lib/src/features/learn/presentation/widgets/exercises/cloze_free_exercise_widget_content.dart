@@ -75,9 +75,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     );
     final evalItem =
         PairedDictionaryItem.tryFromWorkoutConcept(exerciseConcept);
-    final evalLearningCard = evalItem == null
-        ? null
-        : evalItem.getCardByLanguage(learningLanguageCode);
+    final evalLearningCard = evalItem?.getCardByLanguage(learningLanguageCode);
     final entryKind = evalItem
         ?.getCardByLanguage(learningLanguageCode)
         ?.entryKind

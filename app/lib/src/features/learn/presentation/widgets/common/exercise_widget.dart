@@ -81,7 +81,7 @@ class ExerciseWidget extends StatelessWidget {
         // Use a unique key that includes exercise ID and concept ID to ensure widget recreation
         final conceptIdMatchInfo = exercise.concept.conceptId;
         return MatchInfoImageExerciseWidget(
-          key: ValueKey('matchInfoImage_${exercise.id}_${conceptIdMatchInfo}'),
+          key: ValueKey('matchInfoImage_${exercise.id}_$conceptIdMatchInfo'),
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,
@@ -95,7 +95,7 @@ class ExerciseWidget extends StatelessWidget {
         final conceptIdMatchAudio = exercise.concept.conceptId;
         return MatchAudioImageExerciseWidget(
           key:
-              ValueKey('matchAudioImage_${exercise.id}_${conceptIdMatchAudio}'),
+              ValueKey('matchAudioImage_${exercise.id}_$conceptIdMatchAudio'),
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,
@@ -110,7 +110,7 @@ class ExerciseWidget extends StatelessWidget {
         final conceptIdMatchImageInfo = exercise.concept.conceptId;
         return MatchImageInfoExerciseWidget(
           key: ValueKey(
-              'matchImageInfo_${exercise.id}_${conceptIdMatchImageInfo}'),
+              'matchImageInfo_${exercise.id}_$conceptIdMatchImageInfo'),
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,
@@ -127,7 +127,7 @@ class ExerciseWidget extends StatelessWidget {
         return MatchImageAudioExerciseWidget(
           key: matchImageAudioKey ??
               ValueKey(
-                  'matchImageAudio_${exercise.id}_${conceptIdMatchImageAudio}'),
+                  'matchImageAudio_${exercise.id}_$conceptIdMatchImageAudio'),
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,
@@ -143,7 +143,7 @@ class ExerciseWidget extends StatelessWidget {
         final conceptIdMatchDescriptionPhrase = exercise.concept.conceptId;
         return MatchDescriptionPhraseExerciseWidget(
           key: ValueKey(
-              'matchDescriptionPhrase_${exercise.id}_${conceptIdMatchDescriptionPhrase}'),
+              'matchDescriptionPhrase_${exercise.id}_$conceptIdMatchDescriptionPhrase'),
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,
@@ -158,7 +158,7 @@ class ExerciseWidget extends StatelessWidget {
         final conceptIdMatchPhraseDescription = exercise.concept.conceptId;
         return MatchPhraseDescriptionExerciseWidget(
           key: ValueKey(
-              'matchPhraseDescription_${exercise.id}_${conceptIdMatchPhraseDescription}'),
+              'matchPhraseDescription_${exercise.id}_$conceptIdMatchPhraseDescription'),
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,
@@ -173,7 +173,7 @@ class ExerciseWidget extends StatelessWidget {
         final conceptIdScaffoldFromImage = exercise.concept.conceptId;
         return ScaffoldFromImageExerciseWidget(
           key: ValueKey(
-              'scaffoldFromImage_${exercise.id}_${conceptIdScaffoldFromImage}'),
+              'scaffoldFromImage_${exercise.id}_$conceptIdScaffoldFromImage'),
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,

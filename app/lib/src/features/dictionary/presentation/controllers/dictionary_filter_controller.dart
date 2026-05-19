@@ -13,7 +13,7 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   List<String> _visibleLanguageCodes = []; // Visible languages
   
   // Own lemmas filter state
-  bool _ownLemmasFilter = false; // Filter for own user id cards
+  final bool _ownLemmasFilter = false; // Filter for own user id cards
 
   // Include with filter state
   bool _hasImages = true; // Show concepts with images (default: true, means exclude missing images)
@@ -39,12 +39,19 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
   @override
   Set<String> get selectedLearningStatus => _selectedLearningStatus;
   // Used for API params (getEffective*), not in filter sheet UI
+  @override
   bool get hasImages => _hasImages;
+  @override
   bool get hasNoImages => _hasNoImages;
+  @override
   bool get hasAudio => _hasAudio;
+  @override
   bool get hasNoAudio => _hasNoAudio;
+  @override
   bool get isComplete => _isComplete;
+  @override
   bool get isIncomplete => _isIncomplete;
+  @override
   Set<int> get selectedLeitnerBins => _selectedLeitnerBins;
   Set<String> get selectedLearningScriptCodes => _selectedLearningScriptCodes;
 

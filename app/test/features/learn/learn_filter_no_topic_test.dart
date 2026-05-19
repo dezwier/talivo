@@ -85,7 +85,7 @@ void main() {
       const allTopicIds = {1, 2, 3};
       const prefs = ConceptFilterSheetPrefs(
         topicMode: ConceptTopicFilterMode.subset,
-        topicIds: const <int>{},
+        topicIds: <int>{},
         includeWithoutTopic: true,
         hasImages: true,
         hasNoImages: true,
@@ -93,9 +93,9 @@ void main() {
         hasNoAudio: true,
         isComplete: true,
         isIncomplete: true,
-        leitnerBins: const {1},
-        learningStatus: const {'new'},
-        learningScriptCodes: const <String>{},
+        leitnerBins: {1},
+        learningStatus: {'new'},
+        learningScriptCodes: <String>{},
       );
 
       final applied = prefs.topicIds.intersection(allTopicIds);

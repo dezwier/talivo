@@ -12,14 +12,13 @@ class ApiException implements Exception {
 
 /// Exception for network/connection errors
 class NetworkException extends ApiException {
-  NetworkException(String message, {dynamic originalError})
-      : super(message, originalError: originalError);
+  NetworkException(super.message, {super.originalError});
 }
 
 /// Exception for HTTP errors (4xx, 5xx)
 class HttpException extends ApiException {
-  HttpException(String message, int statusCode, {dynamic originalError})
-      : super(message, statusCode: statusCode, originalError: originalError);
+  HttpException(super.message, int statusCode, {super.originalError})
+      : super(statusCode: statusCode);
 }
 
 /// Exception for authentication errors (401)
@@ -50,6 +49,5 @@ class ValidationException extends HttpException {
 
 /// Exception for server errors (500+)
 class ServerException extends HttpException {
-  ServerException(String message, int statusCode, {dynamic originalError})
-      : super(message, statusCode, originalError: originalError);
+  ServerException(super.message, super.statusCode, {super.originalError});
 }

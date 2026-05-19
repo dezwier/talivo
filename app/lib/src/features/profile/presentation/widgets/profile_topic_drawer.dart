@@ -78,7 +78,7 @@ class _TopicDrawerState extends State<TopicDrawer> {
   static const int _pageSize = 20;
 
   // Language visibility setup
-  Map<String, bool> _languageVisibility = {};
+  final Map<String, bool> _languageVisibility = {};
   List<String> _languagesToShow = [];
 
   // Topic editing state
@@ -388,8 +388,9 @@ class _TopicDrawerState extends State<TopicDrawer> {
 
   User? _topicCreatorForProfile(Topic topic) {
     if (topic.createdByUser != null) return topic.createdByUser;
-    if (topic.createdByUserId == widget.currentUser.id)
+    if (topic.createdByUserId == widget.currentUser.id) {
       return widget.currentUser;
+    }
     return null;
   }
 

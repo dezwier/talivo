@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  Widget _wrap(Widget child) {
+  Widget wrap(Widget child) {
     return MaterialApp(
       locale: const Locale('en'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -32,7 +32,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      _wrap(
+      wrap(
         ExerciseCalendarCard(
           userId: 1,
           dailyGoal: 10,
@@ -73,7 +73,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      _wrap(
+      wrap(
         ExerciseCalendarCard(
           userId: 1,
           dailyGoal: 30,
@@ -115,7 +115,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      _wrap(
+      wrap(
         ExerciseCalendarCard(
           userId: 1,
           dailyGoal: 30,

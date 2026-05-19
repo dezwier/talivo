@@ -249,7 +249,7 @@ class _SectionCardState<T> extends State<SectionCard<T>> {
                       widget.itemBuilder(context, item, index),
                     ],
                   );
-                }).toList(),
+                }),
                 // Show more (server or client) / Show less (client only) / pagination
                 if (displayItems.isNotEmpty) ...[
                   const SizedBox(height: 2),

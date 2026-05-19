@@ -1,4 +1,3 @@
-import 'dart:ui' show Rect;
 
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
