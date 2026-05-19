@@ -26,6 +26,7 @@ from app.crons.jobs import (
     grammar_breakdown_prefill,
     grammar_import,
     grammar_tag_lemmas,
+    image_prefill,
     lemma_prefill,
     notifications,
     trophies,
@@ -113,6 +114,17 @@ def _run_grammar_breakdown_prefill(params: dict[str, Any]) -> int:
     )
 
 
+def _run_image_prefill(params: dict[str, Any]) -> int:
+    p = _coerce_params(params)
+    topics = p.get("topics")
+    mi = p.get("max_items", 100)
+    return image_prefill.run_prefill_job(
+        max_items=int(mi) if mi is not None else 100,
+        topics=topics,
+        dry_run=bool(p.get("dry_run", False)),
+    )
+
+
 def _run_lemma_prefill(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
     langs = p.get("languages")
@@ -136,6 +148,7 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "grammar_articles": _run_grammar_articles,
     "grammar_breakdown_prefill": _run_grammar_breakdown_prefill,
     "lemma_prefill": _run_lemma_prefill,
+    "image_prefill": _run_image_prefill,
 }
 
 
@@ -175,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--job",
         metavar="ID",
-        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill, lemma_prefill.",
+        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill, lemma_prefill, image_prefill.",
     )
     args = parser.parse_args(argv)
 

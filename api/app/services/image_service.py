@@ -6,7 +6,7 @@ import base64
 import io
 import requests
 from pathlib import Path
-from typing import Optional, Set
+from typing import Any, Optional, Set
 
 from PIL import Image as PILImage, ImageOps
 from sqlmodel import Session, select
@@ -17,7 +17,7 @@ _EXIF_DATETIME_ORIGINAL = 36867
 _EXIF_DATETIME = 306
 
 from app.core.config import settings
-from app.utils.assets_utils import ensure_assets_directory
+from app.utils.assets_utils import ensure_assets_directory, ensure_concept_assets_directory
 from app.models.models import Concept, Topic
 from app.schemas.concept import GenerateImageRequest
 from app.core.exceptions import InfrastructureError, ValidationError
@@ -29,8 +29,53 @@ from app.services.image_service_prompting import (
 
 logger = logging.getLogger(__name__)
 
+IMAGEN_ULTRA_MODEL_NAME = "imagen-4.0-ultra-generate-001"
+# Published Imagen 4 Ultra standard rate (per output image); see Google Cloud / Gemini pricing.
+IMAGEN_ULTRA_COST_USD_PER_IMAGE = 0.06
 
-def generate_image_with_gemini(prompt: str) -> bytes:
+
+def build_topic_description_for_concept(session: Session, concept_id: int) -> Optional[str]:
+    """
+    Topic context for image prompts (matches concept drawer: all linked topics, description preferred).
+    """
+    from app.models.concept_topic import ConceptTopic
+
+    rows = session.exec(
+        select(Topic.description, Topic.name)
+        .join(ConceptTopic, ConceptTopic.topic_id == Topic.id)
+        .where(ConceptTopic.concept_id == concept_id)
+        .order_by(ConceptTopic.topic_id.asc())
+    ).all()
+    parts: list[str] = []
+    for description_raw, name_raw in rows:
+        description = (description_raw or "").strip()
+        name = (name_raw or "").strip()
+        if description:
+            parts.append(description)
+        elif name:
+            parts.append(name)
+    return "; ".join(parts) if parts else None
+
+
+def resolve_concept_image_prompt_inputs(
+    session: Session,
+    concept: Concept,
+    *,
+    term: Optional[str] = None,
+    description: Optional[str] = None,
+    topic_description: Optional[str] = None,
+) -> tuple[str, Optional[str], Optional[str]]:
+    """Resolve term/description/topic text the same way as drawer + generate-preview."""
+    resolved_term = (term or concept.term or "").strip()
+    resolved_description = description if description is not None else concept.description
+    if topic_description is not None:
+        resolved_topic = topic_description
+    else:
+        resolved_topic = build_topic_description_for_concept(session, concept.id)
+    return resolved_term, resolved_description, resolved_topic
+
+
+def generate_image_with_gemini(prompt: str) -> tuple[bytes, dict[str, Any]]:
     """
     Generate an image using Google's Gemini Imagen API.
     
@@ -40,7 +85,7 @@ def generate_image_with_gemini(prompt: str) -> bytes:
         prompt: The image generation prompt
         
     Returns:
-        Image bytes (JPEG, square; edge capped for phone-class screens — see CONCEPT_IMAGE_MAX_EDGE)
+        Tuple of (image bytes, usage dict with cost_usd and model_name).
 
     Raises:
         InfrastructureError: If image generation fails
@@ -54,7 +99,7 @@ def generate_image_with_gemini(prompt: str) -> bytes:
     # Use Gemini's native API endpoint for image generation (OpenAI-compatible format)
     # Note: Imagen currently only available via OpenAI-compatible endpoint
     base_url = "https://generativelanguage.googleapis.com/v1beta/openai/images/generations"
-    model_name = "imagen-4.0-ultra-generate-001"  # Best quality Imagen model for highest detail and precision
+    model_name = IMAGEN_ULTRA_MODEL_NAME
     
     # Use both query parameter (like other Gemini endpoints) and Authorization header (required by endpoint)
     headers = {
@@ -150,8 +195,24 @@ def generate_image_with_gemini(prompt: str) -> bytes:
         if img.mode != "RGB":
             img = img.convert("RGB")
         img = crop_to_square_resize_cap(img, CONCEPT_IMAGE_MAX_EDGE)
-        return encode_concept_jpeg(img)
-        
+        image_bytes = encode_concept_jpeg(img)
+        usage: dict[str, Any] = {
+            "model_name": model_name,
+            "images_generated": 1,
+            "cost_usd": IMAGEN_ULTRA_COST_USD_PER_IMAGE,
+            "cost_breakdown_usd": {
+                "imagen_output_usd": IMAGEN_ULTRA_COST_USD_PER_IMAGE,
+                "total_usd": IMAGEN_ULTRA_COST_USD_PER_IMAGE,
+            },
+            "prompt_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "cached_content_token_count": 0,
+            "thoughts_token_count": 0,
+            "pricing_reference": "https://cloud.google.com/vertex-ai/generative-ai/pricing",
+        }
+        return image_bytes, usage
+
     except requests.exceptions.RequestException as e:
         error_msg = f"Gemini API request failed: {str(e)}"
         if hasattr(e, 'response') and e.response is not None:
@@ -325,7 +386,7 @@ def get_concept_image_path(concept_id: int) -> Path:
     Returns:
         Path to the image file
     """
-    assets_dir = ensure_assets_directory()
+    assets_dir = ensure_concept_assets_directory()
     return assets_dir / f"{concept_id}.jpg"
 
 
@@ -347,7 +408,7 @@ def get_concept_ids_with_images() -> Set[int]:
     """
     Return set of concept IDs that have an image file on disk (for has_images filter).
     """
-    assets_dir = ensure_assets_directory()
+    assets_dir = ensure_concept_assets_directory()
     result: Set[int] = set()
     for p in assets_dir.glob("*.jpg"):
         try:
@@ -371,8 +432,8 @@ def get_image_path_from_url(image_url: str) -> Optional[Path]:
         return None
     
     image_filename = image_url.replace("/assets/", "")
-    assets_dir = ensure_assets_directory()
-    return assets_dir / image_filename
+    root = ensure_concept_assets_directory()
+    return root / image_filename
 
 
 def save_concept_image(concept_id: int, image_bytes: bytes) -> Path:
@@ -546,6 +607,8 @@ def delete_user_image_file(image_url: Optional[str]) -> bool:
 def generate_concept_image_logic(
     session: Session,
     request: GenerateImageRequest,
+    *,
+    captured_usage: dict[str, Any] | None = None,
 ) -> Path:
     """
     Generate an image for a concept.
@@ -575,48 +638,31 @@ def generate_concept_image_logic(
     if not concept:
         raise ValueError(f"Concept with ID {request.concept_id} not found")
     
-    # Use provided term or fall back to concept.term
-    term = request.term if request.term else (concept.term or "")
+    term, description, topic_description = resolve_concept_image_prompt_inputs(
+        session,
+        concept,
+        term=request.term,
+        description=request.description,
+        topic_description=request.topic_description,
+    )
     if not term:
         raise ValueError("Term is required (either in request or concept)")
-    
-    # Use provided description or fall back to concept.description
-    description = request.description if request.description else concept.description
-    
-    # Get topic information
-    topic_description = request.topic_description
-    # Get first topic_id from ConceptTopic if not provided in request
-    topic_id = request.topic_id
-    if not topic_id:
-        from app.models.concept_topic import ConceptTopic
-        concept_topic = session.exec(
-            select(ConceptTopic).where(ConceptTopic.concept_id == concept.id).limit(1)
-        ).first()
-        if concept_topic:
-            topic_id = concept_topic.topic_id
-    
-    if topic_id:
-        topic = session.get(Topic, topic_id)
-        if topic:
-            # Use provided topic_description or fall back to topic.description
-            if not topic_description and topic.description:
-                topic_description = topic.description
-    
-    # Build the prompt
+
     prompt = build_image_prompt(
         term=term,
         description=description,
-        topic_description=topic_description
+        topic_description=topic_description,
     )
-    
+
     logger.info(f"Generating image for concept {request.concept_id} with prompt: {prompt[:200]}...")
-    
-    # Generate the image using Gemini
+
     image_bytes = None
     try:
-        # Try Gemini first (preferred)
         if settings.google_gemini_api_key:
-            image_bytes = generate_image_with_gemini(prompt)
+            image_bytes, token_usage = generate_image_with_gemini(prompt)
+            if captured_usage is not None:
+                captured_usage.clear()
+                captured_usage.update(token_usage)
         else:
             raise InfrastructureError(
                 "No image generation API key configured. Please set GOOGLE_GEMINI_API_KEY environment variable."

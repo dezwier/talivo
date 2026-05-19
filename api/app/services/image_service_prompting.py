@@ -4,6 +4,22 @@ from typing import Optional
 
 from PIL import Image as PILImage
 
+# Delimiter: static Imagen instructions first, variable term/meaning after (implicit-cache friendly).
+_IMAGE_SOURCE_DELIM = "\n\n---\n\nSubject to illustrate:\n\n"
+
+_IMAGE_STATIC_PREFIX = """Create a sharp, highly detailed realistic square photograph in the context of a language learning app. \
+Use crisp focus and clean edges; convey the meaning of the term below as clearly as possible.
+
+IMPORTANT: The image must contain NO TEXT, NO WORDS, NO LETTERS, NO WRITING, NO LABELS, \
+and NO WRITTEN SYMBOLS of any kind. The illustration should be purely visual and convey \
+meaning through imagery only.
+
+Composition requirement: make this a full-bleed photo that reaches all four edges of the frame. \
+Do not add any border, frame, outline, margin, matte, vignette edge, white edge, black edge, colored edge, \
+letterboxing, or pillarboxing. The subject/background must extend to the very edge on every side.
+
+Make it realistic looking."""
+
 
 def crop_to_square_resize_cap(img: PILImage.Image, max_edge: int) -> PILImage.Image:
     """Center-crop to square, then resize so edge is at most ``max_edge``."""
@@ -32,33 +48,38 @@ def crop_to_square_and_resize(img: PILImage.Image, target_size: int = 300) -> PI
     return img.resize((target_size, target_size), PILImage.Resampling.LANCZOS)
 
 
+def build_image_static_user_prefix() -> str:
+    """Stable Imagen prompt prefix (identical bytes for every concept image)."""
+    return _IMAGE_STATIC_PREFIX
+
+
+def build_image_dynamic_user_suffix(
+    term: str,
+    description: Optional[str] = None,
+    topic_description: Optional[str] = None,
+) -> str:
+    """Variable tail: term/meaning/context (most specific fields last)."""
+    parts: list[str] = []
+    if topic_description and topic_description.strip():
+        parts.append(
+            f"Consider following context when illustrating the term below: {topic_description.strip()}"
+        )
+    if description and description.strip():
+        parts.append(f"Use this meaning: {description.strip()}")
+    parts.append(f"Term or phrase: {term.strip()}")
+    return "\n\n".join(parts)
+
+
 def build_image_prompt(
     term: str,
     description: Optional[str] = None,
     topic_description: Optional[str] = None,
 ) -> str:
-    """Build the prompt for concept image generation."""
-    prompt = (
-        "Create a sharp, highly detailed realistic square photograph in the context of a language learning app. "
-        "Use crisp focus and clean edges; convey the meaning of this term as clearly as possible.\n\n"
+    """Build the full Imagen user prompt (static prefix, then delimiter, then dynamic suffix)."""
+    static_prefix = build_image_static_user_prefix()
+    dynamic_suffix = build_image_dynamic_user_suffix(
+        term,
+        description=description,
+        topic_description=topic_description,
     )
-    prompt += f"Term or phrase: {term}\n"
-
-    if description:
-        prompt += f"Use this meaning: {description}\n"
-
-    if topic_description:
-        prompt += f"\nConsider following context when illustrating the phrase above: {topic_description}"
-
-    prompt += (
-        "IMPORTANT: The image must contain NO TEXT, NO WORDS, NO LETTERS, NO WRITING, NO LABELS, "
-        "and NO WRITTEN SYMBOLS of any kind. The illustration should be purely visual and convey "
-        "meaning through imagery only.\n\n"
-    )
-    prompt += (
-        "Composition requirement: make this a full-bleed photo that reaches all four edges of the frame. "
-        "Do not add any border, frame, outline, margin, matte, vignette edge, white edge, black edge, colored edge, "
-        "letterboxing, or pillarboxing. The subject/background must extend to the very edge on every side.\n\n"
-    )
-    prompt += "Make it realistic looking.\n\n"
-    return prompt
+    return f"{static_prefix}{_IMAGE_SOURCE_DELIM}{dynamic_suffix}"

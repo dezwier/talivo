@@ -38,6 +38,15 @@ class LemmaGenerationRunStats:
             self.total_cost_output_visible_usd += float(bd.get("output_visible_usd", 0) or 0)
             self.total_cost_thoughts_usd += float(bd.get("thoughts_usd", 0) or 0)
 
+    def add_imagen_usage(self, usage: dict[str, Any]) -> None:
+        """Merge usage from ``generate_image_with_gemini`` (per-image billing, no text cache)."""
+        self.gemini_calls += int(usage.get("images_generated", 0) or 1)
+        self.total_cost_usd += float(usage.get("cost_usd", 0) or 0.0)
+        bd = usage.get("cost_breakdown_usd")
+        if isinstance(bd, dict):
+            imagen_usd = float(bd.get("imagen_output_usd", 0) or 0)
+            self.total_cost_output_visible_usd += imagen_usd
+
     def add_batch_total_usage(self, total_usage: dict[str, Any] | None) -> None:
         """Merge ``GenerateLemmasBatchResponse.total_token_usage`` (one row per batch call)."""
         if not total_usage:
@@ -76,45 +85,79 @@ def print_lemma_generation_run_report(
     avg_cost_per_lemma = (
         stats.total_cost_usd / stats.lemmas_generated if stats.lemmas_generated else None
     )
+    is_image = "image" in title
     lines = [
         "",
         f"========== {title} token / cost report ==========",
         f"Status: {status}",
         (
-            f"Breakdowns generated: {stats.lemmas_generated}"
-            if "grammar_breakdown" in title
-            else f"Lemmas generated: {stats.lemmas_generated}"
-        ),
-        f"Gemini calls (languages): {stats.gemini_calls}",
-        f"Tokens — prompt (non-cached): {stats.total_prompt_tokens:,}  "
-        f"output: {stats.total_output_tokens:,}  "
-        f"thoughts: {stats.total_thoughts_tokens:,}  "
-        f"total (API): {stats.total_tokens:,}",
-        (
-            f"Implicit cache — prompt tokens read from cache (API): "
-            f"{stats.total_cached_content_tokens:,}"
-            + (f"  (avg {avg_cache:,.1f} / call)" if stats.gemini_calls else "")
-        ),
-        f"Total cost (USD, estimated): ${stats.total_cost_usd:.6f}",
-        (
-            (
-                f"Avg cost per breakdown generated (USD): ${avg_cost_per_lemma:.6f}"
-                if "grammar_breakdown" in title
-                else f"Avg cost per lemma generated (USD): ${avg_cost_per_lemma:.6f}"
-            )
-            if avg_cost_per_lemma is not None
+            f"Images generated: {stats.lemmas_generated}"
+            if is_image
             else (
-                "Avg cost per breakdown generated (USD): n/a (no breakdowns generated)"
+                f"Breakdowns generated: {stats.lemmas_generated}"
                 if "grammar_breakdown" in title
-                else "Avg cost per lemma generated (USD): n/a (no lemmas generated)"
+                else f"Lemmas generated: {stats.lemmas_generated}"
             )
         ),
-        "Cost breakdown (USD) — input (non-cached): "
-        f"${stats.total_cost_input_fresh_usd:.6f}  cache read: ${stats.total_cost_cache_read_usd:.6f}  "
-        f"output (visible): ${stats.total_cost_output_visible_usd:.6f}  "
-        f"thoughts (billed as output): ${stats.total_cost_thoughts_usd:.6f}",
-        "Pricing reference: https://ai.google.dev/gemini-api/docs/pricing (Standard paid, text)",
-        "===============================================",
-        "",
+        (
+            f"Imagen API calls: {stats.gemini_calls}"
+            if is_image
+            else f"Gemini calls (languages): {stats.gemini_calls}"
+        ),
     ]
+    if is_image:
+        lines.append(
+            "Note: Imagen is billed per output image; implicit text-token cache does not apply."
+        )
+    else:
+        lines.extend(
+            [
+                f"Tokens — prompt (non-cached): {stats.total_prompt_tokens:,}  "
+                f"output: {stats.total_output_tokens:,}  "
+                f"thoughts: {stats.total_thoughts_tokens:,}  "
+                f"total (API): {stats.total_tokens:,}",
+                (
+                    f"Implicit cache — prompt tokens read from cache (API): "
+                    f"{stats.total_cached_content_tokens:,}"
+                    + (f"  (avg {avg_cache:,.1f} / call)" if stats.gemini_calls else "")
+                ),
+            ]
+        )
+    lines.append(f"Total cost (USD, estimated): ${stats.total_cost_usd:.6f}")
+    if avg_cost_per_lemma is not None:
+        if is_image:
+            lines.append(f"Avg cost per image generated (USD): ${avg_cost_per_lemma:.6f}")
+        elif "grammar_breakdown" in title:
+            lines.append(f"Avg cost per breakdown generated (USD): ${avg_cost_per_lemma:.6f}")
+        else:
+            lines.append(f"Avg cost per lemma generated (USD): ${avg_cost_per_lemma:.6f}")
+    elif is_image:
+        lines.append("Avg cost per image generated (USD): n/a (no images generated)")
+    elif "grammar_breakdown" in title:
+        lines.append("Avg cost per breakdown generated (USD): n/a (no breakdowns generated)")
+    else:
+        lines.append("Avg cost per lemma generated (USD): n/a (no lemmas generated)")
+    if is_image:
+        lines.append(
+            f"Imagen output (USD, estimated): ${stats.total_cost_output_visible_usd:.6f}"
+        )
+        lines.append(
+            "Pricing reference: https://cloud.google.com/vertex-ai/generative-ai/pricing (Imagen 4 Ultra)"
+        )
+    else:
+        lines.append(
+            "Cost breakdown (USD) — input (non-cached): "
+            f"${stats.total_cost_input_fresh_usd:.6f}  cache read: ${stats.total_cost_cache_read_usd:.6f}  "
+            f"output (visible): ${stats.total_cost_output_visible_usd:.6f}  "
+            f"thoughts (billed as output): ${stats.total_cost_thoughts_usd:.6f}"
+        )
+        lines.append(
+            "Pricing reference: https://ai.google.dev/gemini-api/docs/pricing (Standard paid, text)"
+        )
+    lines.extend(
+        [
+            "===============================================",
+            "",
+        ]
+    )
     print("\n".join(lines), flush=True)
