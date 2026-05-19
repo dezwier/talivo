@@ -201,6 +201,15 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
   @override
   Widget build(BuildContext context) {
     final isOnline = context.watch<ConnectivityProvider>().isOnline;
+    final l10n = AppLocalizations.of(context)!;
+    final sectionSubtitleStyle =
+        Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.78),
+            );
     return Container(
       constraints: BoxConstraints(
         maxHeight: MediaQuery.of(context).size.height * 0.9,
@@ -231,8 +240,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
             child: Row(
               children: [
                 Text(
-                  widget.titleOverride ??
-                      AppLocalizations.of(context)!.createCreateTopicIslandTitle,
+                  widget.titleOverride ?? l10n.createCreateTopicIslandTitle,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
@@ -245,13 +253,25 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
               ],
             ),
           ),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+          ),
           Flexible(
             child: SingleChildScrollView(
               controller: widget.scrollController,
-              padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 24.0),
+              padding: const EdgeInsets.fromLTRB(16.0, 22.0, 16.0, 24.0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.showCommunityDecksSection) ...[
+                    Text(
+                      l10n.createAddOwnTopicDeckSubtitle,
+                      style: sectionSubtitleStyle,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -430,16 +450,18 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                   ],
                   if (widget.showCommunityDecksSection) ...[
                     const SizedBox(height: 22),
+                    Divider(
+                      height: 10,
+                      thickness: 1,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .outline
+                          .withValues(alpha: 0.2),
+                    ),
+                    const SizedBox(height: 22),
                     Text(
-                      AppLocalizations.of(context)!
-                          .createAddCommunityDeckSubtitle,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.78),
-                          ),
+                      l10n.createAddCommunityDeckSubtitle,
+                      style: sectionSubtitleStyle,
                     ),
                     const SizedBox(height: 10),
                     CommunityDecksCardSection(

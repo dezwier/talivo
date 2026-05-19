@@ -1276,10 +1276,16 @@ abstract class AppLocalizations {
   /// **'Create Topic Deck'**
   String get createCreateTopicIslandTitle;
 
+  /// No description provided for @createAddOwnTopicDeckSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your own topic deck'**
+  String get createAddOwnTopicDeckSubtitle;
+
   /// No description provided for @createAddCommunityDeckSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Add Community Deck'**
+  /// **'Add an existing community deck'**
   String get createAddCommunityDeckSubtitle;
 
   /// No description provided for @createTopicIslandsLimitReached.
