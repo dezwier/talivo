@@ -96,14 +96,14 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
     return PairedDictionaryItem.tryFromWorkoutConcept(widget.exercise.concept);
   }
 
-  Future<void> _refreshDisplayItem(
+  Future<PairedDictionaryItem?> _fetchFullConceptItem(
     int conceptId, {
     required List<String> languagesToShow,
     required PairedDictionaryItem? previousItem,
   }) async {
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final user = auth.currentUser;
-    if (user == null) return;
+    if (user == null) return null;
     try {
       final result = await DictionaryService.instance.getConceptById(
         conceptId: conceptId,
@@ -114,7 +114,7 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
             .toLowerCase(),
       );
       final itemJson = result['item'] as Map<String, dynamic>?;
-      if (itemJson == null || !mounted) return;
+      if (itemJson == null) return null;
       if ((itemJson['user_id'] as int?) == null &&
           previousItem?.userId != null) {
         itemJson['user_id'] = previousItem!.userId;
@@ -125,18 +125,44 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
           previousItem.topics.isNotEmpty) {
         itemJson['topics'] = previousItem.topics;
       }
-      setState(() {
-        _displayItem = PairedDictionaryItem.fromJson(itemJson);
-      });
+      return PairedDictionaryItem.fromJson(itemJson);
     } catch (e, st) {
-      debugPrint('Failed to refresh discovery card: $e\n$st');
+      debugPrint('Failed to load discovery concept: $e\n$st');
+      return null;
     }
   }
 
+  Future<void> _refreshDisplayItem(
+    int conceptId, {
+    required List<String> languagesToShow,
+    required PairedDictionaryItem? previousItem,
+  }) async {
+    final updated = await _fetchFullConceptItem(
+      conceptId,
+      languagesToShow: languagesToShow,
+      previousItem: previousItem,
+    );
+    if (updated == null || !mounted) return;
+    setState(() {
+      _displayItem = updated;
+    });
+  }
+
   Future<void> _handleEdit(PairedDictionaryItem item) async {
+    final languagesToShow = _languagesToShow(item);
+    final editItem = await _fetchFullConceptItem(
+          item.conceptId,
+          languagesToShow: languagesToShow,
+          previousItem: item,
+        ) ??
+        item;
+    if (!mounted) return;
+    if (editItem != _displayItem) {
+      setState(() => _displayItem = editItem);
+    }
     final result = await showEditConceptDrawer(
       context,
-      item,
+      editItem,
       onDelete: _handleDelete,
     );
     if (result?.success != true || !mounted) return;
@@ -150,29 +176,28 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
         duration: const Duration(seconds: 4),
       );
     }
-    final languagesToShow = _languagesToShow(item);
     if (mounted) {
       await _refreshDisplayItem(
-        item.conceptId,
+        editItem.conceptId,
         languagesToShow: languagesToShow,
-        previousItem: item,
+        previousItem: editItem,
       );
     }
     if (savedResult.hadLemmaMutations && mounted) {
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
-      processingStore.addEditInProgress(item.conceptId);
+      processingStore.addEditInProgress(editItem.conceptId);
       runEditGenerationInBackground(
         result: savedResult,
-        conceptId: item.conceptId,
-        userId: item.userId,
+        conceptId: editItem.conceptId,
+        userId: editItem.userId,
       ).whenComplete(() {
-        processingStore.removeEditInProgress(item.conceptId);
+        processingStore.removeEditInProgress(editItem.conceptId);
         if (mounted) {
           _refreshDisplayItem(
-            item.conceptId,
+            editItem.conceptId,
             languagesToShow: languagesToShow,
-            previousItem: item,
+            previousItem: editItem,
           );
         }
       });

@@ -179,10 +179,31 @@ class PairedDictionaryItem {
               .map((t) => t as Map<String, dynamic>)
               .toList()
           : <Map<String, dynamic>>[];
+      final userIdRaw = concept['user_id'];
+      final userId = userIdRaw is int
+          ? userIdRaw
+          : userIdRaw is num
+              ? userIdRaw.toInt()
+              : int.tryParse(userIdRaw?.toString() ?? '');
       return PairedDictionaryItem(
         conceptId: conceptId,
+        userId: userId,
         cards: cards,
         imageUrl: concept['image_url'] as String?,
+        conceptTerm: concept['concept_term'] as String?,
+        conceptDescription: normalizedDescriptionText(
+          concept['concept_description'] as String?,
+        ),
+        conceptAttribution: concept['concept_attribution'] as String?,
+        photoCreatedAt: concept['photo_created_at'] != null
+            ? DateTime.tryParse(concept['photo_created_at'].toString())
+            : null,
+        topicName: concept['topic_name'] as String?,
+        topicId: concept['topic_id'] is int
+            ? concept['topic_id'] as int
+            : int.tryParse(concept['topic_id']?.toString() ?? ''),
+        topicDescription: concept['topic_description'] as String?,
+        topicIcon: concept['topic_icon'] as String?,
         topics: topics,
       );
     } catch (_) {
