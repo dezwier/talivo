@@ -344,32 +344,20 @@ def run(
         stats["processed"] += 1
 
         if dry_run:
+            stats["dry_run_list_len"] += 1
             print(
-                f'[dry-run] "{concept_term}" (concept_id={concept_id}) | users={eligible_users}',
+                f"{stats['dry_run_list_len']}/{max_items} dry-run "
+                f"{concept_id} {concept_term!r} users={eligible_users}",
                 flush=True,
             )
-            stats["dry_run_list_len"] += 1
             continue
 
         session.rollback()
         request = GenerateImageRequest(concept_id=concept_id)
         generated = False
-        item_label = stats["processed"]
+        last_error = "unknown error"
+        image_path = get_concept_image_path(concept_id)
         for attempt in range(1, GENERATION_ATTEMPTS + 1):
-            print(
-                f"[item {item_label}] Generating image concept_id={concept_id} "
-                f'term="{concept_term}" eligible_users={eligible_users} '
-                f"attempt={attempt}/{GENERATION_ATTEMPTS}",
-                flush=True,
-            )
-            logger.info(
-                "image_prefill generating concept_id=%s term=%r eligible_users=%s attempt=%s/%s",
-                concept_id,
-                concept_term,
-                eligible_users,
-                attempt,
-                GENERATION_ATTEMPTS,
-            )
             token_usage: dict[str, Any] = {}
             try:
                 with Session(engine) as work_session:
@@ -384,35 +372,17 @@ def run(
                     generated = True
                     if cost_stats is not None and token_usage:
                         cost_stats.add_imagen_usage(token_usage)
-                    print(
-                        f"[item {item_label}] OK concept_id={concept_id} saved {image_path} "
-                        f"({stats['filled'] + 1}/{max_items} successful this run)",
-                        flush=True,
-                    )
-                    logger.info(
-                        "image_prefill OK concept_id=%s path=%s filled=%s/%s",
-                        concept_id,
-                        image_path,
-                        stats["filled"] + 1,
-                        max_items,
-                    )
                     break
-                print(
-                    f"[item {item_label}] WARN concept_id={concept_id} commit succeeded "
-                    f"but file missing at {image_path}",
-                    flush=True,
-                )
+                last_error = f"file missing at {image_path}"
                 logger.warning(
-                    "image_prefill missing file after generation concept_id=%s path=%s",
+                    "image_prefill missing file concept_id=%s path=%s attempt=%s/%s",
                     concept_id,
                     image_path,
+                    attempt,
+                    GENERATION_ATTEMPTS,
                 )
             except Exception as e:
-                print(
-                    f"[item {item_label}] ERROR concept_id={concept_id} attempt={attempt}/"
-                    f"{GENERATION_ATTEMPTS}: {e}",
-                    flush=True,
-                )
+                last_error = str(e)
                 logger.warning(
                     "image_prefill failed concept_id=%s attempt=%s/%s: %s",
                     concept_id,
@@ -427,11 +397,14 @@ def run(
             stats["filled"] += 1
             if cost_stats is not None:
                 cost_stats.lemmas_generated += 1
+            print(
+                f"{stats['filled']}/{max_items} OK {concept_id} {concept_term!r} → {image_path}",
+                flush=True,
+            )
         else:
             stats["errors"] += 1
             print(
-                f"[item {item_label}] FAILED concept_id={concept_id} term={concept_term!r} "
-                f"eligible_users={eligible_users} after {GENERATION_ATTEMPTS} attempts",
+                f"{stats['filled']}/{max_items} FAIL {concept_id} {concept_term!r}: {last_error}",
                 file=sys.stderr,
                 flush=True,
             )
@@ -471,8 +444,7 @@ def run_prefill_job(
 
         config_module.settings.assets_path = assets_path.strip()
 
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    logging.getLogger(__name__).setLevel(logging.INFO)
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
     for noisy_logger in (
         "app.services.image_service",
         "app.api.v1.endpoints.concept_image",
