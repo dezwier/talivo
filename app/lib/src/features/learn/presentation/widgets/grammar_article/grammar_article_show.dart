@@ -11,6 +11,9 @@ Future<void> showGrammarArticleDrawer({
   required String nativeLanguageCode,
   String? learningLanguageCode,
   GrammarCatalogFeature? feature,
+  VoidCallback? onReadingStopped,
+  ValueChanged<bool>? onReadChanged,
+  VoidCallback? onReadMutationApplied,
 }) async {
   final article = await GrammarCatalogService.getArticle(
     grammarCatalogId: grammarCatalogId,
@@ -49,7 +52,7 @@ Future<void> showGrammarArticleDrawer({
   }
 
   if (!context.mounted) return;
-  showGrammarArticleBottomSheet(
+  await showGrammarArticleBottomSheet(
     context: context,
     article: article,
     feature: resolvedFeature,
@@ -57,10 +60,13 @@ Future<void> showGrammarArticleDrawer({
     isLoadingTaggedLemmas: false,
     learningLanguageCode: learningLanguageCode,
     nativeLanguageCode: nativeLanguageCode,
+    onReadingStopped: onReadingStopped,
+    onReadChanged: onReadChanged,
+    onReadMutationApplied: onReadMutationApplied,
   );
 }
 
-void showGrammarArticleBottomSheet({
+Future<void> showGrammarArticleBottomSheet({
   required BuildContext context,
   required GrammarArticle article,
   GrammarCatalogFeature? feature,
@@ -74,8 +80,8 @@ void showGrammarArticleBottomSheet({
   VoidCallback? onReadMutationApplied,
   GrammarCatalogFeature? nextFeature,
   VoidCallback? onGoToNextArticle,
-}) {
-  showModalBottomSheet<void>(
+}) async {
+  await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
