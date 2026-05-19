@@ -80,7 +80,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
       _errorMessage = null;
     });
     try {
-      final results = await Future.wait([
+      final results = await Future.wait<Map<String, dynamic>>([
         TopicService.getPublicTopicsPage(
           limit: _initialPageSize,
           offset: 0,
