@@ -132,6 +132,11 @@
       "language": { "type": "String" }
     }
   },
+  "@learnClozeFreeInputHintScript": {
+    "placeholders": {
+      "script": { "type": "String" }
+    }
+  },
   "@notificationBatchCardsUpdated": {
     "placeholders": {
       "count": { "type": "int" }
@@ -621,6 +626,7 @@
   "learnLogInToSeeProgress": "Log in to start your learning",
   "learnClozeFreeInputHintFullSentence": "Type the full sentence in {language}",
   "learnClozeFreeInputHintWord": "Type the word in {language}",
+  "learnClozeFreeInputHintScript": "Type {script}",
   "navCreate": "Create",
   "navCards": "Cards",
   "cardsScreenDescription": "Browse and manage your flashcards, filter and export, and organize topic decks for your learning.",

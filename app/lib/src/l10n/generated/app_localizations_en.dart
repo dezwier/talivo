@@ -1384,6 +1384,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String learnClozeFreeInputHintScript(String script) {
+    return 'Type $script';
+  }
+
+  @override
   String get navCreate => 'Create';
 
   @override

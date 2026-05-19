@@ -230,6 +230,27 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     return '${ApiConfig.baseUrl}/$cleanUrl';
   }
 
+  String _humanizeScriptCode(String scriptCode) {
+    return scriptCode
+        .split('_')
+        .where((part) => part.isNotEmpty)
+        .map((part) => part[0].toUpperCase() + part.substring(1))
+        .join(' ');
+  }
+
+  String? _buildScriptHint(Map<String, dynamic>? learningLemma) {
+    if (learningLemma == null) return null;
+    final scriptCount = learningLemma['language_script_count'] as int?;
+    if (scriptCount != null && scriptCount < 2) return null;
+    final scriptName = (learningLemma['script_name'] as String?)?.trim();
+    if (scriptName != null && scriptName.isNotEmpty) {
+      return scriptName;
+    }
+    final scriptCode = (learningLemma['script_code'] as String?)?.trim();
+    if (scriptCode == null || scriptCode.isEmpty) return null;
+    return _humanizeScriptCode(scriptCode);
+  }
+
   List<String> _languagesToShow(PairedDictionaryItem item) {
     return exerciseLanguagesToShow(
       item,

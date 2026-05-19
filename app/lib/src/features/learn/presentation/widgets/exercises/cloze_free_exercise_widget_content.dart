@@ -98,9 +98,12 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     final resolvedHintLanguageName = hintLanguageMeta != null
         ? getLanguageDisplayName(context, hintLanguageMeta)
         : (hintLangCode.isNotEmpty ? hintLangCode.toUpperCase() : '?');
-    final inputHintText = entryKindForHint == 'word'
-        ? l10n.learnClozeFreeInputHintWord(resolvedHintLanguageName)
-        : l10n.learnClozeFreeInputHintFullSentence(resolvedHintLanguageName);
+    final scriptLabel = _buildScriptHint(learningLemma);
+    final inputHintText = scriptLabel != null
+        ? l10n.learnClozeFreeInputHintScript(scriptLabel)
+        : entryKindForHint == 'word'
+            ? l10n.learnClozeFreeInputHintWord(resolvedHintLanguageName)
+            : l10n.learnClozeFreeInputHintFullSentence(resolvedHintLanguageName);
     final isWordEntry = entryKindForHint == 'word';
 
     final userText = _inputController.text.trim();
