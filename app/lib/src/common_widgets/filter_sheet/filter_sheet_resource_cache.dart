@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:archipelago/src/constants/visible_language_scripts.dart';
 import 'package:archipelago/src/constants/filter_sheet_cache_ttl.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
@@ -55,7 +56,7 @@ class FilterSheetResourceCache {
   }
 
   String _scriptsMemKey(String languageCode) =>
-      languageCode.trim().toLowerCase();
+      'v3_${languageCode.trim().toLowerCase()}';
 
   /// Synchronous last-known topic counts for instant sheet paint.
   Map<int, int>? peekTopicCounts(
@@ -135,8 +136,10 @@ class FilterSheetResourceCache {
     if (e == null || !e.isFresh(FilterSheetCacheTtl.languageScripts)) {
       return null;
     }
-    return List<Map<String, dynamic>>.from(
-      e.value.map((m) => Map<String, dynamic>.from(m)),
+    return visibleLanguageScriptRows(
+      List<Map<String, dynamic>>.from(
+        e.value.map((m) => Map<String, dynamic>.from(m)),
+      ),
     );
   }
 
@@ -146,10 +149,12 @@ class FilterSheetResourceCache {
   ) {
     final code = languageCode.trim().toLowerCase();
     if (code.isEmpty) return;
-    final copy = rows.map((m) => Map<String, dynamic>.from(m)).toList();
+    final copy = visibleLanguageScriptRows(
+      rows.map((m) => Map<String, dynamic>.from(m)).toList(),
+    );
     _languageScripts[_scriptsMemKey(code)] =
         _Stamped(copy, DateTime.now());
-    final name = 'filter_lang_scripts_v2_$code';
+    final name = 'filter_lang_scripts_v3_$code';
     ApiResponseCache.instance.set(name, 0, jsonEncode(copy));
   }
 
@@ -158,7 +163,7 @@ class FilterSheetResourceCache {
   ) async {
     final code = languageCode.trim().toLowerCase();
     if (code.isEmpty) return null;
-    final name = 'filter_lang_scripts_v2_$code';
+    final name = 'filter_lang_scripts_v3_$code';
     final raw = await ApiResponseCache.instance.get(
       name,
       0,
