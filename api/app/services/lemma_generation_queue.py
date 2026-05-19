@@ -18,10 +18,7 @@ from app.services.llm_service import (
     LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
 )
 from app.services.lemma_generation_context import load_lemma_generation_context
-from app.services.prompt_service import (
-    generate_lemma_system_instruction,
-    generate_lemma_user_prompt
-)
+from app.services.prompt_service import build_lemma_user_prompt
 from app.services.lemma_service import (
     validate_llm_lemma_data,
     create_or_update_lemma_from_llm_data,
@@ -76,11 +73,10 @@ async def run_lemma_generation(
             has_multiple_articles = language.has_multiple_articles
             script_prompt_metadata = build_script_prompt_metadata(session, target_language_code)
         # Always call LLM and overwrite; same behaviour for missing or existing lemma (replace_existing=True below)
-        system_instruction = generate_lemma_system_instruction(generation_context)
-        user_prompt = generate_lemma_user_prompt(
-            target_language=target_language_code,
+        user_prompt = build_lemma_user_prompt(
+            generation_context,
+            target_language_code,
             scripts=script_prompt_metadata,
-            context=generation_context,
             has_gender=has_gender,
             has_multiple_articles=has_multiple_articles,
         )
@@ -92,9 +88,10 @@ async def run_lemma_generation(
                     None,
                     lambda: call_gemini_api(
                         prompt=user_prompt,
-                        system_instruction=system_instruction,
+                        system_instruction=None,
                         max_output_tokens=LEMMA_GENERATION_MAX_OUTPUT_TOKENS,
                         timeout_seconds=LEMMA_GENERATION_HTTP_TIMEOUT_SECONDS,
+                        response_mime_type_json=True,
                     ),
                 ),
                 timeout=LEMMA_GENERATION_TIMEOUT_SECONDS,
@@ -144,8 +141,11 @@ async def run_lemma_generation(
                 'prompt_tokens': token_usage.get('prompt_tokens', 0),
                 'output_tokens': token_usage.get('output_tokens', 0),
                 'total_tokens': token_usage.get('total_tokens', 0),
+                'cached_content_token_count': token_usage.get('cached_content_token_count', 0),
+                'thoughts_token_count': token_usage.get('thoughts_token_count', 0),
                 'cost_usd': token_usage.get('cost_usd', 0.0),
-                'model_name': token_usage.get('model_name', 'unknown')
+                'cost_breakdown_usd': token_usage.get('cost_breakdown_usd'),
+                'model_name': token_usage.get('model_name', 'unknown'),
             }
         }
         return (result, None)

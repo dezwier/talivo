@@ -1,0 +1,108 @@
+"""Aggregate Gemini usage for bulk lemma generation (prefill, batch)."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass
+class LemmaGenerationRunStats:
+    """Token and cost totals across one or more lemma generation API calls."""
+
+    gemini_calls: int = 0
+    total_prompt_tokens: int = 0
+    total_output_tokens: int = 0
+    total_tokens: int = 0
+    total_cached_content_tokens: int = 0
+    total_thoughts_tokens: int = 0
+    total_cost_usd: float = 0.0
+    total_cost_input_fresh_usd: float = 0.0
+    total_cost_cache_read_usd: float = 0.0
+    total_cost_output_visible_usd: float = 0.0
+    total_cost_thoughts_usd: float = 0.0
+    lemmas_generated: int = 0
+    interrupted: bool = False
+
+    def add_usage(self, usage: dict[str, Any]) -> None:
+        self.gemini_calls += 1
+        self.total_prompt_tokens += int(usage.get("prompt_tokens", 0) or 0)
+        self.total_output_tokens += int(usage.get("output_tokens", 0) or 0)
+        self.total_tokens += int(usage.get("total_tokens", 0) or 0)
+        self.total_cached_content_tokens += int(usage.get("cached_content_token_count", 0) or 0)
+        self.total_thoughts_tokens += int(usage.get("thoughts_token_count", 0) or 0)
+        self.total_cost_usd += float(usage.get("cost_usd", 0) or 0.0)
+        bd = usage.get("cost_breakdown_usd")
+        if isinstance(bd, dict):
+            self.total_cost_input_fresh_usd += float(bd.get("input_fresh_usd", 0) or 0)
+            self.total_cost_cache_read_usd += float(bd.get("cache_read_usd", 0) or 0)
+            self.total_cost_output_visible_usd += float(bd.get("output_visible_usd", 0) or 0)
+            self.total_cost_thoughts_usd += float(bd.get("thoughts_usd", 0) or 0)
+
+    def add_batch_total_usage(self, total_usage: dict[str, Any] | None) -> None:
+        """Merge ``GenerateLemmasBatchResponse.total_token_usage`` (one row per batch call)."""
+        if not total_usage:
+            return
+        n_calls = int(total_usage.get("gemini_calls", 0) or 0)
+        if n_calls <= 0:
+            n_calls = max(1, int(total_usage.get("languages_in_batch", 0) or 0))
+        self.gemini_calls += n_calls
+        self.total_prompt_tokens += int(total_usage.get("prompt_tokens", 0) or 0)
+        self.total_output_tokens += int(total_usage.get("output_tokens", 0) or 0)
+        self.total_tokens += int(total_usage.get("total_tokens", 0) or 0)
+        self.total_cached_content_tokens += int(
+            total_usage.get("cached_content_token_count", 0) or 0
+        )
+        self.total_thoughts_tokens += int(total_usage.get("thoughts_token_count", 0) or 0)
+        self.total_cost_usd += float(total_usage.get("cost_usd", 0) or 0.0)
+        bd = total_usage.get("cost_breakdown_usd")
+        if isinstance(bd, dict):
+            self.total_cost_input_fresh_usd += float(bd.get("input_fresh_usd", 0) or 0)
+            self.total_cost_cache_read_usd += float(bd.get("cache_read_usd", 0) or 0)
+            self.total_cost_output_visible_usd += float(bd.get("output_visible_usd", 0) or 0)
+            self.total_cost_thoughts_usd += float(bd.get("thoughts_usd", 0) or 0)
+
+
+def print_lemma_generation_run_report(
+    stats: LemmaGenerationRunStats,
+    *,
+    title: str = "lemma_prefill",
+) -> None:
+    status = "interrupted (KeyboardInterrupt)" if stats.interrupted else "complete"
+    avg_cache = (
+        stats.total_cached_content_tokens / stats.gemini_calls
+        if stats.gemini_calls
+        else 0.0
+    )
+    avg_cost_per_lemma = (
+        stats.total_cost_usd / stats.lemmas_generated if stats.lemmas_generated else None
+    )
+    lines = [
+        "",
+        f"========== {title} token / cost report ==========",
+        f"Status: {status}",
+        f"Lemmas generated: {stats.lemmas_generated}",
+        f"Gemini calls (languages): {stats.gemini_calls}",
+        f"Tokens — prompt (non-cached): {stats.total_prompt_tokens:,}  "
+        f"output: {stats.total_output_tokens:,}  "
+        f"thoughts: {stats.total_thoughts_tokens:,}  "
+        f"total (API): {stats.total_tokens:,}",
+        (
+            f"Implicit cache — prompt tokens read from cache (API): "
+            f"{stats.total_cached_content_tokens:,}"
+            + (f"  (avg {avg_cache:,.1f} / call)" if stats.gemini_calls else "")
+        ),
+        f"Total cost (USD, estimated): ${stats.total_cost_usd:.6f}",
+        (
+            f"Avg cost per lemma generated (USD): ${avg_cost_per_lemma:.6f}"
+            if avg_cost_per_lemma is not None
+            else "Avg cost per lemma generated (USD): n/a (no lemmas generated)"
+        ),
+        "Cost breakdown (USD) — input (non-cached): "
+        f"${stats.total_cost_input_fresh_usd:.6f}  cache read: ${stats.total_cost_cache_read_usd:.6f}  "
+        f"output (visible): ${stats.total_cost_output_visible_usd:.6f}  "
+        f"thoughts (billed as output): ${stats.total_cost_thoughts_usd:.6f}",
+        "Pricing reference: https://ai.google.dev/gemini-api/docs/pricing (Standard paid, text)",
+        "===============================================",
+        "",
+    ]
+    print("\n".join(lines), flush=True)

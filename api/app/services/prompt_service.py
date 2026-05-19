@@ -49,6 +49,18 @@ WORD_TYPE_TO_POS_HINT = {
     "infinitive marker": "particle",
 }
 
+_LEMMA_JSON_RULES_HEADER = """You are a language learning assistant.
+Return ONLY valid JSON (no markdown, no explanations)."""
+
+# Dynamic source material is appended after this delimiter (static prefix first for implicit caching).
+_LEMMA_SOURCE_DELIM = "\n\n---\n\nSource to translate:\n\n"
+
+_LEMMA_POS_ALLOWED = (
+    "noun, proper noun, pronoun, verb, adjective, adverb, adposition, determiner, "
+    "article, numeral, conjunction, particle, interjection, auxiliary, modal verb, "
+    "classifier, other"
+)
+
 
 def _pos_hint(context: LemmaGenerationContext) -> str:
     if not context.word_type:
@@ -82,7 +94,11 @@ def _build_source_context(context: LemmaGenerationContext) -> str:
 def _format_script_json_lines(scripts: list[dict[str, object]]) -> tuple[str, str]:
     script_lines = []
     default_script_code = ""
-    for script in scripts:
+    sorted_scripts = sorted(
+        scripts,
+        key=lambda s: str(s.get("script_code", "")).strip().lower(),
+    )
+    for script in sorted_scripts:
         script_code = str(script.get("script_code", "")).strip()
         script_name = str(script.get("script_name", "")).strip()
         if script.get("is_default", False):
@@ -119,8 +135,194 @@ def _capability_rules(*, has_gender: bool, has_multiple_articles: bool) -> str:
     return "\n".join(rules)
 
 
+def build_lemma_static_user_prefix(
+    *,
+    target_language: str,
+    scripts: list[dict[str, object]],
+    entry_kind: str,
+    has_gender: bool = False,
+    has_multiple_articles: bool = False,
+) -> str:
+    """
+    Stable leading user-prompt prefix (identical bytes across concepts).
+
+    Must stay at the start of the user message; pair with ``build_lemma_dynamic_user_suffix``
+    via ``build_lemma_user_prompt`` so variable fields sit after ``_LEMMA_SOURCE_DELIM``.
+    """
+    code = target_language.lower()
+    name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
+    language_spec = f"{name} (language code: {code})"
+    ipa_instruction = (
+        "IPA for how the Elvish word/phrase is pronounced (standard IPA symbols)"
+        if code == "ev"
+        else "pronunciation in standard IPA symbols"
+    )
+    script_lines_str, default_script_code = _format_script_json_lines(scripts)
+    capability_rules_str = _capability_rules(
+        has_gender=has_gender,
+        has_multiple_articles=has_multiple_articles,
+    )
+    kind = (entry_kind or "").strip().lower()
+    is_word = kind == "word"
+
+    if is_word:
+        lemma_word_lines_str = _lemma_word_json_lines(
+            name,
+            has_gender=has_gender,
+            has_multiple_articles=has_multiple_articles,
+        )
+        json_block = f"""{{
+  "scripts": [
+{script_lines_str}
+  ],
+  "ipa": "{ipa_instruction}",
+  "description": "learner-friendly dictionary definition in {name}",
+  "lemma_word": {{
+{lemma_word_lines_str}
+  }}
+}}"""
+        task_rules = (
+            "- Translate the English dictionary headword in the source section below the delimiter.\n"
+            "- Return headword script texts, IPA, a learner definition, and lemma_word metadata.\n"
+            "- description must define the translated headword for learners and start with a capital letter.\n"
+            "- Keep lemma_word.pos in English lowercase. Preferred values: "
+            f"{_LEMMA_POS_ALLOWED}."
+        )
+    else:
+        json_block = f"""{{
+  "scripts": [
+{script_lines_str}
+  ],
+  "ipa": "{ipa_instruction}",
+  "description": "in {name}, one or two short learner-facing sentences (about 25 words max total) explaining a grammatical feature of the phrase"
+}}"""
+        task_rules = (
+            "- Translate the English phrase in the source section below the delimiter.\n"
+            "- Return script texts, IPA, and a grammar-focused description. Do not return lemma_word.\n"
+            "- description must stay grammar-focused (do not define lexical meaning only) and start with a capital letter."
+        )
+
+    shared_rules = f"""- Target language: {language_spec}.
+- Return one row for each requested script_code; keep script_code values exactly as requested.
+- The default script is "{default_script_code}".
+- Keep each scripts[].text as the bare headword only (no leading articles/determiners).
+{capability_rules_str}"""
+
+    return (
+        f"{_LEMMA_JSON_RULES_HEADER}\n\n"
+        f"JSON shape for {language_spec}:\n{json_block}\n\n"
+        f"Rules:\n{task_rules}\n{shared_rules}"
+    )
+
+
+def build_lemma_dynamic_user_suffix(
+    context: LemmaGenerationContext,
+    target_language: str,
+) -> str:
+    """Trailing user-prompt suffix: concept-specific fields, most variable last."""
+    code = target_language.lower()
+    name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
+    language_spec = f"{name} (language code: {code})"
+
+    parts: list[str] = []
+    if context.topic_description and context.topic_description.strip():
+        parts.append(f"Topic context (disambiguation/style only): {context.topic_description.strip()}")
+    if context.attribution and context.attribution.strip() and not context.is_word:
+        parts.append(f"Attribution: {context.attribution.strip()}")
+
+    if context.is_word:
+        if context.word_type:
+            parts.append(f"Part of speech: {context.word_type}")
+        if context.cefr:
+            parts.append(f"CEFR level: {context.cefr}")
+        if context.description:
+            parts.append(f"Definition (English): {context.description}")
+        if context.example_sentence:
+            parts.append(f"Example sentence (English): {context.example_sentence}")
+        parts.append(f"Headword: {context.term}")
+        parts.append(f"Translate this headword to {language_spec}.")
+        pos_hint = _pos_hint(context)
+        if pos_hint:
+            parts.append(
+                f"Set lemma_word.pos to `{pos_hint}` unless the target language requires "
+                "a more specific English POS label from the allowed list."
+            )
+        if context.example_sentence:
+            parts.append(
+                "Base lemma_word.example_sentence on the English example when possible, "
+                "but write it entirely in the target language."
+            )
+    else:
+        if context.description:
+            parts.append(f"Context (English, for disambiguation only): {context.description}")
+        elif not context.attribution:
+            parts.append("Infer one clear meaning for the phrase.")
+        parts.append(f"Phrase: {context.term}")
+        parts.append(f"Translate this phrase to {language_spec}.")
+
+    return "\n\n".join(parts)
+
+
+def build_lemma_user_prompt(
+    context: LemmaGenerationContext,
+    target_language: str,
+    *,
+    scripts: list[dict[str, object]],
+    has_gender: bool = False,
+    has_multiple_articles: bool = False,
+) -> str:
+    """Full user prompt: static JSON/rules prefix, then delimiter, then dynamic source."""
+    static_prefix = build_lemma_static_user_prefix(
+        target_language=target_language,
+        scripts=scripts,
+        entry_kind=context.entry_kind,
+        has_gender=has_gender,
+        has_multiple_articles=has_multiple_articles,
+    )
+    dynamic_suffix = build_lemma_dynamic_user_suffix(context, target_language)
+    return f"{static_prefix}{_LEMMA_SOURCE_DELIM}{dynamic_suffix}"
+
+
+def build_lemma_cached_system_instruction(
+    *,
+    target_language: str,
+    scripts: list[dict[str, object]],
+    entry_kind: str,
+    has_gender: bool = False,
+    has_multiple_articles: bool = False,
+) -> str:
+    """Deprecated alias: use ``build_lemma_static_user_prefix`` (same bytes)."""
+    return build_lemma_static_user_prefix(
+        target_language=target_language,
+        scripts=scripts,
+        entry_kind=entry_kind,
+        has_gender=has_gender,
+        has_multiple_articles=has_multiple_articles,
+    )
+
+
+def generate_lemma_user_prompt(
+    context: LemmaGenerationContext,
+    target_language: str,
+    *,
+    scripts: list[dict[str, object]] | None = None,
+    has_gender: bool = False,
+    has_multiple_articles: bool = False,
+) -> str:
+    """Build user prompt with static prefix first; requires ``scripts`` when used."""
+    if scripts is None:
+        raise ValueError("scripts is required for generate_lemma_user_prompt")
+    return build_lemma_user_prompt(
+        context,
+        target_language,
+        scripts=scripts,
+        has_gender=has_gender,
+        has_multiple_articles=has_multiple_articles,
+    )
+
+
 def generate_lemma_system_instruction(context: LemmaGenerationContext) -> str:
-    """Source context only; JSON shape and rules live in the user prompt."""
+    """Deprecated: source context now lives in the user prompt. Kept for tests/callers."""
     parts = [_build_source_context(context)]
     if context.topic_description and context.topic_description.strip():
         parts.append(f"Topic context (disambiguation/style only): {context.topic_description.strip()}")
@@ -137,85 +339,6 @@ def generate_lemma_system_instruction(context: LemmaGenerationContext) -> str:
             "grammar-focused description. Do not return lemma_word."
         )
     return "\n\n".join(parts)
-
-
-def generate_lemma_user_prompt(
-    target_language: str,
-    scripts: list[dict[str, object]],
-    context: LemmaGenerationContext,
-    *,
-    has_gender: bool = False,
-    has_multiple_articles: bool = False,
-) -> str:
-    """Generate the user prompt for a specific target language."""
-    code = target_language.lower()
-    name = LANGUAGE_CODE_TO_NAME.get(code, code.upper())
-    language_spec = f"{name} (language code: {code})"
-    ipa_instruction = (
-        "IPA for how the Elvish word/phrase is pronounced (standard IPA symbols)"
-        if code == "ev"
-        else "pronunciation in standard IPA symbols"
-    )
-    script_lines_str, default_script_code = _format_script_json_lines(scripts)
-    capability_rules_str = _capability_rules(
-        has_gender=has_gender,
-        has_multiple_articles=has_multiple_articles,
-    )
-
-    if context.is_word:
-        pos_hint = _pos_hint(context)
-        pos_rule = (
-            f"\n- Set lemma_word.pos to `{pos_hint}` unless the target language requires a more specific English POS label from the allowed list."
-            if pos_hint
-            else ""
-        )
-        example_rule = (
-            "\n- Base lemma_word.example_sentence on the English example when possible, but write it entirely in the target language."
-            if context.example_sentence
-            else ""
-        )
-        lemma_word_lines_str = _lemma_word_json_lines(
-            name,
-            has_gender=has_gender,
-            has_multiple_articles=has_multiple_articles,
-        )
-        return f"""Translate the English dictionary word to {language_spec} and return ONLY valid JSON (no markdown, no explanations):
-{{
-  "scripts": [
-{script_lines_str}
-  ],
-  "ipa": "{ipa_instruction}",
-  "description": "learner-friendly dictionary definition in {name}",
-  "lemma_word": {{
-{lemma_word_lines_str}
-  }}
-}}
-
-Rules:
-- Return one row for each requested script_code; keep script_code values exactly as requested.
-- The default script is "{default_script_code}".
-- Keep each scripts[].text as the bare headword only (no leading articles/determiners).
-- description must define the translated headword for learners and start with a capital letter.{pos_rule}{example_rule}
-{capability_rules_str}
-- Keep lemma_word.pos in English lowercase. Preferred values: noun, proper noun, pronoun, verb, adjective, adverb, adposition, determiner, article, numeral, conjunction, particle, interjection, auxiliary, modal verb, classifier, other.
-"""
-
-    return f"""Translate to {language_spec} and return ONLY valid JSON (no markdown, no explanations):
-{{
-  "scripts": [
-{script_lines_str}
-  ],
-  "ipa": "{ipa_instruction}",
-  "description": "in {name}, one or two short learner-facing sentences (about 25 words max total) explaining a grammatical feature of the phrase"
-}}
-
-Rules:
-- Return one row for each requested script_code; keep script_code values exactly as requested.
-- The default script is "{default_script_code}".
-- Do not return lemma_word.
-- description must stay grammar-focused (do not define lexical meaning only) and start with a capital letter.
-{capability_rules_str}
-"""
 
 
 def generate_word_grammar_features_prompt(
