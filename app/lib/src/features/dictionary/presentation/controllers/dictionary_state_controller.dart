@@ -110,16 +110,15 @@ class DictionaryStateController extends ChangeNotifier {
     }
   }
 
-  /// Updates only lemma fields on an existing row; no-op if concept is missing.
+  /// Updates only lemma fields on an existing row in place; no-op if concept is missing.
   void updateLemmasForConcept(
     int conceptId,
     PairedDictionaryItem lemmaPayload,
   ) {
     final index = _pairedItems.indexWhere((e) => e.conceptId == conceptId);
     if (index < 0) return;
-    final updated = _pairedItems[index].withLemmaPayloadFrom(lemmaPayload);
-    _pairedItems.removeAt(index);
-    _pairedItems.insert(0, updated);
+    _pairedItems[index] =
+        _pairedItems[index].withLemmaPayloadFrom(lemmaPayload);
     notifyListeners();
   }
   

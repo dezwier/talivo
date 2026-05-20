@@ -202,14 +202,14 @@ class DictionaryScreenHandlersHelper {
     if (context.mounted) {
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
-      processingStore.markRecentlyTouched(item.conceptId);
+      processingStore.recordInPlaceActivity(item.conceptId);
       await controller.refreshConceptItem(item.conceptId);
     }
     if (savedResult.hadLemmaMutations) {
       if (!context.mounted) return;
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
-      processingStore.markRecentlyTouched(item.conceptId);
+      processingStore.recordInPlaceActivity(item.conceptId);
       processingStore.addEditInProgress(item.conceptId);
       runEditGenerationInBackground(
         result: savedResult,

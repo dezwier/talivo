@@ -22,6 +22,8 @@ class CardProcessingStore extends ChangeNotifier {
   final Map<int, DictionaryConceptChrome> _chromeByConceptId = {};
   final Map<int, PairedDictionaryItem> _lemmaPayloadByConceptId = {};
   final Map<int, DateTime> _recentlyTouched = {};
+  /// Edited/generated in place on the cards list; promoted to [_recentlyTouched] on pull-to-refresh.
+  final Set<int> _awaitingRefreshPin = {};
 
   List<int> get pendingConceptIds => List.unmodifiable(_pendingOrder);
 
@@ -178,12 +180,31 @@ class CardProcessingStore extends ChangeNotifier {
 
   void markRecentlyTouched(int conceptId) {
     _recentlyTouched[conceptId] = DateTime.now();
+    _awaitingRefreshPin.remove(conceptId);
+    notifyListeners();
+  }
+
+  /// Records an in-place edit/generate on the cards screen without reordering the list.
+  void recordInPlaceActivity(int conceptId) {
+    if (conceptId <= 0) return;
+    _awaitingRefreshPin.add(conceptId);
+  }
+
+  /// Promotes in-place activity to the 10-minute top pin (call on pull-to-refresh).
+  void promoteAwaitingRefreshPins() {
+    if (_awaitingRefreshPin.isEmpty) return;
+    final now = DateTime.now();
+    for (final id in _awaitingRefreshPin) {
+      _recentlyTouched[id] = now;
+    }
+    _awaitingRefreshPin.clear();
     notifyListeners();
   }
 
   /// Clears pin/processing state so a deleted concept cannot reappear from cache.
   void forgetConcept(int conceptId) {
     var changed = false;
+    if (_awaitingRefreshPin.remove(conceptId)) changed = true;
     if (_recentlyTouched.remove(conceptId) != null) changed = true;
     if (_chromeByConceptId.remove(conceptId) != null) changed = true;
     if (_lemmaPayloadByConceptId.remove(conceptId) != null) changed = true;

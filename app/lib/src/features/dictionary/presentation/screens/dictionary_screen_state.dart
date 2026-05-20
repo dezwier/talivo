@@ -337,6 +337,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   Future<void> _onDictionaryRefresh() async {
     _clearUiDismissedConceptIds();
+    Provider.of<CardProcessingStore>(context, listen: false)
+        .promoteAwaitingRefreshPins();
     await _controller.refresh();
     await _hydrateRecentlyTouchedLemmas();
   }
@@ -494,6 +496,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     super.dispose();
   }
 
+  Future<void> _refreshConceptInPlace(int conceptId) async {
+    Provider.of<CardProcessingStore>(context, listen: false)
+        .recordInPlaceActivity(conceptId);
+    await _controller.refreshConceptItem(conceptId);
+  }
+
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
     // Refresh only the edited concept item to avoid rebuilding the full list.
     final store = Provider.of<CardProcessingStore>(context, listen: false);
@@ -505,7 +513,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     for (final row in _controller.filteredItems) {
       if (row.conceptId == item.conceptId) {
         store.setLemmaPayload(item.conceptId, row);
-        store.markRecentlyTouched(item.conceptId);
+        store.recordInPlaceActivity(item.conceptId);
         break;
       }
     }
