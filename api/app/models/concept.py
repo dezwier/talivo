@@ -15,7 +15,7 @@ class Concept(SQLModel, table=True):
     __tablename__ = "concept"
 
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(..., foreign_key="user.id")  # User who created the concept (required)
+    user_id: Optional[int] = Field(default=None, foreign_key="user.id")  # Creator; null after account deletion
     updated_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
     term: str  # English translation for the concept (mandatory)
     description: Optional[str] = None

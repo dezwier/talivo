@@ -13,7 +13,7 @@ class DictionaryEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.fromLTRB(16, 94, 16, 16),
       child: Column(
         children: [
