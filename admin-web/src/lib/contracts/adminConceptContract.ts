@@ -1,0 +1,104 @@
+import { apiFetch } from '../api'
+import type { EntryKind } from './adminAnalyticsContract'
+
+export type ConceptAdminListItem = {
+  id: number
+  user_id: number | null
+  updated_by_user_id: number | null
+  term: string
+  description: string | null
+  cefr: string | null
+  example_sentence: string | null
+  word_type: string | null
+  attribution: string | null
+  photo_created_at: string | null
+  created_at: string
+  updated_at: string | null
+  lemma_count: number
+}
+
+export type ConceptAdminListResponse = {
+  items: ConceptAdminListItem[]
+  total: number
+}
+
+export type ConceptAdminDimensionsResponse = {
+  cefr_levels: string[]
+  word_types: string[]
+  entry_kinds: EntryKind[]
+}
+
+export type ConceptSortColumn =
+  | 'id'
+  | 'user_id'
+  | 'updated_by_user_id'
+  | 'term'
+  | 'description'
+  | 'cefr'
+  | 'example_sentence'
+  | 'word_type'
+  | 'attribution'
+  | 'photo_created_at'
+  | 'created_at'
+  | 'updated_at'
+  | 'lemma_count'
+
+export type ConceptSortDir = 'asc' | 'desc'
+
+export type ConceptListParams = {
+  from: string
+  to: string
+  entryKinds: EntryKind[]
+  cefrLevels: string[]
+  wordTypes: string[]
+  languages: string[]
+  userId: string
+  termContains: string
+  sortBy: ConceptSortColumn
+  sortDir: ConceptSortDir
+  skip: number
+  limit: number
+}
+
+function appendListParams(q: URLSearchParams, params: ConceptListParams) {
+  q.set('from', params.from)
+  q.set('to', params.to)
+  q.set('sort_by', params.sortBy)
+  q.set('sort_dir', params.sortDir)
+  q.set('skip', String(params.skip))
+  q.set('limit', String(params.limit))
+  for (const kind of params.entryKinds) {
+    q.append('entry_kind', kind)
+  }
+  for (const level of params.cefrLevels) {
+    q.append('cefr', level)
+  }
+  for (const wt of params.wordTypes) {
+    q.append('word_type', wt)
+  }
+  for (const lang of params.languages) {
+    q.append('language', lang)
+  }
+  const uid = params.userId.trim()
+  if (uid !== '') {
+    q.set('user_id', uid)
+  }
+  const term = params.termContains.trim()
+  if (term !== '') {
+    q.set('term_contains', term)
+  }
+}
+
+export function getConceptAdminDimensions(): Promise<ConceptAdminDimensionsResponse> {
+  return apiFetch<ConceptAdminDimensionsResponse>('/api/v1/admin/concepts/dimensions')
+}
+
+export function listConceptsAdmin(params: ConceptListParams): Promise<ConceptAdminListResponse> {
+  const q = new URLSearchParams()
+  appendListParams(q, params)
+  return apiFetch<ConceptAdminListResponse>(`/api/v1/admin/concepts?${q.toString()}`)
+}
+
+export async function deleteConcept(conceptId: number): Promise<void> {
+  await apiFetch<void>(`/api/v1/concepts/${conceptId}`, { method: 'DELETE' })
+}

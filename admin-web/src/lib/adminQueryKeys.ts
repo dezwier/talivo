@@ -92,6 +92,40 @@ export const adminQueryKeys = {
       reportTargetTypeSorted,
     ] as const,
 
+  conceptDimensions: () => ['admin', 'concepts', 'dimensions'] as const,
+
+  conceptList: (
+    from: string,
+    to: string,
+    skip: number,
+    limit: number,
+    entryKindsSorted: string,
+    cefrSorted: string,
+    wordTypesSorted: string,
+    langsSorted: string,
+    userId: string,
+    termContains: string,
+    sortBy: string,
+    sortDir: string,
+  ) =>
+    [
+      'admin',
+      'concepts',
+      'list',
+      from,
+      to,
+      skip,
+      limit,
+      entryKindsSorted,
+      cefrSorted,
+      wordTypesSorted,
+      langsSorted,
+      userId,
+      termContains,
+      sortBy,
+      sortDir,
+    ] as const,
+
   reportList: (
     from: string,
     to: string,

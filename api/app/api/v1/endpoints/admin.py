@@ -15,6 +15,9 @@ from app.models.content_report import ContentReport
 from app.models.models import User
 from app.utils.assets_utils import resolve_local_asset_path
 from app.schemas.admin import (
+    ConceptAdminDimensionsResponse,
+    ConceptAdminListItem,
+    ConceptAdminListResponse,
     ConceptsOverTimeResponse,
     EntryKindCountRow,
     EntryKindDistributionResponse,
@@ -52,6 +55,11 @@ from app.services.admin_analytics_service import (
     get_lemmas_by_language,
     get_user_filter_dimensions,
     get_users_over_time,
+)
+from app.services.admin_concept_service import (
+    get_concept_filter_dimensions,
+    list_concepts_admin,
+    validate_concept_list_filters,
 )
 from app.services.content_report_admin_service import (
     get_content_reports_over_time,
@@ -108,6 +116,90 @@ async def award_trophies_for_period_admin(
     period_start = _parse_period_start(request.period_type, request.period_start)
     written = award_trophies_for_period(session, request.period_type, period_start)
     return TrophyAwardResponse(trophies_written=written)
+
+
+@router.get("/concepts/dimensions", response_model=ConceptAdminDimensionsResponse)
+async def admin_concepts_dimensions(
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Distinct cefr and word_type values for Cards tab concept table filters."""
+    cefr_levels, word_types = get_concept_filter_dimensions(session)
+    return ConceptAdminDimensionsResponse(cefr_levels=cefr_levels, word_types=word_types)
+
+
+@router.get("/concepts", response_model=ConceptAdminListResponse)
+async def admin_concepts_list(
+    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
+    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    entry_kind: list[Literal["word", "phrase", "sentence"]] | None = Query(
+        None,
+        description="Repeat for each selected entry kind; omit = all kinds",
+    ),
+    cefr: list[str] | None = Query(None, description="Repeat for each CEFR level; omit = all"),
+    word_type: list[str] | None = Query(None, description="Repeat for each word_type; omit = all"),
+    language: list[str] | None = Query(
+        None,
+        description="Lemma language code(s); concept must have ≥1 lemma in a selected language",
+    ),
+    user_id: int | None = Query(None, description="Filter by concept.user_id"),
+    term_contains: str | None = Query(
+        None,
+        description="Case-insensitive substring match on term, description, or example_sentence",
+    ),
+    sort_by: str = Query("created_at", description="Column to sort by"),
+    sort_dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Paginated concept list with all concept columns (Cards tab table)."""
+    try:
+        validate_concept_list_filters(
+            entry_kinds=entry_kind,
+            sort_by=sort_by,
+            sort_dir=sort_dir,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    try:
+        rows, total = list_concepts_admin(
+            session,
+            from_s=from_,
+            to_s=to,
+            entry_kinds=entry_kind,
+            cefr_levels=cefr,
+            word_types=word_type,
+            language_codes=language,
+            user_id=user_id,
+            term_contains=term_contains,
+            sort_by=sort_by,
+            sort_dir=sort_dir,
+            skip=skip,
+            limit=limit,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    items = [
+        ConceptAdminListItem(
+            id=concept.id,
+            user_id=concept.user_id,
+            updated_by_user_id=concept.updated_by_user_id,
+            term=concept.term,
+            description=concept.description,
+            cefr=concept.cefr,
+            example_sentence=concept.example_sentence,
+            word_type=concept.word_type,
+            attribution=concept.attribution,
+            photo_created_at=concept.photo_created_at,
+            created_at=concept.created_at,
+            updated_at=concept.updated_at,
+            lemma_count=lemma_count,
+        )
+        for concept, lemma_count in rows
+    ]
+    return ConceptAdminListResponse(items=items, total=total)
 
 
 @router.get("/analytics/concepts-over-time", response_model=ConceptsOverTimeResponse)

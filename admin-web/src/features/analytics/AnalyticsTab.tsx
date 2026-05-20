@@ -16,6 +16,8 @@ import {
   type AnalyticsScope,
   type EntryKind,
 } from '../../lib/contracts/adminAnalyticsContract'
+import { getConceptAdminDimensions } from '../../lib/contracts/adminConceptContract'
+import { ConceptsTable } from './ConceptsTable'
 
 const ENTRY_KIND_OPTIONS: { value: EntryKind; label: string }[] = [
   { value: 'word', label: 'Word' },
@@ -36,6 +38,11 @@ export function AnalyticsTab() {
   const [entryKinds, setEntryKinds] = useState<EntryKind[]>(() =>
     ENTRY_KIND_OPTIONS.map((option) => option.value),
   )
+  const [cefrLevels, setCefrLevels] = useState<string[]>([])
+  const [wordTypes, setWordTypes] = useState<string[]>([])
+  const [languages, setLanguages] = useState<string[]>([])
+  const [userId, setUserId] = useState('')
+  const [termContains, setTermContains] = useState('')
   const sortedEntryKinds = useMemo(() => [...entryKinds].sort(), [entryKinds])
   const sortedEntryKindsKey = sortedEntryKinds.join(',')
   const hasSelectedEntryKinds = entryKinds.length > 0
@@ -69,6 +76,11 @@ export function AnalyticsTab() {
   const barQuery = useQuery({
     queryKey: adminQueryKeys.lemmasByLanguage(scope),
     queryFn: async () => (await getLemmasByLanguage({ scope })).rows,
+  })
+
+  const conceptDimQuery = useQuery({
+    queryKey: adminQueryKeys.conceptDimensions(),
+    queryFn: getConceptAdminDimensions,
   })
 
   const langs = barQuery.data ?? []
@@ -335,6 +347,29 @@ export function AnalyticsTab() {
             )}
           </div>
         </section>
+
+        <ConceptsTable
+          from={from}
+          to={to}
+          entryKinds={entryKinds}
+          cefrLevels={cefrLevels}
+          wordTypes={wordTypes}
+          languages={languages}
+          userId={userId}
+          termContains={termContains}
+          dimCefrLevels={conceptDimQuery.data?.cefr_levels ?? []}
+          dimWordTypes={conceptDimQuery.data?.word_types ?? []}
+          dimLanguages={langs.map((r) => ({
+            language_code: r.language_code,
+            language_name: r.language_name,
+          }))}
+          dimLoading={conceptDimQuery.isPending || barLoading}
+          onCefrChange={setCefrLevels}
+          onWordTypesChange={setWordTypes}
+          onLanguagesChange={setLanguages}
+          onUserIdChange={setUserId}
+          onTermContainsChange={setTermContains}
+        />
       </div>
     </div>
   )
