@@ -10,6 +10,7 @@ from app.crons.jobs.image_prefill import (
     GeminiQuotaExceededError,
     _candidate_rows,
     _is_gemini_quota_error,
+    _short_generation_error,
     run,
 )
 from app.models.concept import Concept
@@ -26,6 +27,18 @@ def test_is_gemini_quota_error_detects_quota_messages():
     assert _is_gemini_quota_error("Quota exceeded for metric: predict_requests_per_model_per_day")
     assert not _is_gemini_quota_error("Connection timeout")
     assert not _is_gemini_quota_error("file missing at /data/assets/123.jpg")
+
+
+def test_short_generation_error_collapses_gemini_noise():
+    raw = (
+        "Failed to generate image: Gemini API error: Image generation failed with the following "
+        "error: Fail to execute model for flow_id: flow-vertex-juno-v1-5\n"
+        "Error: [monitoring=main-model]"
+    )
+    assert _short_generation_error(raw) == "503 service unavailable"
+    assert _short_generation_error("Gemini API error: The service is currently unavailable.") == (
+        "503 service unavailable"
+    )
 
 
 def test_run_aborts_on_gemini_quota_error():

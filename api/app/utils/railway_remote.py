@@ -103,17 +103,17 @@ def run_via_railway_ssh(
     env[ARCHIPELAGO_RAILWAY_REMOTE_ENV] = "1"
 
     assets_path = settings.assets_path or "(repo assets/)"
-    print(
-        f"ASSETS_PATH ({assets_path}) is not writable on this machine; "
-        f"running on Railway:\n  {' '.join(cmd)}",
-        flush=True,
-    )
+    remote_argv = " ".join(argv)
+    print(f"→ Railway  (local {assets_path} is not writable)", flush=True)
+    if resolved_service:
+        print(f"  service: {resolved_service}", flush=True)
+    print(f"  python -m {module} {remote_argv}", flush=True)
     if not resolved_service:
         print(
-            "Tip: link the service with the assets volume (often Web/API): "
-            "railway link, or set RAILWAY_ASSETS_SERVICE / --railway-service",
+            "  tip: railway link, or set RAILWAY_ASSETS_SERVICE / --railway-service",
             flush=True,
         )
+    print(flush=True)
     return subprocess.call(cmd, env=env)
 
 
