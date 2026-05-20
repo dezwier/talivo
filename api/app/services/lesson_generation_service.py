@@ -3,7 +3,7 @@ Lesson generation service for creating lessons with concepts and lemmas.
 """
 from sqlmodel import Session, select
 from sqlalchemy import func, and_, or_
-from typing import Optional
+from typing import Optional, Set
 from datetime import datetime
 import logging
 import random
@@ -57,17 +57,38 @@ def _lemma_word_data(lemma: Lemma) -> Optional[LemmaWordData]:
     )
 
 
-def _prioritize_learning_units_by_script_order(
+def _concept_ids_studied_in_other_languages(
+    session: Session,
+    user_id: int,
+    learning_language_code: str,
+    concept_ids: Set[int],
+) -> Set[int]:
+    """Concept IDs with real user progress on a lemma in any language other than learning."""
+    if not concept_ids:
+        return set()
+    rows = session.exec(
+        select(Lemma.concept_id)
+        .distinct()
+        .join(UserLemmaScript, UserLemmaScript.lemma_id == Lemma.id)
+        .where(
+            Lemma.concept_id.in_(concept_ids),  # type: ignore[attr-defined]
+            Lemma.language_code != learning_language_code,
+            UserLemmaScript.user_id == user_id,
+            or_(
+                UserLemmaScript.leitner_bin > 0,
+                UserLemmaScript.last_review_time.isnot(None),  # type: ignore[attr-defined]
+            ),
+        )
+    ).all()
+    return {int(row) for row in rows if row is not None}
+
+
+def _prioritize_units_by_script_order_slice(
     learning_units: list[dict],
     max_n: int,
     script_learning_order_by_id: dict[int, int],
 ) -> list[dict]:
-    """
-    Prioritize lemma-script units by script learning order (per language).
-
-    Lower learning_order buckets are selected first, while preserving randomness
-    within each bucket to avoid always picking the same cards.
-    """
+    """Pick up to max_n units: lower script learning_order first, random within bucket."""
     fallback_learning_order = 2_147_483_647
     units_by_learning_order: dict[int, list[dict]] = {}
     for unit in learning_units:
@@ -85,6 +106,53 @@ def _prioritize_learning_units_by_script_order(
         prioritized_units.extend(group[:remaining])
 
     return prioritized_units
+
+
+def _prioritize_learning_units_by_script_order(
+    learning_units: list[dict],
+    max_n: int,
+    script_learning_order_by_id: dict[int, int],
+    preferred_concept_ids: Optional[Set[int]] = None,
+) -> list[dict]:
+    """
+    Prioritize lemma-script units by script learning order (per language).
+
+    When preferred_concept_ids is set, units for those concepts are chosen before
+    the rest (e.g. studied in another language). Lower learning_order buckets are
+    selected first within each tier, with randomness within each bucket.
+    """
+    if preferred_concept_ids:
+        preferred_units = [
+            unit
+            for unit in learning_units
+            if unit["lemma"].concept_id in preferred_concept_ids
+        ]
+        other_units = [
+            unit
+            for unit in learning_units
+            if unit["lemma"].concept_id not in preferred_concept_ids
+        ]
+        selected = _prioritize_units_by_script_order_slice(
+            preferred_units,
+            max_n,
+            script_learning_order_by_id,
+        )
+        remaining = max_n - len(selected)
+        if remaining > 0:
+            selected.extend(
+                _prioritize_units_by_script_order_slice(
+                    other_units,
+                    remaining,
+                    script_learning_order_by_id,
+                )
+            )
+        return selected
+
+    return _prioritize_units_by_script_order_slice(
+        learning_units,
+        max_n,
+        script_learning_order_by_id,
+    )
 
 
 def generate_lesson_concepts(
@@ -464,10 +532,17 @@ def generate_lesson_concepts(
                 learning_units = random.sample(learning_units, max_n)
     elif max_n is not None and len(learning_units) > max_n:
         if all(unit["user_lemma_script"] is None for unit in learning_units):
+            preferred_concept_ids = _concept_ids_studied_in_other_languages(
+                session,
+                user_id,
+                learning_language_code,
+                {unit["lemma"].concept_id for unit in learning_units},
+            )
             learning_units = _prioritize_learning_units_by_script_order(
                 learning_units=learning_units,
                 max_n=max_n,
                 script_learning_order_by_id=script_learning_order_by_id,
+                preferred_concept_ids=preferred_concept_ids,
             )
         else:
             learning_units = random.sample(learning_units, max_n)

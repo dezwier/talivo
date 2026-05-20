@@ -89,7 +89,6 @@ class LearnService {
       final conceptsWithoutCardsCount = responseData['concepts_without_cards_count'] as int? ?? 0;
       final dueConceptIds = responseData['due_concept_ids'] as List<dynamic>?;
       final dueCardsCount = responseData['due_cards_count'] as int? ?? 0;
-      final effectiveCardMode = responseData['effective_card_mode'] as String?;
       return {
         'success': true,
         'concepts': conceptsList.map((concept) => concept as Map<String, dynamic>).toList(),
@@ -100,7 +99,6 @@ class LearnService {
         'concepts_without_cards_count': conceptsWithoutCardsCount,
         'due_concept_ids': dueConceptIds?.map((id) => id as int).toList(),
         'due_cards_count': dueCardsCount,
-        if (effectiveCardMode != null) 'effective_card_mode': effectiveCardMode,
       };
     } on ApiException catch (e) {
       return {

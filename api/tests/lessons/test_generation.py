@@ -28,6 +28,7 @@ from app.models.enums import TopicShareStatus, TopicVisibility
 from tests.lessons.conftest import FILTER_CONFIG
 from tests.lessons.helpers import (
     _create_concept_unit,
+    _create_multilang_concept_unit,
     _ensure_learning_language_and_script,
     _ensure_script_for_language,
 )
@@ -129,185 +130,71 @@ def test_lesson_generate_embeds_cached_grammar_breakdown_on_learning_lemma(
 
 
 
-def test_lesson_generate_auto_prioritizes_review_cards(client: TestClient, auth_headers: dict, test_user):
-    user, _ = test_user
-    now = datetime.utcnow()
-    filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
-
-    with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
-        _create_concept_unit(
-            session,
-            user.id,
-            term="DueCard",
-            with_user_lemma_script=True,
-            next_review_at=now - timedelta(hours=1),
-            leitner_bin=3,
-        )
-        _create_concept_unit(
-            session,
-            user.id,
-            term="NewCard",
-            with_user_lemma_script=False,
-        )
-        _create_concept_unit(
-            session,
-            user.id,
-            term="PracticeCard",
-            with_user_lemma_script=True,
-            next_review_at=now + timedelta(hours=12),
-            leitner_bin=2,
-        )
-
-    response = client.post(
-        "/api/v1/lessons/generate",
-        json={
-            "filter_config": filter_config,
-            "language": "en",
-            "native_language": "en",
-            "max_n": 10,
-            "card_mode": "auto",
-        },
-        headers=auth_headers,
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert data["effective_card_mode"] == "learned"
-    assert (data.get("due_cards_count") or 0) > 0
-    concept_ids = {c["concept_id"] for c in data.get("concepts", [])}
-    assert len(concept_ids) >= 1
-
-
-
-def test_lesson_generate_auto_falls_back_to_new_before_practice(client: TestClient, auth_headers: dict, test_user):
-    user, _ = test_user
-    now = datetime.utcnow()
-    filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
-
-    with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
-        _create_concept_unit(
-            session,
-            user.id,
-            term="OnlyNewCard",
-            with_user_lemma_script=False,
-        )
-        _create_concept_unit(
-            session,
-            user.id,
-            term="OnlyPracticeCard",
-            with_user_lemma_script=True,
-            next_review_at=now + timedelta(hours=8),
-            leitner_bin=2,
-        )
-
-    response = client.post(
-        "/api/v1/lessons/generate",
-        json={
-            "filter_config": filter_config,
-            "language": "en",
-            "native_language": "en",
-            "max_n": 10,
-            "card_mode": "auto",
-        },
-        headers=auth_headers,
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert data["effective_card_mode"] == "new"
-    concepts = data.get("concepts", [])
-    assert len(concepts) >= 1
-    for concept in concepts:
-        assert concept["learning_lemma"]["translation"] == "OnlyNewCard"
-
-
-
-def test_lesson_generate_auto_skips_due_when_learning_status_new_only(
-    client: TestClient, auth_headers: dict, test_user
+def test_lesson_generate_new_prioritizes_studied_in_other_language(
+    client: TestClient,
+    auth_headers: dict,
+    test_user,
 ):
-    """Filter sheet 'new' only must not run the review branch (forced 'due') or report due counts."""
+    """New lessons prefer concepts already studied in another language."""
     user, _ = test_user
-    now = datetime.utcnow()
-    filter_config = {
-        **FILTER_CONFIG,
-        "only_own_concepts": True,
-        "learning_status": "new",
-    }
-
-    with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
-        _create_concept_unit(
-            session,
-            user.id,
-            term="DueShouldBeSkipped",
-            with_user_lemma_script=True,
-            next_review_at=now - timedelta(hours=1),
-            leitner_bin=3,
-        )
-        _create_concept_unit(
-            session,
-            user.id,
-            term="NewShouldAppear",
-            with_user_lemma_script=False,
-        )
-
-    response = client.post(
-        "/api/v1/lessons/generate",
-        json={
-            "filter_config": filter_config,
-            "language": "en",
-            "native_language": "en",
-            "max_n": 10,
-            "card_mode": "auto",
-        },
-        headers=auth_headers,
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert data["effective_card_mode"] == "new"
-    assert data.get("due_cards_count", 0) == 0
-    concepts = data.get("concepts", [])
-    assert len(concepts) >= 1
-    for concept in concepts:
-        assert concept["learning_lemma"]["translation"] == "NewShouldAppear"
-
-
-
-def test_lesson_generate_auto_falls_back_to_practice_with_requested_size(
-    client: TestClient, auth_headers: dict, test_user
-):
-    user, _ = test_user
-    now = datetime.utcnow()
     filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
 
     with Session(engine) as session:
-        _ensure_learning_language_and_script(session, user.id)
-        for idx in range(12):
-            _create_concept_unit(
+        for lang in ("en", "fr", "it"):
+            if session.get(Language, lang) is None:
+                session.add(Language(code=lang, name=lang.upper()))
+        session.commit()
+        for lang in ("en", "fr", "it"):
+            _ensure_script_for_language(
                 session,
-                user.id,
-                term=f"PracticeOnly{idx}",
-                with_user_lemma_script=True,
-                next_review_at=now + timedelta(hours=6 + idx),
-                leitner_bin=2,
+                language_code=lang,
+                script_id=1,
+                script_code="latin",
+                script_name="Latin",
+                learning_order=1,
+                is_default=True,
             )
+        db_user = session.get(User, user.id)
+        db_user.lang_learning = "it"
+        db_user.lang_native = "en"
+        session.add(db_user)
+        session.commit()
+
+        _create_multilang_concept_unit(
+            session,
+            user.id,
+            term="StudiedInFr",
+            languages={
+                "en": {"with_user_lemma_script": False},
+                "fr": {"with_user_lemma_script": True, "leitner_bin": 2},
+                "it": {"with_user_lemma_script": False},
+            },
+        )
+        _create_multilang_concept_unit(
+            session,
+            user.id,
+            term="NewEverywhere",
+            languages={
+                "en": {"with_user_lemma_script": False},
+                "it": {"with_user_lemma_script": False},
+            },
+        )
 
     response = client.post(
         "/api/v1/lessons/generate",
         json={
             "filter_config": filter_config,
-            "language": "en",
+            "language": "it",
             "native_language": "en",
-            "max_n": 10,
-            "card_mode": "auto",
+            "max_n": 1,
+            "card_mode": "new",
         },
         headers=auth_headers,
     )
     assert response.status_code == 200
-    data = response.json()
-    assert data["effective_card_mode"] == "learned"
-    assert data.get("due_cards_count", 0) == 0
-    assert len(data.get("concepts", [])) == 10
+    concepts = response.json().get("concepts", [])
+    assert len(concepts) == 1
+    assert concepts[0]["learning_lemma"]["translation"] == "StudiedInFr_it"
 
 
 

@@ -75,11 +75,10 @@ class LessonGenerateRequest(BaseModel):
     filter_config: FilterConfig
     language: str  # Learning language
     native_language: Optional[str] = None  # Native language (optional, will use user's if not provided)
-    max_n: Optional[int] = None  # Randomly select n concepts (learned: cards to learn; new: default 4; auto: learned batch size)
+    max_n: Optional[int] = None  # Randomly select n concepts (learned/practice: batch size; new: default 4)
     include_with_user_lemma: bool = False  # Ignored when card_mode is set
     include_without_user_lemma: bool = True  # Ignored when card_mode is set
-    # When set, overrides include_* and drives behavior: "auto" = try due first, else new (single round-trip)
-    card_mode: Optional[str] = None  # "auto" | "new" | "learned"
+    card_mode: Optional[str] = None  # "new" | "learned" | "practice"
     concept_id: Optional[int] = None  # Optional fixed concept ID for single-card lesson
     learning_script_codes: Optional[List[str]] = None  # Optional script codes to include for learning language
 
