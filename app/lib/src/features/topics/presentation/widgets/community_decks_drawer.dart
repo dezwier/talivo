@@ -127,17 +127,22 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
   @override
   void initState() {
     super.initState();
-    if (_cachedTopicDecks != null &&
+    final topicsCacheReady = _cachedTopicDecks != null &&
         _cachedPrivateTopicTotal != null &&
         _cachedPrivateOffset != null &&
-        _cachedHasMorePrivateTopics != null &&
-        _cachedTopicDeckCounts != null) {
+        _cachedHasMorePrivateTopics != null;
+    if (topicsCacheReady) {
       _topicDecks = List<Topic>.from(_cachedTopicDecks!);
       _privateTopicTotal = _cachedPrivateTopicTotal!;
       _privateOffset = _cachedPrivateOffset!;
       _hasMorePrivateTopics = _cachedHasMorePrivateTopics!;
-      _topicCardCounts = Map<int, int>.from(_cachedTopicDeckCounts!);
+      _topicCardCounts = _cachedTopicDeckCounts != null
+          ? Map<int, int>.from(_cachedTopicDeckCounts!)
+          : <int, int>{};
       _isLoading = false;
+      if (!topicCountsCoverTopics(_topicCardCounts, _topicDecks)) {
+        _loadAllCardCounts();
+      }
     } else {
       _loadTopicDecks();
     }
@@ -243,46 +248,48 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
   Future<void> _loadAllCardCounts() async {
     if (_topicDecks.isEmpty) return;
     try {
-      final topicUserPairs = _topicDecks
-          .map((t) => MapEntry(t.id, t.createdByUserId as int?))
-          .toList();
+      final topicUserPairs = topicUserPairsForCounts(
+        context,
+        _topicDecks,
+        publicDecksUseOwner: false,
+      );
       final result = await DictionaryService.instance.getTopicCounts(
         topicUserPairs: topicUserPairs,
         visibleLanguageCodes: _languagesToShow(context),
       );
 
       if (!mounted) return;
-      final countsMap = result?['counts'] as Map<String, int>?;
-      final counts = countsMap != null
-          ? Map<int, int>.fromEntries(
-              countsMap.entries.map((e) => MapEntry(int.parse(e.key), e.value)),
-            )
-          : <int, int>{};
+      final counts = parseTopicCountsResult(result);
       setState(() {
         _topicCardCounts = counts;
       });
-      _cachedTopicDeckCounts = Map<int, int>.from(counts);
-    } catch (_) {}
+      if (counts.isNotEmpty) {
+        _cachedTopicDeckCounts = Map<int, int>.from(counts);
+      }
+    } catch (_) {
+      // Keep prior counts on failure.
+    }
   }
 
   Future<void> _loadCardCountsForTopics(List<Topic> topics) async {
     if (topics.isEmpty) return;
     try {
-      final topicUserPairs =
-          topics.map((t) => MapEntry(t.id, t.createdByUserId as int?)).toList();
+      final topicUserPairs = topicUserPairsForCounts(
+        context,
+        topics,
+        publicDecksUseOwner: false,
+      );
       final result = await DictionaryService.instance.getTopicCounts(
         topicUserPairs: topicUserPairs,
         visibleLanguageCodes: _languagesToShow(context),
       );
 
       if (!mounted) return;
-      final countsMap = result?['counts'] as Map<String, int>?;
-      if (countsMap == null) return;
-      final newCounts = Map<int, int>.fromEntries(
-        countsMap.entries.map((e) => MapEntry(int.parse(e.key), e.value)),
-      );
+      final newCounts = parseTopicCountsResult(result);
+      if (newCounts.isEmpty) return;
       setState(() {
-        _topicCardCounts = Map<int, int>.from(_topicCardCounts)..addAll(newCounts);
+        _topicCardCounts = Map<int, int>.from(_topicCardCounts)
+          ..addAll(newCounts);
       });
       _cachedTopicDeckCounts = Map<int, int>.from(_topicCardCounts);
     } catch (_) {}
@@ -396,4 +403,48 @@ List<String> _languagesToShow(BuildContext context) {
     languagesToShow.add('en');
   }
   return languagesToShow;
+}
+
+/// Matches filter-sheet topic counts for private decks; uses topic owner for
+/// public community decks so deck size is visible before subscribe.
+List<MapEntry<int, int?>> topicUserPairsForCounts(
+  BuildContext context,
+  List<Topic> topics, {
+  required bool publicDecksUseOwner,
+}) {
+  final currentUserId =
+      Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+  return topics
+      .map(
+        (topic) => MapEntry(
+          topic.id,
+          publicDecksUseOwner &&
+                  topic.visibility == 'public' &&
+                  topic.createdByUserId > 0
+              ? topic.createdByUserId
+              : currentUserId,
+        ),
+      )
+      .toList();
+}
+
+Map<int, int> parseTopicCountsResult(Map<String, dynamic>? result) {
+  final rawCounts = result?['counts'];
+  if (rawCounts is! Map) return {};
+  return Map<int, int>.fromEntries(
+    rawCounts.entries.map(
+      (entry) => MapEntry(
+        int.parse(entry.key.toString()),
+        entry.value is int
+            ? entry.value as int
+            : (entry.value is num ? (entry.value as num).toInt() : 0),
+      ),
+    ),
+  );
+}
+
+bool topicCountsCoverTopics(Map<int, int> counts, List<Topic> topics) {
+  if (topics.isEmpty) return true;
+  if (counts.isEmpty) return false;
+  return topics.every((topic) => counts.containsKey(topic.id));
 }

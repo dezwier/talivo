@@ -98,13 +98,17 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     final resolvedHintLanguageName = hintLanguageMeta != null
         ? getLanguageDisplayName(context, hintLanguageMeta)
         : (hintLangCode.isNotEmpty ? hintLangCode.toUpperCase() : '?');
-    final scriptLabel = _buildScriptHint(learningLemma);
-    final inputHintText = scriptLabel != null
+    final scriptLabel = exerciseWordInputScriptLabel(
+      learningLemma: learningLemma,
+      languageCode: learningLanguageCode,
+    );
+    final isWordEntry = entryKindForHint == 'word';
+    final showWordScriptLabel = isWordEntry && scriptLabel != null;
+    final inputHintText = !showWordScriptLabel && scriptLabel != null
         ? l10n.learnClozeFreeInputHintScript(scriptLabel)
-        : entryKindForHint == 'word'
+        : isWordEntry
             ? l10n.learnClozeFreeInputHintWord(resolvedHintLanguageName)
             : l10n.learnClozeFreeInputHintFullSentence(resolvedHintLanguageName);
-    final isWordEntry = entryKindForHint == 'word';
 
     final userText = _inputController.text.trim();
     final canSubmit = userText.isNotEmpty || _hintUsed;
@@ -324,6 +328,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
               ? (constraints.maxWidth - flagWithGap)
                   .clamp(120.0, targetMaxWidth)
               : constraints.maxWidth.clamp(120.0, targetMaxWidth);
+          final scriptSuffixStyle = exerciseInlineScriptLabelStyle(context);
           return Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -358,6 +363,8 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                     },
                     decoration: InputDecoration(
                       hintText: inputHintText,
+                      suffixText: showWordScriptLabel ? scriptLabel : null,
+                      suffixStyle: scriptSuffixStyle,
                       border: const OutlineInputBorder(),
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(

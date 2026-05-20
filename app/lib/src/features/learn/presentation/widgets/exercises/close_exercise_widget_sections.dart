@@ -36,8 +36,12 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
   final bool waitingForAudio;
   final TextEditingController? inputController;
   final FocusNode? inputFocusNode;
-  final Widget Function(int blankIndex,
-      {required TextStyle scaledInputBaseStyle}) buildColoredWord;
+  final String? wordScriptLabel;
+  final Widget Function(
+    int blankIndex, {
+    required TextStyle scaledInputBaseStyle,
+    String? wordScriptLabel,
+  }) buildColoredWord;
   final ValueChanged<String> onTextChange;
   final ValueChanged<String> onTextSubmitted;
 
@@ -67,6 +71,7 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
     required this.waitingForAudio,
     required this.inputController,
     required this.inputFocusNode,
+    this.wordScriptLabel,
     required this.buildColoredWord,
     required this.onTextChange,
     required this.onTextSubmitted,
@@ -152,6 +157,7 @@ class _CloseExercisePhraseBlock extends StatelessWidget {
                           return buildColoredWord(
                             blankIndex,
                             scaledInputBaseStyle: closeBlankTypingStyle,
+                            wordScriptLabel: wordScriptLabel,
                           );
                         }
                         final revealedSegment =

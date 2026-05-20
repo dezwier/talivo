@@ -1,6 +1,11 @@
+import 'package:flutter/material.dart';
+
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
+import 'package:archipelago/src/constants/visible_language_scripts.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 
 void addExerciseLanguageCode(List<String> out, String? raw) {
   final normalized = raw?.trim().toLowerCase();
@@ -51,6 +56,86 @@ List<String> exerciseLanguagesToShow(
 
 Map<String, bool> exerciseLanguageVisibility(List<String> codes) {
   return {for (final code in codes) code: true};
+}
+
+int? languageScriptCountFromLemmaJson(Map<String, dynamic>? lemma) {
+  if (lemma == null) return null;
+  final raw = lemma['language_script_count'];
+  if (raw is int) return raw;
+  if (raw is num) return raw.toInt();
+  if (raw is String) return int.tryParse(raw.trim());
+  return null;
+}
+
+String humanizeExerciseScriptCode(String scriptCode) {
+  return scriptCode
+      .split('_')
+      .where((part) => part.isNotEmpty)
+      .map((part) => part[0].toUpperCase() + part.substring(1))
+      .join(' ');
+}
+
+bool exerciseLanguageHasMultipleScripts({
+  Map<String, dynamic>? learningLemma,
+  String? languageCode,
+}) {
+  final count = languageScriptCountFromLemmaJson(learningLemma);
+  if (count != null) {
+    return count >= 2;
+  }
+  final code = (languageCode ??
+          learningLemma?['language_code'] as String? ??
+          '')
+      .trim()
+      .toLowerCase();
+  if (code.isEmpty) return false;
+  final cached = FilterSheetResourceCache.instance.peekLanguageScripts(code);
+  if (cached == null) return false;
+  return visibleLanguageScriptRows(cached).length >= 2;
+}
+
+String? exerciseScriptLabelFromLemma(Map<String, dynamic>? learningLemma) {
+  if (learningLemma == null) return null;
+  final meta = scriptMetaFromLemmaJson(learningLemma);
+  final name = meta.scriptName?.trim();
+  if (name != null && name.isNotEmpty) return name;
+  final code = meta.scriptCode?.trim();
+  if (code != null && code.isNotEmpty) return humanizeExerciseScriptCode(code);
+  return null;
+}
+
+/// Script name for inline word-input labels when the learning language has 2+ scripts.
+String? exerciseWordInputScriptLabel({
+  Map<String, dynamic>? learningLemma,
+  String? languageCode,
+}) {
+  if (!exerciseLanguageHasMultipleScripts(
+    learningLemma: learningLemma,
+    languageCode: languageCode,
+  )) {
+    return null;
+  }
+  return exerciseScriptLabelFromLemma(learningLemma);
+}
+
+/// Typography for inline script labels beside cloze word inputs.
+TextStyle? exerciseInlineScriptLabelStyle(BuildContext context) {
+  final theme = Theme.of(context);
+  return theme.textTheme.bodyMedium?.copyWith(
+    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.58),
+    fontWeight: FontWeight.w400,
+  );
+}
+
+/// Small script name shown beside cloze word inputs (multi-script languages).
+Widget buildExerciseInlineScriptLabel(BuildContext context, String label) {
+  return Padding(
+    padding: const EdgeInsets.only(left: 8),
+    child: Text(
+      label,
+      style: exerciseInlineScriptLabelStyle(context),
+    ),
+  );
 }
 
 DictionaryItemEvaluationLayout exerciseEvaluationLayoutForEntryKind(
