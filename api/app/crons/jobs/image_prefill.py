@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 import time
 from typing import Any
@@ -62,6 +63,7 @@ from app.schemas.concept import GenerateImageRequest
 from app.services.filter_service import concept_dictionary_visible_for_user
 from app.utils.assets_utils import ensure_concept_assets_directory, reset_assets_directory_cache
 from app.utils.railway_remote import (
+    ARCHIPELAGO_RAILWAY_REMOTE_ENV,
     run_via_railway_ssh,
     should_delegate_to_railway_ssh,
     strip_railway_cli_flags,
@@ -88,6 +90,29 @@ def _is_gemini_quota_error(message: str) -> bool:
     return "quota exceeded" in lower or "exceeded your current quota" in lower
 
 
+def _short_generation_error(message: str) -> str:
+    """One-line summary for cron terminal output."""
+    text = message.strip()
+    for prefix in (
+        "Failed to generate image: ",
+        "Failed to generate image with Gemini: ",
+        "Gemini API error: ",
+    ):
+        if text.startswith(prefix):
+            text = text[len(prefix) :].strip()
+    lower = text.lower()
+    if _is_gemini_quota_error(text):
+        return text.split("\n", 1)[0].strip()
+    if "503" in lower or "unavailable" in lower or "fail to execute model" in lower:
+        return "503 service unavailable"
+    if "timeout" in lower:
+        return "request timed out"
+    first_line = text.split("\n", 1)[0].strip()
+    if len(first_line) > 100:
+        return first_line[:97] + "..."
+    return first_line
+
+
 def _print_image_prefill_summary(
     stats: dict[str, Any],
     cost_stats: LemmaGenerationRunStats,
@@ -103,27 +128,33 @@ def _print_image_prefill_summary(
     else:
         status = "complete"
 
+    candidates = stats.get("candidates", 0)
+    processed = stats.get("processed", 0)
+    filled = stats.get("filled", 0)
+    errors = stats.get("errors", 0)
+    dry_run_lines = stats.get("dry_run_list_len", 0)
+
     lines = [
         "",
-        "=== image_prefill: summary ===",
-        f"Status: {status}",
-        f"Candidates={stats.get('candidates', 0)} | Processed={stats.get('processed', 0)} | "
-        f"Generated={stats.get('filled', 0)} | Failed={stats.get('errors', 0)} | "
-        f"DryRunLines={stats.get('dry_run_list_len', 0)}",
+        "image_prefill — done",
+        f"  status: {status}",
     ]
+    if dry_run:
+        lines.append(f"  listed {dry_run_lines} of {candidates} candidates")
+    else:
+        lines.append(
+            f"  generated {filled} · failed {errors} · processed {processed}/{candidates}"
+        )
     if assets_root is not None and not dry_run:
-        lines.append(f"Assets: {assets_root}")
+        lines.append(f"  assets: {assets_root}")
     if not dry_run:
         n_images = cost_stats.lemmas_generated
         cost = cost_stats.total_cost_usd
         if n_images:
             avg = cost / n_images
-            lines.append(
-                f"Cost (USD, estimated): ${cost:.4f} ({n_images} images, ${avg:.4f}/image)"
-            )
-        else:
-            lines.append("Cost (USD, estimated): $0.0000 (no images generated)")
-    lines.append("===============================")
+            lines.append(f"  cost: ${cost:.4f} ({n_images} images, ${avg:.4f}/image)")
+        elif processed == 0 and status == "complete":
+            lines.append("  cost: $0.0000 (no images generated)")
     print("\n".join(lines), flush=True)
 
 
@@ -157,17 +188,17 @@ def _exec_rows_with_retry(
 
 def _db_target_line(database_url: str) -> str:
     if not database_url.strip():
-        return "DATABASE_URL is empty — set it (e.g. in api/.env)."
+        return "(DATABASE_URL not set)"
     if database_url.strip().lower().startswith("sqlite"):
-        return f"SQLite: {database_url[:60]}{'…' if len(database_url) > 60 else ''}"
+        return f"sqlite ({database_url[:60]}{'…' if len(database_url) > 60 else ''})"
     try:
         normalized = database_url.replace("postgresql+asyncpg://", "postgresql://")
         p = urlparse(normalized)
         host = p.hostname or "?"
         name = (p.path or "").lstrip("/") or "?"
-        return f"Postgres host={host!r} database={name!r}"
+        return f"{host} / {name}"
     except Exception:
-        return "DATABASE_URL set (could not parse for display)."
+        return "(DATABASE_URL set)"
 
 
 def _candidate_rows(
@@ -279,28 +310,21 @@ def run(
     )
     n_candidates = len(candidates)
 
-    print("=== image_prefill: start overview ===", flush=True)
-    print(_db_target_line(settings.database_url), flush=True)
-    print(f"Candidates: {n_candidates}", flush=True)
+    header_lines = ["image_prefill"]
+    if os.environ.get(ARCHIPELAGO_RAILWAY_REMOTE_ENV) == "1":
+        header_lines[0] += " (Railway)"
     if priority_topics is not None:
-        print(
-            f"Priority topics: {format_topics_overview(session, priority_topics)}",
-            flush=True,
-        )
-        if topics_only is not None:
-            print("Topics mode: only concepts on listed topics", flush=True)
-        else:
-            print("Topics mode: prioritize listed topics, then all other candidates", flush=True)
-    print(
-        f"Processing mode: {'dry-run' if dry_run else 'generate'}",
-        flush=True,
-    )
-    print(
-        f"Max items: {max_items} {'(listings)' if dry_run else '(successful generations)'} "
-        f"| dry_run={dry_run}",
-        flush=True,
-    )
-    print("=== image_prefill: begin items ===", flush=True)
+        header_lines[0] = f"image_prefill — {format_topics_overview(session, priority_topics)}"
+    header_lines.append(f"  database: {_db_target_line(settings.database_url)}")
+    header_lines.append(f"  candidates: {n_candidates}")
+    if priority_topics is not None:
+        scope = "listed topics only" if topics_only is not None else "prioritize listed topics first"
+        header_lines.append(f"  topics: {scope}")
+    mode = "dry-run" if dry_run else "generate"
+    limit = f"list {max_items}" if dry_run else f"max {max_items}"
+    header_lines.append(f"  mode: {mode} · {limit}")
+    print("\n".join(header_lines), flush=True)
+    print(flush=True)
     logger.info(
         "image_prefill starting: candidates=%s max_items=%s dry_run=%s "
         "priority_topics=%s topics_only=%s",
@@ -337,8 +361,8 @@ def run(
             if out_stats is not None:
                 out_stats["dry_run_list_len"] = stats["dry_run_list_len"]
             print(
-                f"{stats['dry_run_list_len']}/{max_items} dry-run "
-                f"{concept_id} {concept_term!r} users={eligible_users}",
+                f"[{stats['dry_run_list_len']}/{max_items}] "
+                f'"{concept_term}" ({concept_id}) users={eligible_users}',
                 flush=True,
             )
             continue
@@ -365,29 +389,10 @@ def run(
                         cost_stats.add_imagen_usage(token_usage)
                     break
                 last_error = f"file missing at {image_path}"
-                logger.warning(
-                    "image_prefill missing file concept_id=%s path=%s attempt=%s/%s",
-                    concept_id,
-                    image_path,
-                    attempt,
-                    GENERATION_ATTEMPTS,
-                )
             except Exception as e:
                 last_error = str(e)
                 if _is_gemini_quota_error(last_error):
-                    logger.error(
-                        "image_prefill quota exceeded concept_id=%s: %s",
-                        concept_id,
-                        e,
-                    )
                     raise GeminiQuotaExceededError(last_error) from e
-                logger.warning(
-                    "image_prefill failed concept_id=%s attempt=%s/%s: %s",
-                    concept_id,
-                    attempt,
-                    GENERATION_ATTEMPTS,
-                    e,
-                )
                 if attempt < GENERATION_ATTEMPTS:
                     time.sleep(GENERATION_RETRY_BACKOFF_SECONDS * attempt)
 
@@ -398,7 +403,8 @@ def run(
             if cost_stats is not None:
                 cost_stats.lemmas_generated += 1
             print(
-                f"{stats['filled']}/{max_items} OK {concept_id} {concept_term!r} → {image_path}",
+                f"[{stats['filled']}/{max_items}] "
+                f'"{concept_term}" ({concept_id}) users={eligible_users} · OK',
                 flush=True,
             )
         else:
@@ -406,8 +412,9 @@ def run(
             if out_stats is not None:
                 out_stats["errors"] = stats["errors"]
             print(
-                f"{stats['filled']}/{max_items} FAIL {concept_id} {concept_term!r}: {last_error}",
-                file=sys.stderr,
+                f"[{stats['filled']}/{max_items}] "
+                f'"{concept_term}" ({concept_id}) users={eligible_users} · FAIL · '
+                f"{_short_generation_error(last_error)}",
                 flush=True,
             )
 
@@ -438,8 +445,6 @@ def run_prefill_job(
             return 1
 
     if assets_path is not None:
-        import os
-
         os.environ["ASSETS_PATH"] = assets_path.strip()
         reset_assets_directory_cache()
         from app.core import config as config_module
@@ -447,11 +452,12 @@ def run_prefill_job(
         config_module.settings.assets_path = assets_path.strip()
 
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
+    # Silence verbose service logs; cron prints one line per concept.
     for noisy_logger in (
         "app.services.image_service",
         "app.api.v1.endpoints.concept_image",
     ):
-        logging.getLogger(noisy_logger).setLevel(logging.ERROR)
+        logging.getLogger(noisy_logger).setLevel(logging.CRITICAL)
 
     try:
         assets_root = ensure_concept_assets_directory()
