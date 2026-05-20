@@ -1963,8 +1963,38 @@ abstract class AppLocalizations {
   /// No description provided for @langAr.
   ///
   /// In en, this message translates to:
-  /// **'Arabic'**
+  /// **'Arabic (MSA)'**
   String get langAr;
+
+  /// No description provided for @langEg.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic (Egyptian)'**
+  String get langEg;
+
+  /// No description provided for @langPd.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic (Palestinian)'**
+  String get langPd;
+
+  /// No description provided for @langSh.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic (Levantine)'**
+  String get langSh;
+
+  /// No description provided for @langMa.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic (Maghrebi)'**
+  String get langMa;
+
+  /// No description provided for @langAe.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic (Gulf)'**
+  String get langAe;
 
   /// No description provided for @langDe.
   ///

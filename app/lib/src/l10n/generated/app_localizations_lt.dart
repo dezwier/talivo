@@ -1087,7 +1087,22 @@ class AppLocalizationsLt extends AppLocalizations {
   String get filterTopicsSectionLabel => 'TEMOS';
 
   @override
-  String get langAr => 'Arabų';
+  String get langAr => 'Arabų (MSA)';
+
+  @override
+  String get langEg => 'Arabų (egiptietiška)';
+
+  @override
+  String get langPd => 'Arabų (palestinietiška)';
+
+  @override
+  String get langSh => 'Arabų (levantietiška)';
+
+  @override
+  String get langMa => 'Arabų (magrebiška)';
+
+  @override
+  String get langAe => 'Arabų (achaliko)';
 
   @override
   String get langDe => 'Vokiečių';

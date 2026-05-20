@@ -7,7 +7,12 @@ from app.services.lemma_generation_context import LemmaGenerationContext
 LANGUAGE_CODE_TO_NAME = {
     "af": "Afrikaans",
     "am": "Amharic",
-    "ar": "Arabic",
+    "ar": "Arabic (MSA) — Modern Standard Arabic (فصحى); formal written and broadcast Arabic",
+    "eg": "Arabic (Egyptian) — Egyptian Arabic dialect (مصري); everyday spoken Arabic of Egypt",
+    "pd": "Arabic (Palestinian) — Palestinian Arabic dialect; Levantine spoken Arabic of Palestine",
+    "sh": "Arabic (Levantine) — Levantine Arabic dialect (شامي); spoken Arabic of Lebanon, Syria, and Jordan",
+    "ma": "Arabic (Maghrebi) — Maghrebi Arabic dialect (دارجة); spoken Arabic of Morocco, Algeria, Tunisia, and Libya",
+    "ae": "Arabic (Gulf) — Gulf Arabic dialect (خليجي); spoken Arabic of the Arabian Gulf states",
     "az": "Azerbaijani",
     "be": "Belarusian",
     "bg": "Bulgarian",

@@ -16,7 +16,12 @@ class LanguageEmoji {
     'ee': '🇪🇪', // Estonian (DB code ee)
     'pt': '🇵🇹', // Portuguese (Portugal)
     'br': '🇧🇷', // Portuguese (Brazil)
-    'ar': '🌐', // Arabic — neutral (pan-Arab asset; not a single state)
+    'ar': '🌐', // Arabic (MSA) — neutral pan-Arab asset
+    'eg': '🇪🇬',
+    'pd': '🇵🇸',
+    'sh': '🌐', // LB+SY diagonal PNG
+    'ma': '🌐', // MA+DZ diagonal PNG
+    'ae': '🇦🇪',
     'tr': '🇹🇷', // Turkish
     'hi': '🇮🇳', // Hindi
     'no': '🇳🇴', // Norwegian

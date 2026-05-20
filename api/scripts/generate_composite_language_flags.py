@@ -36,6 +36,8 @@ DIAGONAL_COMPOSITES: dict[str, tuple[str, str]] = {
     "fa": ("ir", "tj"),
     "xl": ("mx", "ar"),  # Spanish (Latin America): Mexico + Argentina
     "ku": ("tr", "iq"),  # Kurdish: Kurmanji (Turkey) + Sorani (Iraq)
+    "sh": ("lb", "sy"),  # Arabic (Levantine): Lebanon + Syria
+    "ma": ("ma", "dz"),  # Arabic (Maghrebi): Morocco + Algeria
 }
 
 SINGLE_FLAGS: dict[str, str] = {
@@ -119,6 +121,9 @@ SINGLE_FLAGS: dict[str, str] = {
     "tg": "tj",
     "ky": "kg",
     "tk": "tm",
+    "eg": "eg",
+    "pd": "ps",  # Palestinian flag (language code pd; ISO country ps)
+    "ae": "ae",
 }
 
 
@@ -354,7 +359,9 @@ def main() -> None:
         save_both(code, trim_transparent(img_fn()))
 
     for code, iso in SINGLE_FLAGS.items():
-        if code in DIAGONAL_COMPOSITES or code in {"ar", "ca", "eo", "ev", "ia", "bo", "eu", "la"}:
+        if code in DIAGONAL_COMPOSITES or code in {
+            "ar", "ca", "eo", "ev", "ia", "bo", "eu", "la",
+        }:
             continue
         save_both(code, trim_transparent(contain_flag(fetch_flag(iso))))
 

@@ -3,7 +3,7 @@ import 'package:archipelago/src/utils/language_emoji.dart';
 
 /// Language codes that have a PNG asset in assets/languages/.
 const Set<String> _codesWithAssets = {
-  'en', 'us', 'es', 'xl', 'it', 'fr', 'de', 'jp', 'nl', 'nd', 'lt', 'pt', 'br', 'ar', 'lv', 'ee', 'tr', 'hi',
+  'en', 'us', 'es', 'xl', 'it', 'fr', 'de', 'jp', 'nl', 'nd', 'lt', 'pt', 'br', 'ar', 'eg', 'pd', 'sh', 'ma', 'ae', 'lv', 'ee', 'tr', 'hi',
   'no', 'sv', 'fi',
   'is', 'zh', 'th',
   'da', 'el',

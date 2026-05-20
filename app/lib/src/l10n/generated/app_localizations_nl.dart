@@ -1081,7 +1081,22 @@ class AppLocalizationsNl extends AppLocalizations {
   String get filterTopicsSectionLabel => 'ONDERWERPEN';
 
   @override
-  String get langAr => 'Arabisch';
+  String get langAr => 'Arabisch (MSA)';
+
+  @override
+  String get langEg => 'Arabisch (Egyptisch)';
+
+  @override
+  String get langPd => 'Arabisch (Palestijns)';
+
+  @override
+  String get langSh => 'Arabisch (Levantijns)';
+
+  @override
+  String get langMa => 'Arabisch (Maghrebi)';
+
+  @override
+  String get langAe => 'Arabisch (Golf)';
 
   @override
   String get langDe => 'Duits';
