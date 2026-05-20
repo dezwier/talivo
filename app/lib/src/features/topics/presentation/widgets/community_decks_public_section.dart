@@ -39,17 +39,22 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
   bool _isLoading = true;
   String? _errorMessage;
 
+  List<Topic> get _allTopics =>
+      [..._sentencesBucket.topics, ..._wordsBucket.topics];
+
   @override
   void initState() {
     super.initState();
-    final cacheReady = _cachedCommunityDecksByType.containsKey('sentences') &&
+    final topicsCacheReady = _cachedCommunityDecksByType.containsKey('sentences') &&
         _cachedCommunityDecksByType.containsKey('words') &&
         _cachedCommunityDecksTotalByType.containsKey('sentences') &&
-        _cachedCommunityDecksTotalByType.containsKey('words') &&
-        _cachedCommunityDeckCounts != null;
-    if (cacheReady) {
+        _cachedCommunityDecksTotalByType.containsKey('words');
+    if (topicsCacheReady) {
       _restoreFromCache();
       _isLoading = false;
+      if (!topicCountsCoverTopics(_topicCardCounts, _allTopics)) {
+        _loadAllCardCounts();
+      }
     } else {
       _loadCommunityDecks();
     }
@@ -64,6 +69,15 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
     _topicCardCounts = Map<int, int>.from(_cachedCommunityDeckCounts!);
   }
 
+  void _writeTopicsCache() {
+    _cachedCommunityDecksByType['sentences'] =
+        List<Topic>.from(_sentencesBucket.topics);
+    _cachedCommunityDecksTotalByType['sentences'] = _sentencesBucket.total;
+    _cachedCommunityDecksByType['words'] =
+        List<Topic>.from(_wordsBucket.topics);
+    _cachedCommunityDecksTotalByType['words'] = _wordsBucket.total;
+  }
+
   void _writeCache() {
     _cachedCommunityDecksByType['sentences'] =
         List<Topic>.from(_sentencesBucket.topics);
@@ -71,7 +85,9 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
     _cachedCommunityDecksByType['words'] =
         List<Topic>.from(_wordsBucket.topics);
     _cachedCommunityDecksTotalByType['words'] = _wordsBucket.total;
-    _cachedCommunityDeckCounts = Map<int, int>.from(_topicCardCounts);
+    if (_topicCardCounts.isNotEmpty) {
+      _cachedCommunityDeckCounts = Map<int, int>.from(_topicCardCounts);
+    }
   }
 
   Future<void> _loadCommunityDecks() async {
@@ -95,7 +111,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
       if (!mounted) return;
       _applyPageResult(_sentencesBucket, results[0]);
       _applyPageResult(_wordsBucket, results[1]);
-      _writeCache();
+      _writeTopicsCache();
       await _loadAllCardCounts();
       if (!mounted) return;
       setState(() {
@@ -142,7 +158,7 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
         bucket.total = total;
         bucket.isLoadingMore = false;
       });
-      _writeCache();
+      _writeTopicsCache();
       if (newTopics.isNotEmpty) {
         await _loadCardCountsForTopics(newTopics);
       }
@@ -153,29 +169,27 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
   }
 
   Future<void> _loadAllCardCounts() async {
-    final allTopics = [..._sentencesBucket.topics, ..._wordsBucket.topics];
+    final allTopics = _allTopics;
     if (allTopics.isEmpty) return;
     try {
-      final languagesToShow = _languagesToShow(context);
-      final topicUserPairs = allTopics
-          .map((t) => MapEntry(t.id, t.createdByUserId as int?))
-          .toList();
+      final topicUserPairs = topicUserPairsForCounts(
+        context,
+        allTopics,
+        publicDecksUseOwner: true,
+      );
       final result = await DictionaryService.instance.getTopicCounts(
         topicUserPairs: topicUserPairs,
-        visibleLanguageCodes: languagesToShow,
+        visibleLanguageCodes: _languagesToShow(context),
       );
 
       if (!mounted) return;
-      final countsMap = result?['counts'] as Map<String, int>?;
-      final counts = countsMap != null
-          ? Map<int, int>.fromEntries(
-              countsMap.entries.map((e) => MapEntry(int.parse(e.key), e.value)),
-            )
-          : <int, int>{};
+      final counts = parseTopicCountsResult(result);
       setState(() {
         _topicCardCounts = counts;
       });
-      _cachedCommunityDeckCounts = Map<int, int>.from(counts);
+      if (counts.isNotEmpty) {
+        _cachedCommunityDeckCounts = Map<int, int>.from(counts);
+      }
     } catch (_) {
       // Keep prior counts on failure.
     }
@@ -184,20 +198,19 @@ class _CommunityDecksCardSectionState extends State<CommunityDecksCardSection> {
   Future<void> _loadCardCountsForTopics(List<Topic> topics) async {
     if (topics.isEmpty) return;
     try {
-      final languagesToShow = _languagesToShow(context);
-      final topicUserPairs =
-          topics.map((t) => MapEntry(t.id, t.createdByUserId as int?)).toList();
+      final topicUserPairs = topicUserPairsForCounts(
+        context,
+        topics,
+        publicDecksUseOwner: true,
+      );
       final result = await DictionaryService.instance.getTopicCounts(
         topicUserPairs: topicUserPairs,
-        visibleLanguageCodes: languagesToShow,
+        visibleLanguageCodes: _languagesToShow(context),
       );
 
       if (!mounted) return;
-      final countsMap = result?['counts'] as Map<String, int>?;
-      if (countsMap == null) return;
-      final newCounts = Map<int, int>.fromEntries(
-        countsMap.entries.map((e) => MapEntry(int.parse(e.key), e.value)),
-      );
+      final newCounts = parseTopicCountsResult(result);
+      if (newCounts.isEmpty) return;
       setState(() {
         _topicCardCounts = Map<int, int>.from(_topicCardCounts)
           ..addAll(newCounts);

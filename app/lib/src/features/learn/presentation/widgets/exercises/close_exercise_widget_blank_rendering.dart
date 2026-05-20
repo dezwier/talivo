@@ -1,6 +1,9 @@
 part of 'close_exercise_widget.dart';
 
 extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
+  /// Floor so short-word blanks still feel like tappable text fields.
+  static const _blankFieldMinWidth = 36.0;
+
   /// Minimum inner width so the blank reads like an [InputDecoration]-sized field.
   double _minBlankFieldInnerWidth(TextStyle style, int normalizedCharCount) {
     final n = normalizedCharCount <= 0 ? 1 : normalizedCharCount;
@@ -23,12 +26,13 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
     final scheme = Theme.of(context).colorScheme;
     final innerMin =
         _minBlankFieldInnerWidth(measureStyle, normalizedCharCount);
+    final fieldMinWidth = (innerMin + 8).clamp(_blankFieldMinWidth, double.infinity);
     final canEdit = !_hasAnswered && !_waitingForAudio.value;
     final focusedOutline = canEdit && isCurrentBlank;
     const borderWidth = 1.5;
 
     return Container(
-      constraints: BoxConstraints(minWidth: innerMin + 8),
+      constraints: BoxConstraints(minWidth: fieldMinWidth),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
@@ -49,6 +53,7 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
   Widget _buildColoredWord(
     int blankIndex, {
     required TextStyle scaledInputBaseStyle,
+    String? wordScriptLabel,
   }) {
     if (blankIndex >= _blankIndices.length) return const SizedBox.shrink();
 
@@ -167,10 +172,15 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
       );
     }
 
+    final showWordScriptLabel = wordScriptLabel != null &&
+        wordScriptLabel.isNotEmpty &&
+        blankIndex == _blankIndices.length - 1;
+
     return GestureDetector(
       onTap: () => _handleBlankTap(blankIndex),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (leadingPunct.isNotEmpty)
             Text(
@@ -183,6 +193,8 @@ extension _CloseExerciseBlankRendering on _CloseExerciseWidgetState {
               trailingPunct,
               style: punctAdjacentStyle,
             ),
+          if (showWordScriptLabel)
+            buildExerciseInlineScriptLabel(context, wordScriptLabel),
         ],
       ),
     );

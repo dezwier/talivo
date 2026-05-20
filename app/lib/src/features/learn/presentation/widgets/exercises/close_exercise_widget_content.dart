@@ -51,9 +51,10 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         .where((lg) => lg.hasMultipleArticles)
         .map((lg) => lg.code.toLowerCase())
         .toSet();
-    final scriptHint = _buildScriptHint(learningLemma);
-    final scriptLabel = scriptHint?.replaceFirst(
-        RegExp(r'^Script:\s*', caseSensitive: false), '');
+    final scriptLabel = exerciseWordInputScriptLabel(
+      learningLemma: learningLemma,
+      languageCode: learningLanguageCode,
+    );
     final nativeTranslation =
         (nativeLemma?['translation'] as String? ?? '').trim();
     final translationWithScript = nativeTranslation.isEmpty
@@ -277,6 +278,11 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
       );
     }
 
+    final wordScriptLabel =
+        isWordEntry && scriptLabel != null && scriptLabel.isNotEmpty
+            ? scriptLabel
+            : null;
+
     Widget buildExerciseInput() {
       return _CloseExercisePhraseBlock(
         contentHorizontalPadding: 0,
@@ -304,6 +310,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         waitingForAudio: _waitingForAudio.value,
         inputController: _inputController,
         inputFocusNode: _inputFocusNode,
+        wordScriptLabel: wordScriptLabel,
         buildColoredWord: _buildColoredWord,
         onTextChange: _handleTextChange,
         onTextSubmitted: (String value) {
