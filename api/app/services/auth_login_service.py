@@ -12,6 +12,7 @@ from sqlmodel import Session, select
 
 from app.models.models import User, UserAuthIdentity
 from app.services.firebase_auth import ensure_firebase_uid_for_email_password
+from app.services.topic_service.default_subscriptions import ensure_default_topic_subscriptions
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,7 @@ def create_oauth_user_with_identity(
         )
     )
     session.commit()
+    ensure_default_topic_subscriptions(session, new_user.id)
     return new_user
 
 

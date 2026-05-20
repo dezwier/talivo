@@ -30,6 +30,7 @@ from app.services.auth_login_service import (
     ensure_password_identity,
     try_link_firebase_identity_for_password_login,
 )
+from app.services.topic_service.default_subscriptions import ensure_default_topic_subscriptions
 from app.services.firebase_auth import verify_firebase_id_token
 from app.services.oauth_verification import verify_apple_id_token, verify_google_id_token
 
@@ -172,6 +173,7 @@ async def register(
         )
     )
     session.commit()
+    ensure_default_topic_subscriptions(session, new_user.id)
     return auth_response_for_user(session, new_user, access_token, "Registration successful")
 
 
