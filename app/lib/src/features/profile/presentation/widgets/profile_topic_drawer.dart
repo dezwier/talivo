@@ -18,6 +18,7 @@ import 'package:archipelago/src/features/topics/presentation/widgets/topic_share
     show TopicShareContent;
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
+import 'package:archipelago/src/features/topics/presentation/helpers/topic_dictionary_user_id.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart'
     show showUserProfileDrawer;
 import 'package:archipelago/src/features/profile/presentation/widgets/topic_edit_sheet.dart';
@@ -160,12 +161,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
       // For public topics and pending private shares, use topic creator's user_id
       // so recipients can preview cards before accepting.
       // For other private cases, show current user's cards.
-      final isPendingSharePreview = _currentTopic!.visibility == 'private' &&
-          _currentTopic!.userShareStatus == 'pending';
-      final userId =
-          (_currentTopic!.visibility == 'public' || isPendingSharePreview)
-              ? _currentTopic!.createdByUserId
-              : widget.currentUser.id;
+      final userId = userIdForTopicDictionary(
+            _currentTopic!,
+            widget.currentUser.id,
+          ) ??
+          widget.currentUser.id;
 
       final result = await DictionaryService.instance.getDictionary(
         userId: userId,
@@ -220,12 +220,11 @@ class _TopicDrawerState extends State<TopicDrawer> {
           break;
         }
       }
-      final isPendingSharePreview = _currentTopic!.visibility == 'private' &&
-          _currentTopic!.userShareStatus == 'pending';
-      final userId =
-          (_currentTopic!.visibility == 'public' || isPendingSharePreview)
-              ? _currentTopic!.createdByUserId
-              : widget.currentUser.id;
+      final userId = userIdForTopicDictionary(
+            _currentTopic!,
+            widget.currentUser.id,
+          ) ??
+          widget.currentUser.id;
       final result = await DictionaryService.instance.getConceptById(
         conceptId: conceptId,
         visibleLanguageCodes: _languagesToShow,

@@ -15,6 +15,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/common/exerc
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_filter_script_trailing.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_report_card_widget.dart';
 import 'package:archipelago/src/features/topics/presentation/coordinators/default_filter_sheet_topic_actions_delegate.dart';
+import 'package:archipelago/src/features/topics/presentation/helpers/topic_dictionary_user_id.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/learn_service.dart';

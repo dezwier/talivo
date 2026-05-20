@@ -18,6 +18,7 @@ import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/topics/presentation/coordinators/default_filter_sheet_topic_actions_delegate.dart';
+import 'package:archipelago/src/features/topics/presentation/helpers/topic_dictionary_user_id.dart';
 
 /// Helper class for event handlers in DictionaryScreen
 class DictionaryScreenHandlersHelper {
@@ -157,9 +158,10 @@ class DictionaryScreenHandlersHelper {
         );
       },
       loadTopicCounts: (topics, languageCodes) async {
-        final currentUserId = controller.currentUser?.id;
-        final topicUserPairs =
-            topics.map((topic) => MapEntry(topic.id, currentUserId)).toList();
+        final topicUserPairs = topicUserPairsForDictionaryCounts(
+          topics,
+          controller.currentUser?.id,
+        );
         if (topicUserPairs.isEmpty) return null;
         final countsResult = await DictionaryService.instance.getTopicCounts(
           topicUserPairs: topicUserPairs,

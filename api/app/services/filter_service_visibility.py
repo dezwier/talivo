@@ -16,29 +16,20 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
     if only_own_concepts:
         return query.where(Concept.user_id == user_id)
 
-    topic_owners = (
-        select(UserTopic.user_id)
-        .where(
-            UserTopic.topic_id == Topic.id,
-            UserTopic.owner == True,  # noqa: E712
-        )
-        .correlate(Topic)
-    )
+    # Public decks: subscribed users see every concept in the topic, not only
+    # cards whose creator is a topic owner (community decks like Oxford A1).
     subscribed_topics_subquery = (
         select(ConceptTopic.concept_id)
         .join(Topic, ConceptTopic.topic_id == Topic.id)
-        .join(UserTopic, and_(
-            UserTopic.topic_id == Topic.id,
-            UserTopic.user_id == user_id,
-            UserTopic.subscribed == True  # type: ignore
-        ))
-        .join(Concept, Concept.id == ConceptTopic.concept_id)
-        .where(
+        .join(
+            UserTopic,
             and_(
-                Topic.visibility == TopicVisibility.PUBLIC,
-                Concept.user_id.in_(topic_owners)
-            )
+                UserTopic.topic_id == Topic.id,
+                UserTopic.user_id == user_id,
+                UserTopic.subscribed == True,  # type: ignore
+            ),
         )
+        .where(Topic.visibility == TopicVisibility.PUBLIC)
         .distinct()
         .subquery()
     )
@@ -78,14 +69,6 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
 
 def concept_dictionary_visible_for_user(user_id_column):
     """SQL boolean expression for concept visibility to a given user."""
-    topic_owners = (
-        select(UserTopic.user_id)
-        .where(
-            UserTopic.topic_id == Topic.id,
-            UserTopic.owner == True,  # noqa: E712
-        )
-        .correlate(Topic)
-    )
     subscribed_topics_subquery = (
         select(ConceptTopic.concept_id)
         .join(Topic, ConceptTopic.topic_id == Topic.id)
@@ -97,13 +80,7 @@ def concept_dictionary_visible_for_user(user_id_column):
                 UserTopic.subscribed == True,  # type: ignore
             ),
         )
-        .join(Concept, Concept.id == ConceptTopic.concept_id)
-        .where(
-            and_(
-                Topic.visibility == TopicVisibility.PUBLIC,
-                Concept.user_id.in_(topic_owners),
-            )
-        )
+        .where(Topic.visibility == TopicVisibility.PUBLIC)
         .distinct()
         .subquery()
     )

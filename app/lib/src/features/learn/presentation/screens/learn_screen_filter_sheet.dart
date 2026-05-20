@@ -51,9 +51,10 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
       List<Topic> topics,
       List<String> languageCodes,
     ) async {
-      final currentUserId = learn.currentUser?.id;
-      final topicUserPairs =
-          topics.map((topic) => MapEntry(topic.id, currentUserId)).toList();
+      final topicUserPairs = topicUserPairsForDictionaryCounts(
+        topics,
+        learn.currentUser?.id,
+      );
       if (topicUserPairs.isEmpty) return null;
       final countsResult = await DictionaryService.instance.getTopicCounts(
         topicUserPairs: topicUserPairs,
