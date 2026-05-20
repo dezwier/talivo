@@ -4,8 +4,8 @@ Destructive user-data operations.
 Three flavors:
 - :func:`delete_user_data` — wipes practice data only (exercises, user-lemma
   scripts, lessons), keeps the account and shared resources.
-- :func:`delete_user_account` — full account removal (still does not touch
-  shared rows like topics owned by others).
+- :func:`delete_user_account` — full account removal; concepts and lemmas are
+  kept, with creator/audit user FKs cleared first.
 - :func:`delete_all_user_data_keep_account` — wipes everything *but* the
   account itself; used by the "reset my data" flow.
 
@@ -17,12 +17,14 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict
 
+from sqlalchemy import update
 from sqlmodel import Session, select
 
 from app.models.models import (
     Concept,
     ConceptCreationLog,
     ConceptTopic,
+    ContentReport,
     Exercise,
     FlashcardExportLog,
     GrammarBreakdownUsageLog,
@@ -35,12 +37,51 @@ from app.models.models import (
     User,
     UserAuthIdentity,
     UserDeviceToken,
+    UserGrammar,
+    UserGrammarReadEvent,
     UserNotification,
     UserTopic,
+    UserUser,
 )
 from app.models.user_lemma_script import UserLemmaScript
 
 logger = logging.getLogger(__name__)
+
+
+def _detach_user_from_shared_content(session: Session, user_id: int) -> None:
+    """Clear user FKs on shared UGC so the account row can be deleted.
+
+    Concepts and lemmas are retained for other learners; only personal rows
+    (progress, logs, reports filed by this user, etc.) are removed elsewhere.
+    """
+    session.exec(
+        update(Concept)
+        .where(Concept.updated_by_user_id == user_id)
+        .values(updated_by_user_id=None)
+    )
+    session.exec(
+        update(Concept).where(Concept.user_id == user_id).values(user_id=None)
+    )
+    session.exec(
+        update(Lemma)
+        .where(Lemma.updated_by_user_id == user_id)
+        .values(updated_by_user_id=None)
+    )
+    session.exec(
+        update(UserTopic)
+        .where(UserTopic.share_requested_by_user_id == user_id)
+        .values(share_requested_by_user_id=None)
+    )
+    session.exec(
+        update(ContentReport)
+        .where(ContentReport.owned_by_user_id == user_id)
+        .values(owned_by_user_id=None)
+    )
+    session.exec(
+        update(ContentReport)
+        .where(ContentReport.reported_user_id == user_id)
+        .values(reported_user_id=None)
+    )
 
 
 def delete_user_data(session: Session, user_id: int) -> Dict[str, Any]:
@@ -98,14 +139,16 @@ def delete_user_data(session: Session, user_id: int) -> Dict[str, Any]:
 def delete_user_account(session: Session, user_id: int) -> None:
     """Permanently delete a user and everything tied to them.
 
-    Does not touch shared resources (e.g. ``Topic`` rows, other users'
-    ``UserLemmaScript`` rows). One transaction; one commit at the end.
+    Does not delete concepts or lemmas; other users' progress on those cards is
+    preserved. One transaction; one commit at the end.
     """
     user = session.get(User, user_id)
     if not user:
         raise ValueError(f"User with id {user_id} not found")
 
     firebase_uid = (user.firebase_uid or "").strip() or None
+
+    _detach_user_from_shared_content(session, user_id)
 
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
@@ -162,27 +205,29 @@ def delete_user_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(log)
 
-    # Concepts owned by user: only delete when no other user has progress on them.
-    from app.services.concept_service import delete_concept_owned_resources_only
-
-    for concept in session.exec(
-        select(Concept).where(Concept.user_id == user_id)
+    for report in session.exec(
+        select(ContentReport).where(ContentReport.reported_by_user_id == user_id)
     ).all():
-        lemmas = session.exec(
-            select(Lemma).where(Lemma.concept_id == concept.id)
-        ).all()
-        lemma_ids = [lm.id for lm in lemmas]
-        if not lemma_ids:
-            delete_concept_owned_resources_only(session, concept.id)
-            continue
-        other_user_lemma = session.exec(
-            select(UserLemmaScript).where(
-                UserLemmaScript.lemma_id.in_(lemma_ids),  # type: ignore[attr-defined]
-                UserLemmaScript.user_id != user_id,
-            )
-        ).first()
-        if other_user_lemma is None:
-            delete_concept_owned_resources_only(session, concept.id)
+        session.delete(report)
+
+    for row in session.exec(
+        select(UserGrammar).where(UserGrammar.user_id == user_id)
+    ).all():
+        session.delete(row)
+
+    for row in session.exec(
+        select(UserGrammarReadEvent).where(UserGrammarReadEvent.user_id == user_id)
+    ).all():
+        session.delete(row)
+
+    for row in session.exec(
+        select(UserUser).where(
+            (UserUser.user_id1 == user_id)
+            | (UserUser.user_id2 == user_id)
+            | (UserUser.action_user_id == user_id)
+        )
+    ).all():
+        session.delete(row)
 
     for identity in session.exec(
         select(UserAuthIdentity).where(UserAuthIdentity.user_id == user_id)

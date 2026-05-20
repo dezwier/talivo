@@ -126,6 +126,7 @@ class DictionaryScreenBody extends StatelessWidget {
                 },
                 child: CustomScrollView(
                   controller: scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     if (!compactHubLayout) ...[
                       SliverToBoxAdapter(
@@ -258,7 +259,7 @@ class DictionaryScreenBody extends StatelessWidget {
                       ),
                     if (_displayItems(controller).isEmpty)
                       SliverFillRemaining(
-                        hasScrollBody: true,
+                        hasScrollBody: false,
                         child: controller.searchQuery.isNotEmpty
                             ? const DictionaryEmptySearchState()
                             : DictionaryEmptyState(
