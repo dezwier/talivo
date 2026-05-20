@@ -57,6 +57,16 @@ class LanguageEmoji {
     'sk': '🇸🇰',
     'sl': '🇸🇮',
     'sq': '🇦🇱',
+    'am': '🇪🇹',
+    'ha': '🇳🇬',
+    'yo': '🇳🇬',
+    'ig': '🇳🇬',
+    'om': '🇪🇹',
+    'so': '🇸🇴',
+    'mg': '🇲🇬',
+    'zu': '🇿🇦',
+    'xh': '🇿🇦',
+    'ti': '🇪🇹',
   };
 
   static String getEmoji(String languageCode) {

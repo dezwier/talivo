@@ -14,6 +14,7 @@ const Set<String> _codesWithAssets = {
   'ko', 'id', 'vi', 'bn', 'ur', 'fa', 'sw', 'te', 'mr', 'ta', 'tl', 'ms', 'gu', 'ca', 'cs', 'hu',
   'hk',
   'wu', 'pa', 'my', 'km', 'ne', 'af', 'si', 'hr', 'bg', 'sk', 'sl', 'sq',
+  'am', 'ha', 'yo', 'ig', 'om', 'so', 'mg', 'zu', 'xh', 'ti',
 };
 
 /// Shows a language flag as an image when available, otherwise the emoji fallback.

@@ -1240,6 +1240,36 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langSq => 'Albanees';
 
   @override
+  String get langAm => 'Amhaars';
+
+  @override
+  String get langHa => 'Hausa';
+
+  @override
+  String get langYo => 'Yoruba';
+
+  @override
+  String get langIg => 'Igbo';
+
+  @override
+  String get langOm => 'Oromo';
+
+  @override
+  String get langSo => 'Somalisch';
+
+  @override
+  String get langMg => 'Malagassisch';
+
+  @override
+  String get langZu => 'Zoeloe';
+
+  @override
+  String get langXh => 'Xhosa';
+
+  @override
+  String get langTi => 'Tigrinya';
+
+  @override
   String get leaderboardCountLabelCards => 'kaarten';
 
   @override
