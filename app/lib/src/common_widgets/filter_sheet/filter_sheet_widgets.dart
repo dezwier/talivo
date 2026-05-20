@@ -208,7 +208,7 @@ extension _FilterSheetStateWidgets on _FilterSheetState {
                             ),
                           ),
                         ),
-                        if (count != null) ...[
+                        if (count != null && count > 0) ...[
                           const SizedBox(width: 6),
                           Text(
                             count.toString(),

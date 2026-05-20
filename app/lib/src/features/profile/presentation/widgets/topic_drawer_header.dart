@@ -69,7 +69,8 @@ class TopicDrawerHeader extends StatelessWidget {
     final titleStyle = Theme.of(context).textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.bold,
         );
-    final hasCount = !hideTitleCount && totalItems != null;
+    final hasCount =
+        !hideTitleCount && totalItems != null && totalItems! > 0;
     final hasDescription =
         topic.description != null && topic.description!.trim().isNotEmpty;
     final subtitleParts = <String>[

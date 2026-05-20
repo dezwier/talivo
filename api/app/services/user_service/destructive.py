@@ -72,16 +72,18 @@ def _detach_user_from_shared_content(session: Session, user_id: int) -> None:
         .where(UserTopic.share_requested_by_user_id == user_id)
         .values(share_requested_by_user_id=None)
     )
-    session.exec(
-        update(ContentReport)
-        .where(ContentReport.owned_by_user_id == user_id)
-        .values(owned_by_user_id=None)
-    )
-    session.exec(
-        update(ContentReport)
-        .where(ContentReport.reported_user_id == user_id)
-        .values(reported_user_id=None)
-    )
+
+
+def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
+    """Remove moderation rows that reference this user (owned_by is NOT NULL in DB)."""
+    for report in session.exec(
+        select(ContentReport).where(
+            (ContentReport.reported_by_user_id == user_id)
+            | (ContentReport.owned_by_user_id == user_id)
+            | (ContentReport.reported_user_id == user_id)
+        )
+    ).all():
+        session.delete(report)
 
 
 def delete_user_data(session: Session, user_id: int) -> Dict[str, Any]:
@@ -149,6 +151,7 @@ def delete_user_account(session: Session, user_id: int) -> None:
     firebase_uid = (user.firebase_uid or "").strip() or None
 
     _detach_user_from_shared_content(session, user_id)
+    _delete_content_reports_for_user(session, user_id)
 
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
@@ -204,11 +207,6 @@ def delete_user_account(session: Session, user_id: int) -> None:
         )
     ).all():
         session.delete(log)
-
-    for report in session.exec(
-        select(ContentReport).where(ContentReport.reported_by_user_id == user_id)
-    ).all():
-        session.delete(report)
 
     for row in session.exec(
         select(UserGrammar).where(UserGrammar.user_id == user_id)
