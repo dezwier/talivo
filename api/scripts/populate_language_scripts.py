@@ -42,6 +42,22 @@ LANGUAGE_SCRIPT_CODES = {
     "uk": ["latin_translit", "cyrillic"],
     "hi": ["latin_translit", "devanagari"],
     "th": ["latin_translit", "thai"],
+    "ko": ["latin_translit", "hangul"],
+    "id": ["latin"],
+    "vi": ["latin"],
+    "bn": ["latin_translit", "bengali"],
+    "ur": ["latin_translit", "arabic"],
+    "fa": ["latin_translit", "arabic"],
+    "sw": ["latin"],
+    "te": ["latin_translit", "telugu"],
+    "mr": ["latin_translit", "devanagari"],
+    "ta": ["latin_translit", "tamil"],
+    "tl": ["latin"],
+    "ms": ["latin"],
+    "gu": ["latin_translit", "gujarati"],
+    "ca": ["latin"],
+    "cs": ["latin"],
+    "hu": ["latin"],
 }
 
 DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
@@ -53,6 +69,14 @@ DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
     "uk": "cyrillic",
     "hi": "devanagari",
     "th": "thai",
+    "ko": "hangul",
+    "bn": "bengali",
+    "ur": "arabic",
+    "fa": "arabic",
+    "te": "telugu",
+    "mr": "devanagari",
+    "ta": "tamil",
+    "gu": "gujarati",
 }
 
 PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
@@ -64,6 +88,14 @@ PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
     "uk": "cyrillic",
     "hi": "devanagari",
     "th": "thai",
+    "ko": "hangul",
+    "bn": "bengali",
+    "ur": "arabic",
+    "fa": "arabic",
+    "te": "telugu",
+    "mr": "devanagari",
+    "ta": "tamil",
+    "gu": "gujarati",
 }
 
 
