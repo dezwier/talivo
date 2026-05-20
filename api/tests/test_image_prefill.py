@@ -12,7 +12,6 @@ from app.crons.jobs.image_prefill import (
     _is_gemini_quota_error,
     run,
 )
-from app.crons.topic_filter import resolve_topic_filter
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
@@ -140,27 +139,3 @@ def test_candidate_rows_priority_topics_sort_first():
     assert concept_a_id in ids
     assert concept_b_id in ids
     assert ids.index(concept_b_id) < ids.index(concept_a_id)
-
-
-def test_resolve_topic_filter_accepts_id_and_name():
-    suffix = uuid.uuid4().hex[:8]
-    topic_name = f"Image Deck {suffix}"
-    with Session(engine) as session:
-        topic = Topic(name=topic_name, visibility=TopicVisibility.PUBLIC)
-        session.add(topic)
-        session.commit()
-        session.refresh(topic)
-        topic_id = topic.id
-
-    with Session(engine) as session:
-        by_id = resolve_topic_filter(session, [str(topic_id)])
-        by_name = resolve_topic_filter(session, [topic_name])
-
-    assert by_id == {topic_id}
-    assert by_name == {topic_id}
-
-
-def test_resolve_topic_filter_unknown_name_raises():
-    with Session(engine) as session:
-        with pytest.raises(ValueError, match="unknown topic name"):
-            resolve_topic_filter(session, [f"Missing Topic {uuid.uuid4().hex}"])

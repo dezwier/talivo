@@ -18,6 +18,7 @@ Priority:
 Run from the api/ directory:
   python -m app.crons.jobs.image_prefill
   python -m app.crons.jobs.image_prefill --topics 12 "Oxford A1"
+  python -m app.crons.jobs.image_prefill --topics "Oxford A1.*"
   python -m app.crons.jobs.image_prefill --topics 12 --topics-only
   python -m app.crons.runner --job image_prefill
 
@@ -531,7 +532,7 @@ def main() -> int:
         nargs="+",
         default=None,
         metavar="ID_OR_NAME",
-        help="Prioritize concepts on these topics (numeric id or exact name); "
+        help="Prioritize concepts on these topics (numeric id, exact name, or regex); "
         "use with --topics-only to restrict to them",
     )
     parser.add_argument(

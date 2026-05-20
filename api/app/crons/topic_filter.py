@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from sqlalchemy import func, select
 from sqlmodel import Session
 
@@ -10,8 +12,31 @@ from app.models.lemma import Lemma
 from app.models.topic import Topic
 
 
+def _topic_ids_matching_name_pattern(session: Session, token: str) -> set[int]:
+    """Resolve a topic name token: exact match first, else case-insensitive regex."""
+    exact_rows = session.exec(
+        select(Topic.id).where(func.lower(func.trim(Topic.name)) == token.lower())
+    ).all()
+    if exact_rows:
+        return {int(row[0]) for row in exact_rows if row[0] is not None}
+
+    try:
+        pattern = re.compile(token, re.IGNORECASE)
+    except re.error as exc:
+        raise ValueError(f"invalid topic name regex {token!r}: {exc}") from exc
+
+    matched: set[int] = set()
+    for topic_id_raw, name_raw in session.exec(select(Topic.id, Topic.name)).all():
+        if topic_id_raw is None:
+            continue
+        name = (name_raw or "").strip()
+        if name and pattern.search(name):
+            matched.add(int(topic_id_raw))
+    return matched
+
+
 def resolve_topic_filter(session: Session, topics: list[str | int]) -> set[int]:
-    """Resolve topic ids and case-insensitive exact names to topic ids."""
+    """Resolve topic ids, exact names, or regex patterns to topic ids."""
     resolved: set[int] = set()
     unknown_ids: list[int] = []
     unknown_names: list[str] = []
@@ -28,13 +53,11 @@ def resolve_topic_filter(session: Session, topics: list[str | int]) -> set[int]:
             resolved.add(topic_id)
             continue
 
-        matches = session.exec(
-            select(Topic.id).where(func.lower(func.trim(Topic.name)) == token.lower())
-        ).all()
+        matches = _topic_ids_matching_name_pattern(session, token)
         if not matches:
             unknown_names.append(token)
             continue
-        resolved.update(int(row[0]) for row in matches if row[0] is not None)
+        resolved.update(matches)
 
     if unknown_ids or unknown_names:
         parts: list[str] = []

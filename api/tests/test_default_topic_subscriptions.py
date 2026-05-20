@@ -11,6 +11,7 @@ from app.models.models import Topic, User, UserTopic
 from app.services.auth_login_service import create_oauth_user_with_identity
 from app.services.topic_service.default_subscriptions import (
     DEFAULT_NEW_USER_TOPIC_NAMES,
+    backfill_default_topic_subscriptions,
     ensure_default_topic_subscriptions,
 )
 from conftest import _create_user
@@ -125,3 +126,70 @@ def test_create_oauth_user_subscribes_to_starter_topics():
             )
         ).all()
         assert {row.topic_id for row in rows} == topic_ids
+
+
+def test_backfill_default_topic_subscriptions_subscribes_existing_users():
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        user_a = _create_user(session, f"backfill_a_{suffix}", f"backfill_a_{suffix}@example.com")
+        user_b = _create_user(session, f"backfill_b_{suffix}", f"backfill_b_{suffix}@example.com")
+        topics = _create_starter_topics(session)
+        topic_ids = {topic.id for topic in topics}
+
+        session.add(
+            UserTopic(
+                user_id=user_b.id,
+                topic_id=topics[0].id,
+                owner=False,
+                liked=False,
+                subscribed=False,
+                shared=False,
+            )
+        )
+        session.commit()
+
+        result = backfill_default_topic_subscriptions(session)
+        assert set(result.topic_ids) == topic_ids
+        assert result.inserted == 5
+        assert result.updated == 1
+
+        for user_id in (user_a.id, user_b.id):
+            rows = session.exec(
+                select(UserTopic).where(
+                    UserTopic.user_id == user_id,
+                    UserTopic.subscribed == True,  # noqa: E712
+                )
+            ).all()
+            assert {row.topic_id for row in rows} == topic_ids
+
+
+def test_backfill_default_topic_subscriptions_dry_run_does_not_write():
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        user = _create_user(session, f"backfill_dry_{suffix}", f"backfill_dry_{suffix}@example.com")
+        _create_starter_topics(session)
+
+        result = backfill_default_topic_subscriptions(session, dry_run=True)
+        assert result.inserted == 3
+        assert result.updated == 0
+
+        rows = session.exec(
+            select(UserTopic).where(
+                UserTopic.user_id == user.id,
+                UserTopic.subscribed == True,  # noqa: E712
+            )
+        ).all()
+        assert rows == []
+
+
+def test_backfill_default_topic_subscriptions_is_idempotent():
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        _create_user(session, f"backfill_idem_{suffix}", f"backfill_idem_{suffix}@example.com")
+        _create_starter_topics(session)
+
+        first = backfill_default_topic_subscriptions(session)
+        second = backfill_default_topic_subscriptions(session)
+        assert first.inserted == 3
+        assert second.inserted == 0
+        assert second.updated == 0
