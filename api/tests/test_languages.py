@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.models.models import LanguageScript, Script
+from app.models.models import Language, LanguageScript, Script
 
 
 def test_get_languages_returns_200_and_list(client: TestClient):
@@ -60,6 +60,10 @@ def test_get_language_scripts_returns_ordered_scripts(client: TestClient):
 def test_get_language_scripts_excludes_hidden_scripts(client: TestClient):
     """Scripts with show_in_app=false are omitted from language script options."""
     with Session(engine) as session:
+        if session.get(Language, "jp") is None:
+            session.add(Language(code="jp", name="Japanese"))
+            session.commit()
+
         if session.get(Script, 12) is None:
             session.add(Script(id=12, code="kanji", name="Kanji", type="logographic"))
         if session.get(Script, 10) is None:

@@ -4,9 +4,28 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+
+Widget _wrapDictionaryItem(Widget child) {
+  return MaterialApp(
+    home: Scaffold(
+      body: MultiProvider(
+        providers: [
+          Provider<AuthProvider?>.value(value: null),
+          ChangeNotifierProvider<LanguagesProvider>(
+            create: (_) => LanguagesProvider(),
+          ),
+        ],
+        child: SingleChildScrollView(
+          child: SizedBox(width: 400, child: child),
+        ),
+      ),
+    ),
+  );
+}
 
 void main() {
   testWidgets('reproduction face hides description, IPA, and example',
@@ -40,39 +59,29 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Provider<AuthProvider?>.value(
-            value: null,
-            child: SingleChildScrollView(
-              child: SizedBox(
-                width: 400,
-                child: DictionaryItemWidget(
-                item: item,
-                sourceLanguageCode: 'en',
-                targetLanguageCode: 'nl',
-                languageVisibility: const {'en': true, 'nl': true},
-                languagesToShow: const ['nl', 'en'],
-                allItems: [item],
-                showImage: false,
-                showConceptInfo: false,
-                showActionButtons: false,
-                showLongPressActions: false,
-                editEnabled: false,
-                editDisabledMessage: '',
-                onEditPressed: () {},
-                learnEnabled: false,
-                learnDisabledMessage: '',
-                onLearnPressed: () {},
-                reportEnabled: false,
-                reportDisabledMessage: '',
-                onReportPressed: () {},
-                useHubScrollableFaces: true,
-                flashcardFacePair: DictionaryFlashcardFacePair.testing,
-                ),
-              ),
-            ),
-          ),
+      _wrapDictionaryItem(
+        DictionaryItemWidget(
+          item: item,
+          sourceLanguageCode: 'en',
+          targetLanguageCode: 'nl',
+          languageVisibility: const {'en': true, 'nl': true},
+          languagesToShow: const ['nl', 'en'],
+          allItems: [item],
+          showImage: false,
+          showConceptInfo: false,
+          showActionButtons: false,
+          showLongPressActions: false,
+          editEnabled: false,
+          editDisabledMessage: '',
+          onEditPressed: () {},
+          learnEnabled: false,
+          learnDisabledMessage: '',
+          onLearnPressed: () {},
+          reportEnabled: false,
+          reportDisabledMessage: '',
+          onReportPressed: () {},
+          useHubScrollableFaces: true,
+          flashcardFacePair: DictionaryFlashcardFacePair.testing,
         ),
       ),
     );
@@ -138,39 +147,29 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Provider<AuthProvider?>.value(
-            value: null,
-            child: SingleChildScrollView(
-              child: SizedBox(
-                width: 400,
-                child: DictionaryItemWidget(
-                  item: item,
-                  sourceLanguageCode: 'ja',
-                  targetLanguageCode: 'nl',
-                  languageVisibility: const {'ja': true, 'nl': true},
-                  languagesToShow: const ['nl', 'ja'],
-                  allItems: [item],
-                  showImage: false,
-                  showConceptInfo: false,
-                  showActionButtons: false,
-                  showLongPressActions: false,
-                  editEnabled: false,
-                  editDisabledMessage: '',
-                  onEditPressed: () {},
-                  learnEnabled: false,
-                  learnDisabledMessage: '',
-                  onLearnPressed: () {},
-                  reportEnabled: false,
-                  reportDisabledMessage: '',
-                  onReportPressed: () {},
-                  useHubScrollableFaces: true,
-                  flashcardFacePair: DictionaryFlashcardFacePair.testing,
-                ),
-              ),
-            ),
-          ),
+      _wrapDictionaryItem(
+        DictionaryItemWidget(
+          item: item,
+          sourceLanguageCode: 'ja',
+          targetLanguageCode: 'nl',
+          languageVisibility: const {'ja': true, 'nl': true},
+          languagesToShow: const ['nl', 'ja'],
+          allItems: [item],
+          showImage: false,
+          showConceptInfo: false,
+          showActionButtons: false,
+          showLongPressActions: false,
+          editEnabled: false,
+          editDisabledMessage: '',
+          onEditPressed: () {},
+          learnEnabled: false,
+          learnDisabledMessage: '',
+          onLearnPressed: () {},
+          reportEnabled: false,
+          reportDisabledMessage: '',
+          onReportPressed: () {},
+          useHubScrollableFaces: true,
+          flashcardFacePair: DictionaryFlashcardFacePair.testing,
         ),
       ),
     );
