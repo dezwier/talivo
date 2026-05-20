@@ -43,6 +43,7 @@ export function AnalyticsTab() {
   const [languages, setLanguages] = useState<string[]>([])
   const [userId, setUserId] = useState('')
   const [termContains, setTermContains] = useState('')
+  const [descriptionContains, setDescriptionContains] = useState('')
   const sortedEntryKinds = useMemo(() => [...entryKinds].sort(), [entryKinds])
   const sortedEntryKindsKey = sortedEntryKinds.join(',')
   const hasSelectedEntryKinds = entryKinds.length > 0
@@ -357,6 +358,7 @@ export function AnalyticsTab() {
           languages={languages}
           userId={userId}
           termContains={termContains}
+          descriptionContains={descriptionContains}
           dimCefrLevels={conceptDimQuery.data?.cefr_levels ?? []}
           dimWordTypes={conceptDimQuery.data?.word_types ?? []}
           dimLanguages={langs.map((r) => ({
@@ -369,6 +371,7 @@ export function AnalyticsTab() {
           onLanguagesChange={setLanguages}
           onUserIdChange={setUserId}
           onTermContainsChange={setTermContains}
+          onDescriptionContainsChange={setDescriptionContains}
         />
       </div>
     </div>
