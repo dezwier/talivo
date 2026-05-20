@@ -2392,6 +2392,150 @@ abstract class AppLocalizations {
   /// **'Tigrinya'**
   String get langTi;
 
+  /// No description provided for @langKn.
+  ///
+  /// In en, this message translates to:
+  /// **'Kannada'**
+  String get langKn;
+
+  /// No description provided for @langMl.
+  ///
+  /// In en, this message translates to:
+  /// **'Malayalam'**
+  String get langMl;
+
+  /// No description provided for @langOr.
+  ///
+  /// In en, this message translates to:
+  /// **'Odia'**
+  String get langOr;
+
+  /// No description provided for @langLo.
+  ///
+  /// In en, this message translates to:
+  /// **'Lao'**
+  String get langLo;
+
+  /// No description provided for @langPs.
+  ///
+  /// In en, this message translates to:
+  /// **'Pashto'**
+  String get langPs;
+
+  /// No description provided for @langSd.
+  ///
+  /// In en, this message translates to:
+  /// **'Sindhi'**
+  String get langSd;
+
+  /// No description provided for @langKk.
+  ///
+  /// In en, this message translates to:
+  /// **'Kazakh'**
+  String get langKk;
+
+  /// No description provided for @langUz.
+  ///
+  /// In en, this message translates to:
+  /// **'Uzbek'**
+  String get langUz;
+
+  /// No description provided for @langAz.
+  ///
+  /// In en, this message translates to:
+  /// **'Azerbaijani'**
+  String get langAz;
+
+  /// No description provided for @langKu.
+  ///
+  /// In en, this message translates to:
+  /// **'Kurdish'**
+  String get langKu;
+
+  /// No description provided for @langMk.
+  ///
+  /// In en, this message translates to:
+  /// **'Macedonian'**
+  String get langMk;
+
+  /// No description provided for @langBe.
+  ///
+  /// In en, this message translates to:
+  /// **'Belarusian'**
+  String get langBe;
+
+  /// No description provided for @langMt.
+  ///
+  /// In en, this message translates to:
+  /// **'Maltese'**
+  String get langMt;
+
+  /// No description provided for @langGd.
+  ///
+  /// In en, this message translates to:
+  /// **'Scottish Gaelic'**
+  String get langGd;
+
+  /// No description provided for @langCy.
+  ///
+  /// In en, this message translates to:
+  /// **'Welsh'**
+  String get langCy;
+
+  /// No description provided for @langHy.
+  ///
+  /// In en, this message translates to:
+  /// **'Armenian'**
+  String get langHy;
+
+  /// No description provided for @langKa.
+  ///
+  /// In en, this message translates to:
+  /// **'Georgian'**
+  String get langKa;
+
+  /// No description provided for @langEu.
+  ///
+  /// In en, this message translates to:
+  /// **'Basque'**
+  String get langEu;
+
+  /// No description provided for @langTg.
+  ///
+  /// In en, this message translates to:
+  /// **'Tajik'**
+  String get langTg;
+
+  /// No description provided for @langKy.
+  ///
+  /// In en, this message translates to:
+  /// **'Kyrgyz'**
+  String get langKy;
+
+  /// No description provided for @langTk.
+  ///
+  /// In en, this message translates to:
+  /// **'Turkmen'**
+  String get langTk;
+
+  /// No description provided for @langBo.
+  ///
+  /// In en, this message translates to:
+  /// **'Tibetan'**
+  String get langBo;
+
+  /// No description provided for @langIa.
+  ///
+  /// In en, this message translates to:
+  /// **'Interlingua'**
+  String get langIa;
+
+  /// No description provided for @langLa.
+  ///
+  /// In en, this message translates to:
+  /// **'Latin'**
+  String get langLa;
+
   /// No description provided for @langUs.
   ///
   /// In en, this message translates to:

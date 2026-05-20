@@ -35,6 +35,7 @@ DIAGONAL_COMPOSITES: dict[str, tuple[str, str]] = {
     "nl": ("nl", "be"),
     "fa": ("ir", "tj"),
     "xl": ("mx", "ar"),  # Spanish (Latin America): Mexico + Argentina
+    "ku": ("tr", "iq"),  # Kurdish: Kurmanji (Turkey) + Sorani (Iraq)
 }
 
 SINGLE_FLAGS: dict[str, str] = {
@@ -99,6 +100,26 @@ SINGLE_FLAGS: dict[str, str] = {
     "ga": "ie",
     "ru": "ru",
     "he": "il",
+    "kn": "in",
+    "ml": "in",
+    "or": "in",
+    "lo": "la",
+    "ps": "af",
+    "sd": "pk",
+    "kk": "kz",
+    "uz": "uz",
+    "az": "az",
+    "mk": "mk",
+    "be": "by",
+    "mt": "mt",
+    "gd": "gb-sct",
+    "cy": "gb-wls",
+    "hy": "am",
+    "ka": "ge",
+    "tg": "tj",
+    "ky": "kg",
+    "tk": "tm",
+    "la": "va",
 }
 
 
@@ -206,6 +227,56 @@ def esperanto_flag() -> Image.Image:
     return out
 
 
+def basque_ikurriña() -> Image.Image:
+    """Basque ikurriña (simplified): green diagonal cross on white over red field."""
+    out = Image.new("RGBA", (MAX_W, MAX_H), (213, 43, 30, 255))
+    draw = ImageDraw.Draw(out)
+    draw.rectangle([0, 0, MAX_W, MAX_H], fill=(213, 43, 30, 255))
+    cx, cy = MAX_W / 2, MAX_H / 2
+    arm = min(MAX_W, MAX_H) * 0.14
+    draw.rectangle([0, cy - arm / 2, MAX_W, cy + arm / 2], fill=(255, 255, 255, 255))
+    draw.rectangle([cx - arm / 2, 0, cx + arm / 2, MAX_H], fill=(255, 255, 255, 255))
+    inset = arm * 0.55
+    points = [
+        (cx, cy - MAX_H * 0.48),
+        (cx + inset, cy),
+        (cx, cy + MAX_H * 0.48),
+        (cx - inset, cy),
+    ]
+    draw.polygon(points, fill=(0, 102, 51, 255))
+    points2 = [
+        (cx - MAX_W * 0.48, cy),
+        (cx, cy - inset),
+        (cx + MAX_W * 0.48, cy),
+        (cx, cy + inset),
+    ]
+    draw.polygon(points2, fill=(0, 102, 51, 255))
+    return out
+
+
+def interlingua_flag() -> Image.Image:
+    out = Image.new("RGBA", (MAX_W, MAX_H), (255, 255, 255, 255))
+    draw = ImageDraw.Draw(out)
+    cx, cy = MAX_W / 2, MAX_H / 2
+    r = min(MAX_W, MAX_H) * 0.28
+    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 204, 0, 255))
+    return out
+
+
+def tibetan_flag() -> Image.Image:
+    """Maroon and gold bands (cultural palette; not a national flag)."""
+    out = Image.new("RGBA", (MAX_W, MAX_H))
+    draw = ImageDraw.Draw(out)
+    maroon = (123, 31, 58, 255)
+    gold = (252, 209, 22, 255)
+    band_h = MAX_H / 5
+    for i in range(5):
+        y0 = int(i * band_h)
+        y1 = int((i + 1) * band_h) if i < 4 else MAX_H
+        draw.rectangle([0, y0, MAX_W, y1], fill=maroon if i % 2 == 0 else gold)
+    return out
+
+
 def save_both(code: str, img: Image.Image) -> None:
     for directory in (APP_FLAGS, API_FLAGS):
         directory.mkdir(parents=True, exist_ok=True)
@@ -222,11 +293,14 @@ def main() -> None:
         ("ar", neutral_arabic_flag),
         ("ca", catalan_senyera),
         ("eo", esperanto_flag),
+        ("eu", basque_ikurriña),
+        ("ia", interlingua_flag),
+        ("bo", tibetan_flag),
     ):
         save_both(code, trim_transparent(img_fn()))
 
     for code, iso in SINGLE_FLAGS.items():
-        if code in DIAGONAL_COMPOSITES or code in {"ar", "ca", "eo", "ev"}:
+        if code in DIAGONAL_COMPOSITES or code in {"ar", "ca", "eo", "ev", "ia", "bo", "eu"}:
             continue
         save_both(code, trim_transparent(contain_flag(fetch_flag(iso))))
 
