@@ -1080,7 +1080,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterTopicsSectionLabel => 'TOPICS';
 
   @override
-  String get langAr => 'Arabic';
+  String get langAr => 'Arabic (MSA)';
+
+  @override
+  String get langEg => 'Arabic (Egyptian)';
+
+  @override
+  String get langPd => 'Arabic (Palestinian)';
+
+  @override
+  String get langSh => 'Arabic (Levantine)';
+
+  @override
+  String get langMa => 'Arabic (Maghrebi)';
+
+  @override
+  String get langAe => 'Arabic (Gulf)';
 
   @override
   String get langDe => 'German';
