@@ -23,235 +23,240 @@ from app.utils.text_utils import strip_emojis
 
 logger = logging.getLogger(__name__)
 
+# DB language codes with Google Cloud TTS locale + voice configured (no en-US fallback).
+TTS_LOCALE_BY_LANGUAGE: dict[str, str] = {
+    'en': 'en-US',
+    'us': 'en-US',
+    'fr': 'fr-FR',
+    'es': 'es-ES',
+    'xl': 'es-US',
+    'de': 'de-DE',
+    'it': 'it-IT',
+    'pt': 'pt-PT',
+    'br': 'pt-BR',
+    'ar': 'ar-XA',
+    'ja': 'ja-JP',
+    'jp': 'ja-JP',
+    'zh': 'zh-CN',
+    'ko': 'ko-KR',
+    'ru': 'ru-RU',
+    'nl': 'nl-NL',
+    'nd': 'nl-NL',
+    'pl': 'pl-PL',
+    'tr': 'tr-TR',
+    'sv': 'sv-SE',
+    'da': 'da-DK',
+    'no': 'nb-NO',
+    'fi': 'fi-FI',
+    'cs': 'cs-CZ',
+    'hu': 'hu-HU',
+    'ro': 'ro-RO',
+    'el': 'el-GR',
+    'he': 'he-IL',
+    'hi': 'hi-IN',
+    'is': 'is-IS',
+    'th': 'th-TH',
+    'uk': 'uk-UA',
+    'vi': 'vi-VN',
+    'lt': 'lt-LT',
+    'lv': 'lv-LV',
+    'ee': 'et-EE',
+    'id': 'id-ID',
+    'bn': 'bn-IN',
+    'ur': 'ur-PK',
+    'fa': 'fa-IR',
+    'sw': 'sw-KE',
+    'te': 'te-IN',
+    'mr': 'mr-IN',
+    'ta': 'ta-IN',
+    'tl': 'fil-PH',
+    'ms': 'ms-MY',
+    'gu': 'gu-IN',
+    'ca': 'ca-ES',
+    'hk': 'yue-HK',
+    'pa': 'pa-IN',
+    'my': 'my-MM',
+    'km': 'km-KH',
+    'ne': 'ne-NP',
+    'af': 'af-ZA',
+    'si': 'si-LK',
+    'hr': 'hr-HR',
+    'bg': 'bg-BG',
+    'sk': 'sk-SK',
+    'sl': 'sl-SI',
+    'sq': 'sq-AL',
+    'am': 'am-ET',
+    'ha': 'ha-NG',
+    'yo': 'yo-NG',
+    'ig': 'ig-NG',
+    'om': 'om-ET',
+    'so': 'so-SO',
+    'mg': 'mg-MG',
+    'zu': 'zu-ZA',
+    'xh': 'xh-ZA',
+    'ti': 'ti-ET',
+    'jv': 'jv-ID',
+    'mn': 'mn-MN',
+    'sr': 'sr-RS',
+    'bs': 'bs-BA',
+    'ga': 'ga-IE',
+    'kn': 'kn-IN',
+    'ml': 'ml-IN',
+    'or': 'or-IN',
+    'lo': 'lo-LA',
+    'ps': 'ps-AF',
+    'sd': 'sd-IN',
+    'kk': 'kk-KZ',
+    'uz': 'uz-UZ',
+    'az': 'az-AZ',
+    'ku': 'ckb-IQ',
+    'mk': 'mk-MK',
+    'be': 'be-BY',
+    'mt': 'mt-MT',
+    'gd': 'gd-GB',
+    'cy': 'cy-GB',
+    'hy': 'hy-AM',
+    'ka': 'ka-GE',
+    'eu': 'eu-ES',
+    'tg': 'tg-TJ',
+    'ky': 'ky-KG',
+    'tk': 'tk-TM',
+    'bo': 'bo-CN',
+}
+
+TTS_VOICE_BY_LANGUAGE: dict[str, str] = {
+    'en': 'en-US-Neural2-D',
+    'us': 'en-US-Neural2-D',
+    'fr': 'fr-FR-Neural2-D',
+    'es': 'es-ES-Neural2-D',
+    'xl': 'es-US-Neural2-B',
+    'de': 'de-DE-Neural2-D',
+    'it': 'it-IT-Neural2-F',
+    'pt': 'pt-PT-Neural2-A',
+    'br': 'pt-BR-Wavenet-A',
+    'jv': 'jv-ID-Standard-A',
+    'mn': 'mn-MN-Standard-A',
+    'sr': 'sr-RS-Standard-A',
+    'bs': 'bs-BA-Standard-A',
+    'ga': 'ga-IE-Standard-A',
+    'ar': 'ar-XA-Wavenet-A',
+    'ja': 'ja-JP-Standard-A',
+    'jp': 'ja-JP-Standard-A',
+    'zh': 'cmn-CN-Standard-A',
+    'ko': 'ko-KR-Neural2-D',
+    'ru': 'ru-RU-Neural2-D',
+    'nl': 'nl-BE-Standard-D',
+    'nd': 'nl-NL-Standard-F',
+    'pl': 'pl-PL-Standard-F',
+    'tr': 'tr-TR-Standard-A',
+    'sv': 'sv-SE-Standard-C',
+    'da': 'da-DK-Standard-F',
+    'no': 'nb-NO-Standard-F',
+    'fi': 'fi-FI-Standard-B',
+    'cs': 'cs-CZ-Neural2-D',
+    'hu': 'hu-HU-Neural2-D',
+    'ro': 'ro-RO-Standard-B',
+    'el': 'el-GR-Standard-B',
+    'he': 'he-IL-Neural2-D',
+    'hi': 'hi-IN-Standard-D',
+    'is': 'is-IS-Standard-B',
+    'th': 'th-TH-Standard-A',
+    'uk': 'uk-UA-Standard-B',
+    'vi': 'vi-VN-Neural2-D',
+    'lt': 'lt-LT-Standard-B',
+    'lv': 'lv-LV-Standard-B',
+    'ee': 'et-EE-Standard-A',
+    'id': 'id-ID-Wavenet-D',
+    'bn': 'bn-IN-Standard-A',
+    'ur': 'ur-PK-Standard-A',
+    'fa': 'fa-IR-Standard-A',
+    'sw': 'sw-KE-Standard-A',
+    'te': 'te-IN-Standard-A',
+    'mr': 'mr-IN-Standard-A',
+    'ta': 'ta-IN-Standard-A',
+    'tl': 'fil-PH-Standard-A',
+    'ms': 'ms-MY-Standard-A',
+    'gu': 'gu-IN-Standard-A',
+    'ca': 'ca-ES-Standard-A',
+    'hk': 'yue-HK-Standard-A',
+    'pa': 'pa-IN-Standard-A',
+    'my': 'my-MM-Standard-A',
+    'km': 'km-KH-Standard-A',
+    'ne': 'ne-NP-Standard-A',
+    'af': 'af-ZA-Standard-A',
+    'si': 'si-LK-Standard-A',
+    'hr': 'hr-HR-Standard-A',
+    'bg': 'bg-BG-Standard-A',
+    'sk': 'sk-SK-Standard-A',
+    'sl': 'sl-SI-Standard-A',
+    'sq': 'sq-AL-Standard-A',
+    'am': 'am-ET-Standard-A',
+    'ha': 'ha-NG-Standard-A',
+    'yo': 'yo-NG-Standard-A',
+    'ig': 'ig-NG-Standard-A',
+    'om': 'om-ET-Standard-A',
+    'so': 'so-SO-Standard-A',
+    'mg': 'mg-MG-Standard-A',
+    'zu': 'zu-ZA-Standard-A',
+    'xh': 'xh-ZA-Standard-A',
+    'ti': 'ti-ET-Standard-A',
+    'kn': 'kn-IN-Standard-A',
+    'ml': 'ml-IN-Standard-A',
+    'or': 'or-IN-Standard-A',
+    'lo': 'lo-LA-Standard-A',
+    'ps': 'ps-AF-Standard-A',
+    'sd': 'sd-IN-Standard-A',
+    'kk': 'kk-KZ-Standard-A',
+    'uz': 'uz-UZ-Standard-A',
+    'az': 'az-AZ-Standard-A',
+    'ku': 'ckb-IQ-Standard-A',
+    'mk': 'mk-MK-Standard-A',
+    'be': 'be-BY-Standard-A',
+    'mt': 'mt-MT-Standard-A',
+    'gd': 'gd-GB-Standard-A',
+    'cy': 'cy-GB-Standard-A',
+    'hy': 'hy-AM-Standard-A',
+    'ka': 'ka-GE-Standard-A',
+    'eu': 'eu-ES-Standard-A',
+    'tg': 'tg-TJ-Standard-A',
+    'ky': 'ky-KG-Standard-A',
+    'tk': 'tk-TM-Standard-A',
+    'bo': 'bo-CN-Standard-A',
+}
+
+
+def language_has_tts_support(language_code: str) -> bool:
+    """True when Google Cloud TTS locale and voice are configured for this DB language code."""
+    key = (language_code or "").strip().lower()
+    return key in TTS_LOCALE_BY_LANGUAGE and key in TTS_VOICE_BY_LANGUAGE
+
 
 def get_language_code_for_tts(language_code: str) -> str:
     """
     Map language codes to Google Cloud TTS language codes.
-    
-    Args:
-        language_code: The language code from the database (e.g., 'en', 'fr', 'es')
-        
-    Returns:
-        Google Cloud TTS language code (e.g., 'en-US', 'fr-FR', 'es-ES')
+
+    Raises:
+        ValidationError: When TTS is not configured for the language.
     """
-    # Map common language codes to Google Cloud TTS codes
-    language_map = {
-        'en': 'en-US',
-        'us': 'en-US',
-        'fr': 'fr-FR',
-        'es': 'es-ES',
-        'xl': 'es-US',  # Latin American Spanish (DB code xl)
-        'de': 'de-DE',
-        'it': 'it-IT',
-        'pt': 'pt-PT',
-        'br': 'pt-BR',
-        'ar': 'ar-XA',  # Arabic
-        'ja': 'ja-JP',  # Japanese (ISO 639-1)
-        'jp': 'ja-JP',  # Japanese (DB uses 'jp' - 004_insert_languages)
-        'zh': 'zh-CN',  # Chinese
-        'ko': 'ko-KR',  # Korean
-        'ru': 'ru-RU',  # Russian
-        'nl': 'nl-NL',  # Dutch (Flemish)
-        'nd': 'nl-NL',  # Dutch (Netherlands)
-        'pl': 'pl-PL',  # Polish
-        'tr': 'tr-TR',  # Turkish
-        'sv': 'sv-SE',  # Swedish
-        'da': 'da-DK',  # Danish
-        'no': 'nb-NO',  # Norwegian
-        'fi': 'fi-FI',  # Finnish
-        'cs': 'cs-CZ',  # Czech
-        'hu': 'hu-HU',  # Hungarian
-        'ro': 'ro-RO',  # Romanian
-        'el': 'el-GR',  # Greek
-        'he': 'he-IL',  # Hebrew
-        'hi': 'hi-IN',  # Hindi
-        'is': 'is-IS',  # Icelandic
-        'th': 'th-TH',  # Thai
-        'uk': 'uk-UA',  # Ukrainian
-        'vi': 'vi-VN',  # Vietnamese
-        'lt': 'lt-LT',  # Lithuanian
-        'lv': 'lv-LV',  # Latvian
-        'ee': 'et-EE',  # Estonian (DB uses 'ee'; ISO 639-1 / Google TTS use 'et')
-        'id': 'id-ID',
-        'bn': 'bn-IN',
-        'ur': 'ur-PK',
-        'fa': 'fa-IR',
-        'sw': 'sw-KE',
-        'te': 'te-IN',
-        'mr': 'mr-IN',
-        'ta': 'ta-IN',
-        'tl': 'fil-PH',  # Filipino (Google TTS uses fil)
-        'ms': 'ms-MY',
-        'gu': 'gu-IN',
-        'ca': 'ca-ES',
-        'hk': 'yue-HK',  # Cantonese (DB code hk; ISO yue)
-        'pa': 'pa-IN',
-        'my': 'my-MM',
-        'km': 'km-KH',
-        'ne': 'ne-NP',
-        'af': 'af-ZA',
-        'si': 'si-LK',
-        'hr': 'hr-HR',
-        'bg': 'bg-BG',
-        'sk': 'sk-SK',
-        'sl': 'sl-SI',
-        'sq': 'sq-AL',
-        'am': 'am-ET',
-        'ha': 'ha-NG',
-        'yo': 'yo-NG',
-        'ig': 'ig-NG',
-        'om': 'om-ET',
-        'so': 'so-SO',
-        'mg': 'mg-MG',
-        'zu': 'zu-ZA',
-        'xh': 'xh-ZA',
-        'ti': 'ti-ET',
-        'jv': 'jv-ID',
-        'mn': 'mn-MN',
-        'sr': 'sr-RS',
-        'bs': 'bs-BA',
-        'ga': 'ga-IE',
-        'kn': 'kn-IN',
-        'ml': 'ml-IN',
-        'or': 'or-IN',
-        'lo': 'lo-LA',
-        'ps': 'ps-AF',
-        'sd': 'sd-IN',
-        'kk': 'kk-KZ',
-        'uz': 'uz-UZ',
-        'az': 'az-AZ',
-        'ku': 'ckb-IQ',  # Central Kurdish (Sorani); Kurmanji TTS not in Google Cloud
-        'mk': 'mk-MK',
-        'be': 'be-BY',
-        'mt': 'mt-MT',
-        'gd': 'gd-GB',
-        'cy': 'cy-GB',
-        'hy': 'hy-AM',
-        'ka': 'ka-GE',
-        'eu': 'eu-ES',
-        'tg': 'tg-TJ',
-        'ky': 'ky-KG',
-        'tk': 'tk-TM',
-        'bo': 'bo-CN',
-    }
-    
-    # Return mapped code or default to en-US
-    return language_map.get(language_code.lower(), 'en-US')
+    key = (language_code or "").strip().lower()
+    locale = TTS_LOCALE_BY_LANGUAGE.get(key)
+    if locale is None:
+        raise ValidationError(f"TTS is not supported for language: {language_code}")
+    return locale
 
 
 def get_voice_name_for_language(language_code: str) -> str:
     """
     Get a suitable voice name for the given language.
-    
-    Args:
-        language_code: The language code from the database
-        
-    Returns:
-        Google Cloud TTS voice name
+
+    Raises:
+        ValidationError: When TTS is not configured for the language.
     """
-    # Map language codes to voice names (using neural voices for better quality)
-    voice_map = {
-        'en': 'en-US-Neural2-D',
-        'us': 'en-US-Neural2-D',
-        'fr': 'fr-FR-Neural2-D',
-        'es': 'es-ES-Neural2-D',
-        'xl': 'es-US-Neural2-B',
-        'de': 'de-DE-Neural2-D',
-        'it': 'it-IT-Neural2-F',  # Male voice (Neural2-D doesn't exist for Italian)
-        'pt': 'pt-PT-Neural2-A',
-        'br': 'pt-BR-Wavenet-A',
-        'jv': 'jv-ID-Standard-A',
-        'mn': 'mn-MN-Standard-A',
-        'sr': 'sr-RS-Standard-A',
-        'bs': 'bs-BA-Standard-A',
-        'ga': 'ga-IE-Standard-A',
-        'ar': 'ar-XA-Wavenet-A',
-        'ja': 'ja-JP-Standard-A',  # Neural2-D does not exist for Japanese
-        'jp': 'ja-JP-Standard-A',  # Japanese (DB uses 'jp')
-        'zh': 'cmn-CN-Standard-A',  # Mandarin Chinese
-        'ko': 'ko-KR-Neural2-D',
-        'ru': 'ru-RU-Neural2-D',
-        'nl': 'nl-BE-Standard-D',  # Neural2 voices don't exist for nl-NL
-        'nd': 'nl-NL-Standard-F',  # Netherlands Dutch
-        'pl': 'pl-PL-Standard-F',
-        'tr': 'tr-TR-Standard-A',
-        'sv': 'sv-SE-Standard-C',
-        'da': 'da-DK-Standard-F',
-        'no': 'nb-NO-Standard-F',
-        'fi': 'fi-FI-Standard-B',
-        'cs': 'cs-CZ-Neural2-D',
-        'hu': 'hu-HU-Neural2-D',
-        'ro': 'ro-RO-Standard-B',
-        'el': 'el-GR-Standard-B',
-        'he': 'he-IL-Neural2-D',
-        'hi': 'hi-IN-Standard-D',
-        'is': 'is-IS-Standard-B',
-        'th': 'th-TH-Standard-A',
-        'uk': 'uk-UA-Standard-B',
-        'vi': 'vi-VN-Neural2-D',
-        'lt': 'lt-LT-Standard-B',  # Native Lithuanian (Neural2 may not exist)
-        'lv': 'lv-LV-Standard-B',  # Latvian
-        'ee': 'et-EE-Standard-A',  # Estonian (DB uses 'ee'; Google TTS uses 'et')
-        'id': 'id-ID-Wavenet-D',
-        'bn': 'bn-IN-Standard-A',
-        'ur': 'ur-PK-Standard-A',
-        'fa': 'fa-IR-Standard-A',
-        'sw': 'sw-KE-Standard-A',
-        'te': 'te-IN-Standard-A',
-        'mr': 'mr-IN-Standard-A',
-        'ta': 'ta-IN-Standard-A',
-        'tl': 'fil-PH-Standard-A',
-        'ms': 'ms-MY-Standard-A',
-        'gu': 'gu-IN-Standard-A',
-        'ca': 'ca-ES-Standard-A',
-        'hk': 'yue-HK-Standard-A',
-        'pa': 'pa-IN-Standard-A',
-        'my': 'my-MM-Standard-A',
-        'km': 'km-KH-Standard-A',
-        'ne': 'ne-NP-Standard-A',
-        'af': 'af-ZA-Standard-A',
-        'si': 'si-LK-Standard-A',
-        'hr': 'hr-HR-Standard-A',
-        'bg': 'bg-BG-Standard-A',
-        'sk': 'sk-SK-Standard-A',
-        'sl': 'sl-SI-Standard-A',
-        'sq': 'sq-AL-Standard-A',
-        'am': 'am-ET-Standard-A',
-        'ha': 'ha-NG-Standard-A',
-        'yo': 'yo-NG-Standard-A',
-        'ig': 'ig-NG-Standard-A',
-        'om': 'om-ET-Standard-A',
-        'so': 'so-SO-Standard-A',
-        'mg': 'mg-MG-Standard-A',
-        'zu': 'zu-ZA-Standard-A',
-        'xh': 'xh-ZA-Standard-A',
-        'ti': 'ti-ET-Standard-A',
-        'kn': 'kn-IN-Standard-A',
-        'ml': 'ml-IN-Standard-A',
-        'or': 'or-IN-Standard-A',
-        'lo': 'lo-LA-Standard-A',
-        'ps': 'ps-AF-Standard-A',
-        'sd': 'sd-IN-Standard-A',
-        'kk': 'kk-KZ-Standard-A',
-        'uz': 'uz-UZ-Standard-A',
-        'az': 'az-AZ-Standard-A',
-        'ku': 'ckb-IQ-Standard-A',
-        'mk': 'mk-MK-Standard-A',
-        'be': 'be-BY-Standard-A',
-        'mt': 'mt-MT-Standard-A',
-        'gd': 'gd-GB-Standard-A',
-        'cy': 'cy-GB-Standard-A',
-        'hy': 'hy-AM-Standard-A',
-        'ka': 'ka-GE-Standard-A',
-        'eu': 'eu-ES-Standard-A',
-        'tg': 'tg-TJ-Standard-A',
-        'ky': 'ky-KG-Standard-A',
-        'tk': 'tk-TM-Standard-A',
-        'bo': 'bo-CN-Standard-A',
-    }
-    
-    # Return mapped voice or default to en-US
-    return voice_map.get(language_code.lower(), 'en-US-Neural2-D')
+    key = (language_code or "").strip().lower()
+    voice = TTS_VOICE_BY_LANGUAGE.get(key)
+    if voice is None:
+        raise ValidationError(f"TTS is not supported for language: {language_code}")
+    return voice
 
 
 def _get_tts_client():
@@ -545,6 +550,13 @@ def generate_and_store_lemma_audio(
     if not language_code:
         logger.warning("Skipping audio for lemma %s: no language_code", lemma.id)
         raise ValidationError("Lemma has no language code")
+    if not language_has_tts_support(language_code):
+        logger.info(
+            "Skipping audio for lemma %s: TTS not supported for language %s",
+            lemma.id,
+            language_code,
+        )
+        raise ValidationError(f"TTS is not supported for language: {language_code}")
     try:
         audio_bytes = generate_audio_with_google_tts(text_to_speak, language_code)
     except (InfrastructureError, ValidationError):
@@ -573,6 +585,13 @@ def generate_and_store_lemma_audio_by_id(lemma_id: int) -> None:
         lemma = session.get(Lemma, lemma_id)
         if not lemma:
             logger.warning("Lemma %s not found, skipping audio generation", lemma_id)
+            return
+        if not language_has_tts_support(lemma.language_code or ""):
+            logger.info(
+                "Skipping audio for lemma %s: TTS not supported for language %s",
+                lemma_id,
+                lemma.language_code,
+            )
             return
         generate_and_store_lemma_audio(session, lemma)
 

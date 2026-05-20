@@ -8,6 +8,7 @@ class LanguageResponse(BaseModel):
     name: str
     has_gender: bool
     has_multiple_articles: bool
+    has_tts: bool
 
     class Config:
         from_attributes = True

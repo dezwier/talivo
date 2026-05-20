@@ -19,6 +19,15 @@ class LanguagesProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isInitialized => _isInitialized;
 
+  /// Whether Google Cloud TTS is configured for [languageCode] (from API `has_tts`).
+  bool hasTts(String languageCode) {
+    final code = languageCode.trim().toLowerCase();
+    for (final language in _languages) {
+      if (language.code == code) return language.hasTts;
+    }
+    return false;
+  }
+
   Future<void> _loadLanguages() async {
     if (_isInitialized) return; // Already loaded
 

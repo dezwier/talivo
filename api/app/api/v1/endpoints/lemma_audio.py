@@ -15,7 +15,9 @@ from app.schemas.lemma import GenerateAudioRequest, GenerateAudioForConceptReque
 from app.services.audio_service import (
     generate_and_store_lemma_audio,
     get_audio_file_path,
+    language_has_tts_support,
 )
+from app.core.exceptions import ValidationError
 from app.services.lemma_script_service import get_default_script_text_for_lemma
 
 logger = logging.getLogger(__name__)
@@ -90,8 +92,20 @@ async def generate_lemma_audio(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Language code is required (either in request or lemma)"
             )
+        lang_code = request.language_code or lemma.language_code or ""
+        if not language_has_tts_support(lang_code):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"TTS is not supported for language: {lang_code}",
+            )
 
-        tts_input_text = generate_and_store_lemma_audio(session, lemma, term_override=request.term)
+        try:
+            tts_input_text = generate_and_store_lemma_audio(session, lemma, term_override=request.term)
+        except ValidationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
         audio_path = get_audio_file_path(request.lemma_id)
         tts_input_header = base64.b64encode(tts_input_text.encode("utf-8")).decode("ascii")
 
@@ -126,6 +140,8 @@ async def generate_audio_for_concept(
             else None
         )
         if not default_term or not lemma.language_code:
+            continue
+        if not language_has_tts_support(lemma.language_code):
             continue
         try:
             generate_and_store_lemma_audio(session, lemma)

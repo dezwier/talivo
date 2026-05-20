@@ -207,8 +207,12 @@ def run_batch_lemma_generation_sync(
                         )
                         if generate_audio and should_generate_audio():
                             try:
-                                from app.services.audio_service import generate_and_store_lemma_audio
-                                generate_and_store_lemma_audio(session, lemma)
+                                from app.services.audio_service import (
+                                    generate_and_store_lemma_audio,
+                                    language_has_tts_support,
+                                )
+                                if language_has_tts_support(target_language_code):
+                                    generate_and_store_lemma_audio(session, lemma)
                             except Exception as audio_err:
                                 logger.warning(
                                     "Failed to generate audio for lemma %s (%s): %s",

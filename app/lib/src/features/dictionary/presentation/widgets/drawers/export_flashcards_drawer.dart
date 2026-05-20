@@ -131,6 +131,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       name: code,
       hasGender: false,
       hasMultipleArticles: false,
+      hasTts: false,
     );
   }
 
