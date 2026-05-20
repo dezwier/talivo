@@ -2116,6 +2116,18 @@ abstract class AppLocalizations {
   /// **'Ukrainian'**
   String get langUk;
 
+  /// No description provided for @langRu.
+  ///
+  /// In en, this message translates to:
+  /// **'Russian'**
+  String get langRu;
+
+  /// No description provided for @langHe.
+  ///
+  /// In en, this message translates to:
+  /// **'Hebrew'**
+  String get langHe;
+
   /// No description provided for @langRo.
   ///
   /// In en, this message translates to:

@@ -70,6 +70,10 @@ String getLanguageDisplayName(BuildContext context, Language language) {
       return l10n.langPl;
     case 'uk':
       return l10n.langUk;
+    case 'ru':
+      return l10n.langRu;
+    case 'he':
+      return l10n.langHe;
     case 'ro':
       return l10n.langRo;
     case 'ev':

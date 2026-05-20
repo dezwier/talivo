@@ -1158,6 +1158,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get langUk => 'Ukrainian';
 
   @override
+  String get langRu => 'Russian';
+
+  @override
+  String get langHe => 'Hebrew';
+
+  @override
   String get langRo => 'Romanian';
 
   @override

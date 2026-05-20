@@ -97,6 +97,8 @@ SINGLE_FLAGS: dict[str, str] = {
     "sr": "rs",
     "bs": "ba",
     "ga": "ie",
+    "ru": "ru",
+    "he": "il",
 }
 
 

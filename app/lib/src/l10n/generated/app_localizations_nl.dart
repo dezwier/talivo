@@ -1159,6 +1159,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langUk => 'Oekraïens';
 
   @override
+  String get langRu => 'Russisch';
+
+  @override
+  String get langHe => 'Hebreeuws';
+
+  @override
   String get langRo => 'Roemeens';
 
   @override
