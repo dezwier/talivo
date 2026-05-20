@@ -7,12 +7,12 @@ class LanguageEmoji {
     'fr': '🇫🇷', // French
     'de': '🇩🇪', // German
     'jp': '🇯🇵', // Japanese
-    'nl': '🇳🇱', // Dutch (Flemish)
+    'nl': '🌐', // NL+BE diagonal PNG (Flemish)
     'lt': '🇱🇹', // Lithuanian
     'lv': '🇱🇻', // Latvian
     'ee': '🇪🇪', // Estonian (DB code ee)
     'pt': '🇵🇹', // Portuguese
-    'ar': '🇸🇦', // Arabic - Saudi Arabian flag
+    'ar': '🌐', // Arabic — neutral (pan-Arab asset; not a single state)
     'tr': '🇹🇷', // Turkish
     'hi': '🇮🇳', // Hindi
     'no': '🇳🇴', // Norwegian
@@ -31,22 +31,22 @@ class LanguageEmoji {
     'ko': '🇰🇷',
     'id': '🇮🇩',
     'vi': '🇻🇳',
-    'bn': '🇧🇩',
-    'ur': '🇵🇰',
-    'fa': '🇮🇷',
-    'sw': '🇰🇪',
+    'bn': '🌐', // BD+IN diagonal PNG
+    'ur': '🌐', // PK+IN diagonal PNG
+    'fa': '🌐', // IR+TJ diagonal PNG
+    'sw': '🌐', // TZ+KE diagonal PNG
     'te': '🇮🇳',
     'mr': '🇮🇳',
-    'ta': '🇮🇳',
+    'ta': '🌐', // IN+LK diagonal PNG
     'tl': '🇵🇭',
-    'ms': '🇲🇾',
+    'ms': '🌐', // MY+ID diagonal PNG
     'gu': '🇮🇳',
     'ca': '🏴', // Catalan (senyera in PNG asset)
     'cs': '🇨🇿',
     'hu': '🇭🇺',
     'hk': '🇭🇰', // Cantonese (DB code hk)
     'wu': '🇨🇳',
-    'pa': '🇮🇳',
+    'pa': '🌐', // IN+PK diagonal PNG
     'my': '🇲🇲',
     'km': '🇰🇭',
     'ne': '🇳🇵',
@@ -58,15 +58,15 @@ class LanguageEmoji {
     'sl': '🇸🇮',
     'sq': '🇦🇱',
     'am': '🇪🇹',
-    'ha': '🇳🇬',
+    'ha': '🌐', // NG+NE diagonal PNG
     'yo': '🇳🇬',
     'ig': '🇳🇬',
-    'om': '🇪🇹',
+    'om': '🌐', // ET+KE diagonal PNG
     'so': '🇸🇴',
     'mg': '🇲🇬',
     'zu': '🇿🇦',
     'xh': '🇿🇦',
-    'ti': '🇪🇹',
+    'ti': '🌐', // ER+ET diagonal PNG
   };
 
   static String getEmoji(String languageCode) {
