@@ -210,3 +210,36 @@ class ContentReportPatchResponse(BaseModel):
     id: int
     status: str
     priority: Optional[int] = None
+
+
+class ConceptAdminListItem(BaseModel):
+    """One concept row for the Cards tab table (all concept columns + lemma_count)."""
+
+    id: int
+    user_id: Optional[int] = None
+    updated_by_user_id: Optional[int] = None
+    term: str
+    description: Optional[str] = None
+    cefr: Optional[str] = None
+    example_sentence: Optional[str] = None
+    word_type: Optional[str] = None
+    attribution: Optional[str] = None
+    photo_created_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    lemma_count: int = Field(..., ge=0)
+
+
+class ConceptAdminListResponse(BaseModel):
+    items: List[ConceptAdminListItem]
+    total: int
+
+
+class ConceptAdminDimensionsResponse(BaseModel):
+    """Filter dimensions for the Cards tab concept table."""
+
+    cefr_levels: List[str]
+    word_types: List[str]
+    entry_kinds: List[Literal["word", "phrase", "sentence"]] = Field(
+        default_factory=lambda: ["word", "phrase", "sentence"]
+    )
