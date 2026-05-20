@@ -2371,7 +2371,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumMember => 'Premium';
 
   @override
-  String get premiumTranslateLanguages => '25+ languages';
+  String get premiumTranslateLanguages => '100+ languages';
 
   @override
   String get premiumUnlimitedCards => 'Unlimited ownership';
@@ -2465,7 +2465,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumInfoTranslateLanguages =>
-      'We have currently 26 languages available to create cards in, many spoken languages but also Latin and Elvish!';
+      'We have over 100 languages available to create cards in, many spoken languages but also Latin and Esperanto!';
 
   @override
   String get premiumInfoUnlimitedCards =>

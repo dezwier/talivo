@@ -15,7 +15,7 @@ from io import BytesIO
 from math import cos, pi, sin
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
 APP_FLAGS = ROOT / "app" / "assets" / "languages"
@@ -119,7 +119,6 @@ SINGLE_FLAGS: dict[str, str] = {
     "tg": "tj",
     "ky": "kg",
     "tk": "tm",
-    "la": "va",
 }
 
 
@@ -254,6 +253,60 @@ def basque_ikurriña() -> Image.Image:
     return out
 
 
+def _try_load_serif_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidates = (
+        "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
+        "/usr/share/fonts/TTF/DejaVuSerif-Bold.ttf",
+    )
+    for path in candidates:
+        try:
+            return ImageFont.truetype(path, size=size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def latin_spqr_flag() -> Image.Image:
+    """Roman vexillum style: crimson field, gold wreath, SPQR."""
+    crimson = (122, 0, 25, 255)
+    gold = (212, 175, 55, 255)
+    out = Image.new("RGBA", (MAX_W, MAX_H), crimson)
+    draw = ImageDraw.Draw(out)
+    inset = max(2, int(min(MAX_W, MAX_H) * 0.06))
+    draw.rectangle(
+        [inset, inset, MAX_W - inset - 1, MAX_H - inset - 1],
+        outline=gold,
+        width=max(1, int(min(MAX_W, MAX_H) * 0.025)),
+    )
+    cx, cy = MAX_W / 2, MAX_H / 2
+    wreath_w = MAX_W * 0.62
+    wreath_h = MAX_H * 0.52
+    draw.ellipse(
+        [
+            cx - wreath_w / 2,
+            cy - wreath_h / 2,
+            cx + wreath_w / 2,
+            cy + wreath_h / 2,
+        ],
+        outline=gold,
+        width=max(1, int(min(MAX_W, MAX_H) * 0.03)),
+    )
+    font = _try_load_serif_font(size=max(10, int(MAX_H * 0.24)))
+    text = "SPQR"
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    draw.text(
+        (cx - tw / 2, cy - th / 2 - bbox[1]),
+        text,
+        fill=gold,
+        font=font,
+    )
+    return out
+
+
 def interlingua_flag() -> Image.Image:
     out = Image.new("RGBA", (MAX_W, MAX_H), (255, 255, 255, 255))
     draw = ImageDraw.Draw(out)
@@ -296,11 +349,12 @@ def main() -> None:
         ("eu", basque_ikurriña),
         ("ia", interlingua_flag),
         ("bo", tibetan_flag),
+        ("la", latin_spqr_flag),
     ):
         save_both(code, trim_transparent(img_fn()))
 
     for code, iso in SINGLE_FLAGS.items():
-        if code in DIAGONAL_COMPOSITES or code in {"ar", "ca", "eo", "ev", "ia", "bo", "eu"}:
+        if code in DIAGONAL_COMPOSITES or code in {"ar", "ca", "eo", "ev", "ia", "bo", "eu", "la"}:
             continue
         save_both(code, trim_transparent(contain_flag(fetch_flag(iso))))
 

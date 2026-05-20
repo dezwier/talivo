@@ -101,7 +101,7 @@ class LanguageEmoji {
     'tk': '🇹🇲',
     'bo': '🏔️',
     'ia': '☀️',
-    'la': '🇻🇦',
+    'la': '🏛️',
   };
 
   static String getEmoji(String languageCode) {
