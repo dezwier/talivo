@@ -35,7 +35,7 @@ def test_resolve_topic_filter_accepts_id_and_name():
 
 def test_resolve_topic_filter_regex_matches_multiple_topics():
     suffix = uuid.uuid4().hex[:8]
-    prefix = f"Oxford A1 {suffix}"
+    prefix = f"Vocab A1 {suffix}"
     with Session(engine) as session:
         nouns = Topic(name=f"{prefix} - Nouns", visibility=TopicVisibility.PUBLIC)
         verbs = Topic(name=f"{prefix} - Verbs", visibility=TopicVisibility.PUBLIC)

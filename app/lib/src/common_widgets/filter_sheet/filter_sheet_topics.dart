@@ -41,7 +41,7 @@ extension _FilterSheetStateTopics on _FilterSheetState {
   static int _publicTopicWordTypeSortGroup(Topic t) {
     final wordType = t.wordType.isNotEmpty
         ? t.wordType
-        : (t.name.startsWith('Oxford') ? 'words' : 'sentences');
+        : (t.name.startsWith('Vocab') ? 'words' : 'sentences');
     return wordType == 'words' ? 1 : 0;
   }
 

@@ -65,7 +65,7 @@ class Topic {
       createdByUser: createdByUserJson != null ? User.fromJson(createdByUserJson) : null,
       visibility: json['visibility'] as String? ?? 'private',
       wordType: json['word_type'] as String? ??
-          ((json['name'] as String?)?.startsWith('Oxford') == true
+          ((json['name'] as String?)?.startsWith('Vocab') == true
               ? 'words'
               : 'sentences'),
       likedCount: json['liked_count'] as int? ?? 0,

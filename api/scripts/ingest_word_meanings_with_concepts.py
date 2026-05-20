@@ -2,7 +2,7 @@
 """Import word_meanings_with_concepts.txt into concept, topic, and concept_topic.
 
 Adds/updates concept lexicon fields (cefr, example_sentence, word_type) and links
-each row to an Oxford CEFR + word_type topic.
+each row to a Vocab CEFR + word_type topic.
 
 Rows with concept_id update that concept and replace its concept_topic links.
 Rows without concept_id create a new concept and link it to the matching topic.
@@ -72,7 +72,7 @@ class ImportRow:
 
 def topic_name(cefr: str, word_type: str) -> str:
     label = WORD_TYPE_TOPIC_LABELS.get(word_type, word_type.title())
-    return f"Oxford {cefr} - {label}"
+    return f"Vocab {cefr} - {label}"
 
 
 def topic_key(cefr: str, word_type: str) -> tuple[str, str]:
@@ -152,7 +152,7 @@ def ensure_topics(
                 continue
             topic = Topic(
                 name=name,
-                description=f"Oxford learner vocabulary ({key[0]} {key[1]}).",
+                description=f"Vocab learner vocabulary ({key[0]} {key[1]}).",
                 icon=None,
                 visibility=TopicVisibility.PUBLIC,
                 word_type=TopicWordType.WORDS,
