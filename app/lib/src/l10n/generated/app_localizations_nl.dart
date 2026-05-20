@@ -2380,7 +2380,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get premiumMember => 'Premium';
 
   @override
-  String get premiumTranslateLanguages => '25+ talen';
+  String get premiumTranslateLanguages => '100+ talen';
 
   @override
   String get premiumUnlimitedCards => 'Onbeperkt kaarten';
@@ -2474,7 +2474,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get premiumInfoTranslateLanguages =>
-      'Er zijn momenteel 26 talen beschikbaar om kaarten in te maken, veel gesproken talen maar ook Latijn en Elfs!';
+      'Er zijn meer dan 100 talen beschikbaar om kaarten in te maken, veel gesproken talen maar ook Latijn en Esperanto!';
 
   @override
   String get premiumInfoUnlimitedCards =>

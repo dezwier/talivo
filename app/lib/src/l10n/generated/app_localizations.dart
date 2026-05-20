@@ -4321,7 +4321,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumTranslateLanguages.
   ///
   /// In en, this message translates to:
-  /// **'25+ languages'**
+  /// **'100+ languages'**
   String get premiumTranslateLanguages;
 
   /// No description provided for @premiumUnlimitedCards.
@@ -4507,7 +4507,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumInfoTranslateLanguages.
   ///
   /// In en, this message translates to:
-  /// **'We have currently 26 languages available to create cards in, many spoken languages but also Latin and Elvish!'**
+  /// **'We have over 100 languages available to create cards in, many spoken languages but also Latin and Esperanto!'**
   String get premiumInfoTranslateLanguages;
 
   /// No description provided for @premiumInfoUnlimitedCards.

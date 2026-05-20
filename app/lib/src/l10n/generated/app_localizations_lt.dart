@@ -2389,7 +2389,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get premiumMember => 'Premium';
 
   @override
-  String get premiumTranslateLanguages => '25+ kalbos';
+  String get premiumTranslateLanguages => '100+ kalbos';
 
   @override
   String get premiumUnlimitedCards => 'Neribota kortelių';
@@ -2483,7 +2483,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get premiumInfoTranslateLanguages =>
-      'Šiuo metu galime kurti korteles 26 kalbomis – daug kalbų, taip pat lotynų ir elfų!';
+      'Daugiau nei 100 kalbų kortelėms kurti – kasdienės kalbos, taip pat lotynų ir esperanto!';
 
   @override
   String get premiumInfoUnlimitedCards => 'Kortelių skaičiaus limito nėra.';
