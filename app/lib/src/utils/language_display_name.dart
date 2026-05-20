@@ -94,6 +94,32 @@ String getLanguageDisplayName(BuildContext context, Language language) {
       return l10n.langCs;
     case 'hu':
       return l10n.langHu;
+    case 'hk':
+      return l10n.langHk;
+    case 'wu':
+      return l10n.langWu;
+    case 'pa':
+      return l10n.langPa;
+    case 'my':
+      return l10n.langMy;
+    case 'km':
+      return l10n.langKm;
+    case 'ne':
+      return l10n.langNe;
+    case 'af':
+      return l10n.langAf;
+    case 'si':
+      return l10n.langSi;
+    case 'hr':
+      return l10n.langHr;
+    case 'bg':
+      return l10n.langBg;
+    case 'sk':
+      return l10n.langSk;
+    case 'sl':
+      return l10n.langSl;
+    case 'sq':
+      return l10n.langSq;
     default:
       return language.name;
   }

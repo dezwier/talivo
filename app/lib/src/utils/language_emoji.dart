@@ -44,6 +44,19 @@ class LanguageEmoji {
     'ca': '🏴', // Catalan (senyera in PNG asset)
     'cs': '🇨🇿',
     'hu': '🇭🇺',
+    'hk': '🇭🇰', // Cantonese (DB code hk)
+    'wu': '🇨🇳',
+    'pa': '🇮🇳',
+    'my': '🇲🇲',
+    'km': '🇰🇭',
+    'ne': '🇳🇵',
+    'af': '🇿🇦',
+    'si': '🇱🇰',
+    'hr': '🇭🇷',
+    'bg': '🇧🇬',
+    'sk': '🇸🇰',
+    'sl': '🇸🇮',
+    'sq': '🇦🇱',
   };
 
   static String getEmoji(String languageCode) {
