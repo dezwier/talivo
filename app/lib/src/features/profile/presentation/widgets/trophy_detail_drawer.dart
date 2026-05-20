@@ -91,6 +91,7 @@ class TrophyDetailDrawer extends StatelessWidget {
               name: langCode,
               hasGender: false,
               hasMultipleArticles: false,
+              hasTts: false,
             ),
           )
         : 'All';

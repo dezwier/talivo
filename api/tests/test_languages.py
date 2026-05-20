@@ -16,6 +16,20 @@ def test_get_languages_returns_200_and_list(client: TestClient):
     # Seeded in conftest
     codes = [lang["code"] for lang in data["languages"]]
     assert "en" in codes
+    en = next(lang for lang in data["languages"] if lang["code"] == "en")
+    assert en["has_tts"] is True
+    assert "has_tts" in en
+
+
+def test_get_languages_marks_artificial_without_tts(client: TestClient):
+    """Languages without TTS mapping expose has_tts=false."""
+    response = client.get("/api/v1/languages")
+    assert response.status_code == 200
+    by_code = {lang["code"]: lang for lang in response.json()["languages"]}
+    if "eo" in by_code:
+        assert by_code["eo"]["has_tts"] is False
+    if "ia" in by_code:
+        assert by_code["ia"]["has_tts"] is False
 
 
 def test_get_language_scripts_returns_ordered_scripts(client: TestClient):

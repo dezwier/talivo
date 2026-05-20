@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:provider/provider.dart';
 
 /// Tap-to-play audio button. On tap or autoplay: disables, ensures audio
 /// exists (generating via API if `audioPath` is empty), plays, then re-enables.
@@ -190,6 +192,14 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
 
   @override
   Widget build(BuildContext context) {
+    final languageCode = widget.languageCode?.trim().toLowerCase();
+    if (languageCode != null && languageCode.isNotEmpty) {
+      final languagesProvider = context.watch<LanguagesProvider>();
+      if (!languagesProvider.hasTts(languageCode)) {
+        return const SizedBox.shrink();
+      }
+    }
+
     final hasAudio = (widget.audioPath ?? '').isNotEmpty;
     final showVolumeIcon = hasAudio || widget.alwaysShowVolumeIcon;
 

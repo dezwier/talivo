@@ -104,10 +104,10 @@ void main() {
   group('buildLearningLanguageOrderedItems', () {
     test('puts learned > 0 first sorted by metrics, rest alphabetical', () {
       final languages = [
-        Language(code: 'de', name: 'German', hasGender: false, hasMultipleArticles: false),
-        Language(code: 'es', name: 'Spanish', hasGender: false, hasMultipleArticles: false),
-        Language(code: 'fr', name: 'French', hasGender: false, hasMultipleArticles: false),
-        Language(code: 'it', name: 'Italian', hasGender: false, hasMultipleArticles: false),
+        Language(code: 'de', name: 'German', hasGender: false, hasMultipleArticles: false, hasTts: true),
+        Language(code: 'es', name: 'Spanish', hasGender: false, hasMultipleArticles: false, hasTts: true),
+        Language(code: 'fr', name: 'French', hasGender: false, hasMultipleArticles: false, hasTts: true),
+        Language(code: 'it', name: 'Italian', hasGender: false, hasMultipleArticles: false, hasTts: true),
       ];
       final items = buildLearningLanguageOrderedItems(
         languages: languages,

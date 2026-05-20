@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 from app.core.database import get_session
 from app.models.models import Language, LanguageScript, Script
+from app.services.audio_service import language_has_tts_support
 from app.schemas.language import (
     LanguagesResponse,
     LanguageResponse,
@@ -25,6 +26,7 @@ async def get_languages(
                 name=lang.name,
                 has_gender=lang.has_gender,
                 has_multiple_articles=lang.has_multiple_articles,
+                has_tts=language_has_tts_support(lang.code),
             )
             for lang in languages
         ]
