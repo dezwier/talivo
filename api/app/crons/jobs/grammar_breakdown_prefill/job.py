@@ -33,7 +33,7 @@ for the same (lemma language, explanation language, entry_kind) in one session f
 Options (CLI):
   --max-items N   Stop after N successful generations (default 100)
   --languages     Only lemma/target language codes (e.g. nl fr)
-  --topics        Prioritize lemmas on these topics (id or exact name)
+  --topics        Prioritize lemmas on these topics (id, exact name, or regex)
   --topics-only   With --topics, only lemmas on those topics
   --dry-run       Print ordered work list without calling Gemini
 """
@@ -473,7 +473,7 @@ def main() -> int:
         nargs="+",
         default=None,
         metavar="ID_OR_NAME",
-        help="Prioritize lemmas on these topics (numeric id or exact name)",
+        help="Prioritize lemmas on these topics (numeric id, exact name, or regex)",
     )
     parser.add_argument(
         "--topics-only",

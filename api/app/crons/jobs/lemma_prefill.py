@@ -16,6 +16,7 @@ Run from the api/ directory:
   python -m app.crons.jobs.lemma_prefill
   python -m app.crons.jobs.lemma_prefill --topics 12 34
   python -m app.crons.jobs.lemma_prefill --topics "Oxford A1" "Vocab B2"
+  python -m app.crons.jobs.lemma_prefill --topics "Oxford A1.*"
   python -m app.crons.runner --job lemma_prefill
 
 On exit or KeyboardInterrupt, prints a token/cost report including implicit cache
@@ -45,6 +46,7 @@ from app.services.lemma_generation_usage import (
     LemmaGenerationRunStats,
     print_lemma_generation_run_report,
 )
+from app.crons.topic_filter import resolve_topic_filter
 from app.core.config import settings
 from app.core.database import engine
 from app.models.concept import Concept
@@ -106,46 +108,6 @@ def _db_target_line(database_url: str) -> str:
         return f"Postgres host={host!r} database={name!r}"
     except Exception:
         return "DATABASE_URL set (could not parse for display)."
-
-
-def _resolve_topic_filter(session: Session, topics: list[str | int]) -> set[int]:
-    """Resolve topic ids and case-insensitive exact names to topic ids."""
-    resolved: set[int] = set()
-    unknown_ids: list[int] = []
-    unknown_names: list[str] = []
-
-    for raw in topics:
-        token = str(raw).strip()
-        if not token:
-            continue
-        if token.isdigit():
-            topic_id = int(token)
-            if session.get(Topic, topic_id) is None:
-                unknown_ids.append(topic_id)
-                continue
-            resolved.add(topic_id)
-            continue
-
-        matches = session.exec(
-            select(Topic.id).where(func.lower(func.trim(Topic.name)) == token.lower())
-        ).all()
-        if not matches:
-            unknown_names.append(token)
-            continue
-        resolved.update(int(row[0]) for row in matches if row[0] is not None)
-
-    if unknown_ids or unknown_names:
-        parts: list[str] = []
-        if unknown_ids:
-            parts.append(f"unknown topic id(s): {', '.join(str(i) for i in unknown_ids)}")
-        if unknown_names:
-            parts.append(f"unknown topic name(s): {', '.join(repr(n) for n in unknown_names)}")
-        raise ValueError("; ".join(parts))
-
-    if not resolved:
-        raise ValueError("topics list did not resolve to any topic ids")
-
-    return resolved
 
 
 def _candidate_rows(
@@ -607,7 +569,7 @@ def run_prefill_job(
     if topics is not None:
         try:
             with Session(engine) as session:
-                topic_filter_set = _resolve_topic_filter(session, topics)
+                topic_filter_set = resolve_topic_filter(session, topics)
         except ValueError as e:
             print(f"ERROR: {e}", file=sys.stderr)
             return 1
@@ -687,7 +649,7 @@ def main() -> int:
         nargs="*",
         default=None,
         metavar="ID_OR_NAME",
-        help="Only concepts on these topics (numeric id or exact name, e.g. 12 \"Oxford A1\")",
+        help='Only concepts on these topics (numeric id, exact name, or regex, e.g. 12 "Oxford A1" "Oxford A1.*")',
     )
     parser.add_argument(
         "--dry-run",
