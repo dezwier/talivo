@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/shared/providers/connectivity_provider.
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_card.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/empty_section_placeholder.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
+import 'package:archipelago/src/features/topics/presentation/helpers/topic_dictionary_user_id.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
@@ -414,15 +415,16 @@ List<MapEntry<int, int?>> topicUserPairsForCounts(
 }) {
   final currentUserId =
       Provider.of<AuthProvider>(context, listen: false).currentUser?.id;
+  if (!publicDecksUseOwner) {
+    return topicUserPairsForDictionaryCounts(topics, currentUserId);
+  }
   return topics
       .map(
         (topic) => MapEntry(
           topic.id,
-          publicDecksUseOwner &&
-                  topic.visibility == 'public' &&
-                  topic.createdByUserId > 0
+          topic.visibility == 'public' && topic.createdByUserId > 0
               ? topic.createdByUserId
-              : currentUserId,
+              : userIdForTopicDictionary(topic, currentUserId),
         ),
       )
       .toList();
