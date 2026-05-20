@@ -85,6 +85,29 @@ void main() {
     expect(display.first.conceptTerm, 'chrome term');
   });
 
+  test('in-place activity does not reorder until promoted on refresh', () {
+    final store = CardProcessingStore();
+    final server = [
+      PairedDictionaryItem(conceptId: 1, conceptTerm: 'A'),
+      PairedDictionaryItem(conceptId: 2, conceptTerm: 'B'),
+      PairedDictionaryItem(conceptId: 3, conceptTerm: 'C'),
+    ];
+    store.recordInPlaceActivity(3);
+
+    var display = buildDictionaryDisplayItems(
+      serverItems: server,
+      processingStore: store,
+    );
+    expect(display.map((e) => e.conceptId).toList(), [1, 2, 3]);
+
+    store.promoteAwaitingRefreshPins();
+    display = buildDictionaryDisplayItems(
+      serverItems: server,
+      processingStore: store,
+    );
+    expect(display.map((e) => e.conceptId).toList(), [3, 1, 2]);
+  });
+
   test('forgetConcept removes pin so deleted card does not reappear', () {
     final store = CardProcessingStore();
     store.registerPendingCreation(

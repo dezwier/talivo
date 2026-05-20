@@ -246,7 +246,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       enableHorizontalFlipDrag: false,
       onRefreshConcept: isDummyItem || isPendingItem
           ? null
-          : _controller.refreshConceptItem,
+          : _refreshConceptInPlace,
       isLemmaGenerationInProgress: isLemmaGenerationInProgress,
       cardOuterPaddingOverride: EdgeInsets.zero,
     );
@@ -293,7 +293,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       context,
       conceptId: conceptId,
       languageCode: languageCode,
-      refreshConcept: _controller.refreshConceptItem,
+      refreshConcept: _refreshConceptInPlace,
     );
   }
 
