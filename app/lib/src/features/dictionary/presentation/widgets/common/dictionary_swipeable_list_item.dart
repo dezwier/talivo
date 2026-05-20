@@ -74,14 +74,27 @@ class _DictionarySwipeableListItemState extends State<DictionarySwipeableListIte
     widget.onRemoved();
   }
 
-  Widget _paddedChild(Widget child) {
-    if (widget.rowPadding == EdgeInsets.zero) return child;
-    return Padding(padding: widget.rowPadding, child: child);
+  /// Bottom gutter as trailing space so Y-flip / swipe paint is not clipped by
+  /// [SizeTransition]'s internal [ClipRect] (only used while collapsing).
+  Widget _rowWithGutter(Widget cardChild) {
+    final p = widget.rowPadding;
+    if (p == EdgeInsets.zero) return cardChild;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(p.left, p.top, p.right, 0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          cardChild,
+          SizedBox(height: p.bottom),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.swipeEnabled) return _paddedChild(widget.child);
+    if (!widget.swipeEnabled) return _rowWithGutter(widget.child);
 
     final swipeContent = _collapsing
         ? SizedBox(
@@ -90,7 +103,7 @@ class _DictionarySwipeableListItemState extends State<DictionarySwipeableListIte
           )
         : KeyedSubtree(
             key: _measureKey,
-            child: _paddedChild(
+            child: _rowWithGutter(
               DictionaryCardSwipeShell(
                 onDismissWillStart: widget.onDismissStarted,
                 onDismissed: _onSwipeDismissed,
@@ -99,12 +112,19 @@ class _DictionarySwipeableListItemState extends State<DictionarySwipeableListIte
             ),
           );
 
+    // SizeTransition always wraps a ClipRect; skip it at rest so flip overflow
+    // can paint into the transparent gutter between rows.
+    if (!_collapsing) {
+      return ClipRect(
+        clipBehavior: Clip.none,
+        child: swipeContent,
+      );
+    }
+
     return ClipRect(
       clipBehavior: Clip.none,
       child: SizeTransition(
-        sizeFactor: _collapsing
-            ? Tween<double>(begin: 1, end: 0).animate(_collapseAnimation)
-            : const AlwaysStoppedAnimation(1),
+        sizeFactor: Tween<double>(begin: 1, end: 0).animate(_collapseAnimation),
         axisAlignment: -1,
         child: swipeContent,
       ),

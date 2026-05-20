@@ -252,7 +252,12 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
     );
 
     if (isDummyItem) {
-      return Padding(padding: rowPadding, child: card);
+      return DictionarySwipeableListItem(
+        swipeEnabled: false,
+        rowPadding: rowPadding,
+        onRemoved: () {},
+        child: card,
+      );
     }
 
     return DictionarySwipeableListItem(

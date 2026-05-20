@@ -299,16 +299,34 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         );
 
         final contentWidth = dictionaryCardContentWidth(layoutWidth);
-        final cardElevation = horizontalDragExtent > 0.02 ? 0.0 : 3.0;
+        // Box shadow instead of Material elevation: elevated Material composes
+        // above later list rows and chops flip/swipe overflow in gutters.
+        final hideShadow = horizontalDragExtent > 0.02;
+        final shadowSideShift = 10.0 * math.sin(angle);
+        final shadowIntensity =
+            hideShadow ? 0.0 : (0.12 + (0.10 * math.sin(angle).abs()));
         Widget decorated = SizedBox(
           width: contentWidth,
-          child: Material(
-            color: Theme.of(context).colorScheme.surface,
-            elevation: cardElevation,
-            shadowColor: Colors.black.withValues(alpha: 0.22),
-            borderRadius: BorderRadius.circular(16),
-            clipBehavior: Clip.antiAlias,
-            child: flipStack,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: hideShadow
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: shadowIntensity),
+                        blurRadius: 24,
+                        spreadRadius: 1.0,
+                        offset: Offset(shadowSideShift, 8),
+                      ),
+                    ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              clipBehavior: Clip.antiAlias,
+              child: flipStack,
+            ),
           ),
         );
 

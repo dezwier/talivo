@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 /// Resting horizontal inset for dictionary flashcards in hub / list layouts.
 const double kDictionaryCardHorizontalMargin = 16.0;
 
-/// Vertical space between hub cards (top inset lives on the card so flip/swipe is not clipped).
+/// Transparent vertical space between hub cards (trailing gutter on each row so
+/// flip/swipe overflow is not clipped by list-item bounds).
 const EdgeInsets kDictionaryCardVerticalGutter =
     EdgeInsets.fromLTRB(0, 0, 0, 16);
 
