@@ -104,10 +104,10 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
     );
     final isWordEntry = entryKindForHint == 'word';
     final showWordScriptLabel = isWordEntry && scriptLabel != null;
-    final inputHintText = !showWordScriptLabel && scriptLabel != null
-        ? l10n.learnClozeFreeInputHintScript(scriptLabel)
-        : isWordEntry
-            ? l10n.learnClozeFreeInputHintWord(resolvedHintLanguageName)
+    final inputHintText = isWordEntry
+        ? (showWordScriptLabel ? scriptLabel : null)
+        : scriptLabel != null
+            ? l10n.learnClozeFreeInputHintScript(scriptLabel)
             : l10n.learnClozeFreeInputHintFullSentence(resolvedHintLanguageName);
 
     final userText = _inputController.text.trim();
@@ -328,7 +328,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
               ? (constraints.maxWidth - flagWithGap)
                   .clamp(120.0, targetMaxWidth)
               : constraints.maxWidth.clamp(120.0, targetMaxWidth);
-          final scriptSuffixStyle = exerciseInlineScriptLabelStyle(context);
+          final wordScriptHintStyle = showWordScriptLabel
+              ? exerciseInlineScriptLabelStyle(context)
+              : null;
           return Center(
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -363,8 +365,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                     },
                     decoration: InputDecoration(
                       hintText: inputHintText,
-                      suffixText: showWordScriptLabel ? scriptLabel : null,
-                      suffixStyle: scriptSuffixStyle,
+                      hintStyle: wordScriptHintStyle,
                       border: const OutlineInputBorder(),
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(
