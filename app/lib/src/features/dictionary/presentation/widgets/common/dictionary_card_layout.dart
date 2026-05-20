@@ -72,6 +72,24 @@ Widget dictionaryCardFixedWidthContent({
   );
 }
 
+/// Uniform card shadow; [flipAngleRadians] adds a touch of depth mid-flip.
+List<BoxShadow> dictionaryCardBoxShadow({double flipAngleRadians = 0}) {
+  final depth =
+      0.20 + (0.05 * math.sin(flipAngleRadians.abs()).clamp(0.0, 1.0));
+  return [
+    BoxShadow(
+      color: Colors.black.withValues(alpha: depth * 0.45),
+      blurRadius: 34,
+      spreadRadius: 2,
+    ),
+    BoxShadow(
+      color: Colors.black.withValues(alpha: depth),
+      blurRadius: 16,
+      spreadRadius: 0,
+    ),
+  ];
+}
+
 /// Flip inset + Y rotation; [card] should already be [dictionaryCardContentWidth] wide.
 Widget dictionaryCardInteractionShell({
   required double layoutWidth,

@@ -297,22 +297,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         );
 
         final contentWidth = dictionaryCardContentWidth(layoutWidth);
-        final shadowSideShift = 10.0 * math.sin(angle);
-        final shadowIntensity = 0.12 + (0.10 * math.sin(angle).abs());
         Widget decorated = SizedBox(
           width: contentWidth,
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surface,
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: shadowIntensity),
-                  blurRadius: 24,
-                  spreadRadius: 1.0,
-                  offset: Offset(shadowSideShift, 8),
-                ),
-              ],
+              boxShadow: dictionaryCardBoxShadow(flipAngleRadians: angle),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
