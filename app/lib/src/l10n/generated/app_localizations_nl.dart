@@ -1147,6 +1147,60 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langEo => 'Esperanto';
 
   @override
+  String get langEe => 'Estisch';
+
+  @override
+  String get langLv => 'Lets';
+
+  @override
+  String get langBn => 'Bengaals';
+
+  @override
+  String get langCa => 'Catalaans';
+
+  @override
+  String get langCs => 'Tsjechisch';
+
+  @override
+  String get langFa => 'Perzisch';
+
+  @override
+  String get langGu => 'Gujarati';
+
+  @override
+  String get langHu => 'Hongaars';
+
+  @override
+  String get langId => 'Indonesisch';
+
+  @override
+  String get langKo => 'Koreaans';
+
+  @override
+  String get langMr => 'Marathi';
+
+  @override
+  String get langMs => 'Maleis';
+
+  @override
+  String get langSw => 'Swahili';
+
+  @override
+  String get langTa => 'Tamil';
+
+  @override
+  String get langTe => 'Telugu';
+
+  @override
+  String get langTl => 'Filipijns';
+
+  @override
+  String get langUr => 'Urdu';
+
+  @override
+  String get langVi => 'Vietnamees';
+
+  @override
   String get leaderboardCountLabelCards => 'kaarten';
 
   @override

@@ -9,6 +9,8 @@ class LanguageEmoji {
     'jp': '🇯🇵', // Japanese
     'nl': '🇳🇱', // Dutch (Flemish)
     'lt': '🇱🇹', // Lithuanian
+    'lv': '🇱🇻', // Latvian
+    'ee': '🇪🇪', // Estonian (DB code ee)
     'pt': '🇵🇹', // Portuguese
     'ar': '🇸🇦', // Arabic - Saudi Arabian flag
     'tr': '🇹🇷', // Turkish
@@ -26,6 +28,22 @@ class LanguageEmoji {
     'ro': '🇷🇴', // Romanian
     'ev': '🧝', // Elvish (Sindarin)
     'eo': '⭐', // Esperanto (green star flag)
+    'ko': '🇰🇷',
+    'id': '🇮🇩',
+    'vi': '🇻🇳',
+    'bn': '🇧🇩',
+    'ur': '🇵🇰',
+    'fa': '🇮🇷',
+    'sw': '🇰🇪',
+    'te': '🇮🇳',
+    'mr': '🇮🇳',
+    'ta': '🇮🇳',
+    'tl': '🇵🇭',
+    'ms': '🇲🇾',
+    'gu': '🇮🇳',
+    'ca': '🏴', // Catalan (senyera in PNG asset)
+    'cs': '🇨🇿',
+    'hu': '🇭🇺',
   };
 
   static String getEmoji(String languageCode) {

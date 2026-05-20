@@ -2092,6 +2092,114 @@ abstract class AppLocalizations {
   /// **'Esperanto'**
   String get langEo;
 
+  /// No description provided for @langEe.
+  ///
+  /// In en, this message translates to:
+  /// **'Estonian'**
+  String get langEe;
+
+  /// No description provided for @langLv.
+  ///
+  /// In en, this message translates to:
+  /// **'Latvian'**
+  String get langLv;
+
+  /// No description provided for @langBn.
+  ///
+  /// In en, this message translates to:
+  /// **'Bengali'**
+  String get langBn;
+
+  /// No description provided for @langCa.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalan'**
+  String get langCa;
+
+  /// No description provided for @langCs.
+  ///
+  /// In en, this message translates to:
+  /// **'Czech'**
+  String get langCs;
+
+  /// No description provided for @langFa.
+  ///
+  /// In en, this message translates to:
+  /// **'Persian'**
+  String get langFa;
+
+  /// No description provided for @langGu.
+  ///
+  /// In en, this message translates to:
+  /// **'Gujarati'**
+  String get langGu;
+
+  /// No description provided for @langHu.
+  ///
+  /// In en, this message translates to:
+  /// **'Hungarian'**
+  String get langHu;
+
+  /// No description provided for @langId.
+  ///
+  /// In en, this message translates to:
+  /// **'Indonesian'**
+  String get langId;
+
+  /// No description provided for @langKo.
+  ///
+  /// In en, this message translates to:
+  /// **'Korean'**
+  String get langKo;
+
+  /// No description provided for @langMr.
+  ///
+  /// In en, this message translates to:
+  /// **'Marathi'**
+  String get langMr;
+
+  /// No description provided for @langMs.
+  ///
+  /// In en, this message translates to:
+  /// **'Malay'**
+  String get langMs;
+
+  /// No description provided for @langSw.
+  ///
+  /// In en, this message translates to:
+  /// **'Swahili'**
+  String get langSw;
+
+  /// No description provided for @langTa.
+  ///
+  /// In en, this message translates to:
+  /// **'Tamil'**
+  String get langTa;
+
+  /// No description provided for @langTe.
+  ///
+  /// In en, this message translates to:
+  /// **'Telugu'**
+  String get langTe;
+
+  /// No description provided for @langTl.
+  ///
+  /// In en, this message translates to:
+  /// **'Filipino'**
+  String get langTl;
+
+  /// No description provided for @langUr.
+  ///
+  /// In en, this message translates to:
+  /// **'Urdu'**
+  String get langUr;
+
+  /// No description provided for @langVi.
+  ///
+  /// In en, this message translates to:
+  /// **'Vietnamese'**
+  String get langVi;
+
   /// No description provided for @leaderboardCountLabelCards.
   ///
   /// In en, this message translates to:

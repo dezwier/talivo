@@ -68,6 +68,18 @@ def get_language_code_for_tts(language_code: str) -> str:
         'lt': 'lt-LT',  # Lithuanian
         'lv': 'lv-LV',  # Latvian
         'ee': 'et-EE',  # Estonian (DB uses 'ee'; ISO 639-1 / Google TTS use 'et')
+        'id': 'id-ID',
+        'bn': 'bn-IN',
+        'ur': 'ur-PK',
+        'fa': 'fa-IR',
+        'sw': 'sw-KE',
+        'te': 'te-IN',
+        'mr': 'mr-IN',
+        'ta': 'ta-IN',
+        'tl': 'fil-PH',  # Filipino (Google TTS uses fil)
+        'ms': 'ms-MY',
+        'gu': 'gu-IN',
+        'ca': 'ca-ES',
     }
     
     # Return mapped code or default to en-US
@@ -118,6 +130,18 @@ def get_voice_name_for_language(language_code: str) -> str:
         'lt': 'lt-LT-Standard-B',  # Native Lithuanian (Neural2 may not exist)
         'lv': 'lv-LV-Standard-B',  # Latvian
         'ee': 'et-EE-Standard-A',  # Estonian (DB uses 'ee'; Google TTS uses 'et')
+        'id': 'id-ID-Wavenet-D',
+        'bn': 'bn-IN-Standard-A',
+        'ur': 'ur-PK-Standard-A',
+        'fa': 'fa-IR-Standard-A',
+        'sw': 'sw-KE-Standard-A',
+        'te': 'te-IN-Standard-A',
+        'mr': 'mr-IN-Standard-A',
+        'ta': 'ta-IN-Standard-A',
+        'tl': 'fil-PH-Standard-A',
+        'ms': 'ms-MY-Standard-A',
+        'gu': 'gu-IN-Standard-A',
+        'ca': 'ca-ES-Standard-A',
     }
     
     # Return mapped voice or default to en-US
