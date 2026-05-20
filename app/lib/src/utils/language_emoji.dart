@@ -25,6 +25,7 @@ class LanguageEmoji {
     'uk': '🇺🇦', // Ukrainian
     'ro': '🇷🇴', // Romanian
     'ev': '🧝', // Elvish (Sindarin)
+    'eo': '⭐', // Esperanto (green star flag)
   };
 
   static String getEmoji(String languageCode) {

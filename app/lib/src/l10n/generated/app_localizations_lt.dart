@@ -1150,6 +1150,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langEv => 'Elfų (Sindarino)';
 
   @override
+  String get langEo => 'Esperanto';
+
+  @override
   String get leaderboardCountLabelCards => 'kortelės';
 
   @override
