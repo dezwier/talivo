@@ -71,6 +71,16 @@ LANGUAGE_SCRIPT_CODES = {
     "sk": ["latin"],
     "sl": ["latin"],
     "sq": ["latin"],
+    "am": ["latin_translit", "geez"],
+    "ha": ["latin"],
+    "yo": ["latin"],
+    "ig": ["latin"],
+    "om": ["latin"],
+    "so": ["latin"],
+    "mg": ["latin"],
+    "zu": ["latin"],
+    "xh": ["latin"],
+    "ti": ["latin_translit", "geez"],
 }
 
 DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
@@ -98,6 +108,8 @@ DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
     "ne": "devanagari",
     "si": "sinhala",
     "bg": "cyrillic",
+    "am": "geez",
+    "ti": "geez",
 }
 
 PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
@@ -125,6 +137,8 @@ PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
     "ne": "devanagari",
     "si": "sinhala",
     "bg": "cyrillic",
+    "am": "geez",
+    "ti": "geez",
 }
 
 

@@ -2278,6 +2278,66 @@ abstract class AppLocalizations {
   /// **'Albanian'**
   String get langSq;
 
+  /// No description provided for @langAm.
+  ///
+  /// In en, this message translates to:
+  /// **'Amharic'**
+  String get langAm;
+
+  /// No description provided for @langHa.
+  ///
+  /// In en, this message translates to:
+  /// **'Hausa'**
+  String get langHa;
+
+  /// No description provided for @langYo.
+  ///
+  /// In en, this message translates to:
+  /// **'Yoruba'**
+  String get langYo;
+
+  /// No description provided for @langIg.
+  ///
+  /// In en, this message translates to:
+  /// **'Igbo'**
+  String get langIg;
+
+  /// No description provided for @langOm.
+  ///
+  /// In en, this message translates to:
+  /// **'Oromo'**
+  String get langOm;
+
+  /// No description provided for @langSo.
+  ///
+  /// In en, this message translates to:
+  /// **'Somali'**
+  String get langSo;
+
+  /// No description provided for @langMg.
+  ///
+  /// In en, this message translates to:
+  /// **'Malagasy'**
+  String get langMg;
+
+  /// No description provided for @langZu.
+  ///
+  /// In en, this message translates to:
+  /// **'Zulu'**
+  String get langZu;
+
+  /// No description provided for @langXh.
+  ///
+  /// In en, this message translates to:
+  /// **'Xhosa'**
+  String get langXh;
+
+  /// No description provided for @langTi.
+  ///
+  /// In en, this message translates to:
+  /// **'Tigrinya'**
+  String get langTi;
+
   /// No description provided for @leaderboardCountLabelCards.
   ///
   /// In en, this message translates to:

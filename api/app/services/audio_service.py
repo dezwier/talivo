@@ -92,6 +92,16 @@ def get_language_code_for_tts(language_code: str) -> str:
         'sk': 'sk-SK',
         'sl': 'sl-SI',
         'sq': 'sq-AL',
+        'am': 'am-ET',
+        'ha': 'ha-NG',
+        'yo': 'yo-NG',
+        'ig': 'ig-NG',
+        'om': 'om-ET',
+        'so': 'so-SO',
+        'mg': 'mg-MG',
+        'zu': 'zu-ZA',
+        'xh': 'xh-ZA',
+        'ti': 'ti-ET',
     }
     
     # Return mapped code or default to en-US
@@ -166,6 +176,16 @@ def get_voice_name_for_language(language_code: str) -> str:
         'sk': 'sk-SK-Standard-A',
         'sl': 'sl-SI-Standard-A',
         'sq': 'sq-AL-Standard-A',
+        'am': 'am-ET-Standard-A',
+        'ha': 'ha-NG-Standard-A',
+        'yo': 'yo-NG-Standard-A',
+        'ig': 'ig-NG-Standard-A',
+        'om': 'om-ET-Standard-A',
+        'so': 'so-SO-Standard-A',
+        'mg': 'mg-MG-Standard-A',
+        'zu': 'zu-ZA-Standard-A',
+        'xh': 'xh-ZA-Standard-A',
+        'ti': 'ti-ET-Standard-A',
     }
     
     # Return mapped voice or default to en-US

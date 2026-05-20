@@ -1246,6 +1246,36 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langSq => 'Albanų';
 
   @override
+  String get langAm => 'Amharų';
+
+  @override
+  String get langHa => 'Hausų';
+
+  @override
+  String get langYo => 'Jorubų';
+
+  @override
+  String get langIg => 'Igbo';
+
+  @override
+  String get langOm => 'Oromų';
+
+  @override
+  String get langSo => 'Somaliečių';
+
+  @override
+  String get langMg => 'Malagasių';
+
+  @override
+  String get langZu => 'Zulų';
+
+  @override
+  String get langXh => 'Kosų';
+
+  @override
+  String get langTi => 'Tigrajų';
+
+  @override
   String get leaderboardCountLabelCards => 'kortelės';
 
   @override

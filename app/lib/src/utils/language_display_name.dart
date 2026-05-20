@@ -120,6 +120,26 @@ String getLanguageDisplayName(BuildContext context, Language language) {
       return l10n.langSl;
     case 'sq':
       return l10n.langSq;
+    case 'am':
+      return l10n.langAm;
+    case 'ha':
+      return l10n.langHa;
+    case 'yo':
+      return l10n.langYo;
+    case 'ig':
+      return l10n.langIg;
+    case 'om':
+      return l10n.langOm;
+    case 'so':
+      return l10n.langSo;
+    case 'mg':
+      return l10n.langMg;
+    case 'zu':
+      return l10n.langZu;
+    case 'xh':
+      return l10n.langXh;
+    case 'ti':
+      return l10n.langTi;
     default:
       return language.name;
   }

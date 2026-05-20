@@ -1239,6 +1239,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get langSq => 'Albanian';
 
   @override
+  String get langAm => 'Amharic';
+
+  @override
+  String get langHa => 'Hausa';
+
+  @override
+  String get langYo => 'Yoruba';
+
+  @override
+  String get langIg => 'Igbo';
+
+  @override
+  String get langOm => 'Oromo';
+
+  @override
+  String get langSo => 'Somali';
+
+  @override
+  String get langMg => 'Malagasy';
+
+  @override
+  String get langZu => 'Zulu';
+
+  @override
+  String get langXh => 'Xhosa';
+
+  @override
+  String get langTi => 'Tigrinya';
+
+  @override
   String get leaderboardCountLabelCards => 'cards';
 
   @override
