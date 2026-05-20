@@ -43,7 +43,8 @@ def get_language_code_for_tts(language_code: str) -> str:
         'xl': 'es-US',  # Latin American Spanish (DB code xl)
         'de': 'de-DE',
         'it': 'it-IT',
-        'pt': 'pt-BR',
+        'pt': 'pt-PT',
+        'br': 'pt-BR',
         'ar': 'ar-XA',  # Arabic
         'ja': 'ja-JP',  # Japanese (ISO 639-1)
         'jp': 'ja-JP',  # Japanese (DB uses 'jp' - 004_insert_languages)
@@ -105,6 +106,11 @@ def get_language_code_for_tts(language_code: str) -> str:
         'zu': 'zu-ZA',
         'xh': 'xh-ZA',
         'ti': 'ti-ET',
+        'jv': 'jv-ID',
+        'mn': 'mn-MN',
+        'sr': 'sr-RS',
+        'bs': 'bs-BA',
+        'ga': 'ga-IE',
     }
     
     # Return mapped code or default to en-US
@@ -130,7 +136,13 @@ def get_voice_name_for_language(language_code: str) -> str:
         'xl': 'es-US-Neural2-B',
         'de': 'de-DE-Neural2-D',
         'it': 'it-IT-Neural2-F',  # Male voice (Neural2-D doesn't exist for Italian)
-        'pt': 'pt-BR-Wavenet-A',  # Neural2-D doesn't exist for pt-BR
+        'pt': 'pt-PT-Neural2-A',
+        'br': 'pt-BR-Wavenet-A',
+        'jv': 'jv-ID-Standard-A',
+        'mn': 'mn-MN-Standard-A',
+        'sr': 'sr-RS-Standard-A',
+        'bs': 'bs-BA-Standard-A',
+        'ga': 'ga-IE-Standard-A',
         'ar': 'ar-XA-Wavenet-A',
         'ja': 'ja-JP-Standard-A',  # Neural2-D does not exist for Japanese
         'jp': 'ja-JP-Standard-A',  # Japanese (DB uses 'jp')

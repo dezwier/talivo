@@ -1102,7 +1102,25 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langJa => 'Japans';
 
   @override
-  String get langPt => 'Portugees';
+  String get langPt => 'Portugees (Portugal)';
+
+  @override
+  String get langBr => 'Portugees (Brazilië)';
+
+  @override
+  String get langJv => 'Javaans';
+
+  @override
+  String get langMn => 'Mongools';
+
+  @override
+  String get langSr => 'Servisch';
+
+  @override
+  String get langBs => 'Bosnisch';
+
+  @override
+  String get langGa => 'Iers (Gaelisch)';
 
   @override
   String get langTr => 'Turks';

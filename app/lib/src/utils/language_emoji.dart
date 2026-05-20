@@ -14,7 +14,8 @@ class LanguageEmoji {
     'lt': '🇱🇹', // Lithuanian
     'lv': '🇱🇻', // Latvian
     'ee': '🇪🇪', // Estonian (DB code ee)
-    'pt': '🇵🇹', // Portuguese
+    'pt': '🇵🇹', // Portuguese (Portugal)
+    'br': '🇧🇷', // Portuguese (Brazil)
     'ar': '🌐', // Arabic — neutral (pan-Arab asset; not a single state)
     'tr': '🇹🇷', // Turkish
     'hi': '🇮🇳', // Hindi
@@ -70,6 +71,11 @@ class LanguageEmoji {
     'zu': '🇿🇦',
     'xh': '🇿🇦',
     'ti': '🌐', // ER+ET diagonal PNG
+    'jv': '🇮🇩',
+    'mn': '🇲🇳',
+    'sr': '🇷🇸',
+    'bs': '🇧🇦',
+    'ga': '🇮🇪',
   };
 
   static String getEmoji(String languageCode) {

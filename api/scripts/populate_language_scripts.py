@@ -24,6 +24,7 @@ LANGUAGE_SCRIPT_CODES = {
     "lt": ["latin"],
     "lv": ["latin"],
     "pt": ["latin"],
+    "br": ["latin"],
     "is": ["latin"],
     "da": ["latin"],
     "fi": ["latin"],
@@ -84,6 +85,11 @@ LANGUAGE_SCRIPT_CODES = {
     "us": ["latin"],
     "nd": ["latin"],
     "xl": ["latin"],
+    "jv": ["latin"],
+    "mn": ["latin_translit", "cyrillic"],
+    "sr": ["latin_translit", "cyrillic"],
+    "bs": ["latin"],
+    "ga": ["latin"],
 }
 
 DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
@@ -113,6 +119,8 @@ DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
     "bg": "cyrillic",
     "am": "geez",
     "ti": "geez",
+    "mn": "cyrillic",
+    "sr": "cyrillic",
 }
 
 PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
@@ -142,6 +150,8 @@ PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
     "bg": "cyrillic",
     "am": "geez",
     "ti": "geez",
+    "mn": "cyrillic",
+    "sr": "cyrillic",
 }
 
 
