@@ -112,6 +112,37 @@ export function listConceptsAdmin(params: ConceptListParams): Promise<ConceptAdm
   return apiFetch<ConceptAdminListResponse>(`/api/v1/admin/concepts?${q.toString()}`)
 }
 
+export type ConceptAdminUpdateRequest = {
+  term: string
+  description: string | null
+  example_sentence: string | null
+  cefr: string | null
+  word_type: string | null
+  attribution: string | null
+}
+
+export type ConceptAdminUpdateResponse = {
+  id: number
+  term: string
+  description: string | null
+  example_sentence: string | null
+  cefr: string | null
+  word_type: string | null
+  attribution: string | null
+  lemmas_regenerated: boolean
+  languages_regenerated: number
+}
+
+export function updateConceptAdmin(
+  conceptId: number,
+  body: ConceptAdminUpdateRequest,
+): Promise<ConceptAdminUpdateResponse> {
+  return apiFetch<ConceptAdminUpdateResponse>(`/api/v1/admin/concepts/${conceptId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  })
+}
+
 export async function deleteConcept(conceptId: number): Promise<void> {
   await apiFetch<void>(`/api/v1/concepts/${conceptId}`, { method: 'DELETE' })
 }

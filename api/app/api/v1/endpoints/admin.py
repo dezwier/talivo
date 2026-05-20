@@ -1,6 +1,7 @@
 """
 Admin-only endpoints (e.g. trophy award for ad-hoc historical backfill).
 """
+import asyncio
 from datetime import datetime, timezone, timedelta
 from typing import Literal
 
@@ -19,6 +20,8 @@ from app.schemas.admin import (
     ConceptAdminLemmaSummary,
     ConceptAdminListItem,
     ConceptAdminListResponse,
+    ConceptAdminUpdateRequest,
+    ConceptAdminUpdateResponse,
     ConceptsOverTimeResponse,
     EntryKindCountRow,
     EntryKindDistributionResponse,
@@ -61,6 +64,8 @@ from app.services.admin_concept_service import (
     fetch_concept_lemma_summaries,
     get_concept_filter_dimensions,
     list_concepts_admin,
+    regenerate_concept_lemmas_for_admin,
+    update_concept_admin,
     validate_concept_list_filters,
 )
 from app.services.content_report_admin_service import (
@@ -213,6 +218,54 @@ async def admin_concepts_list(
         for concept, lemma_count in rows
     ]
     return ConceptAdminListResponse(items=items, total=total)
+
+
+@router.patch("/concepts/{concept_id}", response_model=ConceptAdminUpdateResponse)
+async def admin_update_concept(
+    concept_id: int,
+    body: ConceptAdminUpdateRequest,
+    current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Update concept lexicon fields; regenerates all existing lemmas when term/description/example change."""
+    try:
+        concept, should_regenerate = update_concept_admin(
+            session,
+            concept_id=concept_id,
+            admin_user_id=current_user.id,
+            term=body.term,
+            description=body.description,
+            example_sentence=body.example_sentence,
+            cefr=body.cefr,
+            word_type=body.word_type,
+            attribution=body.attribution,
+        )
+    except ValueError as e:
+        msg = str(e)
+        if "not found" in msg.lower():
+            raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail=msg) from e
+        if "cannot update" in msg.lower():
+            raise HTTPException(status_code=http_status.HTTP_403_FORBIDDEN, detail=msg) from e
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=msg) from e
+
+    languages_regenerated = 0
+    if should_regenerate:
+        languages_regenerated = await asyncio.to_thread(
+            regenerate_concept_lemmas_for_admin,
+            concept_id,
+        )
+
+    return ConceptAdminUpdateResponse(
+        id=concept.id,
+        term=concept.term,
+        description=concept.description,
+        example_sentence=concept.example_sentence,
+        cefr=concept.cefr,
+        word_type=concept.word_type,
+        attribution=concept.attribution,
+        lemmas_regenerated=languages_regenerated > 0,
+        languages_regenerated=languages_regenerated,
+    )
 
 
 @router.get("/analytics/concepts-over-time", response_model=ConceptsOverTimeResponse)

@@ -137,6 +137,73 @@ def test_admin_concepts_list_description_filter(client: TestClient):
     assert response2.json()["total"] == 0
 
 
+def test_admin_update_concept_regenerates_lemmas(client: TestClient, monkeypatch):
+    with Session(engine) as session:
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+            session.flush()
+        headers = _admin_headers(session)
+        concept = Concept(
+            user_id=1,
+            term="Original",
+            description="Old desc",
+            example_sentence="Old example",
+            created_at=datetime(2024, 8, 1, 12, 0, 0),
+        )
+        session.add(concept)
+        session.flush()
+        session.add(Lemma(concept_id=concept.id, language_code="en", entry_kind="word"))
+        session.commit()
+        concept_id = concept.id
+
+    batch_calls: list[dict] = []
+
+    def _fake_batch(**kwargs):
+        batch_calls.append(kwargs)
+        return None
+
+    monkeypatch.setattr(
+        "app.services.admin_concept_service.run_batch_lemma_generation_sync",
+        lambda **kwargs: batch_calls.append(kwargs),
+    )
+
+    response = client.patch(
+        f"/api/v1/admin/concepts/{concept_id}",
+        json={
+            "term": "Updated term",
+            "description": "New desc",
+            "example_sentence": "Old example",
+            "cefr": "A1",
+            "word_type": "noun",
+            "attribution": None,
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["term"] == "Updated term"
+    assert data["lemmas_regenerated"] is True
+    assert data["languages_regenerated"] == 1
+    assert len(batch_calls) == 1
+    assert batch_calls[0]["concept_id"] == concept_id
+    assert batch_calls[0]["target_language_codes"] == ["en"]
+
+    response2 = client.patch(
+        f"/api/v1/admin/concepts/{concept_id}",
+        json={
+            "term": "Updated term",
+            "description": "New desc",
+            "example_sentence": "Old example",
+            "cefr": "A2",
+            "word_type": "noun",
+            "attribution": None,
+        },
+        headers=headers,
+    )
+    assert response2.status_code == 200
+    assert response2.json()["lemmas_regenerated"] is False
+
+
 def test_admin_concepts_dimensions(client: TestClient):
     with Session(engine) as session:
         headers = _admin_headers(session)
