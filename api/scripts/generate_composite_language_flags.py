@@ -34,11 +34,12 @@ DIAGONAL_COMPOSITES: dict[str, tuple[str, str]] = {
     "ms": ("my", "id"),
     "nl": ("nl", "be"),
     "fa": ("ir", "tj"),
+    "xl": ("mx", "ar"),  # Spanish (Latin America): Mexico + Argentina
 }
 
 SINGLE_FLAGS: dict[str, str] = {
     "en": "gb",
-    "es": "es",
+    "es": "es",  # Spanish (Spain)
     "it": "it",
     "fr": "fr",
     "de": "de",
@@ -88,6 +89,8 @@ SINGLE_FLAGS: dict[str, str] = {
     "mg": "mg",
     "zu": "za",
     "xh": "za",
+    "us": "us",
+    "nd": "nl",
 }
 
 

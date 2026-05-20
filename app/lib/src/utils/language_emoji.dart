@@ -1,13 +1,16 @@
 /// Maps language codes to their corresponding flag emojis
 class LanguageEmoji {
   static const Map<String, String> emojiMap = {
-    'en': '🇬🇧', // English - UK flag
-    'es': '🇪🇸', // Spanish
+    'en': '🇬🇧', // English (British)
+    'us': '🇺🇸', // English (American)
+    'es': '🇪🇸', // Spanish (Spain)
+    'xl': '🌐', // MX+AR diagonal PNG (Latin America)
     'it': '🇮🇹', // Italian
     'fr': '🇫🇷', // French
     'de': '🇩🇪', // German
     'jp': '🇯🇵', // Japanese
     'nl': '🌐', // NL+BE diagonal PNG (Flemish)
+    'nd': '🇳🇱', // Dutch (Netherlands)
     'lt': '🇱🇹', // Lithuanian
     'lv': '🇱🇻', // Latvian
     'ee': '🇪🇪', // Estonian (DB code ee)

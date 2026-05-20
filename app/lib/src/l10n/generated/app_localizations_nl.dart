@@ -1087,7 +1087,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langDe => 'Duits';
 
   @override
-  String get langEs => 'Spaans';
+  String get langEs => 'Spaans (Spanje)';
+
+  @override
+  String get langXl => 'Spaans (Latijns-Amerika)';
 
   @override
   String get langFr => 'Frans';
@@ -1268,6 +1271,12 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get langTi => 'Tigrinya';
+
+  @override
+  String get langUs => 'Engels (Amerikaans)';
+
+  @override
+  String get langNd => 'Nederlands (Nederland)';
 
   @override
   String get leaderboardCountLabelCards => 'kaarten';

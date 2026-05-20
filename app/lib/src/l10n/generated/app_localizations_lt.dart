@@ -1093,7 +1093,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langDe => 'Vokiečių';
 
   @override
-  String get langEs => 'Ispanų';
+  String get langEs => 'Ispanų (Ispanija)';
+
+  @override
+  String get langXl => 'Ispanų (Lotynų Amerika)';
 
   @override
   String get langFr => 'Prancūzų';
@@ -1274,6 +1277,12 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get langTi => 'Tigrajų';
+
+  @override
+  String get langUs => 'Anglų (amerikiečių)';
+
+  @override
+  String get langNd => 'Olandų (Nyderlandai)';
 
   @override
   String get leaderboardCountLabelCards => 'kortelės';
