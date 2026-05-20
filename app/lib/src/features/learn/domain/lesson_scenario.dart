@@ -53,22 +53,4 @@ class LessonScenarioRegistry {
 
   static LessonScenarioConfig configFor(LessonScenario scenario) =>
       _configByScenario[scenario]!;
-
-  static LessonScenario resolveForStart({
-    required int dueCardsCount,
-    required int newCardsCount,
-    required int learningCardsCount,
-  }) {
-    if (dueCardsCount > 0) {
-      return LessonScenario.reviewCards;
-    }
-    if (newCardsCount > 0) {
-      return LessonScenario.newCards;
-    }
-    if (learningCardsCount > 0) {
-      return LessonScenario.practiceCards;
-    }
-    // Default to new flow if everything is empty.
-    return LessonScenario.newCards;
-  }
 }

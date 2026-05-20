@@ -53,10 +53,6 @@ void main() {
 
       c.setCardMode('practice');
       expect(c.includeLearnedCards, isTrue);
-
-      c.setCardMode('auto');
-      expect(c.includeNewCards, isFalse);
-      expect(c.includeLearnedCards, isFalse);
     });
 
     test('setCardsToLearn rejects non-positive values', () {

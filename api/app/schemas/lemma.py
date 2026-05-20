@@ -266,7 +266,7 @@ class NewCardsResponse(BaseModel):
     concepts_without_cards_count: int = Field(..., description="Number of concepts without user lemma-script rows for user in learning language", alias="concepts_without_cards_count")
     due_concept_ids: Optional[List[int]] = Field(None, description="List of concept IDs that are due for review. Only included for learned cards.")
     due_cards_count: int = Field(0, description="Total number of due cards available (before limiting by max_n). Only meaningful for learned cards.")
-    effective_card_mode: Optional[str] = Field(None, description="When request used card_mode=auto: 'learned' or 'new' depending on what was returned.")
+    effective_card_mode: Optional[str] = Field(None, description="Deprecated; unused. Reserved for API compatibility.")
 
 
 class GenerateLemmaJobResponse(BaseModel):
