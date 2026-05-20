@@ -58,6 +58,8 @@ LANGUAGE_CODE_TO_NAME = {
     "pt": "Portuguese (Portugal)",
     "br": "Portuguese (Brazil)",
     "ro": "Romanian",
+    "ru": "Russian",
+    "he": "Hebrew",
     "sw": "Swahili",
     "si": "Sinhala",
     "sk": "Slovak",

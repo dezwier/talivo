@@ -29,6 +29,8 @@ class LanguageEmoji {
     'el': '🇬🇷', // Greek
     'pl': '🇵🇱', // Polish
     'uk': '🇺🇦', // Ukrainian
+    'ru': '🇷🇺', // Russian
+    'he': '🇮🇱', // Hebrew
     'ro': '🇷🇴', // Romanian
     'ev': '🧝', // Elvish (Sindarin)
     'eo': '⭐', // Esperanto (green star flag)

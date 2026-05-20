@@ -1165,6 +1165,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langUk => 'Ukrainiečių';
 
   @override
+  String get langRu => 'Rusų';
+
+  @override
+  String get langHe => 'Hebrajų';
+
+  @override
   String get langRo => 'Rumunų';
 
   @override

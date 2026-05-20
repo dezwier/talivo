@@ -7,7 +7,7 @@ const Set<String> _codesWithAssets = {
   'no', 'sv', 'fi',
   'is', 'zh', 'th',
   'da', 'el',
-  'pl', 'uk',
+  'pl', 'uk', 'ru', 'he',
   'ro',
   'ev', // Elvish (Sindarin) - One Ring image
   'eo',
