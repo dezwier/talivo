@@ -1177,6 +1177,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langHu => 'Vengrų';
 
   @override
+  String get langHk => 'Kantoniečių';
+
+  @override
   String get langId => 'Indoneziečių';
 
   @override
@@ -1205,6 +1208,42 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get langVi => 'Vietnamiečių';
+
+  @override
+  String get langWu => 'Vu (šanchajiečių)';
+
+  @override
+  String get langPa => 'Pandžabų';
+
+  @override
+  String get langMy => 'Birmiečių';
+
+  @override
+  String get langKm => 'Khmerų';
+
+  @override
+  String get langNe => 'Nepaliečių';
+
+  @override
+  String get langAf => 'Afrikanų';
+
+  @override
+  String get langSi => 'Sinhalų';
+
+  @override
+  String get langHr => 'Kroatų';
+
+  @override
+  String get langBg => 'Bulgarų';
+
+  @override
+  String get langSk => 'Slovakų';
+
+  @override
+  String get langSl => 'Slovėnų';
+
+  @override
+  String get langSq => 'Albanų';
 
   @override
   String get leaderboardCountLabelCards => 'kortelės';

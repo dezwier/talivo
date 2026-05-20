@@ -2140,6 +2140,12 @@ abstract class AppLocalizations {
   /// **'Hungarian'**
   String get langHu;
 
+  /// No description provided for @langHk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cantonese'**
+  String get langHk;
+
   /// No description provided for @langId.
   ///
   /// In en, this message translates to:
@@ -2199,6 +2205,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vietnamese'**
   String get langVi;
+
+  /// No description provided for @langWu.
+  ///
+  /// In en, this message translates to:
+  /// **'Wu (Shanghainese)'**
+  String get langWu;
+
+  /// No description provided for @langPa.
+  ///
+  /// In en, this message translates to:
+  /// **'Punjabi'**
+  String get langPa;
+
+  /// No description provided for @langMy.
+  ///
+  /// In en, this message translates to:
+  /// **'Burmese'**
+  String get langMy;
+
+  /// No description provided for @langKm.
+  ///
+  /// In en, this message translates to:
+  /// **'Khmer'**
+  String get langKm;
+
+  /// No description provided for @langNe.
+  ///
+  /// In en, this message translates to:
+  /// **'Nepali'**
+  String get langNe;
+
+  /// No description provided for @langAf.
+  ///
+  /// In en, this message translates to:
+  /// **'Afrikaans'**
+  String get langAf;
+
+  /// No description provided for @langSi.
+  ///
+  /// In en, this message translates to:
+  /// **'Sinhala'**
+  String get langSi;
+
+  /// No description provided for @langHr.
+  ///
+  /// In en, this message translates to:
+  /// **'Croatian'**
+  String get langHr;
+
+  /// No description provided for @langBg.
+  ///
+  /// In en, this message translates to:
+  /// **'Bulgarian'**
+  String get langBg;
+
+  /// No description provided for @langSk.
+  ///
+  /// In en, this message translates to:
+  /// **'Slovak'**
+  String get langSk;
+
+  /// No description provided for @langSl.
+  ///
+  /// In en, this message translates to:
+  /// **'Slovenian'**
+  String get langSl;
+
+  /// No description provided for @langSq.
+  ///
+  /// In en, this message translates to:
+  /// **'Albanian'**
+  String get langSq;
 
   /// No description provided for @leaderboardCountLabelCards.
   ///

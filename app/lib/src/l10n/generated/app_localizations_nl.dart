@@ -1171,6 +1171,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langHu => 'Hongaars';
 
   @override
+  String get langHk => 'Kantonees';
+
+  @override
   String get langId => 'Indonesisch';
 
   @override
@@ -1199,6 +1202,42 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get langVi => 'Vietnamees';
+
+  @override
+  String get langWu => 'Wu (Shanghainees)';
+
+  @override
+  String get langPa => 'Punjabi';
+
+  @override
+  String get langMy => 'Birmaans';
+
+  @override
+  String get langKm => 'Khmer';
+
+  @override
+  String get langNe => 'Nepalees';
+
+  @override
+  String get langAf => 'Afrikaans';
+
+  @override
+  String get langSi => 'Singalees';
+
+  @override
+  String get langHr => 'Kroatisch';
+
+  @override
+  String get langBg => 'Bulgaars';
+
+  @override
+  String get langSk => 'Slowaaks';
+
+  @override
+  String get langSl => 'Sloveens';
+
+  @override
+  String get langSq => 'Albanees';
 
   @override
   String get leaderboardCountLabelCards => 'kaarten';

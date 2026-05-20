@@ -58,6 +58,19 @@ LANGUAGE_SCRIPT_CODES = {
     "ca": ["latin"],
     "cs": ["latin"],
     "hu": ["latin"],
+    "hk": ["latin_translit", "han_traditional"],
+    "wu": ["latin_translit", "han_simplified"],
+    "pa": ["latin_translit", "gurmukhi"],
+    "my": ["latin_translit", "myanmar"],
+    "km": ["latin_translit", "khmer"],
+    "ne": ["latin_translit", "devanagari"],
+    "af": ["latin"],
+    "si": ["latin_translit", "sinhala"],
+    "hr": ["latin"],
+    "bg": ["latin_translit", "cyrillic"],
+    "sk": ["latin"],
+    "sl": ["latin"],
+    "sq": ["latin"],
 }
 
 DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
@@ -77,6 +90,14 @@ DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
     "mr": "devanagari",
     "ta": "tamil",
     "gu": "gujarati",
+    "hk": "han_traditional",
+    "wu": "han_simplified",
+    "pa": "gurmukhi",
+    "my": "myanmar",
+    "km": "khmer",
+    "ne": "devanagari",
+    "si": "sinhala",
+    "bg": "cyrillic",
 }
 
 PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
@@ -96,6 +117,14 @@ PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
     "mr": "devanagari",
     "ta": "tamil",
     "gu": "gujarati",
+    "hk": "han_traditional",
+    "wu": "han_simplified",
+    "pa": "gurmukhi",
+    "my": "myanmar",
+    "km": "khmer",
+    "ne": "devanagari",
+    "si": "sinhala",
+    "bg": "cyrillic",
 }
 
 

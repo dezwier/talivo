@@ -12,6 +12,8 @@ const Set<String> _codesWithAssets = {
   'ev', // Elvish (Sindarin) - One Ring image
   'eo',
   'ko', 'id', 'vi', 'bn', 'ur', 'fa', 'sw', 'te', 'mr', 'ta', 'tl', 'ms', 'gu', 'ca', 'cs', 'hu',
+  'hk',
+  'wu', 'pa', 'my', 'km', 'ne', 'af', 'si', 'hr', 'bg', 'sk', 'sl', 'sq',
 };
 
 /// Shows a language flag as an image when available, otherwise the emoji fallback.

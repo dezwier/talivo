@@ -80,6 +80,18 @@ def get_language_code_for_tts(language_code: str) -> str:
         'ms': 'ms-MY',
         'gu': 'gu-IN',
         'ca': 'ca-ES',
+        'hk': 'yue-HK',  # Cantonese (DB code hk; ISO yue)
+        'pa': 'pa-IN',
+        'my': 'my-MM',
+        'km': 'km-KH',
+        'ne': 'ne-NP',
+        'af': 'af-ZA',
+        'si': 'si-LK',
+        'hr': 'hr-HR',
+        'bg': 'bg-BG',
+        'sk': 'sk-SK',
+        'sl': 'sl-SI',
+        'sq': 'sq-AL',
     }
     
     # Return mapped code or default to en-US
@@ -142,6 +154,18 @@ def get_voice_name_for_language(language_code: str) -> str:
         'ms': 'ms-MY-Standard-A',
         'gu': 'gu-IN-Standard-A',
         'ca': 'ca-ES-Standard-A',
+        'hk': 'yue-HK-Standard-A',
+        'pa': 'pa-IN-Standard-A',
+        'my': 'my-MM-Standard-A',
+        'km': 'km-KH-Standard-A',
+        'ne': 'ne-NP-Standard-A',
+        'af': 'af-ZA-Standard-A',
+        'si': 'si-LK-Standard-A',
+        'hr': 'hr-HR-Standard-A',
+        'bg': 'bg-BG-Standard-A',
+        'sk': 'sk-SK-Standard-A',
+        'sl': 'sl-SI-Standard-A',
+        'sq': 'sq-AL-Standard-A',
     }
     
     # Return mapped voice or default to en-US
