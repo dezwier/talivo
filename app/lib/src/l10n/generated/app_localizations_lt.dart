@@ -1108,7 +1108,25 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langJa => 'Japonų';
 
   @override
-  String get langPt => 'Portugalų';
+  String get langPt => 'Portugalų (Portugalija)';
+
+  @override
+  String get langBr => 'Portugalų (Brazilija)';
+
+  @override
+  String get langJv => 'Javiečių';
+
+  @override
+  String get langMn => 'Mongolų';
+
+  @override
+  String get langSr => 'Serbų';
+
+  @override
+  String get langBs => 'Bosnių';
+
+  @override
+  String get langGa => 'Airių (gėlų)';
 
   @override
   String get langTr => 'Turkų';

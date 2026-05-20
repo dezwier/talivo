@@ -2005,8 +2005,44 @@ abstract class AppLocalizations {
   /// No description provided for @langPt.
   ///
   /// In en, this message translates to:
-  /// **'Portuguese'**
+  /// **'Portuguese (Portugal)'**
   String get langPt;
+
+  /// No description provided for @langBr.
+  ///
+  /// In en, this message translates to:
+  /// **'Portuguese (Brazil)'**
+  String get langBr;
+
+  /// No description provided for @langJv.
+  ///
+  /// In en, this message translates to:
+  /// **'Javanese'**
+  String get langJv;
+
+  /// No description provided for @langMn.
+  ///
+  /// In en, this message translates to:
+  /// **'Mongolian'**
+  String get langMn;
+
+  /// No description provided for @langSr.
+  ///
+  /// In en, this message translates to:
+  /// **'Serbian'**
+  String get langSr;
+
+  /// No description provided for @langBs.
+  ///
+  /// In en, this message translates to:
+  /// **'Bosnian'**
+  String get langBs;
+
+  /// No description provided for @langGa.
+  ///
+  /// In en, this message translates to:
+  /// **'Irish (Gaelic)'**
+  String get langGa;
 
   /// No description provided for @langTr.
   ///

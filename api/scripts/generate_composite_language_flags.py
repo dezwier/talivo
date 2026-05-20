@@ -45,7 +45,8 @@ SINGLE_FLAGS: dict[str, str] = {
     "de": "de",
     "jp": "jp",
     "lt": "lt",
-    "pt": "pt",
+    "pt": "pt",  # Portuguese (Portugal)
+    "br": "br",
     "lv": "lv",
     "ee": "ee",
     "tr": "tr",
@@ -91,6 +92,11 @@ SINGLE_FLAGS: dict[str, str] = {
     "xh": "za",
     "us": "us",
     "nd": "nl",
+    "jv": "id",
+    "mn": "mn",
+    "sr": "rs",
+    "bs": "ba",
+    "ga": "ie",
 }
 
 

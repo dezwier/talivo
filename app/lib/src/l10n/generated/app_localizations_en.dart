@@ -1101,7 +1101,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get langJa => 'Japanese';
 
   @override
-  String get langPt => 'Portuguese';
+  String get langPt => 'Portuguese (Portugal)';
+
+  @override
+  String get langBr => 'Portuguese (Brazil)';
+
+  @override
+  String get langJv => 'Javanese';
+
+  @override
+  String get langMn => 'Mongolian';
+
+  @override
+  String get langSr => 'Serbian';
+
+  @override
+  String get langBs => 'Bosnian';
+
+  @override
+  String get langGa => 'Irish (Gaelic)';
 
   @override
   String get langTr => 'Turkish';
