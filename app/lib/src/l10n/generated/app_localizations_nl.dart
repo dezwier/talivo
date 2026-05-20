@@ -1297,6 +1297,78 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langTi => 'Tigrinya';
 
   @override
+  String get langKn => 'Kannada';
+
+  @override
+  String get langMl => 'Malayalam';
+
+  @override
+  String get langOr => 'Odia';
+
+  @override
+  String get langLo => 'Laotiaans';
+
+  @override
+  String get langPs => 'Pasjtoe';
+
+  @override
+  String get langSd => 'Sindhi';
+
+  @override
+  String get langKk => 'Kazachs';
+
+  @override
+  String get langUz => 'Oezbeeks';
+
+  @override
+  String get langAz => 'Azerbeidjaans';
+
+  @override
+  String get langKu => 'Koerdisch';
+
+  @override
+  String get langMk => 'Macedonisch';
+
+  @override
+  String get langBe => 'Wit-Russisch';
+
+  @override
+  String get langMt => 'Maltees';
+
+  @override
+  String get langGd => 'Schots-Gaelisch';
+
+  @override
+  String get langCy => 'Welsh';
+
+  @override
+  String get langHy => 'Armeniaans';
+
+  @override
+  String get langKa => 'Georgisch';
+
+  @override
+  String get langEu => 'Baskisch';
+
+  @override
+  String get langTg => 'Tadzjieks';
+
+  @override
+  String get langKy => 'Kirgizisch';
+
+  @override
+  String get langTk => 'Turkmeens';
+
+  @override
+  String get langBo => 'Tibetaans';
+
+  @override
+  String get langIa => 'Interlingua';
+
+  @override
+  String get langLa => 'Latijn';
+
+  @override
   String get langUs => 'Engels (Amerikaans)';
 
   @override

@@ -1303,6 +1303,78 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langTi => 'Tigrajų';
 
   @override
+  String get langKn => 'Kanadų';
+
+  @override
+  String get langMl => 'Malajalių';
+
+  @override
+  String get langOr => 'Odijų';
+
+  @override
+  String get langLo => 'Laoso';
+
+  @override
+  String get langPs => 'Puštūnų';
+
+  @override
+  String get langSd => 'Sindhų';
+
+  @override
+  String get langKk => 'Kazachų';
+
+  @override
+  String get langUz => 'Uzbekų';
+
+  @override
+  String get langAz => 'Azerbaidžaniečių';
+
+  @override
+  String get langKu => 'Kurdų';
+
+  @override
+  String get langMk => 'Makedonų';
+
+  @override
+  String get langBe => 'Baltarusių';
+
+  @override
+  String get langMt => 'Maltiečių';
+
+  @override
+  String get langGd => 'Škotų gėlų';
+
+  @override
+  String get langCy => 'Valų';
+
+  @override
+  String get langHy => 'Armėnų';
+
+  @override
+  String get langKa => 'Gruzijiečių';
+
+  @override
+  String get langEu => 'Baskų';
+
+  @override
+  String get langTg => 'Tadžikų';
+
+  @override
+  String get langKy => 'Kirgizų';
+
+  @override
+  String get langTk => 'Turkmėnų';
+
+  @override
+  String get langBo => 'Tibetiečių';
+
+  @override
+  String get langIa => 'Interlingua';
+
+  @override
+  String get langLa => 'Lotynų';
+
+  @override
   String get langUs => 'Anglų (amerikiečių)';
 
   @override

@@ -1296,6 +1296,78 @@ class AppLocalizationsEn extends AppLocalizations {
   String get langTi => 'Tigrinya';
 
   @override
+  String get langKn => 'Kannada';
+
+  @override
+  String get langMl => 'Malayalam';
+
+  @override
+  String get langOr => 'Odia';
+
+  @override
+  String get langLo => 'Lao';
+
+  @override
+  String get langPs => 'Pashto';
+
+  @override
+  String get langSd => 'Sindhi';
+
+  @override
+  String get langKk => 'Kazakh';
+
+  @override
+  String get langUz => 'Uzbek';
+
+  @override
+  String get langAz => 'Azerbaijani';
+
+  @override
+  String get langKu => 'Kurdish';
+
+  @override
+  String get langMk => 'Macedonian';
+
+  @override
+  String get langBe => 'Belarusian';
+
+  @override
+  String get langMt => 'Maltese';
+
+  @override
+  String get langGd => 'Scottish Gaelic';
+
+  @override
+  String get langCy => 'Welsh';
+
+  @override
+  String get langHy => 'Armenian';
+
+  @override
+  String get langKa => 'Georgian';
+
+  @override
+  String get langEu => 'Basque';
+
+  @override
+  String get langTg => 'Tajik';
+
+  @override
+  String get langKy => 'Kyrgyz';
+
+  @override
+  String get langTk => 'Turkmen';
+
+  @override
+  String get langBo => 'Tibetan';
+
+  @override
+  String get langIa => 'Interlingua';
+
+  @override
+  String get langLa => 'Latin';
+
+  @override
   String get langUs => 'English (American)';
 
   @override
