@@ -16,7 +16,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/concept
 import 'package:archipelago/src/features/dictionary/presentation/widgets/drawers/report_content_drawer.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_exercise_phase_layout.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
@@ -56,9 +56,6 @@ class DiscoveryExerciseWidget extends StatefulWidget {
 }
 
 class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
-  static const double _nextButtonBottomOffset = 16;
-  static const double _nextButtonExtraScrollMargin = 8;
-
   PairedDictionaryItem? _displayItem;
 
   static void _addLanguageCode(List<String> out, String? raw) {
@@ -79,14 +76,6 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
 
   Map<String, bool> _languageVisibility(List<String> codes) {
     return {for (final c in codes) c: true};
-  }
-
-  double _scrollBottomPadding(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
-    return _nextButtonBottomOffset +
-        kExerciseNextButtonHeight +
-        mediaQuery.padding.bottom +
-        _nextButtonExtraScrollMargin;
   }
 
   @override
@@ -335,88 +324,75 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
         .map((l) => l.code.toLowerCase())
         .toSet();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final bottomPadding = _scrollBottomPadding(context);
-        return SingleChildScrollView(
-          child: ConstrainedBox(
-            constraints:
-                BoxConstraints(minHeight: constraints.maxHeight + bottomPadding),
-            child: Padding(
-              // Horizontal inset comes from [DictionaryItemWidget] (same as dictionary list).
-              padding: EdgeInsets.fromLTRB(0, 8.0, 0, bottomPadding),
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: DictionaryItemWidget(
-                  key: ValueKey<String>(
-                    'discovery_${widget.exercise.id}_${item.conceptId}',
-                  ),
-                  item: item,
-                  sourceLanguageCode: widget.nativeLanguage,
-                  targetLanguageCode: widget.learningLanguage,
-                  languagesWithGender: languagesWithGender,
-                  languagesWithMultipleArticles: languagesWithMultipleArticles,
-                  languageVisibility: _languageVisibility(languagesToShow),
-                  languagesToShow: languagesToShow,
-                  allItems: [item],
-                  showTopicIconsInCenteredMetadata: true,
-                  showLongPressActions: showLongPress,
-                  showActionButtons: false,
-                  editEnabled: editEnabled,
-                  editDisabledMessage:
-                      editEnabled ? '' : l10n.dictionaryLongPressEditDisabled,
-                  onEditPressed: () => _handleEdit(item),
-                  learnEnabled: showLongPress,
-                  learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
-                  onLearnPressed: () => SingleConceptLessonNotifier().request(
-                        item.conceptId,
-                        context: context,
-                      ),
-                  onLearnBlockedMessage: () => _learnBlockedMessage(item),
-                  reportEnabled: showLongPress,
-                  reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,
-                  onReportPressed: () =>
-                      showReportContentDrawer(context, item: item),
-                  onItemUpdated: (updatedItem) {
-                    _backfillLessonImageIfNeeded(updatedItem);
-                    unawaited(
-                      _refreshDisplayItem(
-                        updatedItem.conceptId,
-                        languagesToShow: languagesToShow,
-                        previousItem: updatedItem,
-                      ),
-                    );
-                  },
-                  onGenerateMissingLemma: showLongPress
-                      ? _handleGenerateMissingLemma
-                      : null,
-                  currentUserId: uid,
-                  onRefreshConcept: showLongPress
-                      ? (conceptId) => _refreshDisplayItem(
-                            conceptId,
-                            languagesToShow: languagesToShow,
-                            previousItem: item,
-                          )
-                      : null,
-                  autoPlayImmersionFaceAudio: widget.autoPlay,
-                  onLemmaAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
-                      ? null
-                      : (lemmaId, audioUrl) {
-                          unawaited(
-                            widget.onLemmaAudioBackfilled!(
-                              lemmaId: lemmaId,
-                              audioPath: audioUrl,
-                            ),
-                          );
-                        },
-                  useHubScrollableFaces: true,
-                  flashcardFacePair: DictionaryFlashcardFacePair.learning,
-                ),
-              ),
+    return ClozeExercisePhaseLayout(
+      showEvaluationOnly: false,
+      evaluationScrollChild: const SizedBox.shrink(),
+      inputTopSpacing: 8,
+      inputCardHorizontalPadding: 0,
+      inputCard: DictionaryItemWidget(
+        key: ValueKey<String>(
+          'discovery_${widget.exercise.id}_${item.conceptId}',
+        ),
+        item: item,
+        sourceLanguageCode: widget.nativeLanguage,
+        targetLanguageCode: widget.learningLanguage,
+        languagesWithGender: languagesWithGender,
+        languagesWithMultipleArticles: languagesWithMultipleArticles,
+        languageVisibility: _languageVisibility(languagesToShow),
+        languagesToShow: languagesToShow,
+        allItems: [item],
+        showTopicIconsInCenteredMetadata: true,
+        showLongPressActions: showLongPress,
+        showActionButtons: false,
+        editEnabled: editEnabled,
+        editDisabledMessage:
+            editEnabled ? '' : l10n.dictionaryLongPressEditDisabled,
+        onEditPressed: () => _handleEdit(item),
+        learnEnabled: showLongPress,
+        learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
+        onLearnPressed: () => SingleConceptLessonNotifier().request(
+              item.conceptId,
+              context: context,
             ),
-          ),
-        );
-      },
+        onLearnBlockedMessage: () => _learnBlockedMessage(item),
+        reportEnabled: showLongPress,
+        reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,
+        onReportPressed: () => showReportContentDrawer(context, item: item),
+        onItemUpdated: (updatedItem) {
+          _backfillLessonImageIfNeeded(updatedItem);
+          unawaited(
+            _refreshDisplayItem(
+              updatedItem.conceptId,
+              languagesToShow: languagesToShow,
+              previousItem: updatedItem,
+            ),
+          );
+        },
+        onGenerateMissingLemma: showLongPress
+            ? _handleGenerateMissingLemma
+            : null,
+        currentUserId: uid,
+        onRefreshConcept: showLongPress
+            ? (conceptId) => _refreshDisplayItem(
+                  conceptId,
+                  languagesToShow: languagesToShow,
+                  previousItem: item,
+                )
+            : null,
+        autoPlayImmersionFaceAudio: widget.autoPlay,
+        onLemmaAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
+            ? null
+            : (lemmaId, audioUrl) {
+                unawaited(
+                  widget.onLemmaAudioBackfilled!(
+                    lemmaId: lemmaId,
+                    audioPath: audioUrl,
+                  ),
+                );
+              },
+        useHubScrollableFaces: true,
+        flashcardFacePair: DictionaryFlashcardFacePair.learning,
+      ),
     );
   }
 }
