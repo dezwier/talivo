@@ -50,7 +50,9 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     if (widget.stabilizeTopicOrderUntilFreshCounts) return null;
     final topicCounts = widget.topicCounts;
     if (topicCounts == null) return null;
-    return topicCounts[t.id] ?? 0;
+    final count = topicCounts[t.id];
+    if (count == null || count <= 0) return null;
+    return count;
   }
 
   void _sortTopicsIslandDisplayOrder(List<Topic> list) {
