@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import {
@@ -11,18 +12,19 @@ import {
 } from '../../lib/contracts/adminConceptContract'
 import type { EntryKind } from '../../lib/contracts/adminAnalyticsContract'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
+import { ConceptEditModal } from './ConceptEditModal'
 
 const SORT_COLUMNS: { key: ConceptSortColumn; label: string }[] = [
   { key: 'id', label: 'ID' },
-  { key: 'user_id', label: 'User' },
-  { key: 'updated_by_user_id', label: 'Updated by' },
+  { key: 'cefr', label: 'CEFR' },
   { key: 'term', label: 'Term' },
   { key: 'description', label: 'Description' },
-  { key: 'cefr', label: 'CEFR' },
   { key: 'example_sentence', label: 'Example' },
   { key: 'word_type', label: 'Word type' },
   { key: 'attribution', label: 'Attribution' },
   { key: 'photo_created_at', label: 'Photo at' },
+  { key: 'user_id', label: 'User' },
+  { key: 'updated_by_user_id', label: 'Updated by' },
   { key: 'created_at', label: 'Created' },
   { key: 'updated_at', label: 'Updated' },
   { key: 'lemma_count', label: 'Lemmas' },
@@ -41,6 +43,54 @@ function cellText(value: string | number | null | undefined, maxLen = 80): strin
   if (value == null || value === '') return '—'
   const s = String(value)
   return s.length > maxLen ? `${s.slice(0, maxLen)}…` : s
+}
+
+function renderConceptCell(row: ConceptAdminListItem, column: ConceptSortColumn): string {
+  switch (column) {
+    case 'id':
+      return String(row.id)
+    case 'user_id':
+      return row.user_id != null ? String(row.user_id) : '—'
+    case 'updated_by_user_id':
+      return row.updated_by_user_id != null ? String(row.updated_by_user_id) : '—'
+    case 'term':
+      return cellText(row.term, 48)
+    case 'description':
+      return cellText(row.description, 200)
+    case 'cefr':
+      return row.cefr ?? '—'
+    case 'example_sentence':
+      return cellText(row.example_sentence)
+    case 'word_type':
+      return row.word_type ?? '—'
+    case 'attribution':
+      return cellText(row.attribution, 40)
+    case 'photo_created_at':
+      return formatDt(row.photo_created_at)
+    case 'created_at':
+      return formatDt(row.created_at)
+    case 'updated_at':
+      return formatDt(row.updated_at)
+    case 'lemma_count':
+      return String(row.lemma_count)
+    default:
+      return '—'
+  }
+}
+
+function cellTitle(row: ConceptAdminListItem, column: ConceptSortColumn): string | undefined {
+  switch (column) {
+    case 'term':
+      return row.term
+    case 'description':
+      return row.description ?? undefined
+    case 'example_sentence':
+      return row.example_sentence ?? undefined
+    case 'attribution':
+      return row.attribution ?? undefined
+    default:
+      return undefined
+  }
 }
 
 type ConceptsTableProps = {
@@ -65,35 +115,97 @@ type ConceptsTableProps = {
   onDescriptionContainsChange: (value: string) => void
 }
 
-function formatLemmaTooltip(lemmas: ConceptAdminLemmaSummary[]): string {
-  if (lemmas.length === 0) {
-    return 'No lemmas'
+function computeLemmaPopoverPos(btn: HTMLButtonElement, lemmaCount: number) {
+  const rect = btn.getBoundingClientRect()
+  const width = 300
+  let left = rect.right - width
+  left = Math.max(8, Math.min(left, window.innerWidth - width - 8))
+  const rowHeight = 26
+  const height = Math.max(lemmaCount, 1) * rowHeight + 20
+  let top = rect.bottom + 6
+  if (top + height > window.innerHeight - 8) {
+    top = Math.max(8, rect.top - height - 6)
   }
-  return lemmas
-    .map((lemma) => {
-      const label = `${lemma.language_code} (${lemma.language_name})`
-      const text = lemma.text?.trim() ? lemma.text : '—'
-      const kind = lemma.entry_kind ? ` [${lemma.entry_kind}]` : ''
-      return `${label}: ${text}${kind}`
-    })
-    .join('\n')
+  return { top, left }
 }
 
-function LemmasTooltipButton({ lemmas }: { lemmas: ConceptAdminLemmaSummary[] }) {
-  const tooltip = formatLemmaTooltip(lemmas)
+function LemmasPopoverButton({ lemmas }: { lemmas: ConceptAdminLemmaSummary[] }) {
+  const [open, setOpen] = useState(false)
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+
+  function toggleOpen() {
+    if (open) {
+      setOpen(false)
+      setPos(null)
+      return
+    }
+    if (btnRef.current) {
+      setPos(computeLemmaPopoverPos(btnRef.current, lemmas.length))
+    }
+    setOpen(true)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    function onDocClick(e: MouseEvent) {
+      const target = e.target as Node
+      if (btnRef.current?.contains(target) || popoverRef.current?.contains(target)) return
+      setOpen(false)
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDocClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
   return (
-    <span className="lemma-tooltip-wrap">
-      <button type="button" className="btn-sm">
+    <>
+      <button
+        ref={btnRef}
+        type="button"
+        className="btn-sm"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        onClick={toggleOpen}
+      >
         Lemmas
       </button>
-      <span className="lemma-tooltip" role="tooltip">
-        {tooltip.split('\n').map((line, i) => (
-          <span key={i} className="lemma-tooltip-line">
-            {line}
-          </span>
-        ))}
-      </span>
-    </span>
+      {open &&
+        pos &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            className="lemma-popover"
+            role="dialog"
+            aria-label="Lemmas by language"
+            style={{ top: pos.top, left: pos.left }}
+          >
+            {lemmas.length === 0 ? (
+              <p className="lemma-popover-empty muted">No lemmas</p>
+            ) : (
+              <ul className="lemma-popover-list">
+                {lemmas.map((lemma) => (
+                  <li key={lemma.language_code}>
+                    <strong>{lemma.language_code}</strong> ({lemma.language_name}):{' '}
+                    {lemma.text?.trim() || '—'}
+                    {lemma.entry_kind ? (
+                      <span className="lemma-popover-kind"> [{lemma.entry_kind}]</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>,
+          document.body,
+        )}
+    </>
   )
 }
 
@@ -125,6 +237,8 @@ export function ConceptsTable({
   const [sortDir, setSortDir] = useState<ConceptSortDir>('desc')
   const [deleteErr, setDeleteErr] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<number | null>(null)
+  const [editRow, setEditRow] = useState<ConceptAdminListItem | null>(null)
+  const [saveMsg, setSaveMsg] = useState<string | null>(null)
 
   const entryKindsKey = useMemo(() => [...entryKinds].sort().join(','), [entryKinds])
   const cefrKey = useMemo(() => [...cefrLevels].sort().join(','), [cefrLevels])
@@ -188,6 +302,7 @@ export function ConceptsTable({
   const loading = listQuery.isPending
   const listErr = listQuery.isError ? errMessage(listQuery.error) : null
   const displayErr = listErr ?? deleteErr
+  const displayMsg = saveMsg
 
   function toggleSort(column: ConceptSortColumn) {
     setSkip(0)
@@ -312,6 +427,7 @@ export function ConceptsTable({
       </div>
 
       {displayErr && <p className="error">{displayErr}</p>}
+      {displayMsg && <p className="muted">{displayMsg}</p>}
       {loading ? (
         <p className="muted">Loading…</p>
       ) : (
@@ -324,7 +440,7 @@ export function ConceptsTable({
               <thead>
                 <tr>
                   {SORT_COLUMNS.map((col) => (
-                    <th key={col.key}>
+                    <th key={col.key} className={`col-${col.key}`}>
                       <button
                         type="button"
                         className="th-sort-btn"
@@ -341,23 +457,27 @@ export function ConceptsTable({
               <tbody>
                 {items.map((row) => (
                   <tr key={row.id}>
-                    <td>{row.id}</td>
-                    <td>{row.user_id ?? '—'}</td>
-                    <td>{row.updated_by_user_id ?? '—'}</td>
-                    <td title={row.term}>{cellText(row.term, 48)}</td>
-                    <td title={row.description ?? undefined}>{cellText(row.description)}</td>
-                    <td>{row.cefr ?? '—'}</td>
-                    <td title={row.example_sentence ?? undefined}>
-                      {cellText(row.example_sentence)}
-                    </td>
-                    <td>{row.word_type ?? '—'}</td>
-                    <td title={row.attribution ?? undefined}>{cellText(row.attribution, 40)}</td>
-                    <td>{formatDt(row.photo_created_at)}</td>
-                    <td>{formatDt(row.created_at)}</td>
-                    <td>{formatDt(row.updated_at)}</td>
-                    <td>{row.lemma_count}</td>
+                    {SORT_COLUMNS.map((col) => (
+                      <td
+                        key={col.key}
+                        className={`col-${col.key}`}
+                        title={cellTitle(row, col.key)}
+                      >
+                        {renderConceptCell(row, col.key)}
+                      </td>
+                    ))}
                     <td className="concepts-actions-cell">
-                      <LemmasTooltipButton lemmas={row.lemmas ?? []} />
+                      <button
+                        type="button"
+                        className="btn-sm"
+                        onClick={() => {
+                          setSaveMsg(null)
+                          setEditRow(row)
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <LemmasPopoverButton lemmas={row.lemmas ?? []} />
                       <button
                         type="button"
                         className="btn-sm btn-danger"
@@ -391,6 +511,18 @@ export function ConceptsTable({
             </button>
           </div>
         </>
+      )}
+
+      {editRow && (
+        <ConceptEditModal
+          row={editRow}
+          onClose={() => setEditRow(null)}
+          onSaved={(message) => {
+            setSaveMsg(message)
+            void queryClient.invalidateQueries({ queryKey: ['admin', 'concepts'] })
+            void queryClient.invalidateQueries({ queryKey: ['admin', 'analytics'] })
+          }}
+        />
       )}
     </section>
   )

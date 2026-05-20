@@ -245,6 +245,29 @@ class ConceptAdminListResponse(BaseModel):
     total: int
 
 
+class ConceptAdminUpdateRequest(BaseModel):
+    """Admin edit form for a concept (Cards tab)."""
+
+    term: str = Field(..., min_length=1)
+    description: Optional[str] = None
+    example_sentence: Optional[str] = None
+    cefr: Optional[str] = Field(None, max_length=4)
+    word_type: Optional[str] = Field(None, max_length=32)
+    attribution: Optional[str] = None
+
+
+class ConceptAdminUpdateResponse(BaseModel):
+    id: int
+    term: str
+    description: Optional[str] = None
+    example_sentence: Optional[str] = None
+    cefr: Optional[str] = None
+    word_type: Optional[str] = None
+    attribution: Optional[str] = None
+    lemmas_regenerated: bool = False
+    languages_regenerated: int = Field(0, ge=0)
+
+
 class ConceptAdminDimensionsResponse(BaseModel):
     """Filter dimensions for the Cards tab concept table."""
 

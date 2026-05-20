@@ -1,6 +1,7 @@
 """Admin concept list (filters, sort, pagination)."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from sqlalchemy import asc, desc, exists, func, select
@@ -8,8 +9,11 @@ from sqlmodel import Session
 
 from app.models.language import Language
 from app.models.models import Concept, Lemma
+from app.services.concept_service.acl import user_can_edit_concept
+from app.services.lemma_generation_service import run_batch_lemma_generation_sync
 from app.services.lemma_script_service import build_default_script_text_subquery
 from app.utils.date_range import parse_range
+from app.utils.text_utils import ensure_description_capitalized
 
 ALLOWED_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
 ALLOWED_SORT_COLUMNS = frozenset(
@@ -216,3 +220,102 @@ def fetch_concept_lemma_summaries(
             }
         )
     return by_concept
+
+
+def _optional_stripped(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    stripped = value.strip()
+    return stripped if stripped else None
+
+
+def update_concept_admin(
+    session: Session,
+    *,
+    concept_id: int,
+    admin_user_id: int,
+    term: str,
+    description: Optional[str],
+    example_sentence: Optional[str],
+    cefr: Optional[str],
+    word_type: Optional[str],
+    attribution: Optional[str],
+) -> Tuple[Concept, bool]:
+    """Update concept lexicon fields. Returns whether lemmas should be regenerated."""
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        raise ValueError(f"Concept with id {concept_id} not found")
+    if not user_can_edit_concept(session, concept_id, admin_user_id):
+        raise ValueError("Cannot update this concept")
+
+    term_stripped = term.strip()
+    if not term_stripped:
+        raise ValueError("Term cannot be empty")
+
+    old_term = (concept.term or "").strip()
+    old_description = (concept.description or "").strip()
+    old_example = (concept.example_sentence or "").strip()
+
+    new_description = _optional_stripped(description)
+    if new_description:
+        new_description = ensure_description_capitalized(new_description)
+
+    new_example = _optional_stripped(example_sentence)
+    new_cefr = _optional_stripped(cefr)
+    new_word_type = _optional_stripped(word_type)
+    new_attribution = _optional_stripped(attribution)
+
+    should_regenerate = (
+        term_stripped != old_term
+        or (new_description or "") != old_description
+        or (new_example or "") != old_example
+    )
+
+    concept.term = term_stripped
+    concept.description = new_description
+    concept.example_sentence = new_example
+    concept.cefr = new_cefr
+    concept.word_type = new_word_type
+    concept.attribution = new_attribution
+    concept.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    concept.updated_by_user_id = admin_user_id
+
+    session.add(concept)
+    session.commit()
+    session.refresh(concept)
+
+    return concept, should_regenerate
+
+
+def regenerate_concept_lemmas_for_admin(concept_id: int) -> int:
+    """Regenerate lemmas in all languages that already exist for this concept (own DB session)."""
+    from app.core.database import engine
+
+    with Session(engine) as session:
+        concept = session.get(Concept, concept_id)
+        if not concept:
+            return 0
+        language_codes = list(
+            session.scalars(
+                select(Lemma.language_code)
+                .where(Lemma.concept_id == concept_id)
+                .distinct()
+                .order_by(Lemma.language_code)
+            ).all()
+        )
+        if not language_codes:
+            return 0
+        term = concept.term
+        description = concept.description
+        attribution = concept.attribution
+
+    run_batch_lemma_generation_sync(
+        term=term,
+        target_language_codes=language_codes,
+        description=description,
+        attribution=attribution,
+        concept_id=concept_id,
+        user_id=None,
+        notify_card_ready=True,
+    )
+    return len(language_codes)
