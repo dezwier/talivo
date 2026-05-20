@@ -81,6 +81,9 @@ LANGUAGE_SCRIPT_CODES = {
     "zu": ["latin"],
     "xh": ["latin"],
     "ti": ["latin_translit", "geez"],
+    "us": ["latin"],
+    "nd": ["latin"],
+    "xl": ["latin"],
 }
 
 DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {

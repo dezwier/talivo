@@ -37,8 +37,10 @@ def get_language_code_for_tts(language_code: str) -> str:
     # Map common language codes to Google Cloud TTS codes
     language_map = {
         'en': 'en-US',
+        'us': 'en-US',
         'fr': 'fr-FR',
         'es': 'es-ES',
+        'xl': 'es-US',  # Latin American Spanish (DB code xl)
         'de': 'de-DE',
         'it': 'it-IT',
         'pt': 'pt-BR',
@@ -49,6 +51,7 @@ def get_language_code_for_tts(language_code: str) -> str:
         'ko': 'ko-KR',  # Korean
         'ru': 'ru-RU',  # Russian
         'nl': 'nl-NL',  # Dutch (Flemish)
+        'nd': 'nl-NL',  # Dutch (Netherlands)
         'pl': 'pl-PL',  # Polish
         'tr': 'tr-TR',  # Turkish
         'sv': 'sv-SE',  # Swedish
@@ -121,8 +124,10 @@ def get_voice_name_for_language(language_code: str) -> str:
     # Map language codes to voice names (using neural voices for better quality)
     voice_map = {
         'en': 'en-US-Neural2-D',
+        'us': 'en-US-Neural2-D',
         'fr': 'fr-FR-Neural2-D',
         'es': 'es-ES-Neural2-D',
+        'xl': 'es-US-Neural2-B',
         'de': 'de-DE-Neural2-D',
         'it': 'it-IT-Neural2-F',  # Male voice (Neural2-D doesn't exist for Italian)
         'pt': 'pt-BR-Wavenet-A',  # Neural2-D doesn't exist for pt-BR
@@ -133,6 +138,7 @@ def get_voice_name_for_language(language_code: str) -> str:
         'ko': 'ko-KR-Neural2-D',
         'ru': 'ru-RU-Neural2-D',
         'nl': 'nl-BE-Standard-D',  # Neural2 voices don't exist for nl-NL
+        'nd': 'nl-NL-Standard-F',  # Netherlands Dutch
         'pl': 'pl-PL-Standard-F',
         'tr': 'tr-TR-Standard-A',
         'sv': 'sv-SE-Standard-C',

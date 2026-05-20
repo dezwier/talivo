@@ -9,12 +9,18 @@ String getLanguageDisplayName(BuildContext context, Language language) {
   switch (language.code.toLowerCase()) {
     case 'en':
       return l10n.settingsAppLanguageEnglish;
+    case 'us':
+      return l10n.langUs;
     case 'nl':
       return l10n.settingsAppLanguageDutch;
+    case 'nd':
+      return l10n.langNd;
     case 'lt':
       return l10n.settingsAppLanguageLithuanian;
     case 'es':
       return l10n.langEs;
+    case 'xl':
+      return l10n.langXl;
     case 'it':
       return l10n.langIt;
     case 'fr':

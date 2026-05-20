@@ -1975,8 +1975,14 @@ abstract class AppLocalizations {
   /// No description provided for @langEs.
   ///
   /// In en, this message translates to:
-  /// **'Spanish'**
+  /// **'Spanish (Spain)'**
   String get langEs;
+
+  /// No description provided for @langXl.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish (Latin America)'**
+  String get langXl;
 
   /// No description provided for @langFr.
   ///
@@ -2337,6 +2343,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tigrinya'**
   String get langTi;
+
+  /// No description provided for @langUs.
+  ///
+  /// In en, this message translates to:
+  /// **'English (American)'**
+  String get langUs;
+
+  /// No description provided for @langNd.
+  ///
+  /// In en, this message translates to:
+  /// **'Dutch (Netherlands)'**
+  String get langNd;
 
   /// No description provided for @leaderboardCountLabelCards.
   ///
