@@ -4,6 +4,7 @@ import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import {
   deleteConcept,
   listConceptsAdmin,
+  type ConceptAdminLemmaSummary,
   type ConceptAdminListItem,
   type ConceptSortColumn,
   type ConceptSortDir,
@@ -51,6 +52,7 @@ type ConceptsTableProps = {
   languages: string[]
   userId: string
   termContains: string
+  descriptionContains: string
   dimCefrLevels: string[]
   dimWordTypes: string[]
   dimLanguages: { language_code: string; language_name: string }[]
@@ -60,6 +62,39 @@ type ConceptsTableProps = {
   onLanguagesChange: (values: string[]) => void
   onUserIdChange: (value: string) => void
   onTermContainsChange: (value: string) => void
+  onDescriptionContainsChange: (value: string) => void
+}
+
+function formatLemmaTooltip(lemmas: ConceptAdminLemmaSummary[]): string {
+  if (lemmas.length === 0) {
+    return 'No lemmas'
+  }
+  return lemmas
+    .map((lemma) => {
+      const label = `${lemma.language_code} (${lemma.language_name})`
+      const text = lemma.text?.trim() ? lemma.text : '—'
+      const kind = lemma.entry_kind ? ` [${lemma.entry_kind}]` : ''
+      return `${label}: ${text}${kind}`
+    })
+    .join('\n')
+}
+
+function LemmasTooltipButton({ lemmas }: { lemmas: ConceptAdminLemmaSummary[] }) {
+  const tooltip = formatLemmaTooltip(lemmas)
+  return (
+    <span className="lemma-tooltip-wrap">
+      <button type="button" className="btn-sm">
+        Lemmas
+      </button>
+      <span className="lemma-tooltip" role="tooltip">
+        {tooltip.split('\n').map((line, i) => (
+          <span key={i} className="lemma-tooltip-line">
+            {line}
+          </span>
+        ))}
+      </span>
+    </span>
+  )
 }
 
 export function ConceptsTable({
@@ -71,6 +106,7 @@ export function ConceptsTable({
   languages,
   userId,
   termContains,
+  descriptionContains,
   dimCefrLevels,
   dimWordTypes,
   dimLanguages,
@@ -80,6 +116,7 @@ export function ConceptsTable({
   onLanguagesChange,
   onUserIdChange,
   onTermContainsChange,
+  onDescriptionContainsChange,
 }: ConceptsTableProps) {
   const queryClient = useQueryClient()
   const [skip, setSkip] = useState(0)
@@ -95,6 +132,7 @@ export function ConceptsTable({
   const langsKey = useMemo(() => [...languages].sort().join(','), [languages])
   const userIdTrim = userId.trim()
   const termTrim = termContains.trim()
+  const descriptionTrim = descriptionContains.trim()
 
   const listQuery = useQuery({
     queryKey: adminQueryKeys.conceptList(
@@ -108,6 +146,7 @@ export function ConceptsTable({
       langsKey,
       userIdTrim,
       termTrim,
+      descriptionTrim,
       sortBy,
       sortDir,
     ),
@@ -121,6 +160,7 @@ export function ConceptsTable({
         languages,
         userId,
         termContains,
+        descriptionContains,
         sortBy,
         sortDir,
         skip,
@@ -191,15 +231,28 @@ export function ConceptsTable({
 
       <div className="concepts-table-filters">
         <label className="learn-filter-field">
-          <span>Search term</span>
+          <span>Term</span>
           <input
             type="search"
             className="learn-filter-input"
-            placeholder="Term, description, example…"
+            placeholder="Concept term…"
             value={termContains}
             onChange={(e) => {
               setSkip(0)
               onTermContainsChange(e.target.value)
+            }}
+          />
+        </label>
+        <label className="learn-filter-field">
+          <span>Description</span>
+          <input
+            type="search"
+            className="learn-filter-input"
+            placeholder="Concept description…"
+            value={descriptionContains}
+            onChange={(e) => {
+              setSkip(0)
+              onDescriptionContainsChange(e.target.value)
             }}
           />
         </label>
@@ -303,7 +356,8 @@ export function ConceptsTable({
                     <td>{formatDt(row.created_at)}</td>
                     <td>{formatDt(row.updated_at)}</td>
                     <td>{row.lemma_count}</td>
-                    <td>
+                    <td className="concepts-actions-cell">
+                      <LemmasTooltipButton lemmas={row.lemmas ?? []} />
                       <button
                         type="button"
                         className="btn-sm btn-danger"

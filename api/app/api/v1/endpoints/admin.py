@@ -16,6 +16,7 @@ from app.models.models import User
 from app.utils.assets_utils import resolve_local_asset_path
 from app.schemas.admin import (
     ConceptAdminDimensionsResponse,
+    ConceptAdminLemmaSummary,
     ConceptAdminListItem,
     ConceptAdminListResponse,
     ConceptsOverTimeResponse,
@@ -57,6 +58,7 @@ from app.services.admin_analytics_service import (
     get_users_over_time,
 )
 from app.services.admin_concept_service import (
+    fetch_concept_lemma_summaries,
     get_concept_filter_dimensions,
     list_concepts_admin,
     validate_concept_list_filters,
@@ -145,7 +147,11 @@ async def admin_concepts_list(
     user_id: int | None = Query(None, description="Filter by concept.user_id"),
     term_contains: str | None = Query(
         None,
-        description="Case-insensitive substring match on term, description, or example_sentence",
+        description="Case-insensitive substring match on concept.term",
+    ),
+    description_contains: str | None = Query(
+        None,
+        description="Case-insensitive substring match on concept.description",
     ),
     sort_by: str = Query("created_at", description="Column to sort by"),
     sort_dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
@@ -174,6 +180,7 @@ async def admin_concepts_list(
             language_codes=language,
             user_id=user_id,
             term_contains=term_contains,
+            description_contains=description_contains,
             sort_by=sort_by,
             sort_dir=sort_dir,
             skip=skip,
@@ -181,6 +188,8 @@ async def admin_concepts_list(
         )
     except ValueError as e:
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    concept_ids = [concept.id for concept, _ in rows if concept.id is not None]
+    lemmas_by_concept = fetch_concept_lemma_summaries(session, concept_ids)
     items = [
         ConceptAdminListItem(
             id=concept.id,
@@ -196,6 +205,10 @@ async def admin_concepts_list(
             created_at=concept.created_at,
             updated_at=concept.updated_at,
             lemma_count=lemma_count,
+            lemmas=[
+                ConceptAdminLemmaSummary(**row)
+                for row in lemmas_by_concept.get(concept.id, [])
+            ],
         )
         for concept, lemma_count in rows
     ]

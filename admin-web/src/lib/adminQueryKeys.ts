@@ -105,6 +105,7 @@ export const adminQueryKeys = {
     langsSorted: string,
     userId: string,
     termContains: string,
+    descriptionContains: string,
     sortBy: string,
     sortDir: string,
   ) =>
@@ -122,6 +123,7 @@ export const adminQueryKeys = {
       langsSorted,
       userId,
       termContains,
+      descriptionContains,
       sortBy,
       sortDir,
     ] as const,

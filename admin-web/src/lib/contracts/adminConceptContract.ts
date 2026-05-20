@@ -1,6 +1,13 @@
 import { apiFetch } from '../api'
 import type { EntryKind } from './adminAnalyticsContract'
 
+export type ConceptAdminLemmaSummary = {
+  language_code: string
+  language_name: string
+  text: string | null
+  entry_kind: string | null
+}
+
 export type ConceptAdminListItem = {
   id: number
   user_id: number | null
@@ -15,6 +22,7 @@ export type ConceptAdminListItem = {
   created_at: string
   updated_at: string | null
   lemma_count: number
+  lemmas: ConceptAdminLemmaSummary[]
 }
 
 export type ConceptAdminListResponse = {
@@ -54,6 +62,7 @@ export type ConceptListParams = {
   languages: string[]
   userId: string
   termContains: string
+  descriptionContains: string
   sortBy: ConceptSortColumn
   sortDir: ConceptSortDir
   skip: number
@@ -86,6 +95,10 @@ function appendListParams(q: URLSearchParams, params: ConceptListParams) {
   const term = params.termContains.trim()
   if (term !== '') {
     q.set('term_contains', term)
+  }
+  const desc = params.descriptionContains.trim()
+  if (desc !== '') {
+    q.set('description_contains', desc)
   }
 }
 

@@ -212,6 +212,15 @@ class ContentReportPatchResponse(BaseModel):
     priority: Optional[int] = None
 
 
+class ConceptAdminLemmaSummary(BaseModel):
+    """Lemma text for one language (default script), for admin tooltips."""
+
+    language_code: str
+    language_name: str
+    text: Optional[str] = None
+    entry_kind: Optional[str] = None
+
+
 class ConceptAdminListItem(BaseModel):
     """One concept row for the Cards tab table (all concept columns + lemma_count)."""
 
@@ -228,6 +237,7 @@ class ConceptAdminListItem(BaseModel):
     created_at: datetime
     updated_at: Optional[datetime] = None
     lemma_count: int = Field(..., ge=0)
+    lemmas: List[ConceptAdminLemmaSummary] = Field(default_factory=list)
 
 
 class ConceptAdminListResponse(BaseModel):

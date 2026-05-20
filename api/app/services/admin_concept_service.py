@@ -1,12 +1,14 @@
 """Admin concept list (filters, sort, pagination)."""
 from __future__ import annotations
 
-from typing import List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
-from sqlalchemy import asc, desc, exists, func, or_, select
+from sqlalchemy import asc, desc, exists, func, select
 from sqlmodel import Session
 
+from app.models.language import Language
 from app.models.models import Concept, Lemma
+from app.services.lemma_script_service import build_default_script_text_subquery
 from app.utils.date_range import parse_range
 
 ALLOWED_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
@@ -89,6 +91,7 @@ def list_concepts_admin(
     language_codes: Optional[List[str]],
     user_id: Optional[int],
     term_contains: Optional[str],
+    description_contains: Optional[str],
     sort_by: str,
     sort_dir: str,
     skip: int,
@@ -132,14 +135,11 @@ def list_concepts_admin(
 
     term_q = (term_contains or "").strip()
     if term_q:
-        pattern = f"%{term_q}%"
-        w.append(
-            or_(
-                Concept.term.ilike(pattern),
-                Concept.description.ilike(pattern),
-                Concept.example_sentence.ilike(pattern),
-            )
-        )
+        w.append(Concept.term.ilike(f"%{term_q}%"))
+
+    desc_q = (description_contains or "").strip()
+    if desc_q:
+        w.append(Concept.description.ilike(f"%{desc_q}%"))
 
     count_stmt = select(func.count(Concept.id)).where(*w)
     raw_total = session.scalar(count_stmt)
@@ -179,3 +179,40 @@ def list_concepts_admin(
     for concept, lemma_count in rows:
         out.append((concept, int(lemma_count or 0)))
     return out, total
+
+
+def fetch_concept_lemma_summaries(
+    session: Session,
+    concept_ids: List[int],
+) -> Dict[int, List[dict]]:
+    """Default-script lemma text per concept and language (for admin table tooltips)."""
+    if not concept_ids:
+        return {}
+
+    default_text = build_default_script_text_subquery()
+    stmt = (
+        select(
+            Lemma.concept_id,
+            Lemma.language_code,
+            Language.name,
+            Lemma.entry_kind,
+            default_text.c.default_text,
+        )
+        .select_from(Lemma)
+        .join(Language, Language.code == Lemma.language_code)
+        .outerjoin(default_text, default_text.c.lemma_id == Lemma.id)
+        .where(Lemma.concept_id.in_(concept_ids))
+        .order_by(Lemma.concept_id, Language.name, Lemma.language_code)
+    )
+    by_concept: Dict[int, List[dict]] = {cid: [] for cid in concept_ids}
+    for concept_id, lang_code, lang_name, entry_kind, text in session.exec(stmt).all():
+        cid = int(concept_id)
+        by_concept.setdefault(cid, []).append(
+            {
+                "language_code": str(lang_code),
+                "language_name": str(lang_name),
+                "text": str(text).strip() if text else None,
+                "entry_kind": str(entry_kind) if entry_kind is not None else None,
+            }
+        )
+    return by_concept

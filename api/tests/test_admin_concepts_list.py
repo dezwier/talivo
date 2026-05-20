@@ -78,6 +78,7 @@ def test_admin_concepts_list_filters_and_sort(client: TestClient):
             "word_type": "noun",
             "language": "en",
             "term_contains": "alpha",
+            "description_contains": "",
             "sort_by": "term",
             "sort_dir": "asc",
         },
@@ -93,6 +94,47 @@ def test_admin_concepts_list_filters_and_sort(client: TestClient):
     assert item["lemma_count"] == 1
     assert item["cefr"] == "A1"
     assert item["word_type"] == "noun"
+    assert len(item["lemmas"]) == 1
+    assert item["lemmas"][0]["language_code"] == "en"
+
+
+def test_admin_concepts_list_description_filter(client: TestClient):
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        concept = Concept(
+            user_id=1,
+            term="UniqueTermXYZ",
+            description="OnlyThisDescriptionABC",
+            created_at=datetime(2024, 7, 1, 12, 0, 0),
+        )
+        session.add(concept)
+        session.commit()
+
+    response = client.get(
+        "/api/v1/admin/concepts",
+        params={
+            "from": "2024-07-01",
+            "to": "2024-07-31",
+            "description_contains": "OnlyThisDescription",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert data["items"][0]["term"] == "UniqueTermXYZ"
+
+    response2 = client.get(
+        "/api/v1/admin/concepts",
+        params={
+            "from": "2024-07-01",
+            "to": "2024-07-31",
+            "term_contains": "UniqueTermXYZ",
+            "description_contains": "WrongDesc",
+        },
+        headers=headers,
+    )
+    assert response2.json()["total"] == 0
 
 
 def test_admin_concepts_dimensions(client: TestClient):
