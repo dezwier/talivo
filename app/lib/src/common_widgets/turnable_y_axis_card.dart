@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:archipelago/src/common_widgets/card_face_specular_overlay.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 
 /// Y-axis 3D flip shell aligned with dictionary cards ([DictionaryItemWidget]).
 ///
@@ -222,9 +223,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
         final angle = _normalizedSignedAngle(_rotationAngle);
         final normalizedAngle = _normalizedAngle(angle);
         final sideTilt = 0.01 * math.sin(angle);
-        final shadowSideShift = 10.0 * math.sin(angle);
-        // Match [DictionaryItemWidget] flip shadow so learn fallback tiles match Cards tab.
-        final shadowIntensity = 0.12 + (0.10 * math.sin(angle).abs());
         final isBackVisible = normalizedAngle > (math.pi / 2) &&
             normalizedAngle < (3 * math.pi / 2);
 
@@ -279,14 +277,7 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: shadowIntensity),
-                      blurRadius: 24,
-                      spreadRadius: 1.0,
-                      offset: Offset(shadowSideShift, 8),
-                    ),
-                  ],
+                  boxShadow: dictionaryCardBoxShadow(flipAngleRadians: angle),
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(r),
