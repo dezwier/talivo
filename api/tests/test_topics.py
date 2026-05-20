@@ -94,7 +94,7 @@ def test_get_topics_public_filters_by_word_type(client: TestClient):
     with Session(engine) as session:
         owner = _create_user(session, f"wt_{suffix}", f"wt_{suffix}@example.com")
         words_topic = Topic(
-            name=f"Oxford A1 - Nouns {suffix}",
+            name=f"Vocab A1 - Nouns {suffix}",
             visibility=TopicVisibility.PUBLIC,
             word_type=TopicWordType.WORDS,
         )

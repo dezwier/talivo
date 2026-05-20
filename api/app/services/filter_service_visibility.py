@@ -17,7 +17,7 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
         return query.where(Concept.user_id == user_id)
 
     # Public decks: subscribed users see every concept in the topic, not only
-    # cards whose creator is a topic owner (community decks like Oxford A1).
+    # cards whose creator is a topic owner (community decks like Vocab A1).
     subscribed_topics_subquery = (
         select(ConceptTopic.concept_id)
         .join(Topic, ConceptTopic.topic_id == Topic.id)

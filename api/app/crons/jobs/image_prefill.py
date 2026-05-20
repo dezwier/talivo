@@ -17,8 +17,8 @@ Priority:
 
 Run from the api/ directory:
   python -m app.crons.jobs.image_prefill
-  python -m app.crons.jobs.image_prefill --topics 12 "Oxford A1"
-  python -m app.crons.jobs.image_prefill --topics "Oxford A1.*"
+  python -m app.crons.jobs.image_prefill --topics 12 "Vocab A1"
+  python -m app.crons.jobs.image_prefill --topics "Vocab A1.*"
   python -m app.crons.jobs.image_prefill --topics 12 --topics-only
   python -m app.crons.runner --job image_prefill
 

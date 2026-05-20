@@ -238,7 +238,8 @@ def find_duplicate_concept_id(
         .where(Concept.word_type == row.word_type)
         .where(Concept.description == row.meaning)
         .where(Concept.example_sentence == row.example)
-        .where(Topic.name.like("Oxford%"))
+        .where(Topic.name.like("Vocab %"))
+        .where(~Topic.name.like("Vocab - %"))
         .where(Concept.id.not_in(keep_ids))  # type: ignore[attr-defined]
     ).all()
     if not matches:
@@ -278,7 +279,7 @@ def ensure_topic(session: Session, row: FileRow) -> Topic:
     name = topic_name(row.cefr, row.word_type)
     topic = session.exec(select(Topic).where(Topic.name == name)).first()
     if topic is None:
-        raise RuntimeError(f"Oxford topic not found: {name}")
+        raise RuntimeError(f"Vocab topic not found: {name}")
     return topic
 
 
