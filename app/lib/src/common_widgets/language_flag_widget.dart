@@ -10,6 +10,7 @@ const Set<String> _codesWithAssets = {
   'pl', 'uk',
   'ro',
   'ev', // Elvish (Sindarin) - One Ring image
+  'eo',
 };
 
 /// Shows a language flag as an image when available, otherwise the emoji fallback.
@@ -27,19 +28,51 @@ class LanguageFlagWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final code = languageCode.toLowerCase();
     if (_codesWithAssets.contains(code)) {
-      final radius = size * 0.12;
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: Image.asset(
+      return _framedFlag(
+        context,
+        Image.asset(
           'assets/languages/$code.png',
           width: size,
           fit: BoxFit.contain,
         ),
       );
     }
-    return Text(
-      LanguageEmoji.getEmoji(languageCode),
-      style: TextStyle(fontSize: size, height: 1.0),
+    return _framedFlag(
+      context,
+      Text(
+        LanguageEmoji.getEmoji(languageCode),
+        style: TextStyle(fontSize: size, height: 1.0),
+      ),
+    );
+  }
+
+  /// Subtle border overlaid on the flag's natural bounds (not a forced square).
+  Widget _framedFlag(BuildContext context, Widget flag) {
+    final scheme = Theme.of(context).colorScheme;
+    final radius = size * 0.12;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          flag,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(radius),
+                  border: Border.all(
+                    color: scheme.onSurface.withValues(alpha: 0.30),
+                    width: .5,
+                    strokeAlign: BorderSide.strokeAlignInside,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

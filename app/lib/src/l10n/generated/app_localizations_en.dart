@@ -1143,6 +1143,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get langEv => 'Elvish (Sindarin)';
 
   @override
+  String get langEo => 'Esperanto';
+
+  @override
   String get leaderboardCountLabelCards => 'cards';
 
   @override

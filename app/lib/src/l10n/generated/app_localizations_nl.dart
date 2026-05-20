@@ -1144,6 +1144,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langEv => 'Elfs (Sindarijns)';
 
   @override
+  String get langEo => 'Esperanto';
+
+  @override
   String get leaderboardCountLabelCards => 'kaarten';
 
   @override

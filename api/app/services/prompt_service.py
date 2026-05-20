@@ -11,6 +11,7 @@ LANGUAGE_CODE_TO_NAME = {
     "ee": "Estonian",
     "ev": "Sindarin (Elvish from J.R.R. Tolkien's Lord of the Rings, Romanized Latin script)",
     "el": "Greek",
+    "eo": "Esperanto",
     "en": "English (British)",
     "es": "Spanish",
     "fi": "Finnish",
