@@ -134,6 +134,52 @@ class _DictionaryCardSwipeShellState extends State<DictionaryCardSwipeShell>
     _animateBackToCenter();
   }
 
+  Widget _swipeDirectionTint({
+    required BuildContext context,
+    required bool showRight,
+    required bool showLeft,
+  }) {
+    if (!showRight && !showLeft) {
+      return const SizedBox.shrink();
+    }
+
+    final colorScheme = Theme.of(context).colorScheme;
+    final horizontalGradient = LinearGradient(
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+      colors: showRight
+          ? [
+              Colors.transparent,
+              Colors.green.shade400.withValues(alpha: 0.22),
+              Colors.green.shade500.withValues(alpha: 0.48),
+            ]
+          : [
+              colorScheme.error.withValues(alpha: 0.48),
+              colorScheme.error.withValues(alpha: 0.22),
+              Colors.transparent,
+            ],
+      stops: showRight ? const [0.0, 0.52, 1.0] : const [0.0, 0.48, 1.0],
+    );
+
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) => const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.transparent,
+          Colors.white,
+          Colors.white,
+          Colors.transparent,
+        ],
+        stops: [0.0, 0.1, 0.9, 1.0],
+      ).createShader(bounds),
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: horizontalGradient),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // When disabled mid-dismiss, still apply the fly-off transform (_locked) so the
@@ -158,62 +204,39 @@ class _DictionaryCardSwipeShellState extends State<DictionaryCardSwipeShell>
                 alignment: Alignment.topCenter,
                 clipBehavior: Clip.none,
                 children: [
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedOpacity(
-                      duration: const Duration(milliseconds: 90),
-                      opacity: confidence > 0.02 ? confidence * 0.95 : 0,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.centerLeft,
-                            end: Alignment.centerRight,
-                            colors: showRight
-                                ? [
-                                    Colors.transparent,
-                                    Colors.green.shade400
-                                        .withValues(alpha: 0.08),
-                                    Colors.green.shade500
-                                        .withValues(alpha: 0.22),
-                                  ]
-                                : showLeft
-                                    ? [
-                                        Theme.of(context)
-                                            .colorScheme
-                                            .error
-                                            .withValues(alpha: 0.22),
-                                        Theme.of(context)
-                                            .colorScheme
-                                            .error
-                                            .withValues(alpha: 0.08),
-                                        Colors.transparent,
-                                      ]
-                                    : const [
-                                        Colors.transparent,
-                                        Colors.transparent,
-                                        Colors.transparent,
-                                      ],
-                          ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: -24,
+                    bottom: -24,
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        duration: const Duration(milliseconds: 90),
+                        opacity: confidence > 0.02 ? confidence : 0,
+                        child: _swipeDirectionTint(
+                          context: context,
+                          showRight: showRight,
+                          showLeft: showLeft,
                         ),
                       ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: widget.contentPadding,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.translucent,
-                    onHorizontalDragUpdate: _onPanUpdate,
-                    onHorizontalDragEnd: (details) => _onPanEnd(details, width),
-                    child: Transform.translate(
-                      offset: pose.offset,
-                      child: Transform.rotate(
-                        angle: pose.rotation,
-                        child: cardChild,
+                  Padding(
+                    padding: widget.contentPadding,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.translucent,
+                      onHorizontalDragUpdate: _onPanUpdate,
+                      onHorizontalDragEnd: (details) =>
+                          _onPanEnd(details, width),
+                      child: Transform.translate(
+                        offset: pose.offset,
+                        child: Transform.rotate(
+                          angle: pose.rotation,
+                          child: cardChild,
+                        ),
                       ),
                     ),
                   ),
-                ),
                 ],
               ),
             );
