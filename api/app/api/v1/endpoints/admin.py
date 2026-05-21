@@ -26,6 +26,10 @@ from app.schemas.admin import (
     ConceptAdminTopicSummary,
     ConceptAdminUpdateRequest,
     ConceptAdminUpdateResponse,
+    AdminCronRunListResponse,
+    AdminCronRunLogsResponse,
+    AdminCronRunResponse,
+    AdminCronRunStartRequest,
     ConceptsOverTimeResponse,
     EntryKindCountRow,
     EntryKindDistributionResponse,
@@ -75,6 +79,16 @@ from app.services.admin_concept_service import (
     update_concept_admin,
     validate_concept_list_filters,
 )
+from app.services.admin_cron_run_service import (
+    AdminCronFilterParams,
+    DuplicateRunError,
+    RunNotFoundError,
+    get_logs as get_admin_cron_run_logs,
+    get_run as get_admin_cron_run,
+    list_runs as list_admin_cron_runs,
+    request_cancel as request_admin_cron_run_cancel,
+    start_run as start_admin_cron_run,
+)
 from app.services.content_report_admin_service import (
     get_content_reports_over_time,
     list_content_reports_admin,
@@ -87,6 +101,21 @@ from app.services.image_service import get_concept_image_url
 from app.services.user_service import award_trophies_for_period
 
 router = APIRouter(prefix="/admin", tags=["admin"])
+
+
+def _admin_cron_run_response(row: dict) -> AdminCronRunResponse:
+    return AdminCronRunResponse(
+        id=row["id"],
+        job_type=row["job_type"],
+        status=row["status"],
+        max_items=row["max_items"],
+        matched_concept_count=row.get("matched_concept_count", 0),
+        admin_user_id=row["admin_user_id"],
+        exit_code=row.get("exit_code"),
+        stats=row.get("stats"),
+        started_at=row["started_at"],
+        finished_at=row.get("finished_at"),
+    )
 
 
 class TrophyAwardRequest(BaseModel):
@@ -338,6 +367,90 @@ async def admin_regenerate_concept_image(
         id=concept_id,
         image_url=image_url,
     )
+
+
+@router.post("/cron-runs", response_model=AdminCronRunResponse)
+async def admin_cron_run_start(
+    body: AdminCronRunStartRequest,
+    current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Start a manual prefill job using the current concepts-table filter set."""
+    filters = AdminCronFilterParams(
+        from_s=body.from_,
+        to_s=body.to,
+        entry_kinds=body.entry_kind,
+        cefr_levels=body.cefr,
+        word_types=body.word_type,
+        language_codes=body.language,
+        user_id=body.user_id,
+        term_contains=body.term_contains,
+        description_contains=body.description_contains,
+        topic_ids=body.topic_id,
+        has_image=body.has_image,
+        topic_visibility=body.topic_visibility,
+    )
+    try:
+        row = start_admin_cron_run(
+            session,
+            job_type=body.job_type,
+            max_items=body.max_items,
+            filters=filters,
+            admin_user_id=current_user.id,
+        )
+    except DuplicateRunError as e:
+        raise HTTPException(
+            status_code=http_status.HTTP_409_CONFLICT,
+            detail=str(e),
+        ) from e
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    return _admin_cron_run_response(row)
+
+
+@router.get("/cron-runs", response_model=AdminCronRunListResponse)
+async def admin_cron_runs_list(
+    limit: int = Query(10, ge=1, le=50),
+    _current_user: User = Depends(get_current_admin_user),
+):
+    rows = list_admin_cron_runs(limit=limit)
+    return AdminCronRunListResponse(items=[_admin_cron_run_response(row) for row in rows])
+
+
+@router.get("/cron-runs/{run_id}", response_model=AdminCronRunResponse)
+async def admin_cron_run_status(
+    run_id: str,
+    _current_user: User = Depends(get_current_admin_user),
+):
+    row = get_admin_cron_run(run_id)
+    if row is None:
+        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail="Run not found")
+    return _admin_cron_run_response(row)
+
+
+@router.get("/cron-runs/{run_id}/logs", response_model=AdminCronRunLogsResponse)
+async def admin_cron_run_logs(
+    run_id: str,
+    cursor: int = Query(0, ge=0),
+    _current_user: User = Depends(get_current_admin_user),
+):
+    try:
+        payload = get_admin_cron_run_logs(run_id, cursor=cursor)
+    except RunNotFoundError as e:
+        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+    return AdminCronRunLogsResponse(**payload)
+
+
+@router.post("/cron-runs/{run_id}/cancel", response_model=AdminCronRunResponse)
+async def admin_cron_run_cancel(
+    run_id: str,
+    _current_user: User = Depends(get_current_admin_user),
+):
+    try:
+        row = request_admin_cron_run_cancel(run_id)
+    except RunNotFoundError as e:
+        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail=str(e)) from e
+    return _admin_cron_run_response(row)
 
 
 @router.get("/analytics/concepts-over-time", response_model=ConceptsOverTimeResponse)

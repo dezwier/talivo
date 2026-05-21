@@ -111,8 +111,15 @@ def _normalize_topic_visibilities(values: Optional[Sequence[str]]) -> Optional[L
     return vis
 
 
-def list_concepts_admin(
-    session: Session,
+def validate_image_prefill_admin_filters(has_image: Optional[Sequence[int]]) -> None:
+    """Reject admin filters that only select concepts that already have images."""
+    if _normalize_has_image_flags(has_image) == [1]:
+        raise ValueError(
+            "Image prefill only processes concepts without images; adjust filters."
+        )
+
+
+def _build_concept_admin_filters(
     *,
     from_s: Optional[str],
     to_s: Optional[str],
@@ -126,12 +133,8 @@ def list_concepts_admin(
     topic_ids: Optional[List[int]],
     has_image: Optional[List[int]],
     topic_visibility: Optional[List[str]],
-    sort_by: str,
-    sort_dir: str,
-    skip: int,
-    limit: int,
-) -> Tuple[List[Tuple[Concept, int]], int]:
-    """Paginated concept rows with lemma_count; filters on created_at and optional facets."""
+) -> tuple:
+    """Shared WHERE clauses for admin concept list and cron concept-id resolution."""
     start, end = parse_range(from_s, to_s)
     w: list = [Concept.created_at >= start, Concept.created_at < end]
 
@@ -207,6 +210,80 @@ def list_concepts_admin(
                 )
             )
         )
+
+    return tuple(w)
+
+
+def resolve_concept_ids_for_admin_filters(
+    session: Session,
+    *,
+    from_s: Optional[str],
+    to_s: Optional[str],
+    entry_kinds: Optional[List[str]],
+    cefr_levels: Optional[List[str]],
+    word_types: Optional[List[str]],
+    language_codes: Optional[List[str]],
+    user_id: Optional[int],
+    term_contains: Optional[str],
+    description_contains: Optional[str],
+    topic_ids: Optional[List[int]],
+    has_image: Optional[List[int]],
+    topic_visibility: Optional[List[str]],
+) -> set[int]:
+    """Concept IDs matching admin table filters (no pagination/sort)."""
+    w = _build_concept_admin_filters(
+        from_s=from_s,
+        to_s=to_s,
+        entry_kinds=entry_kinds,
+        cefr_levels=cefr_levels,
+        word_types=word_types,
+        language_codes=language_codes,
+        user_id=user_id,
+        term_contains=term_contains,
+        description_contains=description_contains,
+        topic_ids=topic_ids,
+        has_image=has_image,
+        topic_visibility=topic_visibility,
+    )
+    rows = session.scalars(select(Concept.id).where(*w).order_by(Concept.id)).all()
+    return {int(row) for row in rows if row is not None}
+
+
+def list_concepts_admin(
+    session: Session,
+    *,
+    from_s: Optional[str],
+    to_s: Optional[str],
+    entry_kinds: Optional[List[str]],
+    cefr_levels: Optional[List[str]],
+    word_types: Optional[List[str]],
+    language_codes: Optional[List[str]],
+    user_id: Optional[int],
+    term_contains: Optional[str],
+    description_contains: Optional[str],
+    topic_ids: Optional[List[int]],
+    has_image: Optional[List[int]],
+    topic_visibility: Optional[List[str]],
+    sort_by: str,
+    sort_dir: str,
+    skip: int,
+    limit: int,
+) -> Tuple[List[Tuple[Concept, int]], int]:
+    """Paginated concept rows with lemma_count; filters on created_at and optional facets."""
+    w = _build_concept_admin_filters(
+        from_s=from_s,
+        to_s=to_s,
+        entry_kinds=entry_kinds,
+        cefr_levels=cefr_levels,
+        word_types=word_types,
+        language_codes=language_codes,
+        user_id=user_id,
+        term_contains=term_contains,
+        description_contains=description_contains,
+        topic_ids=topic_ids,
+        has_image=has_image,
+        topic_visibility=topic_visibility,
+    )
 
     count_stmt = select(func.count(Concept.id)).where(*w)
     raw_total = session.scalar(count_stmt)

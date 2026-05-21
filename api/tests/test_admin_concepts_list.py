@@ -8,6 +8,7 @@ from app.core.security import create_access_token
 from app.models.concept_topic import ConceptTopic
 from app.models.models import Concept, Lemma, Topic, User
 from app.models.language import Language
+from app.services.admin_concept_service import resolve_concept_ids_for_admin_filters
 from fastapi.testclient import TestClient
 
 
@@ -437,6 +438,64 @@ def test_admin_regenerate_concept_image(client: TestClient, monkeypatch):
     )
     assert response.status_code == 200
     assert response.json()["image_url"] == f"/assets/{concept_id}.jpg"
+
+
+def test_resolve_concept_ids_matches_list_total(client: TestClient, monkeypatch):
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        concept_no_image = Concept(
+            user_id=1,
+            term="Resolver alpha",
+            cefr="A1",
+            created_at=datetime(2024, 12, 1, 12, 0, 0),
+        )
+        concept_with_image = Concept(
+            user_id=1,
+            term="Resolver beta",
+            cefr="A1",
+            created_at=datetime(2024, 12, 2, 12, 0, 0),
+        )
+        session.add(concept_no_image)
+        session.add(concept_with_image)
+        session.commit()
+        with_image_id = concept_with_image.id
+        no_image_id = concept_no_image.id
+
+    monkeypatch.setattr(
+        "app.services.admin_concept_service.get_concept_ids_with_images",
+        lambda: {with_image_id},
+    )
+
+    with Session(engine) as session:
+        ids = resolve_concept_ids_for_admin_filters(
+            session,
+            from_s="2024-12-01",
+            to_s="2024-12-31",
+            entry_kinds=None,
+            cefr_levels=["A1"],
+            word_types=None,
+            language_codes=None,
+            user_id=None,
+            term_contains=None,
+            description_contains=None,
+            topic_ids=None,
+            has_image=[0],
+            topic_visibility=None,
+        )
+
+    response = client.get(
+        "/api/v1/admin/concepts",
+        params={
+            "from": "2024-12-01",
+            "to": "2024-12-31",
+            "cefr": "A1",
+            "has_image": 0,
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["total"] == len(ids)
+    assert ids == {no_image_id}
 
 
 def test_admin_concepts_dimensions(client: TestClient):

@@ -34,7 +34,7 @@ import logging
 import sys
 import time
 from collections import Counter
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlparse
 
 from sqlalchemy.exc import OperationalError
@@ -47,6 +47,7 @@ from app.services.lemma_generation_usage import (
     print_lemma_generation_run_report,
 )
 from app.crons.topic_filter import resolve_topic_filter
+from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist
 from app.core.config import settings
 from app.core.database import engine
 from app.models.concept import Concept
@@ -356,11 +357,19 @@ def run(
     topic_filter: set[int] | None,
     dry_run: bool,
     cost_stats: LemmaGenerationRunStats | None = None,
+    concept_ids_allowlist: set[int] | None = None,
+    run_context: PrefillRunContext | None = None,
 ) -> dict[str, Any]:
+    ctx = run_context or PrefillRunContext()
     candidates = _candidate_rows(
         session,
         language_filter=language_filter,
         topic_filter=topic_filter,
+    )
+    candidates = filter_by_concept_allowlist(
+        candidates,
+        concept_ids_allowlist,
+        lambda row: row[0],
     )
     n_candidates = len(candidates)
 
@@ -399,6 +408,10 @@ def run(
     }
 
     for concept_id, language_code, eligible_users, direct_users, public_users in candidates:
+        if ctx.cancelled():
+            stats["cancelled"] = True
+            print("Cancelled by request.", flush=True)
+            break
         if stats["filled"] >= max_items and not dry_run:
             break
         if dry_run and stats["dry_run_list_len"] >= max_items:
@@ -555,6 +568,9 @@ def run_prefill_job(
     languages: list[str] | None = None,
     topics: list[str | int] | None = None,
     dry_run: bool = False,
+    concept_ids_allowlist: set[int] | None = None,
+    should_cancel: Callable[[], bool] | None = None,
+    log_line: Callable[[str], None] | None = None,
 ) -> int:
     if languages is not None and len(languages) == 0:
         print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
@@ -587,6 +603,7 @@ def run_prefill_job(
     ):
         logging.getLogger(noisy_logger).setLevel(logging.ERROR)
     cost_stats = LemmaGenerationRunStats()
+    run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line)
     exit_code = 0
     try:
         with Session(engine) as session:
@@ -597,6 +614,8 @@ def run_prefill_job(
                 topic_filter=topic_filter_set,
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
+                concept_ids_allowlist=concept_ids_allowlist,
+                run_context=run_context,
             )
         print("=== lemma_prefill: end overview ===", flush=True)
         print(

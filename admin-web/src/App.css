@@ -958,6 +958,103 @@ select {
   min-width: 10rem;
 }
 
+.concept-cron-panel {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-subtle, #e5e7eb);
+}
+
+.concept-cron-filter-summary {
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.concept-cron-jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.concept-cron-job-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.concept-cron-job-label {
+  min-width: 10rem;
+  font-weight: 500;
+}
+
+.concept-cron-max-items {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+
+.concept-cron-max-items input {
+  width: 5rem;
+}
+
+.concept-cron-log-panel {
+  margin-top: 0.5rem;
+}
+
+.concept-cron-log-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.concept-cron-status {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cron-status-running {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.cron-status-completed {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.cron-status-cancelled {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.cron-status-failed {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.concept-cron-log-output {
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0;
+  padding: 0.75rem;
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
 .concepts-table-wrap {
   max-height: min(70vh, 52rem);
   overflow: auto;
