@@ -712,6 +712,19 @@ def request_cancel(run_id: str) -> dict[str, Any]:
         raise RunNotFoundError(run_id)
     if run.get("status") not in ACTIVE_STATUSES:
         return run
-    _get_store().request_cancel(run_id)
+    store = _get_store()
+    if run.get("cancel_requested"):
+        store.append_log(run_id, "Force-cancelled from admin.")
+        store.update_run(
+            run_id,
+            status="cancelled",
+            exit_code=0,
+            finished_at=_utcnow(),
+        )
+        store.clear_active_run(str(run["job_type"]), run_id)
+        updated = get_run(run_id)
+        return updated or run
+    store.request_cancel(run_id)
+    store.append_log(run_id, "Cancel requested; stopping as soon as the current step finishes.")
     updated = get_run(run_id)
     return updated or run

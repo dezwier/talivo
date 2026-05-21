@@ -206,10 +206,14 @@ function CronJobColumn({
             <button
               type="button"
               className="btn-sm btn-danger"
-              disabled={isCancelling || cancelPending}
+              disabled={isCancelling}
               onClick={onCancel}
             >
-              {isCancelling || cancelPending ? 'Cancelling…' : 'Cancel'}
+              {isCancelling
+                ? 'Cancelling…'
+                : cancelPending
+                  ? 'Force stop'
+                  : 'Cancel'}
             </button>
           )}
         </div>
