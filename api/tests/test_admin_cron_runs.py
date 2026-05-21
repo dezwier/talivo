@@ -333,3 +333,54 @@ def test_admin_cron_run_start_returns_503_without_redis_in_production(
         headers=headers,
     )
     assert response.status_code == 503
+
+
+def test_list_runs_includes_active_run_outside_recent_limit():
+    reset_admin_cron_run_store_for_tests()
+    from datetime import timedelta, timezone
+
+    from app.services.admin_cron_run_service import _get_store, list_runs
+
+    store = _get_store()
+    active_id = "active-lemma-run"
+    store.create_run(
+        {
+            "id": active_id,
+            "job_type": "lemma_prefill",
+            "status": "running",
+            "max_items": 10,
+            "matched_concept_count": 3,
+            "admin_user_id": 1,
+            "exit_code": None,
+            "stats_json": None,
+            "filters_json": "{}",
+            "cancel_requested": False,
+            "started_at": datetime(2025, 1, 1, tzinfo=timezone.utc),
+            "finished_at": None,
+        }
+    )
+    store.set_active_run("lemma_prefill", active_id)
+
+    for index in range(35):
+        started_at = datetime(2025, 3, 1, tzinfo=timezone.utc) + timedelta(days=index)
+        store.create_run(
+            {
+                "id": f"completed-{index}",
+                "job_type": "lemma_prefill",
+                "status": "completed",
+                "max_items": 1,
+                "matched_concept_count": 0,
+                "admin_user_id": 1,
+                "exit_code": 0,
+                "stats_json": None,
+                "filters_json": "{}",
+                "cancel_requested": False,
+                "started_at": started_at,
+                "finished_at": started_at + timedelta(hours=1),
+            }
+        )
+
+    rows = list_runs(limit=30)
+    ids = {row["id"] for row in rows}
+    assert active_id in ids
+    assert any(row["status"] == "running" for row in rows)

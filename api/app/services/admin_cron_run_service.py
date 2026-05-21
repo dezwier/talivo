@@ -702,7 +702,24 @@ def get_run(run_id: str) -> Optional[dict[str, Any]]:
 
 
 def list_runs(*, limit: int = 10) -> list[dict[str, Any]]:
-    return _get_store().list_runs(limit=limit)
+    store = _get_store()
+    recent = store.list_runs(limit=limit)
+    by_id: dict[str, dict[str, Any]] = {str(row["id"]): row for row in recent}
+
+    for job_type in ALLOWED_JOB_TYPES:
+        active_id = store.get_active_run_id(job_type)
+        if not active_id or active_id in by_id:
+            continue
+        active = store.get_run(active_id)
+        if active is None or active.get("status") not in ACTIVE_STATUSES:
+            store.clear_active_run(job_type, active_id)
+            continue
+        by_id[active_id] = active
+
+    merged = sorted(by_id.values(), key=lambda row: row.get("started_at") or "", reverse=True)
+    active_rows = [row for row in merged if row.get("status") in ACTIVE_STATUSES]
+    inactive_rows = [row for row in merged if row.get("status") not in ACTIVE_STATUSES]
+    return active_rows + inactive_rows[:limit]
 
 
 def get_logs(run_id: str, *, cursor: int = 0) -> dict[str, Any]:
