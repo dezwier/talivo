@@ -533,6 +533,16 @@ def _execute_run(
     tee_stdout: bool = False,
 ) -> None:
     store = _get_store()
+    if store.is_cancel_requested(run_id):
+        store.append_log(run_id, "Cancelled before execution started.")
+        store.update_run(
+            run_id,
+            status="cancelled",
+            exit_code=0,
+            finished_at=_utcnow(),
+        )
+        store.clear_active_run(job_type, run_id)
+        return
     store.update_run(run_id, status="running")
 
     def append_log(line: str) -> None:
@@ -582,6 +592,16 @@ def execute_admin_cron_run(run_id: str, *, tee_stdout: bool = False) -> None:
     if run is None:
         return
     if run.get("status") not in ACTIVE_STATUSES:
+        return
+    if run.get("cancel_requested"):
+        store.append_log(run_id, "Skipped: cancel was requested before this run started.")
+        store.update_run(
+            run_id,
+            status="cancelled",
+            exit_code=0,
+            finished_at=_utcnow(),
+        )
+        store.clear_active_run(str(run["job_type"]), run_id)
         return
 
     filters_raw = run.get("filters")
@@ -748,6 +768,17 @@ def request_cancel(run_id: str) -> dict[str, Any]:
     if run.get("status") not in ACTIVE_STATUSES:
         return run
     store = _get_store()
+    if run.get("status") == "pending":
+        store.append_log(run_id, "Cancelled while queued.")
+        store.update_run(
+            run_id,
+            status="cancelled",
+            exit_code=0,
+            finished_at=_utcnow(),
+        )
+        store.clear_active_run(str(run["job_type"]), run_id)
+        updated = get_run(run_id)
+        return updated or run
     if run.get("cancel_requested"):
         store.append_log(run_id, "Force-cancelled from admin.")
         store.update_run(

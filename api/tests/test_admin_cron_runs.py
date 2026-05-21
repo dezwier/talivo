@@ -386,7 +386,38 @@ def test_list_runs_includes_active_run_outside_recent_limit():
     assert any(row["status"] == "running" for row in rows)
 
 
-def test_admin_cron_run_logs_stay_isolated_under_overlap():
+def test_request_cancel_pending_run_marks_cancelled_immediately():
+    reset_admin_cron_run_store_for_tests()
+    from datetime import timezone
+
+    from app.services.admin_cron_run_service import _get_store, request_cancel
+
+    store = _get_store()
+    run_id = "pending-lemma-run"
+    store.create_run(
+        {
+            "id": run_id,
+            "job_type": "lemma_prefill",
+            "status": "pending",
+            "max_items": 10,
+            "matched_concept_count": 1,
+            "admin_user_id": 1,
+            "exit_code": None,
+            "stats_json": None,
+            "filters_json": "{}",
+            "cancel_requested": False,
+            "started_at": datetime(2025, 1, 1, tzinfo=timezone.utc),
+            "finished_at": None,
+        }
+    )
+    store.set_active_run("lemma_prefill", run_id)
+
+    updated = request_cancel(run_id)
+    assert updated["status"] == "cancelled"
+    assert updated["finished_at"] is not None
+    assert store.get_active_run_id("lemma_prefill") is None
+    logs, _ = store.get_logs(run_id, 0)
+    assert logs == ["Cancelled while queued."]
     reset_admin_cron_run_store_for_tests()
     import threading
     from datetime import timezone

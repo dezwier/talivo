@@ -337,6 +337,7 @@ class AdminCronRunResponse(BaseModel):
     admin_user_id: int
     exit_code: Optional[int] = None
     stats: Optional[dict] = None
+    cancel_requested: bool = False
     started_at: datetime
     finished_at: Optional[datetime] = None
 

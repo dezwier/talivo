@@ -113,6 +113,7 @@ def _admin_cron_run_response(row: dict) -> AdminCronRunResponse:
         admin_user_id=row["admin_user_id"],
         exit_code=row.get("exit_code"),
         stats=row.get("stats"),
+        cancel_requested=bool(row.get("cancel_requested")),
         started_at=row["started_at"],
         finished_at=row.get("finished_at"),
     )
