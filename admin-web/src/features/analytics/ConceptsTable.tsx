@@ -5,12 +5,14 @@ import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import {
   deleteConcept,
   listConceptsAdmin,
+  regenerateConceptImageAdmin,
   type ConceptAdminLemmaSummary,
   type ConceptAdminListItem,
   type ConceptSortColumn,
   type ConceptSortDir,
 } from '../../lib/contracts/adminConceptContract'
 import type { EntryKind } from '../../lib/contracts/adminAnalyticsContract'
+import { assetUrl } from '../../lib/config'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
 import { ConceptEditModal } from './ConceptEditModal'
 
@@ -22,9 +24,7 @@ const SORT_COLUMNS: { key: ConceptSortColumn; label: string }[] = [
   { key: 'example_sentence', label: 'Example' },
   { key: 'word_type', label: 'Word type' },
   { key: 'attribution', label: 'Attribution' },
-  { key: 'photo_created_at', label: 'Photo at' },
   { key: 'user_id', label: 'User' },
-  { key: 'updated_by_user_id', label: 'Updated by' },
   { key: 'created_at', label: 'Created' },
   { key: 'updated_at', label: 'Updated' },
   { key: 'lemma_count', label: 'Lemmas' },
@@ -51,8 +51,6 @@ function renderConceptCell(row: ConceptAdminListItem, column: ConceptSortColumn)
       return String(row.id)
     case 'user_id':
       return row.user_id != null ? String(row.user_id) : '—'
-    case 'updated_by_user_id':
-      return row.updated_by_user_id != null ? String(row.updated_by_user_id) : '—'
     case 'term':
       return cellText(row.term, 48)
     case 'description':
@@ -65,8 +63,6 @@ function renderConceptCell(row: ConceptAdminListItem, column: ConceptSortColumn)
       return row.word_type ?? '—'
     case 'attribution':
       return cellText(row.attribution, 40)
-    case 'photo_created_at':
-      return formatDt(row.photo_created_at)
     case 'created_at':
       return formatDt(row.created_at)
     case 'updated_at':
@@ -127,6 +123,126 @@ function computeLemmaPopoverPos(btn: HTMLButtonElement, lemmaCount: number) {
     top = Math.max(8, rect.top - height - 6)
   }
   return { top, left }
+}
+
+function ConceptImagePreviewButton({
+  conceptId,
+  imageUrl: initialImageUrl,
+  onImageUpdated,
+}: {
+  conceptId: number
+  imageUrl: string | null
+  onImageUpdated: () => void
+}) {
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const popoverRef = useRef<HTMLDivElement>(null)
+  const hideTimerRef = useRef<number | null>(null)
+  const [open, setOpen] = useState(false)
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const [imageUrl, setImageUrl] = useState(initialImageUrl)
+  const [cacheBust, setCacheBust] = useState(0)
+  const [regenerating, setRegenerating] = useState(false)
+  const [regenErr, setRegenErr] = useState<string | null>(null)
+
+  useEffect(() => {
+    setImageUrl(initialImageUrl)
+  }, [initialImageUrl, conceptId])
+
+  function clearHideTimer() {
+    if (hideTimerRef.current != null) {
+      window.clearTimeout(hideTimerRef.current)
+      hideTimerRef.current = null
+    }
+  }
+
+  function scheduleHide() {
+    clearHideTimer()
+    hideTimerRef.current = window.setTimeout(() => {
+      setOpen(false)
+      setPos(null)
+    }, 120)
+  }
+
+  function showPreview() {
+    if (!btnRef.current) return
+    clearHideTimer()
+    const rect = btnRef.current.getBoundingClientRect()
+    const width = 240
+    const height = 300
+    let left = rect.right - width
+    left = Math.max(8, Math.min(left, window.innerWidth - width - 8))
+    let top = rect.bottom + 6
+    if (top + height > window.innerHeight - 8) {
+      top = Math.max(8, rect.top - height - 6)
+    }
+    setPos({ top, left })
+    setOpen(true)
+  }
+
+  async function onRegenerate() {
+    setRegenerating(true)
+    setRegenErr(null)
+    try {
+      const result = await regenerateConceptImageAdmin(conceptId)
+      setImageUrl(result.image_url)
+      setCacheBust(Date.now())
+      onImageUpdated()
+    } catch (e: unknown) {
+      setRegenErr(e instanceof Error ? e.message : 'Regenerate failed')
+    } finally {
+      setRegenerating(false)
+    }
+  }
+
+  useEffect(() => () => clearHideTimer(), [])
+
+  const previewSrc =
+    imageUrl != null && imageUrl !== ''
+      ? `${assetUrl(imageUrl)}${cacheBust ? `?t=${cacheBust}` : ''}`
+      : null
+
+  return (
+    <>
+      <button
+        ref={btnRef}
+        type="button"
+        className="btn-sm"
+        title="Hover to preview image"
+        onMouseEnter={showPreview}
+        onMouseLeave={scheduleHide}
+        onFocus={showPreview}
+        onBlur={scheduleHide}
+      >
+        Image
+      </button>
+      {open && pos &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            className="concept-image-preview"
+            style={{ top: pos.top, left: pos.left }}
+            onMouseEnter={clearHideTimer}
+            onMouseLeave={scheduleHide}
+          >
+            {previewSrc ? (
+              <img src={previewSrc} alt="" />
+            ) : (
+              <p className="concept-image-preview-empty muted">No image</p>
+            )}
+            <button
+              type="button"
+              className="btn-sm concept-image-regenerate-btn"
+              disabled={regenerating}
+              onClick={() => void onRegenerate()}
+            >
+              {regenerating ? 'Regenerating…' : 'Regenerate'}
+            </button>
+            {regenErr && <p className="error concept-image-regen-err">{regenErr}</p>}
+          </div>,
+          document.body,
+        )}
+    </>
+  )
 }
 
 function LemmasPopoverButton({ lemmas }: { lemmas: ConceptAdminLemmaSummary[] }) {
@@ -478,6 +594,13 @@ export function ConceptsTable({
                         Edit
                       </button>
                       <LemmasPopoverButton lemmas={row.lemmas ?? []} />
+                      <ConceptImagePreviewButton
+                        conceptId={row.id}
+                        imageUrl={row.image_url}
+                        onImageUpdated={() => {
+                          void queryClient.invalidateQueries({ queryKey: ['admin', 'concepts'] })
+                        }}
+                      />
                       <button
                         type="button"
                         className="btn-sm btn-danger"

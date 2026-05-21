@@ -204,6 +204,31 @@ def test_admin_update_concept_regenerates_lemmas(client: TestClient, monkeypatch
     assert response2.json()["lemmas_regenerated"] is False
 
 
+def test_admin_regenerate_concept_image(client: TestClient, monkeypatch):
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        concept = Concept(user_id=1, term="Picture me", description="A test card")
+        session.add(concept)
+        session.commit()
+        concept_id = concept.id
+
+    monkeypatch.setattr(
+        "app.services.admin_concept_service.generate_concept_image_logic",
+        lambda session, request: None,
+    )
+    monkeypatch.setattr(
+        "app.services.admin_concept_service.get_concept_image_url",
+        lambda cid: f"/assets/{cid}.jpg",
+    )
+
+    response = client.post(
+        f"/api/v1/admin/concepts/{concept_id}/regenerate-image",
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["image_url"] == f"/assets/{concept_id}.jpg"
+
+
 def test_admin_concepts_dimensions(client: TestClient):
     with Session(engine) as session:
         headers = _admin_headers(session)

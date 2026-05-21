@@ -15,11 +15,13 @@ from app.core.security import get_current_admin_user
 from app.models.content_report import ContentReport
 from app.models.models import User
 from app.utils.assets_utils import resolve_local_asset_path
+from app.core.exceptions import InfrastructureError
 from app.schemas.admin import (
     ConceptAdminDimensionsResponse,
     ConceptAdminLemmaSummary,
     ConceptAdminListItem,
     ConceptAdminListResponse,
+    ConceptAdminRegenerateImageResponse,
     ConceptAdminUpdateRequest,
     ConceptAdminUpdateResponse,
     ConceptsOverTimeResponse,
@@ -64,6 +66,7 @@ from app.services.admin_concept_service import (
     fetch_concept_lemma_summaries,
     get_concept_filter_dimensions,
     list_concepts_admin,
+    regenerate_concept_image_admin,
     regenerate_concept_lemmas_for_admin,
     update_concept_admin,
     validate_concept_list_filters,
@@ -76,6 +79,7 @@ from app.services.content_report_admin_service import (
     patch_content_report,
     validate_content_report_filters,
 )
+from app.services.image_service import get_concept_image_url
 from app.services.user_service import award_trophies_for_period
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -214,6 +218,7 @@ async def admin_concepts_list(
                 ConceptAdminLemmaSummary(**row)
                 for row in lemmas_by_concept.get(concept.id, [])
             ],
+            image_url=get_concept_image_url(concept.id),
         )
         for concept, lemma_count in rows
     ]
@@ -265,6 +270,33 @@ async def admin_update_concept(
         attribution=concept.attribution,
         lemmas_regenerated=languages_regenerated > 0,
         languages_regenerated=languages_regenerated,
+    )
+
+
+@router.post(
+    "/concepts/{concept_id}/regenerate-image",
+    response_model=ConceptAdminRegenerateImageResponse,
+)
+async def admin_regenerate_concept_image(
+    concept_id: int,
+    _current_user: User = Depends(get_current_admin_user),
+):
+    """Generate and store a new AI image for a concept (same logic as app regenerate)."""
+    try:
+        image_url = await asyncio.to_thread(regenerate_concept_image_admin, concept_id)
+    except ValueError as e:
+        msg = str(e)
+        if "not found" in msg.lower():
+            raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail=msg) from e
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=msg) from e
+    except InfrastructureError as e:
+        raise HTTPException(
+            status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(e),
+        ) from e
+    return ConceptAdminRegenerateImageResponse(
+        id=concept_id,
+        image_url=image_url,
     )
 
 

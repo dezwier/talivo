@@ -238,6 +238,7 @@ class ConceptAdminListItem(BaseModel):
     updated_at: Optional[datetime] = None
     lemma_count: int = Field(..., ge=0)
     lemmas: List[ConceptAdminLemmaSummary] = Field(default_factory=list)
+    image_url: Optional[str] = None
 
 
 class ConceptAdminListResponse(BaseModel):
@@ -266,6 +267,11 @@ class ConceptAdminUpdateResponse(BaseModel):
     attribution: Optional[str] = None
     lemmas_regenerated: bool = False
     languages_regenerated: int = Field(0, ge=0)
+
+
+class ConceptAdminRegenerateImageResponse(BaseModel):
+    id: int
+    image_url: Optional[str] = None
 
 
 class ConceptAdminDimensionsResponse(BaseModel):

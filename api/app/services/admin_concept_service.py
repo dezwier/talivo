@@ -12,6 +12,8 @@ from app.models.models import Concept, Lemma
 from app.services.concept_service.acl import user_can_edit_concept
 from app.services.lemma_generation_service import run_batch_lemma_generation_sync
 from app.services.lemma_script_service import build_default_script_text_subquery
+from app.schemas.concept import GenerateImageRequest
+from app.services.image_service import generate_concept_image_logic, get_concept_image_url
 from app.utils.date_range import parse_range
 from app.utils.text_utils import ensure_description_capitalized
 
@@ -319,3 +321,18 @@ def regenerate_concept_lemmas_for_admin(concept_id: int) -> int:
         notify_card_ready=True,
     )
     return len(language_codes)
+
+
+def regenerate_concept_image_admin(concept_id: int) -> Optional[str]:
+    """Generate and store a new AI concept image; returns public image URL if file exists."""
+    from app.core.database import engine
+
+    with Session(engine) as session:
+        concept = session.get(Concept, concept_id)
+        if not concept:
+            raise ValueError(f"Concept with id {concept_id} not found")
+        generate_concept_image_logic(
+            session,
+            GenerateImageRequest(concept_id=concept_id),
+        )
+    return get_concept_image_url(concept_id)

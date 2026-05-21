@@ -1099,6 +1099,48 @@ select {
   flex: 1;
 }
 
+.concept-image-preview {
+  position: fixed;
+  z-index: 1000;
+  width: 240px;
+  padding: 0.35rem;
+  background: var(--surface-elevated, var(--surface));
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.22);
+  pointer-events: auto;
+}
+
+.concept-image-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.concept-image-preview-empty {
+  margin: 0 0 0.5rem;
+  min-height: 4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  font-size: 0.82rem;
+}
+
+.concept-image-regenerate-btn {
+  width: 100%;
+  margin-top: 0.45rem;
+}
+
+.concept-image-regen-err {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+}
+
 .concept-edit-hint {
   margin: 0;
   font-size: 0.82rem;
