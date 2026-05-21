@@ -3,6 +3,7 @@ import {
   cancelCronRun,
   getCronRun,
   getCronRunLogs,
+  listCronRuns,
   startCronRun,
   type AdminCronJobType,
   type AdminCronRunFilters,
@@ -10,6 +11,12 @@ import {
   type AdminCronRunStatus,
 } from '../../lib/contracts/adminCronRunContract'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
+
+const JOB_TYPES: AdminCronJobType[] = [
+  'image_prefill',
+  'lemma_prefill',
+  'grammar_breakdown_prefill',
+]
 
 const JOBS: {
   type: AdminCronJobType
@@ -38,6 +45,14 @@ const JOBS: {
 
 const ACTIVE_STATUSES = new Set<AdminCronRunStatus>(['pending', 'running'])
 
+function emptyJobRecord<T>(value: T): Record<AdminCronJobType, T> {
+  return {
+    image_prefill: value,
+    lemma_prefill: value,
+    grammar_breakdown_prefill: value,
+  }
+}
+
 function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Request failed'
 }
@@ -58,34 +73,187 @@ function statusClass(status: AdminCronRunStatus): string {
   }
 }
 
+function matchedCountLabel(jobType: AdminCronJobType, count: number | undefined): string {
+  const n = count ?? '—'
+  switch (jobType) {
+    case 'image_prefill':
+      return `${n} concepts without images`
+    case 'lemma_prefill':
+      return `${n} lemma candidates`
+    case 'grammar_breakdown_prefill':
+      return `${n} breakdown candidates`
+    default:
+      return `${n} matched`
+  }
+}
+
+function latestRunForJob(
+  items: AdminCronRunResponse[],
+  jobType: AdminCronJobType,
+): AdminCronRunResponse | null {
+  const forJob = items.filter((run) => run.job_type === jobType)
+  return forJob.find((run) => ACTIVE_STATUSES.has(run.status)) ?? forJob[0] ?? null
+}
+
 type ConceptCronPanelProps = {
   filters: AdminCronRunFilters
   dimLanguages: { language_code: string; language_name: string }[]
   dimLoading: boolean
 }
 
+type CronJobColumnProps = {
+  job: (typeof JOBS)[number]
+  run: AdminCronRunResponse | null
+  logLines: string[]
+  restoring: boolean
+  error: string | null
+  maxItems: number
+  prefillLanguages: string[]
+  languageOptions: { value: string; label: string }[]
+  dimLoading: boolean
+  isRunning: boolean
+  isStarting: boolean
+  isCancelling: boolean
+  logRef: (node: HTMLPreElement | null) => void
+  onMaxItemsChange: (value: number) => void
+  onPrefillLanguagesChange: (values: string[]) => void
+  onStart: () => void
+  onCancel: () => void
+}
+
+function CronJobColumn({
+  job,
+  run,
+  logLines,
+  restoring,
+  error,
+  maxItems,
+  prefillLanguages,
+  languageOptions,
+  dimLoading,
+  isRunning,
+  isStarting,
+  isCancelling,
+  logRef,
+  onMaxItemsChange,
+  onPrefillLanguagesChange,
+  onStart,
+  onCancel,
+}: CronJobColumnProps) {
+  const isActive = run != null && ACTIVE_STATUSES.has(run.status)
+
+  return (
+    <div className="concept-cron-column">
+      <div className="concept-cron-column-header">
+        <h4>{job.label}</h4>
+        {job.note && <p className="muted concept-cron-job-note">{job.note}</p>}
+      </div>
+
+      <div className="concept-cron-column-controls">
+        {job.showLanguagePicker && (
+          <MultiSelectDropdown
+            title="Prefill languages"
+            loading={dimLoading}
+            emptyText="No languages"
+            allSummary="All languages"
+            options={languageOptions}
+            selected={prefillLanguages}
+            onChange={onPrefillLanguagesChange}
+          />
+        )}
+        <label className="concept-cron-max-items">
+          <span>Max</span>
+          <input
+            type="number"
+            min={1}
+            max={10000}
+            value={maxItems}
+            disabled={isRunning || isStarting}
+            onChange={(e) => {
+              const value = Number(e.target.value)
+              if (!Number.isFinite(value)) return
+              onMaxItemsChange(Math.max(1, Math.min(10000, Math.trunc(value))))
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="btn-sm"
+          disabled={isRunning || isStarting}
+          onClick={onStart}
+        >
+          {isStarting ? 'Starting…' : isRunning ? 'Running…' : 'Run'}
+        </button>
+      </div>
+
+      {error && <p className="error concept-cron-column-error">{error}</p>}
+
+      <div className="concept-cron-log-panel">
+        <div className="concept-cron-log-header">
+          {run ? (
+            <>
+              <span className={`concept-cron-status ${statusClass(run.status)}`}>{run.status}</span>
+              <span className="muted concept-cron-matched">
+                matched {matchedCountLabel(job.type, run.matched_concept_count)}
+              </span>
+            </>
+          ) : (
+            <span className="muted">No runs yet</span>
+          )}
+          {isActive && (
+            <button
+              type="button"
+              className="btn-sm btn-danger"
+              disabled={isCancelling}
+              onClick={onCancel}
+            >
+              {isCancelling ? 'Cancelling…' : 'Cancel'}
+            </button>
+          )}
+        </div>
+        <pre ref={logRef} className="concept-cron-log-output">
+          {restoring
+            ? 'Loading log output…'
+            : logLines.length > 0
+              ? logLines.join('\n')
+              : run
+                ? 'Waiting for log output…'
+                : 'Run this job to see output here.'}
+        </pre>
+      </div>
+    </div>
+  )
+}
+
 export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptCronPanelProps) {
-  const [maxItemsByJob, setMaxItemsByJob] = useState<Record<AdminCronJobType, number>>({
-    image_prefill: 100,
-    lemma_prefill: 100,
-    grammar_breakdown_prefill: 100,
-  })
+  const [maxItemsByJob, setMaxItemsByJob] = useState<Record<AdminCronJobType, number>>(
+    emptyJobRecord(100),
+  )
   const [prefillLanguagesByJob, setPrefillLanguagesByJob] = useState<
     Record<'lemma_prefill' | 'grammar_breakdown_prefill', string[]>
   >({
     lemma_prefill: [],
     grammar_breakdown_prefill: [],
   })
-  const [activeByJob, setActiveByJob] = useState<Partial<Record<AdminCronJobType, AdminCronRunResponse>>>(
+  const [runByJob, setRunByJob] = useState<Partial<Record<AdminCronJobType, AdminCronRunResponse>>>(
     {},
   )
-  const [focusedRun, setFocusedRun] = useState<AdminCronRunResponse | null>(null)
-  const [logLines, setLogLines] = useState<string[]>([])
-  const [logCursor, setLogCursor] = useState(0)
-  const [panelErr, setPanelErr] = useState<string | null>(null)
+  const [logLinesByJob, setLogLinesByJob] = useState<Record<AdminCronJobType, string[]>>(
+    emptyJobRecord([]),
+  )
+  const [logCursorByJob, setLogCursorByJob] = useState<Record<AdminCronJobType, number>>(
+    emptyJobRecord(0),
+  )
+  const [errorByJob, setErrorByJob] = useState<Partial<Record<AdminCronJobType, string>>>({})
   const [startingJob, setStartingJob] = useState<AdminCronJobType | null>(null)
-  const [cancelling, setCancelling] = useState(false)
-  const logRef = useRef<HTMLPreElement>(null)
+  const [cancellingByJob, setCancellingByJob] = useState<Record<AdminCronJobType, boolean>>(
+    emptyJobRecord(false),
+  )
+  const [restoringRuns, setRestoringRuns] = useState(true)
+
+  const logCursorRefs = useRef<Record<AdminCronJobType, number>>(emptyJobRecord(0))
+  const logRefs = useRef<Record<AdminCronJobType, HTMLPreElement | null>>(emptyJobRecord(null))
+  const runByJobRef = useRef(runByJob)
 
   const languageOptions = useMemo(
     () =>
@@ -96,74 +264,130 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
     [dimLanguages],
   )
 
-  const focusedRunId = focusedRun?.id ?? null
-  const focusedStatus = focusedRun?.status ?? null
-  const focusedActive =
-    focusedStatus != null && ACTIVE_STATUSES.has(focusedStatus)
+  const activeRunIds = useMemo(
+    () =>
+      JOB_TYPES.map((jobType) => runByJob[jobType])
+        .filter((run): run is AdminCronRunResponse => run != null && ACTIVE_STATUSES.has(run.status))
+        .map((run) => run.id)
+        .sort()
+        .join(','),
+    [runByJob],
+  )
 
   useEffect(() => {
-    if (focusedRunId == null || !focusedActive) return undefined
+    runByJobRef.current = runByJob
+  }, [runByJob])
+
+  useEffect(() => {
+    logCursorRefs.current = { ...logCursorByJob }
+  }, [logCursorByJob])
+
+  useEffect(() => {
     let cancelled = false
 
-    async function poll() {
+    async function restoreRuns() {
+      setRestoringRuns(true)
+      setErrorByJob({})
       try {
-        const [run, logs] = await Promise.all([
-          getCronRun(focusedRunId),
-          getCronRunLogs(focusedRunId, logCursor),
-        ])
+        const { items } = await listCronRuns(30)
         if (cancelled) return
-        setFocusedRun(run)
-        setActiveByJob((prev) => ({ ...prev, [run.job_type]: run }))
-        if (logs.lines.length > 0) {
-          setLogLines((prev) => [...prev, ...logs.lines])
-          setLogCursor(logs.cursor)
-        }
-        if (!ACTIVE_STATUSES.has(logs.status)) {
-          setActiveByJob((prev) => {
-            const next = { ...prev }
-            if (next[run.job_type]?.id === run.id) {
-              delete next[run.job_type]
-            }
-            return next
-          })
-        }
+
+        const nextRuns: Partial<Record<AdminCronJobType, AdminCronRunResponse>> = {}
+        const nextLogs = emptyJobRecord<string[]>([])
+        const nextCursors = emptyJobRecord(0)
+
+        await Promise.all(
+          JOB_TYPES.map(async (jobType) => {
+            const run = latestRunForJob(items, jobType)
+            if (run == null) return
+            nextRuns[jobType] = run
+            const logs = await getCronRunLogs(run.id, 0)
+            nextLogs[jobType] = logs.lines
+            nextCursors[jobType] = logs.cursor
+          }),
+        )
+
+        if (cancelled) return
+        setRunByJob(nextRuns)
+        setLogLinesByJob(nextLogs)
+        setLogCursorByJob(nextCursors)
+        logCursorRefs.current = nextCursors
       } catch (e: unknown) {
-        if (!cancelled) setPanelErr(errMessage(e))
+        if (!cancelled) {
+          setErrorByJob({ image_prefill: errMessage(e) })
+        }
+      } finally {
+        if (!cancelled) setRestoringRuns(false)
       }
     }
 
-    void poll()
-    const timer = window.setInterval(() => void poll(), 1500)
+    void restoreRuns()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!activeRunIds) return undefined
+    let cancelled = false
+
+    async function pollActiveRuns() {
+      const runs = runByJobRef.current
+      const activeJobs = JOB_TYPES.filter((jobType) => {
+        const run = runs[jobType]
+        return run != null && ACTIVE_STATUSES.has(run.status)
+      })
+
+      await Promise.all(
+        activeJobs.map(async (jobType) => {
+          const currentRun = runs[jobType]
+          if (currentRun == null) return
+          try {
+            const [run, logs] = await Promise.all([
+              getCronRun(currentRun.id),
+              getCronRunLogs(currentRun.id, logCursorRefs.current[jobType]),
+            ])
+            if (cancelled) return
+            setRunByJob((prev) => ({ ...prev, [jobType]: run }))
+            if (logs.lines.length > 0) {
+              setLogLinesByJob((prev) => ({
+                ...prev,
+                [jobType]: [...prev[jobType], ...logs.lines],
+              }))
+              setLogCursorByJob((prev) => ({ ...prev, [jobType]: logs.cursor }))
+              logCursorRefs.current[jobType] = logs.cursor
+            }
+            if (!ACTIVE_STATUSES.has(logs.status)) {
+              setRunByJob((prev) => ({ ...prev, [jobType]: run }))
+            }
+          } catch (e: unknown) {
+            if (!cancelled) {
+              setErrorByJob((prev) => ({ ...prev, [jobType]: errMessage(e) }))
+            }
+          }
+        }),
+      )
+    }
+
+    void pollActiveRuns()
+    const timer = window.setInterval(() => void pollActiveRuns(), 1500)
     return () => {
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [focusedRunId, focusedActive, logCursor])
+  }, [activeRunIds])
 
   useEffect(() => {
-    if (logRef.current) {
-      logRef.current.scrollTop = logRef.current.scrollHeight
+    for (const jobType of JOB_TYPES) {
+      const node = logRefs.current[jobType]
+      if (node) {
+        node.scrollTop = node.scrollHeight
+      }
     }
-  }, [logLines])
-
-  const matchedCount = focusedRun?.matched_concept_count
-
-  function matchedCountLabel(jobType: AdminCronJobType): string {
-    const count = matchedCount ?? '—'
-    switch (jobType) {
-      case 'image_prefill':
-        return `${count} concepts without images`
-      case 'lemma_prefill':
-        return `${count} lemma candidates`
-      case 'grammar_breakdown_prefill':
-        return `${count} breakdown candidates`
-      default:
-        return `${count} matched`
-    }
-  }
+  }, [logLinesByJob])
 
   async function onStart(jobType: AdminCronJobType) {
-    setPanelErr(null)
+    setErrorByJob((prev) => ({ ...prev, [jobType]: undefined }))
     setStartingJob(jobType)
     try {
       const prefillLanguages =
@@ -176,29 +400,29 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
         filters,
         prefillLanguages,
       })
-      setActiveByJob((prev) => ({ ...prev, [jobType]: run }))
-      setFocusedRun(run)
-      setLogLines([])
-      setLogCursor(0)
+      setRunByJob((prev) => ({ ...prev, [jobType]: run }))
+      setLogLinesByJob((prev) => ({ ...prev, [jobType]: [] }))
+      setLogCursorByJob((prev) => ({ ...prev, [jobType]: 0 }))
+      logCursorRefs.current[jobType] = 0
     } catch (e: unknown) {
-      setPanelErr(errMessage(e))
+      setErrorByJob((prev) => ({ ...prev, [jobType]: errMessage(e) }))
     } finally {
       setStartingJob(null)
     }
   }
 
-  async function onCancel() {
-    if (!focusedRun) return
-    setCancelling(true)
-    setPanelErr(null)
+  async function onCancel(jobType: AdminCronJobType) {
+    const run = runByJob[jobType]
+    if (run == null) return
+    setCancellingByJob((prev) => ({ ...prev, [jobType]: true }))
+    setErrorByJob((prev) => ({ ...prev, [jobType]: undefined }))
     try {
-      const run = await cancelCronRun(focusedRun.id)
-      setFocusedRun(run)
-      setActiveByJob((prev) => ({ ...prev, [run.job_type]: run }))
+      const updated = await cancelCronRun(run.id)
+      setRunByJob((prev) => ({ ...prev, [jobType]: updated }))
     } catch (e: unknown) {
-      setPanelErr(errMessage(e))
+      setErrorByJob((prev) => ({ ...prev, [jobType]: errMessage(e) }))
     } finally {
-      setCancelling(false)
+      setCancellingByJob((prev) => ({ ...prev, [jobType]: false }))
     }
   }
 
@@ -234,98 +458,49 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
         </div>
       </div>
 
-      <div className="concept-cron-jobs">
+      {restoringRuns && <p className="muted concept-cron-restoring">Restoring cron runs…</p>}
+
+      <div className="concept-cron-columns">
         {JOBS.map((job) => {
-          const active = activeByJob[job.type]
-          const isRunning = active != null && ACTIVE_STATUSES.has(active.status)
-          const isStarting = startingJob === job.type
+          const run = runByJob[job.type] ?? null
+          const isRunning = run != null && ACTIVE_STATUSES.has(run.status)
           return (
-            <div key={job.type} className="concept-cron-job-row">
-              <div className="concept-cron-job-main">
-                <span className="concept-cron-job-label">{job.label}</span>
-                {job.note && <span className="muted concept-cron-job-note">{job.note}</span>}
-              </div>
-              {job.showLanguagePicker && (
-                <MultiSelectDropdown
-                  title="Prefill languages"
-                  loading={dimLoading}
-                  emptyText="No languages"
-                  allSummary="All languages"
-                  options={languageOptions}
-                  selected={
-                    job.type === 'lemma_prefill' || job.type === 'grammar_breakdown_prefill'
-                      ? prefillLanguagesByJob[job.type]
-                      : []
-                  }
-                  onChange={(values) => {
-                    if (job.type !== 'lemma_prefill' && job.type !== 'grammar_breakdown_prefill') {
-                      return
-                    }
-                    setPrefillLanguagesByJob((prev) => ({
-                      ...prev,
-                      [job.type]: values,
-                    }))
-                  }}
-                />
-              )}
-              <label className="concept-cron-max-items">
-                <span>Max</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={10000}
-                  value={maxItemsByJob[job.type]}
-                  disabled={isRunning || isStarting}
-                  onChange={(e) => {
-                    const value = Number(e.target.value)
-                    if (!Number.isFinite(value)) return
-                    setMaxItemsByJob((prev) => ({
-                      ...prev,
-                      [job.type]: Math.max(1, Math.min(10000, Math.trunc(value))),
-                    }))
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                className="btn-sm"
-                disabled={isRunning || isStarting}
-                onClick={() => void onStart(job.type)}
-              >
-                {isStarting ? 'Starting…' : isRunning ? 'Running…' : 'Run'}
-              </button>
-            </div>
+            <CronJobColumn
+              key={job.type}
+              job={job}
+              run={run}
+              logLines={logLinesByJob[job.type]}
+              restoring={restoringRuns}
+              error={errorByJob[job.type] ?? null}
+              maxItems={maxItemsByJob[job.type]}
+              prefillLanguages={
+                job.type === 'lemma_prefill' || job.type === 'grammar_breakdown_prefill'
+                  ? prefillLanguagesByJob[job.type]
+                  : []
+              }
+              languageOptions={languageOptions}
+              dimLoading={dimLoading}
+              isRunning={isRunning}
+              isStarting={startingJob === job.type}
+              isCancelling={cancellingByJob[job.type]}
+              logRef={(node) => {
+                logRefs.current[job.type] = node
+              }}
+              onMaxItemsChange={(value) => {
+                setMaxItemsByJob((prev) => ({ ...prev, [job.type]: value }))
+              }}
+              onPrefillLanguagesChange={(values) => {
+                if (job.type !== 'lemma_prefill' && job.type !== 'grammar_breakdown_prefill') {
+                  return
+                }
+                setPrefillLanguagesByJob((prev) => ({ ...prev, [job.type]: values }))
+              }}
+              onStart={() => void onStart(job.type)}
+              onCancel={() => void onCancel(job.type)}
+            />
           )
         })}
       </div>
-
-      {panelErr && <p className="error">{panelErr}</p>}
-
-      {focusedRun && (
-        <div className="concept-cron-log-panel">
-          <div className="concept-cron-log-header">
-            <span className={`concept-cron-status ${statusClass(focusedRun.status)}`}>
-              {focusedRun.status}
-            </span>
-            <span className="muted">
-              {focusedRun.job_type.replace(/_/g, ' ')} · matched {matchedCountLabel(focusedRun.job_type)}
-            </span>
-            {focusedActive && (
-              <button
-                type="button"
-                className="btn-sm btn-danger"
-                disabled={cancelling}
-                onClick={() => void onCancel()}
-              >
-                {cancelling ? 'Cancelling…' : 'Cancel'}
-              </button>
-            )}
-          </div>
-          <pre ref={logRef} className="concept-cron-log-output">
-            {logLines.length > 0 ? logLines.join('\n') : 'Waiting for log output…'}
-          </pre>
-        </div>
-      )}
     </section>
   )
 }

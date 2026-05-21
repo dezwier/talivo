@@ -5,7 +5,7 @@ import asyncio
 from datetime import datetime, timezone, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status as http_status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status as http_status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlmodel import Session
@@ -372,6 +372,7 @@ async def admin_regenerate_concept_image(
 @router.post("/cron-runs", response_model=AdminCronRunResponse)
 async def admin_cron_run_start(
     body: AdminCronRunStartRequest,
+    request: Request,
     current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
@@ -392,8 +393,9 @@ async def admin_cron_run_start(
         prefill_languages=body.prefill_languages,
     )
     try:
-        row = start_admin_cron_run(
+        row = await start_admin_cron_run(
             session,
+            arq_redis=request.app.state.arq_redis,
             job_type=body.job_type,
             max_items=body.max_items,
             filters=filters,
@@ -402,6 +404,11 @@ async def admin_cron_run_start(
     except DuplicateRunError as e:
         raise HTTPException(
             status_code=http_status.HTTP_409_CONFLICT,
+            detail=str(e),
+        ) from e
+    except InfrastructureError as e:
+        raise HTTPException(
+            status_code=http_status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=str(e),
         ) from e
     except ValueError as e:
