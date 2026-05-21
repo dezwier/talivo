@@ -7,17 +7,24 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from sqlalchemy import asc, desc, exists, func, select
 from sqlmodel import Session
 
+from app.models.concept_topic import ConceptTopic
 from app.models.language import Language
-from app.models.models import Concept, Lemma
+from app.models.models import Concept, Lemma, Topic
 from app.services.concept_service.acl import user_can_edit_concept
 from app.services.lemma_generation_service import run_batch_lemma_generation_sync
 from app.services.lemma_script_service import build_default_script_text_subquery
 from app.schemas.concept import GenerateImageRequest
-from app.services.image_service import generate_concept_image_logic, get_concept_image_url
+from app.services.image_service import (
+    generate_concept_image_logic,
+    get_concept_image_url,
+    get_concept_ids_with_images,
+)
 from app.utils.date_range import parse_range
 from app.utils.text_utils import ensure_description_capitalized
 
 ALLOWED_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
+ALLOWED_TOPIC_VISIBILITIES = frozenset({"public", "private"})
+ALLOWED_HAS_IMAGE_FLAGS = frozenset({0, 1})
 ALLOWED_SORT_COLUMNS = frozenset(
     {
         "id",
@@ -86,6 +93,24 @@ def get_concept_filter_dimensions(session: Session) -> Tuple[List[str], List[str
     return cefr_levels, word_types
 
 
+def _normalize_has_image_flags(values: Optional[Sequence[int]]) -> Optional[List[int]]:
+    if not values:
+        return None
+    flags = sorted({int(v) for v in values if int(v) in ALLOWED_HAS_IMAGE_FLAGS})
+    if not flags or flags == [0, 1]:
+        return None
+    return flags
+
+
+def _normalize_topic_visibilities(values: Optional[Sequence[str]]) -> Optional[List[str]]:
+    if not values:
+        return None
+    vis = sorted({str(v).strip().lower() for v in values if str(v).strip().lower() in ALLOWED_TOPIC_VISIBILITIES})
+    if not vis or vis == ["private", "public"]:
+        return None
+    return vis
+
+
 def list_concepts_admin(
     session: Session,
     *,
@@ -98,6 +123,9 @@ def list_concepts_admin(
     user_id: Optional[int],
     term_contains: Optional[str],
     description_contains: Optional[str],
+    topic_ids: Optional[List[int]],
+    has_image: Optional[List[int]],
+    topic_visibility: Optional[List[str]],
     sort_by: str,
     sort_dir: str,
     skip: int,
@@ -146,6 +174,39 @@ def list_concepts_admin(
     desc_q = (description_contains or "").strip()
     if desc_q:
         w.append(Concept.description.ilike(f"%{desc_q}%"))
+
+    if topic_ids:
+        ids = sorted({int(tid) for tid in topic_ids})
+        w.append(
+            exists(
+                select(1).where(
+                    ConceptTopic.concept_id == Concept.id,
+                    ConceptTopic.topic_id.in_(ids),
+                )
+            )
+        )
+
+    has_image_flags = _normalize_has_image_flags(has_image)
+    if has_image_flags == [1]:
+        ids_with_images = get_concept_ids_with_images()
+        w.append(Concept.id.in_(ids_with_images))
+    elif has_image_flags == [0]:
+        ids_with_images = get_concept_ids_with_images()
+        w.append(~Concept.id.in_(ids_with_images))
+
+    topic_visibilities = _normalize_topic_visibilities(topic_visibility)
+    if topic_visibilities:
+        w.append(
+            exists(
+                select(1)
+                .select_from(ConceptTopic)
+                .join(Topic, Topic.id == ConceptTopic.topic_id)
+                .where(
+                    ConceptTopic.concept_id == Concept.id,
+                    Topic.visibility.in_(topic_visibilities),
+                )
+            )
+        )
 
     count_stmt = select(func.count(Concept.id)).where(*w)
     raw_total = session.scalar(count_stmt)
@@ -224,6 +285,56 @@ def fetch_concept_lemma_summaries(
     return by_concept
 
 
+def fetch_concept_topics_batch(
+    session: Session,
+    concept_ids: List[int],
+) -> Dict[int, List[dict]]:
+    """Topic id/name/icon per concept (for admin table + edit modal)."""
+    if not concept_ids:
+        return {}
+    stmt = (
+        select(ConceptTopic.concept_id, Topic.id, Topic.name, Topic.icon)
+        .join(Topic, Topic.id == ConceptTopic.topic_id)
+        .where(ConceptTopic.concept_id.in_(concept_ids))
+        .order_by(ConceptTopic.concept_id, Topic.name, Topic.id)
+    )
+    by_concept: Dict[int, List[dict]] = {cid: [] for cid in concept_ids}
+    for concept_id, topic_id, name, icon in session.exec(stmt).all():
+        cid = int(concept_id)
+        by_concept.setdefault(cid, []).append(
+            {"id": int(topic_id), "name": str(name), "icon": icon}
+        )
+    return by_concept
+
+
+def list_topics_admin(session: Session) -> List[dict]:
+    """All topics for admin concept edit picker."""
+    rows = session.exec(
+        select(Topic).order_by(Topic.name, Topic.id)
+    ).scalars().all()
+    return [{"id": t.id, "name": t.name, "icon": t.icon} for t in rows if t.id is not None]
+
+
+def _apply_concept_topic_ids_admin(
+    session: Session,
+    concept_id: int,
+    topic_ids: List[int],
+) -> None:
+    """Replace concept topic links (admin override — no ownership checks)."""
+    unique_ids = sorted({int(tid) for tid in topic_ids})
+    for tid in unique_ids:
+        if session.get(Topic, tid) is None:
+            raise ValueError(f"Topic with ID {tid} not found")
+
+    for concept_topic in session.exec(
+        select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
+    ).scalars().all():
+        session.delete(concept_topic)
+
+    for tid in unique_ids:
+        session.add(ConceptTopic(concept_id=concept_id, topic_id=tid))
+
+
 def _optional_stripped(value: Optional[str]) -> Optional[str]:
     if value is None:
         return None
@@ -242,6 +353,7 @@ def update_concept_admin(
     cefr: Optional[str],
     word_type: Optional[str],
     attribution: Optional[str],
+    topic_ids: Optional[List[int]],
 ) -> Tuple[Concept, bool]:
     """Update concept lexicon fields. Returns whether lemmas should be regenerated."""
     concept = session.get(Concept, concept_id)
@@ -281,6 +393,9 @@ def update_concept_admin(
     concept.attribution = new_attribution
     concept.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
     concept.updated_by_user_id = admin_user_id
+
+    if topic_ids is not None:
+        _apply_concept_topic_ids_admin(session, concept_id, topic_ids)
 
     session.add(concept)
     session.commit()

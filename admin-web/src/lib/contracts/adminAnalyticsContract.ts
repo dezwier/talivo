@@ -4,7 +4,7 @@ export type AnalyticsScope = 'card' | 'lemma'
 export type EntryKind = 'word' | 'phrase' | 'sentence'
 
 export type ConceptsOverTimeResponse = { buckets: { date: string; count: number }[] }
-export type EntryKindRow = { entry_kind: EntryKind; count: number }
+export type EntryKindRow = { entry_kind: string; count: number }
 export type EntryKindDistributionResponse = { rows: EntryKindRow[] }
 export type LangRow = { language_code: string; language_name: string; count: number }
 export type LemmasByLanguageResponse = { rows: LangRow[] }

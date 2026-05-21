@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import {
   deleteConcept,
+  getConceptAdminTopics,
   listConceptsAdmin,
   regenerateConceptImageAdmin,
   type ConceptAdminLemmaSummary,
@@ -16,6 +17,16 @@ import { assetUrl } from '../../lib/config'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
 import { ConceptEditModal } from './ConceptEditModal'
 
+const HAS_IMAGE_OPTIONS = [
+  { value: '1', label: 'Has image' },
+  { value: '0', label: 'No image' },
+] as const
+
+const TOPIC_VISIBILITY_OPTIONS = [
+  { value: 'public', label: 'Public' },
+  { value: 'private', label: 'Private' },
+] as const
+
 const SORT_COLUMNS: { key: ConceptSortColumn; label: string }[] = [
   { key: 'id', label: 'ID' },
   { key: 'cefr', label: 'CEFR' },
@@ -26,7 +37,6 @@ const SORT_COLUMNS: { key: ConceptSortColumn; label: string }[] = [
   { key: 'attribution', label: 'Attribution' },
   { key: 'user_id', label: 'User' },
   { key: 'created_at', label: 'Created' },
-  { key: 'updated_at', label: 'Updated' },
   { key: 'lemma_count', label: 'Lemmas' },
 ]
 
@@ -65,8 +75,6 @@ function renderConceptCell(row: ConceptAdminListItem, column: ConceptSortColumn)
       return cellText(row.attribution, 40)
     case 'created_at':
       return formatDt(row.created_at)
-    case 'updated_at':
-      return formatDt(row.updated_at)
     case 'lemma_count':
       return String(row.lemma_count)
     default:
@@ -355,11 +363,33 @@ export function ConceptsTable({
   const [deletingId, setDeletingId] = useState<number | null>(null)
   const [editRow, setEditRow] = useState<ConceptAdminListItem | null>(null)
   const [saveMsg, setSaveMsg] = useState<string | null>(null)
+  const [topicIds, setTopicIds] = useState<string[]>([])
+  const [hasImage, setHasImage] = useState<string[]>([])
+  const [topicVisibility, setTopicVisibility] = useState<string[]>([])
+
+  const topicsQuery = useQuery({
+    queryKey: adminQueryKeys.conceptTopics(),
+    queryFn: async () => (await getConceptAdminTopics()).items,
+  })
 
   const entryKindsKey = useMemo(() => [...entryKinds].sort().join(','), [entryKinds])
   const cefrKey = useMemo(() => [...cefrLevels].sort().join(','), [cefrLevels])
   const wordTypesKey = useMemo(() => [...wordTypes].sort().join(','), [wordTypes])
   const langsKey = useMemo(() => [...languages].sort().join(','), [languages])
+  const topicsKey = useMemo(
+    () =>
+      [...topicIds]
+        .map((id) => Number(id))
+        .filter((id) => Number.isFinite(id))
+        .sort((a, b) => a - b)
+        .join(','),
+    [topicIds],
+  )
+  const hasImageKey = useMemo(() => [...hasImage].sort().join(','), [hasImage])
+  const topicVisibilityKey = useMemo(
+    () => [...topicVisibility].sort().join(','),
+    [topicVisibility],
+  )
   const userIdTrim = userId.trim()
   const termTrim = termContains.trim()
   const descriptionTrim = descriptionContains.trim()
@@ -377,6 +407,9 @@ export function ConceptsTable({
       userIdTrim,
       termTrim,
       descriptionTrim,
+      topicsKey,
+      hasImageKey,
+      topicVisibilityKey,
       sortBy,
       sortDir,
     ),
@@ -391,12 +424,24 @@ export function ConceptsTable({
         userId,
         termContains,
         descriptionContains,
+        topicIds: topicIds.map((id) => Number(id)).filter((id) => Number.isFinite(id)),
+        hasImage: hasImage.map((v) => Number(v)).filter((v) => v === 0 || v === 1),
+        topicVisibility: topicVisibility.filter((v) => v === 'public' || v === 'private'),
         sortBy,
         sortDir,
         skip,
         limit,
       }),
   })
+
+  const topicOptions = useMemo(
+    () =>
+      (topicsQuery.data ?? []).map((topic) => ({
+        value: String(topic.id),
+        label: `${topic.icon?.trim() || '📁'} ${topic.name}`,
+      })),
+    [topicsQuery.data],
+  )
 
   const deleteMutation = useMutation({
     mutationFn: (conceptId: number) => deleteConcept(conceptId),
@@ -538,6 +583,40 @@ export function ConceptsTable({
           onChange={(v) => {
             setSkip(0)
             onLanguagesChange(v)
+          }}
+        />
+        <MultiSelectDropdown
+          title="Topic"
+          loading={topicsQuery.isPending}
+          emptyText="No topics"
+          allSummary="All topics"
+          options={topicOptions}
+          selected={topicIds}
+          onChange={(v) => {
+            setSkip(0)
+            setTopicIds(v)
+          }}
+        />
+        <MultiSelectDropdown
+          title="Image"
+          emptyText="No options"
+          allSummary="All images"
+          options={[...HAS_IMAGE_OPTIONS]}
+          selected={hasImage}
+          onChange={(v) => {
+            setSkip(0)
+            setHasImage(v)
+          }}
+        />
+        <MultiSelectDropdown
+          title="Topic visibility"
+          emptyText="No options"
+          allSummary="All visibilities"
+          options={[...TOPIC_VISIBILITY_OPTIONS]}
+          selected={topicVisibility}
+          onChange={(v) => {
+            setSkip(0)
+            setTopicVisibility(v)
           }}
         />
       </div>

@@ -1,5 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { updateConceptAdmin, type ConceptAdminListItem } from '../../lib/contracts/adminConceptContract'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { adminQueryKeys } from '../../lib/adminQueryKeys'
+import {
+  getConceptAdminTopics,
+  updateConceptAdmin,
+  type ConceptAdminListItem,
+  type ConceptAdminTopicSummary,
+} from '../../lib/contracts/adminConceptContract'
 
 type ConceptEditModalProps = {
   row: ConceptAdminListItem
@@ -11,6 +18,11 @@ function fieldValue(value: string | null | undefined): string {
   return value ?? ''
 }
 
+function topicIcon(topic: ConceptAdminTopicSummary): string {
+  const icon = topic.icon?.trim()
+  return icon ? icon : '📁'
+}
+
 export function ConceptEditModal({ row, onClose, onSaved }: ConceptEditModalProps) {
   const [term, setTerm] = useState(fieldValue(row.term))
   const [description, setDescription] = useState(fieldValue(row.description))
@@ -18,8 +30,21 @@ export function ConceptEditModal({ row, onClose, onSaved }: ConceptEditModalProp
   const [cefr, setCefr] = useState(fieldValue(row.cefr))
   const [wordType, setWordType] = useState(fieldValue(row.word_type))
   const [attribution, setAttribution] = useState(fieldValue(row.attribution))
+  const [selectedTopicIds, setSelectedTopicIds] = useState<number[]>(() =>
+    row.topics.map((topic) => topic.id),
+  )
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+
+  const topicsQuery = useQuery({
+    queryKey: adminQueryKeys.conceptTopics(),
+    queryFn: async () => (await getConceptAdminTopics()).items,
+  })
+
+  const allTopics = topicsQuery.data ?? []
+  const topicsLoading = topicsQuery.isPending
+
+  const selectedSet = useMemo(() => new Set(selectedTopicIds), [selectedTopicIds])
 
   useEffect(() => {
     setTerm(fieldValue(row.term))
@@ -28,8 +53,18 @@ export function ConceptEditModal({ row, onClose, onSaved }: ConceptEditModalProp
     setCefr(fieldValue(row.cefr))
     setWordType(fieldValue(row.word_type))
     setAttribution(fieldValue(row.attribution))
+    setSelectedTopicIds(row.topics.map((topic) => topic.id))
     setErr(null)
   }, [row])
+
+  function toggleTopic(topicId: number) {
+    setSelectedTopicIds((current) => {
+      if (current.includes(topicId)) {
+        return current.filter((id) => id !== topicId)
+      }
+      return [...current, topicId]
+    })
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -47,6 +82,7 @@ export function ConceptEditModal({ row, onClose, onSaved }: ConceptEditModalProp
         cefr: cefr.trim() || null,
         word_type: wordType.trim() || null,
         attribution: attribution.trim() || null,
+        topic_ids: selectedTopicIds,
       })
       const msg = result.lemmas_regenerated
         ? `Concept updated. Regenerated lemmas for ${result.languages_regenerated} language(s).`
@@ -114,6 +150,41 @@ export function ConceptEditModal({ row, onClose, onSaved }: ConceptEditModalProp
             Attribution
             <input value={attribution} onChange={(e) => setAttribution(e.target.value)} />
           </label>
+
+          <fieldset className="concept-edit-topics">
+            <legend>Topics</legend>
+            {topicsLoading ? (
+              <p className="muted">Loading topics…</p>
+            ) : allTopics.length === 0 ? (
+              <p className="muted">No topics</p>
+            ) : (
+              <div className="concept-edit-topic-grid">
+                {allTopics.map((topic) => {
+                  const selected = selectedSet.has(topic.id)
+                  return (
+                    <button
+                      key={topic.id}
+                      type="button"
+                      className={
+                        selected
+                          ? 'concept-edit-topic-btn selected'
+                          : 'concept-edit-topic-btn'
+                      }
+                      title={topic.name}
+                      aria-pressed={selected}
+                      onClick={() => toggleTopic(topic.id)}
+                    >
+                      <span className="concept-edit-topic-icon" aria-hidden>
+                        {topicIcon(topic)}
+                      </span>
+                      <span className="concept-edit-topic-name">{topic.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </fieldset>
+
           <p className="muted concept-edit-hint">
             Changing term, description, or example sentence regenerates all existing lemmas
             (same as in the app).

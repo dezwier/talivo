@@ -95,14 +95,14 @@ class LemmasByLanguageResponse(BaseModel):
 
 
 class EntryKindCountRow(BaseModel):
-    """Concept count for one lemma entry kind."""
+    """Distribution bucket: lemma entry_kind, or concept word_type (null/blank → sentence)."""
 
-    entry_kind: Literal["word", "phrase", "sentence"]
+    entry_kind: str
     count: int = Field(..., ge=0)
 
 
 class EntryKindDistributionResponse(BaseModel):
-    """Concept counts grouped by lemma entry kind."""
+    """Counts grouped by entry kind (lemma scope) or word type (card scope)."""
 
     rows: List[EntryKindCountRow]
 
@@ -212,6 +212,16 @@ class ContentReportPatchResponse(BaseModel):
     priority: Optional[int] = None
 
 
+class ConceptAdminTopicSummary(BaseModel):
+    id: int
+    name: str
+    icon: Optional[str] = None
+
+
+class ConceptAdminTopicListResponse(BaseModel):
+    items: List[ConceptAdminTopicSummary]
+
+
 class ConceptAdminLemmaSummary(BaseModel):
     """Lemma text for one language (default script), for admin tooltips."""
 
@@ -239,6 +249,7 @@ class ConceptAdminListItem(BaseModel):
     lemma_count: int = Field(..., ge=0)
     lemmas: List[ConceptAdminLemmaSummary] = Field(default_factory=list)
     image_url: Optional[str] = None
+    topics: List[ConceptAdminTopicSummary] = Field(default_factory=list)
 
 
 class ConceptAdminListResponse(BaseModel):
@@ -255,6 +266,7 @@ class ConceptAdminUpdateRequest(BaseModel):
     cefr: Optional[str] = Field(None, max_length=4)
     word_type: Optional[str] = Field(None, max_length=32)
     attribution: Optional[str] = None
+    topic_ids: Optional[List[int]] = None
 
 
 class ConceptAdminUpdateResponse(BaseModel):
@@ -265,6 +277,7 @@ class ConceptAdminUpdateResponse(BaseModel):
     cefr: Optional[str] = None
     word_type: Optional[str] = None
     attribution: Optional[str] = None
+    topics: List[ConceptAdminTopicSummary] = Field(default_factory=list)
     lemmas_regenerated: bool = False
     languages_regenerated: int = Field(0, ge=0)
 
