@@ -40,7 +40,7 @@ import logging
 import os
 import sys
 import time
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlparse
 
 from sqlalchemy import func, select
@@ -56,6 +56,7 @@ from app.crons.topic_filter import (
     format_topics_overview,
     resolve_topic_filter,
 )
+from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist
 from app.models.enums import TopicVisibility
 from app.models.topic import Topic
 from app.models.user import User
@@ -302,11 +303,19 @@ def run(
     dry_run: bool,
     cost_stats: LemmaGenerationRunStats | None = None,
     out_stats: dict[str, Any] | None = None,
+    concept_ids_allowlist: set[int] | None = None,
+    run_context: PrefillRunContext | None = None,
 ) -> dict[str, Any]:
+    ctx = run_context or PrefillRunContext()
     candidates = _candidate_rows(
         session,
         topics_only=topics_only,
         priority_topics=priority_topics,
+    )
+    candidates = filter_by_concept_allowlist(
+        candidates,
+        concept_ids_allowlist,
+        lambda row: row[0],
     )
     n_candidates = len(candidates)
 
@@ -347,6 +356,10 @@ def run(
         out_stats.update(stats)
 
     for concept_id, concept_term, eligible_users in candidates:
+        if ctx.cancelled():
+            stats["cancelled"] = True
+            print("Cancelled by request.", flush=True)
+            break
         if stats["filled"] >= max_items and not dry_run:
             break
         if dry_run and stats["dry_run_list_len"] >= max_items:
@@ -428,6 +441,9 @@ def run_prefill_job(
     topics_only: bool = False,
     dry_run: bool = False,
     assets_path: str | None = None,
+    concept_ids_allowlist: set[int] | None = None,
+    should_cancel: Callable[[], bool] | None = None,
+    log_line: Callable[[str], None] | None = None,
 ) -> int:
     if topics is not None and len(topics) == 0:
         print("ERROR: topics list must be non-empty when provided", file=sys.stderr)
@@ -479,6 +495,7 @@ def run_prefill_job(
         "errors": 0,
         "dry_run_list_len": 0,
     }
+    run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line)
     quota_exceeded = False
     exit_code = 0
     try:
@@ -491,6 +508,8 @@ def run_prefill_job(
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
                 out_stats=stats,
+                concept_ids_allowlist=concept_ids_allowlist,
+                run_context=run_context,
             )
         logger.info(
             "image_prefill done: candidates=%s processed=%s filled=%s errors=%s dry_run_lines=%s",

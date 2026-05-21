@@ -136,6 +136,10 @@ export const adminQueryKeys = {
       sortDir,
     ] as const,
 
+  cronRun: (runId: string) => ['admin', 'cron-runs', runId] as const,
+
+  cronRuns: () => ['admin', 'cron-runs'] as const,
+
   reportList: (
     from: string,
     to: string,

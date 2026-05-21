@@ -58,6 +58,7 @@ def _ensure_env():
 def _reset_db_between_tests():
     """Clear schema between tests (SQLite file or PostgreSQL when USE_POSTGRES_FOR_TESTS=1)."""
     import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
+    import app.models.admin_cron_run  # noqa: F401
 
     SQLModel.metadata.drop_all(engine)
     init_db()

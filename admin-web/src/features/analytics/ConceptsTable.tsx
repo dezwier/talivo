@@ -17,6 +17,7 @@ import type { EntryKind } from '../../lib/contracts/adminAnalyticsContract'
 import { assetUrl } from '../../lib/config'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
 import { ConceptEditModal } from './ConceptEditModal'
+import { ConceptCronPanel } from './ConceptCronPanel'
 
 const HAS_IMAGE_OPTIONS = [
   { value: '1', label: 'Has image' },
@@ -795,6 +796,22 @@ export function ConceptsTable({
               Next
             </button>
           </div>
+          <ConceptCronPanel
+            filters={{
+              from,
+              to,
+              entryKinds,
+              cefrLevels,
+              wordTypes,
+              languages,
+              userId,
+              termContains,
+              descriptionContains,
+              topicIds: topicIds.map((id) => Number(id)).filter((id) => Number.isFinite(id)),
+              hasImage: hasImage.map((v) => Number(v)).filter((v) => v === 0 || v === 1),
+              topicVisibility: topicVisibility.filter((v) => v === 'public' || v === 'private'),
+            }}
+          />
         </>
       )}
 

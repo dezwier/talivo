@@ -36,6 +36,7 @@ from app.models.user_device_token import UserDeviceToken
 from app.models.trophy import Trophy
 from app.models.subscription import Subscription
 from app.models.content_report import ContentReport
+from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.models.user_user import UserUser
@@ -73,6 +74,8 @@ __all__ = [
     'Trophy',
     'Subscription',
     'ContentReport',
+    'AdminCronRun',
+    'AdminCronRunLog',
     'UserGrammar',
     'UserGrammarReadEvent',
     'UserUser',

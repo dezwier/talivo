@@ -13,6 +13,7 @@ from app.crons.jobs.image_prefill import (
     _short_generation_error,
     run,
 )
+from app.crons.prefill_controls import PrefillRunContext
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
@@ -39,6 +40,46 @@ def test_short_generation_error_collapses_gemini_noise():
     assert _short_generation_error("Gemini API error: The service is currently unavailable.") == (
         "503 service unavailable"
     )
+
+
+def test_run_respects_concept_allowlist_and_cancel():
+    with patch(
+        "app.crons.jobs.image_prefill._candidate_rows",
+        return_value=[(1, "one", 1), (2, "two", 1), (3, "three", 1)],
+    ):
+        with Session(engine) as session:
+            stats = run(
+                session,
+                max_items=10,
+                topics_only=None,
+                priority_topics=None,
+                dry_run=True,
+                concept_ids_allowlist={2},
+            )
+    assert stats["candidates"] == 1
+    assert stats["dry_run_list_len"] == 1
+
+    cancelled = {"count": 0}
+
+    def _should_cancel() -> bool:
+        cancelled["count"] += 1
+        return cancelled["count"] > 1
+
+    with patch(
+        "app.crons.jobs.image_prefill._candidate_rows",
+        return_value=[(10, "a", 1), (11, "b", 1)],
+    ):
+        with Session(engine) as session:
+            stats = run(
+                session,
+                max_items=10,
+                topics_only=None,
+                priority_topics=None,
+                dry_run=True,
+                run_context=PrefillRunContext(should_cancel=_should_cancel),
+            )
+    assert stats.get("cancelled") is True
+    assert stats["dry_run_list_len"] == 1
 
 
 def test_run_aborts_on_gemini_quota_error():

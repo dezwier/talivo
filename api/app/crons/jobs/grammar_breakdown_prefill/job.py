@@ -44,7 +44,7 @@ import argparse
 import logging
 import sys
 from collections import Counter
-from typing import Any
+from typing import Any, Callable
 from urllib.parse import urlparse
 
 from sqlalchemy import func, select
@@ -52,6 +52,7 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
+from app.crons.prefill_controls import PrefillRunContext, filter_lemma_rows_by_concept_allowlist
 from app.crons.topic_filter import (
     filter_lemma_native_pairs_by_topics,
     format_topics_overview,
@@ -114,8 +115,11 @@ def run(
     priority_topics: set[int] | None,
     dry_run: bool,
     cost_stats: LemmaGenerationRunStats | None = None,
+    concept_ids_allowlist: set[int] | None = None,
+    run_context: PrefillRunContext | None = None,
 ) -> dict[str, Any]:
     """Returns summary stats."""
+    ctx = run_context or PrefillRunContext()
     pair_user_counts = _pair_user_counts(session)
     public_pair_user_counts = _public_pair_user_counts(session)
     lesson_counts = _lesson_counts_by_lemma_native(session)
@@ -218,6 +222,12 @@ def run(
     if priority_topics is not None:
         ranked.sort(key=lambda r: 0 if r[0] in on_priority_topics else 1)
 
+    ranked = filter_lemma_rows_by_concept_allowlist(
+        session,
+        ranked,
+        concept_ids_allowlist,
+    )
+
     n_candidates = len(ranked)
     batch_n = min(max_items, n_candidates) if n_candidates else 0
     queue_combo_rows = _queue_combo_counts(ranked) if ranked else Counter()
@@ -302,6 +312,10 @@ def run(
     }
 
     for lemma_id, target, native, lc, uc, _source in ranked:
+        if ctx.cancelled():
+            stats["cancelled"] = True
+            print("Cancelled by request.", flush=True)
+            break
         if stats["filled"] >= max_items and not dry_run:
             break
         if dry_run and stats["dry_run_list_len"] >= max_items:
@@ -376,6 +390,9 @@ def run_prefill_job(
     topics: list[str | int] | None = None,
     topics_only: bool = False,
     dry_run: bool = False,
+    concept_ids_allowlist: set[int] | None = None,
+    should_cancel: Callable[[], bool] | None = None,
+    log_line: Callable[[str], None] | None = None,
 ) -> int:
     if languages is not None and len(languages) == 0:
         print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
@@ -406,6 +423,7 @@ def run_prefill_job(
     ):
         logging.getLogger(noisy_logger).setLevel(logging.ERROR)
     cost_stats = LemmaGenerationRunStats()
+    run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line)
     exit_code = 0
     try:
         with Session(engine) as session:
@@ -417,6 +435,8 @@ def run_prefill_job(
                 priority_topics=priority_topics_set,
                 dry_run=dry_run,
                 cost_stats=cost_stats if not dry_run else None,
+                concept_ids_allowlist=concept_ids_allowlist,
+                run_context=run_context,
             )
         print("=== grammar_breakdown_prefill: end overview ===", flush=True)
         print(

@@ -1,10 +1,11 @@
 """Tests for lemma_prefill candidate selection."""
 import uuid
+from unittest.mock import patch
 
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.crons.jobs.lemma_prefill import _candidate_rows
+from app.crons.jobs.lemma_prefill import _candidate_rows, run
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
@@ -65,3 +66,19 @@ def test_candidate_rows_topic_filter_limits_to_selected_topics():
     assert concept_b_id in unfiltered_ids
 
 
+def test_run_respects_concept_allowlist_and_cancel():
+    rows = [
+        (1, "en", 1, 1, 0),
+        (2, "en", 1, 1, 0),
+    ]
+    with patch("app.crons.jobs.lemma_prefill._candidate_rows", return_value=rows):
+        with Session(engine) as session:
+            stats = run(
+                session,
+                max_items=10,
+                language_filter={"en"},
+                topic_filter=None,
+                dry_run=True,
+                concept_ids_allowlist={2},
+            )
+    assert stats["candidates"] == 1
