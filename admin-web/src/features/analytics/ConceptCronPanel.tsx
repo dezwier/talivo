@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { ApiError } from '../../lib/api'
 import {
   cancelCronRun,
   getCronRun,
@@ -55,6 +56,27 @@ function emptyJobRecord<T>(value: T): Record<AdminCronJobType, T> {
 
 function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Request failed'
+}
+
+function runIdFromDuplicateError(message: string): string | null {
+  const match = /run_id=([0-9a-f-]{36})/i.exec(message)
+  return match?.[1] ?? null
+}
+
+async function attachRunFromList(
+  jobType: AdminCronJobType,
+  items: AdminCronRunResponse[],
+): Promise<{
+  run: AdminCronRunResponse | null
+  logs: string[]
+  cursor: number
+}> {
+  const run = latestRunForJob(items, jobType)
+  if (run == null) {
+    return { run: null, logs: [], cursor: 0 }
+  }
+  const logPayload = await getCronRunLogs(run.id, 0)
+  return { run, logs: logPayload.lines, cursor: logPayload.cursor }
 }
 
 function statusClass(status: AdminCronRunStatus): string {
@@ -307,12 +329,11 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
 
         await Promise.all(
           JOB_TYPES.map(async (jobType) => {
-            const run = latestRunForJob(items, jobType)
-            if (run == null) return
-            nextRuns[jobType] = run
-            const logs = await getCronRunLogs(run.id, 0)
-            nextLogs[jobType] = logs.lines
-            nextCursors[jobType] = logs.cursor
+            const attached = await attachRunFromList(jobType, items)
+            if (attached.run == null) return
+            nextRuns[jobType] = attached.run
+            nextLogs[jobType] = attached.logs
+            nextCursors[jobType] = attached.cursor
           }),
         )
 
@@ -331,8 +352,17 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
     }
 
     void restoreRuns()
+
+    function onVisible() {
+      if (document.visibilityState === 'visible') {
+        void restoreRuns()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisible)
+
     return () => {
       cancelled = true
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])
 
@@ -399,6 +429,15 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
     }
   }, [logLinesByJob])
 
+  async function attachExistingRun(jobType: AdminCronJobType, runId: string) {
+    const [run, logs] = await Promise.all([getCronRun(runId), getCronRunLogs(runId, 0)])
+    setRunByJob((prev) => ({ ...prev, [jobType]: run }))
+    setLogLinesByJob((prev) => ({ ...prev, [jobType]: logs.lines }))
+    setLogCursorByJob((prev) => ({ ...prev, [jobType]: logs.cursor }))
+    logCursorRefs.current[jobType] = logs.cursor
+    setErrorByJob((prev) => ({ ...prev, [jobType]: undefined }))
+  }
+
   async function onStart(jobType: AdminCronJobType) {
     setErrorByJob((prev) => ({ ...prev, [jobType]: undefined }))
     setStartingJob(jobType)
@@ -419,6 +458,21 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
       setCancelPendingByJob((prev) => ({ ...prev, [jobType]: false }))
       logCursorRefs.current[jobType] = 0
     } catch (e: unknown) {
+      if (e instanceof ApiError && e.status === 409) {
+        const runId = runIdFromDuplicateError(e.message)
+        if (runId != null) {
+          try {
+            await attachExistingRun(jobType, runId)
+            return
+          } catch (attachErr: unknown) {
+            setErrorByJob((prev) => ({
+              ...prev,
+              [jobType]: `${errMessage(e)} (${errMessage(attachErr)})`,
+            }))
+            return
+          }
+        }
+      }
       setErrorByJob((prev) => ({ ...prev, [jobType]: errMessage(e) }))
     } finally {
       setStartingJob(null)
