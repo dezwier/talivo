@@ -56,7 +56,7 @@ from app.crons.topic_filter import (
     format_topics_overview,
     resolve_topic_filter,
 )
-from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist
+from app.crons.prefill_controls import PrefillRunContext, filter_by_concept_allowlist, run_with_cancel_poll, sleep_with_cancel
 from app.models.enums import TopicVisibility
 from app.models.topic import Topic
 from app.models.user import User
@@ -401,13 +401,21 @@ def run(
                 break
             token_usage: dict[str, Any] = {}
             try:
-                with Session(engine) as work_session:
-                    generate_concept_image_logic(
-                        work_session,
-                        request,
-                        captured_usage=token_usage,
-                    )
-                    work_session.commit()
+                def _generate_once() -> None:
+                    with Session(engine) as work_session:
+                        generate_concept_image_logic(
+                            work_session,
+                            request,
+                            captured_usage=token_usage,
+                        )
+                        work_session.commit()
+
+                _, was_cancelled = run_with_cancel_poll(ctx.should_cancel, _generate_once)
+                if was_cancelled:
+                    stats["cancelled"] = True
+                    print("Cancelled by request.", flush=True)
+                    cancelled_mid_item = True
+                    break
                 image_path = get_concept_image_path(concept_id)
                 if image_path.exists():
                     generated = True
@@ -420,7 +428,14 @@ def run(
                 if _is_gemini_quota_error(last_error):
                     raise GeminiQuotaExceededError(last_error) from e
                 if attempt < GENERATION_ATTEMPTS:
-                    time.sleep(GENERATION_RETRY_BACKOFF_SECONDS * attempt)
+                    if sleep_with_cancel(
+                        GENERATION_RETRY_BACKOFF_SECONDS * attempt,
+                        ctx.should_cancel,
+                    ):
+                        stats["cancelled"] = True
+                        print("Cancelled by request.", flush=True)
+                        cancelled_mid_item = True
+                        break
 
         if cancelled_mid_item:
             break
