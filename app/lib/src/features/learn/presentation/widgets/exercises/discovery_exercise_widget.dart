@@ -326,7 +326,6 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
 
     return ClozeExercisePhaseLayout(
       showEvaluationOnly: false,
-      inputTopSpacing: 8,
       inputCardHorizontalPadding: 0,
       inputCard: DictionaryItemWidget(
         key: ValueKey<String>(
@@ -391,6 +390,7 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
               },
         useHubScrollableFaces: true,
         flashcardFacePair: DictionaryFlashcardFacePair.learning,
+        cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       ),
     );
   }

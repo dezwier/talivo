@@ -259,6 +259,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>
             buildCardEvaluationPhrase(),
+        cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }
 
@@ -419,13 +420,15 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         inputDescriptionTopSpacingOverride: 6.0,
         dismissKeyboardOnInteraction: true,
         onPhysicalBackFaceVisibleChanged: _onExerciseCardPhysicalBackVisibility,
+        cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }
 
     return ValueListenableBuilder<bool>(
       valueListenable: _waitingForAudio,
-      builder: (context, waitingAudio, scrollChild) {
+      builder: (context, waitingAudio, _) {
         final showContinueButton = _hasAnswered && !waitingAudio;
+        final showMarkAsCorrectActions = _hasAnswered && _hasRedLetters;
         final showEnterShortcut = !_hasAnswered &&
             !waitingAudio &&
             canSubmit &&
@@ -434,103 +437,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
             !waitingAudio &&
             !_inputCardPhysicalBackFaceVisible;
 
-        return Shortcuts(
-          shortcuts: {
-            if (showEnterShortcut || showContinueButton)
-              const SingleActivator(LogicalKeyboardKey.enter):
-                  const _ClozeFreeNextButtonIntent(),
-            if (showEscapeShortcuts)
-              const SingleActivator(LogicalKeyboardKey.escape):
-                  const _ClozeFreeSkipButtonIntent(),
-          },
-          child: Actions(
-            actions: {
-              _ClozeFreeNextButtonIntent:
-                  CallbackAction<_ClozeFreeNextButtonIntent>(
-                onInvoke: (_) {
-                  if (_hasAnswered && !waitingAudio) {
-                    _handleSecondNext();
-                  } else {
-                    _evaluateAndComplete();
-                  }
-                  return null;
-                },
-              ),
-              _ClozeFreeSkipButtonIntent:
-                  CallbackAction<_ClozeFreeSkipButtonIntent>(
-                onInvoke: (_) {
-                  _handleSkip();
-                  return null;
-                },
-              ),
-              _ClozeFreeHintButtonIntent:
-                  CallbackAction<_ClozeFreeHintButtonIntent>(
-                onInvoke: (_) {
-                  _handleHint();
-                  return null;
-                },
-              ),
-            },
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                scrollChild!,
-                if (showEvaluationOnly)
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 16,
-                    child: SafeArea(
-                      top: false,
-                      child: ExerciseEvaluationBottomActions(
-                        visible: showContinueButton,
-                        interactive: showContinueButton,
-                        showMarkAsCorrect: _hasRedLetters,
-                        markAsCorrectSelected: _markAsCorrectOverride,
-                        onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
-                          !_markAsCorrectOverride,
-                        ),
-                        onNextPressed: _handleSecondNext,
-                      ),
-                    ),
-                  ),
-                if (learningLemmaId != null && _hasAnswered && waitingAudio)
-                  Positioned(
-                    left: -1000,
-                    top: -1000,
-                    child: LemmaAudioPlayer(
-                      lemmaId: learningLemmaId,
-                      audioPath: learningAudioPath,
-                      term: learningTerm,
-                      languageCode: learningLanguageCode,
-                      useTermOverrideWhenGenerating: true,
-                      autoPlay: true,
-                      onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
-                          ? null
-                          : (String url) {
-                              unawaited(
-                                widget.onLemmaAudioBackfilled!(
-                                  lemmaId: learningLemmaId,
-                                  audioPath: url,
-                                ),
-                              );
-                            },
-                      onPlaybackComplete: () {
-                        if (mounted && _hasAnswered && _waitingForAudio.value) {
-                          _waitingForAudio.value = false;
-                        }
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-      child: ClozeExercisePhaseLayout(
-        showEvaluationOnly: showEvaluationOnly,
-        inputTopSpacing: 0,
-        inputCardHorizontalPadding: 0,
+        final phaseLayout = ClozeExercisePhaseLayout(
+          showEvaluationOnly: showEvaluationOnly,
+          inputCardHorizontalPadding: 0,
           inputCard: canRenderEvaluationCard
               ? buildExerciseCard()
               : ClozeFallbackTurnableExerciseCard(
@@ -642,7 +551,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                   ),
                 )
               : null,
-          evaluationTopSpacing: 8,
           evaluationCard: canRenderEvaluationCard
               ? buildEvaluationCard()
               : Padding(
@@ -651,7 +559,99 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                   ),
                   child: buildEvaluationPhrase(),
                 ),
-        ),
+          evaluationActions: showEvaluationOnly
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ExerciseEvaluationBottomActions(
+                    showMarkAsCorrect: _hasRedLetters,
+                    markAsCorrectVisible: showMarkAsCorrectActions,
+                    markAsCorrectInteractive: showMarkAsCorrectActions,
+                    nextVisible: showContinueButton,
+                    nextInteractive: showContinueButton,
+                    markAsCorrectSelected: _markAsCorrectOverride,
+                    onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
+                      !_markAsCorrectOverride,
+                    ),
+                    onNextPressed: _handleSecondNext,
+                  ),
+                )
+              : null,
+        );
+
+        return Shortcuts(
+          shortcuts: {
+            if (showEnterShortcut || showContinueButton)
+              const SingleActivator(LogicalKeyboardKey.enter):
+                  const _ClozeFreeNextButtonIntent(),
+            if (showEscapeShortcuts)
+              const SingleActivator(LogicalKeyboardKey.escape):
+                  const _ClozeFreeSkipButtonIntent(),
+          },
+          child: Actions(
+            actions: {
+              _ClozeFreeNextButtonIntent:
+                  CallbackAction<_ClozeFreeNextButtonIntent>(
+                onInvoke: (_) {
+                  if (_hasAnswered && !waitingAudio) {
+                    _handleSecondNext();
+                  } else {
+                    _evaluateAndComplete();
+                  }
+                  return null;
+                },
+              ),
+              _ClozeFreeSkipButtonIntent:
+                  CallbackAction<_ClozeFreeSkipButtonIntent>(
+                onInvoke: (_) {
+                  _handleSkip();
+                  return null;
+                },
+              ),
+              _ClozeFreeHintButtonIntent:
+                  CallbackAction<_ClozeFreeHintButtonIntent>(
+                onInvoke: (_) {
+                  _handleHint();
+                  return null;
+                },
+              ),
+            },
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                phaseLayout,
+                if (learningLemmaId != null && _hasAnswered && waitingAudio)
+                  Positioned(
+                    left: -1000,
+                    top: -1000,
+                    child: LemmaAudioPlayer(
+                      lemmaId: learningLemmaId,
+                      audioPath: learningAudioPath,
+                      term: learningTerm,
+                      languageCode: learningLanguageCode,
+                      useTermOverrideWhenGenerating: true,
+                      autoPlay: true,
+                      onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
+                          ? null
+                          : (String url) {
+                              unawaited(
+                                widget.onLemmaAudioBackfilled!(
+                                  lemmaId: learningLemmaId,
+                                  audioPath: url,
+                                ),
+                              );
+                            },
+                      onPlaybackComplete: () {
+                        if (mounted && _hasAnswered && _waitingForAudio.value) {
+                          _waitingForAudio.value = false;
+                        }
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
