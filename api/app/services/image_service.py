@@ -398,10 +398,14 @@ def get_concept_image_url(concept_id: int) -> Optional[str]:
         concept_id: The concept ID
         
     Returns:
-        URL like "/assets/{concept_id}.jpg" if file exists, else None
+        URL like "/assets/{concept_id}.jpg?v={mtime}" if file exists, else None.
+        The query param busts browser/CDN caches after regenerate/upload overwrites the file.
     """
     path = get_concept_image_path(concept_id)
-    return f"/assets/{concept_id}.jpg" if path.exists() else None
+    if not path.exists():
+        return None
+    mtime = int(path.stat().st_mtime)
+    return f"/assets/{concept_id}.jpg?v={mtime}"
 
 
 def get_concept_ids_with_images() -> Set[int]:
@@ -423,15 +427,16 @@ def get_image_path_from_url(image_url: str) -> Optional[Path]:
     Get the file path from an image URL.
     
     Args:
-        image_url: The image URL (e.g., "/assets/123.jpg")
+        image_url: The image URL (e.g., "/assets/123.jpg" or "/assets/123.jpg?v=…")
         
     Returns:
         Path to the image file, or None if URL format is not supported
     """
     if not image_url or not image_url.startswith("/assets/"):
         return None
-    
-    image_filename = image_url.replace("/assets/", "")
+
+    path_part = image_url.split("?", 1)[0]
+    image_filename = path_part.replace("/assets/", "")
     root = ensure_concept_assets_directory()
     return root / image_filename
 
