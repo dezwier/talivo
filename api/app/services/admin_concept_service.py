@@ -15,10 +15,10 @@ from app.services.lemma_generation_service import run_batch_lemma_generation_syn
 from app.services.lemma_script_service import build_default_script_text_subquery
 from app.schemas.concept import GenerateImageRequest
 from app.services.image_service import (
+    concept_has_on_disk_image,
     generate_concept_image_logic,
     get_concept_image_url,
     get_concept_ids_with_images,
-    get_concept_image_path,
 )
 from app.utils.date_range import parse_range
 from app.utils.text_utils import ensure_description_capitalized
@@ -121,7 +121,7 @@ def count_concepts_needing_image_prefill(session: Session, concept_ids: set[int]
     for concept_id in concept_ids:
         if concept_id in ids_with_images:
             continue
-        if get_concept_image_path(concept_id).exists():
+        if concept_has_on_disk_image(concept_id):
             continue
         count += 1
     return count

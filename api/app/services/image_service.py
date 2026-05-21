@@ -408,6 +408,11 @@ def get_concept_image_url(concept_id: int) -> Optional[str]:
     return f"/assets/{concept_id}.jpg?v={mtime}"
 
 
+def concept_has_on_disk_image(concept_id: int) -> bool:
+    """True when the concept's image file exists under the current assets root."""
+    return get_concept_image_path(concept_id).exists()
+
+
 def get_concept_ids_with_images() -> Set[int]:
     """
     Return set of concept IDs that have an image file on disk (for has_images filter).
