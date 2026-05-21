@@ -7,6 +7,7 @@ import {
   getConceptAdminTopics,
   listConceptsAdmin,
   regenerateConceptImageAdmin,
+  uploadConceptImageAdmin,
   type ConceptAdminLemmaSummary,
   type ConceptAdminListItem,
   type ConceptSortColumn,
@@ -133,6 +134,20 @@ function computeLemmaPopoverPos(btn: HTMLButtonElement, lemmaCount: number) {
   return { top, left }
 }
 
+function appendQueryParam(url: string, key: string, value: string | number): string {
+  const sep = url.includes('?') ? '&' : '?'
+  return `${url}${sep}${key}=${value}`
+}
+
+function previewImageSrc(imageUrl: string | null, cacheBust: number): string | null {
+  if (imageUrl == null || imageUrl === '') return null
+  const base =
+    imageUrl.startsWith('blob:') || imageUrl.startsWith('http://') || imageUrl.startsWith('https://')
+      ? imageUrl
+      : assetUrl(imageUrl)
+  return cacheBust > 0 ? appendQueryParam(base, 't', cacheBust) : base
+}
+
 function ConceptImagePreviewButton({
   conceptId,
   imageUrl: initialImageUrl,
@@ -144,13 +159,17 @@ function ConceptImagePreviewButton({
 }) {
   const btnRef = useRef<HTMLButtonElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const hideTimerRef = useRef<number | null>(null)
+  const hideSuppressedRef = useRef(false)
   const [open, setOpen] = useState(false)
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const [imageUrl, setImageUrl] = useState(initialImageUrl)
   const [cacheBust, setCacheBust] = useState(0)
   const [regenerating, setRegenerating] = useState(false)
-  const [regenErr, setRegenErr] = useState<string | null>(null)
+  const [uploading, setUploading] = useState(false)
+  const [actionErr, setActionErr] = useState<string | null>(null)
+  const imageBusy = regenerating || uploading
 
   useEffect(() => {
     setImageUrl(initialImageUrl)
@@ -164,8 +183,10 @@ function ConceptImagePreviewButton({
   }
 
   function scheduleHide() {
+    if (hideSuppressedRef.current || uploading || regenerating) return
     clearHideTimer()
     hideTimerRef.current = window.setTimeout(() => {
+      if (hideSuppressedRef.current || uploading || regenerating) return
       setOpen(false)
       setPos(null)
     }, 120)
@@ -189,28 +210,78 @@ function ConceptImagePreviewButton({
 
   async function onRegenerate() {
     setRegenerating(true)
-    setRegenErr(null)
+    setActionErr(null)
     try {
       const result = await regenerateConceptImageAdmin(conceptId)
       setImageUrl(result.image_url)
       setCacheBust(Date.now())
       onImageUpdated()
     } catch (e: unknown) {
-      setRegenErr(e instanceof Error ? e.message : 'Regenerate failed')
+      setActionErr(e instanceof Error ? e.message : 'Regenerate failed')
     } finally {
       setRegenerating(false)
     }
   }
 
+  function openFilePicker() {
+    clearHideTimer()
+    hideSuppressedRef.current = true
+    fileInputRef.current?.click()
+  }
+
+  async function onUploadSelected(file: File | undefined) {
+    if (!file) {
+      hideSuppressedRef.current = false
+      return
+    }
+    if (imageBusy) {
+      hideSuppressedRef.current = false
+      return
+    }
+    setUploading(true)
+    setActionErr(null)
+    clearHideTimer()
+    setOpen(true)
+    try {
+      const blob = await uploadConceptImageAdmin(conceptId, file)
+      const localPreview = URL.createObjectURL(blob)
+      setImageUrl(localPreview)
+      setCacheBust(Date.now())
+      onImageUpdated()
+    } catch (e: unknown) {
+      setActionErr(e instanceof Error ? e.message : 'Upload failed')
+    } finally {
+      setUploading(false)
+      hideSuppressedRef.current = false
+      if (fileInputRef.current) {
+        fileInputRef.current.value = ''
+      }
+    }
+  }
+
+  useEffect(() => {
+    function onWindowFocus() {
+      if (hideSuppressedRef.current && !uploading && !regenerating) {
+        hideSuppressedRef.current = false
+      }
+    }
+    window.addEventListener('focus', onWindowFocus)
+    return () => window.removeEventListener('focus', onWindowFocus)
+  }, [uploading, regenerating])
+
   useEffect(() => () => clearHideTimer(), [])
 
-  const previewSrc =
-    imageUrl != null && imageUrl !== ''
-      ? `${assetUrl(imageUrl)}${cacheBust ? `?t=${cacheBust}` : ''}`
-      : null
+  const previewSrc = previewImageSrc(imageUrl, cacheBust)
 
   return (
     <>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/*"
+        className="concept-image-upload-input"
+        onChange={(e) => void onUploadSelected(e.target.files?.[0])}
+      />
       <button
         ref={btnRef}
         type="button"
@@ -237,15 +308,27 @@ function ConceptImagePreviewButton({
             ) : (
               <p className="concept-image-preview-empty muted">No image</p>
             )}
-            <button
-              type="button"
-              className="btn-sm concept-image-regenerate-btn"
-              disabled={regenerating}
-              onClick={() => void onRegenerate()}
-            >
-              {regenerating ? 'Regenerating…' : 'Regenerate'}
-            </button>
-            {regenErr && <p className="error concept-image-regen-err">{regenErr}</p>}
+            <div className="concept-image-preview-actions">
+              <button
+                type="button"
+                className="btn-sm"
+                disabled={imageBusy}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => void onRegenerate()}
+              >
+                {regenerating ? 'Regenerating…' : 'Regenerate'}
+              </button>
+              <button
+                type="button"
+                className="btn-sm"
+                disabled={imageBusy}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={openFilePicker}
+              >
+                {uploading ? 'Uploading…' : 'Upload'}
+              </button>
+            </div>
+            {actionErr && <p className="error concept-image-regen-err">{actionErr}</p>}
           </div>,
           document.body,
         )}
