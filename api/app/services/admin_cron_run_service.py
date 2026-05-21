@@ -64,17 +64,20 @@ class AdminCronFilterParams:
     prefill_languages: Optional[list[str]] = None
 
 
-class _StdoutTee:
-    def __init__(self, append_fn: Callable[[str], None], underlying: Any):
+class _LogCapture:
+    """Capture stdout/stderr lines into the run log store; optionally mirror to a stream."""
+
+    def __init__(self, append_fn: Callable[[str], None], mirror: Any | None = None):
         self._append = append_fn
-        self._underlying = underlying
+        self._mirror = mirror
         self._buf = ""
 
     def write(self, text: str) -> int:
         if not text:
             return 0
-        self._underlying.write(text)
-        self._underlying.flush()
+        if self._mirror is not None:
+            self._mirror.write(text)
+            self._mirror.flush()
         self._buf += text
         while "\n" in self._buf:
             line, self._buf = self._buf.split("\n", 1)
@@ -83,10 +86,18 @@ class _StdoutTee:
         return len(text)
 
     def flush(self) -> None:
-        self._underlying.flush()
+        if self._mirror is not None:
+            self._mirror.flush()
         if self._buf:
             self._append(self._buf)
             self._buf = ""
+
+
+class _StdoutTee(_LogCapture):
+    """Back-compat alias for tests: always mirror to sys.stdout."""
+
+    def __init__(self, append_fn: Callable[[str], None], underlying: Any):
+        super().__init__(append_fn, mirror=underlying)
 
 
 class _RunStore:
@@ -513,20 +524,9 @@ def _execute_run(
 
     exit_code = 1
     stats: dict[str, Any] | None = None
-    tee: _StdoutTee | None = None
+    capture = _LogCapture(append_log, mirror=sys.stdout if tee_stdout else None)
     try:
-        if tee_stdout:
-            tee = _StdoutTee(append_log, sys.stdout)
-            with contextlib.redirect_stdout(tee):
-                exit_code = _run_prefill_job(
-                    job_type=job_type,
-                    max_items=max_items,
-                    concept_ids=concept_ids,
-                    filters=filters,
-                    should_cancel=should_cancel,
-                    append_log=append_log,
-                )
-        else:
+        with contextlib.redirect_stdout(capture), contextlib.redirect_stderr(capture):
             exit_code = _run_prefill_job(
                 job_type=job_type,
                 max_items=max_items,
@@ -539,8 +539,7 @@ def _execute_run(
         append_log(f"ERROR: {type(exc).__name__}: {exc}")
         exit_code = 1
     finally:
-        if tee is not None:
-            tee.flush()
+        capture.flush()
         if store.is_cancel_requested(run_id):
             status: AdminCronRunStatus = "cancelled"
         elif exit_code == 0:
