@@ -7,6 +7,7 @@ This doc describes how to run the API with **separate web and worker services** 
 - **Web service**: FastAPI only. Enqueues heavy jobs to Redis and returns `job_id` (or admin cron run id); serves all light requests (auth, CRUD, lesson/exercise generation, job status).
 - **User worker service**: Same codebase, different start command. Consumes the default ARQ queue and runs user-facing lemma generation, image generation, and grammar breakdown jobs.
 - **Admin cron worker service**: Same codebase, dedicated start command. Consumes the `admin_cron` queue only and runs admin-triggered batch prefills (image, lemma, grammar breakdown) without competing with user jobs.
+- **Admin web service** (`admin-web/`): Static React dashboard (nginx). Calls the API over HTTPS; not a backend. See [admin-web/README.md](../admin-web/README.md) for deploy steps and CORS.
 - **Redis**: Job queue and admin cron run metadata/logs. Web and both workers connect to the same Redis (Railway Redis plugin/template).
 
 When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-process** lemma queue and image generation is synchronous (blocking). Admin cron prefills fall back to an in-process thread in non-production environments only; in production, admin prefills require Redis and the admin cron worker.
@@ -97,6 +98,7 @@ Set `REDIS_URL=redis://localhost:6379` (or your local Redis) in all three.
 | Web service | Same build and start command; add `REDIS_URL`; run migrations in start command. |
 | User worker | New service, same build; start command: `arq app.worker.WorkerSettings`; same env as web (no migrations). |
 | Admin cron worker | New service, same build; start command: `arq app.worker.AdminCronWorkerSettings`; same env as web (no migrations). |
+| Admin web | New service, root `admin-web/`; Dockerfile + nginx; set `VITE_API_CLIENT_KEY`; add admin URL to API `CORS_ORIGINS`. |
 | Migrations | Run only on web deploy. |
 | Scaling | Web: 1+ replica. User worker: 1 to start. Admin cron worker: 1 for batch prefills. |
 | Cost | Pay for web + user worker + admin cron worker + Redis (+ DB). |
