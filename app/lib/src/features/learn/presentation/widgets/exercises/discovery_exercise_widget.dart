@@ -326,7 +326,6 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
 
     return ClozeExercisePhaseLayout(
       showEvaluationOnly: false,
-      evaluationScrollChild: const SizedBox.shrink(),
       inputTopSpacing: 8,
       inputCardHorizontalPadding: 0,
       inputCard: DictionaryItemWidget(
