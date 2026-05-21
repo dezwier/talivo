@@ -1,0 +1,4 @@
+# Use Dockerfile so Vite build + nginx serve static admin UI (Nixpacks is less predictable for SPA builds).
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"

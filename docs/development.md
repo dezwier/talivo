@@ -80,6 +80,8 @@ docker build --build-arg API_CLIENT_KEY=<your-64-char-hex-key> -t myapp ./app
   or with multiple:  
   `https://learnfromdata.ai,http://localhost:8080`
 
+If you deploy the admin dashboard (`admin-web/` on Railway), append its Railway URL to the same list (see [admin-web/README.md](../admin-web/README.md)).
+
 Redeploy the API service after adding the variable. The API uses this list to send `Access-Control-Allow-Origin` so the browser allows requests from your web app.
 
 **Google Sign-In on web**: The web build requires a Google OAuth 2.0 **Web application** client ID.

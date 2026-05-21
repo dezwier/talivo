@@ -45,6 +45,39 @@ npm run build
 npm run preview
 ```
 
+## Deploy on Railway
+
+The admin UI is a static SPA served by nginx (same pattern as the Flutter web app in `app/`).
+
+### Railway service setup
+
+1. **New service** in the project → same repo, root directory **`admin-web`**
+2. **Config file path:** `admin-web/railway.toml` (uses Dockerfile build)
+3. **Variable (required at build time):**
+   - `VITE_API_CLIENT_KEY` — same string as API `API_CLIENT_SECRET`
+4. **Optional:** `VITE_API_BASE_URL` — omit to use the default production API in `src/lib/config.ts` (`https://archipelago-production.up.railway.app`)
+5. Deploy and note the public Railway URL (e.g. `https://admin-web-production-xxxx.up.railway.app`)
+
+### CORS (required after first deploy)
+
+The hosted admin UI calls the API from a different origin. On the **`api`** service, append the admin URL to `CORS_ORIGINS` (comma-separated), then redeploy API:
+
+```text
+https://learnfromdata.ai,https://admin-web-production-xxxx.up.railway.app
+```
+
+Without this, login and API calls fail with browser CORS errors.
+
+### Local Docker smoke test
+
+```bash
+cd admin-web
+docker build --build-arg VITE_API_CLIENT_KEY=your-key -t admin-web .
+docker run -p 8080:8080 -e PORT=8080 admin-web
+```
+
+Open `http://localhost:8080`.
+
 ## Authentication and permissions
 
 - Login uses `POST /api/v1/auth/login`.
