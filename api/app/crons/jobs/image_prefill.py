@@ -317,6 +317,13 @@ def run(
         concept_ids_allowlist,
         lambda row: row[0],
     )
+    if concept_ids_allowlist is not None:
+        ids_with_images = get_concept_ids_with_images()
+        candidates = [
+            row
+            for row in candidates
+            if row[0] not in ids_with_images and not get_concept_image_path(row[0]).exists()
+        ]
     n_candidates = len(candidates)
 
     header_lines = ["image_prefill"]

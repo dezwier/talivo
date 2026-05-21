@@ -68,6 +68,44 @@ GENERATION_RETRY_BACKOFF_SECONDS = 1.0
 CANDIDATE_QUERY_ATTEMPTS = 3
 
 
+def _lemma_is_complete_for_prefill(
+    session: Session,
+    concept_id: int,
+    language_code: str,
+) -> bool:
+    """True when a lemma row exists and has all required fields (skip generation)."""
+    lang = language_code.strip().lower()
+    default_text_subquery = build_default_script_text_subquery([lang])
+    pronunciation_text_subquery = build_pronunciation_script_text_subquery()
+    row = session.exec(
+        select(
+            Lemma.id,
+            default_text_subquery.c.default_text,
+            pronunciation_text_subquery.c.pronunciation_text,
+            Lemma.ipa,
+            Lemma.description,
+        )
+        .outerjoin(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+        .outerjoin(
+            pronunciation_text_subquery,
+            pronunciation_text_subquery.c.lemma_id == Lemma.id,
+        )
+        .where(
+            Lemma.concept_id == concept_id,
+            func.lower(Lemma.language_code) == lang,
+        )
+    ).first()
+    if row is None:
+        return False
+    _lemma_id, default_text, pronunciation_text, ipa, description = row
+    if _lemma_id is None:
+        return False
+    for value in (default_text, pronunciation_text, ipa, description):
+        if value is None or str(value).strip() == "":
+            return False
+    return True
+
+
 def _exec_rows_with_retry(
     session: Session,
     stmt: Any,
@@ -359,6 +397,7 @@ def run(
     cost_stats: LemmaGenerationRunStats | None = None,
     concept_ids_allowlist: set[int] | None = None,
     run_context: PrefillRunContext | None = None,
+    skip_existing_lemmas: bool = False,
 ) -> dict[str, Any]:
     ctx = run_context or PrefillRunContext()
     candidates = _candidate_rows(
@@ -462,6 +501,17 @@ def run(
         # does not hold a stale connection across 60s+ external requests.
         session.rollback()
 
+        if skip_existing_lemmas and _lemma_is_complete_for_prefill(
+            session, concept_id, language_code
+        ):
+            stats["skipped"] += 1
+            logger.info(
+                "lemma_prefill skipped concept_id=%s language=%s: complete lemma exists",
+                concept_id,
+                language_code,
+            )
+            continue
+
         if concept_row is None:
             stats["skipped"] += 1
             logger.warning("lemma_prefill skipped concept_id=%s: concept missing", concept_id)
@@ -506,6 +556,7 @@ def run(
                     notify_card_ready=False,
                     generate_audio=False,
                     schedule_grammar_breakdown_prefill_enabled=False,
+                    replace_existing=not skip_existing_lemmas,
                 )
                 if cost_stats is not None and response.total_token_usage:
                     cost_stats.add_batch_total_usage(response.total_token_usage)
@@ -571,6 +622,7 @@ def run_prefill_job(
     concept_ids_allowlist: set[int] | None = None,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
+    skip_existing_lemmas: bool = False,
 ) -> int:
     if languages is not None and len(languages) == 0:
         print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
@@ -616,6 +668,7 @@ def run_prefill_job(
                 cost_stats=cost_stats if not dry_run else None,
                 concept_ids_allowlist=concept_ids_allowlist,
                 run_context=run_context,
+                skip_existing_lemmas=skip_existing_lemmas,
             )
         print("=== lemma_prefill: end overview ===", flush=True)
         print(

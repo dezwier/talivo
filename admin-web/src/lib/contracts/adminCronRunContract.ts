@@ -93,14 +93,19 @@ export function startCronRun(args: {
   jobType: AdminCronJobType
   maxItems: number
   filters: AdminCronRunFilters
+  prefillLanguages?: string[]
 }): Promise<AdminCronRunResponse> {
+  const body: Record<string, unknown> = {
+    job_type: args.jobType,
+    max_items: args.maxItems,
+    ...buildCronFilterBody(args.filters),
+  }
+  if (args.prefillLanguages != null && args.prefillLanguages.length > 0) {
+    body.prefill_languages = args.prefillLanguages
+  }
   return apiFetch<AdminCronRunResponse>('/api/v1/admin/cron-runs', {
     method: 'POST',
-    body: JSON.stringify({
-      job_type: args.jobType,
-      max_items: args.maxItems,
-      ...buildCronFilterBody(args.filters),
-    }),
+    body: JSON.stringify(body),
   })
 }
 

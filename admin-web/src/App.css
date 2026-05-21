@@ -983,6 +983,18 @@ select {
   gap: 0.75rem;
 }
 
+.concept-cron-job-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 10rem;
+}
+
+.concept-cron-job-note {
+  font-size: 0.75rem;
+  max-width: 22rem;
+}
+
 .concept-cron-job-label {
   min-width: 10rem;
   font-weight: 500;

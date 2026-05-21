@@ -322,6 +322,10 @@ class AdminCronRunStartRequest(BaseModel):
     topic_id: Optional[List[int]] = None
     has_image: Optional[List[int]] = None
     topic_visibility: Optional[List[Literal["public", "private"]]] = None
+    prefill_languages: Optional[List[str]] = Field(
+        None,
+        description="Lemma/grammar target languages for this run (separate from table language filter)",
+    )
 
 
 class AdminCronRunResponse(BaseModel):

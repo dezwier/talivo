@@ -61,6 +61,7 @@ from app.crons.topic_filter import (
 )
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
+from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.enums import TopicVisibility
 from app.models.lemma import Lemma
 from app.models.topic import Topic
@@ -117,17 +118,20 @@ def run(
     cost_stats: LemmaGenerationRunStats | None = None,
     concept_ids_allowlist: set[int] | None = None,
     run_context: PrefillRunContext | None = None,
+    never_overwrite: bool = False,
 ) -> dict[str, Any]:
     """Returns summary stats."""
     ctx = run_context or PrefillRunContext()
     pair_user_counts = _pair_user_counts(session)
     public_pair_user_counts = _public_pair_user_counts(session)
     lesson_counts = _lesson_counts_by_lemma_native(session)
-    invalid_breakdown_pairs = _invalid_breakdown_pairs_accessible(
-        session,
-        pair_user_counts=pair_user_counts,
-        language_filter=language_filter,
-    )
+    invalid_breakdown_pairs: set[tuple[int, str]] = set()
+    if not never_overwrite:
+        invalid_breakdown_pairs = _invalid_breakdown_pairs_accessible(
+            session,
+            pair_user_counts=pair_user_counts,
+            language_filter=language_filter,
+        )
     logger.info(
         "grammar_breakdown_prefill invalid_stored_pairs=%s (unusable JSON; counted as missing)",
         len(invalid_breakdown_pairs),
@@ -253,6 +257,11 @@ def run(
             f"{len(invalid_breakdown_pairs)} distinct (lemma, native) pair(s).",
             flush=True,
         )
+    elif never_overwrite:
+        print(
+            "Skip-existing mode: rows with any stored grammar_breakdown are left unchanged.",
+            flush=True,
+        )
     print(
         "Note: cached grammar_breakdown is one per (lemma, native) — many users can share that cache line.",
         flush=True,
@@ -308,6 +317,7 @@ def run(
         "processed": 0,
         "filled": 0,
         "errors": 0,
+        "skipped": 0,
         "dry_run_list_len": 0,
     }
 
@@ -338,6 +348,22 @@ def run(
             )
             stats["dry_run_list_len"] += 1
             continue
+
+        if never_overwrite:
+            existing_row = session.exec(
+                select(GrammarBreakdown.id).where(
+                    GrammarBreakdown.lemma_id == lemma_id,
+                    func.lower(GrammarBreakdown.explanation_language_code) == native,
+                )
+            ).first()
+            if existing_row is not None:
+                stats["skipped"] += 1
+                logger.info(
+                    "grammar_breakdown_prefill skipped lemma_id=%s native=%s: row exists",
+                    lemma_id,
+                    native,
+                )
+                continue
 
         try:
             token_usage: dict[str, Any] = {}
@@ -393,6 +419,7 @@ def run_prefill_job(
     concept_ids_allowlist: set[int] | None = None,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
+    never_overwrite: bool = False,
 ) -> int:
     if languages is not None and len(languages) == 0:
         print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
@@ -437,6 +464,7 @@ def run_prefill_job(
                 cost_stats=cost_stats if not dry_run else None,
                 concept_ids_allowlist=concept_ids_allowlist,
                 run_context=run_context,
+                never_overwrite=never_overwrite,
             )
         print("=== grammar_breakdown_prefill: end overview ===", flush=True)
         print(

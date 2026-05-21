@@ -18,6 +18,7 @@ from app.services.image_service import (
     generate_concept_image_logic,
     get_concept_image_url,
     get_concept_ids_with_images,
+    get_concept_image_path,
 )
 from app.utils.date_range import parse_range
 from app.utils.text_utils import ensure_description_capitalized
@@ -111,12 +112,19 @@ def _normalize_topic_visibilities(values: Optional[Sequence[str]]) -> Optional[L
     return vis
 
 
-def validate_image_prefill_admin_filters(has_image: Optional[Sequence[int]]) -> None:
-    """Reject admin filters that only select concepts that already have images."""
-    if _normalize_has_image_flags(has_image) == [1]:
-        raise ValueError(
-            "Image prefill only processes concepts without images; adjust filters."
-        )
+def count_concepts_needing_image_prefill(session: Session, concept_ids: set[int]) -> int:
+    """Concepts in the set that still lack an on-disk image (image prefill candidates)."""
+    if not concept_ids:
+        return 0
+    ids_with_images = get_concept_ids_with_images()
+    count = 0
+    for concept_id in concept_ids:
+        if concept_id in ids_with_images:
+            continue
+        if get_concept_image_path(concept_id).exists():
+            continue
+        count += 1
+    return count
 
 
 def _build_concept_admin_filters(

@@ -389,6 +389,7 @@ async def admin_cron_run_start(
         topic_ids=body.topic_id,
         has_image=body.has_image,
         topic_visibility=body.topic_visibility,
+        prefill_languages=body.prefill_languages,
     )
     try:
         row = start_admin_cron_run(

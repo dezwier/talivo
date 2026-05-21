@@ -9,11 +9,31 @@ import {
   type AdminCronRunResponse,
   type AdminCronRunStatus,
 } from '../../lib/contracts/adminCronRunContract'
+import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
 
-const JOBS: { type: AdminCronJobType; label: string }[] = [
-  { type: 'image_prefill', label: 'Image prefill' },
-  { type: 'lemma_prefill', label: 'Lemma prefill' },
-  { type: 'grammar_breakdown_prefill', label: 'Grammar breakdown' },
+const JOBS: {
+  type: AdminCronJobType
+  label: string
+  note?: string
+  showLanguagePicker?: boolean
+}[] = [
+  {
+    type: 'image_prefill',
+    label: 'Image prefill',
+    note: 'Skips concepts that already have an image.',
+  },
+  {
+    type: 'lemma_prefill',
+    label: 'Lemma prefill',
+    note: 'Only fills missing/incomplete lemmas; never overwrites complete ones.',
+    showLanguagePicker: true,
+  },
+  {
+    type: 'grammar_breakdown_prefill',
+    label: 'Grammar breakdown',
+    note: 'Only creates missing breakdown rows; never overwrites existing ones.',
+    showLanguagePicker: true,
+  },
 ]
 
 const ACTIVE_STATUSES = new Set<AdminCronRunStatus>(['pending', 'running'])
@@ -40,13 +60,21 @@ function statusClass(status: AdminCronRunStatus): string {
 
 type ConceptCronPanelProps = {
   filters: AdminCronRunFilters
+  dimLanguages: { language_code: string; language_name: string }[]
+  dimLoading: boolean
 }
 
-export function ConceptCronPanel({ filters }: ConceptCronPanelProps) {
+export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptCronPanelProps) {
   const [maxItemsByJob, setMaxItemsByJob] = useState<Record<AdminCronJobType, number>>({
     image_prefill: 100,
     lemma_prefill: 100,
     grammar_breakdown_prefill: 100,
+  })
+  const [prefillLanguagesByJob, setPrefillLanguagesByJob] = useState<
+    Record<'lemma_prefill' | 'grammar_breakdown_prefill', string[]>
+  >({
+    lemma_prefill: [],
+    grammar_breakdown_prefill: [],
   })
   const [activeByJob, setActiveByJob] = useState<Partial<Record<AdminCronJobType, AdminCronRunResponse>>>(
     {},
@@ -58,6 +86,15 @@ export function ConceptCronPanel({ filters }: ConceptCronPanelProps) {
   const [startingJob, setStartingJob] = useState<AdminCronJobType | null>(null)
   const [cancelling, setCancelling] = useState(false)
   const logRef = useRef<HTMLPreElement>(null)
+
+  const languageOptions = useMemo(
+    () =>
+      dimLanguages.map((lang) => ({
+        value: lang.language_code,
+        label: `${lang.language_name} (${lang.language_code})`,
+      })),
+    [dimLanguages],
+  )
 
   const focusedRunId = focusedRun?.id ?? null
   const focusedStatus = focusedRun?.status ?? null
@@ -115,10 +152,15 @@ export function ConceptCronPanel({ filters }: ConceptCronPanelProps) {
     setPanelErr(null)
     setStartingJob(jobType)
     try {
+      const prefillLanguages =
+        jobType === 'lemma_prefill' || jobType === 'grammar_breakdown_prefill'
+          ? prefillLanguagesByJob[jobType]
+          : undefined
       const run = await startCronRun({
         jobType,
         maxItems: maxItemsByJob[jobType],
         filters,
+        prefillLanguages,
       })
       setActiveByJob((prev) => ({ ...prev, [jobType]: run }))
       setFocusedRun(run)
@@ -151,7 +193,7 @@ export function ConceptCronPanel({ filters }: ConceptCronPanelProps) {
     if (filters.entryKinds.length) parts.push(`entry: ${filters.entryKinds.join(', ')}`)
     if (filters.cefrLevels.length) parts.push(`CEFR: ${filters.cefrLevels.join(', ')}`)
     if (filters.wordTypes.length) parts.push(`word type: ${filters.wordTypes.join(', ')}`)
-    if (filters.languages.length) parts.push(`lemma lang: ${filters.languages.join(', ')}`)
+    if (filters.languages.length) parts.push(`table lemma lang: ${filters.languages.join(', ')}`)
     if (filters.topicIds.length) parts.push(`topics: ${filters.topicIds.length} selected`)
     if (filters.hasImage.length) parts.push(`has image: ${filters.hasImage.join(', ')}`)
     if (filters.topicVisibility.length) {
@@ -185,7 +227,33 @@ export function ConceptCronPanel({ filters }: ConceptCronPanelProps) {
           const isStarting = startingJob === job.type
           return (
             <div key={job.type} className="concept-cron-job-row">
-              <span className="concept-cron-job-label">{job.label}</span>
+              <div className="concept-cron-job-main">
+                <span className="concept-cron-job-label">{job.label}</span>
+                {job.note && <span className="muted concept-cron-job-note">{job.note}</span>}
+              </div>
+              {job.showLanguagePicker && (
+                <MultiSelectDropdown
+                  title="Prefill languages"
+                  loading={dimLoading}
+                  emptyText="No languages"
+                  allSummary="All languages"
+                  options={languageOptions}
+                  selected={
+                    job.type === 'lemma_prefill' || job.type === 'grammar_breakdown_prefill'
+                      ? prefillLanguagesByJob[job.type]
+                      : []
+                  }
+                  onChange={(values) => {
+                    if (job.type !== 'lemma_prefill' && job.type !== 'grammar_breakdown_prefill') {
+                      return
+                    }
+                    setPrefillLanguagesByJob((prev) => ({
+                      ...prev,
+                      [job.type]: values,
+                    }))
+                  }}
+                />
+              )}
               <label className="concept-cron-max-items">
                 <span>Max</span>
                 <input
