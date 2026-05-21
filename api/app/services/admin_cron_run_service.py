@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 import os
@@ -458,6 +459,21 @@ def _matched_concept_count(
     return len(concept_ids)
 
 
+def _compute_start_run_matched_count(
+    job_type: AdminCronJobType,
+    filters: AdminCronFilterParams,
+) -> int:
+    """Resolve filters and count candidates in a worker thread (uses its own DB session)."""
+    with Session(engine) as session:
+        concept_ids = _resolve_concept_ids(session, filters)
+        return _matched_concept_count(
+            session,
+            job_type=job_type,
+            concept_ids=concept_ids,
+            filters=filters,
+        )
+
+
 def _run_prefill_job(
     *,
     job_type: AdminCronJobType,
@@ -643,12 +659,10 @@ async def start_run(
         if active and active.get("status") in ACTIVE_STATUSES:
             raise DuplicateRunError(f"{job_type} is already running (run_id={active_id})")
 
-    concept_ids = _resolve_concept_ids(session, filters)
-    matched_count = _matched_concept_count(
-        session,
-        job_type=job_type,
-        concept_ids=concept_ids,
-        filters=filters,
+    matched_count = await asyncio.to_thread(
+        _compute_start_run_matched_count,
+        job_type,
+        filters,
     )
     run_id = str(uuid.uuid4())
     started_at = _utcnow()
