@@ -8,6 +8,12 @@ export type ConceptAdminLemmaSummary = {
   entry_kind: string | null
 }
 
+export type ConceptAdminTopicSummary = {
+  id: number
+  name: string
+  icon: string | null
+}
+
 export type ConceptAdminListItem = {
   id: number
   user_id: number | null
@@ -24,6 +30,7 @@ export type ConceptAdminListItem = {
   lemma_count: number
   lemmas: ConceptAdminLemmaSummary[]
   image_url: string | null
+  topics: ConceptAdminTopicSummary[]
 }
 
 export type ConceptAdminListResponse = {
@@ -64,6 +71,9 @@ export type ConceptListParams = {
   userId: string
   termContains: string
   descriptionContains: string
+  topicIds: number[]
+  hasImage: number[]
+  topicVisibility: string[]
   sortBy: ConceptSortColumn
   sortDir: ConceptSortDir
   skip: number
@@ -101,6 +111,15 @@ function appendListParams(q: URLSearchParams, params: ConceptListParams) {
   if (desc !== '') {
     q.set('description_contains', desc)
   }
+  for (const topicId of params.topicIds) {
+    q.append('topic_id', String(topicId))
+  }
+  for (const flag of params.hasImage) {
+    q.append('has_image', String(flag))
+  }
+  for (const visibility of params.topicVisibility) {
+    q.append('topic_visibility', visibility)
+  }
 }
 
 export function getConceptAdminDimensions(): Promise<ConceptAdminDimensionsResponse> {
@@ -120,6 +139,7 @@ export type ConceptAdminUpdateRequest = {
   cefr: string | null
   word_type: string | null
   attribution: string | null
+  topic_ids?: number[]
 }
 
 export type ConceptAdminUpdateResponse = {
@@ -130,8 +150,17 @@ export type ConceptAdminUpdateResponse = {
   cefr: string | null
   word_type: string | null
   attribution: string | null
+  topics: ConceptAdminTopicSummary[]
   lemmas_regenerated: boolean
   languages_regenerated: number
+}
+
+export type ConceptAdminTopicListResponse = {
+  items: ConceptAdminTopicSummary[]
+}
+
+export function getConceptAdminTopics(): Promise<ConceptAdminTopicListResponse> {
+  return apiFetch<ConceptAdminTopicListResponse>('/api/v1/admin/topics')
 }
 
 export function updateConceptAdmin(

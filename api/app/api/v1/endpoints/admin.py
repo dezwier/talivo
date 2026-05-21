@@ -22,6 +22,8 @@ from app.schemas.admin import (
     ConceptAdminListItem,
     ConceptAdminListResponse,
     ConceptAdminRegenerateImageResponse,
+    ConceptAdminTopicListResponse,
+    ConceptAdminTopicSummary,
     ConceptAdminUpdateRequest,
     ConceptAdminUpdateResponse,
     ConceptsOverTimeResponse,
@@ -64,8 +66,10 @@ from app.services.admin_analytics_service import (
 )
 from app.services.admin_concept_service import (
     fetch_concept_lemma_summaries,
+    fetch_concept_topics_batch,
     get_concept_filter_dimensions,
     list_concepts_admin,
+    list_topics_admin,
     regenerate_concept_image_admin,
     regenerate_concept_lemmas_for_admin,
     update_concept_admin,
@@ -162,6 +166,18 @@ async def admin_concepts_list(
         None,
         description="Case-insensitive substring match on concept.description",
     ),
+    topic_id: list[int] | None = Query(
+        None,
+        description="Repeat for each topic id; concept must belong to ≥1 selected topic",
+    ),
+    has_image: list[int] | None = Query(
+        None,
+        description="Repeat with 1 (has image) and/or 0 (no image); omit or both = all",
+    ),
+    topic_visibility: list[Literal["public", "private"]] | None = Query(
+        None,
+        description="Repeat for each visibility; concept must belong to ≥1 matching topic",
+    ),
     sort_by: str = Query("created_at", description="Column to sort by"),
     sort_dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
     skip: int = Query(0, ge=0),
@@ -190,6 +206,9 @@ async def admin_concepts_list(
             user_id=user_id,
             term_contains=term_contains,
             description_contains=description_contains,
+            topic_ids=topic_id,
+            has_image=has_image,
+            topic_visibility=topic_visibility,
             sort_by=sort_by,
             sort_dir=sort_dir,
             skip=skip,
@@ -199,6 +218,7 @@ async def admin_concepts_list(
         raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     concept_ids = [concept.id for concept, _ in rows if concept.id is not None]
     lemmas_by_concept = fetch_concept_lemma_summaries(session, concept_ids)
+    topics_by_concept = fetch_concept_topics_batch(session, concept_ids)
     items = [
         ConceptAdminListItem(
             id=concept.id,
@@ -219,10 +239,26 @@ async def admin_concepts_list(
                 for row in lemmas_by_concept.get(concept.id, [])
             ],
             image_url=get_concept_image_url(concept.id),
+            topics=[
+                ConceptAdminTopicSummary(**row)
+                for row in topics_by_concept.get(concept.id, [])
+            ],
         )
         for concept, lemma_count in rows
     ]
     return ConceptAdminListResponse(items=items, total=total)
+
+
+@router.get("/topics", response_model=ConceptAdminTopicListResponse)
+async def admin_topics_list(
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """All topics for the concept edit modal topic picker."""
+    rows = list_topics_admin(session)
+    return ConceptAdminTopicListResponse(
+        items=[ConceptAdminTopicSummary(**row) for row in rows]
+    )
 
 
 @router.patch("/concepts/{concept_id}", response_model=ConceptAdminUpdateResponse)
@@ -244,6 +280,7 @@ async def admin_update_concept(
             cefr=body.cefr,
             word_type=body.word_type,
             attribution=body.attribution,
+            topic_ids=body.topic_ids,
         )
     except ValueError as e:
         msg = str(e)
@@ -260,6 +297,8 @@ async def admin_update_concept(
             concept_id,
         )
 
+    topics = fetch_concept_topics_batch(session, [concept_id]).get(concept_id, [])
+
     return ConceptAdminUpdateResponse(
         id=concept.id,
         term=concept.term,
@@ -268,6 +307,7 @@ async def admin_update_concept(
         cefr=concept.cefr,
         word_type=concept.word_type,
         attribution=concept.attribution,
+        topics=[ConceptAdminTopicSummary(**row) for row in topics],
         lemmas_regenerated=languages_regenerated > 0,
         languages_regenerated=languages_regenerated,
     )
@@ -340,7 +380,7 @@ async def admin_entry_kind_distribution(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Distribution of concepts by lemma entry kind (Cards tab pie chart)."""
+    """Distribution by lemma entry kind (lemma scope) or concept word type (card scope)."""
     try:
         rows = get_entry_kind_distribution(
             session,

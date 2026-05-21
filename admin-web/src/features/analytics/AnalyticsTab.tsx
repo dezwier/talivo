@@ -8,7 +8,7 @@ import {
   formatISODate,
   LINE_CHART_DEFAULT_FROM,
 } from '../../lib/dateBuckets'
-import { chartTheme } from '../../lib/chartTheme'
+import { chartLanguageFeatureGroupColors, chartTheme } from '../../lib/chartTheme'
 import {
   getConceptsOverTime,
   getEntryKindDistribution,
@@ -27,6 +27,11 @@ const ENTRY_KIND_OPTIONS: { value: EntryKind; label: string }[] = [
 
 function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Failed to load'
+}
+
+function formatDistributionLabel(category: string): string {
+  if (!category) return '—'
+  return category.charAt(0).toUpperCase() + category.slice(1)
 }
 
 export function AnalyticsTab() {
@@ -126,7 +131,26 @@ export function AnalyticsTab() {
 
   const pieData = useMemo(() => {
     const rows = pieQuery.data?.rows ?? []
-    const countByKind = new Map<EntryKind, number>()
+
+    if (scope === 'card') {
+      return {
+        labels: rows.map((row) => formatDistributionLabel(row.entry_kind)),
+        datasets: [
+          {
+            label: 'Cards',
+            data: rows.map((row) => row.count),
+            backgroundColor: rows.map(
+              (_, index) =>
+                chartLanguageFeatureGroupColors[index % chartLanguageFeatureGroupColors.length],
+            ),
+            borderColor: chartTheme.entryKindPie.border,
+            borderWidth: 1,
+          },
+        ],
+      }
+    }
+
+    const countByKind = new Map<string, number>()
     for (const row of rows) {
       countByKind.set(row.entry_kind, row.count)
     }
@@ -135,7 +159,7 @@ export function AnalyticsTab() {
       labels: ENTRY_KIND_OPTIONS.map((option) => option.label),
       datasets: [
         {
-          label: scope === 'card' ? 'Cards' : 'Lemmas',
+          label: 'Lemmas',
           data: ENTRY_KIND_OPTIONS.map((option) => countByKind.get(option.value) ?? 0),
           backgroundColor: [
             chartTheme.entryKindPie.word,
@@ -309,10 +333,11 @@ export function AnalyticsTab() {
         <section className="panel">
           <div className="chart-panel-header">
             <div className="chart-panel-header-text">
-              <h2>Entry kind distribution</h2>
+              <h2>{scope === 'card' ? 'Word type distribution' : 'Entry kind distribution'}</h2>
               <p className="muted">
-                Share of {scope === 'card' ? 'cards' : 'lemmas'} by entry kind for the selected
-                date range.
+                {scope === 'card'
+                  ? 'Share of cards by word type for the selected date range (blank word type counts as sentence).'
+                  : 'Share of lemmas by entry kind for the selected date range.'}
               </p>
             </div>
             <button type="button" className="btn" onClick={() => void pieQuery.refetch()}>

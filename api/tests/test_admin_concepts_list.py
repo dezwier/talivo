@@ -5,7 +5,8 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.core.security import create_access_token
-from app.models.models import Concept, Lemma, User
+from app.models.concept_topic import ConceptTopic
+from app.models.models import Concept, Lemma, Topic, User
 from app.models.language import Language
 from fastapi.testclient import TestClient
 
@@ -135,6 +136,215 @@ def test_admin_concepts_list_description_filter(client: TestClient):
         headers=headers,
     )
     assert response2.json()["total"] == 0
+
+
+def test_admin_concepts_list_topic_filter(client: TestClient):
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        topic_a = Topic(name="Filter Topic A", icon="🍎")
+        topic_b = Topic(name="Filter Topic B", icon="📘")
+        session.add(topic_a)
+        session.add(topic_b)
+        session.flush()
+        concept_a = Concept(
+            user_id=1,
+            term="In topic A",
+            created_at=datetime(2024, 9, 1, 12, 0, 0),
+        )
+        concept_b = Concept(
+            user_id=1,
+            term="In topic B",
+            created_at=datetime(2024, 9, 2, 12, 0, 0),
+        )
+        session.add(concept_a)
+        session.add(concept_b)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept_a.id, topic_id=topic_a.id))
+        session.add(ConceptTopic(concept_id=concept_b.id, topic_id=topic_b.id))
+        session.commit()
+        topic_a_id = topic_a.id
+        topic_b_id = topic_b.id
+
+    response = client.get(
+        "/api/v1/admin/concepts",
+        params={
+            "from": "2024-09-01",
+            "to": "2024-09-30",
+            "topic_id": topic_a_id,
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert data["items"][0]["term"] == "In topic A"
+
+    response2 = client.get(
+        "/api/v1/admin/concepts",
+        params={
+            "from": "2024-09-01",
+            "to": "2024-09-30",
+            "topic_id": [topic_a_id, topic_b_id],
+        },
+        headers=headers,
+    )
+    assert response2.status_code == 200
+    assert response2.json()["total"] == 2
+
+
+def test_admin_concepts_list_has_image_filter(client: TestClient, monkeypatch):
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        concept_with = Concept(
+            user_id=1,
+            term="With image",
+            created_at=datetime(2024, 10, 1, 12, 0, 0),
+        )
+        concept_without = Concept(
+            user_id=1,
+            term="Without image",
+            created_at=datetime(2024, 10, 2, 12, 0, 0),
+        )
+        session.add(concept_with)
+        session.add(concept_without)
+        session.commit()
+        with_id = concept_with.id
+        without_id = concept_without.id
+
+    monkeypatch.setattr(
+        "app.services.admin_concept_service.get_concept_ids_with_images",
+        lambda: {with_id},
+    )
+
+    response = client.get(
+        "/api/v1/admin/concepts",
+        params={"from": "2024-10-01", "to": "2024-10-31", "has_image": 1},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert data["items"][0]["id"] == with_id
+
+    response2 = client.get(
+        "/api/v1/admin/concepts",
+        params={"from": "2024-10-01", "to": "2024-10-31", "has_image": 0},
+        headers=headers,
+    )
+    assert response2.status_code == 200
+    assert response2.json()["total"] == 1
+    assert response2.json()["items"][0]["id"] == without_id
+
+
+def test_admin_concepts_list_topic_visibility_filter(client: TestClient):
+    from app.models.enums import TopicVisibility
+
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        public_topic = Topic(name="Public deck", visibility=TopicVisibility.PUBLIC)
+        private_topic = Topic(name="Private deck", visibility=TopicVisibility.PRIVATE)
+        session.add(public_topic)
+        session.add(private_topic)
+        session.flush()
+        concept_public = Concept(
+            user_id=1,
+            term="Public topic card",
+            created_at=datetime(2024, 11, 1, 12, 0, 0),
+        )
+        concept_private = Concept(
+            user_id=1,
+            term="Private topic card",
+            created_at=datetime(2024, 11, 2, 12, 0, 0),
+        )
+        session.add(concept_public)
+        session.add(concept_private)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept_public.id, topic_id=public_topic.id))
+        session.add(ConceptTopic(concept_id=concept_private.id, topic_id=private_topic.id))
+        session.commit()
+        public_id = concept_public.id
+        private_id = concept_private.id
+
+    response = client.get(
+        "/api/v1/admin/concepts",
+        params={
+            "from": "2024-11-01",
+            "to": "2024-11-30",
+            "topic_visibility": "public",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert data["items"][0]["id"] == public_id
+
+    response2 = client.get(
+        "/api/v1/admin/concepts",
+        params={
+            "from": "2024-11-01",
+            "to": "2024-11-30",
+            "topic_visibility": "private",
+        },
+        headers=headers,
+    )
+    assert response2.status_code == 200
+    assert response2.json()["total"] == 1
+    assert response2.json()["items"][0]["id"] == private_id
+
+
+def test_admin_update_concept_topics(client: TestClient):
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        topic_a = Topic(name="Topic A", icon="🍎")
+        topic_b = Topic(name="Topic B", icon="📘")
+        session.add(topic_a)
+        session.add(topic_b)
+        session.flush()
+        concept = Concept(user_id=1, term="Topic test")
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic_a.id))
+        session.commit()
+        concept_id = concept.id
+        topic_a_id = topic_a.id
+        topic_b_id = topic_b.id
+
+    response = client.patch(
+        f"/api/v1/admin/concepts/{concept_id}",
+        json={
+            "term": "Topic test",
+            "description": None,
+            "example_sentence": None,
+            "cefr": None,
+            "word_type": None,
+            "attribution": None,
+            "topic_ids": [topic_b_id],
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert [t["id"] for t in data["topics"]] == [topic_b_id]
+
+    with Session(engine) as session:
+        links = session.exec(
+            select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
+        ).all()
+        assert [link.topic_id for link in links] == [topic_b_id]
+        assert topic_a_id not in {link.topic_id for link in links}
+
+
+def test_admin_topics_list(client: TestClient):
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        session.add(Topic(name="Zulu deck", icon="🦓"))
+        session.commit()
+
+    response = client.get("/api/v1/admin/topics", headers=headers)
+    assert response.status_code == 200
+    names = [item["name"] for item in response.json()["items"]]
+    assert "Zulu deck" in names
 
 
 def test_admin_update_concept_regenerates_lemmas(client: TestClient, monkeypatch):

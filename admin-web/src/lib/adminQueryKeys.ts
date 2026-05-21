@@ -94,6 +94,8 @@ export const adminQueryKeys = {
 
   conceptDimensions: () => ['admin', 'concepts', 'dimensions'] as const,
 
+  conceptTopics: () => ['admin', 'topics'] as const,
+
   conceptList: (
     from: string,
     to: string,
@@ -106,6 +108,9 @@ export const adminQueryKeys = {
     userId: string,
     termContains: string,
     descriptionContains: string,
+    topicsSorted: string,
+    hasImageSorted: string,
+    topicVisibilitySorted: string,
     sortBy: string,
     sortDir: string,
   ) =>
@@ -124,6 +129,9 @@ export const adminQueryKeys = {
       userId,
       termContains,
       descriptionContains,
+      topicsSorted,
+      hasImageSorted,
+      topicVisibilitySorted,
       sortBy,
       sortDir,
     ] as const,
