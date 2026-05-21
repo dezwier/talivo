@@ -384,3 +384,89 @@ def test_list_runs_includes_active_run_outside_recent_limit():
     ids = {row["id"] for row in rows}
     assert active_id in ids
     assert any(row["status"] == "running" for row in rows)
+
+
+def test_admin_cron_run_logs_stay_isolated_under_overlap():
+    reset_admin_cron_run_store_for_tests()
+    import threading
+    from datetime import timezone
+
+    from app.services.admin_cron_run_service import _get_store, execute_admin_cron_run
+
+    store = _get_store()
+    filters = AdminCronFilterParams(
+        from_s="2025-01-01",
+        to_s="2025-01-31",
+        entry_kinds=None,
+        cefr_levels=None,
+        word_types=None,
+        language_codes=None,
+        user_id=None,
+        term_contains=None,
+        description_contains=None,
+        topic_ids=None,
+        has_image=None,
+        topic_visibility=None,
+    )
+    filters_json = __import__("json").dumps(filters.__dict__)
+    release_image = threading.Event()
+    lemma_started = threading.Event()
+
+    def _slow_image(**kwargs):
+        log_line = kwargs.get("log_line")
+        if log_line:
+            log_line("IMAGE-ONLY-LINE")
+        release_image.wait(timeout=2)
+        return 0
+
+    def _slow_lemma(**kwargs):
+        lemma_started.set()
+        log_line = kwargs.get("log_line")
+        if log_line:
+            log_line("LEMMA-ONLY-LINE")
+        return 0
+
+    for run_id, job_type in (("image-run", "image_prefill"), ("lemma-run", "lemma_prefill")):
+        store.create_run(
+            {
+                "id": run_id,
+                "job_type": job_type,
+                "status": "pending",
+                "max_items": 1,
+                "matched_concept_count": 0,
+                "admin_user_id": 1,
+                "exit_code": None,
+                "stats_json": None,
+                "filters_json": filters_json,
+                "cancel_requested": False,
+                "started_at": datetime(2025, 1, 1, tzinfo=timezone.utc),
+                "finished_at": None,
+            }
+        )
+
+    with patch("app.crons.jobs.image_prefill.run_prefill_job", side_effect=_slow_image), patch(
+        "app.crons.jobs.lemma_prefill.run_prefill_job", side_effect=_slow_lemma
+    ):
+        threads = [
+            threading.Thread(target=execute_admin_cron_run, args=(run_id,))
+            for run_id in ("image-run", "lemma-run")
+        ]
+        for thread in threads:
+            thread.start()
+
+        deadline = time.time() + 2
+        while time.time() < deadline:
+            image_logs, _ = store.get_logs("image-run", 0)
+            if image_logs:
+                break
+            time.sleep(0.01)
+
+        assert not lemma_started.is_set()
+        release_image.set()
+        for thread in threads:
+            thread.join(timeout=10)
+
+    image_logs, _ = store.get_logs("image-run", 0)
+    lemma_logs, _ = store.get_logs("lemma-run", 0)
+    assert image_logs == ["IMAGE-ONLY-LINE"]
+    assert lemma_logs == ["LEMMA-ONLY-LINE"]

@@ -316,6 +316,9 @@ class _RedisRunStore(_RunStore):
 
 _store: Optional[_RunStore] = None
 _store_lock = threading.Lock()
+# Prefill jobs capture output via contextlib.redirect_stdout, which replaces process-global
+# sys.stdout. Only one admin cron run may execute at a time per worker process.
+_ADMIN_CRON_EXEC_LOCK = threading.Lock()
 
 
 def _get_store() -> _RunStore:
@@ -595,14 +598,15 @@ def execute_admin_cron_run(run_id: str, *, tee_stdout: bool = False) -> None:
     with Session(engine) as session:
         concept_ids = _resolve_concept_ids(session, filters)
 
-    _execute_run(
-        run_id=run_id,
-        job_type=job_type,
-        max_items=max_items,
-        concept_ids=concept_ids,
-        filters=filters,
-        tee_stdout=tee_stdout,
-    )
+    with _ADMIN_CRON_EXEC_LOCK:
+        _execute_run(
+            run_id=run_id,
+            job_type=job_type,
+            max_items=max_items,
+            concept_ids=concept_ids,
+            filters=filters,
+            tee_stdout=tee_stdout,
+        )
 
 
 def _mark_run_failed(run_id: str, job_type: AdminCronJobType, error: str) -> None:
