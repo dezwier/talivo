@@ -22,6 +22,7 @@ from app.core.exceptions import InfrastructureError
 from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
 from app.services.admin_concept_service import (
     count_concepts_needing_image_prefill,
+    filter_concept_ids_for_image_prefill,
     resolve_concept_ids_for_admin_filters,
     validate_concept_list_filters,
 )
@@ -423,6 +424,48 @@ def _resolve_concept_ids(session: Session, filters: AdminCronFilterParams) -> se
     )
 
 
+def _resolve_prefill_concept_ids(
+    session: Session,
+    *,
+    job_type: AdminCronJobType,
+    filters: AdminCronFilterParams,
+) -> set[int]:
+    concept_ids = _resolve_concept_ids(session, filters)
+    if job_type == "image_prefill":
+        concept_ids = filter_concept_ids_for_image_prefill(concept_ids)
+    return concept_ids
+
+
+def _filters_to_storage_dict(
+    filters: AdminCronFilterParams,
+    concept_ids: set[int],
+) -> dict[str, Any]:
+    payload = dict(filters.__dict__)
+    payload["resolved_concept_ids"] = sorted(concept_ids)
+    return payload
+
+
+def _concept_ids_from_run(
+    run: dict[str, Any],
+    *,
+    job_type: AdminCronJobType,
+    filters: AdminCronFilterParams,
+) -> set[int]:
+    for source in (run.get("filters"),):
+        if isinstance(source, dict):
+            stored = source.get("resolved_concept_ids")
+            if isinstance(stored, list):
+                return {int(cid) for cid in stored}
+    filters_json = run.get("filters_json")
+    if isinstance(filters_json, str):
+        parsed = json.loads(filters_json)
+        stored = parsed.get("resolved_concept_ids")
+        if isinstance(stored, list):
+            return {int(cid) for cid in stored}
+    with Session(engine) as session:
+        return _resolve_prefill_concept_ids(session, job_type=job_type, filters=filters)
+
+
 def _prefill_language_filter(filters: AdminCronFilterParams) -> set[str] | None:
     source = filters.prefill_languages if filters.prefill_languages is not None else filters.language_codes
     if not source:
@@ -465,10 +508,11 @@ def _matched_concept_count(
 def _compute_start_run_matched_count(
     job_type: AdminCronJobType,
     filters: AdminCronFilterParams,
+    *,
+    concept_ids: set[int],
 ) -> int:
-    """Resolve filters and count candidates in a worker thread (uses its own DB session)."""
+    """Count prefill candidates for a pre-resolved concept-id set."""
     with Session(engine) as session:
-        concept_ids = _resolve_concept_ids(session, filters)
         return _matched_concept_count(
             session,
             job_type=job_type,
@@ -615,8 +659,7 @@ def execute_admin_cron_run(run_id: str, *, tee_stdout: bool = False) -> None:
     job_type = run["job_type"]
     max_items = int(run["max_items"])
 
-    with Session(engine) as session:
-        concept_ids = _resolve_concept_ids(session, filters)
+    concept_ids = _concept_ids_from_run(run, job_type=job_type, filters=filters)
 
     with _ADMIN_CRON_EXEC_LOCK:
         _execute_run(
@@ -683,10 +726,13 @@ async def start_run(
         if active and active.get("status") in ACTIVE_STATUSES:
             raise DuplicateRunError(f"{job_type} is already running (run_id={active_id})")
 
+    concept_ids = _resolve_prefill_concept_ids(session, job_type=job_type, filters=filters)
     matched_count = await asyncio.to_thread(
-        _compute_start_run_matched_count,
-        job_type,
-        filters,
+        lambda: _compute_start_run_matched_count(
+            job_type,
+            filters,
+            concept_ids=concept_ids,
+        ),
     )
     run_id = str(uuid.uuid4())
     started_at = _utcnow()
@@ -699,7 +745,7 @@ async def start_run(
         "admin_user_id": admin_user_id,
         "exit_code": None,
         "stats_json": None,
-        "filters_json": json.dumps(filters.__dict__),
+        "filters_json": json.dumps(_filters_to_storage_dict(filters, concept_ids)),
         "cancel_requested": False,
         "started_at": started_at,
         "finished_at": None,
