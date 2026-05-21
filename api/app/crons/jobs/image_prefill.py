@@ -70,6 +70,7 @@ from app.utils.railway_remote import (
     strip_railway_cli_flags,
 )
 from app.services.image_service import (
+    concept_has_on_disk_image,
     generate_concept_image_logic,
     get_concept_image_path,
     get_concept_ids_with_images,
@@ -133,6 +134,7 @@ def _print_image_prefill_summary(
     processed = stats.get("processed", 0)
     filled = stats.get("filled", 0)
     errors = stats.get("errors", 0)
+    skipped = stats.get("skipped", 0)
     dry_run_lines = stats.get("dry_run_list_len", 0)
 
     lines = [
@@ -143,9 +145,10 @@ def _print_image_prefill_summary(
     if dry_run:
         lines.append(f"  listed {dry_run_lines} of {candidates} candidates")
     else:
-        lines.append(
-            f"  generated {filled} · failed {errors} · processed {processed}/{candidates}"
-        )
+        line = f"  generated {filled} · failed {errors} · processed {processed}/{candidates}"
+        if skipped:
+            line += f" · skipped {skipped} (already had image)"
+        lines.append(line)
     if assets_root is not None and not dry_run:
         lines.append(f"  assets: {assets_root}")
     if not dry_run:
@@ -245,7 +248,7 @@ def _candidate_rows(
         concept_id = int(concept_id_raw)
         if concept_id in ids_with_images:
             continue
-        if get_concept_image_path(concept_id).exists():
+        if concept_has_on_disk_image(concept_id):
             ids_with_images.add(concept_id)
             continue
         term = (term_raw or "").strip() or "(empty concept term)"
@@ -317,13 +320,7 @@ def run(
         concept_ids_allowlist,
         lambda row: row[0],
     )
-    if concept_ids_allowlist is not None:
-        ids_with_images = get_concept_ids_with_images()
-        candidates = [
-            row
-            for row in candidates
-            if row[0] not in ids_with_images and not get_concept_image_path(row[0]).exists()
-        ]
+    candidates = [row for row in candidates if not concept_has_on_disk_image(row[0])]
     n_candidates = len(candidates)
 
     header_lines = ["image_prefill"]
@@ -356,6 +353,7 @@ def run(
         "processed": 0,
         "filled": 0,
         "errors": 0,
+        "skipped": 0,
         "dry_run_list_len": 0,
     }
     if out_stats is not None:
@@ -371,6 +369,16 @@ def run(
             break
         if dry_run and stats["dry_run_list_len"] >= max_items:
             break
+
+        if not dry_run and concept_has_on_disk_image(concept_id):
+            stats["skipped"] += 1
+            if out_stats is not None:
+                out_stats["skipped"] = stats["skipped"]
+            print(
+                f'"{concept_term}" ({concept_id}) users={eligible_users} · SKIP · already has image',
+                flush=True,
+            )
+            continue
 
         stats["processed"] += 1
         if out_stats is not None:
@@ -524,6 +532,7 @@ def run_prefill_job(
         "processed": 0,
         "filled": 0,
         "errors": 0,
+        "skipped": 0,
         "dry_run_list_len": 0,
     }
     run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line)
@@ -543,10 +552,11 @@ def run_prefill_job(
                 run_context=run_context,
             )
         logger.info(
-            "image_prefill done: candidates=%s processed=%s filled=%s errors=%s dry_run_lines=%s",
+            "image_prefill done: candidates=%s processed=%s filled=%s skipped=%s errors=%s dry_run_lines=%s",
             stats.get("candidates", 0),
             stats.get("processed", 0),
             stats.get("filled", 0),
+            stats.get("skipped", 0),
             stats.get("errors", 0),
             stats.get("dry_run_list_len", 0),
         )

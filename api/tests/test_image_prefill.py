@@ -105,6 +105,54 @@ def test_run_aborts_on_gemini_quota_error():
                 )
 
 
+def test_run_skips_concepts_that_already_have_on_disk_image(tmp_path, monkeypatch):
+    assets_dir = tmp_path / "assets"
+    assets_dir.mkdir()
+    monkeypatch.setattr("app.core.config.settings.assets_path", str(assets_dir))
+    from app.utils import assets_utils
+
+    assets_utils.reset_assets_directory_cache()
+
+    concept_id = 50920
+    generate_calls: list[int] = []
+
+    def _fake_generate(_session, request, **kwargs):
+        generate_calls.append(request.concept_id)
+        path = assets_dir / f"{request.concept_id}.jpg"
+        path.write_bytes(b"new")
+        return path
+
+    # Image appears after candidate selection but before generation (race / assets sync).
+    has_image_checks = iter([False, False, True, False])
+
+    def _has_image(_concept_id: int) -> bool:
+        return next(has_image_checks, True)
+
+    with patch(
+        "app.crons.jobs.image_prefill._candidate_rows",
+        return_value=[(concept_id, "see", 11), (50921, "come", 11)],
+    ), patch(
+        "app.crons.jobs.image_prefill.concept_has_on_disk_image",
+        side_effect=_has_image,
+    ), patch(
+        "app.crons.jobs.image_prefill.generate_concept_image_logic",
+        side_effect=_fake_generate,
+    ):
+        with Session(engine) as session:
+            stats = run(
+                session,
+                max_items=10,
+                topics_only=None,
+                priority_topics=None,
+                dry_run=False,
+            )
+
+    assert stats["skipped"] == 1
+    assert stats["processed"] == 1
+    assert stats["filled"] == 1
+    assert generate_calls == [50921]
+
+
 def test_candidate_rows_topics_only_limits_to_selected_topics():
     suffix = uuid.uuid4().hex[:8]
     with Session(engine) as session:
