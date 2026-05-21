@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import sys
 import threading
 import uuid
@@ -16,6 +17,7 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
+from app.core.exceptions import InfrastructureError
 from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
 from app.services.admin_concept_service import (
     count_concepts_needing_image_prefill,
@@ -28,6 +30,7 @@ ALLOWED_JOB_TYPES = frozenset(
 )
 ACTIVE_STATUSES = frozenset({"pending", "running"})
 RUN_TTL_SECONDS = 7 * 24 * 3600
+ADMIN_CRON_QUEUE_NAME = "admin_cron"
 AdminCronJobType = Literal[
     "image_prefill", "lemma_prefill", "grammar_breakdown_prefill"
 ]
@@ -325,6 +328,18 @@ def _utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def _is_production_environment() -> bool:
+    env = os.getenv("ENVIRONMENT", "production").strip().lower()
+    return env not in ("development", "dev", "local", "test")
+
+
+def _require_redis_for_admin_cron() -> None:
+    if not settings.redis_url and _is_production_environment():
+        raise InfrastructureError(
+            "Admin cron prefill requires REDIS_URL and the admin cron worker service"
+        )
+
+
 def _run_row_to_dict(row: AdminCronRun) -> dict[str, Any]:
     stats = json.loads(row.stats_json) if row.stats_json else None
     filters = json.loads(row.filters_json) if row.filters_json else None
@@ -355,6 +370,24 @@ def _normalize_run_dict(payload: dict[str, Any]) -> dict[str, Any]:
     if "filters" not in out and out.get("filters_json"):
         out["filters"] = json.loads(out["filters_json"])
     return out
+
+
+def _filters_from_dict(data: dict[str, Any]) -> AdminCronFilterParams:
+    return AdminCronFilterParams(
+        from_s=data.get("from_s"),
+        to_s=data.get("to_s"),
+        entry_kinds=data.get("entry_kinds"),
+        cefr_levels=data.get("cefr_levels"),
+        word_types=data.get("word_types"),
+        language_codes=data.get("language_codes"),
+        user_id=data.get("user_id"),
+        term_contains=data.get("term_contains"),
+        description_contains=data.get("description_contains"),
+        topic_ids=data.get("topic_ids"),
+        has_image=data.get("has_image"),
+        topic_visibility=data.get("topic_visibility"),
+        prefill_languages=data.get("prefill_languages"),
+    )
 
 
 def _resolve_concept_ids(session: Session, filters: AdminCronFilterParams) -> set[int]:
@@ -414,6 +447,52 @@ def _matched_concept_count(
     return len(concept_ids)
 
 
+def _run_prefill_job(
+    *,
+    job_type: AdminCronJobType,
+    max_items: int,
+    concept_ids: set[int],
+    filters: AdminCronFilterParams,
+    should_cancel: Callable[[], bool],
+    append_log: Callable[[str], None],
+) -> int:
+    if job_type == "image_prefill":
+        from app.crons.jobs.image_prefill import run_prefill_job
+
+        return run_prefill_job(
+            max_items=max_items,
+            concept_ids_allowlist=concept_ids,
+            should_cancel=should_cancel,
+            log_line=append_log,
+        )
+    if job_type == "lemma_prefill":
+        from app.crons.jobs.lemma_prefill import run_prefill_job
+
+        lang_filter = _prefill_language_filter(filters)
+        return run_prefill_job(
+            max_items=max_items,
+            languages=sorted(lang_filter) if lang_filter else None,
+            concept_ids_allowlist=concept_ids,
+            should_cancel=should_cancel,
+            log_line=append_log,
+            skip_existing_lemmas=True,
+        )
+    if job_type == "grammar_breakdown_prefill":
+        from app.crons.jobs.grammar_breakdown_prefill.job import run_prefill_job
+
+        lang_filter = _prefill_language_filter(filters)
+        return run_prefill_job(
+            max_items=max_items,
+            languages=sorted(lang_filter) if lang_filter else None,
+            concept_ids_allowlist=concept_ids,
+            should_cancel=should_cancel,
+            log_line=append_log,
+            never_overwrite=True,
+        )
+    append_log(f"ERROR: unknown job_type {job_type!r}")
+    return 1
+
+
 def _execute_run(
     *,
     run_id: str,
@@ -421,6 +500,7 @@ def _execute_run(
     max_items: int,
     concept_ids: set[int],
     filters: AdminCronFilterParams,
+    tee_stdout: bool = False,
 ) -> None:
     store = _get_store()
     store.update_run(run_id, status="running")
@@ -433,49 +513,34 @@ def _execute_run(
 
     exit_code = 1
     stats: dict[str, Any] | None = None
-    tee = _StdoutTee(append_log, sys.stdout)
+    tee: _StdoutTee | None = None
     try:
-        with contextlib.redirect_stdout(tee):
-            if job_type == "image_prefill":
-                from app.crons.jobs.image_prefill import run_prefill_job
-
-                exit_code = run_prefill_job(
+        if tee_stdout:
+            tee = _StdoutTee(append_log, sys.stdout)
+            with contextlib.redirect_stdout(tee):
+                exit_code = _run_prefill_job(
+                    job_type=job_type,
                     max_items=max_items,
-                    concept_ids_allowlist=concept_ids,
+                    concept_ids=concept_ids,
+                    filters=filters,
                     should_cancel=should_cancel,
-                    log_line=append_log,
+                    append_log=append_log,
                 )
-            elif job_type == "lemma_prefill":
-                from app.crons.jobs.lemma_prefill import run_prefill_job
-
-                lang_filter = _prefill_language_filter(filters)
-                exit_code = run_prefill_job(
-                    max_items=max_items,
-                    languages=sorted(lang_filter) if lang_filter else None,
-                    concept_ids_allowlist=concept_ids,
-                    should_cancel=should_cancel,
-                    log_line=append_log,
-                    skip_existing_lemmas=True,
-                )
-            elif job_type == "grammar_breakdown_prefill":
-                from app.crons.jobs.grammar_breakdown_prefill.job import run_prefill_job
-
-                lang_filter = _prefill_language_filter(filters)
-                exit_code = run_prefill_job(
-                    max_items=max_items,
-                    languages=sorted(lang_filter) if lang_filter else None,
-                    concept_ids_allowlist=concept_ids,
-                    should_cancel=should_cancel,
-                    log_line=append_log,
-                    never_overwrite=True,
-                )
-            else:
-                append_log(f"ERROR: unknown job_type {job_type!r}")
+        else:
+            exit_code = _run_prefill_job(
+                job_type=job_type,
+                max_items=max_items,
+                concept_ids=concept_ids,
+                filters=filters,
+                should_cancel=should_cancel,
+                append_log=append_log,
+            )
     except Exception as exc:
         append_log(f"ERROR: {type(exc).__name__}: {exc}")
         exit_code = 1
     finally:
-        tee.flush()
+        if tee is not None:
+            tee.flush()
         if store.is_cancel_requested(run_id):
             status: AdminCronRunStatus = "cancelled"
         elif exit_code == 0:
@@ -492,9 +557,75 @@ def _execute_run(
         store.clear_active_run(job_type, run_id)
 
 
-def start_run(
+def execute_admin_cron_run(run_id: str, *, tee_stdout: bool = False) -> None:
+    """Load a run from the store and execute its prefill job (worker entrypoint)."""
+    store = _get_store()
+    run = store.get_run(run_id)
+    if run is None:
+        return
+    if run.get("status") not in ACTIVE_STATUSES:
+        return
+
+    filters_raw = run.get("filters")
+    if not isinstance(filters_raw, dict):
+        filters_json = run.get("filters_json")
+        if isinstance(filters_json, str):
+            filters_raw = json.loads(filters_json)
+        else:
+            filters_raw = {}
+    filters = _filters_from_dict(filters_raw)
+    job_type = run["job_type"]
+    max_items = int(run["max_items"])
+
+    with Session(engine) as session:
+        concept_ids = _resolve_concept_ids(session, filters)
+
+    _execute_run(
+        run_id=run_id,
+        job_type=job_type,
+        max_items=max_items,
+        concept_ids=concept_ids,
+        filters=filters,
+        tee_stdout=tee_stdout,
+    )
+
+
+def _mark_run_failed(run_id: str, job_type: AdminCronJobType, error: str) -> None:
+    store = _get_store()
+    store.append_log(run_id, f"ERROR: {error}")
+    store.update_run(
+        run_id,
+        status="failed",
+        exit_code=1,
+        finished_at=_utcnow(),
+    )
+    store.clear_active_run(job_type, run_id)
+
+
+def _dispatch_admin_cron_run_in_thread(run_id: str) -> None:
+    """Test/local fallback when ARQ is unavailable."""
+    thread = threading.Thread(
+        target=execute_admin_cron_run,
+        kwargs={"run_id": run_id, "tee_stdout": True},
+        daemon=True,
+        name=f"admin-cron-{run_id[:8]}",
+    )
+    thread.start()
+
+
+async def enqueue_admin_cron_run(arq_redis: Any, run_id: str) -> None:
+    """Enqueue admin prefill execution on the dedicated admin_cron ARQ queue."""
+    await arq_redis.enqueue_job(
+        "admin_cron_prefill_task",
+        run_id,
+        _queue_name=ADMIN_CRON_QUEUE_NAME,
+    )
+
+
+async def start_run(
     session: Session,
     *,
+    arq_redis: Any,
     job_type: AdminCronJobType,
     max_items: int,
     filters: AdminCronFilterParams,
@@ -503,6 +634,7 @@ def start_run(
     if job_type not in ALLOWED_JOB_TYPES:
         raise ValueError(f"invalid job_type: {job_type}")
 
+    _require_redis_for_admin_cron()
     validate_concept_list_filters(entry_kinds=filters.entry_kinds, sort_by="id", sort_dir="asc")
 
     store = _get_store()
@@ -538,19 +670,17 @@ def start_run(
     store.create_run(run_row)
     store.set_active_run(job_type, run_id)
 
-    thread = threading.Thread(
-        target=_execute_run,
-        kwargs={
-            "run_id": run_id,
-            "job_type": job_type,
-            "max_items": max_items,
-            "concept_ids": concept_ids,
-            "filters": filters,
-        },
-        daemon=True,
-        name=f"admin-cron-{job_type}-{run_id[:8]}",
-    )
-    thread.start()
+    if arq_redis is not None:
+        try:
+            await enqueue_admin_cron_run(arq_redis, run_id)
+        except Exception as exc:
+            _mark_run_failed(run_id, job_type, f"Failed to enqueue admin cron job: {exc}")
+            raise InfrastructureError(
+                "Admin cron prefill requires REDIS_URL and the admin cron worker service"
+            ) from exc
+    else:
+        _dispatch_admin_cron_run_in_thread(run_id)
+
     return get_run(run_id) or run_row
 
 

@@ -1,7 +1,9 @@
 """
-ARQ worker for heavy jobs: lemma generation, image generation.
+ARQ worker for heavy jobs: lemma generation, image generation, admin cron prefills.
 Run with: arq app.worker.WorkerSettings
+Admin cron prefills: arq app.worker.AdminCronWorkerSettings
 """
+import asyncio
 import json
 import logging
 from datetime import datetime
@@ -243,7 +245,24 @@ async def grammar_breakdown_task(
         await on_grammar_breakdown_job_finished(redis, concept_id, succeeded=False)
 
 
+async def admin_cron_prefill_task(ctx: dict, run_id: str) -> None:
+    """ARQ task: execute an admin-triggered prefill run by run_id."""
+    from app.services.admin_cron_run_service import execute_admin_cron_run
+
+    await asyncio.to_thread(execute_admin_cron_run, run_id)
+
+
 class WorkerSettings:
     """ARQ worker settings. Run with: arq app.worker.WorkerSettings"""
     redis_settings = RedisSettings.from_dsn(settings.redis_url or "redis://localhost:6379")
     functions = [lemma_task, image_task, grammar_breakdown_task]
+
+
+class AdminCronWorkerSettings:
+    """Dedicated worker for admin prefill jobs. Run with: arq app.worker.AdminCronWorkerSettings"""
+    redis_settings = RedisSettings.from_dsn(settings.redis_url or "redis://localhost:6379")
+    queue_name = "admin_cron"
+    functions = [admin_cron_prefill_task]
+    job_timeout = 86400
+    max_jobs = 3
+    health_check_interval = 30
