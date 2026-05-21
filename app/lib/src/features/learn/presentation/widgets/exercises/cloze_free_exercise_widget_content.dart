@@ -2,11 +2,6 @@ part of 'cloze_free_exercise_widget.dart';
 
 extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
   Widget _buildClozeFreeExerciseBody(BuildContext context) {
-    const nextButtonHeight = 48.0;
-    const nextButtonMargin = 16.0;
-    final safeBottomInset = MediaQuery.paddingOf(context).bottom;
-    final bottomNextButtonSlotHeight =
-        nextButtonHeight + (nextButtonMargin * 2) + safeBottomInset;
     final exerciseConcept = widget.exercise.concept;
     final imageUrl = _getImageUrl(exerciseConcept['image_url'] as String?);
     final learningLemma =
@@ -264,8 +259,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>
             buildCardEvaluationPhrase(),
-        cardOuterPaddingOverride:
-            const EdgeInsets.only(top: 2.0, bottom: 8.0),
       );
     }
 
@@ -479,6 +472,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
               ),
             },
             child: Stack(
+              clipBehavior: Clip.none,
               children: [
                 scrollChild!,
                 if (showEvaluationOnly)
@@ -488,17 +482,15 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                     bottom: 16,
                     child: SafeArea(
                       top: false,
-                      child: SizedBox(
-                        height: nextButtonHeight,
-                        child: Opacity(
-                          opacity: showContinueButton ? 1 : 0,
-                          child: IgnorePointer(
-                            ignoring: !showContinueButton,
-                            child: ExerciseNextButton(
-                              onPressed: _handleSecondNext,
-                            ),
-                          ),
+                      child: ExerciseEvaluationBottomActions(
+                        visible: showContinueButton,
+                        interactive: showContinueButton,
+                        showMarkAsCorrect: _hasRedLetters,
+                        markAsCorrectSelected: _markAsCorrectOverride,
+                        onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
+                          !_markAsCorrectOverride,
                         ),
+                        onNextPressed: _handleSecondNext,
                       ),
                     ),
                   ),
@@ -650,48 +642,15 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                   ),
                 )
               : null,
-          evaluationScrollChild: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 8),
-              if (canRenderEvaluationCard)
-                buildEvaluationCard()
-              else
-                Padding(
+          evaluationTopSpacing: 8,
+          evaluationCard: canRenderEvaluationCard
+              ? buildEvaluationCard()
+              : Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: kDictionaryCardHorizontalMargin,
                   ),
                   child: buildEvaluationPhrase(),
                 ),
-              if (_hasRedLetters)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    kDictionaryCardHorizontalMargin,
-                    4,
-                    kDictionaryCardHorizontalMargin,
-                    0,
-                  ),
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('Mark as correct'),
-                        Checkbox(
-                          value: _markAsCorrectOverride,
-                          visualDensity: VisualDensity.compact,
-                          onChanged: (value) =>
-                              _setMarkAsCorrectOverride(value ?? false),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              SizedBox(
-                height: showEvaluationOnly ? bottomNextButtonSlotHeight : 24,
-              ),
-            ],
-          ),
         ),
     );
   }
