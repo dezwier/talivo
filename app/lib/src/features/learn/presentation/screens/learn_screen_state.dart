@@ -24,6 +24,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   /// True during language-switch load (topics/scripts/prefs + Leitner); hub progress and lesson
   /// scenario buttons stay gated until this clears. Workout prefetch runs afterward without holding this.
   bool _learnHubLessonActionsPending = false;
+  bool _workoutPrefetchInProgress = false;
   final UserLanguageSwitchCoordinator _languageSwitchCoordinator =
       UserLanguageSwitchCoordinator();
   _LearnStartSnapshot? _frozenLearnStartSnapshot;
@@ -291,17 +292,11 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         final topicsProvider =
             Provider.of<TopicsProvider>(context, listen: false);
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
-        await _loadTopics(topicsProvider);
+        await _prepareLearnFiltersBeforeWorkoutLoad(topicsProvider);
+        if (!mounted) return;
         if (!authProvider.isInitializing) {
           _initializeController();
         }
-        // Keep topic synchronization after first paint, but do not gate Learn startup.
-        unawaited(() async {
-          await topicsProvider.whenFirstLoadCompleted
-              .timeout(const Duration(seconds: 15), onTimeout: () {});
-          if (!mounted) return;
-          await _loadTopics(topicsProvider);
-        }());
       });
     }
     if (widget.isCurrentTab && _controller.currentUser != null) {
@@ -330,8 +325,9 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         builder: (context, _) {
           final l10n = AppLocalizations.of(context)!;
           final freezeUi = _isLanguageSwitchInProgress;
-          final showLearnHubProgress =
-              _isLanguageSwitchInProgress || _learnHubLessonActionsPending;
+          final showLearnHubProgress = _isLanguageSwitchInProgress ||
+              _learnHubLessonActionsPending ||
+              _workoutPrefetchInProgress;
           final lessonActionsLocked = _learnHubLessonActionsPending;
           final effectiveIsLoggedOut =
               freezeUi ? (_frozenIsLoggedOut ?? isLoggedOut) : isLoggedOut;

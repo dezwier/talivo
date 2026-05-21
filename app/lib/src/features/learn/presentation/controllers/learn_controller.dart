@@ -486,7 +486,9 @@ class LearnController extends ChangeNotifier implements FilterState {
       if (_authProvider.currentUser != null &&
           _stateController.learningLanguage != null &&
           _stateController.learningLanguage!.isNotEmpty) {
-        await loadNewCards(cardMode: 'learned', useCache: true);
+        _stateController.setLoading(false);
+        _stateController.setRefreshing(false);
+        _stateController.setErrorMessage(null);
         _initializedUserId = userId;
       } else {
         _stateController.setLoading(false);
@@ -631,6 +633,55 @@ class LearnController extends ChangeNotifier implements FilterState {
           .setErrorMessage('Error loading concept lesson: ${e.toString()}');
       return false;
     }
+  }
+
+  @visibleForTesting
+  void debugSeedDisplayedWorkoutForTest({
+    required List<Exercise> exercises,
+    String cardMode = 'learned',
+    int cardsToLearn = 10,
+  }) {
+    _stateController.setExercises(exercises);
+    _stateController.setConcepts(
+      exercises.map((e) => e.concept).toList(),
+    );
+    _stateController.setCardMode(cardMode);
+    _stateController.setCardsToLearn(cardsToLearn);
+    _stateController.setActiveLessonScenario(
+      cardMode == 'new'
+          ? LessonScenario.newCards
+          : cardMode == 'practice'
+              ? LessonScenario.practiceCards
+              : LessonScenario.reviewCards,
+    );
+  }
+
+  @visibleForTesting
+  void debugSeedWorkoutCacheForTest({
+    required String cardMode,
+    required int cardsToLearn,
+    required List<Exercise> exercises,
+  }) {
+    _syncWorkoutCacheScope();
+    _putWorkoutCache(
+      cardMode: cardMode,
+      cardsToLearn: cardsToLearn,
+      payload: _LoadedWorkout(
+        concepts: exercises.map((e) => e.concept).toList(),
+        exercises: exercises,
+        nativeLanguage: 'en',
+        totalConceptsCount: exercises.length,
+        filteredConceptsCount: exercises.length,
+        conceptsWithBothLanguagesCount: exercises.length,
+        conceptsWithoutCardsCount: 0,
+        dueCardsCount: exercises.length,
+      ),
+    );
+    debugSeedDisplayedWorkoutForTest(
+      exercises: exercises,
+      cardMode: cardMode,
+      cardsToLearn: cardsToLearn,
+    );
   }
 
 }

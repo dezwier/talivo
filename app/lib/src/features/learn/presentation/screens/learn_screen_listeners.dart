@@ -11,7 +11,14 @@ extension _LearnScreenStateListeners on _LearnScreenState {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     if (!authProvider.isInitializing) {
       authProvider.removeListener(_onAuthInitialized);
-      _initializeController();
+      unawaited(() async {
+        if (!mounted) return;
+        final topicsProvider =
+            Provider.of<TopicsProvider>(context, listen: false);
+        await _prepareLearnFiltersBeforeWorkoutLoad(topicsProvider);
+        if (!mounted) return;
+        _initializeController();
+      }());
     }
   }
 
@@ -36,8 +43,16 @@ extension _LearnScreenStateListeners on _LearnScreenState {
       // Skip when languages changed: [_runLanguageSwitchRefresh] reloads everything (avoids racing duplicate inits).
       if (_controller.concepts.isEmpty &&
           _controller.totalConceptsCount == 0 &&
-          !languagesChanged) {
-        _initializeController();
+          !languagesChanged &&
+          _hasPerformedInitialLoad) {
+        unawaited(() async {
+          if (!mounted) return;
+          final topicsProvider =
+              Provider.of<TopicsProvider>(context, listen: false);
+          await _prepareLearnFiltersBeforeWorkoutLoad(topicsProvider);
+          if (!mounted) return;
+          _initializeController();
+        }());
       }
 
       // When same user changes native/learning language (app bar or profile), reload learn filters,
@@ -139,9 +154,7 @@ extension _LearnScreenStateListeners on _LearnScreenState {
     if (didCompleteSwitchLoad &&
         mounted &&
         _languageSwitchCoordinator.isCurrent(switchToken)) {
-      unawaited(_controller.prefetchWorkoutsForModes(
-        cardModes: const ['learned', 'new', 'practice'],
-      ));
+      unawaited(_runWorkoutRefresh(LearnWorkoutRefreshTrigger.languageSwitch));
     }
   }
 
