@@ -264,5 +264,6 @@ class AdminCronWorkerSettings:
     queue_name = "admin_cron"
     functions = [admin_cron_prefill_task]
     job_timeout = 86400
-    max_jobs = 3
+    # One job at a time: prefill capture uses process-global stdout redirection.
+    max_jobs = 1
     health_check_interval = 30
