@@ -1,5 +1,13 @@
 import 'package:flutter/material.dart';
 
+/// Space between the lesson header row and the exercise card (input, evaluation,
+/// and discovery).
+const double kLessonCardTopSpacing = 8.0;
+
+/// Lesson exercise cards omit top outer gutter so [kLessonCardTopSpacing] is the
+/// only gap below the header.
+const EdgeInsets kLessonDictionaryCardOuterPadding = EdgeInsets.only(bottom: 10);
+
 /// Close / cloze-free exercises share this layout: input and evaluation phases
 /// use a bounded-height [Column] with an [Expanded] card region so flip/shadow
 /// overflow is not clipped by a scroll viewport.
@@ -7,11 +15,13 @@ class ClozeExercisePhaseLayout extends StatelessWidget {
   const ClozeExercisePhaseLayout({
     super.key,
     required this.showEvaluationOnly,
-    required this.inputTopSpacing,
+    this.inputTopSpacing = kLessonCardTopSpacing,
     required this.inputCardHorizontalPadding,
     required this.inputCard,
-    this.evaluationTopSpacing = 8,
+    this.evaluationTopSpacing = kLessonCardTopSpacing,
     this.evaluationCard,
+    this.evaluationActions,
+    this.evaluationBottomPadding = 16,
     this.inputActions,
     this.inputBottomPadding = 8,
   });
@@ -22,6 +32,8 @@ class ClozeExercisePhaseLayout extends StatelessWidget {
   final Widget inputCard;
   final double evaluationTopSpacing;
   final Widget? evaluationCard;
+  final Widget? evaluationActions;
+  final double evaluationBottomPadding;
   final Widget? inputActions;
   final double inputBottomPadding;
 
@@ -69,9 +81,15 @@ class ClozeExercisePhaseLayout extends StatelessWidget {
             horizontalPadding: inputCardHorizontalPadding,
             card: evaluationCard ?? const SizedBox.shrink(),
           ),
+          if (evaluationActions != null) evaluationActions!,
+          if (evaluationActions != null)
+            SizedBox(height: evaluationBottomPadding),
         ],
       );
     }
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final showInputActions = inputActions != null && !keyboardOpen;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -80,8 +98,8 @@ class ClozeExercisePhaseLayout extends StatelessWidget {
           horizontalPadding: inputCardHorizontalPadding,
           card: inputCard,
         ),
-        if (inputActions != null) inputActions!,
-        SizedBox(height: inputBottomPadding),
+        if (showInputActions) inputActions!,
+        SizedBox(height: showInputActions ? inputBottomPadding : 0),
       ],
     );
   }

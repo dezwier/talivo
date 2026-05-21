@@ -267,6 +267,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>
             buildCardEvaluationPhrase(),
+        cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }
 
@@ -384,17 +385,84 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         compactInputDescriptionSpacing: true,
         dismissKeyboardOnInteraction: true,
         onPhysicalBackFaceVisibleChanged: _onExerciseCardPhysicalBackVisibility,
+        cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }
 
     return ValueListenableBuilder<bool>(
       valueListenable: _waitingForAudio,
-      builder: (context, waitingAudio, scrollChild) {
+      builder: (context, waitingAudio, _) {
         final showContinueButton = _hasAnswered && !waitingAudio;
+        final showMarkAsCorrectActions = _hasAnswered && _hasRedLetters;
         final showEnterShortcut = !_hasAnswered &&
             !waitingAudio &&
             _areAllWordsFilled() &&
             !_inputCardPhysicalBackFaceVisible;
+
+        final phaseLayout = ClozeExercisePhaseLayout(
+          showEvaluationOnly: showEvaluationOnly,
+          inputCardHorizontalPadding: 0,
+          inputCard: canRenderEvaluationCard
+              ? buildExerciseCard()
+              : ClozeFallbackTurnableExerciseCard(
+                  imageUrl: imageUrl,
+                  conceptId: exerciseConcept['concept_id'] as int?,
+                  faceContentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  onPhysicalBackFaceVisibleChanged:
+                      _onExerciseCardPhysicalBackVisibility,
+                  frontContent: buildExerciseInput(),
+                  backContent: Text.rich(
+                    TextSpan(
+                      children: textSpansForSingleScriptPhrase(
+                        closeLearningEv
+                            ? transcribeToTengwar(_originalPhrase)
+                            : _originalPhrase,
+                        closeRevealedPhraseRichBaseStyle,
+                        scriptName: learningScriptMeta.scriptName,
+                        scriptCode: learningScriptMeta.scriptCode,
+                        learningFontSizeFromApi:
+                            learningScriptMeta.learningFontSize,
+                        useTengwarFont: closeLearningEv,
+                        applyDbScriptSizing: applyExerciseSizing,
+                        learningFontSizingContext: learningFontSizingContext,
+                      ),
+                    ),
+                    textAlign: TextAlign.center,
+                    textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+                  ),
+                ),
+          inputActions: showActionButtons
+              ? _CloseExerciseActionButtonsRow(
+                  showEnterButton: showEnterButton,
+                  onSkip: _handleSkip,
+                  onHint: _handleHint,
+                  onEnter: () {
+                    _evaluateAllWords();
+                    _handleComplete();
+                  },
+                )
+              : null,
+          evaluationCard: canRenderEvaluationCard
+              ? buildEvaluationCard()
+              : buildEvaluatedPhrase(),
+          evaluationActions: showEvaluationOnly
+              ? Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ExerciseEvaluationBottomActions(
+                    showMarkAsCorrect: _hasRedLetters,
+                    markAsCorrectVisible: showMarkAsCorrectActions,
+                    markAsCorrectInteractive: showMarkAsCorrectActions,
+                    nextVisible: showContinueButton,
+                    nextInteractive: showContinueButton,
+                    markAsCorrectSelected: _markAsCorrectOverride,
+                    onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
+                      !_markAsCorrectOverride,
+                    ),
+                    onNextPressed: _handleSecondNext,
+                  ),
+                )
+              : null,
+        );
 
         return Shortcuts(
           shortcuts: {
@@ -431,26 +499,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                scrollChild!,
-                if (showEvaluationOnly)
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 16,
-                    child: SafeArea(
-                      top: false,
-                      child: ExerciseEvaluationBottomActions(
-                        visible: showContinueButton,
-                        interactive: showContinueButton,
-                        showMarkAsCorrect: _hasRedLetters,
-                        markAsCorrectSelected: _markAsCorrectOverride,
-                        onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
-                          !_markAsCorrectOverride,
-                        ),
-                        onNextPressed: _handleSecondNext,
-                      ),
-                    ),
-                  ),
+                phaseLayout,
                 if (learningLemmaId != null &&
                     _isComplete &&
                     _hasAnswered &&
@@ -487,55 +536,6 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
           ),
         );
       },
-      child: ClozeExercisePhaseLayout(
-        showEvaluationOnly: showEvaluationOnly,
-        inputTopSpacing: 6,
-        inputCardHorizontalPadding: 0,
-        inputCard: canRenderEvaluationCard
-            ? buildExerciseCard()
-            : ClozeFallbackTurnableExerciseCard(
-                imageUrl: imageUrl,
-                conceptId: exerciseConcept['concept_id'] as int?,
-                faceContentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                onPhysicalBackFaceVisibleChanged:
-                    _onExerciseCardPhysicalBackVisibility,
-                frontContent: buildExerciseInput(),
-                backContent: Text.rich(
-                  TextSpan(
-                    children: textSpansForSingleScriptPhrase(
-                      closeLearningEv
-                          ? transcribeToTengwar(_originalPhrase)
-                          : _originalPhrase,
-                      closeRevealedPhraseRichBaseStyle,
-                      scriptName: learningScriptMeta.scriptName,
-                      scriptCode: learningScriptMeta.scriptCode,
-                      learningFontSizeFromApi:
-                          learningScriptMeta.learningFontSize,
-                      useTengwarFont: closeLearningEv,
-                      applyDbScriptSizing: applyExerciseSizing,
-                      learningFontSizingContext: learningFontSizingContext,
-                    ),
-                  ),
-                  textAlign: TextAlign.center,
-                  textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-                ),
-              ),
-        inputActions: showActionButtons
-            ? _CloseExerciseActionButtonsRow(
-                showEnterButton: showEnterButton,
-                onSkip: _handleSkip,
-                onHint: _handleHint,
-                onEnter: () {
-                  _evaluateAllWords();
-                  _handleComplete();
-                },
-              )
-            : null,
-        evaluationTopSpacing: 8,
-        evaluationCard: canRenderEvaluationCard
-            ? buildEvaluationCard()
-            : buildEvaluatedPhrase(),
-      ),
     );
   }
 }

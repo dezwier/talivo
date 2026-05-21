@@ -173,47 +173,121 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     }
   }
 
-  Widget _buildMetaLine(
+  Widget _buildLessonInfoLine(
     BuildContext context, {
     required String exerciseTypeName,
     required int currentCard,
     required int totalCards,
   }) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final cleanedExerciseTypeName =
         exerciseTypeName.replaceFirst(RegExp(r'^\d+\.\d+\s+'), '');
-    final baseStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-          fontSize: AppTypography.scaleFontSize(12),
-          fontWeight: FontWeight.w500,
-        );
+    final subtleForeground =
+        colorScheme.onSurface.withValues(alpha: 0.3);
+    final labelStyle = theme.textTheme.labelSmall?.copyWith(
+      color: subtleForeground,
+      fontSize: AppTypography.scaleFontSize(12),
+      fontWeight: FontWeight.w500,
+      height: 1.1,
+    );
     final lessonLabel = widget.lessonScenarioLabel?.trim();
     final leftPart = (lessonLabel != null && lessonLabel.isNotEmpty)
         ? '$lessonLabel · $cleanedExerciseTypeName'
         : cleanedExerciseTypeName;
     final suffix = ' ($currentCard/$totalCards)';
     final iconData = _resolveScenarioIcon(widget.lessonScenario);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (iconData != null) ...[
-          Icon(
-            iconData,
-            size: AppTypography.scaleFontSize(13),
-            color:
-                Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-          ),
-          const SizedBox(width: 6),
-        ],
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(text: leftPart, style: baseStyle),
-              TextSpan(text: suffix, style: baseStyle),
+
+    return SizedBox(
+      height: _headerBarHeight,
+      child: Center(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (iconData != null) ...[
+              Icon(
+                iconData,
+                size: AppTypography.scaleFontSize(13),
+                color: subtleForeground,
+              ),
+              const SizedBox(width: 6),
             ],
-          ),
-          textAlign: TextAlign.center,
+            Flexible(
+              fit: FlexFit.loose,
+              child: Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: leftPart, style: labelStyle),
+                    TextSpan(text: suffix, style: labelStyle),
+                  ],
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
+    );
+  }
+
+  static const double _headerBarHeight = 30;
+  static const double _headerActionIconSize = 18;
+
+  Widget _buildHeaderActionButton(
+    BuildContext context, {
+    required IconData icon,
+    required VoidCallback? onPressed,
+    required String tooltip,
+    bool muted = false,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final foreground = colorScheme.onSurface.withValues(
+      alpha: muted ? 0.24 : 0.78,
+    );
+
+    return Tooltip(
+      message: tooltip,
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          backgroundColor: colorScheme.surfaceContainerHigh,
+          foregroundColor: foreground,
+          disabledBackgroundColor:
+              colorScheme.surfaceContainerHigh.withValues(alpha: 0.55),
+          disabledForegroundColor: foreground,
+          elevation: 0,
+          visualDensity: VisualDensity.standard,
+          padding: EdgeInsets.zero,
+          minimumSize: const Size(_headerBarHeight, _headerBarHeight),
+          maximumSize: const Size(_headerBarHeight, _headerBarHeight),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_headerBarHeight / 2),
+          ),
+        ),
+        child: Icon(icon, size: _headerActionIconSize),
+      ),
+    );
+  }
+
+  Widget _buildBackButton(BuildContext context) {
+    return _buildHeaderActionButton(
+      context,
+      icon: Icons.arrow_back_rounded,
+      onPressed: isFirstExercise ? null : _handlePrevious,
+      tooltip: 'Previous',
+      muted: isFirstExercise,
+    );
+  }
+
+  Widget _buildDismissButton(BuildContext context) {
+    return _buildHeaderActionButton(
+      context,
+      icon: Icons.close_rounded,
+      onPressed: widget.onDismiss,
+      tooltip: 'Dismiss lesson',
     );
   }
 
@@ -228,6 +302,48 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
       case null:
         return null;
     }
+  }
+
+  Widget _buildLessonHeaderRow(
+    BuildContext context, {
+    required String exerciseTypeName,
+    required int currentCard,
+    required int totalCards,
+    required double bottomPadding,
+  }) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 14, 16, bottomPadding),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _buildBackButton(context),
+          const SizedBox(width: 8),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return Align(
+                  alignment: Alignment.center,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+                    child: _buildLessonInfoLine(
+                      context,
+                      exerciseTypeName: exerciseTypeName,
+                      currentCard: currentCard,
+                      totalCards: totalCards,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (widget.onDismiss != null)
+            _buildDismissButton(context)
+          else
+            const SizedBox(width: _headerBarHeight),
+        ],
+      ),
+    );
   }
 
   static bool _isMatchImageAudioExercise(ExerciseType type) =>
@@ -270,8 +386,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     }
 
     final currentExercise = widget.exercises[widget.currentIndex];
-    final metaPaddingBottom =
-        currentExercise.type == ExerciseType.discovery ? 8.0 : 8.0;
+    const metaPaddingBottom = 0.0;
 
     final isPracticeLesson =
         widget.lessonScenario == LessonScenario.practiceCards;
@@ -289,15 +404,12 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
               child: RepaintBoundary(
                 child: Column(
                   children: [
-                    Padding(
-                      padding:
-                          EdgeInsets.fromLTRB(16, 25, 16, metaPaddingBottom),
-                      child: _buildMetaLine(
-                        context,
-                        exerciseTypeName: currentExercise.type.displayName,
-                        currentCard: widget.currentIndex + 1,
-                        totalCards: totalExercises,
-                      ),
+                    _buildLessonHeaderRow(
+                      context,
+                      exerciseTypeName: currentExercise.type.displayName,
+                      currentCard: widget.currentIndex + 1,
+                      totalCards: totalExercises,
+                      bottomPadding: metaPaddingBottom,
                     ),
                     Expanded(
                       child: ExerciseWidget(
@@ -330,54 +442,6 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
             ),
           ],
         ),
-        // Back arrow button in upper left corner of screen
-        Positioned(
-          left: 0,
-          top: 0,
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(8.0),
-              child: IconButton(
-                onPressed: isFirstExercise ? null : _handlePrevious,
-                icon: Icon(
-                  Icons.arrow_back,
-                  size: 18,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(
-                        alpha: isFirstExercise ? 0.2 : 0.4,
-                      ),
-                ),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-                tooltip: 'Previous',
-              ),
-            ),
-          ),
-        ),
-        // Dismiss button in upper right corner of screen
-        if (widget.onDismiss != null)
-          Positioned(
-            right: 0,
-            top: 0,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(8.0),
-                child: IconButton(
-                  onPressed: widget.onDismiss,
-                  icon: Icon(
-                    Icons.close,
-                    size: 18,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.4),
-                  ),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  tooltip: 'Dismiss lesson',
-                ),
-              ),
-            ),
-          ),
         // Shared Next/Finish button (hidden for self-managed exercise flows).
         if (showSharedNextButton)
           Positioned(
