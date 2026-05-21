@@ -17,19 +17,8 @@ extension _LearnScreenRefreshCoordinator on _LearnScreenState {
     if (_lessonStartSnapshotOverride != null && mounted) {
       _mutateState(() => _lessonStartSnapshotOverride = null);
     }
-    // Get current widget settings if available, otherwise use controller's current state
-    // Refresh uses current filter state (including Leitner bins and learning status)
-    if (_getCurrentWidgetSettings != null) {
-      final settings = _getCurrentWidgetSettings!();
-      await _controller.refresh(
-        cardsToLearn: settings['cardsToLearn'] as int,
-        cardMode: settings['cardMode'] as String,
-      );
-    } else {
-      await _controller.refresh();
-    }
-    // Also refresh Leitner distribution when refreshing (with current filters)
     await _loadLeitnerDistribution();
+    await _runWorkoutRefresh(LearnWorkoutRefreshTrigger.pullToRefresh);
   }
 
   Future<void> _handleConfigUpdated() async {

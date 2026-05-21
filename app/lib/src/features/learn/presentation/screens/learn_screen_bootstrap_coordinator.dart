@@ -11,6 +11,27 @@ extension _LearnScreenStateBootstrapCoordinator on _LearnScreenState {
         .setInitialPageReady(true);
   }
 
+  /// Waits for topics, learning scripts, and persisted filter prefs before the
+  /// first workout fetch so cold start does not generate with empty topic ids.
+  Future<void> _prepareLearnFiltersBeforeWorkoutLoad(
+    TopicsProvider topicsProvider,
+  ) async {
+    await topicsProvider.whenFirstLoadCompleted
+        .timeout(const Duration(seconds: 15), onTimeout: () {});
+    if (!mounted) return;
+    await _loadTopics(topicsProvider);
+    if (!mounted) return;
+    await _loadLearningScriptsForFilter();
+    if (!mounted) return;
+    // [_loadTopics] may have applied prefs before script rows existed; re-apply
+    // now that [_learningScriptOptions] matches the learning language.
+    _topicFilterPrefsAppliedKey = null;
+    await _ensureLearnFilterSheetPrefsApplied(
+      topicsProvider.topics,
+      validScriptCodes: _scriptCodesForPrefsClamp(),
+    );
+  }
+
   void _initializeController() {
     if (_isInitializingController) return;
     _isInitializingController = true;
@@ -26,10 +47,7 @@ extension _LearnScreenStateBootstrapCoordinator on _LearnScreenState {
       _loadLeitnerDistribution();
     }
     _controller.initialize().whenComplete(() {
-      unawaited(_loadLearningScriptsForFilter());
-      unawaited(_controller.prefetchWorkoutsForModes(
-        cardModes: const ['learned', 'new', 'practice'],
-      ));
+      unawaited(_runWorkoutRefresh(LearnWorkoutRefreshTrigger.coldStart));
       if (mounted) {
         _mutateState(() {
           _isInitializingController = false;

@@ -7,6 +7,7 @@ import 'package:archipelago/src/common_widgets/filter_sheet/hydrating_filter_she
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
+import 'package:archipelago/src/features/learn/presentation/learn_workout_refresh_policy.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
@@ -42,6 +43,7 @@ part 'learn_screen_filter_prefs_coordinator.dart';
 part 'learn_screen_lesson_lifecycle_coordinator.dart';
 part 'learn_screen_filter_sheet.dart';
 part 'learn_screen_refresh_coordinator.dart';
+part 'learn_screen_workout_refresh_coordinator.dart';
 part 'learn_screen_leitner_interval_formatter.dart';
 
 class LearnScreen extends StatefulWidget {

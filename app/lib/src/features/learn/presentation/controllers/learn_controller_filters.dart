@@ -66,6 +66,7 @@ extension LearnControllerFilters on LearnController {
     Set<String>? learningStatus,
     Set<String>? learningScriptCodes,
   }) {
+    final hadDisplayedWorkout = _stateController.exercises.isNotEmpty;
     _filterController.batchUpdateFilters(
       topicIds: topicIds,
       showLemmasWithoutTopic: showLemmasWithoutTopic,
@@ -80,6 +81,11 @@ extension LearnControllerFilters on LearnController {
       learningScriptCodes: learningScriptCodes,
     );
     _clearWorkoutCache();
+    if (hadDisplayedWorkout) {
+      _stateController.clearConceptsAndExercises();
+      _stateController.resetLessonState();
+      _lessonController.clearPerformance();
+    }
   }
 
   void resetFiltersToDefault() {

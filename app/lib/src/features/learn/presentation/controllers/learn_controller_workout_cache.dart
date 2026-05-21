@@ -117,7 +117,10 @@ extension LearnControllerWorkoutCache on LearnController {
     }
   }
 
-  void invalidateWorkoutsForModes(Iterable<String> cardModes) {
+  void invalidateWorkoutsForModes(
+    Iterable<String> cardModes, {
+    bool clearDisplayed = false,
+  }) {
     _syncWorkoutCacheScope();
     for (final mode in cardModes) {
       final cardsToLearn = _cardsToLearnForMode(mode);
@@ -125,12 +128,38 @@ extension LearnControllerWorkoutCache on LearnController {
       _workoutCache.remove(key);
       _staleWorkoutKeys.add(key);
     }
+    if (clearDisplayed) {
+      _stateController.clearConceptsAndExercises();
+      _stateController.resetLessonState();
+      _lessonController.clearPerformance();
+    }
+  }
+
+  void invalidateAllWorkouts() {
+    _syncWorkoutCacheScope();
+    for (final key in _workoutCache.keys.toList()) {
+      _staleWorkoutKeys.add(key);
+    }
+    _workoutCache.clear();
+    _prefetchInFlight.clear();
+  }
+
+  void _applyLearnedWorkoutToHubIfReady({
+    required String mode,
+    required int cardsToLearn,
+    required _LoadedWorkout payload,
+  }) {
+    if (mode != 'learned' || _stateController.isLessonActive) return;
+    _applyWorkoutToState(
+      payload: payload,
+      cardMode: mode,
+      cardsToLearn: cardsToLearn,
+    );
   }
 
   Future<void> prefetchWorkoutsForModes({
     required Iterable<String> cardModes,
     int? cardsToLearn,
-    bool forceRefresh = false,
   }) async {
     _syncWorkoutCacheScope();
     final user = _authProvider.currentUser;
@@ -144,10 +173,7 @@ extension LearnControllerWorkoutCache on LearnController {
       final effectiveCardsToLearn = cardsToLearn ?? _cardsToLearnForMode(mode);
       final cacheKey =
           _workoutCacheKey(cardMode: mode, cardsToLearn: effectiveCardsToLearn);
-      if (forceRefresh) {
-        _workoutCache.remove(cacheKey);
-        _staleWorkoutKeys.add(cacheKey);
-      } else if (_workoutCache.containsKey(cacheKey)) {
+      if (_workoutCache.containsKey(cacheKey)) {
         continue;
       }
       final existing = _prefetchInFlight[cacheKey];
@@ -165,6 +191,11 @@ extension LearnControllerWorkoutCache on LearnController {
           if (loaded != null && scopeAtStart == _workoutCacheScopeKey) {
             _putWorkoutCache(
               cardMode: mode,
+              cardsToLearn: effectiveCardsToLearn,
+              payload: loaded,
+            );
+            _applyLearnedWorkoutToHubIfReady(
+              mode: mode,
               cardsToLearn: effectiveCardsToLearn,
               payload: loaded,
             );
@@ -437,13 +468,27 @@ extension LearnControllerWorkoutCache on LearnController {
         _workoutCacheKey(cardMode: cardMode, cardsToLearn: cardsToLearn);
     if (_staleWorkoutKeys.contains(cacheKey)) return false;
     if (_prefetchInFlight.containsKey(cacheKey)) return false;
-    if (_stateController.exercises.isEmpty) return false;
-    if (_stateController.cardsToLearn != cardsToLearn) return false;
-    final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
-    if (_stateController.activeLessonScenario != requestedScenario) {
+    final cached = _getWorkoutCache(
+      cardMode: cardMode,
+      cardsToLearn: cardsToLearn,
+    );
+    if (cached == null) {
       return false;
     }
 
+    final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
+    // Sync in-memory exercises from cache so a completed lesson cannot restart
+    // with the previous workout still loaded in state.
+    _applyWorkoutToState(
+      payload: cached,
+      cardMode: cardMode,
+      cardsToLearn: cardsToLearn,
+    );
+    if (_stateController.exercises.isEmpty) return false;
+    if (_stateController.cardsToLearn != cardsToLearn) return false;
+    if (_stateController.activeLessonScenario != requestedScenario) {
+      return false;
+    }
     if (_stateController.cardMode != cardMode) {
       return false;
     }
