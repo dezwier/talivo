@@ -371,6 +371,33 @@ def _candidate_rows(
     return out
 
 
+def count_prefill_candidates(
+    session: Session,
+    *,
+    language_filter: set[str] | None,
+    concept_ids_allowlist: set[int] | None,
+    skip_existing_lemmas: bool = False,
+) -> int:
+    """Count lemma prefill work items after admin concept + language filters."""
+    candidates = _candidate_rows(
+        session,
+        language_filter=language_filter,
+        topic_filter=None,
+    )
+    candidates = filter_by_concept_allowlist(
+        candidates,
+        concept_ids_allowlist,
+        lambda row: row[0],
+    )
+    if not skip_existing_lemmas:
+        return len(candidates)
+    return sum(
+        1
+        for concept_id, language_code, *_rest in candidates
+        if not _lemma_is_complete_for_prefill(session, concept_id, language_code)
+    )
+
+
 def _print_language_breakdown(rows: list[tuple[int, str, int, int, int]]) -> None:
     lang_counts: Counter[str] = Counter()
     for _cid, lang, _total, _direct, _public in rows:
@@ -410,7 +437,15 @@ def run(
         concept_ids_allowlist,
         lambda row: row[0],
     )
-    n_candidates = len(candidates)
+    if skip_existing_lemmas:
+        n_candidates = count_prefill_candidates(
+            session,
+            language_filter=language_filter,
+            concept_ids_allowlist=concept_ids_allowlist,
+            skip_existing_lemmas=True,
+        )
+    else:
+        n_candidates = len(candidates)
 
     print("=== lemma_prefill: start overview ===", flush=True)
     print(_db_target_line(settings.database_url), flush=True)

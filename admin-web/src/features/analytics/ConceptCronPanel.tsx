@@ -148,6 +148,20 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
 
   const matchedCount = focusedRun?.matched_concept_count
 
+  function matchedCountLabel(jobType: AdminCronJobType): string {
+    const count = matchedCount ?? '—'
+    switch (jobType) {
+      case 'image_prefill':
+        return `${count} concepts without images`
+      case 'lemma_prefill':
+        return `${count} lemma candidates`
+      case 'grammar_breakdown_prefill':
+        return `${count} breakdown candidates`
+      default:
+        return `${count} matched`
+    }
+  }
+
   async function onStart(jobType: AdminCronJobType) {
     setPanelErr(null)
     setStartingJob(jobType)
@@ -294,7 +308,7 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
               {focusedRun.status}
             </span>
             <span className="muted">
-              {focusedRun.job_type.replace(/_/g, ' ')} · matched {matchedCount ?? '—'} concepts
+              {focusedRun.job_type.replace(/_/g, ' ')} · matched {matchedCountLabel(focusedRun.job_type)}
             </span>
             {focusedActive && (
               <button

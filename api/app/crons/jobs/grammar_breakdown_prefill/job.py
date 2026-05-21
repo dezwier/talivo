@@ -107,21 +107,15 @@ def _db_target_line(database_url: str) -> str:
         return "DATABASE_URL set (could not parse for display)."
 
 
-def run(
+def _build_ranked_candidates(
     session: Session,
     *,
-    max_items: int,
     language_filter: set[str] | None,
     topics_only: set[int] | None,
     priority_topics: set[int] | None,
-    dry_run: bool,
-    cost_stats: LemmaGenerationRunStats | None = None,
-    concept_ids_allowlist: set[int] | None = None,
-    run_context: PrefillRunContext | None = None,
-    never_overwrite: bool = False,
-) -> dict[str, Any]:
-    """Returns summary stats."""
-    ctx = run_context or PrefillRunContext()
+    concept_ids_allowlist: set[int] | None,
+    never_overwrite: bool,
+) -> list[tuple[int, str, str, int, int, int]]:
     pair_user_counts = _pair_user_counts(session)
     public_pair_user_counts = _public_pair_user_counts(session)
     lesson_counts = _lesson_counts_by_lemma_native(session)
@@ -132,10 +126,7 @@ def run(
             pair_user_counts=pair_user_counts,
             language_filter=language_filter,
         )
-    logger.info(
-        "grammar_breakdown_prefill invalid_stored_pairs=%s (unusable JSON; counted as missing)",
-        len(invalid_breakdown_pairs),
-    )
+
     candidates = _fetch_missing_candidates(
         session,
         pair_user_counts=pair_user_counts,
@@ -155,13 +146,6 @@ def run(
             session, public_candidates, topics_only
         )
 
-    combo_lemma_card_rows, _total_distinct_lemmas, total_card_rows = _lemma_and_card_counts_missing_by_combo(
-        session,
-        pair_user_counts=pair_user_counts,
-        language_filter=language_filter,
-        invalid_breakdown_pairs=invalid_breakdown_pairs,
-    )
-
     ranked: list[tuple[int, str, str, int, int, int]] = []
     seen_ranked: set[tuple[int, str]] = set()
     for lemma_id, target, native in candidates:
@@ -179,8 +163,8 @@ def run(
         ranked.append((lemma_id, target, native, lc, uc, 1))
         seen_ranked.add(key)
 
-    on_priority_topics: set[int] = set()
     topic_name_by_lemma: dict[int, str] = {}
+    on_priority_topics: set[int] = set()
     if ranked:
         lemma_ids = {lemma_id for lemma_id, _, _, _, _, _ in ranked}
         if priority_topics is not None:
@@ -212,12 +196,6 @@ def run(
                 continue
             topic_name_by_lemma[int(lemma_id_raw)] = (topic_name_raw or "").strip().lower()
 
-    # Priority (stable sorts, least significant first):
-    # 1) source: dictionary-visible before public-deck enrichment
-    # 2) public topic name alphabetical (desc)
-    # 3) lesson count (desc)
-    # 4) user count (desc)
-    # 5) lemma_id (asc)
     ranked.sort(key=lambda r: r[0])
     ranked.sort(key=lambda r: r[4], reverse=True)
     ranked.sort(key=lambda r: r[3], reverse=True)
@@ -230,6 +208,83 @@ def run(
         session,
         ranked,
         concept_ids_allowlist,
+    )
+
+    if never_overwrite:
+        filtered: list[tuple[int, str, str, int, int, int]] = []
+        for lemma_id, target, native, lc, uc, source in ranked:
+            existing_row = session.exec(
+                select(GrammarBreakdown.id).where(
+                    GrammarBreakdown.lemma_id == lemma_id,
+                    func.lower(GrammarBreakdown.explanation_language_code) == native,
+                )
+            ).first()
+            if existing_row is None:
+                filtered.append((lemma_id, target, native, lc, uc, source))
+        ranked = filtered
+
+    return ranked
+
+
+def count_prefill_candidates(
+    session: Session,
+    *,
+    language_filter: set[str] | None,
+    concept_ids_allowlist: set[int] | None,
+    never_overwrite: bool = False,
+) -> int:
+    return len(
+        _build_ranked_candidates(
+            session,
+            language_filter=language_filter,
+            topics_only=None,
+            priority_topics=None,
+            concept_ids_allowlist=concept_ids_allowlist,
+            never_overwrite=never_overwrite,
+        )
+    )
+
+
+def run(
+    session: Session,
+    *,
+    max_items: int,
+    language_filter: set[str] | None,
+    topics_only: set[int] | None,
+    priority_topics: set[int] | None,
+    dry_run: bool,
+    cost_stats: LemmaGenerationRunStats | None = None,
+    concept_ids_allowlist: set[int] | None = None,
+    run_context: PrefillRunContext | None = None,
+    never_overwrite: bool = False,
+) -> dict[str, Any]:
+    """Returns summary stats."""
+    ctx = run_context or PrefillRunContext()
+    invalid_breakdown_pairs: set[tuple[int, str]] = set()
+    if not never_overwrite:
+        invalid_breakdown_pairs = _invalid_breakdown_pairs_accessible(
+            session,
+            pair_user_counts=_pair_user_counts(session),
+            language_filter=language_filter,
+        )
+    logger.info(
+        "grammar_breakdown_prefill invalid_stored_pairs=%s (unusable JSON; counted as missing)",
+        len(invalid_breakdown_pairs),
+    )
+    pair_user_counts = _pair_user_counts(session)
+    ranked = _build_ranked_candidates(
+        session,
+        language_filter=language_filter,
+        topics_only=topics_only,
+        priority_topics=priority_topics,
+        concept_ids_allowlist=concept_ids_allowlist,
+        never_overwrite=never_overwrite,
+    )
+    combo_lemma_card_rows, _total_distinct_lemmas, total_card_rows = _lemma_and_card_counts_missing_by_combo(
+        session,
+        pair_user_counts=pair_user_counts,
+        language_filter=language_filter,
+        invalid_breakdown_pairs=invalid_breakdown_pairs,
     )
 
     n_candidates = len(ranked)

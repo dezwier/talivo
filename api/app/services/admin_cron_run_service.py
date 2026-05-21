@@ -388,9 +388,29 @@ def _matched_concept_count(
     *,
     job_type: AdminCronJobType,
     concept_ids: set[int],
+    filters: AdminCronFilterParams,
 ) -> int:
+    lang_filter = _prefill_language_filter(filters)
     if job_type == "image_prefill":
         return count_concepts_needing_image_prefill(session, concept_ids)
+    if job_type == "lemma_prefill":
+        from app.crons.jobs.lemma_prefill import count_prefill_candidates
+
+        return count_prefill_candidates(
+            session,
+            language_filter=lang_filter,
+            concept_ids_allowlist=concept_ids,
+            skip_existing_lemmas=True,
+        )
+    if job_type == "grammar_breakdown_prefill":
+        from app.crons.jobs.grammar_breakdown_prefill.job import count_prefill_candidates
+
+        return count_prefill_candidates(
+            session,
+            language_filter=lang_filter,
+            concept_ids_allowlist=concept_ids,
+            never_overwrite=True,
+        )
     return len(concept_ids)
 
 
@@ -497,6 +517,7 @@ def start_run(
         session,
         job_type=job_type,
         concept_ids=concept_ids,
+        filters=filters,
     )
     run_id = str(uuid.uuid4())
     started_at = _utcnow()
