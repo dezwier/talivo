@@ -23,6 +23,7 @@ export type ConceptAdminListItem = {
   updated_at: string | null
   lemma_count: number
   lemmas: ConceptAdminLemmaSummary[]
+  image_url: string | null
 }
 
 export type ConceptAdminListResponse = {
@@ -145,4 +146,18 @@ export function updateConceptAdmin(
 
 export async function deleteConcept(conceptId: number): Promise<void> {
   await apiFetch<void>(`/api/v1/concepts/${conceptId}`, { method: 'DELETE' })
+}
+
+export type ConceptAdminRegenerateImageResponse = {
+  id: number
+  image_url: string | null
+}
+
+export function regenerateConceptImageAdmin(
+  conceptId: number,
+): Promise<ConceptAdminRegenerateImageResponse> {
+  return apiFetch<ConceptAdminRegenerateImageResponse>(
+    `/api/v1/admin/concepts/${conceptId}/regenerate-image`,
+    { method: 'POST' },
+  )
 }
