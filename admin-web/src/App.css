@@ -978,16 +978,14 @@ select {
 
 .concepts-data-table .col-id,
 .concepts-data-table .col-cefr,
+.concepts-data-table .col-word_type,
 .concepts-data-table .col-lemma_count {
   max-width: 5rem;
 }
 
-.concepts-data-table .col-description {
-  min-width: 20rem;
-  max-width: 32rem;
-  white-space: normal;
-  word-break: break-word;
-  line-height: 1.4;
+.concepts-data-table .col-description,
+.concepts-data-table .col-example_sentence {
+  max-width: 8rem;
 }
 
 .th-sort-btn {

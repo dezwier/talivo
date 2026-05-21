@@ -30,10 +30,10 @@ const TOPIC_VISIBILITY_OPTIONS = [
 const SORT_COLUMNS: { key: ConceptSortColumn; label: string }[] = [
   { key: 'id', label: 'ID' },
   { key: 'cefr', label: 'CEFR' },
+  { key: 'word_type', label: 'Word type' },
   { key: 'term', label: 'Term' },
   { key: 'description', label: 'Description' },
   { key: 'example_sentence', label: 'Example' },
-  { key: 'word_type', label: 'Word type' },
   { key: 'attribution', label: 'Attribution' },
   { key: 'user_id', label: 'User' },
   { key: 'created_at', label: 'Created' },
@@ -64,11 +64,11 @@ function renderConceptCell(row: ConceptAdminListItem, column: ConceptSortColumn)
     case 'term':
       return cellText(row.term, 48)
     case 'description':
-      return cellText(row.description, 200)
+      return cellText(row.description, 48)
     case 'cefr':
       return row.cefr ?? '—'
     case 'example_sentence':
-      return cellText(row.example_sentence)
+      return cellText(row.example_sentence, 40)
     case 'word_type':
       return row.word_type ?? '—'
     case 'attribution':
