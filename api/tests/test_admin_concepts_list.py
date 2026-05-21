@@ -498,6 +498,63 @@ def test_resolve_concept_ids_matches_list_total(client: TestClient, monkeypatch)
     assert ids == {no_image_id}
 
 
+def test_resolve_concept_ids_has_image_zero_uses_per_concept_disk_check(
+    client: TestClient, monkeypatch
+):
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        concept_no_image = Concept(
+            user_id=1,
+            term="Disk no image",
+            cefr="A1",
+            created_at=datetime(2024, 12, 3, 12, 0, 0),
+        )
+        concept_with_image = Concept(
+            user_id=1,
+            term="Disk has image",
+            cefr="A1",
+            created_at=datetime(2024, 12, 4, 12, 0, 0),
+        )
+        session.add(concept_no_image)
+        session.add(concept_with_image)
+        session.commit()
+        with_image_id = concept_with_image.id
+        no_image_id = concept_no_image.id
+
+    # Glob snapshot misses the image, but per-concept path check finds it.
+    monkeypatch.setattr(
+        "app.services.admin_concept_service.get_concept_ids_with_images",
+        lambda: set(),
+    )
+
+    def _has_image(concept_id: int) -> bool:
+        return concept_id == with_image_id
+
+    monkeypatch.setattr(
+        "app.services.admin_concept_service.concept_has_on_disk_image",
+        _has_image,
+    )
+
+    with Session(engine) as session:
+        ids = resolve_concept_ids_for_admin_filters(
+            session,
+            from_s="2024-12-01",
+            to_s="2024-12-31",
+            entry_kinds=None,
+            cefr_levels=["A1"],
+            word_types=None,
+            language_codes=None,
+            user_id=None,
+            term_contains=None,
+            description_contains=None,
+            topic_ids=None,
+            has_image=[0],
+            topic_visibility=None,
+        )
+
+    assert ids == {no_image_id}
+
+
 def test_admin_concepts_dimensions(client: TestClient):
     with Session(engine) as session:
         headers = _admin_headers(session)

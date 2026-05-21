@@ -1,4 +1,5 @@
 """Admin cron run endpoints."""
+import json
 import time
 from datetime import datetime
 from unittest.mock import AsyncMock, patch
@@ -186,6 +187,106 @@ def test_admin_cron_run_image_prefill_allows_has_image_filter_and_counts_missing
         )
     assert response.status_code == 200
     assert response.json()["matched_concept_count"] == 1
+
+
+def test_start_run_snapshots_resolved_concept_ids_for_image_prefill(client: TestClient, monkeypatch):
+    reset_admin_cron_run_store_for_tests()
+
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        concept_no_image = Concept(
+            user_id=1,
+            term="Snapshot no image",
+            created_at=datetime(2025, 2, 10, 12, 0, 0),
+        )
+        concept_with_image = Concept(
+            user_id=1,
+            term="Snapshot has image",
+            created_at=datetime(2025, 2, 11, 12, 0, 0),
+        )
+        session.add(concept_no_image)
+        session.add(concept_with_image)
+        session.commit()
+        with_image_id = concept_with_image.id
+        no_image_id = concept_no_image.id
+
+    monkeypatch.setattr(
+        "app.services.admin_cron_run_service._resolve_prefill_concept_ids",
+        lambda _session, *, job_type, filters: {no_image_id},
+    )
+
+    with patch("app.crons.jobs.image_prefill.run_prefill_job", return_value=0):
+        response = client.post(
+            "/api/v1/admin/cron-runs",
+            json={
+                "job_type": "image_prefill",
+                "max_items": 5,
+                "from": "2025-02-01",
+                "to": "2025-02-28",
+                "has_image": [0],
+            },
+            headers=headers,
+        )
+
+    assert response.status_code == 200
+    run_id = response.json()["id"]
+    from app.services.admin_cron_run_service import get_run
+
+    stored = get_run(run_id)
+    assert stored is not None
+    filters_payload = stored.get("filters") or json.loads(stored["filters_json"])
+    assert filters_payload["resolved_concept_ids"] == [no_image_id]
+    assert with_image_id not in filters_payload["resolved_concept_ids"]
+
+
+def test_execute_admin_cron_run_uses_snapshotted_concept_ids(client: TestClient, monkeypatch):
+    reset_admin_cron_run_store_for_tests()
+    from app.services.admin_cron_run_service import _get_store, execute_admin_cron_run
+
+    store = _get_store()
+    run_id = "snapshot-image-run"
+    allowed = {101, 102}
+    store.create_run(
+        {
+            "id": run_id,
+            "job_type": "image_prefill",
+            "status": "pending",
+            "max_items": 3,
+            "matched_concept_count": len(allowed),
+            "admin_user_id": 1,
+            "exit_code": None,
+            "stats_json": None,
+            "filters_json": json.dumps(
+                {
+                    "from_s": "2025-01-01",
+                    "to_s": "2025-01-31",
+                    "resolved_concept_ids": sorted(allowed),
+                }
+            ),
+            "cancel_requested": False,
+            "started_at": datetime(2025, 1, 1, tzinfo=__import__("datetime").timezone.utc),
+            "finished_at": None,
+        }
+    )
+
+    seen_allowlist: dict[str, set[int] | None] = {"value": None}
+
+    def _fake_run_prefill_job(**kwargs):
+        seen_allowlist["value"] = kwargs.get("concept_ids")
+        return 0
+
+    monkeypatch.setattr(
+        "app.services.admin_cron_run_service._resolve_concept_ids",
+        lambda *_args, **_kwargs: {999},
+    )
+
+    with patch(
+        "app.services.admin_cron_run_service._run_prefill_job",
+        side_effect=_fake_run_prefill_job,
+    ):
+        execute_admin_cron_run(run_id)
+
+    assert seen_allowlist["value"] == allowed
 
 
 @pytest.mark.asyncio

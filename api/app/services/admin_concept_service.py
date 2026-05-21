@@ -112,6 +112,29 @@ def _normalize_topic_visibilities(values: Optional[Sequence[str]]) -> Optional[L
     return vis
 
 
+def filter_concept_ids_by_has_image_disk(
+    concept_ids: set[int],
+    has_image: Optional[List[int]],
+) -> set[int]:
+    """Apply has_image filter using per-concept disk checks (not only glob snapshot)."""
+    flags = _normalize_has_image_flags(has_image)
+    if flags is None:
+        return concept_ids
+    filtered: set[int] = set()
+    for concept_id in concept_ids:
+        on_disk = concept_has_on_disk_image(concept_id)
+        if flags == [1] and on_disk:
+            filtered.add(concept_id)
+        elif flags == [0] and not on_disk:
+            filtered.add(concept_id)
+    return filtered
+
+
+def filter_concept_ids_for_image_prefill(concept_ids: set[int]) -> set[int]:
+    """Drop concepts that already have an on-disk image (image prefill never overwrites)."""
+    return {concept_id for concept_id in concept_ids if not concept_has_on_disk_image(concept_id)}
+
+
 def count_concepts_needing_image_prefill(session: Session, concept_ids: set[int]) -> int:
     """Concepts in the set that still lack an on-disk image (image prefill candidates)."""
     if not concept_ids:
@@ -254,7 +277,8 @@ def resolve_concept_ids_for_admin_filters(
         topic_visibility=topic_visibility,
     )
     rows = session.scalars(select(Concept.id).where(*w).order_by(Concept.id)).all()
-    return {int(row) for row in rows if row is not None}
+    ids = {int(row) for row in rows if row is not None}
+    return filter_concept_ids_by_has_image_disk(ids, has_image)
 
 
 def list_concepts_admin(
