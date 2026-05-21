@@ -23,17 +23,10 @@ extension _LearnScreenStateWorkoutRefreshCoordinator on _LearnScreenState {
     }
 
     if (!mounted) return;
-    if (config.showTopProgress) {
-      _mutateState(() => _workoutPrefetchInProgress = true);
-    }
-    try {
-      await _controller.prefetchWorkoutsForModes(
+    unawaited(
+      _controller.prefetchWorkoutsForModes(
         cardModes: config.modesToPrefetch,
-      );
-    } finally {
-      if (mounted && config.showTopProgress) {
-        _mutateState(() => _workoutPrefetchInProgress = false);
-      }
-    }
+      ),
+    );
   }
 }

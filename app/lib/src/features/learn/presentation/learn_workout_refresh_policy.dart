@@ -33,12 +33,10 @@ class LearnWorkoutRefreshPolicy {
         return const LearnWorkoutRefreshConfig(
           invalidateAll: true,
           modesToPrefetch: allModes,
-          showTopProgress: true,
         );
       case LearnWorkoutRefreshTrigger.coldStart:
         return const LearnWorkoutRefreshConfig(
           modesToPrefetch: allModes,
-          showTopProgress: true,
         );
       case LearnWorkoutRefreshTrigger.pullToRefresh:
         return const LearnWorkoutRefreshConfig(
@@ -57,13 +55,11 @@ class LearnWorkoutRefreshPolicy {
 class LearnWorkoutRefreshConfig {
   final bool invalidateAll;
   final List<String> modesToPrefetch;
-  final bool showTopProgress;
   final bool clearDisplayedWorkout;
 
   const LearnWorkoutRefreshConfig({
     this.invalidateAll = false,
     required this.modesToPrefetch,
-    this.showTopProgress = false,
     this.clearDisplayedWorkout = false,
   });
 }
