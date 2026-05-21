@@ -24,7 +24,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   /// True during language-switch load (topics/scripts/prefs + Leitner); hub progress and lesson
   /// scenario buttons stay gated until this clears. Workout prefetch runs afterward without holding this.
   bool _learnHubLessonActionsPending = false;
-  bool _workoutPrefetchInProgress = false;
   final UserLanguageSwitchCoordinator _languageSwitchCoordinator =
       UserLanguageSwitchCoordinator();
   _LearnStartSnapshot? _frozenLearnStartSnapshot;
@@ -174,10 +173,11 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     final finishedScenario = _controller.activeLessonScenario;
 
     if (!hasProgress) {
-      // No progress to save, just dismiss
-      _lastFinishedLessonScenario = finishedScenario;
+      // No progress to save — keep the prefetched workouts as-is.
       await _controller.dismissLesson();
-      await _refreshAfterLessonSync();
+      if (_lessonStartSnapshotOverride != null && mounted) {
+        _mutateState(() => _lessonStartSnapshotOverride = null);
+      }
       return;
     }
 
@@ -252,10 +252,11 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         await _controller.dismissLesson(saveProgress: true);
         await _refreshAfterLessonSync();
       } else {
-        // Discard progress
-        _lastFinishedLessonScenario = finishedScenario;
+        // Discard progress — do not invalidate or refetch workouts.
         await _controller.dismissLesson(saveProgress: false);
-        await _refreshAfterLessonSync();
+        if (_lessonStartSnapshotOverride != null && mounted) {
+          _mutateState(() => _lessonStartSnapshotOverride = null);
+        }
       }
     }
   }
@@ -326,8 +327,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           final l10n = AppLocalizations.of(context)!;
           final freezeUi = _isLanguageSwitchInProgress;
           final showLearnHubProgress = _isLanguageSwitchInProgress ||
-              _learnHubLessonActionsPending ||
-              _workoutPrefetchInProgress;
+              _learnHubLessonActionsPending;
           final lessonActionsLocked = _learnHubLessonActionsPending;
           final effectiveIsLoggedOut =
               freezeUi ? (_frozenIsLoggedOut ?? isLoggedOut) : isLoggedOut;

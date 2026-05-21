@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import {
   deleteConcept,
@@ -516,6 +516,7 @@ export function ConceptsTable({
         skip,
         limit,
       }),
+    placeholderData: keepPreviousData,
   })
 
   const topicOptions = useMemo(
@@ -544,7 +545,7 @@ export function ConceptsTable({
 
   const items = listQuery.data?.items ?? []
   const total = listQuery.data?.total ?? 0
-  const loading = listQuery.isPending
+  const initialLoading = listQuery.isPending && items.length === 0
   const listErr = listQuery.isError ? errMessage(listQuery.error) : null
   const displayErr = listErr ?? deleteErr
   const displayMsg = saveMsg
@@ -707,7 +708,7 @@ export function ConceptsTable({
 
       {displayErr && <p className="error">{displayErr}</p>}
       {displayMsg && <p className="muted">{displayMsg}</p>}
-      {loading ? (
+      {initialLoading ? (
         <p className="muted">Loading…</p>
       ) : (
         <>

@@ -47,17 +47,23 @@ void main() {
       );
       expect(config.invalidateAll, isFalse);
       expect(config.modesToPrefetch, LearnWorkoutRefreshPolicy.allModes);
-      expect(config.showTopProgress, isTrue);
       expect(config.clearDisplayedWorkout, isFalse);
     });
 
-    test('pull down invalidates all and prefetches without top banner', () {
+    test('language switch invalidates all and prefetches all modes', () {
+      final config = LearnWorkoutRefreshPolicy.configFor(
+        LearnWorkoutRefreshTrigger.languageSwitch,
+      );
+      expect(config.invalidateAll, isTrue);
+      expect(config.modesToPrefetch, LearnWorkoutRefreshPolicy.allModes);
+    });
+
+    test('pull down invalidates all and prefetches all modes', () {
       final config = LearnWorkoutRefreshPolicy.configFor(
         LearnWorkoutRefreshTrigger.pullToRefresh,
       );
       expect(config.invalidateAll, isTrue);
       expect(config.modesToPrefetch, LearnWorkoutRefreshPolicy.allModes);
-      expect(config.showTopProgress, isFalse);
     });
 
     test('lesson finish clears displayed workout for affected modes', () {
