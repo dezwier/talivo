@@ -37,6 +37,7 @@ export type AdminCronRunResponse = {
   admin_user_id: number
   exit_code: number | null
   stats: Record<string, unknown> | null
+  cancel_requested: boolean
   started_at: string
   finished_at: string | null
 }

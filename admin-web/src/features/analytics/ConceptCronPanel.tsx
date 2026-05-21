@@ -117,6 +117,22 @@ function latestRunForJob(
   return forJob.find((run) => ACTIVE_STATUSES.has(run.status)) ?? forJob[0] ?? null
 }
 
+function isStoppableRun(run: AdminCronRunResponse | null | undefined): boolean {
+  return run != null && ACTIVE_STATUSES.has(run.status)
+}
+
+function runNeedsPolling(run: AdminCronRunResponse | null | undefined): boolean {
+  if (run == null) return false
+  if (ACTIVE_STATUSES.has(run.status)) return true
+  return run.cancel_requested && run.finished_at == null
+}
+
+function statusLabel(run: AdminCronRunResponse): string {
+  if (run.status === 'pending') return 'queued'
+  if (run.status === 'running' && run.cancel_requested) return 'cancelling'
+  return run.status
+}
+
 type ConceptCronPanelProps = {
   filters: AdminCronRunFilters
   dimLanguages: { language_code: string; language_name: string }[]
@@ -164,7 +180,7 @@ function CronJobColumn({
   onStart,
   onCancel,
 }: CronJobColumnProps) {
-  const isActive = run != null && ACTIVE_STATUSES.has(run.status)
+  const isActive = isStoppableRun(run)
 
   return (
     <div className="concept-cron-column">
@@ -216,7 +232,9 @@ function CronJobColumn({
         <div className="concept-cron-log-header">
           {run ? (
             <>
-              <span className={`concept-cron-status ${statusClass(run.status)}`}>{run.status}</span>
+              <span className={`concept-cron-status ${statusClass(run.status)}`}>
+                {statusLabel(run)}
+              </span>
               <span className="muted concept-cron-matched">
                 matched {matchedCountLabel(job.type, run.matched_concept_count)}
               </span>
@@ -295,10 +313,10 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
     [dimLanguages],
   )
 
-  const activeRunIds = useMemo(
+  const pollingRunIds = useMemo(
     () =>
       JOB_TYPES.map((jobType) => runByJob[jobType])
-        .filter((run): run is AdminCronRunResponse => run != null && ACTIVE_STATUSES.has(run.status))
+        .filter((run): run is AdminCronRunResponse => runNeedsPolling(run))
         .map((run) => run.id)
         .sort()
         .join(','),
@@ -326,6 +344,7 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
         const nextRuns: Partial<Record<AdminCronJobType, AdminCronRunResponse>> = {}
         const nextLogs = emptyJobRecord<string[]>([])
         const nextCursors = emptyJobRecord(0)
+        const nextCancelPending = emptyJobRecord(false)
 
         await Promise.all(
           JOB_TYPES.map(async (jobType) => {
@@ -334,6 +353,8 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
             nextRuns[jobType] = attached.run
             nextLogs[jobType] = attached.logs
             nextCursors[jobType] = attached.cursor
+            nextCancelPending[jobType] =
+              attached.run.cancel_requested && ACTIVE_STATUSES.has(attached.run.status)
           }),
         )
 
@@ -341,6 +362,7 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
         setRunByJob(nextRuns)
         setLogLinesByJob(nextLogs)
         setLogCursorByJob(nextCursors)
+        setCancelPendingByJob(nextCancelPending)
         logCursorRefs.current = nextCursors
       } catch (e: unknown) {
         if (!cancelled) {
@@ -367,18 +389,15 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
   }, [])
 
   useEffect(() => {
-    if (!activeRunIds) return undefined
+    if (!pollingRunIds) return undefined
     let cancelled = false
 
     async function pollActiveRuns() {
       const runs = runByJobRef.current
-      const activeJobs = JOB_TYPES.filter((jobType) => {
-        const run = runs[jobType]
-        return run != null && ACTIVE_STATUSES.has(run.status)
-      })
+      const jobsToPoll = JOB_TYPES.filter((jobType) => runNeedsPolling(runs[jobType]))
 
       await Promise.all(
-        activeJobs.map(async (jobType) => {
+        jobsToPoll.map(async (jobType) => {
           const currentRun = runs[jobType]
           if (currentRun == null) return
           try {
@@ -388,9 +407,14 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
             ])
             if (cancelled) return
             setRunByJob((prev) => ({ ...prev, [jobType]: run }))
-            if (!ACTIVE_STATUSES.has(run.status)) {
+            if (!isStoppableRun(run)) {
               setCancelPendingByJob((prev) => ({ ...prev, [jobType]: false }))
               setCancellingByJob((prev) => ({ ...prev, [jobType]: false }))
+            } else {
+              setCancelPendingByJob((prev) => ({
+                ...prev,
+                [jobType]: run.cancel_requested,
+              }))
             }
             if (logs.lines.length > 0) {
               setLogLinesByJob((prev) => ({
@@ -400,7 +424,7 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
               setLogCursorByJob((prev) => ({ ...prev, [jobType]: logs.cursor }))
               logCursorRefs.current[jobType] = logs.cursor
             }
-            if (!ACTIVE_STATUSES.has(logs.status)) {
+            if (!runNeedsPolling(run)) {
               setRunByJob((prev) => ({ ...prev, [jobType]: run }))
             }
           } catch (e: unknown) {
@@ -418,7 +442,7 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
       cancelled = true
       window.clearInterval(timer)
     }
-  }, [activeRunIds])
+  }, [pollingRunIds])
 
   useEffect(() => {
     for (const jobType of JOB_TYPES) {
@@ -532,7 +556,7 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
       <div className="concept-cron-columns">
         {JOBS.map((job) => {
           const run = runByJob[job.type] ?? null
-          const isRunning = run != null && ACTIVE_STATUSES.has(run.status)
+          const isRunning = isStoppableRun(run)
           return (
             <CronJobColumn
               key={job.type}
