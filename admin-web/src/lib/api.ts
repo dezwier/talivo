@@ -69,3 +69,31 @@ export async function apiFetchBlob(path: string): Promise<Blob> {
   }
   return res.blob()
 }
+
+/** Multipart POST (same auth as apiFetch). Returns response body as Blob on success. */
+export async function apiUploadFile(path: string, fieldName: string, file: File): Promise<Blob> {
+  const token = getStoredToken()
+  const headers = new Headers()
+  const apiKey = getApiClientKey()
+  if (apiKey) {
+    headers.set('X-API-Key', apiKey)
+  }
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`)
+  }
+  const form = new FormData()
+  form.append(fieldName, file, file.name)
+  const res = await fetch(apiUrl(path), { method: 'POST', headers, body: form })
+  if (!res.ok) {
+    const text = await res.text()
+    let json: unknown = {}
+    try {
+      json = text ? JSON.parse(text) : {}
+    } catch {
+      /* ignore */
+    }
+    const msg = messageFromApiError(json, res.status, res.statusText)
+    throw new ApiError(res.status, msg)
+  }
+  return res.blob()
+}

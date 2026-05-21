@@ -1129,9 +1129,18 @@ select {
   font-size: 0.82rem;
 }
 
-.concept-image-regenerate-btn {
-  width: 100%;
+.concept-image-upload-input {
+  display: none;
+}
+
+.concept-image-preview-actions {
+  display: flex;
+  gap: 0.35rem;
   margin-top: 0.45rem;
+}
+
+.concept-image-preview-actions .btn-sm {
+  flex: 1;
 }
 
 .concept-image-regen-err {

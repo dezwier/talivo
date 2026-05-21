@@ -1,4 +1,4 @@
-import { apiFetch } from '../api'
+import { apiFetch, apiUploadFile } from '../api'
 import type { EntryKind } from './adminAnalyticsContract'
 
 export type ConceptAdminLemmaSummary = {
@@ -189,4 +189,9 @@ export function regenerateConceptImageAdmin(
     `/api/v1/admin/concepts/${conceptId}/regenerate-image`,
     { method: 'POST' },
   )
+}
+
+/** Same endpoint and processing as the mobile app (`POST /concept-image/upload/{id}`). */
+export async function uploadConceptImageAdmin(conceptId: number, file: File): Promise<Blob> {
+  return apiUploadFile(`/api/v1/concept-image/upload/${conceptId}`, 'file', file)
 }
