@@ -114,6 +114,7 @@ type CronJobColumnProps = {
   isRunning: boolean
   isStarting: boolean
   isCancelling: boolean
+  cancelPending: boolean
   logRef: (node: HTMLPreElement | null) => void
   onMaxItemsChange: (value: number) => void
   onPrefillLanguagesChange: (values: string[]) => void
@@ -134,6 +135,7 @@ function CronJobColumn({
   isRunning,
   isStarting,
   isCancelling,
+  cancelPending,
   logRef,
   onMaxItemsChange,
   onPrefillLanguagesChange,
@@ -204,10 +206,10 @@ function CronJobColumn({
             <button
               type="button"
               className="btn-sm btn-danger"
-              disabled={isCancelling}
+              disabled={isCancelling || cancelPending}
               onClick={onCancel}
             >
-              {isCancelling ? 'Cancelling…' : 'Cancel'}
+              {isCancelling || cancelPending ? 'Cancelling…' : 'Cancel'}
             </button>
           )}
         </div>
@@ -247,6 +249,9 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
   const [errorByJob, setErrorByJob] = useState<Partial<Record<AdminCronJobType, string>>>({})
   const [startingJob, setStartingJob] = useState<AdminCronJobType | null>(null)
   const [cancellingByJob, setCancellingByJob] = useState<Record<AdminCronJobType, boolean>>(
+    emptyJobRecord(false),
+  )
+  const [cancelPendingByJob, setCancelPendingByJob] = useState<Record<AdminCronJobType, boolean>>(
     emptyJobRecord(false),
   )
   const [restoringRuns, setRestoringRuns] = useState(true)
@@ -349,6 +354,10 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
             ])
             if (cancelled) return
             setRunByJob((prev) => ({ ...prev, [jobType]: run }))
+            if (!ACTIVE_STATUSES.has(run.status)) {
+              setCancelPendingByJob((prev) => ({ ...prev, [jobType]: false }))
+              setCancellingByJob((prev) => ({ ...prev, [jobType]: false }))
+            }
             if (logs.lines.length > 0) {
               setLogLinesByJob((prev) => ({
                 ...prev,
@@ -403,6 +412,7 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
       setRunByJob((prev) => ({ ...prev, [jobType]: run }))
       setLogLinesByJob((prev) => ({ ...prev, [jobType]: [] }))
       setLogCursorByJob((prev) => ({ ...prev, [jobType]: 0 }))
+      setCancelPendingByJob((prev) => ({ ...prev, [jobType]: false }))
       logCursorRefs.current[jobType] = 0
     } catch (e: unknown) {
       setErrorByJob((prev) => ({ ...prev, [jobType]: errMessage(e) }))
@@ -419,6 +429,7 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
     try {
       const updated = await cancelCronRun(run.id)
       setRunByJob((prev) => ({ ...prev, [jobType]: updated }))
+      setCancelPendingByJob((prev) => ({ ...prev, [jobType]: true }))
     } catch (e: unknown) {
       setErrorByJob((prev) => ({ ...prev, [jobType]: errMessage(e) }))
     } finally {
@@ -483,6 +494,7 @@ export function ConceptCronPanel({ filters, dimLanguages, dimLoading }: ConceptC
               isRunning={isRunning}
               isStarting={startingJob === job.type}
               isCancelling={cancellingByJob[job.type]}
+              cancelPending={cancelPendingByJob[job.type]}
               logRef={(node) => {
                 logRefs.current[job.type] = node
               }}

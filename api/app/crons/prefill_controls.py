@@ -19,10 +19,12 @@ class PrefillRunContext:
 
     def emit(self, message: str) -> None:
         text = message if message.endswith("\n") else f"{message}\n"
+        line = text.rstrip("\n")
         if self.log_line is not None:
-            self.log_line(text.rstrip("\n"))
-        sys.stdout.write(text)
-        sys.stdout.flush()
+            self.log_line(line)
+        else:
+            sys.stdout.write(text)
+            sys.stdout.flush()
 
     def print(self, *args: object, sep: str = " ", end: str = "\n") -> None:
         message = sep.join(str(arg) for arg in args)

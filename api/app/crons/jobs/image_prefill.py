@@ -392,7 +392,13 @@ def run(
         generated = False
         last_error = "unknown error"
         image_path = get_concept_image_path(concept_id)
+        cancelled_mid_item = False
         for attempt in range(1, GENERATION_ATTEMPTS + 1):
+            if ctx.cancelled():
+                stats["cancelled"] = True
+                print("Cancelled by request.", flush=True)
+                cancelled_mid_item = True
+                break
             token_usage: dict[str, Any] = {}
             try:
                 with Session(engine) as work_session:
@@ -415,6 +421,9 @@ def run(
                     raise GeminiQuotaExceededError(last_error) from e
                 if attempt < GENERATION_ATTEMPTS:
                     time.sleep(GENERATION_RETRY_BACKOFF_SECONDS * attempt)
+
+        if cancelled_mid_item:
+            break
 
         if generated:
             stats["filled"] += 1
