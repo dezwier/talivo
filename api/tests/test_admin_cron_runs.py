@@ -135,20 +135,45 @@ def test_admin_cron_run_duplicate_job_type_returns_409(client: TestClient):
         assert second.status_code == 409
 
 
-def test_admin_cron_run_image_prefill_rejects_has_image_only(client: TestClient):
+def test_admin_cron_run_image_prefill_allows_has_image_filter_and_counts_missing_only(
+    client: TestClient,
+    monkeypatch,
+):
     reset_admin_cron_run_store_for_tests()
 
     with Session(engine) as session:
         headers = _admin_headers(session)
+        concept_no_image = Concept(
+            user_id=1,
+            term="Needs image",
+            created_at=datetime(2025, 2, 1, 12, 0, 0),
+        )
+        concept_with_image = Concept(
+            user_id=1,
+            term="Already has image",
+            created_at=datetime(2025, 2, 2, 12, 0, 0),
+        )
+        session.add(concept_no_image)
+        session.add(concept_with_image)
+        session.commit()
+        with_image_id = concept_with_image.id
 
-    response = client.post(
-        "/api/v1/admin/cron-runs",
-        json={
-            "job_type": "image_prefill",
-            "max_items": 10,
-            "has_image": [1],
-        },
-        headers=headers,
+    monkeypatch.setattr(
+        "app.services.admin_concept_service.get_concept_ids_with_images",
+        lambda: {with_image_id},
     )
-    assert response.status_code == 400
-    assert "without images" in response.json()["detail"].lower()
+
+    with patch("app.crons.jobs.image_prefill.run_prefill_job", return_value=0):
+        response = client.post(
+            "/api/v1/admin/cron-runs",
+            json={
+                "job_type": "image_prefill",
+                "max_items": 10,
+                "from": "2025-02-01",
+                "to": "2025-02-28",
+                "has_image": [0, 1],
+            },
+            headers=headers,
+        )
+    assert response.status_code == 200
+    assert response.json()["matched_concept_count"] == 1

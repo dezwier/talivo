@@ -18,9 +18,9 @@ from app.core.config import settings
 from app.core.database import engine
 from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
 from app.services.admin_concept_service import (
+    count_concepts_needing_image_prefill,
     resolve_concept_ids_for_admin_filters,
     validate_concept_list_filters,
-    validate_image_prefill_admin_filters,
 )
 
 ALLOWED_JOB_TYPES = frozenset(
@@ -58,6 +58,7 @@ class AdminCronFilterParams:
     topic_ids: Optional[list[int]]
     has_image: Optional[list[int]]
     topic_visibility: Optional[list[str]]
+    prefill_languages: Optional[list[str]] = None
 
 
 class _StdoutTee:
@@ -374,11 +375,23 @@ def _resolve_concept_ids(session: Session, filters: AdminCronFilterParams) -> se
     )
 
 
-def _language_filter(filters: AdminCronFilterParams) -> set[str] | None:
-    if not filters.language_codes:
+def _prefill_language_filter(filters: AdminCronFilterParams) -> set[str] | None:
+    source = filters.prefill_languages if filters.prefill_languages is not None else filters.language_codes
+    if not source:
         return None
-    langs = {str(code).strip().lower() for code in filters.language_codes if str(code).strip()}
+    langs = {str(code).strip().lower() for code in source if str(code).strip()}
     return langs or None
+
+
+def _matched_concept_count(
+    session: Session,
+    *,
+    job_type: AdminCronJobType,
+    concept_ids: set[int],
+) -> int:
+    if job_type == "image_prefill":
+        return count_concepts_needing_image_prefill(session, concept_ids)
+    return len(concept_ids)
 
 
 def _execute_run(
@@ -415,24 +428,26 @@ def _execute_run(
             elif job_type == "lemma_prefill":
                 from app.crons.jobs.lemma_prefill import run_prefill_job
 
-                lang_filter = _language_filter(filters)
+                lang_filter = _prefill_language_filter(filters)
                 exit_code = run_prefill_job(
                     max_items=max_items,
                     languages=sorted(lang_filter) if lang_filter else None,
                     concept_ids_allowlist=concept_ids,
                     should_cancel=should_cancel,
                     log_line=append_log,
+                    skip_existing_lemmas=True,
                 )
             elif job_type == "grammar_breakdown_prefill":
                 from app.crons.jobs.grammar_breakdown_prefill.job import run_prefill_job
 
-                lang_filter = _language_filter(filters)
+                lang_filter = _prefill_language_filter(filters)
                 exit_code = run_prefill_job(
                     max_items=max_items,
                     languages=sorted(lang_filter) if lang_filter else None,
                     concept_ids_allowlist=concept_ids,
                     should_cancel=should_cancel,
                     log_line=append_log,
+                    never_overwrite=True,
                 )
             else:
                 append_log(f"ERROR: unknown job_type {job_type!r}")
@@ -469,8 +484,6 @@ def start_run(
         raise ValueError(f"invalid job_type: {job_type}")
 
     validate_concept_list_filters(entry_kinds=filters.entry_kinds, sort_by="id", sort_dir="asc")
-    if job_type == "image_prefill":
-        validate_image_prefill_admin_filters(filters.has_image)
 
     store = _get_store()
     active_id = store.get_active_run_id(job_type)
@@ -480,6 +493,11 @@ def start_run(
             raise DuplicateRunError(f"{job_type} is already running (run_id={active_id})")
 
     concept_ids = _resolve_concept_ids(session, filters)
+    matched_count = _matched_concept_count(
+        session,
+        job_type=job_type,
+        concept_ids=concept_ids,
+    )
     run_id = str(uuid.uuid4())
     started_at = _utcnow()
     run_row = {
@@ -487,7 +505,7 @@ def start_run(
         "job_type": job_type,
         "status": "pending",
         "max_items": max_items,
-        "matched_concept_count": len(concept_ids),
+        "matched_concept_count": matched_count,
         "admin_user_id": admin_user_id,
         "exit_code": None,
         "stats_json": None,

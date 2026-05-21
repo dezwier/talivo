@@ -811,6 +811,8 @@ export function ConceptsTable({
               hasImage: hasImage.map((v) => Number(v)).filter((v) => v === 0 || v === 1),
               topicVisibility: topicVisibility.filter((v) => v === 'public' || v === 'private'),
             }}
+            dimLanguages={dimLanguages}
+            dimLoading={dimLoading}
           />
         </>
       )}
