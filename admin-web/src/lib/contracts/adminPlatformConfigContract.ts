@@ -1,0 +1,36 @@
+import { apiFetch } from '../api'
+
+export type PlatformConfigValueType = 'int' | 'float' | 'str' | 'json'
+export type PlatformConfigGroup = 'quotas' | 'ai' | 'notifications' | 'exercise'
+
+export type PlatformConfigItem = {
+  key: string
+  label: string
+  description: string
+  type: PlatformConfigValueType
+  group: PlatformConfigGroup
+  default: unknown
+  effective: unknown
+  source: 'default' | 'override'
+  min_value: number | null
+  max_value: number | null
+  updated_at: string | null
+  updated_by_username: string | null
+}
+
+export type PlatformConfigListResponse = {
+  items: PlatformConfigItem[]
+}
+
+export async function fetchPlatformConfig(): Promise<PlatformConfigListResponse> {
+  return apiFetch<PlatformConfigListResponse>('/admin/platform-config')
+}
+
+export async function patchPlatformConfig(
+  updates: Record<string, unknown>,
+): Promise<PlatformConfigListResponse> {
+  return apiFetch<PlatformConfigListResponse>('/admin/platform-config', {
+    method: 'PATCH',
+    body: JSON.stringify({ updates }),
+  })
+}

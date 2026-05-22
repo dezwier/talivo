@@ -1,0 +1,222 @@
+"""Platform configuration: DB overrides with env/code defaults."""
+from __future__ import annotations
+
+import json
+import logging
+from datetime import datetime, timezone
+from typing import Any, Optional
+
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.models.app_setting import AppSetting
+from app.models.models import User
+from app.services.platform_config import cache
+from app.services.platform_config.exercise_defaults import EXERCISE_FLOW_NAMES
+from app.services.platform_config.registry import (
+    REGISTRY,
+    PlatformConfigKey,
+    PlatformConfigMeta,
+    meta_for_key,
+)
+from app.services.platform_config.schema import (
+    exercise_flows_to_api_dict,
+    validate_config_value,
+)
+
+_logger = logging.getLogger(__name__)
+
+
+def _utcnow_naive() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _load_overrides_from_db(session: Session) -> dict[str, Any]:
+    rows = session.exec(select(AppSetting)).all()
+    overrides: dict[str, Any] = {}
+    for row in rows:
+        try:
+            overrides[row.key] = json.loads(row.value_json)
+        except json.JSONDecodeError:
+            _logger.warning("Invalid JSON in app_setting for key=%s", row.key)
+    return overrides
+
+
+def _ensure_snapshot(session: Optional[Session] = None) -> dict[str, Any]:
+    snap = cache.get_cached_snapshot()
+    if snap is not None and not cache.snapshot_is_stale(snap):
+        return snap.overrides
+
+    own_session = session is None
+    if own_session:
+        session = Session(engine)
+    try:
+        overrides = _load_overrides_from_db(session)
+        cache.set_cached_snapshot(overrides, cache.get_redis_version())
+        return overrides
+    finally:
+        if own_session and session is not None:
+            session.close()
+
+
+def _default_for(meta: PlatformConfigMeta) -> Any:
+    return meta.default_factory()
+
+
+def get_raw(key: str | PlatformConfigKey) -> Any:
+    """Return effective value for key (DB override or default)."""
+    key_str = key.value if isinstance(key, PlatformConfigKey) else key
+    meta = meta_for_key(key_str)
+    overrides = _ensure_snapshot()
+    if key_str in overrides:
+        return overrides[key_str]
+    return _default_for(meta)
+
+
+def get_int(key: str | PlatformConfigKey) -> int:
+    return int(get_raw(key))
+
+
+def get_float(key: str | PlatformConfigKey) -> float:
+    return float(get_raw(key))
+
+
+def get_str(key: str | PlatformConfigKey) -> str:
+    return str(get_raw(key)).strip()
+
+
+def get_gemini_model() -> str:
+    return get_str(PlatformConfigKey.GEMINI_MODEL) or "gemini-3-flash-preview"
+
+
+def get_gemini_temperature() -> float:
+    return get_float(PlatformConfigKey.GEMINI_TEMPERATURE)
+
+
+def get_gemini_grammar_tag_model() -> str:
+    """Grammar tag cron model; empty means use default gemini model."""
+    override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL)
+    if override:
+        return override
+    return get_gemini_model()
+
+
+def get_cards_due_notify_threshold() -> int:
+    return get_int(PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD)
+
+
+def get_exercise_flows() -> dict[str, list[dict[str, Any]]]:
+    raw = get_raw(PlatformConfigKey.EXERCISE_FLOWS)
+    return exercise_flows_to_api_dict(raw)
+
+
+def get_exercise_config(
+    card_mode: str, lesson_flow: Optional[str] = None
+) -> list[dict[str, Any]]:
+    flows = get_exercise_flows()
+    if lesson_flow == "drawer_single":
+        return list(flows["drawer_single"])
+    if lesson_flow == "practice_swipe":
+        return list(flows["practice_swipe"])
+    if card_mode == "new":
+        return list(flows["new"])
+    if card_mode == "learned":
+        return list(flows["learned"])
+    raise ValueError(f"Invalid card_mode: {card_mode}. Must be 'new' or 'learned'")
+
+
+def reset_cache_for_tests() -> None:
+    cache.reset_cache_for_tests()
+
+
+def _serialize_for_storage(value: Any) -> str:
+    return json.dumps(value, separators=(",", ":"), sort_keys=True)
+
+
+def list_for_admin(session: Session) -> list[dict[str, Any]]:
+    """Build admin list with default, effective, and override metadata."""
+    overrides = _load_overrides_from_db(session)
+    cache.set_cached_snapshot(overrides, cache.get_redis_version())
+
+    usernames: dict[int, str] = {}
+    user_ids = {
+        row.updated_by_user_id
+        for row in session.exec(select(AppSetting)).all()
+        if row.updated_by_user_id is not None
+    }
+    if user_ids:
+        users = session.exec(select(User).where(User.id.in_(user_ids))).all()
+        usernames = {u.id: u.username for u in users if u.id is not None}
+
+    items: list[dict[str, Any]] = []
+    for enum_key, meta in REGISTRY.items():
+        key = enum_key.value
+        default = _default_for(meta)
+        has_override = key in overrides
+        effective = overrides[key] if has_override else default
+        row = session.get(AppSetting, key) if has_override else None
+        items.append(
+            {
+                "key": key,
+                "label": meta.label,
+                "description": meta.description,
+                "type": meta.value_type,
+                "group": meta.group,
+                "default": default,
+                "effective": effective,
+                "source": "override" if has_override else "default",
+                "min_value": meta.min_value,
+                "max_value": meta.max_value,
+                "updated_at": row.updated_at.isoformat() if row else None,
+                "updated_by_username": (
+                    usernames.get(row.updated_by_user_id) if row and row.updated_by_user_id else None
+                ),
+            }
+        )
+    return items
+
+
+def apply_patch(
+    session: Session,
+    updates: dict[str, Any],
+    *,
+    admin_user_id: int,
+) -> list[dict[str, Any]]:
+    """
+    Apply partial config updates. None value deletes override (revert to default).
+    Returns updated admin list items for changed keys.
+    """
+    if not updates:
+        return list_for_admin(session)
+
+    now = _utcnow_naive()
+    for key, value in updates.items():
+        meta_for_key(key)  # raises KeyError for unknown keys
+        if value is None:
+            row = session.get(AppSetting, key)
+            if row is not None:
+                session.delete(row)
+            continue
+
+        normalized = validate_config_value(key, value)
+        row = session.get(AppSetting, key)
+        payload = _serialize_for_storage(normalized)
+        if row is None:
+            session.add(
+                AppSetting(
+                    key=key,
+                    value_json=payload,
+                    updated_at=now,
+                    updated_by_user_id=admin_user_id,
+                )
+            )
+        else:
+            row.value_json = payload
+            row.updated_at = now
+            row.updated_by_user_id = admin_user_id
+            session.add(row)
+
+    session.commit()
+    cache.bump_redis_version()
+    cache.reset_cache_for_tests()
+    return list_for_admin(session)

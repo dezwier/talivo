@@ -1935,3 +1935,93 @@ select {
     min-height: 2.75rem;
   }
 }
+
+/* —— Platform config tab —— */
+.config-tab {
+  max-width: 56rem;
+  padding: 0 0 2rem;
+}
+
+.config-tab-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.config-tab-header h2 {
+  margin: 0 0 0.35rem;
+}
+
+.config-section {
+  margin-bottom: 2rem;
+}
+
+.config-section h3 {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
+
+.config-fields {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.config-field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.config-field input,
+.config-field textarea {
+  width: 100%;
+  max-width: 24rem;
+  box-sizing: border-box;
+}
+
+.config-field--wide input,
+.config-field--wide textarea {
+  max-width: 100%;
+}
+
+.config-field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.config-field-desc {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+.config-meta,
+.config-source {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+}
+
+.config-reset-btn {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.5rem;
+}
+
+.config-exercise-flow {
+  display: block;
+  margin-top: 1rem;
+}
+
+.config-exercise-flow textarea {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.config-save-ok {
+  color: var(--accent, #0d9488);
+  margin-bottom: 1rem;
+}

@@ -8,12 +8,12 @@ from app.models.language import Language
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.services.cards_due_notification_service import (
-    CARDS_DUE_NOTIFY_THRESHOLD,
     build_cards_due_push_message,
     dismiss_stale_cards_due_notifications,
     get_learning_language_display_name,
     has_unread_cards_due_notification,
 )
+from app.services.platform_config import get_cards_due_notify_threshold
 
 
 def test_get_learning_language_display_name_uses_language_table():
@@ -63,10 +63,11 @@ def test_dismiss_stale_cards_due_notifications_marks_unread_as_read():
         session.add(notification)
         session.commit()
 
+        threshold = get_cards_due_notify_threshold()
         dismissed = dismiss_stale_cards_due_notifications(
             session,
             user.id,
-            CARDS_DUE_NOTIFY_THRESHOLD - 1,
+            threshold - 1,
         )
         session.commit()
 
@@ -101,7 +102,7 @@ def test_dismiss_stale_cards_due_notifications_keeps_active_notifications():
         dismissed = dismiss_stale_cards_due_notifications(
             session,
             user.id,
-            CARDS_DUE_NOTIFY_THRESHOLD,
+            get_cards_due_notify_threshold(),
         )
         session.commit()
 
