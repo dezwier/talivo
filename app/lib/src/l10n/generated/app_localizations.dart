@@ -142,6 +142,18 @@ abstract class AppLocalizations {
   /// **'Use this to control which cards are visible and which parts or languages are shown per card. This is also where topic decks are managed: include your own islands, follow public ones, and share your islands with others.'**
   String get aboutDictionaryDrawerFilterButtonBody;
 
+  /// No description provided for @aboutDictionaryDrawerModeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning / Testing button'**
+  String get aboutDictionaryDrawerModeButton;
+
+  /// No description provided for @aboutDictionaryDrawerModeButtonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Switches how card faces are laid out. In Learning mode, the front shows your learning language with full detail and the back shows your native language with grammar breakdown. In Testing mode, the front shows only the native phrase (like a physical flashcard) and the back reveals the full translation — so you can self-test before flipping.'**
+  String get aboutDictionaryDrawerModeButtonBody;
+
   /// No description provided for @aboutDictionaryDrawerExportButton.
   ///
   /// In en, this message translates to:
@@ -153,18 +165,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lets you export the visible - according to your filter settings - cards to a styled PDF in A7 format, which is suitable for printing to a physical card deck.'**
   String get aboutDictionaryDrawerExportButtonBody;
-
-  /// No description provided for @aboutDictionaryDrawerGenerateButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate button'**
-  String get aboutDictionaryDrawerGenerateButton;
-
-  /// No description provided for @aboutDictionaryDrawerGenerateButtonBody.
-  ///
-  /// In en, this message translates to:
-  /// **'When cards don\'t have translations yet in visible languages, this button will appear. This lets you generate translations in visible languages in all visible cards.'**
-  String get aboutDictionaryDrawerGenerateButtonBody;
 
   /// No description provided for @aboutEffectiveLearningMethod.
   ///

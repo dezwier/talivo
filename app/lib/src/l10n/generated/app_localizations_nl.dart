@@ -37,18 +37,18 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hiermee bepaal je welke kaarten zichtbaar zijn en welke onderdelen en talen per kaart worden getoond.';
 
   @override
+  String get aboutDictionaryDrawerModeButton => 'Leer- / testknop';
+
+  @override
+  String get aboutDictionaryDrawerModeButtonBody =>
+      'Schakelt tussen twee kaartlay-outs. In de leermodus toont de voorkant je leertaal met alle details en de achterkant je moedertaal met grammatica-uitleg. In de testmodus toont de voorkant alleen de zin in je moedertaal (zoals een fysieke flashcard) en onthult de achterkant de volledige vertaling — zodat je jezelf kunt overhoren voordat je omdraait.';
+
+  @override
   String get aboutDictionaryDrawerExportButton => 'Exportknop';
 
   @override
   String get aboutDictionaryDrawerExportButtonBody =>
       'Hiermee exporteer je de zichtbare kaarten – volgens je filterinstellingen – naar een opgemaakte PDF in A7-formaat, geschikt om uit te printen als fysiek kaartspel.';
-
-  @override
-  String get aboutDictionaryDrawerGenerateButton => 'Genereerknop';
-
-  @override
-  String get aboutDictionaryDrawerGenerateButtonBody =>
-      'Als kaarten nog geen vertalingen hebben in de zichtbare talen, verschijnt deze knop. Hiermee genereer je vertalingen in de zichtbare talen voor alle zichtbare kaarten.';
 
   @override
   String get aboutEffectiveLearningMethod => 'Effectieve leermethode';

@@ -37,18 +37,18 @@ class AppLocalizationsLt extends AppLocalizations {
       'Leidžia valdyti, kurios kortelės matomos ir kokios dalys bei kalbos rodomos kiekvienoje kortelėje.';
 
   @override
+  String get aboutDictionaryDrawerModeButton => 'Mokymosi / testavimo mygtukas';
+
+  @override
+  String get aboutDictionaryDrawerModeButtonBody =>
+      'Perjungia kortelių pusių išdėstymą. Mokymosi režime priekyje rodoma mokomoji kalba su visais detaliais, o gale – gimtoji kalba su gramatikos paaiškinimu. Testavimo režime priekyje rodoma tik frazė gimtąja kalba (kaip fizinėje kortelėje), o apsukus matoma pilna vertimas – galite pasitikrinti save prieš apverčiant.';
+
+  @override
   String get aboutDictionaryDrawerExportButton => 'Eksporto mygtukas';
 
   @override
   String get aboutDictionaryDrawerExportButtonBody =>
       'Leidžia eksportuoti matomas – pagal jūsų filtro nustatymus – korteles į suformatuotą A7 formato PDF, tinkamą spausdinti kaip fizinę kortų kaladę.';
-
-  @override
-  String get aboutDictionaryDrawerGenerateButton => 'Generavimo mygtukas';
-
-  @override
-  String get aboutDictionaryDrawerGenerateButtonBody =>
-      'Kai kortelėse dar nėra vertimų matomomis kalbomis, pasirodys šis mygtukas. Jis leidžia sugeneruoti vertimus matomomis kalbomis visoms matomoms kortelėms.';
 
   @override
   String get aboutEffectiveLearningMethod => 'Efektyvus mokymosi būdas';
