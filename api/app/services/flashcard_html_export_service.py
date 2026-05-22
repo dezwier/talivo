@@ -27,6 +27,7 @@ from app.services.flashcard_service import (
 )
 from app.services.image_service import get_concept_image_url
 from app.utils.ipa import normalize_ipa
+from app.utils.lemma_word_display import lemma_ipa_and_word_metadata_line
 from app.utils.tengwar_transcribe import transcribe_to_tengwar
 
 logger = logging.getLogger(__name__)
@@ -162,9 +163,11 @@ def build_sides(
 ) -> List[Dict[str, Any]]:
     """
     Build a list of card sides (front, back, front, back, ...).
-    Each side has: flag_base64, image_base64, phrase, ipa, description, language_code.
+    Each side has: flag_base64, image_base64, phrase, ipa, ipa_metadata_line,
+    description, language_code.
     """
     sides: List[Dict[str, Any]] = []
+    language_caps_cache: Dict[str, Tuple[bool, bool]] = {}
     for concept, lemmas in concepts:
         lemma_front = next(
             (l for l in lemmas if l.language_code.lower() == language_front.lower()),
@@ -214,6 +217,11 @@ def build_sides(
             if should_use_unicode_font(lang_code, phrase):
                 phrase = process_arabic_text(phrase)
             ipa = normalize_ipa(decode_html_entities(lemma.ipa) if lemma.ipa else None)
+            ipa_metadata_line = lemma_ipa_and_word_metadata_line(
+                lemma,
+                session,
+                language_caps_cache=language_caps_cache,
+            )
             desc_raw = (lemma.description or "").strip()
             description = decode_html_entities(desc_raw) if desc_raw else None
             if description and should_use_unicode_font(lang_code, description):
@@ -239,6 +247,7 @@ def build_sides(
                 "image_base64": image_base64,
                 "phrase": phrase or "",
                 "ipa": ipa,
+                "ipa_metadata_line": ipa_metadata_line,
                 "description": description or "",
                 "language_code": lang_code,
                 "attribution": attribution,
