@@ -65,16 +65,19 @@ from app.services.filter_service import concept_dictionary_visible_for_user
 from app.utils.assets_utils import ensure_concept_assets_directory, reset_assets_directory_cache
 from app.utils.railway_remote import (
     ARCHIPELAGO_RAILWAY_REMOTE_ENV,
+    is_railway_runtime,
     run_via_railway_ssh,
     should_delegate_to_railway_ssh,
     strip_railway_cli_flags,
 )
 from app.services.image_service import (
     concept_has_on_disk_image,
+    concept_image_served_to_apps,
     concept_image_write_confirmed,
     generate_concept_image_logic,
     get_concept_image_path,
     get_concept_ids_with_images,
+    sync_local_concept_image_to_web_api,
 )
 from app.services.lemma_generation_usage import LemmaGenerationRunStats
 
@@ -136,6 +139,7 @@ def _print_image_prefill_summary(
     filled = stats.get("filled", 0)
     errors = stats.get("errors", 0)
     skipped = stats.get("skipped", 0)
+    synced = stats.get("synced", 0)
     dry_run_lines = stats.get("dry_run_list_len", 0)
 
     lines = [
@@ -147,8 +151,10 @@ def _print_image_prefill_summary(
         lines.append(f"  listed {dry_run_lines} of {candidates} candidates")
     else:
         line = f"  generated {filled} · failed {errors} · processed {processed}/{candidates}"
+        if synced:
+            line += f" · synced {synced} (worker → web)"
         if skipped:
-            line += f" · skipped {skipped} (already had image)"
+            line += f" · skipped {skipped} (already served)"
         lines.append(line)
     if assets_root is not None and not dry_run:
         lines.append(f"  assets: {assets_root}")
@@ -321,11 +327,11 @@ def run(
         concept_ids_allowlist,
         lambda row: row[0],
     )
-    candidates = [row for row in candidates if not concept_has_on_disk_image(row[0])]
+    candidates = [row for row in candidates if not concept_image_served_to_apps(row[0])]
     n_candidates = len(candidates)
 
     header_lines = ["image_prefill"]
-    if os.environ.get(ARCHIPELAGO_RAILWAY_REMOTE_ENV) == "1":
+    if is_railway_runtime():
         header_lines[0] += " (Railway)"
     if priority_topics is not None:
         header_lines[0] = f"image_prefill — {format_topics_overview(session, priority_topics)}"
@@ -338,6 +344,11 @@ def run(
     publish_base = (settings.assets_publish_base_url or "").strip()
     if publish_base:
         header_lines.append(f"  publish-to-web: {publish_base}")
+    elif is_railway_runtime():
+        header_lines.append(
+            "  WARNING: ASSETS_PUBLISH_BASE_URL is unset — images save on this worker "
+            "but admin/Flutter read /assets/ from the web API volume"
+        )
     header_lines.append(f"  candidates: {n_candidates}")
     if priority_topics is not None:
         scope = "listed topics only" if topics_only is not None else "prioritize listed topics first"
@@ -363,6 +374,7 @@ def run(
         "filled": 0,
         "errors": 0,
         "skipped": 0,
+        "synced": 0,
         "dry_run_list_len": 0,
     }
     if out_stats is not None:
@@ -379,15 +391,39 @@ def run(
         if dry_run and stats["dry_run_list_len"] >= max_items:
             break
 
-        if not dry_run and concept_has_on_disk_image(concept_id):
-            stats["skipped"] += 1
-            if out_stats is not None:
-                out_stats["skipped"] = stats["skipped"]
-            print(
-                f'"{concept_term}" ({concept_id}) users={eligible_users} · SKIP · already has image',
-                flush=True,
-            )
-            continue
+        if not dry_run:
+            if concept_image_served_to_apps(concept_id):
+                stats["skipped"] += 1
+                if out_stats is not None:
+                    out_stats["skipped"] = stats["skipped"]
+                print(
+                    f'"{concept_term}" ({concept_id}) users={eligible_users} · SKIP · already served',
+                    flush=True,
+                )
+                continue
+            if publish_base and concept_has_on_disk_image(concept_id):
+                try:
+                    sync_local_concept_image_to_web_api(concept_id)
+                    if concept_image_served_to_apps(concept_id):
+                        stats["synced"] += 1
+                        if out_stats is not None:
+                            out_stats["synced"] = stats["synced"]
+                        print(
+                            f'"{concept_term}" ({concept_id}) users={eligible_users} · SYNC · worker → web',
+                            flush=True,
+                        )
+                        continue
+                except Exception as exc:
+                    logger.warning(
+                        "image_prefill sync failed for concept_id=%s: %s",
+                        concept_id,
+                        exc,
+                    )
+                    print(
+                        f'"{concept_term}" ({concept_id}) users={eligible_users} · '
+                        f"sync failed ({_short_generation_error(str(exc))}), regenerating",
+                        flush=True,
+                    )
 
         stats["processed"] += 1
         if out_stats is not None:
@@ -542,6 +578,7 @@ def run_prefill_job(
         "filled": 0,
         "errors": 0,
         "skipped": 0,
+        "synced": 0,
         "dry_run_list_len": 0,
     }
     run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line)

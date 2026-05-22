@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart' show setEquals;
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
+import 'package:archipelago/src/features/dictionary/domain/concept_topic_ids.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/common_widgets/dictionary_cards_drawer.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_resource_cache.dart';
@@ -200,6 +201,11 @@ class DictionaryScreenHandlersHelper {
     // Always refresh the row so concept-level fields (description, attribution,
     // term, topics, photo date) match the server — not only when lemmas regenerate.
     if (context.mounted) {
+      final topicIds = topicIdsFromConceptTopicMaps(item.topics);
+      controller.enableFiltersForConceptTopics(
+        topicIds: topicIds,
+        hasNoTopic: topicIds.isEmpty,
+      );
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
       processingStore.recordInPlaceActivity(item.conceptId);

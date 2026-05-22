@@ -126,6 +126,39 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
       _triggerReload();
     }
   }
+
+  /// Turns on filter chips for a newly created/edited concept so it stays visible.
+  ///
+  /// [topicIds] — deck ids on the concept; empty means no-topic-only.
+  /// Returns true when filters changed (triggers a dictionary reload).
+  bool enableFiltersForConceptTopics({
+    required Set<int> topicIds,
+    required bool hasNoTopic,
+  }) {
+    Set<int>? nextTopicIds;
+    bool? nextIncludeNoTopic;
+
+    if (hasNoTopic && !_showLemmasWithoutTopic) {
+      nextIncludeNoTopic = true;
+    }
+
+    if (topicIds.isNotEmpty) {
+      final missing = topicIds.difference(_selectedTopicIds);
+      if (missing.isNotEmpty) {
+        nextTopicIds = _selectedTopicIds.union(topicIds);
+      }
+    }
+
+    if (nextTopicIds == null && nextIncludeNoTopic == null) {
+      return false;
+    }
+
+    batchUpdateFilters(
+      topicIds: nextTopicIds,
+      showLemmasWithoutTopic: nextIncludeNoTopic,
+    );
+    return true;
+  }
   
   void setShowLemmasWithoutTopic(bool show) {
     if (_showLemmasWithoutTopic != show) {

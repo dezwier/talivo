@@ -19,6 +19,8 @@ import 'package:archipelago/src/features/shared/providers/languages_provider.dar
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/services/user_language_transition.dart';
 import 'package:archipelago/src/features/dictionary/domain/concept_edit_permission.dart';
+import 'package:archipelago/src/features/dictionary/domain/concept_topic_ids.dart';
+import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_display_items.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';

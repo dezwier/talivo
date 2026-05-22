@@ -46,7 +46,7 @@ void main() {
     expect(display[1].conceptId, 2);
   });
 
-  test('cached lemma payload fills chrome row when server list omits concept', () {
+  test('recently touched concept omitted when not in filtered server list', () {
     final store = CardProcessingStore();
     store.registerPendingCreation(
       PendingCardSnapshot(
@@ -80,9 +80,36 @@ void main() {
       processingStore: store,
     );
 
+    expect(display.map((e) => e.conceptId).toList(), [1]);
+  });
+
+  test('recently touched concept pinned when present in filtered server list', () {
+    final store = CardProcessingStore();
+    store.markRecentlyTouched(42);
+    final server = [
+      PairedDictionaryItem(conceptId: 1, conceptTerm: 'other'),
+      PairedDictionaryItem(
+        conceptId: 42,
+        conceptTerm: 'chrome term',
+        cards: [
+          DictionaryCard(
+            id: 1,
+            conceptId: 42,
+            languageCode: 'en',
+            translation: 'hello',
+            description: 'greeting',
+          ),
+        ],
+      ),
+    ];
+
+    final display = buildDictionaryDisplayItems(
+      serverItems: server,
+      processingStore: store,
+    );
+
     expect(display.first.conceptId, 42);
     expect(display.first.cards.single.translation, 'hello');
-    expect(display.first.conceptTerm, 'chrome term');
   });
 
   test('in-place activity does not reorder until promoted on refresh', () {

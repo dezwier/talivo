@@ -132,7 +132,7 @@ def test_run_skips_concepts_that_already_have_on_disk_image(tmp_path, monkeypatc
         "app.crons.jobs.image_prefill._candidate_rows",
         return_value=[(concept_id, "see", 11), (50921, "come", 11)],
     ), patch(
-        "app.crons.jobs.image_prefill.concept_has_on_disk_image",
+        "app.crons.jobs.image_prefill.concept_image_served_to_apps",
         side_effect=_has_image,
     ), patch(
         "app.crons.jobs.image_prefill.generate_concept_image_logic",

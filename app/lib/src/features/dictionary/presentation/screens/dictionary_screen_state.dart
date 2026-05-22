@@ -151,12 +151,14 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_reloadCardsFlashcardTestingPref());
+      _ensureFiltersForProcessingStoreCards();
     });
 
     final refreshBridge =
         Provider.of<PendingCardsRefreshBridge>(context, listen: false);
     refreshBridge.onRegisterPendingChrome = (chrome) {
       if (!mounted) return;
+      _enableFiltersForConceptChrome(chrome);
       Provider.of<CardProcessingStore>(context, listen: false)
           .markRecentlyTouched(chrome.conceptId);
       _controller.insertConceptChromeAtTop(chrome);
@@ -198,6 +200,42 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         refreshConceptFromServer(conceptId, finalizePending: true);
   }
 
+  void _enableFiltersForConceptChrome(DictionaryConceptChrome chrome) {
+    final topicIds = topicIdsFromConceptTopicMaps(chrome.topics);
+    _controller.enableFiltersForConceptTopics(
+      topicIds: topicIds,
+      hasNoTopic: topicIds.isEmpty,
+    );
+  }
+
+  /// Cards created before the dictionary tab mounted still need matching filters.
+  void _ensureFiltersForProcessingStoreCards() {
+    if (!mounted) return;
+    final store = Provider.of<CardProcessingStore>(context, listen: false);
+    final allTopicIds = <int>{};
+    var needsNoTopic = false;
+    final seen = <int>{};
+    for (final id in [
+      ...store.pendingConceptIds,
+      ...store.recentlyTouchedConceptIdsNewestFirst,
+    ]) {
+      if (!seen.add(id)) continue;
+      final chrome = store.chromeFor(id);
+      if (chrome == null) continue;
+      final ids = topicIdsFromConceptTopicMaps(chrome.topics);
+      if (ids.isEmpty) {
+        needsNoTopic = true;
+      } else {
+        allTopicIds.addAll(ids);
+      }
+    }
+    if (!needsNoTopic && allTopicIds.isEmpty) return;
+    _controller.enableFiltersForConceptTopics(
+      topicIds: allTopicIds,
+      hasNoTopic: needsNoTopic,
+    );
+  }
+
   List<PairedDictionaryItem> _mergedDisplayItems(
     CardProcessingStore processingStore,
   ) {
@@ -224,6 +262,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
     for (final conceptId in ids) {
       if (!mounted) break;
+      if (!serverById.containsKey(conceptId)) continue;
       final server = serverById[conceptId];
       if (server != null && server.cards.isNotEmpty) {
         store.setLemmaPayload(conceptId, server);
@@ -503,6 +542,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
+    final topicIds = topicIdsFromConceptTopicMaps(item.topics);
+    _controller.enableFiltersForConceptTopics(
+      topicIds: topicIds,
+      hasNoTopic: topicIds.isEmpty,
+    );
     // Refresh only the edited concept item to avoid rebuilding the full list.
     final store = Provider.of<CardProcessingStore>(context, listen: false);
     final refreshed = await _controller.refreshConceptItem(

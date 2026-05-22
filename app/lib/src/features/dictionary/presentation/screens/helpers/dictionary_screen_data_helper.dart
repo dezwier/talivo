@@ -101,9 +101,12 @@ class DictionaryScreenDataHelper {
         // User had "all" selected (e.g. before login); expand to include new topics (e.g. private after login)
         controller.setTopicFilter(topicIds);
       } else {
-        // Remove any selected topic IDs that are no longer available (e.g., private topics after logout)
+        // Remove stale ids; auto-enable any newly introduced topic decks.
         final validSelectedIds = controller.selectedTopicIds.intersection(topicIds);
-        if (validSelectedIds.length != controller.selectedTopicIds.length) {
+        final newTopicIds = topicIds.difference(oldAvailable ?? const <int>{});
+        if (newTopicIds.isNotEmpty) {
+          controller.setTopicFilter(validSelectedIds.union(newTopicIds));
+        } else if (validSelectedIds.length != controller.selectedTopicIds.length) {
           if (validSelectedIds.isEmpty && topics.isNotEmpty) {
             controller.setTopicFilter(topicIds);
           } else {
