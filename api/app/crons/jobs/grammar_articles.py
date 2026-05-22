@@ -1,5 +1,7 @@
 """
-Generate localized grammar articles from `grammar_catalog` via Gemini Pro.
+Generate localized grammar articles from `grammar_catalog` via Gemini.
+
+Model and temperature: admin platform config (`gemini_grammar_article_*`); default model gemini-2.5-pro when unset.
 
 For each grammar_catalog feature (language T), the script:
 1) finds native languages N for users with `user.lang_learning == T`
@@ -19,7 +21,6 @@ from __future__ import annotations
 
 import argparse
 import logging
-import os
 import sys
 from typing import Any, Optional
 from urllib.parse import urlparse
@@ -35,10 +36,12 @@ from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
 from app.models.user import User
 from app.services.llm_service import call_gemini_api
+from app.services.platform_config import (
+    get_gemini_grammar_article_model,
+    get_gemini_grammar_article_temperature,
+)
 
 logger = logging.getLogger(__name__)
-
-_DEFAULT_ARTICLE_MODEL = "gemini-2.5-pro"
 _CEFR_ORDER: dict[str, int] = {"A1": 0, "A2": 1, "B1": 2, "B2": 3, "C1": 4, "C2": 5}
 
 
@@ -300,6 +303,7 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
                     prompt=prompt,
                     system_instruction=system_input,
                     model_name=model_name,
+                    temperature=get_gemini_grammar_article_temperature(),
                 )
             except Exception as e:
                 total_failed += 1
@@ -376,7 +380,7 @@ def run_articles_job(
         return 1
     m = model_name
     if m is None or not str(m).strip():
-        m = os.environ.get("GEMINI_GRAMMAR_ARTICLE_MODEL", _DEFAULT_ARTICLE_MODEL).strip() or _DEFAULT_ARTICLE_MODEL
+        m = get_gemini_grammar_article_model()
     filter_set: set[str] | None = None
     if languages is not None:
         filter_set = {c.lower() for c in languages}
@@ -426,11 +430,10 @@ def main() -> int:
         print("ERROR: --languages requires at least one code (e.g. --languages en it)", file=sys.stderr)
         return 1
 
-    model_name = os.environ.get("GEMINI_GRAMMAR_ARTICLE_MODEL", _DEFAULT_ARTICLE_MODEL).strip() or _DEFAULT_ARTICLE_MODEL
     return run_articles_job(
         overwrite=args.overwrite,
         languages=args.languages,
-        model_name=model_name,
+        model_name=get_gemini_grammar_article_model(),
         max_features=args.max_features,
         max_pairs=args.max_pairs,
     )

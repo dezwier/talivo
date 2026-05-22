@@ -18,6 +18,10 @@ from app.services.prompt_service import (
     LANGUAGE_CODE_TO_NAME,
 )
 from app.services.llm_service import call_gemini_api
+from app.services.platform_config import (
+    get_gemini_grammar_breakdown_model,
+    get_gemini_grammar_breakdown_temperature,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -333,6 +337,8 @@ def get_or_create_breakdown(
         prompt=prompt,
         system_instruction=None,
         response_mime_type_json=True,
+        model_name=get_gemini_grammar_breakdown_model(),
+        temperature=get_gemini_grammar_breakdown_temperature(),
     )
     if captured_usage is not None:
         captured_usage.clear()

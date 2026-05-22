@@ -23,6 +23,11 @@ class PlatformConfigKey(str, Enum):
     GEMINI_TEMPERATURE = "gemini_temperature"
     GEMINI_GRAMMAR_TAG_MODEL = "gemini_grammar_tag_model"
     GEMINI_GRAMMAR_TAG_TEMPERATURE = "gemini_grammar_tag_temperature"
+    GEMINI_GRAMMAR_ARTICLE_MODEL = "gemini_grammar_article_model"
+    GEMINI_GRAMMAR_ARTICLE_TEMPERATURE = "gemini_grammar_article_temperature"
+    GEMINI_GRAMMAR_BREAKDOWN_MODEL = "gemini_grammar_breakdown_model"
+    GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE = "gemini_grammar_breakdown_temperature"
+    GEMINI_IMAGE_MODEL = "gemini_image_model"
     CARDS_DUE_NOTIFY_THRESHOLD = "cards_due_notify_threshold"
     EXERCISE_FLOWS = "exercise_flows"
 
@@ -139,6 +144,50 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         default_factory=lambda: 0.0,
         min_value=0.0,
         max_value=2.0,
+    ),
+    PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL: PlatformConfigMeta(
+        key=PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL,
+        label="Gemini grammar-article model",
+        description="Model for grammar_articles cron. Leave empty to use gemini-2.5-pro.",
+        value_type="str",
+        group="ai",
+        default_factory=lambda: "",
+    ),
+    PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_TEMPERATURE: PlatformConfigMeta(
+        key=PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_TEMPERATURE,
+        label="Gemini grammar-article temperature",
+        description="Temperature for grammar_articles cron (0.0–2.0).",
+        value_type="float",
+        group="ai",
+        default_factory=_settings_default(lambda: settings.gemini_temperature),
+        min_value=0.0,
+        max_value=2.0,
+    ),
+    PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL: PlatformConfigMeta(
+        key=PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL,
+        label="Gemini grammar-breakdown model",
+        description="Model for on-demand and cron grammar breakdown. Leave empty to use the default Gemini model above.",
+        value_type="str",
+        group="ai",
+        default_factory=lambda: "",
+    ),
+    PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE: PlatformConfigMeta(
+        key=PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE,
+        label="Gemini grammar-breakdown temperature",
+        description="Temperature for grammar breakdown generation (0.0–2.0).",
+        value_type="float",
+        group="ai",
+        default_factory=_settings_default(lambda: settings.gemini_temperature),
+        min_value=0.0,
+        max_value=2.0,
+    ),
+    PlatformConfigKey.GEMINI_IMAGE_MODEL: PlatformConfigMeta(
+        key=PlatformConfigKey.GEMINI_IMAGE_MODEL,
+        label="AI image generation model",
+        description="Imagen model id for concept image generation (e.g. imagen-4.0-ultra-generate-001).",
+        value_type="str",
+        group="ai",
+        default_factory=lambda: "imagen-4.0-ultra-generate-001",
     ),
     PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD: PlatformConfigMeta(
         key=PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD,

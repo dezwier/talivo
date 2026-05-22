@@ -11,6 +11,15 @@ from app.services.platform_config.exercise_defaults import EXERCISE_FLOW_NAMES
 from app.services.platform_config.registry import PlatformConfigKey, meta_for_key
 
 _GEMINI_MODEL_RE = re.compile(r"^gemini-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
+_IMAGEN_MODEL_RE = re.compile(r"^imagen-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
+
+_EMPTY_INHERIT_GEMINI_MODEL_KEYS = frozenset(
+    {
+        PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL,
+        PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL,
+        PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL,
+    }
+)
 _VALID_EXERCISE_TYPES = {e.value for e in ExerciseType}
 
 
@@ -80,9 +89,14 @@ def validate_config_value(key: str, value: Any) -> Any:
                 raise ValueError("gemini_model must not be empty")
             if not _GEMINI_MODEL_RE.match(s):
                 raise ValueError("gemini_model must match gemini-* pattern")
-        elif enum_key == PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL:
+        elif enum_key in _EMPTY_INHERIT_GEMINI_MODEL_KEYS:
             if s and not _GEMINI_MODEL_RE.match(s):
-                raise ValueError("gemini_grammar_tag_model must match gemini-* pattern or be empty")
+                raise ValueError(f"{key} must match gemini-* pattern or be empty")
+        elif enum_key == PlatformConfigKey.GEMINI_IMAGE_MODEL:
+            if not s:
+                raise ValueError("gemini_image_model must not be empty")
+            if not _IMAGEN_MODEL_RE.match(s):
+                raise ValueError("gemini_image_model must match imagen-* pattern")
         return s
 
     if meta.value_type == "json":
