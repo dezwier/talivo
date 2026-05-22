@@ -5,7 +5,7 @@ import asyncio
 from datetime import datetime, timezone, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status as http_status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status as http_status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlmodel import Session
@@ -79,6 +79,7 @@ from app.services.admin_concept_service import (
     list_topics_admin,
     regenerate_concept_image_admin,
     regenerate_concept_lemmas_for_admin,
+    count_concept_lemma_languages,
     update_concept_admin,
     validate_concept_list_filters,
 )
@@ -304,10 +305,15 @@ async def admin_topics_list(
 async def admin_update_concept(
     concept_id: int,
     body: ConceptAdminUpdateRequest,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Update concept lexicon fields; regenerates all existing lemmas when term/description/example change."""
+    """Update concept lexicon fields.
+
+    Regenerates lemmas in the background only when term, description, or example
+    sentence change. Topics, CEFR, word type, and attribution updates do not.
+    """
     try:
         concept, should_regenerate = update_concept_admin(
             session,
@@ -331,10 +337,9 @@ async def admin_update_concept(
 
     languages_regenerated = 0
     if should_regenerate:
-        languages_regenerated = await asyncio.to_thread(
-            regenerate_concept_lemmas_for_admin,
-            concept_id,
-        )
+        languages_regenerated = count_concept_lemma_languages(session, concept_id)
+        if languages_regenerated > 0:
+            background_tasks.add_task(regenerate_concept_lemmas_for_admin, concept_id)
 
     topics = fetch_concept_topics_batch(session, [concept_id]).get(concept_id, [])
 

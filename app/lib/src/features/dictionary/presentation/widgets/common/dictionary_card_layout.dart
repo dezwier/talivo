@@ -2,6 +2,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+/// Swipe left/right to dismiss cards from the dictionary hub (fly-off + collapse).
+/// Disabled for now — conflicts with [kDictionaryCardHorizontalFlipDragEnabled].
+/// Set to `true` to restore swipe dismiss; set flip drag to `false` if both are on.
+const bool kDictionaryCardSwipeDismissEnabled = false;
+
+/// Drag horizontally to Y-flip card faces (tap-to-flip still works either way).
+const bool kDictionaryCardHorizontalFlipDragEnabled = true;
+
 /// Resting horizontal inset for dictionary flashcards in hub / list layouts.
 const double kDictionaryCardHorizontalMargin = 16.0;
 

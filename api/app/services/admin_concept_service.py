@@ -451,6 +451,18 @@ def _optional_stripped(value: Optional[str]) -> Optional[str]:
     return stripped if stripped else None
 
 
+def _stored_description(value: Optional[str]) -> Optional[str]:
+    """Description as persisted (capitalized when non-empty)."""
+    stripped = _optional_stripped(value)
+    if not stripped:
+        return None
+    return ensure_description_capitalized(stripped)
+
+
+def _description_compare_key(value: Optional[str]) -> str:
+    return _stored_description(value) or ""
+
+
 def update_concept_admin(
     session: Session,
     *,
@@ -464,7 +476,12 @@ def update_concept_admin(
     attribution: Optional[str],
     topic_ids: Optional[List[int]],
 ) -> Tuple[Concept, bool]:
-    """Update concept lexicon fields. Returns whether lemmas should be regenerated."""
+    """Update concept lexicon fields.
+
+    Returns whether lemmas should be regenerated. Only term, description, and
+    example_sentence changes trigger regeneration; topics, CEFR, word type,
+    attribution, and photo metadata do not.
+    """
     concept = session.get(Concept, concept_id)
     if not concept:
         raise ValueError(f"Concept with id {concept_id} not found")
@@ -476,13 +493,10 @@ def update_concept_admin(
         raise ValueError("Term cannot be empty")
 
     old_term = (concept.term or "").strip()
-    old_description = (concept.description or "").strip()
+    old_description = _description_compare_key(concept.description)
     old_example = (concept.example_sentence or "").strip()
 
-    new_description = _optional_stripped(description)
-    if new_description:
-        new_description = ensure_description_capitalized(new_description)
-
+    new_description = _stored_description(description)
     new_example = _optional_stripped(example_sentence)
     new_cefr = _optional_stripped(cefr)
     new_word_type = _optional_stripped(word_type)
@@ -490,7 +504,7 @@ def update_concept_admin(
 
     should_regenerate = (
         term_stripped != old_term
-        or (new_description or "") != old_description
+        or _description_compare_key(new_description) != old_description
         or (new_example or "") != old_example
     )
 
@@ -511,6 +525,18 @@ def update_concept_admin(
     session.refresh(concept)
 
     return concept, should_regenerate
+
+
+def count_concept_lemma_languages(session: Session, concept_id: int) -> int:
+    """Distinct lemma language codes on a concept (for admin regen scheduling)."""
+    return len(
+        session.scalars(
+            select(Lemma.language_code)
+            .where(Lemma.concept_id == concept_id)
+            .distinct()
+            .order_by(Lemma.language_code)
+        ).all()
+    )
 
 
 def regenerate_concept_lemmas_for_admin(concept_id: int) -> int:

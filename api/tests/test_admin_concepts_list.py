@@ -415,6 +415,66 @@ def test_admin_update_concept_regenerates_lemmas(client: TestClient, monkeypatch
     assert response2.json()["lemmas_regenerated"] is False
 
 
+def test_admin_update_concept_metadata_only_skips_lemma_regen(client: TestClient, monkeypatch):
+    """Topics, CEFR, word type, and attribution must not trigger lemma regeneration."""
+    with Session(engine) as session:
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+            session.flush()
+        headers = _admin_headers(session)
+        topic_a = Topic(name="Meta topic A", icon="🍎")
+        topic_b = Topic(name="Meta topic B", icon="📘")
+        session.add(topic_a)
+        session.add(topic_b)
+        session.flush()
+        concept = Concept(
+            user_id=1,
+            term="Stable term",
+            description="lowercase description",
+            example_sentence="Same example",
+            cefr="A1",
+            word_type="noun",
+            attribution="Old credit",
+            created_at=datetime(2024, 8, 1, 12, 0, 0),
+        )
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic_a.id))
+        session.add(Lemma(concept_id=concept.id, language_code="en", entry_kind="word"))
+        session.commit()
+        concept_id = concept.id
+        topic_b_id = topic_b.id
+
+    batch_calls: list[dict] = []
+    monkeypatch.setattr(
+        "app.services.admin_concept_service.run_batch_lemma_generation_sync",
+        lambda **kwargs: batch_calls.append(kwargs),
+    )
+
+    response = client.patch(
+        f"/api/v1/admin/concepts/{concept_id}",
+        json={
+            "term": "Stable term",
+            "description": "lowercase description",
+            "example_sentence": "Same example",
+            "cefr": "B1",
+            "word_type": "verb",
+            "attribution": "New credit",
+            "topic_ids": [topic_b_id],
+        },
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["cefr"] == "B1"
+    assert data["word_type"] == "verb"
+    assert data["attribution"] == "New credit"
+    assert [t["id"] for t in data["topics"]] == [topic_b_id]
+    assert data["lemmas_regenerated"] is False
+    assert data["languages_regenerated"] == 0
+    assert batch_calls == []
+
+
 def test_admin_regenerate_concept_image(client: TestClient, monkeypatch):
     with Session(engine) as session:
         headers = _admin_headers(session)
