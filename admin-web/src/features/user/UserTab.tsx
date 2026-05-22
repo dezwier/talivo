@@ -83,8 +83,28 @@ function userColClass(
   ) {
     classes.push('col-hide-mobile')
   }
-  if (key === 'email') classes.push('col-wrap')
   return classes.join(' ')
+}
+
+function userFieldLabel(
+  key:
+    | UserSortColumn
+    | 'name'
+    | 'subscriber'
+    | 'daily_goal'
+    | 'timezone'
+    | 'actions',
+): string {
+  const sortCol = SORT_COLUMNS.find((col) => col.key === key)
+  if (sortCol) return sortCol.label
+  const labels: Record<'name' | 'subscriber' | 'daily_goal' | 'timezone' | 'actions', string> = {
+    name: 'Name',
+    subscriber: 'Subscriber',
+    daily_goal: 'Daily goal',
+    timezone: 'Timezone',
+    actions: 'Actions',
+  }
+  return labels[key as keyof typeof labels]
 }
 
 export function UserTab() {
@@ -387,8 +407,8 @@ export function UserTab() {
               <p className="muted">
                 Showing {items.length} of {total}
               </p>
-              <div className="table-wrap">
-                <table className="data-table">
+              <div className="table-wrap table-wrap-users">
+                <table className="data-table data-table-users">
                   <thead>
                     <tr>
                       {SORT_COLUMNS_BEFORE_NAME.map((col) => (
@@ -437,27 +457,85 @@ export function UserTab() {
                   <tbody>
                     {items.map((row) => (
                       <tr key={row.id}>
-                        <td className={userColClass('id')}>{row.id}</td>
-                        <td className={userColClass('username')}>{row.username}</td>
-                        <td className={userColClass('name')}>{row.full_name ?? '—'}</td>
-                        <td className={userColClass('email')} title={row.email}>
+                        <td className={userColClass('id')} data-label={userFieldLabel('id')}>
+                          {row.id}
+                        </td>
+                        <td
+                          className={userColClass('username')}
+                          data-label={userFieldLabel('username')}
+                        >
+                          {row.username}
+                        </td>
+                        <td className={userColClass('name')} data-label={userFieldLabel('name')}>
+                          {row.full_name ?? '—'}
+                        </td>
+                        <td className={userColClass('email')} data-label={userFieldLabel('email')}>
                           {row.email}
                         </td>
-                        <td className={userColClass('created_at')}>{formatCreatedAt(row.created_at)}</td>
-                        <td className={userColClass('lang_native')}>{row.lang_native}</td>
-                        <td className={userColClass('lang_learning')}>{row.lang_learning || '—'}</td>
-                        <td className={userColClass('is_admin')}>{row.is_admin ? 'Yes' : '—'}</td>
-                        <td className={userColClass('subscriber')}>
+                        <td
+                          className={userColClass('created_at')}
+                          data-label={userFieldLabel('created_at')}
+                        >
+                          {formatCreatedAt(row.created_at)}
+                        </td>
+                        <td
+                          className={userColClass('lang_native')}
+                          data-label={userFieldLabel('lang_native')}
+                        >
+                          {row.lang_native}
+                        </td>
+                        <td
+                          className={userColClass('lang_learning')}
+                          data-label={userFieldLabel('lang_learning')}
+                        >
+                          {row.lang_learning || '—'}
+                        </td>
+                        <td
+                          className={userColClass('is_admin')}
+                          data-label={userFieldLabel('is_admin')}
+                        >
+                          {row.is_admin ? 'Yes' : '—'}
+                        </td>
+                        <td
+                          className={userColClass('subscriber')}
+                          data-label={userFieldLabel('subscriber')}
+                        >
                           {row.is_subscriber ? 'Yes' : '—'}
                         </td>
-                        <td className={userColClass('trophy_write_count')}>{row.trophy_write_count}</td>
-                        <td className={userColClass('trophy_learn_count')}>{row.trophy_learn_count}</td>
-                        <td className={userColClass('trophy_graduate_count')}>
+                        <td
+                          className={userColClass('trophy_write_count')}
+                          data-label={userFieldLabel('trophy_write_count')}
+                        >
+                          {row.trophy_write_count}
+                        </td>
+                        <td
+                          className={userColClass('trophy_learn_count')}
+                          data-label={userFieldLabel('trophy_learn_count')}
+                        >
+                          {row.trophy_learn_count}
+                        </td>
+                        <td
+                          className={userColClass('trophy_graduate_count')}
+                          data-label={userFieldLabel('trophy_graduate_count')}
+                        >
                           {row.trophy_graduate_count}
                         </td>
-                        <td className={userColClass('daily_goal')}>{row.daily_goal}</td>
-                        <td className={userColClass('timezone')}>{row.timezone ?? '—'}</td>
-                        <td className={userColClass('actions')}>
+                        <td
+                          className={userColClass('daily_goal')}
+                          data-label={userFieldLabel('daily_goal')}
+                        >
+                          {row.daily_goal}
+                        </td>
+                        <td
+                          className={userColClass('timezone')}
+                          data-label={userFieldLabel('timezone')}
+                        >
+                          {row.timezone ?? '—'}
+                        </td>
+                        <td
+                          className={userColClass('actions')}
+                          data-label={userFieldLabel('actions')}
+                        >
                           <div className="concepts-actions-cell">
                             <button
                               type="button"

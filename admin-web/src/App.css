@@ -10,6 +10,13 @@
     var(--app-bg);
 }
 
+.app--authenticated {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
 /* —— Login (desktop-style centered card) —— */
 .login-layout {
   position: relative;
@@ -135,9 +142,39 @@
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: inherit;
+  font-size: 1rem;
 }
 
-.top-bar {
+.login-setup-details {
+  margin-top: 0.75rem;
+}
+
+.login-setup-summary {
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: var(--muted);
+  list-style: none;
+  user-select: none;
+}
+
+.login-setup-summary::-webkit-details-marker {
+  display: none;
+}
+
+.login-setup-summary::before {
+  content: '▸ ';
+  display: inline-block;
+}
+
+.login-setup-details[open] > .login-setup-summary::before {
+  content: '▾ ';
+}
+
+.api-hint-setup {
+  margin-top: 0.5rem;
+}
+
+.app-chrome {
   position: sticky;
   top: 0;
   z-index: 40;
@@ -145,10 +182,20 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   padding: 1rem 1.5rem;
   border-bottom: 1px solid var(--border);
   background: var(--top-bar-bg);
   backdrop-filter: blur(10px);
+}
+
+.app-chrome-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 .top-bar-end {
@@ -156,6 +203,7 @@
   align-items: center;
   gap: 0.75rem;
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 .theme-toggle-wrap {
@@ -209,16 +257,12 @@
   transform: translateX(1.2rem);
 }
 
-.top-bar h1 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.tabs {
+.tabs,
+.app-nav {
   display: flex;
   gap: 0.5rem;
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .tab {
@@ -244,10 +288,21 @@
 .main {
   flex: 1;
   padding: 1.5rem min(1.75rem, 3vw);
-  max-width: none;
+  max-width: 100%;
   width: 100%;
+  min-width: 0;
   margin: 0;
   box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.tab-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tab-panel[hidden] {
+  display: none !important;
 }
 
 .panel {
@@ -258,6 +313,10 @@
   /* Same family as chart canvas: slightly lifted card on the shared gradient */
   background: var(--panel-bg);
   backdrop-filter: blur(6px);
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
 }
 
 @media (min-width: 900px) {
@@ -353,11 +412,16 @@ select {
 .chart-wrap {
   height: 320px;
   position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .chart-wrap-half {
   width: 50%;
-  min-width: 18rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .chart-wrap-tall {
@@ -385,6 +449,8 @@ select {
   flex-direction: column;
   gap: 0;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .learn-chapter--grammar {
@@ -528,6 +594,18 @@ select {
   align-items: flex-start;
   gap: 1.25rem;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.learn-charts-main {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  overflow-x: clip;
 }
 
 .learn-filters-sidebar {
@@ -536,6 +614,9 @@ select {
   top: 0.75rem;
   align-self: flex-start;
   margin-bottom: 0;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .learn-filters-heading {
@@ -690,14 +771,6 @@ select {
   font-size: 0.9rem;
   line-height: 1.25;
   box-sizing: border-box;
-}
-
-.learn-charts-main {
-  flex: 1 1 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
 }
 
 .learn-charts-main > .panel {
@@ -1464,17 +1537,21 @@ select {
 
 /* —— Mobile layout (≤768px) —— */
 @media (max-width: 768px) {
-  .top-bar {
-    padding: 0.75rem 1rem;
+  .app-chrome {
     flex-wrap: nowrap;
-    gap: 0.75rem;
+    gap: 0.5rem;
+    padding:
+      calc(0.75rem + env(safe-area-inset-top, 0px))
+      1rem
+      0.75rem;
   }
 
-  .top-bar h1 {
+  .app-chrome-title {
     font-size: 1.1rem;
+    min-width: 0;
   }
 
-  .top-bar .app-nav {
+  .app-chrome .app-nav {
     position: fixed;
     left: 0;
     right: 0;
@@ -1483,31 +1560,46 @@ select {
     display: flex;
     flex: none;
     gap: 0.25rem;
+    width: 100%;
+    max-width: 100%;
     margin: 0;
     padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--border);
     border-bottom: none;
     background: var(--top-bar-bg);
     backdrop-filter: blur(10px);
+    box-sizing: border-box;
   }
 
-  .top-bar .app-nav .tab {
+  .app-chrome .app-nav .tab {
     flex: 1 1 0;
+    min-width: 0;
     min-height: 2.75rem;
-    padding: 0.5rem 0.25rem;
-    font-size: 0.85rem;
+    padding: 0.5rem 0.2rem;
+    font-size: 0.8rem;
     text-align: center;
     border-radius: 8px;
   }
 
+  .top-bar-end {
+    gap: 0.35rem;
+  }
+
   .main--with-bottom-nav {
-    padding: 1rem;
+    padding: 0.75rem;
     padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 
   .panel {
-    padding: 1rem 1.1rem;
-    margin-bottom: 1.25rem;
+    padding: 0.875rem 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  .chart-wrap,
+  .chart-wrap-half {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .chart-wrap {
@@ -1520,8 +1612,112 @@ select {
     height: 260px;
   }
 
+  .chart-panel-header {
+    gap: 0.5rem;
+  }
+
+  .chart-panel-header-text {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .chart-panel-header .btn {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+
+  .chart-panel-controls .learn-filter-select-label {
+    flex: 1 1 100%;
+    max-width: 100%;
+  }
+
+  .concepts-table-filters .learn-filter-field {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
   .table-wrap {
     -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  .table-wrap-users {
+    overflow-x: visible;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .data-table-users {
+    display: block;
+    width: 100%;
+  }
+
+  .data-table-users thead {
+    display: none;
+  }
+
+  .data-table-users tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .data-table-users tbody tr {
+    display: block;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+
+  .data-table-users tbody td {
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 38%) 1fr;
+    gap: 0.25rem 0.75rem;
+    align-items: start;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    text-overflow: unset;
+    max-width: none;
+  }
+
+  .data-table-users tbody td::before {
+    content: attr(data-label);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--muted);
+  }
+
+  .data-table-users tbody td.col-hide-mobile {
+    display: none;
+  }
+
+  .data-table-users tbody td.col-sticky {
+    position: static;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .data-table-users tbody td.col-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .data-table-users tbody td.col-actions::before {
+    margin-bottom: 0.15rem;
+  }
+
+  .data-table-users tbody tr td:last-child {
+    border-bottom: none;
+  }
+
+  .data-table-users .concepts-actions-cell {
+    flex-wrap: wrap;
   }
 
   .data-table th,
@@ -1540,8 +1736,9 @@ select {
 
   .top-bar-end .btn.ghost {
     min-height: 2.75rem;
-    padding-left: 0.65rem;
-    padding-right: 0.65rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    font-size: 0.85rem;
   }
 
   .theme-toggle {
@@ -1550,13 +1747,98 @@ select {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
   .login-layout {
-    padding: 1.25rem 1rem;
+    align-items: flex-start;
+    justify-content: flex-start;
+    min-height: 100dvh;
+    padding:
+      calc(0.75rem + env(safe-area-inset-top, 0px))
+      0.875rem
+      calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .login-center {
+    max-width: 100%;
+    margin: 0 auto;
   }
 
   .login-card {
-    padding: 1.5rem 1.25rem;
+    padding: 1.15rem 1rem;
+    border-radius: 10px;
+  }
+
+  .login-brand {
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .login-brand-mark {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+  }
+
+  .login-brand-text h1 {
+    font-size: 1.2rem;
+  }
+
+  .login-subtitle {
+    font-size: 0.82rem;
+  }
+
+  .login-lead {
+    margin-bottom: 0.85rem;
+    font-size: 0.88rem;
+  }
+
+  .login-form {
+    margin-top: 0.85rem;
+    gap: 0.75rem;
+  }
+
+  .login-form label {
+    font-size: 0.85rem;
+  }
+
+  .login-form input {
+    font-size: 16px;
+  }
+
+  .login-card .api-hint {
+    margin-top: 0.85rem;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  .login-card .api-hint code {
+    word-break: break-all;
+  }
+}
+
+@media (min-width: 769px) {
+  .login-setup-summary {
+    display: none;
+  }
+
+  .login-setup-details > .api-hint-setup {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-layout {
+    padding:
+      calc(0.5rem + env(safe-area-inset-top, 0px))
+      0.75rem
+      calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .login-card {
+    padding: 1rem 0.875rem;
   }
 
   .theme-toggle-label {
