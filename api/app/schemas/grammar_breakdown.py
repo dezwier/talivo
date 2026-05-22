@@ -3,15 +3,12 @@ from typing import Optional
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.core.config import settings
-
-
 class GrammarBreakdownDailyQuotaResponse(BaseModel):
     """Daily grammar breakdown quota (breakdowns per day, user timezone)."""
     used_today: int = Field(..., description="Breakdowns requested today")
     limit: int = Field(
         ...,
-        description=f"Daily limit ({settings.grammar_breakdown_limit_free} free, {settings.grammar_breakdown_limit_subscriber} subscriber)",
+        description="Daily grammar breakdown limit for the user's tier",
     )
     remaining_today: int = Field(..., description="Remaining breakdowns allowed today")
     is_subscriber: bool = Field(..., description="Whether the user is a subscriber (for client UX)")

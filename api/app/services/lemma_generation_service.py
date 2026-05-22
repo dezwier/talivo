@@ -13,7 +13,7 @@ import os
 
 from sqlmodel import Session
 
-from app.core.config import settings
+from app.services.platform_config import get_gemini_model
 from app.core.database import engine
 from app.models.models import Language
 from app.schemas.lemma import (
@@ -177,7 +177,7 @@ def run_batch_lemma_generation_sync(
                 total_cost_output_visible_usd += float(bd.get("output_visible_usd", 0) or 0)
                 total_cost_thoughts_usd += float(bd.get("thoughts_usd", 0) or 0)
             if model_name is None:
-                model_name = token_usage.get('model_name', settings.gemini_model)
+                model_name = token_usage.get('model_name', get_gemini_model())
             try:
                 llm_data = validate_llm_lemma_data(
                     llm_data,
@@ -276,7 +276,7 @@ def run_batch_lemma_generation_sync(
                 'thoughts_usd': total_cost_thoughts_usd,
                 'total_usd': total_cost_usd,
             },
-            'model_name': model_name or settings.gemini_model,
+            'model_name': model_name or get_gemini_model(),
             'gemini_calls': gemini_calls,
             'languages_in_batch': len(target_language_codes),
         }

@@ -14,11 +14,11 @@ from app.core.database import engine
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.services.cards_due_notification_service import (
-    CARDS_DUE_NOTIFY_THRESHOLD,
     build_cards_due_push_message,
     dismiss_stale_cards_due_notifications,
     has_unread_cards_due_notification,
 )
+from app.services.platform_config import get_cards_due_notify_threshold
 from app.services.lesson_generation_service import get_due_cards_count
 from app.services.push_service import (
     send_cards_due_push,
@@ -70,15 +70,16 @@ def run_cards_due_notifications(session: Session) -> int:
                 session.commit()
                 continue
 
+            threshold = get_cards_due_notify_threshold()
             crossed_threshold = (
-                last <= CARDS_DUE_NOTIFY_THRESHOLD - 1
-                and current >= CARDS_DUE_NOTIFY_THRESHOLD
+                last <= threshold - 1
+                and current >= threshold
             )
             if crossed_threshold:
                 # Re-check immediately before notifying (user may have reviewed since count query).
                 current = get_due_cards_count(session, user.id)
-                crossed_threshold = current >= CARDS_DUE_NOTIFY_THRESHOLD
-                if current < CARDS_DUE_NOTIFY_THRESHOLD:
+                crossed_threshold = current >= threshold
+                if current < threshold:
                     dismiss_stale_cards_due_notifications(session, user.id, current)
 
             if crossed_threshold:

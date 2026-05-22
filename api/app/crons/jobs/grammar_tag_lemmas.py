@@ -166,10 +166,9 @@ Example shape:
 def _resolve_tagging_model_name(explicit: str | None) -> str:
     if explicit is not None and str(explicit).strip():
         return str(explicit).strip()
-    env = os.environ.get("GEMINI_GRAMMAR_TAG_MODEL", "").strip()
-    if env:
-        return env
-    return (settings.gemini_model or "").strip() or "gemini-3-flash-preview"
+    from app.services.platform_config import get_gemini_grammar_tag_model
+
+    return get_gemini_grammar_tag_model()
 
 
 def _first_cell(row: Any) -> str | None:

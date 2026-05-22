@@ -7,10 +7,8 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
 from app.models.user_notification import UserNotification, UserNotificationType
-from app.services.cards_due_notification_service import (
-    CARDS_DUE_NOTIFY_THRESHOLD,
-    dismiss_stale_cards_due_notifications,
-)
+from app.services.cards_due_notification_service import dismiss_stale_cards_due_notifications
+from app.services.platform_config import get_cards_due_notify_threshold
 from app.services.lesson_generation_service import get_due_cards_count
 from app.models.topic import Topic
 from app.models.concept import Concept
@@ -110,7 +108,7 @@ async def get_notifications(
         .order_by(UserNotification.created_at.desc())  # type: ignore[attr-defined]
     ).all()
 
-    if cards_due_count < CARDS_DUE_NOTIFY_THRESHOLD:
+    if cards_due_count < get_cards_due_notify_threshold():
         notifications = [
             n for n in notifications if n.type != UserNotificationType.CARDS_DUE
         ]

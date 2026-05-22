@@ -9,6 +9,7 @@ import requests
 from typing import Any, Optional
 
 from app.core.config import settings
+from app.services.platform_config import get_gemini_model, get_gemini_temperature
 
 logger = logging.getLogger(__name__)
 
@@ -27,7 +28,7 @@ def _gemini_standard_text_rates_usd_per_million(
     cache_read_rate is 0 when the published table has no context-caching row for that model.
     context_token_estimate: promptTokenCount + cachedContentTokenCount (approx. request context).
     """
-    m = (model_name or settings.gemini_model or "").strip().lower()
+    m = (model_name or get_gemini_model() or "").strip().lower()
     long_ctx = context_token_estimate > _GEMINI_LONG_CONTEXT_THRESHOLD
 
     if "2.5-flash-lite" in m or "flash-lite-preview-09" in m:
@@ -80,7 +81,7 @@ def calculate_gemini_usage_cost_usd(
     ct = int(cached_content_tokens or 0)
     tt = int(thoughts_tokens or 0)
     ctx = pt + ct
-    mid = (model_name or settings.gemini_model or "gemini-3-flash-preview").strip()
+    mid = (model_name or get_gemini_model()).strip()
     inp_r, out_r, cache_r, tier_label = _gemini_standard_text_rates_usd_per_million(mid, ctx)
     scale = 1.0 / 1_000_000
     usd_in = pt * scale * inp_r
@@ -190,11 +191,11 @@ def call_gemini_api(
     if not api_key:
         raise Exception("Google Gemini API key not configured")
 
-    resolved_model = model_name or settings.gemini_model
+    resolved_model = model_name or get_gemini_model()
     base_url = f"https://generativelanguage.googleapis.com/v1beta/models/{resolved_model}:generateContent"
 
     base_for_cap = 4096 if max_output_tokens is None else int(max_output_tokens)
-    temp = settings.gemini_temperature if temperature is None else float(temperature)
+    temp = get_gemini_temperature() if temperature is None else float(temperature)
     generation_config: dict[str, Any] = {
         "temperature": temp,
         "topK": 40,
@@ -371,7 +372,7 @@ def call_gemini_image_caption(
     if not api_key:
         raise Exception("Google Gemini API key not configured")
 
-    model_name = settings.gemini_model
+    model_name = get_gemini_model()
     base_url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
 
     image_b64 = base64.standard_b64encode(image_bytes).decode("ascii")
@@ -399,7 +400,7 @@ def call_gemini_image_caption(
             }
         ],
         "generationConfig": {
-            "temperature": settings.gemini_temperature,
+            "temperature": get_gemini_temperature(),
             "topK": 40,
             "topP": 0.95,
             "maxOutputTokens": 512,

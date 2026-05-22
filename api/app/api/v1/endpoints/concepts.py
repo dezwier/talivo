@@ -15,7 +15,7 @@ from app.schemas.concept import (
     UpdateConceptRequest
 )
 from app.services.card_setup_service import build_setup_status
-from app.core.config import settings, ADMIN_EFFECTIVE_DAILY_QUOTA
+from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
     delete_concept_and_associated_resources,
@@ -65,9 +65,9 @@ async def get_daily_quota(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    f"""
+    """
     Get daily concept creation quota (today = user's timezone; server time authoritative).
-    Free: {settings.daily_limit_free}/day, subscriber: {settings.daily_limit_subscriber}/day, admin: unlimited.
+    Limits are configured via platform config (free vs subscriber; admin: unlimited).
     """
     created_today = get_daily_concept_creation_count(
         session, current_user.id, timezone_str=current_user.timezone

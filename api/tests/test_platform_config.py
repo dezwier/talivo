@@ -1,0 +1,147 @@
+"""Platform configuration service and admin API."""
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.core.config import settings
+from app.core.database import engine
+from app.core.security import create_access_token
+from app.models.app_setting import AppSetting
+from app.models.models import User
+from app.services.platform_config import (
+    PlatformConfigKey,
+    apply_patch,
+    get_int,
+    get_raw,
+    reset_cache_for_tests,
+)
+from app.services.platform_config.registry import REGISTRY
+
+
+def _admin_headers(session: Session) -> dict:
+    admin = User(
+        username=f"cfg_admin_{uuid.uuid4().hex[:8]}",
+        email=f"cfg_admin_{uuid.uuid4().hex[:8]}@example.com",
+        password=User.hash_password("password123"),
+        lang_native="en",
+        lang_learning="",
+        is_admin=True,
+    )
+    session.add(admin)
+    session.commit()
+    session.refresh(admin)
+    token = create_access_token(data={"sub": str(admin.id)})
+    return {"Authorization": f"Bearer {token}"}, admin.id
+
+
+def test_get_int_uses_settings_default_when_no_db_row():
+    reset_cache_for_tests()
+    assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == settings.daily_limit_free
+
+
+def test_db_override_wins_and_delete_restores_default():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        apply_patch(
+            session,
+            {PlatformConfigKey.DAILY_LIMIT_FREE.value: 7},
+            admin_user_id=admin_id,
+        )
+    reset_cache_for_tests()
+    assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == 7
+
+    with Session(engine) as session:
+        row = session.get(AppSetting, PlatformConfigKey.DAILY_LIMIT_FREE.value)
+        assert row is not None
+        session.delete(row)
+        session.commit()
+    reset_cache_for_tests()
+    assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == settings.daily_limit_free
+
+
+def test_validate_rejects_invalid_int():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        with pytest.raises(ValueError, match="daily_limit_free"):
+            apply_patch(
+                session,
+                {PlatformConfigKey.DAILY_LIMIT_FREE.value: -1},
+                admin_user_id=admin_id,
+            )
+
+
+def test_validate_rejects_invalid_gemini_model():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        with pytest.raises(ValueError):
+            apply_patch(
+                session,
+                {PlatformConfigKey.GEMINI_MODEL.value: "gpt-4"},
+                admin_user_id=admin_id,
+            )
+
+
+def test_exercise_flows_round_trip():
+    reset_cache_for_tests()
+    flows = get_raw(PlatformConfigKey.EXERCISE_FLOWS)
+    assert "new" in flows
+    assert len(flows["new"]) >= 1
+    assert "types" in flows["new"][0]
+
+
+def test_admin_platform_config_requires_admin(client: TestClient, auth_headers: dict):
+    response = client.get("/api/v1/admin/platform-config", headers=auth_headers)
+    assert response.status_code == 403
+
+
+def test_admin_get_and_patch_platform_config(client: TestClient):
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        headers, admin_id = _admin_headers(session)
+
+    get_resp = client.get("/api/v1/admin/platform-config", headers=headers)
+    assert get_resp.status_code == 200
+    items = get_resp.json()["items"]
+    assert len(items) == len(REGISTRY)
+    keys = {i["key"] for i in items}
+    assert PlatformConfigKey.DAILY_LIMIT_FREE.value in keys
+
+    patch_resp = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {PlatformConfigKey.DAILY_LIMIT_FREE.value: 9}},
+    )
+    assert patch_resp.status_code == 200
+    patched = {
+        i["key"]: i for i in patch_resp.json()["items"]
+    }
+    assert patched[PlatformConfigKey.DAILY_LIMIT_FREE.value]["effective"] == 9
+    assert patched[PlatformConfigKey.DAILY_LIMIT_FREE.value]["source"] == "override"
+
+    reset_cache_for_tests()
+    assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == 9
+
+    revert = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {PlatformConfigKey.DAILY_LIMIT_FREE.value: None}},
+    )
+    assert revert.status_code == 200
+    reset_cache_for_tests()
+    assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == settings.daily_limit_free
+
+
+def test_admin_patch_unknown_key_400(client: TestClient):
+    with Session(engine) as session:
+        headers, _ = _admin_headers(session)
+    resp = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {"not_a_real_key": 1}},
+    )
+    assert resp.status_code == 400

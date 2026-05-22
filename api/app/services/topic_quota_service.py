@@ -4,7 +4,7 @@ from typing import Optional
 from sqlmodel import Session, select
 from sqlalchemy import func
 
-from app.core.config import settings
+from app.services.platform_config import PlatformConfigKey, get_int
 from app.models.user_topic import UserTopic
 
 
@@ -25,4 +25,4 @@ def get_topic_islands_limit(
     """Return max topic islands for the user. None means unlimited (subscribers, admins)."""
     if is_admin or is_subscriber:
         return None
-    return settings.topic_islands_limit_free
+    return get_int(PlatformConfigKey.TOPIC_ISLANDS_LIMIT_FREE)

@@ -14,7 +14,8 @@ from typing import Optional
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA, settings
+from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
+from app.services.platform_config import PlatformConfigKey, get_int
 from app.models.models import (
     AiImageCaptionUsageLog,
     ConceptCreationLog,
@@ -28,7 +29,9 @@ from .time_windows import user_this_week_utc_range, user_today_utc_range
 def get_daily_concept_limit(is_subscriber: bool) -> int:
     """Return max concepts a user can create per day."""
     return (
-        settings.daily_limit_subscriber if is_subscriber else settings.daily_limit_free
+        get_int(PlatformConfigKey.DAILY_LIMIT_SUBSCRIBER)
+        if is_subscriber
+        else get_int(PlatformConfigKey.DAILY_LIMIT_FREE)
     )
 
 
@@ -78,7 +81,7 @@ def get_weekly_export_limit(
     """Max exports per week. ``None`` means unlimited (subscribers, admins)."""
     if is_admin or is_subscriber:
         return None
-    return settings.weekly_export_limit_free
+    return get_int(PlatformConfigKey.WEEKLY_EXPORT_LIMIT_FREE)
 
 
 def log_flashcard_export(session: Session, user_id: int) -> None:
@@ -94,9 +97,9 @@ def get_daily_grammar_breakdown_limit(
     if is_admin:
         return ADMIN_EFFECTIVE_DAILY_QUOTA
     return (
-        settings.grammar_breakdown_limit_subscriber
+        get_int(PlatformConfigKey.GRAMMAR_BREAKDOWN_LIMIT_SUBSCRIBER)
         if is_subscriber
-        else settings.grammar_breakdown_limit_free
+        else get_int(PlatformConfigKey.GRAMMAR_BREAKDOWN_LIMIT_FREE)
     )
 
 
@@ -130,9 +133,9 @@ def get_daily_ai_image_caption_limit(
     if is_admin:
         return ADMIN_EFFECTIVE_DAILY_QUOTA
     return (
-        settings.ai_image_caption_limit_subscriber
+        get_int(PlatformConfigKey.AI_IMAGE_CAPTION_LIMIT_SUBSCRIBER)
         if is_subscriber
-        else settings.ai_image_caption_limit_free
+        else get_int(PlatformConfigKey.AI_IMAGE_CAPTION_LIMIT_FREE)
     )
 
 

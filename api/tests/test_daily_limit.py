@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA, settings
+from app.services.platform_config import PlatformConfigKey, get_int
 from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.models import Concept, Language, User
@@ -19,7 +20,7 @@ def test_get_daily_quota_returns_remaining(client: TestClient, auth_headers: dic
     response = client.get("/api/v1/concepts/daily-quota", headers=auth_headers)
     assert response.status_code == 200
     data = response.json()
-    assert data["limit"] == settings.daily_limit_free  # test user is not subscriber
+    assert data["limit"] == get_int(PlatformConfigKey.DAILY_LIMIT_FREE)
     assert data["created_today"] >= 0
     assert data["remaining_today"] == data["limit"] - data["created_today"]
 
@@ -30,7 +31,7 @@ def test_create_concept_over_daily_limit_returns_403(
     """After daily_limit_free completed card setups (quota logs), next create returns 403."""
     from app.services.concept_service import log_concept_creation_for_quota
 
-    limit = settings.daily_limit_free
+    limit = get_int(PlatformConfigKey.DAILY_LIMIT_FREE)
     user, _headers = test_user
     user_id = user.id
     with Session(engine) as session:
@@ -79,7 +80,7 @@ def test_admin_create_concept_beyond_normal_daily_cap(client: TestClient, test_u
         dbu.is_admin = True
         session.add(dbu)
         session.commit()
-    n = settings.daily_limit_free + 3
+    n = get_int(PlatformConfigKey.DAILY_LIMIT_FREE) + 3
     for i in range(n):
         suffix = uuid.uuid4().hex[:8]
         resp = client.post(

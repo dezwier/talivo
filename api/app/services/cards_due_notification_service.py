@@ -7,8 +7,9 @@ from app.models.language import Language
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.services.lesson_generation_service import get_due_cards_count
+from app.services.platform_config import get_cards_due_notify_threshold
 
-CARDS_DUE_NOTIFY_THRESHOLD = 10
+__all__ = ["get_learning_language_display_name", "build_cards_due_push_message", "has_unread_cards_due_notification", "dismiss_stale_cards_due_notifications", "sync_user_due_cards_state", "get_cards_due_notify_threshold"]
 
 
 def get_learning_language_display_name(session: Session, lang_code: str | None) -> str:
@@ -41,7 +42,8 @@ def dismiss_stale_cards_due_notifications(session: Session, user_id: int, due_co
     Mark unread cards_due notifications as read when the due count drops below the notify threshold.
     Returns the number of rows updated.
     """
-    if due_count >= CARDS_DUE_NOTIFY_THRESHOLD:
+    threshold = get_cards_due_notify_threshold()
+    if due_count >= threshold:
         return 0
 
     rows = session.exec(
