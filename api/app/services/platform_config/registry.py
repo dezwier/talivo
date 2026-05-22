@@ -17,8 +17,6 @@ class PlatformConfigKey(str, Enum):
     DAILY_LIMIT_SUBSCRIBER = "daily_limit_subscriber"
     WEEKLY_EXPORT_LIMIT_FREE = "weekly_export_limit_free"
     TOPIC_ISLANDS_LIMIT_FREE = "topic_islands_limit_free"
-    GRAMMAR_BREAKDOWN_LIMIT_FREE = "grammar_breakdown_limit_free"
-    GRAMMAR_BREAKDOWN_LIMIT_SUBSCRIBER = "grammar_breakdown_limit_subscriber"
     AI_IMAGE_CAPTION_LIMIT_FREE = "ai_image_caption_limit_free"
     AI_IMAGE_CAPTION_LIMIT_SUBSCRIBER = "ai_image_caption_limit_subscriber"
     GEMINI_MODEL = "gemini_model"
@@ -48,8 +46,8 @@ def _settings_default(getter: Callable[[], Any]) -> Callable[[], Any]:
 REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
     PlatformConfigKey.DAILY_LIMIT_FREE: PlatformConfigMeta(
         key=PlatformConfigKey.DAILY_LIMIT_FREE,
-        label="Daily concept limit (free)",
-        description="Max concepts a free user can create per day.",
+        label="Daily generation limit (free)",
+        description="Max AI generations per day for free users: new card setup, lemma regen, or grammar breakdown each cost 1.",
         value_type="int",
         group="quotas",
         default_factory=_settings_default(lambda: settings.daily_limit_free),
@@ -58,8 +56,8 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
     ),
     PlatformConfigKey.DAILY_LIMIT_SUBSCRIBER: PlatformConfigMeta(
         key=PlatformConfigKey.DAILY_LIMIT_SUBSCRIBER,
-        label="Daily concept limit (subscriber)",
-        description="Max concepts a subscriber can create per day.",
+        label="Daily generation limit (subscriber)",
+        description="Max AI generations per day for subscribers: card setup, lemma regen, or grammar breakdown each cost 1.",
         value_type="int",
         group="quotas",
         default_factory=_settings_default(lambda: settings.daily_limit_subscriber),
@@ -83,26 +81,6 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         value_type="int",
         group="quotas",
         default_factory=_settings_default(lambda: settings.topic_islands_limit_free),
-        min_value=0,
-        max_value=10_000,
-    ),
-    PlatformConfigKey.GRAMMAR_BREAKDOWN_LIMIT_FREE: PlatformConfigMeta(
-        key=PlatformConfigKey.GRAMMAR_BREAKDOWN_LIMIT_FREE,
-        label="Grammar breakdown limit (free)",
-        description="Grammar breakdowns per day for free users.",
-        value_type="int",
-        group="quotas",
-        default_factory=_settings_default(lambda: settings.grammar_breakdown_limit_free),
-        min_value=0,
-        max_value=10_000,
-    ),
-    PlatformConfigKey.GRAMMAR_BREAKDOWN_LIMIT_SUBSCRIBER: PlatformConfigMeta(
-        key=PlatformConfigKey.GRAMMAR_BREAKDOWN_LIMIT_SUBSCRIBER,
-        label="Grammar breakdown limit (subscriber)",
-        description="Grammar breakdowns per day for subscribers.",
-        value_type="int",
-        group="quotas",
-        default_factory=_settings_default(lambda: settings.grammar_breakdown_limit_subscriber),
         min_value=0,
         max_value=10_000,
     ),

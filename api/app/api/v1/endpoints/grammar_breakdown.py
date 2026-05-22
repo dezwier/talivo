@@ -82,7 +82,7 @@ async def get_grammar_breakdown_daily_quota(
 ):
     """
     Get daily grammar breakdown quota (today = user's timezone).
-    Free: 5/day, subscriber: 100/day, admin: unlimited.
+    Shares the daily generation limit with card creation and lemma regen.
     """
     used_today = get_daily_grammar_breakdown_count(
         session, current_user.id, timezone_str=current_user.timezone

@@ -425,8 +425,6 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
     final freeAiCaption = free?.aiImageCaptionLimit ?? 0;
     final subAiCaption = subscriber?.aiImageCaptionLimit ?? 10;
     final freeTopicIslands = free?.topicIslandsLimit ?? 5;
-    final freeGrammar = free?.grammarBreakdownLimit ?? 5;
-    final subGrammar = subscriber?.grammarBreakdownLimit ?? 100;
     final freeWeeklyExport = free?.weeklyExportLimit ?? 1;
 
     // Sections: (sectionTitle, list of (label, explanation, freeCell, premiumCell))
@@ -438,7 +436,6 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
           (l10n.premiumCreationLimit, l10n.premiumInfoCreationLimit, cell(l10n.premiumCreationLimitFree(freeDailyConcepts)), premiumCell(l10n.premiumCreationLimitMember(subDailyConcepts))),
           (l10n.premiumAiImageCaption, l10n.premiumInfoAiImageCaption, cell(l10n.premiumAiImageCaptionFree(freeAiCaption)), premiumCell(l10n.premiumAiImageCaptionMember(subAiCaption))),
           (l10n.premiumTopicIslands, l10n.premiumInfoTopicIslands, cell(l10n.premiumTopicIslandsFree(freeTopicIslands)), premiumCell(l10n.premiumTopicIslandsMember)),
-          (l10n.premiumGrammaticalBreakdowns, l10n.premiumInfoGrammaticalBreakdowns, cell(l10n.premiumGrammaticalBreakdownsFree(freeGrammar)), premiumCell(l10n.premiumGrammaticalBreakdownsMember(subGrammar))),
         ],
       ),
       (
