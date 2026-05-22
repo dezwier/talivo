@@ -119,11 +119,15 @@ function App() {
             </form>
             <p className="muted api-hint">
               API: <code>{getApiBaseUrlForDisplay()}</code>
-              <br />
-              Railway: set <code>VITE_API_CLIENT_KEY</code> in <code>admin-web/.env</code> (same as{' '}
-              <code>API_CLIENT_SECRET</code>). Restart <code>npm run dev</code>. Account needs{' '}
-              <code>is_admin</code>.
             </p>
+            <details className="login-setup-details">
+              <summary className="login-setup-summary">Developer setup</summary>
+              <p className="muted api-hint api-hint-setup">
+                Railway: set <code>VITE_API_CLIENT_KEY</code> in <code>admin-web/.env</code> (same as{' '}
+                <code>API_CLIENT_SECRET</code>). Restart <code>npm run dev</code>. Account needs{' '}
+                <code>is_admin</code>.
+              </p>
+            </details>
           </div>
         </div>
       </div>
@@ -132,8 +136,8 @@ function App() {
 
   return (
     <div className="app app--authenticated">
-      <header className="top-bar">
-        <h1>Admin</h1>
+      <header className="app-chrome">
+        <h1 className="app-chrome-title">Admin</h1>
         <nav className="app-nav tabs" aria-label="Sections">
           <button
             type="button"
