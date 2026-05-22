@@ -2479,6 +2479,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get premiumCta => 'Gauti Premium';
 
   @override
+  String get premiumSubscribeComingSoon =>
+      'Premium funkcijos bus atvertos vėliau';
+
+  @override
   String get premiumSectionCards => 'Kortelių kūrimas';
 
   @override

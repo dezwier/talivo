@@ -4498,6 +4498,12 @@ abstract class AppLocalizations {
   /// **'Get Premium'**
   String get premiumCta;
 
+  /// No description provided for @premiumSubscribeComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium features will be opened up later'**
+  String get premiumSubscribeComingSoon;
+
   /// No description provided for @premiumSectionCards.
   ///
   /// In en, this message translates to:

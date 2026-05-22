@@ -2461,6 +2461,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumCta => 'Get Premium';
 
   @override
+  String get premiumSubscribeComingSoon =>
+      'Premium features will be opened up later';
+
+  @override
   String get premiumSectionCards => 'Card creation';
 
   @override
