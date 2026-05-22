@@ -22,7 +22,8 @@ Run from the api/ directory:
   python -m app.crons.jobs.image_prefill --topics 12 --topics-only
   python -m app.crons.runner --job image_prefill
 
-On exit, KeyboardInterrupt, or Gemini quota exceeded, prints a concise summary (counts + cost).
+On exit or KeyboardInterrupt, prints a concise summary (counts + cost). Per-image failures
+are logged and the run continues with the next candidate.
 
 Writes to ASSETS_PATH (e.g. Railway volume /data/assets). Does not fall back to repo assets/.
 
@@ -87,10 +88,6 @@ GENERATION_RETRY_BACKOFF_SECONDS = 1.0
 CANDIDATE_QUERY_ATTEMPTS = 3
 
 
-class GeminiQuotaExceededError(Exception):
-    """Gemini/Imagen API daily quota exhausted; abort the run."""
-
-
 class ImagePrefillMisconfiguredError(Exception):
     """Admin cron worker cannot reach the web assets volume without ASSETS_PUBLISH_BASE_URL."""
 
@@ -143,11 +140,8 @@ def _print_image_prefill_summary(
     *,
     assets_root: Any = None,
     dry_run: bool = False,
-    quota_exceeded: bool = False,
 ) -> None:
-    if quota_exceeded:
-        status = "aborted (Gemini quota exceeded)"
-    elif cost_stats.interrupted:
+    if cost_stats.interrupted:
         status = "interrupted"
     else:
         status = "complete"
@@ -409,128 +403,143 @@ def run(
         if dry_run and stats["dry_run_list_len"] >= max_items:
             break
 
-        if not dry_run:
-            if concept_image_served_to_apps(concept_id):
-                stats["skipped"] += 1
+        try:
+            if not dry_run:
+                if concept_image_served_to_apps(concept_id):
+                    stats["skipped"] += 1
+                    if out_stats is not None:
+                        out_stats["skipped"] = stats["skipped"]
+                    print(
+                        f'"{concept_term}" ({concept_id}) users={eligible_users} · SKIP · already served',
+                        flush=True,
+                    )
+                    continue
+                if publish_base and concept_has_on_disk_image(concept_id):
+                    try:
+                        sync_local_concept_image_to_web_api(concept_id)
+                        if concept_image_served_to_apps(concept_id):
+                            stats["synced"] += 1
+                            if out_stats is not None:
+                                out_stats["synced"] = stats["synced"]
+                            print(
+                                f'"{concept_term}" ({concept_id}) users={eligible_users} · SYNC · worker → web',
+                                flush=True,
+                            )
+                            continue
+                    except Exception as exc:
+                        logger.warning(
+                            "image_prefill sync failed for concept_id=%s: %s",
+                            concept_id,
+                            exc,
+                        )
+                        print(
+                            f'"{concept_term}" ({concept_id}) users={eligible_users} · '
+                            f"sync failed ({_short_generation_error(str(exc))}), regenerating",
+                            flush=True,
+                        )
+
+            stats["processed"] += 1
+            if out_stats is not None:
+                out_stats["processed"] = stats["processed"]
+
+            if dry_run:
+                stats["dry_run_list_len"] += 1
                 if out_stats is not None:
-                    out_stats["skipped"] = stats["skipped"]
+                    out_stats["dry_run_list_len"] = stats["dry_run_list_len"]
                 print(
-                    f'"{concept_term}" ({concept_id}) users={eligible_users} · SKIP · already served',
+                    f"[{stats['dry_run_list_len']}/{max_items}] "
+                    f'"{concept_term}" ({concept_id}) users={eligible_users}',
                     flush=True,
                 )
                 continue
-            if publish_base and concept_has_on_disk_image(concept_id):
-                try:
-                    sync_local_concept_image_to_web_api(concept_id)
-                    if concept_image_served_to_apps(concept_id):
-                        stats["synced"] += 1
-                        if out_stats is not None:
-                            out_stats["synced"] = stats["synced"]
-                        print(
-                            f'"{concept_term}" ({concept_id}) users={eligible_users} · SYNC · worker → web',
-                            flush=True,
-                        )
-                        continue
-                except Exception as exc:
-                    logger.warning(
-                        "image_prefill sync failed for concept_id=%s: %s",
-                        concept_id,
-                        exc,
-                    )
-                    print(
-                        f'"{concept_term}" ({concept_id}) users={eligible_users} · '
-                        f"sync failed ({_short_generation_error(str(exc))}), regenerating",
-                        flush=True,
-                    )
 
-        stats["processed"] += 1
-        if out_stats is not None:
-            out_stats["processed"] = stats["processed"]
-
-        if dry_run:
-            stats["dry_run_list_len"] += 1
-            if out_stats is not None:
-                out_stats["dry_run_list_len"] = stats["dry_run_list_len"]
-            print(
-                f"[{stats['dry_run_list_len']}/{max_items}] "
-                f'"{concept_term}" ({concept_id}) users={eligible_users}',
-                flush=True,
-            )
-            continue
-
-        session.rollback()
-        request = GenerateImageRequest(concept_id=concept_id)
-        generated = False
-        last_error = "unknown error"
-        image_path = get_concept_image_path(concept_id)
-        cancelled_mid_item = False
-        for attempt in range(1, GENERATION_ATTEMPTS + 1):
-            if ctx.cancelled():
-                stats["cancelled"] = True
-                print("Cancelled by request.", flush=True)
-                cancelled_mid_item = True
-                break
-            token_usage: dict[str, Any] = {}
-            try:
-                def _generate_once() -> None:
-                    with Session(engine) as work_session:
-                        generate_concept_image_logic(
-                            work_session,
-                            request,
-                            captured_usage=token_usage,
-                        )
-                        work_session.commit()
-
-                _, was_cancelled = run_with_cancel_poll(ctx.should_cancel, _generate_once)
-                if was_cancelled:
+            session.rollback()
+            request = GenerateImageRequest(concept_id=concept_id)
+            generated = False
+            last_error = "unknown error"
+            image_path = get_concept_image_path(concept_id)
+            cancelled_mid_item = False
+            for attempt in range(1, GENERATION_ATTEMPTS + 1):
+                if ctx.cancelled():
                     stats["cancelled"] = True
                     print("Cancelled by request.", flush=True)
                     cancelled_mid_item = True
                     break
-                image_path = get_concept_image_path(concept_id)
-                if concept_image_write_confirmed(concept_id):
-                    generated = True
-                    if cost_stats is not None and token_usage:
-                        cost_stats.add_imagen_usage(token_usage)
-                    break
-                last_error = f"file missing at {image_path}"
-            except Exception as e:
-                last_error = str(e)
-                if _is_gemini_quota_error(last_error):
-                    raise GeminiQuotaExceededError(last_error) from e
-                if attempt < GENERATION_ATTEMPTS:
-                    if sleep_with_cancel(
-                        GENERATION_RETRY_BACKOFF_SECONDS * attempt,
-                        ctx.should_cancel,
-                    ):
+                token_usage: dict[str, Any] = {}
+                try:
+                    def _generate_once() -> None:
+                        with Session(engine) as work_session:
+                            generate_concept_image_logic(
+                                work_session,
+                                request,
+                                captured_usage=token_usage,
+                            )
+                            work_session.commit()
+
+                    _, was_cancelled = run_with_cancel_poll(ctx.should_cancel, _generate_once)
+                    if was_cancelled:
                         stats["cancelled"] = True
                         print("Cancelled by request.", flush=True)
                         cancelled_mid_item = True
                         break
+                    image_path = get_concept_image_path(concept_id)
+                    if concept_image_write_confirmed(concept_id):
+                        generated = True
+                        if cost_stats is not None and token_usage:
+                            cost_stats.add_imagen_usage(token_usage)
+                        break
+                    last_error = f"file missing at {image_path}"
+                except Exception as e:
+                    last_error = str(e)
+                    if attempt < GENERATION_ATTEMPTS:
+                        if sleep_with_cancel(
+                            GENERATION_RETRY_BACKOFF_SECONDS * attempt,
+                            ctx.should_cancel,
+                        ):
+                            stats["cancelled"] = True
+                            print("Cancelled by request.", flush=True)
+                            cancelled_mid_item = True
+                            break
 
-        if cancelled_mid_item:
-            break
+            if cancelled_mid_item:
+                break
 
-        if generated:
-            stats["filled"] += 1
-            if out_stats is not None:
-                out_stats["filled"] = stats["filled"]
-            if cost_stats is not None:
-                cost_stats.lemmas_generated += 1
-            print(
-                f"[{stats['filled']}/{max_items}] "
-                f'"{concept_term}" ({concept_id}) users={eligible_users} · OK',
-                flush=True,
-            )
-        else:
+            if generated:
+                stats["filled"] += 1
+                if out_stats is not None:
+                    out_stats["filled"] = stats["filled"]
+                if cost_stats is not None:
+                    cost_stats.lemmas_generated += 1
+                print(
+                    f"[{stats['filled']}/{max_items}] "
+                    f'"{concept_term}" ({concept_id}) users={eligible_users} · OK',
+                    flush=True,
+                )
+            else:
+                stats["errors"] += 1
+                if out_stats is not None:
+                    out_stats["errors"] = stats["errors"]
+                print(
+                    f"[{stats['filled']}/{max_items}] "
+                    f'"{concept_term}" ({concept_id}) users={eligible_users} · FAIL · '
+                    f"{_short_generation_error(last_error)}",
+                    flush=True,
+                )
+        except Exception as e:
+            session.rollback()
             stats["errors"] += 1
             if out_stats is not None:
                 out_stats["errors"] = stats["errors"]
             print(
                 f"[{stats['filled']}/{max_items}] "
                 f'"{concept_term}" ({concept_id}) users={eligible_users} · FAIL · '
-                f"{_short_generation_error(last_error)}",
+                f"{_short_generation_error(str(e))}",
                 flush=True,
+            )
+            logger.warning(
+                "image_prefill failed concept_id=%s: %s",
+                concept_id,
+                e,
             )
 
     return stats
@@ -600,7 +609,6 @@ def run_prefill_job(
         "dry_run_list_len": 0,
     }
     run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line)
-    quota_exceeded = False
     exit_code = 0
     try:
         with Session(engine) as session:
@@ -628,11 +636,6 @@ def run_prefill_job(
         cost_stats.interrupted = True
         logger.warning("Interrupted by user (KeyboardInterrupt)")
         exit_code = 130
-    except GeminiQuotaExceededError as e:
-        quota_exceeded = True
-        print(f"ABORT: {e}", file=sys.stderr, flush=True)
-        logger.error("image_prefill aborted: %s", e)
-        exit_code = 1
     except ImagePrefillMisconfiguredError as e:
         print(f"ERROR: {e}", file=sys.stderr, flush=True)
         logger.error("image_prefill misconfigured: %s", e)
@@ -646,7 +649,6 @@ def run_prefill_job(
             cost_stats,
             assets_root=assets_root,
             dry_run=dry_run,
-            quota_exceeded=quota_exceeded,
         )
     return exit_code
 
