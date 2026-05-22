@@ -17,6 +17,14 @@ class _DictionaryZeroHeightMeasureDelegate extends SingleChildLayoutDelegate {
 }
 
 extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
+  bool _needsAsymmetricExpandChrome({double? frontHeight, double? backHeight}) {
+    final fh = frontHeight ?? _asymFrontIntrinsicHeight;
+    final bh = backHeight ?? _asymBackIntrinsicHeight;
+    return fh != null &&
+        bh != null &&
+        bh > fh + _DictionaryItemWidgetState._kAsymExpandChromeOverflowThreshold;
+  }
+
   double? _renderBoxHeight(GlobalKey key) {
     final ctx = key.currentContext;
     final ro = ctx?.findRenderObject();
@@ -77,6 +85,11 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
           fh > 0 &&
           hRest > 0) {
         var avail = fh - hRest;
+        // Collapsed explanation back reserves a bottom strip outside the scroll viewport.
+        if (widget.flashcardFacePair.useExplanationBackLayout &&
+            _needsAsymmetricExpandChrome(frontHeight: fh, backHeight: bh)) {
+          avail -= _DictionaryItemWidgetState._kAsymExpandStripHeight;
+        }
         // Rest-only measure can under-count bilingual/grammar chrome; tighten image when full back is taller.
         if (bh != null && bh > fh + 0.5) {
           avail = math.max(1.0, avail - (bh - fh));
@@ -99,9 +112,10 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
     final f = _asymFrontIntrinsicHeight;
     if (f == null || f <= 0) return null;
     if (widget.flashcardFacePair.useExplanationBackLayout &&
-        _asymCardExpanded) {
+        _asymCardExpanded &&
+        _isBackFaceVisibleForAngle(_rotationAngle)) {
       final b = _asymBackIntrinsicHeight;
-      if (b != null && b > f) {
+      if (b != null && _needsAsymmetricExpandChrome(frontHeight: f, backHeight: b)) {
         return b + _DictionaryItemWidgetState._kAsymExpandStripHeight;
       }
     }
@@ -116,7 +130,7 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
     }
     final fh = _asymFrontIntrinsicHeight;
     final bh = _asymBackIntrinsicHeight;
-    final tallEnough = fh != null && bh != null && bh > fh + 20;
+    final tallEnough = _needsAsymmetricExpandChrome(frontHeight: fh, backHeight: bh);
     // Collapse control must stay visible after expand even if a frame omits bh/fh.
     if (!tallEnough && !_asymCardExpanded) {
       return const SizedBox.shrink();
