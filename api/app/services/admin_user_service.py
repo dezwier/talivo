@@ -1,4 +1,4 @@
-"""Admin user list and validation (delete reuses user_service.delete_user_account)."""
+"""Admin user list, update, and validation (delete reuses user_service.delete_user_account)."""
 from __future__ import annotations
 
 from typing import List, Optional, Sequence, Tuple
@@ -6,7 +6,12 @@ from typing import List, Optional, Sequence, Tuple
 from sqlalchemy import asc, desc, func, or_
 from sqlmodel import Session, select
 
+from app.models.language import Language
 from app.models.user import User
+from app.services.subscription_service import (
+    grant_legacy_subscription,
+    revoke_user_subscriber_access,
+)
 from app.utils.date_range import parse_range
 
 ALLOWED_SORT_COLUMNS = frozenset(
@@ -32,6 +37,85 @@ def validate_user_list_filters(*, sort_by: str, sort_dir: str) -> None:
         )
     if sort_dir not in ("asc", "desc"):
         raise ValueError("sort_dir must be asc or desc")
+
+
+def _validate_language_code(session: Session, code: str, *, field: str) -> str:
+    normalized = code.strip()
+    if not normalized:
+        raise ValueError(f"{field} is required")
+    language = session.exec(select(Language).where(Language.code == normalized)).first()
+    if not language:
+        raise ValueError(f"Invalid language code: {normalized}")
+    return normalized
+
+
+def update_user_admin(
+    session: Session,
+    *,
+    user_id: int,
+    acting_admin_id: int,
+    username: Optional[str] = None,
+    email: Optional[str] = None,
+    full_name: Optional[str] = None,
+    lang_native: Optional[str] = None,
+    lang_learning: Optional[str] = None,
+    is_admin: Optional[bool] = None,
+    is_subscriber: Optional[bool] = None,
+) -> User:
+    """Apply admin edits to a user profile. Caller must commit."""
+    user = session.get(User, user_id)
+    if user is None:
+        raise ValueError("User not found")
+
+    if username is not None:
+        trimmed = username.strip()
+        if len(trimmed) < 3:
+            raise ValueError("Username must be at least 3 characters")
+        if trimmed != user.username:
+            existing = session.exec(select(User).where(User.username == trimmed)).first()
+            if existing and existing.id != user.id:
+                raise ValueError("Username already exists")
+            user.username = trimmed
+
+    if email is not None:
+        normalized_email = email.strip().lower()
+        if normalized_email != user.email.lower():
+            existing = session.exec(
+                select(User).where(func.lower(User.email) == normalized_email)
+            ).first()
+            if existing and existing.id != user.id:
+                raise ValueError("Email already exists")
+            user.email = normalized_email
+
+    if full_name is not None:
+        user.full_name = full_name.strip() or None
+
+    if lang_native is not None:
+        user.lang_native = _validate_language_code(session, lang_native, field="lang_native")
+
+    if lang_learning is not None:
+        if lang_learning.strip():
+            user.lang_learning = _validate_language_code(
+                session, lang_learning, field="lang_learning"
+            )
+        else:
+            user.lang_learning = ""
+
+    if is_admin is not None:
+        if user_id == acting_admin_id and not is_admin:
+            raise ValueError("Cannot remove admin from your own account")
+        user.is_admin = is_admin
+
+    if is_subscriber is not None:
+        if is_subscriber:
+            grant_legacy_subscription(session, user_id)
+        else:
+            revoke_user_subscriber_access(session, user_id)
+
+    session.add(user)
+    session.flush()
+    session.refresh(user)
+    return user
 
 
 def _user_where(

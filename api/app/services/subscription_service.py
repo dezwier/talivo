@@ -110,6 +110,22 @@ def grant_legacy_subscription(
     return sub
 
 
+def revoke_user_subscriber_access(session: Session, user_id: int) -> None:
+    """
+    Backend-overrule premium for a user by revoking all subscription rows.
+    Caller must commit.
+    """
+    now = datetime.now(timezone.utc)
+    rows = session.exec(
+        select(Subscription).where(Subscription.user_id == user_id)
+    ).all()
+    for row in rows:
+        if row.revoked_at_utc is None:
+            row.revoked_at_utc = now
+            row.updated_at = now
+            session.add(row)
+
+
 def upsert_google_play_subscription(
     session: Session,
     user_id: int,
