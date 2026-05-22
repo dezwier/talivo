@@ -14,6 +14,32 @@ export const adminQueryKeys = {
   usersOverTime: (from: string, to: string, nativeSorted: string, learningSorted: string) =>
     ['admin', 'analytics', 'users-over-time', from, to, nativeSorted, learningSorted] as const,
 
+  userList: (
+    from: string,
+    to: string,
+    skip: number,
+    limit: number,
+    nativeSorted: string,
+    learningSorted: string,
+    search: string,
+    sortBy: string,
+    sortDir: string,
+  ) =>
+    [
+      'admin',
+      'users',
+      'list',
+      from,
+      to,
+      skip,
+      limit,
+      nativeSorted,
+      learningSorted,
+      search,
+      sortBy,
+      sortDir,
+    ] as const,
+
   exerciseDimensions: () => ['admin', 'analytics', 'exercise-dimensions'] as const,
 
   exercisesOverTime: (from: string, to: string, typesSorted: string, langsSorted: string) =>

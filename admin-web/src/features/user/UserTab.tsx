@@ -1,8 +1,15 @@
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Line } from 'react-chartjs-2'
 import { apiFetch } from '../../lib/api'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
+import {
+  deleteUserAdmin,
+  listUsersAdmin,
+  type UserAdminListItem,
+  type UserSortColumn,
+  type UserSortDir,
+} from '../../lib/contracts/adminUserContract'
 import {
   cumulativeCounts,
   fillBuckets,
@@ -11,6 +18,7 @@ import {
 } from '../../lib/dateBuckets'
 import { chartTheme } from '../../lib/chartTheme'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
+import { DeleteUserDialog } from './DeleteUserDialog'
 
 type DailyBucket = { date: string; count: number }
 type UsersOverTimeResponse = { buckets: DailyBucket[] }
@@ -20,11 +28,37 @@ type UserDimensionsResponse = {
   learning_languages: { language_code: string; language_name: string }[]
 }
 
+const SORT_COLUMNS: { key: UserSortColumn; label: string }[] = [
+  { key: 'id', label: 'ID' },
+  { key: 'username', label: 'Username' },
+  { key: 'email', label: 'Email' },
+  { key: 'created_at', label: 'Created' },
+  { key: 'lang_native', label: 'Native' },
+  { key: 'lang_learning', label: 'Learning' },
+  { key: 'is_admin', label: 'Admin' },
+  { key: 'trophy_write_count', label: 'Trophy write' },
+  { key: 'trophy_learn_count', label: 'Trophy learn' },
+  { key: 'trophy_graduate_count', label: 'Trophy grad' },
+]
+
 function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Failed to load'
 }
 
+function formatCreatedAt(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
 export function UserTab() {
+  const queryClient = useQueryClient()
   const defaultTo = useMemo(() => formatISODate(new Date()), [])
   const [from, setFrom] = useState(LINE_CHART_DEFAULT_FROM)
   const [to, setTo] = useState(defaultTo)
@@ -32,9 +66,19 @@ export function UserTab() {
 
   const [selectedNative, setSelectedNative] = useState<string[]>([])
   const [selectedLearning, setSelectedLearning] = useState<string[]>([])
+  const [search, setSearch] = useState('')
+
+  const [skip, setSkip] = useState(0)
+  const limit = 25
+  const [sortBy, setSortBy] = useState<UserSortColumn>('created_at')
+  const [sortDir, setSortDir] = useState<UserSortDir>('desc')
+
+  const [deleteTarget, setDeleteTarget] = useState<UserAdminListItem | null>(null)
+  const [deleteErr, setDeleteErr] = useState<string | null>(null)
 
   const nativeKey = useMemo(() => [...selectedNative].sort().join(','), [selectedNative])
   const learningKey = useMemo(() => [...selectedLearning].sort().join(','), [selectedLearning])
+  const searchTrimmed = search.trim()
 
   const dimQuery = useQuery({
     queryKey: adminQueryKeys.userDimensions(),
@@ -58,12 +102,58 @@ export function UserTab() {
     },
   })
 
+  const listQuery = useQuery({
+    queryKey: adminQueryKeys.userList(
+      from,
+      to,
+      skip,
+      limit,
+      nativeKey,
+      learningKey,
+      searchTrimmed,
+      sortBy,
+      sortDir,
+    ),
+    queryFn: () =>
+      listUsersAdmin({
+        from,
+        to,
+        nativeLanguages: selectedNative,
+        learningLanguages: selectedLearning,
+        search: searchTrimmed,
+        sortBy,
+        sortDir,
+        skip,
+        limit,
+      }),
+    placeholderData: keepPreviousData,
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (userId: number) => deleteUserAdmin(userId),
+    onSuccess: async () => {
+      setDeleteErr(null)
+      setDeleteTarget(null)
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'analytics'] })
+    },
+    onError: (e: unknown) => {
+      setDeleteErr(errMessage(e))
+    },
+  })
+
   const nativeLangs = dimQuery.data?.native_languages ?? []
   const learningLangs = dimQuery.data?.learning_languages ?? []
   const dimLoading = dimQuery.isPending
 
   const lineLoading = lineQuery.isPending
   const lineErr = lineQuery.isError ? errMessage(lineQuery.error) : null
+
+  const items = listQuery.data?.items ?? []
+  const total = listQuery.data?.total ?? 0
+  const tableLoading = listQuery.isPending && items.length === 0
+  const tableErr = listQuery.isError ? errMessage(listQuery.error) : null
+  const displayErr = tableErr ?? deleteErr
 
   const lineData = useMemo(() => {
     const buckets = lineQuery.data ?? []
@@ -85,6 +175,21 @@ export function UserTab() {
     }
   }, [lineQuery.data, cumulative])
 
+  function toggleSort(column: UserSortColumn) {
+    setSkip(0)
+    if (sortBy === column) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortBy(column)
+      setSortDir(column === 'username' || column === 'id' ? 'asc' : 'desc')
+    }
+  }
+
+  function sortIndicator(column: UserSortColumn): string {
+    if (sortBy !== column) return ''
+    return sortDir === 'asc' ? ' ▲' : ' ▼'
+  }
+
   return (
     <div className="analytics learn-layout">
       <aside className="panel learn-filters-sidebar">
@@ -92,12 +197,39 @@ export function UserTab() {
         <div className="learn-filters-stack">
           <div className="learn-filter-field">
             <span>From</span>
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => {
+                setSkip(0)
+                setFrom(e.target.value)
+              }}
+            />
           </div>
           <div className="learn-filter-field">
             <span>To</span>
-            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <input
+              type="date"
+              value={to}
+              onChange={(e) => {
+                setSkip(0)
+                setTo(e.target.value)
+              }}
+            />
           </div>
+          <label className="learn-filter-field">
+            <span>Search</span>
+            <input
+              type="search"
+              className="learn-filter-input"
+              placeholder="Username, email, name…"
+              value={search}
+              onChange={(e) => {
+                setSkip(0)
+                setSearch(e.target.value)
+              }}
+            />
+          </label>
           <MultiSelectDropdown
             title="Native language"
             loading={dimLoading}
@@ -108,7 +240,10 @@ export function UserTab() {
               label: `${lang.language_name} (${lang.language_code})`,
             }))}
             selected={selectedNative}
-            onChange={setSelectedNative}
+            onChange={(next) => {
+              setSkip(0)
+              setSelectedNative(next)
+            }}
           />
           <MultiSelectDropdown
             title="Learning language"
@@ -120,7 +255,10 @@ export function UserTab() {
               label: `${lang.language_name} (${lang.language_code})`,
             }))}
             selected={selectedLearning}
-            onChange={setSelectedLearning}
+            onChange={(next) => {
+              setSkip(0)
+              setSelectedLearning(next)
+            }}
           />
         </div>
       </aside>
@@ -176,7 +314,125 @@ export function UserTab() {
             )}
           </div>
         </section>
+
+        <section className="panel">
+          <div className="chart-panel-header">
+            <div className="chart-panel-header-text">
+              <h2>Users</h2>
+              <p className="muted">
+                Accounts created in the selected date range. Delete uses the same permanent removal as
+                account delete in the app.
+              </p>
+            </div>
+            <button type="button" className="btn" onClick={() => void listQuery.refetch()}>
+              Refresh
+            </button>
+          </div>
+          {displayErr && <p className="error">{displayErr}</p>}
+          {tableLoading ? (
+            <p className="muted">Loading…</p>
+          ) : (
+            <>
+              <p className="muted">
+                Showing {items.length} of {total}
+              </p>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      {SORT_COLUMNS.map((col) => (
+                        <th key={col.key}>
+                          <button
+                            type="button"
+                            className="th-sort-btn"
+                            onClick={() => toggleSort(col.key)}
+                          >
+                            {col.label}
+                            {sortIndicator(col.key)}
+                          </button>
+                        </th>
+                      ))}
+                      <th>Name</th>
+                      <th>Subscriber</th>
+                      <th>Daily goal</th>
+                      <th>Timezone</th>
+                      <th aria-label="Actions" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((row) => (
+                      <tr key={row.id}>
+                        <td>{row.id}</td>
+                        <td>{row.username}</td>
+                        <td title={row.email}>{row.email}</td>
+                        <td>{formatCreatedAt(row.created_at)}</td>
+                        <td>{row.lang_native}</td>
+                        <td>{row.lang_learning || '—'}</td>
+                        <td>{row.is_admin ? 'Yes' : '—'}</td>
+                        <td>{row.trophy_write_count}</td>
+                        <td>{row.trophy_learn_count}</td>
+                        <td>{row.trophy_graduate_count}</td>
+                        <td>{row.full_name ?? '—'}</td>
+                        <td>{row.is_subscriber ? 'Yes' : '—'}</td>
+                        <td>{row.daily_goal}</td>
+                        <td>{row.timezone ?? '—'}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn-sm btn-danger"
+                            disabled={deleteMutation.isPending}
+                            onClick={() => {
+                              setDeleteErr(null)
+                              setDeleteTarget(row)
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="pager">
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={skip === 0}
+                  onClick={() => setSkip(Math.max(0, skip - limit))}
+                >
+                  Previous
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={skip + limit >= total}
+                  onClick={() => setSkip(skip + limit)}
+                >
+                  Next
+                </button>
+              </div>
+            </>
+          )}
+        </section>
       </div>
+
+      <DeleteUserDialog
+        user={deleteTarget}
+        deleting={deleteMutation.isPending}
+        error={deleteErr}
+        onCancel={() => {
+          if (!deleteMutation.isPending) {
+            setDeleteTarget(null)
+            setDeleteErr(null)
+          }
+        }}
+        onConfirm={() => {
+          if (deleteTarget) {
+            deleteMutation.mutate(deleteTarget.id)
+          }
+        }}
+      />
     </div>
   )
 }

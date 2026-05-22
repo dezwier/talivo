@@ -52,6 +52,8 @@ from app.schemas.admin import (
     GrammarLemmaDimensionsResponse,
     LanguageCountRow,
     LemmasByLanguageResponse,
+    UserAdminListItem,
+    UserAdminListResponse,
     UserDimensionsResponse,
     UsersOverTimeResponse,
 )
@@ -98,7 +100,9 @@ from app.services.content_report_admin_service import (
     validate_content_report_filters,
 )
 from app.services.image_service import get_concept_image_url
-from app.services.user_service import award_trophies_for_period
+from app.services.admin_user_service import list_users_admin, validate_user_list_filters
+from app.services.subscription_service import get_subscriber_user_ids
+from app.services.user_service import award_trophies_for_period, delete_user_account
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -600,6 +604,97 @@ async def admin_user_dimensions(
             for code, name in learning_pairs
         ],
     )
+
+
+@router.get("/users", response_model=UserAdminListResponse)
+async def admin_users_list(
+    from_: str | None = Query(None, alias="from", description="Start date YYYY-MM-DD (inclusive)"),
+    to: str | None = Query(None, description="End date YYYY-MM-DD (inclusive)"),
+    native_language: list[str] | None = Query(
+        None,
+        description="Native language code(s); omit = all",
+    ),
+    learning_language: list[str] | None = Query(
+        None,
+        description="Learning language code(s); omit = all",
+    ),
+    search: str | None = Query(
+        None,
+        description="Case-insensitive match on username, email, or full name",
+    ),
+    sort_by: str = Query("created_at", description="Column to sort by"),
+    sort_dir: Literal["asc", "desc"] = Query("desc", description="Sort direction"),
+    skip: int = Query(0, ge=0),
+    limit: int = Query(50, ge=1, le=200),
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Paginated user list for the admin User tab table."""
+    try:
+        validate_user_list_filters(sort_by=sort_by, sort_dir=sort_dir)
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    try:
+        rows, total = list_users_admin(
+            session,
+            from_s=from_,
+            to_s=to,
+            native_languages=native_language,
+            learning_languages=learning_language,
+            search=search,
+            sort_by=sort_by,
+            sort_dir=sort_dir,
+            skip=skip,
+            limit=limit,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=http_status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
+    user_ids = [u.id for u in rows if u.id is not None]
+    subscriber_ids = get_subscriber_user_ids(session, user_ids)
+    items = [
+        UserAdminListItem(
+            id=user.id,
+            username=user.username,
+            email=user.email,
+            full_name=user.full_name,
+            lang_native=user.lang_native,
+            lang_learning=user.lang_learning,
+            created_at=user.created_at,
+            is_admin=user.is_admin,
+            is_subscriber=user.id in subscriber_ids,
+            timezone=user.timezone,
+            trophy_write_count=user.trophy_write_count,
+            trophy_learn_count=user.trophy_learn_count,
+            trophy_graduate_count=user.trophy_graduate_count,
+            daily_goal=user.daily_goal,
+        )
+        for user in rows
+    ]
+    return UserAdminListResponse(items=items, total=total)
+
+
+@router.delete("/users/{user_id}", status_code=http_status.HTTP_204_NO_CONTENT)
+async def admin_delete_user(
+    user_id: int,
+    current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Permanently delete a user (same data removal as app account delete)."""
+    if user_id == current_user.id:
+        raise HTTPException(
+            status_code=http_status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete your own admin account",
+        )
+    try:
+        delete_user_account(session, user_id)
+        return None
+    except ValueError as error:
+        raise HTTPException(status_code=http_status.HTTP_404_NOT_FOUND, detail=str(error)) from error
+    except Exception as error:
+        raise HTTPException(
+            status_code=http_status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to delete user: {str(error)}",
+        ) from error
 
 
 @router.get("/analytics/lemmas-by-language", response_model=LemmasByLanguageResponse)

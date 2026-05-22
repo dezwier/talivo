@@ -80,6 +80,30 @@ class UsersOverTimeResponse(BaseModel):
     buckets: List[DailyCountBucket]
 
 
+class UserAdminListItem(BaseModel):
+    """Single user row for the admin User tab table."""
+
+    id: int
+    username: str
+    email: str
+    full_name: Optional[str] = None
+    lang_native: str
+    lang_learning: str
+    created_at: datetime
+    is_admin: bool = False
+    is_subscriber: bool = False
+    timezone: Optional[str] = None
+    trophy_write_count: int = 0
+    trophy_learn_count: int = 0
+    trophy_graduate_count: int = 0
+    daily_goal: int = 10
+
+
+class UserAdminListResponse(BaseModel):
+    items: List[UserAdminListItem]
+    total: int = Field(..., ge=0)
+
+
 class LanguageCountRow(BaseModel):
     """Lemma count for one language code."""
 
