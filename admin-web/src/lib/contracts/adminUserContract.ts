@@ -71,6 +71,26 @@ export function listUsersAdmin(params: UserListParams): Promise<UserAdminListRes
   return apiFetch<UserAdminListResponse>(`/api/v1/admin/users?${q.toString()}`)
 }
 
+export type UserAdminUpdateRequest = {
+  username?: string
+  email?: string
+  full_name?: string | null
+  lang_native?: string
+  lang_learning?: string
+  is_admin?: boolean
+  is_subscriber?: boolean
+}
+
+export async function updateUserAdmin(
+  userId: number,
+  body: UserAdminUpdateRequest,
+): Promise<UserAdminListItem> {
+  return apiFetch<UserAdminListItem>(`/api/v1/admin/users/${userId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  })
+}
+
 export async function deleteUserAdmin(userId: number): Promise<void> {
   await apiFetch<void>(`/api/v1/admin/users/${userId}`, { method: 'DELETE' })
 }

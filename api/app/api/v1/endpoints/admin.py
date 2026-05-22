@@ -54,6 +54,7 @@ from app.schemas.admin import (
     LemmasByLanguageResponse,
     UserAdminListItem,
     UserAdminListResponse,
+    UserAdminUpdateRequest,
     UserDimensionsResponse,
     UsersOverTimeResponse,
 )
@@ -100,7 +101,11 @@ from app.services.content_report_admin_service import (
     validate_content_report_filters,
 )
 from app.services.image_service import get_concept_image_url
-from app.services.admin_user_service import list_users_admin, validate_user_list_filters
+from app.services.admin_user_service import (
+    list_users_admin,
+    update_user_admin,
+    validate_user_list_filters,
+)
 from app.services.subscription_service import get_subscriber_user_ids
 from app.services.user_service import award_trophies_for_period, delete_user_account
 
@@ -671,6 +676,60 @@ async def admin_users_list(
         for user in rows
     ]
     return UserAdminListResponse(items=items, total=total)
+
+
+def _user_admin_list_item(session: Session, user: User) -> UserAdminListItem:
+    subscriber_ids = get_subscriber_user_ids(session, [user.id])
+    return UserAdminListItem(
+        id=user.id,
+        username=user.username,
+        email=user.email,
+        full_name=user.full_name,
+        lang_native=user.lang_native,
+        lang_learning=user.lang_learning,
+        created_at=user.created_at,
+        is_admin=user.is_admin,
+        is_subscriber=user.id in subscriber_ids,
+        timezone=user.timezone,
+        trophy_write_count=user.trophy_write_count,
+        trophy_learn_count=user.trophy_learn_count,
+        trophy_graduate_count=user.trophy_graduate_count,
+        daily_goal=user.daily_goal,
+    )
+
+
+@router.patch("/users/{user_id}", response_model=UserAdminListItem)
+async def admin_update_user(
+    user_id: int,
+    body: UserAdminUpdateRequest,
+    current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Update profile fields for a user (admin User tab edit dialog)."""
+    try:
+        user = update_user_admin(
+            session,
+            user_id=user_id,
+            acting_admin_id=current_user.id,
+            username=body.username,
+            email=str(body.email) if body.email is not None else None,
+            full_name=body.full_name,
+            lang_native=body.lang_native,
+            lang_learning=body.lang_learning,
+            is_admin=body.is_admin,
+            is_subscriber=body.is_subscriber,
+        )
+        session.commit()
+        session.refresh(user)
+    except ValueError as error:
+        detail = str(error)
+        status = (
+            http_status.HTTP_404_NOT_FOUND
+            if detail == "User not found"
+            else http_status.HTTP_400_BAD_REQUEST
+        )
+        raise HTTPException(status_code=status, detail=detail) from error
+    return _user_admin_list_item(session, user)
 
 
 @router.delete("/users/{user_id}", status_code=http_status.HTTP_204_NO_CONTENT)

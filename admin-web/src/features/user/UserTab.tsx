@@ -19,6 +19,7 @@ import {
 import { chartTheme } from '../../lib/chartTheme'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
 import { DeleteUserDialog } from './DeleteUserDialog'
+import { EditUserDialog } from './EditUserDialog'
 
 type DailyBucket = { date: string; count: number }
 type UsersOverTimeResponse = { buckets: DailyBucket[] }
@@ -40,6 +41,10 @@ const SORT_COLUMNS: { key: UserSortColumn; label: string }[] = [
   { key: 'trophy_learn_count', label: 'Trophy learn' },
   { key: 'trophy_graduate_count', label: 'Trophy grad' },
 ]
+
+const SORT_COLUMNS_BEFORE_NAME = SORT_COLUMNS.slice(0, 2)
+const SORT_COLUMNS_BEFORE_SUBSCRIBER = SORT_COLUMNS.slice(2, 7)
+const SORT_COLUMNS_AFTER_SUBSCRIBER = SORT_COLUMNS.slice(7)
 
 function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Failed to load'
@@ -75,6 +80,7 @@ export function UserTab() {
 
   const [deleteTarget, setDeleteTarget] = useState<UserAdminListItem | null>(null)
   const [deleteErr, setDeleteErr] = useState<string | null>(null)
+  const [editTarget, setEditTarget] = useState<UserAdminListItem | null>(null)
 
   const nativeKey = useMemo(() => [...selectedNative].sort().join(','), [selectedNative])
   const learningKey = useMemo(() => [...selectedLearning].sort().join(','), [selectedLearning])
@@ -144,6 +150,27 @@ export function UserTab() {
 
   const nativeLangs = dimQuery.data?.native_languages ?? []
   const learningLangs = dimQuery.data?.learning_languages ?? []
+  const languageOptions = useMemo(() => {
+    const byCode = new Map<string, { language_code: string; language_name: string }>()
+    for (const lang of [...nativeLangs, ...learningLangs]) {
+      byCode.set(lang.language_code, lang)
+    }
+    for (const row of listQuery.data?.items ?? []) {
+      if (row.lang_native && !byCode.has(row.lang_native)) {
+        byCode.set(row.lang_native, {
+          language_code: row.lang_native,
+          language_name: row.lang_native.toUpperCase(),
+        })
+      }
+      if (row.lang_learning && !byCode.has(row.lang_learning)) {
+        byCode.set(row.lang_learning, {
+          language_code: row.lang_learning,
+          language_name: row.lang_learning.toUpperCase(),
+        })
+      }
+    }
+    return [...byCode.values()]
+  }, [nativeLangs, learningLangs, listQuery.data?.items])
   const dimLoading = dimQuery.isPending
 
   const lineLoading = lineQuery.isPending
@@ -340,7 +367,7 @@ export function UserTab() {
                 <table className="data-table">
                   <thead>
                     <tr>
-                      {SORT_COLUMNS.map((col) => (
+                      {SORT_COLUMNS_BEFORE_NAME.map((col) => (
                         <th key={col.key}>
                           <button
                             type="button"
@@ -353,7 +380,31 @@ export function UserTab() {
                         </th>
                       ))}
                       <th>Name</th>
+                      {SORT_COLUMNS_BEFORE_SUBSCRIBER.map((col) => (
+                        <th key={col.key}>
+                          <button
+                            type="button"
+                            className="th-sort-btn"
+                            onClick={() => toggleSort(col.key)}
+                          >
+                            {col.label}
+                            {sortIndicator(col.key)}
+                          </button>
+                        </th>
+                      ))}
                       <th>Subscriber</th>
+                      {SORT_COLUMNS_AFTER_SUBSCRIBER.map((col) => (
+                        <th key={col.key}>
+                          <button
+                            type="button"
+                            className="th-sort-btn"
+                            onClick={() => toggleSort(col.key)}
+                          >
+                            {col.label}
+                            {sortIndicator(col.key)}
+                          </button>
+                        </th>
+                      ))}
                       <th>Daily goal</th>
                       <th>Timezone</th>
                       <th aria-label="Actions" />
@@ -364,30 +415,40 @@ export function UserTab() {
                       <tr key={row.id}>
                         <td>{row.id}</td>
                         <td>{row.username}</td>
+                        <td>{row.full_name ?? '—'}</td>
                         <td title={row.email}>{row.email}</td>
                         <td>{formatCreatedAt(row.created_at)}</td>
                         <td>{row.lang_native}</td>
                         <td>{row.lang_learning || '—'}</td>
                         <td>{row.is_admin ? 'Yes' : '—'}</td>
+                        <td>{row.is_subscriber ? 'Yes' : '—'}</td>
                         <td>{row.trophy_write_count}</td>
                         <td>{row.trophy_learn_count}</td>
                         <td>{row.trophy_graduate_count}</td>
-                        <td>{row.full_name ?? '—'}</td>
-                        <td>{row.is_subscriber ? 'Yes' : '—'}</td>
                         <td>{row.daily_goal}</td>
                         <td>{row.timezone ?? '—'}</td>
                         <td>
-                          <button
-                            type="button"
-                            className="btn-sm btn-danger"
-                            disabled={deleteMutation.isPending}
-                            onClick={() => {
-                              setDeleteErr(null)
-                              setDeleteTarget(row)
-                            }}
-                          >
-                            Delete
-                          </button>
+                          <div className="concepts-actions-cell">
+                            <button
+                              type="button"
+                              className="btn-sm"
+                              disabled={deleteMutation.isPending}
+                              onClick={() => setEditTarget(row)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-sm btn-danger"
+                              disabled={deleteMutation.isPending}
+                              onClick={() => {
+                                setDeleteErr(null)
+                                setDeleteTarget(row)
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -416,6 +477,17 @@ export function UserTab() {
           )}
         </section>
       </div>
+
+      <EditUserDialog
+        user={editTarget}
+        languageOptions={languageOptions}
+        onCancel={() => setEditTarget(null)}
+        onSaved={async () => {
+          setEditTarget(null)
+          await queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+          await queryClient.invalidateQueries({ queryKey: ['admin', 'analytics'] })
+        }}
+      />
 
       <DeleteUserDialog
         user={deleteTarget}

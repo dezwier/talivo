@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, ConfigDict
 
 
 class DailyCountBucket(BaseModel):
@@ -102,6 +102,18 @@ class UserAdminListItem(BaseModel):
 class UserAdminListResponse(BaseModel):
     items: List[UserAdminListItem]
     total: int = Field(..., ge=0)
+
+
+class UserAdminUpdateRequest(BaseModel):
+    """Partial update for a user row in the admin User tab."""
+
+    username: Optional[str] = Field(None, min_length=3, max_length=50)
+    email: Optional[EmailStr] = None
+    full_name: Optional[str] = Field(None, max_length=200)
+    lang_native: Optional[str] = Field(None, max_length=8)
+    lang_learning: Optional[str] = Field(None, max_length=8)
+    is_admin: Optional[bool] = None
+    is_subscriber: Optional[bool] = None
 
 
 class LanguageCountRow(BaseModel):

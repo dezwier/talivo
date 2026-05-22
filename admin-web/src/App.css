@@ -1216,7 +1216,8 @@ select {
 }
 
 .concept-edit-form input,
-.concept-edit-form textarea {
+.concept-edit-form textarea,
+.concept-edit-form select {
   font: inherit;
   padding: 0.45rem 0.55rem;
   border: 1px solid var(--border-strong);
