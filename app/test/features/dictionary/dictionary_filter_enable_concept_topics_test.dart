@@ -43,6 +43,21 @@ void main() {
       expect(controller.showLemmasWithoutTopic, isTrue);
     });
 
+    test('absorbNewlyIntroducedTopicIds unions only brand-new decks', () {
+      controller.batchUpdateFilters(
+        topicIds: {1, 2},
+        showLemmasWithoutTopic: false,
+      );
+
+      final changed = controller.absorbNewlyIntroducedTopicIds(
+        {1, 2, 3},
+        previouslyAvailable: {1, 2},
+      );
+
+      expect(changed, isTrue);
+      expect(controller.selectedTopicIds, {1, 2, 3});
+    });
+
     test('no-op when filters already cover the concept', () {
       controller.batchUpdateFilters(
         topicIds: {5},

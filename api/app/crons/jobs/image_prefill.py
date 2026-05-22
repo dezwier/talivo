@@ -344,11 +344,6 @@ def run(
     publish_base = (settings.assets_publish_base_url or "").strip()
     if publish_base:
         header_lines.append(f"  publish-to-web: {publish_base}")
-    elif is_railway_runtime():
-        header_lines.append(
-            "  WARNING: ASSETS_PUBLISH_BASE_URL is unset — images save on this worker "
-            "but admin/Flutter read /assets/ from the web API volume"
-        )
     header_lines.append(f"  candidates: {n_candidates}")
     if priority_topics is not None:
         scope = "listed topics only" if topics_only is not None else "prioritize listed topics first"

@@ -120,9 +120,22 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
         bool? showLemmasWithoutTopic,
         Set<String>? learningStatus,
       }) async {
+        final nextTopicIds = topicIds ?? learn.selectedTopicIds;
+        final nextShowWithoutTopic =
+            showLemmasWithoutTopic ?? learn.showLemmasWithoutTopic;
+        final nextLearningStatus =
+            learningStatus ?? learn.selectedLearningStatus;
         final scriptsForState = learningLang.isEmpty || allCodes.length <= 1
             ? <String>{}
             : Set<String>.from(scriptCodes.codes);
+        final scriptChanged = learningLang.isNotEmpty &&
+            allCodes.length > 1 &&
+            !setEquals(scriptsForState, learn.selectedLearningScriptCodes);
+        final hasChanges = !setEquals(nextTopicIds, learn.selectedTopicIds) ||
+            nextShowWithoutTopic != learn.showLemmasWithoutTopic ||
+            !setEquals(nextLearningStatus, learn.selectedLearningStatus) ||
+            scriptChanged;
+        if (!hasChanges) return;
         learn.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,

@@ -127,6 +127,27 @@ class DictionaryFilterController extends ChangeNotifier with BaseFilterStateMixi
     }
   }
 
+  /// Adds newly available topic deck ids to the active selection (e.g. new deck).
+  /// Returns true when selection changed (triggers a dictionary reload).
+  bool absorbNewlyIntroducedTopicIds(
+    Set<int> allTopicIds, {
+    Set<int>? previouslyAvailable,
+  }) {
+    if (previouslyAvailable == null || previouslyAvailable.isEmpty) {
+      return false;
+    }
+    final newIds = allTopicIds.difference(previouslyAvailable);
+    if (newIds.isEmpty) return false;
+    final validSelected = _selectedTopicIds.intersection(allTopicIds);
+    final next = validSelected.union(newIds);
+    if (next.length == _selectedTopicIds.length &&
+        next.containsAll(_selectedTopicIds)) {
+      return false;
+    }
+    setTopicFilter(next);
+    return true;
+  }
+
   /// Turns on filter chips for a newly created/edited concept so it stays visible.
   ///
   /// [topicIds] — deck ids on the concept; empty means no-topic-only.

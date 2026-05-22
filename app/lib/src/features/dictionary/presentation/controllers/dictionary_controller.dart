@@ -183,6 +183,15 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         topicIds: topicIds,
         hasNoTopic: hasNoTopic,
       );
+
+  bool absorbNewlyIntroducedTopicIds(
+    Set<int> allTopicIds, {
+    Set<int>? previouslyAvailable,
+  }) =>
+      _filterController.absorbNewlyIntroducedTopicIds(
+        allTopicIds,
+        previouslyAvailable: previouslyAvailable,
+      );
   void setShowLemmasWithoutTopic(bool show) =>
       _filterController.setShowLemmasWithoutTopic(show);
   void setHasImages(bool has) => _filterController.setHasImages(has);

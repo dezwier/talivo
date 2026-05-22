@@ -26,7 +26,6 @@ from app.services.admin_concept_service import (
     resolve_concept_ids_for_admin_filters,
     validate_concept_list_filters,
 )
-from app.utils.railway_remote import is_railway_runtime
 
 ALLOWED_JOB_TYPES = frozenset(
     {"image_prefill", "lemma_prefill", "grammar_breakdown_prefill"}
@@ -674,14 +673,6 @@ def execute_admin_cron_run(run_id: str, *, tee_stdout: bool = False) -> None:
         publish_base = (app_settings.assets_publish_base_url or "").strip()
         if publish_base:
             store.append_log(run_id, f"Publishing generated images to web API: {publish_base}")
-        elif is_railway_runtime():
-            store.append_log(
-                run_id,
-                "WARNING: ASSETS_PUBLISH_BASE_URL is unset — images save on this worker "
-                "but admin/Flutter load /assets/ from the web API volume. Set "
-                "ASSETS_PUBLISH_BASE_URL to your public web API URL (e.g. "
-                "https://archipelago-production.up.railway.app).",
-            )
 
     with _ADMIN_CRON_EXEC_LOCK:
         _execute_run(
@@ -717,8 +708,16 @@ def _dispatch_admin_cron_run_in_thread(run_id: str) -> None:
     thread.start()
 
 
-async def enqueue_admin_cron_run(arq_redis: Any, run_id: str) -> None:
-    """Enqueue admin prefill execution on the dedicated admin_cron ARQ queue."""
+async def enqueue_admin_cron_run(
+    arq_redis: Any,
+    run_id: str,
+    *,
+    job_type: AdminCronJobType,
+) -> None:
+    """Enqueue admin prefill execution. Image prefill uses the user worker queue."""
+    if job_type == "image_prefill":
+        await arq_redis.enqueue_job("admin_cron_prefill_task", run_id)
+        return
     await arq_redis.enqueue_job(
         "admin_cron_prefill_task",
         run_id,
@@ -774,10 +773,15 @@ async def start_run(
     }
     store.create_run(run_row)
     store.set_active_run(job_type, run_id)
+    if job_type == "image_prefill":
+        store.append_log(
+            run_id,
+            "Queued on user worker (same queue and assets path as app image generation).",
+        )
 
     if arq_redis is not None:
         try:
-            await enqueue_admin_cron_run(arq_redis, run_id)
+            await enqueue_admin_cron_run(arq_redis, run_id, job_type=job_type)
         except Exception as exc:
             _mark_run_failed(run_id, job_type, f"Failed to enqueue admin cron job: {exc}")
             raise InfrastructureError(

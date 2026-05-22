@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_controller.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/language_visibility_manager.dart';
@@ -17,6 +19,7 @@ class DictionaryScreenDataHelper {
   final Function(bool) setIsLoadingTopics;
   final Function() onControllerChanged;
   final VoidCallback setState;
+  final Future<void> Function()? onFiltersAutoAdjusted;
 
   DictionaryScreenDataHelper({
     required this.controller,
@@ -28,6 +31,7 @@ class DictionaryScreenDataHelper {
     required this.setIsLoadingTopics,
     required this.onControllerChanged,
     required this.setState,
+    this.onFiltersAutoAdjusted,
   });
 
   void loadLanguages() {
@@ -101,20 +105,25 @@ class DictionaryScreenDataHelper {
         // User had "all" selected (e.g. before login); expand to include new topics (e.g. private after login)
         controller.setTopicFilter(topicIds);
       } else {
-        // Remove stale ids; auto-enable any newly introduced topic decks.
+        var adjusted = controller.absorbNewlyIntroducedTopicIds(
+          topicIds,
+          previouslyAvailable: oldAvailable,
+        );
         final validSelectedIds = controller.selectedTopicIds.intersection(topicIds);
-        final newTopicIds = topicIds.difference(oldAvailable ?? const <int>{});
-        if (newTopicIds.isNotEmpty) {
-          controller.setTopicFilter(validSelectedIds.union(newTopicIds));
-        } else if (validSelectedIds.length != controller.selectedTopicIds.length) {
+        if (validSelectedIds.length != controller.selectedTopicIds.length) {
           if (validSelectedIds.isEmpty && topics.isNotEmpty) {
             controller.setTopicFilter(topicIds);
           } else {
             controller.setTopicFilter(validSelectedIds);
           }
+          adjusted = true;
+        }
+        if (adjusted) {
+          final persist = onFiltersAutoAdjusted;
+          if (persist != null) unawaited(persist());
         }
       }
-      
+
       setState();
     });
   }
