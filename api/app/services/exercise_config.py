@@ -77,23 +77,15 @@ NEW_CARDS_EXERCISE_CONFIG: List[Dict[str, Any]] = [
         'parameters': None
     },
     
-    # 6. Close exercise with 33% of words missing: one per concept
+    # 6. Close exercise with 50% of words missing: one per concept
     {
         'types': [ExerciseType.CLOSE_EXERCISE.value],
         'per_concept': True,
         'parameters': {
-            'blankPercentage': 0.33
+            'blankPercentage': 0.50
         }
     },
-    
-    # 7. Close exercise with 66% of words missing: one per concept
-    {
-        'types': [ExerciseType.CLOSE_EXERCISE.value],
-        'per_concept': True,
-        'parameters': {
-            'blankPercentage': 0.66
-        }
-    },
+
 ]
 
 
@@ -137,14 +129,7 @@ DRAWER_SINGLE_EXERCISE_CONFIG: List[Dict[str, Any]] = [
         'types': [ExerciseType.CLOSE_EXERCISE.value],
         'per_concept': True,
         'parameters': {
-            'blankPercentage': 0.33
-        }
-    },
-    {
-        'types': [ExerciseType.CLOSE_EXERCISE.value],
-        'per_concept': True,
-        'parameters': {
-            'blankPercentage': 0.66
+            'blankPercentage': 0.5
         }
     },
 ]
