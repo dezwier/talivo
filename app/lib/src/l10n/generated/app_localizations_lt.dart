@@ -1947,7 +1947,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get premiumSubscribeComingSoon =>
-      'Premium funkcijos bus atvertos vėliau';
+      'Programėlė paleista 2026 m. pavasarį. Premium funkcijos bus atvertos 2026 m. vasarą.';
 
   @override
   String get premiumSectionCards => 'Kortelių kūrimas';

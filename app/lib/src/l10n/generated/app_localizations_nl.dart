@@ -1946,7 +1946,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get premiumSubscribeComingSoon =>
-      'Premium-functies worden later beschikbaar gesteld';
+      'De app is gelanceerd in het voorjaar van 2026. Premium-functies worden in de zomer van 2026 beschikbaar gesteld.';
 
   @override
   String get premiumSectionCards => 'Kaarten maken';

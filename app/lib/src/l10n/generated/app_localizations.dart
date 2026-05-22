@@ -3583,7 +3583,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumSubscribeComingSoon.
   ///
   /// In en, this message translates to:
-  /// **'Premium features will be opened up later'**
+  /// **'The app launched in spring 2026. Premium features will be opened up in summer 2026.'**
   String get premiumSubscribeComingSoon;
 
   /// No description provided for @premiumSectionCards.

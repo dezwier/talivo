@@ -1939,7 +1939,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumSubscribeComingSoon =>
-      'Premium features will be opened up later';
+      'The app launched in spring 2026. Premium features will be opened up in summer 2026.';
 
   @override
   String get premiumSectionCards => 'Card creation';
