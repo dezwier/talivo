@@ -145,12 +145,29 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     if (!_controller.isLoggedIn) return;
     if (_controller.slotCount >= _controller.maxSlotsForCreate) {
       final isSubscriber = _authProvider?.currentUser?.isSubscriber ?? false;
-      if (!isSubscriber) {
+      if (_controller.isDailyQuotaLimitingSlots) {
+        final remaining = _controller.cardsRemainingToday ?? 0;
+        if (remaining == 0) {
+          if (!isSubscriber) {
+            showPremiumComparisonDrawer(context);
+          } else {
+            AppSnackbar.showError(
+              context,
+              l10n.createEditQuotaExceededMessage,
+            );
+          }
+        } else {
+          AppSnackbar.showError(
+            context,
+            l10n.createEditQuotaInfoNoLimit(remaining),
+          );
+        }
+      } else if (!isSubscriber) {
         showPremiumComparisonDrawer(context);
       } else {
         AppSnackbar.showSuccess(
           context,
-          AppLocalizations.of(context)!.createMaxCardsPerBatchHint,
+          l10n.createMaxCardsPerBatchHint,
         );
       }
       return;
@@ -475,6 +492,14 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     );
     final atLimit = _controller.slotCount >= _controller.maxSlotsForCreate;
     final l10n = AppLocalizations.of(context)!;
+    final tooltipMessage = atLimit
+        ? (_controller.isDailyQuotaLimitingSlots
+            ? ((_controller.cardsRemainingToday ?? 0) == 0
+                ? l10n.createEditQuotaExceededMessage
+                : l10n.createEditQuotaInfoNoLimit(
+                    _controller.cardsRemainingToday!))
+            : l10n.createMaxCardsPerBatchHint)
+        : null;
     final child = Material(
       color: Colors.transparent,
       child: InkWell(
@@ -491,9 +516,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ),
       ),
     );
-    if (atLimit) {
+    if (atLimit && tooltipMessage != null) {
       return Tooltip(
-        message: l10n.createMaxCardsPerBatchHint,
+        message: tooltipMessage,
         child: child,
       );
     }

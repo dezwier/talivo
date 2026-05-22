@@ -424,34 +424,6 @@ class SettingsAppTab extends StatelessWidget {
                 InkWell(
                   onTap: () async {
                     await auth.updatePushPreferences(
-                      pushCardCreationEnabled: !user.pushCardCreationEnabled,
-                    );
-                  },
-                  child: Row(
-                    children: [
-                      Checkbox(
-                        value: user.pushCardCreationEnabled,
-                        visualDensity: checkboxDensity,
-                        materialTapTargetSize: MaterialTapTargetSize.padded,
-                        onChanged: (value) async {
-                          if (value != null) await auth.updatePushPreferences(pushCardCreationEnabled: value);
-                        },
-                      ),
-                      Flexible(
-                        child: Text(
-                          l10n.settingsNotificationsCardCreation,
-                          style: smallLabelStyle,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.left,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 2),
-                InkWell(
-                  onTap: () async {
-                    await auth.updatePushPreferences(
                       pushCardsDueEnabled: !user.pushCardsDueEnabled,
                     );
                   },

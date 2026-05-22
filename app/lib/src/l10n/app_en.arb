@@ -816,7 +816,6 @@
   "settingsProfileDescription": "Tap to change your profile photo.",
   "settingsTitle": "Settings",
   "settingsNotificationsTitle": "Push notifications",
-  "settingsNotificationsCardCreation": "Card creation",
   "settingsNotificationsCardsDue": "Cards due for review",
   "settingsNotificationsCardsDueMessage": "A review is waiting for you!",
   "settingsNotificationsDailyReminder": "Daily reminder",
