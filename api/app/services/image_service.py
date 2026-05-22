@@ -17,6 +17,7 @@ _EXIF_DATETIME_ORIGINAL = 36867
 _EXIF_DATETIME = 306
 
 from app.core.config import settings
+from app.services.platform_config import get_gemini_image_model
 from app.utils.assets_utils import ensure_assets_directory, ensure_concept_assets_directory
 from app.models.models import Concept, Topic
 from app.schemas.concept import GenerateImageRequest
@@ -99,7 +100,7 @@ def generate_image_with_gemini(prompt: str) -> tuple[bytes, dict[str, Any]]:
     # Use Gemini's native API endpoint for image generation (OpenAI-compatible format)
     # Note: Imagen currently only available via OpenAI-compatible endpoint
     base_url = "https://generativelanguage.googleapis.com/v1beta/openai/images/generations"
-    model_name = IMAGEN_ULTRA_MODEL_NAME
+    model_name = get_gemini_image_model()
     
     # Use both query parameter (like other Gemini endpoints) and Authorization header (required by endpoint)
     headers = {

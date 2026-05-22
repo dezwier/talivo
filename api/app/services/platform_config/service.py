@@ -105,12 +105,52 @@ def get_gemini_grammar_tag_temperature() -> float:
     return get_float(PlatformConfigKey.GEMINI_GRAMMAR_TAG_TEMPERATURE)
 
 
+_DEFAULT_GRAMMAR_ARTICLE_MODEL = "gemini-2.5-pro"
+_DEFAULT_IMAGEN_MODEL = "imagen-4.0-ultra-generate-001"
+
+
+def get_gemini_grammar_article_model() -> str:
+    """Grammar articles cron model; empty means gemini-2.5-pro."""
+    override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL)
+    if override:
+        return override
+    return _DEFAULT_GRAMMAR_ARTICLE_MODEL
+
+
+def get_gemini_grammar_article_temperature() -> float:
+    return get_float(PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_TEMPERATURE)
+
+
+def get_gemini_grammar_breakdown_model() -> str:
+    """Grammar breakdown model; empty means use default gemini model."""
+    override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL)
+    if override:
+        return override
+    return get_gemini_model()
+
+
+def get_gemini_grammar_breakdown_temperature() -> float:
+    return get_float(PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE)
+
+
+def get_gemini_image_model() -> str:
+    model = get_str(PlatformConfigKey.GEMINI_IMAGE_MODEL)
+    return model or _DEFAULT_IMAGEN_MODEL
+
+
 def _resolved_effective_for_admin(enum_key: PlatformConfigKey, stored_effective: Any) -> Any | None:
     """Runtime value when it differs from the stored override/default shown in the admin form."""
-    if enum_key == PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL:
-        resolved = get_gemini_grammar_tag_model()
-        if resolved != stored_effective:
-            return resolved
+    resolvers: dict[PlatformConfigKey, Any] = {
+        PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL: get_gemini_grammar_tag_model,
+        PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL: get_gemini_grammar_article_model,
+        PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL: get_gemini_grammar_breakdown_model,
+    }
+    resolver = resolvers.get(enum_key)
+    if resolver is None:
+        return None
+    resolved = resolver()
+    if resolved != stored_effective:
+        return resolved
     return None
 
 

@@ -13,13 +13,17 @@ from app.models.models import User
 from app.services.platform_config import (
     PlatformConfigKey,
     apply_patch,
+    get_gemini_grammar_article_model,
+    get_gemini_grammar_breakdown_model,
     get_gemini_grammar_tag_model,
     get_gemini_grammar_tag_temperature,
+    get_gemini_image_model,
     get_gemini_model,
     get_int,
     get_raw,
     reset_cache_for_tests,
 )
+from app.services.platform_config.service import _DEFAULT_GRAMMAR_ARTICLE_MODEL
 from app.services.platform_config.registry import REGISTRY
 
 
@@ -163,6 +167,49 @@ def test_admin_grammar_tag_model_shows_resolved_effective(client: TestClient):
     tag_temp = by_key[PlatformConfigKey.GEMINI_GRAMMAR_TAG_TEMPERATURE.value]
     assert tag_temp["effective"] == 0.0
     assert tag_temp["default"] == 0.0
+
+
+def test_grammar_article_model_defaults_to_pro():
+    reset_cache_for_tests()
+    assert get_gemini_grammar_article_model() == _DEFAULT_GRAMMAR_ARTICLE_MODEL
+
+
+def test_grammar_breakdown_model_inherits_default_gemini_model():
+    reset_cache_for_tests()
+    assert get_gemini_grammar_breakdown_model() == get_gemini_model()
+
+
+def test_gemini_image_model_default():
+    reset_cache_for_tests()
+    assert get_gemini_image_model() == "imagen-4.0-ultra-generate-001"
+
+
+def test_admin_grammar_article_model_shows_resolved_effective(client: TestClient):
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        headers, _ = _admin_headers(session)
+
+    get_resp = client.get("/api/v1/admin/platform-config", headers=headers)
+    assert get_resp.status_code == 200
+    by_key = {i["key"]: i for i in get_resp.json()["items"]}
+    article_model = by_key[PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL.value]
+    assert article_model["effective"] == ""
+    assert article_model["resolved_effective"] == _DEFAULT_GRAMMAR_ARTICLE_MODEL
+    breakdown_model = by_key[PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL.value]
+    assert breakdown_model["effective"] == ""
+    assert breakdown_model["resolved_effective"] == get_gemini_model()
+
+
+def test_validate_rejects_invalid_imagen_model():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        with pytest.raises(ValueError):
+            apply_patch(
+                session,
+                {PlatformConfigKey.GEMINI_IMAGE_MODEL.value: "gemini-3-flash-preview"},
+                admin_user_id=admin_id,
+            )
 
 
 def test_admin_patch_unknown_key_400(client: TestClient):
