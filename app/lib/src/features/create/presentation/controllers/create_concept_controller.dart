@@ -172,14 +172,27 @@ class CreateConceptController extends ChangeNotifier {
   /// Remaining concept creations allowed today. Null until quota is loaded.
   int? get cardsRemainingToday => _cardsRemainingToday;
 
-  /// Max card slots in create screen (batch size only).
-  /// Free users can prepare up to 5 cards, premium users up to 20 cards.
-  /// Daily quota is enforced during creation, not while adding slots.
-  int get maxSlotsForCreate {
+  /// Tier batch cap only (free: 5, premium: 20).
+  int get tierBatchSlotCap {
     if (!_authProvider.isLoggedIn) return 1;
-    final user = _authProvider.currentUser!;
-    final tierCap = user.isSubscriber ? 20 : 5;
-    return tierCap;
+    return _authProvider.currentUser!.isSubscriber ? 20 : 5;
+  }
+
+  /// Max card slots in create screen: min([tierBatchSlotCap], [cardsRemainingToday]).
+  /// Always at least 1 so the UI keeps a single input card.
+  int get maxSlotsForCreate {
+    final tierCap = tierBatchSlotCap;
+    final remaining = _cardsRemainingToday;
+    if (remaining == null) return tierCap;
+    return max(1, min(tierCap, remaining));
+  }
+
+  /// True when daily quota (not tier batch size) caps [maxSlotsForCreate].
+  bool get isDailyQuotaLimitingSlots {
+    if (!_authProvider.isLoggedIn) return false;
+    final remaining = _cardsRemainingToday;
+    if (remaining == null) return false;
+    return remaining < tierBatchSlotCap;
   }
 
   bool get isLemmaGenerationInProgress => _isLemmaGenerationInProgress;

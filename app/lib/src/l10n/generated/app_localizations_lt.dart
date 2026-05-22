@@ -2011,9 +2011,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get settingsNotificationsTitle => 'Stumdomieji pranešimai';
 
   @override
-  String get settingsNotificationsCardCreation => 'Kortelė sukurta';
-
-  @override
   String get settingsNotificationsCardsDue => 'Kortelės laukia peržiūros';
 
   @override

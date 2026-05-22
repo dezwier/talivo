@@ -2002,9 +2002,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsNotificationsTitle => 'Pushmeldingen';
 
   @override
-  String get settingsNotificationsCardCreation => 'Kaart aangemaakt';
-
-  @override
   String get settingsNotificationsCardsDue => 'Kaarten klaar om te herhalen';
 
   @override

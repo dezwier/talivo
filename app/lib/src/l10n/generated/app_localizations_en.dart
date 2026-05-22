@@ -1997,9 +1997,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsNotificationsTitle => 'Push notifications';
 
   @override
-  String get settingsNotificationsCardCreation => 'Card creation';
-
-  @override
   String get settingsNotificationsCardsDue => 'Cards due for review';
 
   @override

@@ -3640,12 +3640,6 @@ abstract class AppLocalizations {
   /// **'Push notifications'**
   String get settingsNotificationsTitle;
 
-  /// No description provided for @settingsNotificationsCardCreation.
-  ///
-  /// In en, this message translates to:
-  /// **'Card creation'**
-  String get settingsNotificationsCardCreation;
-
   /// No description provided for @settingsNotificationsCardsDue.
   ///
   /// In en, this message translates to:
