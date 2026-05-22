@@ -255,7 +255,7 @@ async def admin_cron_prefill_task(ctx: dict, run_id: str) -> None:
 class WorkerSettings:
     """ARQ worker settings. Run with: arq app.worker.WorkerSettings"""
     redis_settings = RedisSettings.from_dsn(settings.redis_url or "redis://localhost:6379")
-    functions = [lemma_task, image_task, grammar_breakdown_task, admin_cron_prefill_task]
+    functions = [lemma_task, image_task, grammar_breakdown_task]
 
 
 class AdminCronWorkerSettings:

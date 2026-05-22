@@ -8,6 +8,7 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.crons.jobs.image_prefill import (
     GeminiQuotaExceededError,
+    ImagePrefillMisconfiguredError,
     _candidate_rows,
     _is_gemini_quota_error,
     _short_generation_error,
@@ -80,6 +81,25 @@ def test_run_respects_concept_allowlist_and_cancel():
             )
     assert stats.get("cancelled") is True
     assert stats["dry_run_list_len"] == 1
+
+
+def test_run_aborts_on_railway_without_assets_publish_base_url(monkeypatch):
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
+    monkeypatch.setattr("app.core.config.settings.assets_publish_base_url", "")
+
+    with patch(
+        "app.crons.jobs.image_prefill._candidate_rows",
+        return_value=[(42, "apple", 1)],
+    ):
+        with Session(engine) as session:
+            with pytest.raises(ImagePrefillMisconfiguredError, match="ASSETS_PUBLISH_BASE_URL"):
+                run(
+                    session,
+                    max_items=10,
+                    topics_only=None,
+                    priority_topics=None,
+                    dry_run=False,
+                )
 
 
 def test_run_aborts_on_gemini_quota_error():

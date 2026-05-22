@@ -108,7 +108,11 @@ class Settings(BaseSettings):
     # (same upload endpoint the app uses) so they land on the web service ASSETS_PATH volume.
     assets_publish_base_url: str = Field(
         default="",
-        validation_alias=AliasChoices("ASSETS_PUBLISH_BASE_URL", "assets_publish_base_url"),
+        validation_alias=AliasChoices(
+            "ASSETS_PUBLISH_BASE_URL",
+            "PUBLIC_API_BASE_URL",
+            "assets_publish_base_url",
+        ),
     )
 
     # Redis URL for job queue (set REDIS_URL on Railway; leave empty for local in-process queue)
