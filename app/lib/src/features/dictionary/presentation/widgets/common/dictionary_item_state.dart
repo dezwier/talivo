@@ -301,13 +301,13 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
               _latchedHubDisplayHeight != null &&
               _latchedHubDisplayHeight! > 0) {
             final onBackFace = _isBackFaceVisibleForAngle(_rotationAngle);
-            if (_asymCardExpanded &&
-                onBackFace &&
-                hubHForClamp != null &&
-                hubHForClamp > 0) {
+            final expandedBackH = _asymCardExpanded && onBackFace
+                ? _expandedExplanationBackShellHeight()
+                : null;
+            if (expandedBackH != null && expandedBackH > 0) {
               displayHubH = parentMaxH.isFinite
-                  ? math.min(hubHForClamp, parentMaxH)
-                  : hubHForClamp;
+                  ? math.min(expandedBackH, parentMaxH)
+                  : expandedBackH;
             } else {
               displayHubH = parentMaxH.isFinite
                   ? math.min(_latchedHubDisplayHeight!, parentMaxH)
@@ -400,7 +400,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           if (widget.hubSnapCardHeight) {
             decorated = AnimatedSize(
               duration: Duration(
-                milliseconds: widget.dismissKeyboardOnInteraction ? 220 : 320,
+                milliseconds: _asymCardExpanded
+                    ? 320
+                    : (widget.dismissKeyboardOnInteraction ? 220 : 320),
               ),
               curve: Curves.easeInOutCubic,
               alignment: Alignment.topCenter,

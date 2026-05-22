@@ -123,20 +123,27 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
     });
   }
 
+  /// Target shell height when the explanation back is fully expanded (show-more).
+  double? _expandedExplanationBackShellHeight() {
+    if (!widget.flashcardFacePair.useExplanationBackLayout) return null;
+    final b = _asymBackIntrinsicHeight;
+    if (b == null || b <= 0) return null;
+    return b + _DictionaryItemWidgetState._kAsymExpandStripHeight;
+  }
+
   /// Hub cards: snap to measured front height; back image aspect is fitted to match.
   double? _hubCardFixedHeight() {
     if (!widget.useHubScrollableFaces) return null;
     final f = _asymFrontIntrinsicHeight;
     if (f == null || f <= 0) return null;
+    final collapsedFront = _expandFrontBaselineForAsymChrome(f) ?? f;
     if (widget.flashcardFacePair.useExplanationBackLayout &&
         _asymCardExpanded &&
         _isBackFaceVisibleForAngle(_rotationAngle)) {
-      final b = _asymBackIntrinsicHeight;
-      if (b != null && _needsAsymmetricExpandChrome(frontHeight: f, backHeight: b)) {
-        return b + _DictionaryItemWidgetState._kAsymExpandStripHeight;
-      }
+      final expanded = _expandedExplanationBackShellHeight();
+      if (expanded != null) return expanded;
     }
-    return f;
+    return collapsedFront;
   }
 
   /// Show more / less at bottom of back face (inside rotated card), when back is taller than front.
