@@ -2,8 +2,11 @@ part of 'dictionary_item.dart';
 
 class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     with SingleTickerProviderStateMixin {
-  /// Asymmetric back: bottom strip (Show more / collapse) is overlaid; padding keeps scroll content clear.
-  static const double _kAsymExpandStripHeight = 18.0;
+  /// Asymmetric back: show-more / collapse strip (icon 20 + vertical padding).
+  static const double _kAsymExpandStripHeight = 26.0;
+
+  /// Back content taller than front by more than this → show expand chrome.
+  static const double _kAsymExpandChromeOverflowThreshold = 0.5;
 
   /// Back image [AspectRatio] is width÷height; never above this (shallow strip cap).
   static const double _kAsymBackImageAspectMax = 2;
@@ -28,6 +31,10 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   /// Back image width/height; chosen so image + text fits [front] height when possible, capped at
   /// [_kAsymBackImageAspectMax].
   double? _asymComputedBackAspectRatio;
+
+  /// Last hub display height; keeps lesson cards from expanding to [parentMaxH]
+  /// while off-screen faces remeasure after a phase change.
+  double? _latchedHubDisplayHeight;
 
   bool _asymMeasurePostFramePending = false;
 
@@ -103,6 +110,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _asymBackIntrinsicHeight = null;
       _asymCardExpanded = false;
       _asymComputedBackAspectRatio = null;
+      _latchedHubDisplayHeight = null;
       _optimisticLearningGrammarBreakdown = null;
       _awaitingAutoGrammarConceptIds.clear();
       final cb = widget.onPhysicalBackFaceVisibleChanged;
@@ -132,14 +140,22 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
     }
     if (oldWidget.flashcardFacePair.frontMode !=
             widget.flashcardFacePair.frontMode ||
-        oldWidget.flashcardFacePair.backMode !=
-            widget.flashcardFacePair.backMode ||
         oldWidget.useHubScrollableFaces != widget.useHubScrollableFaces) {
       _asymFrontIntrinsicHeight = null;
       _asymFrontRestIntrinsicHeight = null;
-      _asymBackIntrinsicHeight = null;
       _asymCardExpanded = false;
+    }
+    if (oldWidget.flashcardFacePair.frontMode !=
+            widget.flashcardFacePair.frontMode ||
+        oldWidget.flashcardFacePair.backMode !=
+            widget.flashcardFacePair.backMode ||
+        oldWidget.useHubScrollableFaces != widget.useHubScrollableFaces) {
+      _asymBackIntrinsicHeight = null;
       _asymComputedBackAspectRatio = null;
+      if (oldWidget.flashcardFacePair.frontMode !=
+          widget.flashcardFacePair.frontMode) {
+        _asymCardExpanded = false;
+      }
     }
     if (_optimisticLearningGrammarBreakdown != null) {
       final user = context.read<AuthProvider?>()?.currentUser;
@@ -274,6 +290,12 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             displayHubH = parentMaxH.isFinite
                 ? math.min(hubHForClamp, parentMaxH)
                 : hubHForClamp;
+            _latchedHubDisplayHeight = displayHubH;
+          } else if (_latchedHubDisplayHeight != null &&
+              _latchedHubDisplayHeight! > 0) {
+            displayHubH = parentMaxH.isFinite
+                ? math.min(_latchedHubDisplayHeight!, parentMaxH)
+                : _latchedHubDisplayHeight;
           } else if (parentMaxH.isFinite && parentMaxH > 0) {
             displayHubH = parentMaxH;
           }

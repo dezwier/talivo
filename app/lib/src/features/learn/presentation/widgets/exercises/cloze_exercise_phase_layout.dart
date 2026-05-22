@@ -69,10 +69,8 @@ class ClozeExercisePhaseLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final keyboardOpen = !showEvaluationOnly &&
-        MediaQuery.viewInsetsOf(context).bottom > 0;
-    final showBottomActions = bottomActions != null &&
-        (showEvaluationOnly || !keyboardOpen);
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final showBottomActions = bottomActions != null && !keyboardOpen;
     final bottomPadding =
         showEvaluationOnly ? evaluationBottomPadding : inputBottomPadding;
 
@@ -85,19 +83,19 @@ class ClozeExercisePhaseLayout extends StatelessWidget {
           card: card,
         ),
         AnimatedSwitcher(
-          duration: const Duration(milliseconds: 180),
+          duration: const Duration(milliseconds: 160),
           switchInCurve: Curves.easeOut,
           switchOutCurve: Curves.easeIn,
-          transitionBuilder: (child, animation) {
-            return FadeTransition(
-              opacity: animation,
-              child: SizeTransition(
-                axisAlignment: -1,
-                sizeFactor: animation,
-                child: child,
-              ),
-            );
-          },
+          transitionBuilder: (child, animation) =>
+              FadeTransition(opacity: animation, child: child),
+          layoutBuilder: (currentChild, previousChildren) => Stack(
+            alignment: Alignment.topCenter,
+            clipBehavior: Clip.none,
+            children: [
+              ...previousChildren,
+              if (currentChild != null) currentChild,
+            ],
+          ),
           child: showBottomActions
               ? KeyedSubtree(
                   key: ValueKey<String>(

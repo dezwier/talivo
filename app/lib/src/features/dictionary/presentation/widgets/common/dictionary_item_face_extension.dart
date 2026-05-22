@@ -72,8 +72,10 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
             builder: (context, constraints) {
               final fh = _asymFrontIntrinsicHeight;
               final bh = _asymBackIntrinsicHeight;
-              final needsExpandChrome =
-                  fh != null && bh != null && bh > fh + 20;
+              final needsExpandChrome = _needsAsymmetricExpandChrome(
+                frontHeight: fh,
+                backHeight: bh,
+              );
               final hasBoundedHeight = constraints.hasBoundedHeight &&
                   constraints.maxHeight.isFinite;
 
