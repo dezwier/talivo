@@ -25,6 +25,8 @@ List<PairedDictionaryItem> buildDictionaryDisplayItems({
 
   for (final conceptId in processingStore.recentlyTouchedConceptIdsNewestFirst) {
     if (includedIds.contains(conceptId)) continue;
+    // Only pin rows the server already returned for the active filters.
+    if (!serverById.containsKey(conceptId)) continue;
     merged.add(
       processingStore.pairedItemForDisplay(
         conceptId: conceptId,

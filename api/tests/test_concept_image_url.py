@@ -63,11 +63,13 @@ def test_persist_concept_image_publish_only_when_local_not_writable(tmp_path, mo
 
     mock_resp = MagicMock()
     mock_resp.raise_for_status = MagicMock()
-    with patch("app.services.image_service.requests.post", return_value=mock_resp) as post:
+    head_ok = MagicMock(status_code=200)
+    with patch("app.services.image_service.requests.post", return_value=mock_resp) as post, patch(
+        "app.services.image_service.requests.head", return_value=head_ok
+    ):
         persist_concept_image(77, b"published")
-
-    post.assert_called_once()
-    assert concept_image_write_confirmed(77) is True
+        post.assert_called_once()
+        assert concept_image_write_confirmed(77) is True
 
 
 def test_persist_concept_image_saves_locally_when_no_publish_url(tmp_path, monkeypatch):
@@ -82,3 +84,15 @@ def test_persist_concept_image_saves_locally_when_no_publish_url(tmp_path, monke
     assert path.exists()
     assert path.read_bytes() == b"local-only"
     assert concept_image_write_confirmed(55) is True
+
+
+def test_concept_image_served_to_apps_checks_web_when_publish_url_set(monkeypatch):
+    monkeypatch.setattr(config.settings, "assets_publish_base_url", "https://api.example.com")
+    head_missing = MagicMock(status_code=404)
+    head_ok = MagicMock(status_code=200)
+    with patch(
+        "app.services.image_service.requests.head",
+        side_effect=[head_missing, head_ok],
+    ):
+        assert concept_image_write_confirmed(12) is False
+        assert concept_image_write_confirmed(12) is True

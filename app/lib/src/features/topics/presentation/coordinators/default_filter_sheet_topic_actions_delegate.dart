@@ -87,6 +87,7 @@ class DefaultFilterSheetTopicActionsDelegate
           selectedTopicIds: selectedTopicIds,
           refreshedTopics: refreshedTopics,
           hadAllSelected: hadAllSelected,
+          previousTopicIds: oldTopicIds,
         );
         applyUpdate(
           FilterSheetTopicActionUpdate(
@@ -99,11 +100,12 @@ class DefaultFilterSheetTopicActionsDelegate
         final refreshedTopics = await _refreshTopics(context);
         if (!context.mounted || refreshedTopics == null) return;
         final refreshedIds = refreshedTopics.map((topic) => topic.id).toSet();
+        final newIds = refreshedIds.difference(oldTopicIds);
+        final nextSelected = Set<int>.from(selectedTopicIds)..addAll(newIds);
         applyUpdate(
           FilterSheetTopicActionUpdate(
             topics: refreshedTopics,
-            selectedTopicIds:
-                hadAllSelected ? selectedTopicIds.union(refreshedIds) : null,
+            selectedTopicIds: nextSelected,
           ),
         );
       },
@@ -118,10 +120,13 @@ class DefaultFilterSheetTopicActionsDelegate
     required Set<int> selectedTopicIds,
     required List<Topic> refreshedTopics,
     required bool hadAllSelected,
+    Set<int> previousTopicIds = const {},
   }) {
     final refreshedIds = refreshedTopics.map((topic) => topic.id).toSet();
     final nextSelected = Set<int>.from(selectedTopicIds)
       ..removeWhere((id) => !refreshedIds.contains(id));
+    final newIds = refreshedIds.difference(previousTopicIds);
+    nextSelected.addAll(newIds);
     if (hadAllSelected) {
       nextSelected.addAll(refreshedIds);
     }

@@ -19,6 +19,16 @@ ARCHIPELAGO_RAILWAY_REMOTE_ENV = "ARCHIPELAGO_RAILWAY_REMOTE"
 RAILWAY_ASSETS_SERVICE_ENV = "RAILWAY_ASSETS_SERVICE"
 
 
+def is_railway_runtime() -> bool:
+    """True when this process is running on Railway (worker, web, or remote SSH)."""
+    if os.environ.get(ARCHIPELAGO_RAILWAY_REMOTE_ENV) == "1":
+        return True
+    if os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_SERVICE_NAME"):
+        return True
+    db = (settings.database_url or "").lower()
+    return "railway.internal" in db or "railway.app" in db
+
+
 def is_assets_path_writable() -> bool:
     """True if the configured assets root can be created and written."""
     if not settings.assets_path:

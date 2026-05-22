@@ -173,6 +173,16 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   void setTopicFilter(Set<int> topicIds) =>
       _filterController.setTopicFilter(topicIds);
+
+  /// Enables topic / no-topic filter chips for a concept's deck assignment.
+  bool enableFiltersForConceptTopics({
+    required Set<int> topicIds,
+    required bool hasNoTopic,
+  }) =>
+      _filterController.enableFiltersForConceptTopics(
+        topicIds: topicIds,
+        hasNoTopic: hasNoTopic,
+      );
   void setShowLemmasWithoutTopic(bool show) =>
       _filterController.setShowLemmasWithoutTopic(show);
   void setHasImages(bool has) => _filterController.setHasImages(has);
@@ -259,15 +269,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
             PairedDictionaryItem.fromJson(json as Map<String, dynamic>))
         .toList();
 
-    if (_optimisticRowsToRestore.isNotEmpty) {
-      final ids = items.map((e) => e.conceptId).toSet();
-      for (final row in _optimisticRowsToRestore.reversed) {
-        if (!ids.contains(row.conceptId)) {
-          items.insert(0, row);
-        }
-      }
-      _optimisticRowsToRestore = [];
-    }
+    _optimisticRowsToRestore = [];
 
     _stateController.setItems(items);
     _stateController.applySorting(

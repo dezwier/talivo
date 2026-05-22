@@ -446,9 +446,45 @@ def get_image_path_from_url(image_url: str) -> Optional[Path]:
     return root / image_filename
 
 
+def _assets_publish_base() -> str:
+    return (settings.assets_publish_base_url or "").strip().rstrip("/")
+
+
+def concept_image_available_on_web_api(concept_id: int) -> bool:
+    """True when GET/HEAD /assets/{id}.jpg on the web API returns 200."""
+    base = _assets_publish_base()
+    if not base:
+        return False
+    url = f"{base}/assets/{concept_id}.jpg"
+    try:
+        resp = requests.head(url, timeout=30, allow_redirects=True)
+        return resp.status_code == 200
+    except requests.RequestException:
+        return False
+
+
+def sync_local_concept_image_to_web_api(concept_id: int) -> None:
+    """Upload an existing worker-local JPEG to the web API volume."""
+    path = get_concept_image_path(concept_id)
+    if not path.is_file():
+        raise InfrastructureError(f"No local image to sync for concept {concept_id}")
+    publish_concept_image_to_web_api(concept_id, path.read_bytes())
+
+
+def concept_image_served_to_apps(concept_id: int) -> bool:
+    """
+    True when admin/Flutter can load the concept image.
+
+    With ASSETS_PUBLISH_BASE_URL, checks the web API static path; otherwise local disk.
+    """
+    if _assets_publish_base():
+        return concept_image_available_on_web_api(concept_id)
+    return concept_has_on_disk_image(concept_id)
+
+
 def publish_concept_image_to_web_api(concept_id: int, image_bytes: bytes) -> None:
     """POST generated JPEG bytes to the web API so they land on the web ASSETS_PATH volume."""
-    base = (settings.assets_publish_base_url or "").strip().rstrip("/")
+    base = _assets_publish_base()
     if not base:
         return
     url = f"{base}/api/v1/concept-image/upload/{concept_id}"
@@ -475,7 +511,7 @@ def persist_concept_image(concept_id: int, image_bytes: bytes) -> Path:
     API upload endpoint so Flutter/admin can read /assets/{id}.jpg from the web volume.
     Local save is attempted when writable but publish success is sufficient on workers.
     """
-    publish_base = (settings.assets_publish_base_url or "").strip()
+    publish_base = _assets_publish_base()
     image_path: Path | None = None
     local_error: InfrastructureError | None = None
     try:
@@ -491,6 +527,11 @@ def persist_concept_image(concept_id: int, image_bytes: bytes) -> Path:
         )
     if publish_base:
         publish_concept_image_to_web_api(concept_id, image_bytes)
+        if not concept_image_available_on_web_api(concept_id):
+            raise InfrastructureError(
+                f"Published concept {concept_id} image but web API /assets/{concept_id}.jpg "
+                "is still missing"
+            )
     if image_path is None and publish_base:
         return get_concept_image_path(concept_id)
     if image_path is None and local_error is not None:
@@ -499,10 +540,8 @@ def persist_concept_image(concept_id: int, image_bytes: bytes) -> Path:
 
 
 def concept_image_write_confirmed(concept_id: int) -> bool:
-    """True when a concept image should be treated as saved after generation."""
-    if (settings.assets_publish_base_url or "").strip():
-        return True
-    return get_concept_image_path(concept_id).exists()
+    """True when a concept image is reachable by admin/Flutter after generation."""
+    return concept_image_served_to_apps(concept_id)
 
 
 def save_concept_image(concept_id: int, image_bytes: bytes) -> Path:

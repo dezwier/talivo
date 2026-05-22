@@ -9,7 +9,7 @@ export 'package:archipelago/src/features/dictionary/domain/dictionary_concept_ch
 /// Tracks concept IDs that are currently being processed (created or edited).
 /// Holds stable [DictionaryConceptChrome] for optimistic create rows.
 class CardProcessingStore extends ChangeNotifier {
-  static const Duration recentTouchPinDuration = Duration(minutes: 10);
+  static const Duration recentTouchPinDuration = Duration(minutes: 3);
 
   final Set<int> _editInProgress = {};
   final Set<int> _refreshingAfterGeneration = {};
@@ -190,7 +190,7 @@ class CardProcessingStore extends ChangeNotifier {
     _awaitingRefreshPin.add(conceptId);
   }
 
-  /// Promotes in-place activity to the 10-minute top pin (call on pull-to-refresh).
+  /// Promotes in-place activity to the 3-minute top pin (call on pull-to-refresh).
   void promoteAwaitingRefreshPins() {
     if (_awaitingRefreshPin.isEmpty) return;
     final now = DateTime.now();
