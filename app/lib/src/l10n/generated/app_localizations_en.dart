@@ -26,10 +26,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic decks, optional context (for more accurate translations), and an optional source (e.g. author, shown on the card).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.';
 
   @override
-  String get aboutDictionaryDrawerDescription =>
-      'This is where you can browse and manage your cards.';
-
-  @override
   String get aboutDictionaryDrawerIntro =>
       'This is where you can browse and manage your cards.\n\nHere you\'ll find cards you created yourself, cards in your own topic decks, and cards from community decks you follow. Tap any card for a closer view, then edit or delete where needed.\n\nBy default, cards are shown in your native and learning languages from your settings. Tap the speaker icon to hear pronunciation. You can also view IPA (International Phonetic Alphabet) symbols and optional descriptions for extra context.\n\nOn the lower right, you will find up to 3 buttons.';
 
@@ -91,10 +87,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get aboutIpaWhyEssential =>
       'In language acquisition, IPA is essential because it gives you a consistent target for pronunciation across accents and languages, bridges the gap between spelling and sound (especially in irregular orthographies), supports self-correction and listening practice, and aligns with a pronunciation-first approach—like the one Talivo uses on every card.';
-
-  @override
-  String get aboutLearnDrawerDescription =>
-      'Topic Decks are collections of cards that let you talk comfortably about a particular subject in your target language. Your topics are personal to you. You can also follow prebuilt topic decks from Talivo. Topics you create or follow appear in your dictionary and in your lessons by default.';
 
   @override
   String get aboutLearnIntro =>
@@ -181,10 +173,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutTimeUnitWeeks => 'weeks';
 
   @override
-  String get aboutTopicIslandsDrawerDescription =>
-      'This is where you group your cards into topic decks.\n\nTopic Decks are collections of cards that allow you to bundle related cards together into specific topics. They allow you to focus your learning to specific contexts, and enable you to speak comfortably about specific topics.\n\nThink of typical interactions at a restaurant, at work, or when travelling. Or topics with specific vocabulary, like sports, culture, hobbies, etc. Famous quotes, haikus, book titles, etc. Basically anything. Your topic decks are personal to you: create as many as you want and add your own cards to them.\n\nOn top of the Topic deck screen you\'ll see your own topic decks. Create new ones by tapping on the \'+\' sign. Choose name, description, and a single emoji. You can add cards to any topic deck that you create via the edit button on cards in your dictionary.\n\nIn addition, Talivo offers prebuilt community decks. Following them will automatically add their cards to your dictionary and lessons so you can learn from ready-made content.';
-
-  @override
   String get aboutTopicIslandsScience => 'Topic Decks';
 
   @override
@@ -214,9 +202,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authCreateAnAccount => 'Create an account';
-
-  @override
-  String get authCreatePasswordHint => 'Create a password';
 
   @override
   String get authDebugQuickLogin => 'Debug: Quick Login';
@@ -250,13 +235,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authPasswordsDoNotMatch => 'Passwords do not match';
 
   @override
-  String get authPleaseFillAllFields => 'Please fill in all fields';
-
-  @override
-  String get authPleaseSelectNativeLanguage =>
-      'Please select a native language';
-
-  @override
   String get authSelectLearningLanguage => 'Select learning language';
 
   @override
@@ -278,12 +256,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get authGoToSignUpButton => 'Go to Sign up';
-
-  @override
-  String get authUsernameOrEmail => 'Username or Email';
-
-  @override
-  String get authUsernameOrEmailHint => 'Enter your username or email';
 
   @override
   String get authEmailHint => 'Enter your email';
@@ -355,12 +327,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonEditButton => 'Edit';
 
   @override
-  String get commonEmptyLabel => 'Empty';
-
-  @override
-  String get commonLoading => 'Loading…';
-
-  @override
   String commonMinutesShort(Object count) {
     return '$count min';
   }
@@ -396,37 +362,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonTutorialPrevious => 'Previous';
 
   @override
-  String get commonTutorialTapToContinue => 'Tap anywhere to continue.';
-
-  @override
-  String get lemmaActionEditLemma => 'Edit translation';
-
-  @override
-  String get lemmaActionEditHint => 'Edit phrase, IPA and description.';
-
-  @override
-  String get lemmaActionRegenerateAi => 'Regenerate with AI';
-
-  @override
-  String get lemmaActionRegenerateAiHint => 'Uses 1 daily quota.';
-
-  @override
-  String get lemmaActionRegenerateSound => 'Regenerate sound';
-
-  @override
-  String get lemmaActionRegenerateSoundHint => 'Re-record audio for this card.';
-
-  @override
-  String get lemmaActionRegenerateLabel => 'Regenerate';
-
-  @override
-  String get lemmaActionSoundLabel => 'Sound';
-
-  @override
   String get lemmaActionGrammarLabel => 'Micro Articles';
-
-  @override
-  String get learnHubOtherSectionTitle => 'Other content';
 
   @override
   String get grammarBreakdownTitle => 'Grammar breakdown';
@@ -462,58 +398,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grammarBreakdownAdminRegenerateButton => 'Regenerate';
 
   @override
-  String get commonClose => 'Close';
-
-  @override
-  String get lemmaEditPhraseLabel => 'Phrase';
-
-  @override
-  String get lemmaEditIpaLabel => 'IPA';
-
-  @override
-  String get lemmaEditDescriptionLabel => 'Description';
-
-  @override
-  String get lemmaGenerateIpaTooltip => 'Generate IPA from phrase';
-
-  @override
-  String get lemmaGenerateDescriptionTooltip =>
-      'Generate description from phrase';
-
-  @override
-  String get lemmaGenerateIpaSuccess => 'IPA generated.';
-
-  @override
-  String get lemmaGenerateDescriptionSuccess => 'Description generated.';
-
-  @override
-  String get lemmaGenerateIpaErrorUnknown => 'Failed to generate IPA.';
-
-  @override
-  String get lemmaGenerateDescriptionErrorUnknown =>
-      'Failed to generate description.';
-
-  @override
-  String get lemmaEditSaved => 'Translation updated.';
-
-  @override
-  String get lemmaRegenerateAiSuccess => 'Translation regenerated.';
-
-  @override
-  String get lemmaRegenerateSoundSuccess => 'Audio regenerated.';
-
-  @override
   String get lemmaRegenerateQuotaExceeded =>
       'No cards left today. Try again tomorrow.';
 
   @override
   String lemmaRegenerateError(Object error) {
     return 'Failed to regenerate card: $error';
-  }
-
-  @override
-  String lemmaRegenerateSoundError(Object error) {
-    return 'Failed to regenerate audio: $error';
   }
 
   @override
@@ -553,16 +443,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createLoggedOutCaptionPlaceholder => 'Create your own cards';
 
   @override
-  String get createCardAvailableInDictionarySoon =>
-      'Your card will be available in the dictionary soon.';
-
-  @override
   String get createCardButton => 'Create Card';
-
-  @override
-  String createCardCreatedInMultiple(Object languages) {
-    return 'This card will be created in $languages. Update your languages in Profile > Settings.';
-  }
 
   @override
   String get createCardCreatedInConnector => 'and ';
@@ -574,11 +455,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createCardsCreatedInPrefix => 'These cards will be created in ';
 
   @override
-  String createCardCreatedInSingle(Object language) {
-    return 'This card will be created in $language. Update your languages in Profile > Settings.';
-  }
-
-  @override
   String get createCardCreatedInSuffix =>
       ' Update your languages in Profile > Settings.';
 
@@ -586,25 +462,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createCardTitle => 'Create cards';
 
   @override
-  String createCardsRemainingToday(Object count) {
-    return 'You can create $count more cards today.';
-  }
-
-  @override
   String get createCardsButton => 'Create Cards';
-
-  @override
-  String get createDrawerTitle => 'Create';
-
-  @override
-  String createDrawerCardsForTopics(Object count) {
-    return '$count card(s) for topic(s)';
-  }
-
-  @override
-  String createDrawerNoTopics(Object count) {
-    return '$count card(s) (no topic selected)';
-  }
 
   @override
   String get createDrawerIncompleteSlot =>
@@ -639,26 +497,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createGenerateCaptionAddImageFirst => 'Add an image first.';
 
   @override
-  String createCardsCreated(Object count) {
-    return '$count card(s) created. ';
-  }
-
-  @override
-  String get createAddAnotherCard => 'Add another card';
-
-  @override
   String get createMaxCardsPerBatchHint =>
       'You can only create 20 cards at a time.';
-
-  @override
-  String get createImageLimitReachedFree =>
-      'Card limit reached. Get Premium to create more.';
-
-  @override
-  String get createChangesSaved => 'Changes saved.';
-
-  @override
-  String get createConceptButton => 'Create Concept';
 
   @override
   String get createConceptDeleteMessage =>
@@ -739,17 +579,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createImageUploadSuccess => 'Image uploaded successfully';
 
   @override
-  String get createNotifiedWhenCardUpdated =>
-      'You\'ll be notified when the card is updated.';
-
-  @override
-  String get createNotifyWhenCardReady =>
-      'You\'ll be notified when your card is ready.';
-
-  @override
-  String get createPhotoDateAndTimeLabel => 'Photo date & time';
-
-  @override
   String get createScreenDescription =>
       'Generate new flashcards by creating concepts with phrases in each language. Add images and audio to enhance your learning experience.';
 
@@ -780,14 +609,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Optionally, create topic decks to categorize your cards.';
 
   @override
-  String dictionaryCardsLeftForGenerationToday(Object count) {
-    return 'You have $count card(s) left for generation today';
-  }
-
-  @override
-  String get dictionaryConceptCardBeingUpdated => 'Card is being updated…';
-
-  @override
   String get dictionaryCardShowMore => 'Show more';
 
   @override
@@ -798,21 +619,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryCardsFabTestingMode => 'Testing';
-
-  @override
-  String get dictionaryCardsSnackbarComprehensionMode => 'Learning';
-
-  @override
-  String get dictionaryCardsSnackbarReproductionMode => 'Testing';
-
-  @override
-  String get dictionaryConceptCardDeletedHint => 'It may have been deleted.';
-
-  @override
-  String get dictionaryConceptCardNotFound => 'Couldn\'t find this card';
-
-  @override
-  String get dictionaryConceptNotFound => 'Concept not found';
 
   @override
   String get dictionaryConceptPlural => 'concepts';
@@ -889,38 +695,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add a translation in your learning language first.';
 
   @override
-  String get dictionaryLongPressLearnAlreadyLearning =>
-      'This card is already in your learning progress.';
-
-  @override
   String get dictionaryLogInToBrowseCards => 'Log in to browse your cards';
 
   @override
   String get dictionaryFlashcardsExportedSuccessfully =>
       'Flashcards exported successfully';
-
-  @override
-  String dictionaryGenerateError(Object error) {
-    return 'Error: $error';
-  }
-
-  @override
-  String get dictionaryGenerateLemmasButton => 'Generate card';
-
-  @override
-  String get dictionaryGenerateOnlyOwnCardsHint =>
-      'Only your own cards with current filters are considered';
-
-  @override
-  String get dictionaryGenerateStarting => 'Starting…';
-
-  @override
-  String get dictionaryGenerateWithAITitle => 'Generate with AI';
-
-  @override
-  String dictionaryGenerationRequestedForCards(Object count) {
-    return 'Generation requested for $count card(s)';
-  }
 
   @override
   String get dictionaryGeneratingLemmas => 'Generating card';
@@ -929,61 +708,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryCardContentPending => 'Translation pending';
 
   @override
-  String get dictionaryCancelling => 'Cancelling…';
-
-  @override
-  String get dictionaryGenerationCancelled => 'Generation Cancelled';
-
-  @override
-  String get dictionaryGenerationComplete => 'Generation Complete';
-
-  @override
-  String dictionaryFinishingCurrentCard(Object term) {
-    return 'Finishing current card: $term';
-  }
-
-  @override
-  String get dictionaryFinishingCurrentCardShort => 'Finishing current card…';
-
-  @override
-  String dictionaryLastCard(Object term) {
-    return 'Last card: $term';
-  }
-
-  @override
-  String get dictionaryNotifiedWhenReady => 'You\'ll be notified when ready.';
-
-  @override
-  String get dictionaryWaitingForCurrentCard =>
-      'Waiting for the current card to finish, then generation will stop.';
-
-  @override
-  String dictionaryProcessingOf(Object current, Object total) {
-    return 'Processing $current of $total';
-  }
-
-  @override
-  String dictionaryCardsGeneratedOf(Object processed, Object total) {
-    return '$processed of $total cards generated';
-  }
-
-  @override
-  String get dictionaryDismiss => 'Dismiss';
-
-  @override
   String get dictionaryHowToUseDictionary => 'How to use the Dictionary';
-
-  @override
-  String dictionaryLemmaGeneratedWithRemaining(Object count, Object remaining) {
-    return 'Generated $count card(s). $remaining cards left today.';
-  }
 
   @override
   String get dictionaryNoConceptsToExport =>
       'No concepts found to export with current filters';
-
-  @override
-  String get dictionaryNoLanguagesAvailable => 'No languages available';
 
   @override
   String get dictionaryScreenDescription =>
@@ -994,16 +723,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enable at least two languages in the filter\'s visibility settings to export.';
 
   @override
-  String get dictionaryTutorialExport =>
-      'Export the visible cards to a nice PDF format for printing!';
-
-  @override
   String get dictionaryTutorialFilter =>
       'Filter which cards are shown by topic, learning status, and search.';
-
-  @override
-  String get dictionaryTutorialGenerate =>
-      'Generate cards for new languages here!';
 
   @override
   String get dictionaryTutorialGenerated =>
@@ -1021,10 +742,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryVisibilityLabel => 'Visibility';
 
   @override
-  String get dictionaryVisibilityLanguageLabel => 'LANGUAGE';
+  String get dictionaryVisibilitySortLabel => 'SORT';
 
   @override
-  String get dictionaryVisibilitySortLabel => 'SORT';
+  String get dictionarySortRandom => 'Random';
+
+  @override
+  String get dictionarySortAlphabetical => 'Alfa';
+
+  @override
+  String get dictionarySortRecent => 'Recent';
+
+  @override
+  String get dictionarySortOldest => 'Oldest';
 
   @override
   String get filterAllOff => 'All Off';
@@ -1034,10 +764,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterCardFiltersTitle => 'Card Filters';
-
-  @override
-  String get filterCardFiltersSubtitle =>
-      'These filters apply on both your card overview and lessons';
 
   @override
   String get filterFiltersTitle => 'Filters';
@@ -1061,9 +787,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterSearchHint => 'Search...';
 
   @override
-  String get filterSearchSectionLabel => 'SEARCH';
-
-  @override
   String get filterStatusDue => 'Due';
 
   @override
@@ -1077,9 +800,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterStatusSectionLabel => 'STATUS';
-
-  @override
-  String get filterTopicsSectionLabel => 'TOPICS';
 
   @override
   String get langAr => 'Arabic (MSA)';
@@ -1394,9 +1114,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardCountLabelCards => 'cards';
 
   @override
-  String get leaderboardCountLabelWords => 'words';
-
-  @override
   String get leaderboardErrorLoadingLeaderboards =>
       'Error loading leaderboards';
 
@@ -1422,14 +1139,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardLeaderboardLoadFailed => 'Failed to load leaderboard';
 
   @override
-  String get leaderboardLeaderboardWords => 'Words';
-
-  @override
   String get leaderboardPleaseLogInToViewProfiles =>
       'Please log in to view user profiles';
-
-  @override
-  String get leaderboardRankingsTitle => 'Leaderboards';
 
   @override
   String get leaderboardTimeFrameThisYear => 'Year';
@@ -1444,25 +1155,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get leaderboardNext => 'Next';
 
   @override
-  String get leaderboardNextWeek => 'Next week';
-
-  @override
-  String get leaderboardNextMonth => 'Next month';
-
-  @override
-  String get leaderboardNextYear => 'Next year';
-
-  @override
   String get leaderboardPrevious => 'Previous';
-
-  @override
-  String get leaderboardPreviousWeek => 'Previous week';
-
-  @override
-  String get leaderboardPreviousMonth => 'Previous month';
-
-  @override
-  String get leaderboardPreviousYear => 'Previous year';
 
   @override
   String get leaderboardUnknownError => 'Unknown error';
@@ -1473,11 +1166,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnDueForReview => 'Due';
-
-  @override
-  String learnDueForReviewNextIn(Object time) {
-    return 'Due for review (next $time)';
-  }
 
   @override
   String get learnBinWithNewCards => 'New cards';
@@ -1501,44 +1189,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnHowToUseLearn => 'How to use the Learn screen';
 
   @override
-  String get learnHowToUseGrammarCatalog =>
-      'How the language features catalog works';
-
-  @override
   String get learnLearningCards => 'Learning';
 
   @override
   String get learnNewCards => 'New';
 
   @override
-  String learnNextReviewAt(Object time) {
-    return 'Next review: $time';
-  }
-
-  @override
-  String get learnReadyToLearn => 'Ready to Learn';
-
-  @override
   String get learnCardsPerBinTitle => 'Card and Bins';
-
-  @override
-  String get learnReviewBins => 'Review Bins';
-
-  @override
-  String get learnCardsPerLeitnerBin => 'Cards per Leitner Bin';
 
   @override
   String get learnScreenDescription =>
       'Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you\'ve already learned.';
 
   @override
-  String get learnShowAllBins => 'Show all bins';
-
-  @override
   String get learnStartLesson => 'Learn Cards';
-
-  @override
-  String get learnStartReview => 'Learn Cards';
 
   @override
   String get learnStartNewCards => 'Learn New Cards';
@@ -1564,11 +1228,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Retention test at specific review times';
 
   @override
-  String learnStartReviewDueCardsNextIn(Object time) {
-    return 'Review $time';
-  }
-
-  @override
   String get learnFinishLesson => 'Finish lesson';
 
   @override
@@ -1587,16 +1246,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'This gives you an overview of how many cards are new, how many you are learning, graduated and due for review.';
 
   @override
-  String get learnTutorialFilters =>
-      'Filter your cards to focus your learning on a particular topic or cards with a specific status.';
-
-  @override
   String get learnTutorialIntro =>
       'This is your learning hub. Learn your cards and move them up your Leitner bins by doing exercises.';
-
-  @override
-  String get learnTutorialStart =>
-      'Tap here to start lessons. Lessons are always either 1. learning new cards, 2. review cards that are due for learning or 3. practice other cards. The lesson type is selected automatically.';
 
   @override
   String get learnTutorialLearnBinButton =>
@@ -1615,23 +1266,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Filter your lessons to focus learning on specific cards or topics.';
 
   @override
-  String get learnTutorialLanguageFeatures =>
-      'Tap here to learn various language features such as grammar and pronunciation tips. Per language there is a series of articles that accompany your cards.';
-
-  @override
-  String get learnZoomToLearningBins => 'Zoom to learning bins (1–9)';
-
-  @override
   String get learnLogInToSeeProgress => 'Log in to start your learning';
 
   @override
   String learnClozeFreeInputHintFullSentence(String language) {
     return 'Type the full sentence in $language';
-  }
-
-  @override
-  String learnClozeFreeInputHintWord(String language) {
-    return 'Type the word in $language';
   }
 
   @override
@@ -1665,20 +1304,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationBatchReady => 'Batch ready';
 
   @override
-  String get notificationCardReady => 'Your card is ready';
-
-  @override
-  String get notificationCardUpdated => 'Your card is edited';
-
-  @override
-  String notificationFollowedTopic(Object username, Object topicName) {
-    return '$username followed your topic \"$topicName\"';
-  }
-
-  @override
-  String get notificationLemmaDone => 'Card generation done';
-
-  @override
   String notificationBatchCardsUpdated(int count) {
     return '$count cards updated';
   }
@@ -1694,11 +1319,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationNoNotificationsYet => 'No notifications yet';
-
-  @override
-  String notificationSharedTopic(Object username, Object topicName) {
-    return '$username shared \"$topicName\" with you';
-  }
 
   @override
   String notificationTopicShareRequestReceivedTitle(Object username) {
@@ -1731,22 +1351,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get notificationTapToGoToDictionary => 'Tap to go to Dictionary';
-
-  @override
-  String get notificationTapToOpenCard => 'Tap to open card';
-
-  @override
-  String get notificationTapToOpenTopic => 'Tap to open topic';
-
-  @override
   String get notificationTapToGoToLearn => 'Tap to go to Learn';
 
   @override
   String get notificationTapToView => 'Tap to view';
-
-  @override
-  String get notificationTapToViewTrophy => 'Tap to view trophy';
 
   @override
   String get notificationTrophyAllLanguages => 'All languages';
@@ -1772,41 +1380,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileAccountTab => 'Account';
 
   @override
-  String get profileAppleAccountLinked => 'Apple account linked';
-
-  @override
   String get profileCannotUnlink => 'Cannot unlink';
-
-  @override
-  String get profileCardsMade => 'Cards Made';
-
-  @override
-  String profileCardsPerDayLimit(Object count) {
-    return 'Up to $count cards per day.';
-  }
-
-  @override
-  String profileCardsTodayQuota(Object remaining, Object limit) {
-    return 'You can still create $remaining out of $limit cards today.';
-  }
-
-  @override
-  String profileExportQuotaResetsOn(Object date) {
-    return 'Resets on $date.';
-  }
-
-  @override
-  String get profileExportQuotaUnlimited => 'Unlimited exports.';
-
-  @override
-  String profileExportsPerWeekLimit(Object count) {
-    return 'Up to $count exports per week.';
-  }
-
-  @override
-  String profileExportsThisWeekQuota(Object remaining, Object limit) {
-    return 'You have $remaining of $limit exports left this week.';
-  }
 
   @override
   String get profileConfirmNewPassword => 'Confirm New Password';
@@ -1828,9 +1402,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileExerciseCalendar => 'Exercise Calendar';
 
   @override
-  String get profileTrophies => 'Trophies';
-
-  @override
   String get profileTrophiesEmpty =>
       'No trophies yet. Top the leaderboards to earn some!';
 
@@ -1850,22 +1421,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileFullNameLabel => 'Full Name';
 
   @override
-  String get profileGoogleAccountLinked => 'Google account linked';
-
-  @override
-  String get profileJoin => 'Join';
-
-  @override
-  String get profileLeaderboards => 'Leaderboards';
-
-  @override
   String get profileCommunity => 'Community';
 
   @override
   String get profileLink => 'Link';
-
-  @override
-  String get profileLinked => 'Linked';
 
   @override
   String get profileLogout => 'Logout';
@@ -1902,9 +1461,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileUnlinkAccountTitle => 'Unlink account';
 
   @override
-  String get profileUnlinked => 'Unlinked';
-
-  @override
   String get profileUsernameLabel => 'Username';
 
   @override
@@ -1921,12 +1477,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAppSettingsTab => 'App';
-
-  @override
-  String get settingsAppAndProfileTab => 'App & Profile';
-
-  @override
-  String get settingsAppLanguage => 'App language';
 
   @override
   String get settingsAppLanguageDutch => 'Dutch (Flemish)';
@@ -1952,18 +1502,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAppearanceDevice => 'Device';
-
-  @override
-  String get settingsDarkTheme => 'Dark Theme';
-
-  @override
-  String get settingsLearningLanguage => 'Learning Language';
-
-  @override
-  String get settingsNativeLanguage => 'Native Language';
-
-  @override
-  String get settingsLanguagesHeader => 'Languages';
 
   @override
   String get settingsLanguageLabelApp => 'App language';
@@ -2014,18 +1552,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsNotificationsDailyReminder => 'Daily reminder';
 
   @override
-  String get settingsNotificationsDailyReminderMessage =>
-      'Get your daily dose of language learning!';
-
-  @override
-  String get settingsNotificationsDailyReminderTime => 'Daily reminder time';
-
-  @override
   String get settingsNotificationsTrophies => 'Trophies and awards';
-
-  @override
-  String get settingsNotificationsTrophiesMessage =>
-      'When you earn a weekly, monthly or yearly trophy';
 
   @override
   String get settingsNotificationsSharing => 'Topic sharing';
@@ -2041,9 +1568,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get topicsAddPhrasesToTopicHint =>
       'Add phrases to this topic to see them here';
-
-  @override
-  String get topicsCouldNotLoadTopic => 'Could not load topic';
 
   @override
   String get topicsDeleteTopicButton => 'Delete Topic';
@@ -2097,9 +1621,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsCancelShareRequestButton => 'Cancel request';
 
   @override
-  String get topicsEditTopicIslandTitle => 'Edit Topic Deck';
-
-  @override
   String get topicsErrorLoadingItems => 'Error loading items';
 
   @override
@@ -2123,11 +1644,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsMakeTopicPrivateTitle => 'Make topic private?';
 
   @override
-  String topicsMakeTopicPublicMessage(Object count) {
-    return 'This topic is shared with $count user(s). Making it public will remove all sharing. Continue?';
-  }
-
-  @override
   String get topicsMakeTopicPublicConfirmMessage =>
       'Making it public will remove all sharing. Continue?';
 
@@ -2136,9 +1652,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topicsNoItemsInTopic => 'No items in this topic';
-
-  @override
-  String get topicsNoOtherUsersToShareWith => 'No other users to share with.';
 
   @override
   String get topicsNoCommunityDecksAvailable => 'No community decks available';
@@ -2152,10 +1665,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get topicsPleaseLogInToCreateTopics =>
       'Please log in to create topics';
-
-  @override
-  String get topicsPleaseLogInToViewTopic =>
-      'Please log in to view topic details';
 
   @override
   String get topicsPrivateLabel => 'Private';
@@ -2173,20 +1682,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsPublicDeckWords => 'Words';
 
   @override
-  String get topicsTopicDecks => 'Topic Decks';
-
-  @override
   String get topicsNoTopicDecksAvailable => 'No topic decks available';
 
   @override
   String get topicsRemoveAccessTooltip => 'Remove access';
-
-  @override
-  String get topicsScreenDescription =>
-      'Manage your personal topic decks and explore prebuilt topic decks from Talivo.';
-
-  @override
-  String get topicsSearchByNameOrUsername => 'Search by name or username';
 
   @override
   String get communityLeaderboardsTab => 'Leaderboards';
@@ -2195,17 +1694,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get communityFriendsTitle => 'Friends';
 
   @override
-  String get communityFriendsSearchHint => 'Search friends by name or username';
-
-  @override
   String get communityNoFriendsYet => 'No friends yet.';
 
   @override
   String get communityNoFriendsMatchSearch => 'No friends match your search.';
-
-  @override
-  String get communityLanguageLearnersSearchHint =>
-      'Search language learners by name or username';
 
   @override
   String get communityNoLanguageLearnersYet => 'No language learners found.';
@@ -2219,9 +1711,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topicsShareTopicIslandTitle => 'Share Topic';
-
-  @override
-  String get topicsShareTopicTooltip => 'Share topic';
 
   @override
   String get topicsShareWith => 'Share with';
@@ -2254,16 +1743,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'They can view and learn cards, but not add, edit or delete them.';
 
   @override
-  String get topicsShareCoOwnerIconTooltip => 'Co-owner';
-
-  @override
   String get topicsShareChangeRoleIconTooltip => 'Change access';
 
   @override
   String get topicsShareConfirmButton => 'Share';
-
-  @override
-  String get topicsShowAll => 'Show all';
 
   @override
   String get topicsShowLess => 'Show less';
@@ -2320,13 +1803,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get topicsUnfollowLabel => 'Unfollow';
 
   @override
-  String get topicsYourTopicsEmptyDescription =>
-      'These are your topic decks: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.';
-
-  @override
-  String get settingsDeleteAllDataSection => 'Delete all data';
-
-  @override
   String get settingsDeleteAllDataButton => 'Delete all my data (keep account)';
 
   @override
@@ -2348,9 +1824,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeleteAllDataFailed => 'Failed to delete all data';
-
-  @override
-  String get settingsDeleteAccountSection => 'Delete account';
 
   @override
   String get settingsDeleteAccountButton => 'Delete my account';
@@ -2391,9 +1864,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumTranslateLanguages => '100+ languages';
-
-  @override
-  String get premiumUnlimitedCards => 'Unlimited ownership';
 
   @override
   String get premiumCreationLimit => 'Card creation per day';
@@ -2497,18 +1967,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumSectionTracking => 'Tracking';
 
   @override
-  String get premiumSectionTopics => 'Topic Decks';
-
-  @override
-  String get premiumSectionProfile => 'Profile';
-
-  @override
   String get premiumInfoTranslateLanguages =>
       'We have over 100 languages available to create cards in, many spoken languages but also Latin and Esperanto!';
-
-  @override
-  String get premiumInfoUnlimitedCards =>
-      'There is no limit in how many cards you can have.';
 
   @override
   String get premiumInfoLessons =>
@@ -2676,15 +2136,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get grammarCatalogStartLearningSectionTitle => 'Start learning';
 
   @override
-  String get grammarArticleFavoriteStarTooltip => 'Favorite';
-
-  @override
-  String get grammarArticleFavoriteFabShowFavorites => 'Favorites only';
-
-  @override
-  String get grammarArticleFavoriteFabShowAll => 'All features';
-
-  @override
   String get grammarArticleButtonsAddToFavorites => 'Add to favorites';
 
   @override
@@ -2706,16 +2157,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get offlineYouAreOffline => 'You are offline';
-
-  @override
   String get offlineReconnectToContinue => 'Reconnect to continue.';
 
   @override
   String get offlineReconnectAndRetry => 'Reconnect and try again.';
-
-  @override
-  String get offlineActionUnavailable => 'Unavailable while offline';
 
   @override
   String get offlinePlaceholderTitle => 'No connection';

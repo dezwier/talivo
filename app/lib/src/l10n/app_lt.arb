@@ -2,190 +2,144 @@
   "@@locale": "lt",
   "@aboutAfterInterval": {
     "placeholders": {
-      "interval": { "type": "Object" }
+      "interval": {
+        "type": "Object"
+      }
     }
   },
   "@aboutBinLabel": {
     "placeholders": {
-      "number": { "type": "Object" }
+      "number": {
+        "type": "Object"
+      }
     }
   },
   "@aboutVersionLabel": {
     "placeholders": {
-      "version": { "type": "Object" }
+      "version": {
+        "type": "Object"
+      }
     }
   },
   "@commonMinutesShort": {
     "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@createCardCreatedInMultiple": {
-    "placeholders": {
-      "languages": { "type": "Object" }
-    }
-  },
-  "@createCardCreatedInSingle": {
-    "placeholders": {
-      "language": { "type": "Object" }
-    }
-  },
-  "@createCardsRemainingToday": {
-    "placeholders": {
-      "count": { "type": "Object" }
+      "count": {
+        "type": "Object"
+      }
     }
   },
   "@createEditQuotaInfoNoLimit": {
     "placeholders": {
-      "remaining": { "type": "Object" }
+      "remaining": {
+        "type": "Object"
+      }
     }
   },
   "@createEditQuotaInfoWithLimit": {
     "placeholders": {
-      "remaining": { "type": "Object" },
-      "limit": { "type": "Object" }
+      "remaining": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
     }
   },
   "@createFailedToDeleteConcept": {
     "placeholders": {
-      "error": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
-  "@dictionaryCardsLeftForGenerationToday": {
+  "@createDrawerIncompleteSlots": {
     "placeholders": {
-      "count": { "type": "Object" }
+      "count": {
+        "type": "Object"
+      }
     }
   },
   "@dictionaryExportError": {
     "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@dictionaryGenerateError": {
-    "placeholders": {
-      "error": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
   "@lemmaRegenerateError": {
     "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@lemmaRegenerateSoundError": {
-    "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@dictionaryGenerationRequestedForCards": {
-    "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@dictionaryLemmaGeneratedWithRemaining": {
-    "placeholders": {
-      "count": { "type": "Object" },
-      "remaining": { "type": "Object" }
-    }
-  },
-  "@learnNextReviewAt": {
-    "placeholders": {
-      "time": { "type": "Object" }
-    }
-  },
-  "@learnDueForReviewNextIn": {
-    "placeholders": {
-      "time": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
-      "language": { "type": "String" }
-    }
-  },
-  "@learnClozeFreeInputHintWord": {
-    "placeholders": {
-      "language": { "type": "String" }
+      "language": {
+        "type": "String"
+      }
     }
   },
   "@learnClozeFreeInputHintScript": {
     "placeholders": {
-      "script": { "type": "String" }
+      "script": {
+        "type": "String"
+      }
     }
   },
-  "@notificationFollowedTopic": {
+  "@notificationBatchCardsUpdated": {
     "placeholders": {
-      "username": { "type": "Object" },
-      "topicName": { "type": "Object" }
-    }
-  },
-  "@notificationSharedTopic": {
-    "placeholders": {
-      "username": { "type": "Object" },
-      "topicName": { "type": "Object" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "@profileAccountError": {
     "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@profileCardsPerDayLimit": {
-    "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@profileCardsTodayQuota": {
-    "placeholders": {
-      "remaining": { "type": "Object" },
-      "limit": { "type": "Object" }
-    }
-  },
-  "@profileExportsThisWeekQuota": {
-    "placeholders": {
-      "remaining": { "type": "Object" },
-      "limit": { "type": "Object" }
-    }
-  },
-  "@profileExportQuotaResetsOn": {
-    "placeholders": {
-      "date": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
   "@profileUnlinkAccountMessage": {
     "placeholders": {
-      "provider": { "type": "Object" }
+      "provider": {
+        "type": "Object"
+      }
     }
   },
   "@topicsAccessRemovedFor": {
     "placeholders": {
-      "name": { "type": "Object" }
+      "name": {
+        "type": "Object"
+      }
     }
   },
   "@topicsMakeTopicPrivateMessage": {
     "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@topicsMakeTopicPublicMessage": {
-    "placeholders": {
-      "count": { "type": "Object" }
+      "count": {
+        "type": "Object"
+      }
     }
   },
   "@topicsSharedWithUser": {
     "placeholders": {
-      "username": { "type": "Object" }
+      "username": {
+        "type": "Object"
+      }
     }
   },
   "@topicsShareConfirmSubtitle": {
     "placeholders": {
-      "displayName": { "type": "String" }
+      "displayName": {
+        "type": "String"
+      }
     }
   },
   "aboutAfterInterval": "Po {interval}",
   "aboutBinLabel": "Dėžutė {number}",
   "aboutClose": "Uždaryti",
   "aboutCreateDrawerDescription": "Čia kuriate savo korteles.\n\nPasirinkite bet kurią nuotrauką iš galerijos ir sugalvokite antraštę bet kuria pasirinkta kalba. Rekomenduojame pradėti nuo trumpų frazių ir naujos žodyno dalies, kur įmanoma. Apribojimų beveik nėra – leiskite veikti kūrybai!\n\nKorteles galite praturtinti pasirinkdami temų salą (žr. skyrių apie temų salas), taip pat pridėdami neprivalomą kontekstą (tiksliau vertimui) ir neprivalomą šaltinį (pvz. autorių, rodomą kortelėje).\n\nKai viskas paruošta, paspauskite „Kurti“ ir kortelė bus sukurta per kelias sekundes. Eikite į žodyną, kad ją pamatytumėte.",
-  "aboutDictionaryDrawerDescription": "Čia galite naršyti ir tvarkyti savo korteles.",
   "aboutDictionaryDrawerIntro": "Čia galite naršyti ir tvarkyti savo korteles.\n\nRasite visų sukurtų kortelių sąrašą – taip pat kortelių iš savo temų salų ir iš Talivo paruoštų temų salų, kuriomis sekate. Paspauskite kortelę, kad geriau peržiūrėtumėte, čia galite redaguoti ar ištrinti korteles.\n\nPagal numatytuosius nustatymus matysite korteles gimtąja ir mokomosiomis kalbomis, kaip nustatyta profilio puslapyje. Paspausdami garsiakalbio piktogramą paleisite įrašą. Žemiau matysite IPA (tarptautinės fonetinės abėcėlės) simbolius, skirtus standartizuoti tarimą. Dar žemiau – aprašymą kaip alternatyvą pažodinei vertimui.\n\nApatiniame dešiniajame kampe rasite iki 3 mygtukų.",
   "aboutDictionaryDrawerFilterButton": "Filtro mygtukas",
   "aboutDictionaryDrawerFilterButtonBody": "Leidžia valdyti, kurios kortelės matomos ir kokios dalys bei kalbos rodomos kiekvienoje kortelėje.",
@@ -204,7 +158,6 @@
   "aboutIpaTitle": "Tarptautinė fonetinė abėcėlė (IPA)",
   "aboutIpaWhatIs": "Tarptautinė fonetinė abėcėlė (IPA) yra standartinė fonetinio užrašymo sistema: vienas simbolis kiekvienam skirtingam garsui. Ją prižiūri Tarptautinė fonetikos asociacija ir naudoja visame pasaulyje bet kurios kalbos garsams transkribuoti. IPA suteikia tikslų, vienareikšmį būdą skaityti ir tarti.",
   "aboutIpaWhyEssential": "Kalbų mokymuisi IPA būtina, nes suteikia nuoseklų tarimo tikslą nepriklausomai nuo akcento ar kalbos, užpildo spragą tarp rašymo ir garsų (ypač netaisyklingoje ortografijoje), palaiko savikorekciją ir klausymosi praktiką bei atitinka „pirmiausia tarimas“ požiūrį—kaip Talivo naudoja kiekvienoje kortelėje.",
-  "aboutLearnDrawerDescription": "Temų salos yra kortelių rinkiniai, leidžiantys laisvai kalbėti tam tikra tema jūsų tiksline kalba. Jūsų temos yra asmeninės. Taip pat galite sekti Talivo paruoštas temų salas. Temos, kurias kuriate ar sekate, pagal numatytuosius nustatymus rodomos jūsų žodyne ir pamokose.",
   "aboutLearnIntro": "Čia mokotės savo kortelių – su visa žodyno dalimi ir gramatika.\n\nPamokos ir kartojimai skirti supažindinti su naujais vertimais ir įsiminti juos ilgalaikėje atmintyje. Kortelės skirstomos į dėžutes – vadinamąsias Leitnerio dėžutes – ir tikslas yra pakelti korteles aukštyn ir jas „išleisti“.",
   "aboutLeitnerDescription": "Leitnerio sistema – mokymosi metodas su intervaliniu kartojimu. Kortelės suskirstytos į dėžutes pagal tai, kaip gerai jas mokate. Atsakę teisingai, kortelės pereina į aukštesnes dėžutes su ilgesniais kartojimo intervalais. Atsakę neteisingai – į žemesnes dėžutes, kad būtų kartojamos dažniau.",
   "aboutMissionIntro": "Norime padėti žmonėms mokytis kalbų linksmai ir efektyviai. Štai kaip tai darome.",
@@ -230,7 +183,6 @@
   "aboutTimeUnitMonths": "mėnesiai",
   "aboutTimeUnitWeek": "savaitė",
   "aboutTimeUnitWeeks": "savaitės",
-  "aboutTopicIslandsDrawerDescription": "Čia grupuojate korteles į temų salas.\n\nTemų salos yra kortelių rinkiniai, leidžiantys susieti susijusias korteles į konkrečias temas. Jos leidžia susitelkti į konkrečius kontekstus ir laisvai kalbėti tam tikromis temomis.\n\nPagalvokite apie tipines situacijas restorane, darbe ar kelionėse. Arba temas su konkrečia žodyno dale: sportas, kultūra, pomėgiai ir kt. Jūsų temų salos yra asmeninės: kurkite tiek, kiek norite, ir pridėkite savo korteles.\n\nTemų salų ekrano viršuje matysite savo temų salas. Kurti naujas – paspausdami „+“. Pasirinkite pavadinimą, aprašymą ir vieną emodži. Korteles galite pridėti prie bet kurios sukurtos temų salos per redagavimo mygtuką žodyne.\n\nBe to, Talivo siūlo paruoštas viešas temų salas. Sekdami jas automatiškai pridėsite jų korteles prie žodyno ir pamokų.",
   "aboutTopicIslandsScience": "Temų salos",
   "aboutTopicIslandsScienceBody": "Kurkite mažas žodyno ir frazių salas aplink jums svarbias temas – prisistatymas, darbo situacijos, kelionės, žinomi citatai ar bet kuri scenarijus, kurį norite įvaldyti. Kiekviena temų sala laiko susijusią kalbą vienoje vietoje, kad galėtumėte praktikuoti kontekste.",
   "aboutVersionLabel": "Versija {version}",
@@ -240,7 +192,6 @@
   "authChooseUsername": "Pasirinkite vartotojo vardą",
   "authCreateAccountButton": "Sukurti paskyrą",
   "authCreateAnAccount": "Sukurti paskyrą",
-  "authCreatePasswordHint": "Sukurkite slaptažodį",
   "authDebugQuickLogin": "Derinimas: greitas prisijungimas",
   "authEmailLabel": "El. paštas",
   "authEmailRequired": "El. paštas būtinas",
@@ -251,8 +202,6 @@
   "authPasswordLabel": "Slaptažodis",
   "authPasswordMin6Characters": "Slaptažodis turi būti bent 6 simbolių",
   "authPasswordsDoNotMatch": "Slaptažodžiai nesutampa",
-  "authPleaseFillAllFields": "Užpildykite visus laukus",
-  "authPleaseSelectNativeLanguage": "Pasirinkite gimtąją kalbą",
   "authSelectLearningLanguage": "Pasirinkite mokomąją kalbą",
   "authSelectNativeAndLearningLanguage": "Pasirinkite gimtąją ir mokomąją kalbas",
   "authSelectNativeLanguage": "Pasirinkite gimtąją kalbą",
@@ -260,9 +209,6 @@
   "authSignUp": "Registruotis",
   "authAccountNotFoundGoToSignUp": "Šis el. paštas neregistruotas. Eikite į skirtuką „Registruotis“, kad sukurtumėte paskyrą.",
   "authGoToSignUpButton": "Eiti į Registraciją",
-  "authUsernameOrEmail": "Vartotojo vardas arba el. paštas",
-  "authUsernameOrEmailHint": "Įveskite vartotojo vardą arba el. paštą",
-  "authEmailLabel": "El. paštas",
   "authEmailHint": "Įveskite savo el. paštą",
   "authForgotPassword": "Pamiršote slaptažodį?",
   "authForgotPasswordDialogTitle": "Atstatyti slaptažodį",
@@ -284,8 +230,6 @@
   "commonCopiedToClipboard": "Nukopijuota",
   "commonDeleteButton": "Ištrinti",
   "commonEditButton": "Redaguoti",
-  "commonEmptyLabel": "Tuščia",
-  "commonLoading": "Kraunama…",
   "commonMinutesShort": "{count} min",
   "commonPleaseEnterTitle": "Įveskite pavadinimą",
   "commonRetry": "Bandyti dar kartą",
@@ -297,17 +241,7 @@
   "commonTutorialDone": "Baigta",
   "commonTutorialNext": "Kitas",
   "commonTutorialPrevious": "Ankstesnis",
-  "commonTutorialTapToContinue": "Palieskite bet kur, kad tęstumėte.",
-  "lemmaActionEditLemma": "Redaguoti vertimą",
-  "lemmaActionEditHint": "Redaguoti frazę, IPA ir aprašymą.",
-  "lemmaActionRegenerateAi": "Generuoti iš naujo su AI",
-  "lemmaActionRegenerateAiHint": "Naudoja 1 dienos kvotą.",
-  "lemmaActionRegenerateSound": "Generuoti garsą iš naujo",
-  "lemmaActionRegenerateSoundHint": "Įrašyti garso įrašą šiai kortelei iš naujo.",
-  "lemmaActionRegenerateLabel": "Generuoti",
-  "lemmaActionSoundLabel": "Garsas",
   "lemmaActionGrammarLabel": "Mikro straipsniai",
-  "learnHubOtherSectionTitle": "Kitas turinys",
   "grammarBreakdownTitle": "Gramatinė analizė",
   "grammarBreakdownTooltip": "Gramatinė analizė",
   "grammarBreakdownSignInRequired": "Prisijunkite, kad pamatytumėte gramatinę analizę",
@@ -317,22 +251,8 @@
   "grammarBreakdownAdminRegenerateSheetTitle": "Iš naujo generuoti analizę",
   "grammarBreakdownAdminRegenerateSheetBody": "Gauna naują analizę iš serverio. Administratoriams dienos limitas netaikomas.",
   "grammarBreakdownAdminRegenerateButton": "Generuoti iš naujo",
-  "commonClose": "Uždaryti",
-  "lemmaEditPhraseLabel": "Frazė",
-  "lemmaEditIpaLabel": "IPA",
-  "lemmaEditDescriptionLabel": "Aprašymas",
-  "lemmaGenerateIpaTooltip": "Generuoti IPA pagal frazę",
-  "lemmaGenerateDescriptionTooltip": "Generuoti aprašymą pagal frazę",
-  "lemmaGenerateIpaSuccess": "IPA sugeneruota.",
-  "lemmaGenerateDescriptionSuccess": "Aprašymas sugeneruotas.",
-  "lemmaGenerateIpaErrorUnknown": "Nepavyko sugeneruoti IPA.",
-  "lemmaGenerateDescriptionErrorUnknown": "Nepavyko sugeneruoti aprašymo.",
-  "lemmaEditSaved": "Vertimas atnaujintas.",
-  "lemmaRegenerateAiSuccess": "Vertimas atnaujintas.",
-  "lemmaRegenerateSoundSuccess": "Garsas atnaujintas.",
   "lemmaRegenerateQuotaExceeded": "Šiandien nebeliko kortelių. Bandykite rytoj.",
   "lemmaRegenerateError": "Nepavyko generuoti kortelės iš naujo: {error}",
-  "lemmaRegenerateSoundError": "Nepavyko generuoti garso iš naujo: {error}",
   "createAdvancedLabel": "Išplėstiniai",
   "createAttributionHint": "pvz. autorius ar nuotraukos šaltinis",
   "createAttributionLabel": "Šaltinis",
@@ -344,20 +264,13 @@
   "createCaptionRequired": "Įveskite antraštę",
   "createLoggedOutCaption": "Prisijunkite, kad kurtumėte korteles",
   "createLoggedOutCaptionPlaceholder": "Kurkite savo korteles",
-  "createCardAvailableInDictionarySoon": "Jūsų kortelė netrukus bus prieinama žodyne.",
   "createCardButton": "Sukurti kortelę",
-  "createCardCreatedInMultiple": "Ši kortelė bus sukurta {languages}.\nAtnaujinkite kalbas skiltyje Profilis > Nustatymai.",
   "createCardCreatedInConnector": "ir ",
   "createCardCreatedInPrefix": "Ši kortelė bus sukurta ",
   "createCardsCreatedInPrefix": "Šios kortelės bus sukurtos ",
-  "createCardCreatedInSingle": "Ši kortelė bus sukurta {language}.\nAtnaujinkite kalbas skiltyje Profilis > Nustatymai.",
   "createCardCreatedInSuffix": " Atnaujinkite kalbas skiltyje Profilis > Nustatymai.",
   "createCardTitle": "Kurti vieną ar kelias korteles",
-  "createCardsRemainingToday": "Šiandien galite sukurti dar {count} kortelių.",
   "createCardsButton": "Sukurti korteles",
-  "createDrawerTitle": "Sukurti",
-  "createDrawerCardsForTopics": "{count} kortelė(-ių) temai (-oms)",
-  "createDrawerNoTopics": "{count} kortelė(-ių) (tema nepasirinkta)",
   "createDrawerIncompleteSlot": "1 kortelei reikia nuotraukos ir/arba antraštės.",
   "createDrawerIncompleteSlots": "{count} kortelėms reikia nuotraukos ir/arba antraštės.",
   "createGenerateCaptions": "Generuoti antraštes",
@@ -367,12 +280,7 @@
   "createGenerateCaptionThisImageOnly": "Tik šis paveikslėlis",
   "createGenerateCaptionAllWithoutCaption": "Visi paveikslėliai be antraštės",
   "createGenerateCaptionAddImageFirst": "Pirmiausia pridėkite paveikslėlį.",
-  "createCardsCreated": "{count} kortelė(-ių) sukurta. ",
-  "createAddAnotherCard": "Pridėti kitą kortelę",
   "createMaxCardsPerBatchHint": "Vienu metu galite sukurti ne daugiau kaip 20 kortelių.",
-  "createImageLimitReachedFree": "Kortelių limitas pasiektas. Naudokitės Premium, kad kurtumėte daugiau.",
-  "createChangesSaved": "Pakeitimai išsaugoti.",
-  "createConceptButton": "Sukurti sąvoką",
   "createConceptDeleteMessage": "Ar tikrai norite ištrinti šią sąvoką? Bus ištrinti visi lemai ir susijusi sąvoka.",
   "createConceptDeleteTitle": "Ištrinti sąvoką",
   "createConceptDeletedSuccessfully": "Konceptas sėkmingai ištrintas",
@@ -383,7 +291,9 @@
   "createTopicIslandsLimitReached": "Kaip nemokamas vartotojas pasiekėte maksimalų {limit} temų salų skaičių. Gauti premium – neribotas temų salų skaičius.",
   "@createTopicIslandsLimitReached": {
     "placeholders": {
-      "limit": { "type": "int" }
+      "limit": {
+        "type": "int"
+      }
     }
   },
   "createDescriptionHint": "Neprivaloma: giminė, formalumas, registras ir pan.",
@@ -400,9 +310,6 @@
   "createImagePickError": "Klaida renkant arba įkeliant paveikslėlį",
   "createImageUploadFailed": "Nepavyko įkelti paveikslėlio",
   "createImageUploadSuccess": "Paveikslėlis sėkmingai įkeltas",
-  "createNotifiedWhenCardUpdated": "Gausite pranešimą, kai kortelė bus atnaujinta.",
-  "createNotifyWhenCardReady": "Gausite pranešimą, kai kortelė bus paruošta.",
-  "createPhotoDateAndTimeLabel": "Nuotraukos data ir laikas",
   "createScreenDescription": "Kurkite naujas korteles su sąvokomis, lemais ir frazėmis. Pridėkite paveikslėlių ir garso, kad pagerintumėte mokymąsi.",
   "createScreenTitle": "Kurti korteles",
   "createSetPhotoDateAndTime": "Nustatyti nuotraukos datą ir laiką",
@@ -411,17 +318,10 @@
   "createTutorialImage": "Palieskite paveikslėlio peržiūrą, kad pasirinktumėte iki 20 paveikslėlių iš galerijos.",
   "createTutorialIntro": "Sukurti kortelę\n\nČia kuriate naujas korteles. Pridėkite bet kokį skaičių paveikslėlių, parašykite arba sugeneruokite antraštes bet kuria kalba ir pasirinktinai priskirkite temų salas.\n\nKortelė bus sukurta su vertimais, IPA simboliais, aprašymais ir garsu. Kai bus paruošta, jos bus rodomos jūsų žodyne.",
   "createTutorialTopics": "Pasirinktinai sukurkite temų salas, kad suskirstytumėte korteles.",
-  "dictionaryCardsLeftForGenerationToday": "Šiandien dar turite {count} kortelių generavimui",
-  "dictionaryConceptCardBeingUpdated": "Kortelė atnaujinama…",
   "dictionaryCardShowMore": "Rodyti daugiau",
   "dictionaryCardShowLess": "Rodyti mažiau",
   "dictionaryCardsFabLearningMode": "Mokymasis",
   "dictionaryCardsFabTestingMode": "Testavimas",
-  "dictionaryCardsSnackbarComprehensionMode": "Mokymasis",
-  "dictionaryCardsSnackbarReproductionMode": "Testavimas",
-  "dictionaryConceptCardDeletedHint": "Gali būti, kad ji ištrinta.",
-  "dictionaryConceptCardNotFound": "Šios kortelės nepavyko rasti",
-  "dictionaryConceptNotFound": "Sąvoka nerasta",
   "dictionaryConceptPlural": "konceptai",
   "dictionaryConceptSingular": "konceptas",
   "dictionaryExportBackLabel": "Galas:",
@@ -435,7 +335,9 @@
   "dictionaryExportWeeklyLimitReached": "Kaip nemokamas vartotojas galite eksportuoti iki {limit} per savaitę. Naudokite premium neribotam eksportavimui ir pritaikytiems kortelių dizainams.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
-      "limit": { "type": "int" }
+      "limit": {
+        "type": "int"
+      }
     }
   },
   "dictionaryExportArrangeForA4": "Išdėstyti A4 spausdinimui",
@@ -448,51 +350,27 @@
   "dictionaryLongPressEditDisabled": "Redaguoti galite tik savo korteles ar korteles temų salų, su kuriomis jumis pasidalinta kaip bendrasavininkui.",
   "dictionaryLongPressLearnSetLanguage": "Profilyje nustatykite mokomąją kalbą, kad galėtumėte mokytis šios kortelės.",
   "dictionaryLongPressLearnNoLemma": "Pirmiausia pridėkite vertimą mokomąja kalba.",
-  "dictionaryLongPressLearnAlreadyLearning": "Ši kortelė jau yra jūsų mokymosi progresuose.",
   "dictionaryLogInToBrowseCards": "Prisijunkite, kad peržiūrėtumėte savo korteles",
   "dictionaryFlashcardsExportedSuccessfully": "Kortelės sėkmingai eksportuotos",
-  "dictionaryGenerateError": "Klaida: {error}",
-  "dictionaryGenerateLemmasButton": "Generuoti kortelę",
-  "dictionaryGenerateOnlyOwnCardsHint": "Įskaitytos tik jūsų kortelės su dabartiniais filtrais",
-  "dictionaryGenerateStarting": "Pradedama…",
-  "dictionaryGenerateWithAITitle": "Generuoti su AI",
-  "dictionaryGenerationRequestedForCards": "Generavimas užklaustas {count} kortelei(-ų)",
   "dictionaryGeneratingLemmas": "Generuojama kortelė",
   "dictionaryCardContentPending": "Laukiama vertimo",
-  "dictionaryCancelling": "Atšaukiama…",
-  "dictionaryGenerationCancelled": "Generavimas atšauktas",
-  "dictionaryGenerationComplete": "Generavimas baigtas",
-  "dictionaryFinishingCurrentCard": "Baigiama dabartinė kortelė: {term}",
-  "@dictionaryFinishingCurrentCard": {"placeholders": {"term": { "type": "Object" }}},
-  "dictionaryFinishingCurrentCardShort": "Baigiama dabartinė kortelė…",
-  "dictionaryLastCard": "Paskutinė kortelė: {term}",
-  "@dictionaryLastCard": {"placeholders": {"term": { "type": "Object" }}},
-  "dictionaryNotifiedWhenReady": "Gausite pranešimą, kai bus paruošta.",
-  "dictionaryWaitingForCurrentCard": "Laukiama, kol dabartinė kortelė bus baigta, tada generavimas sustos.",
-  "dictionaryProcessingOf": "Apdorojama {current} iš {total}",
-  "@dictionaryProcessingOf": {"placeholders": {"current": { "type": "Object" }, "total": { "type": "Object" }}},
-  "dictionaryCardsGeneratedOf": "{processed} iš {total} kortelių sugeneruota",
-  "@dictionaryCardsGeneratedOf": {"placeholders": {"processed": { "type": "Object" }, "total": { "type": "Object" }}},
-  "dictionaryDismiss": "Uždaryti",
   "dictionaryHowToUseDictionary": "Kaip naudoti Žodyną",
-  "dictionaryLemmaGeneratedWithRemaining": "Sugeneruota {count} kortelių. Šiandien liko {remaining} kortelių.",
   "dictionaryNoConceptsToExport": "Su dabartiniais filtrais nerasta eksportuotinų konceptų",
-  "dictionaryNoLanguagesAvailable": "Nėra prieinamų kalbų",
   "dictionaryScreenDescription": "Naršykite ir tvarkykite žodyną. Ieškokite, filtruokite ir rūšiuokite korteles pagal temą, kalbą ir kt.",
   "dictionarySetNativeAndLearningLanguageToExport": "Įjunkite bent dvi kalbas filtro matomumo nustatymuose, kad galėtumėte eksportuoti.",
-  "dictionaryTutorialExport": "Eksportuokite matomas korteles į patogų PDF formatą spausdinimui!",
   "dictionaryTutorialFilter": "Filtruokite korteles pagal temą, mokymosi būseną ir paiešką.",
-  "dictionaryTutorialGenerate": "Čia generuokite lemas naujoms kalboms!",
   "dictionaryTutorialGenerated": "Tai – sugeneruota dalis: vertimas, IPA tarimo simboliai ir aprašymas, pagal numatytuosius nustatymus gimtaja ir mokomaja kalba.",
   "dictionaryTutorialImageCaption": "Tai – paveikslėlis ir antraštė, kuriuos pateikėte jūs (ar kas nors kitas).",
   "dictionaryTutorialIntro": "Žodynas\n\nČia – jūsų Žodynas: visos kortelės, kurių mokotės, vienoje vietoje.\n\nNaršykite ir ieškokite kortelių, filtruokite pagal temą ar būseną, kurkite ar eksportuokite turinį.",
   "dictionaryVisibilityLabel": "Matomumas",
-  "dictionaryVisibilityLanguageLabel": "KALBA",
   "dictionaryVisibilitySortLabel": "RŪŠIUOTI",
+  "dictionarySortRandom": "Atsit.",
+  "dictionarySortAlphabetical": "A–Ž",
+  "dictionarySortRecent": "Nauja",
+  "dictionarySortOldest": "Sena",
   "filterAllOff": "Viskas išjungta",
   "filterAllOn": "Viskas įjungta",
   "filterCardFiltersTitle": "Kortelių filtrai",
-  "filterCardFiltersSubtitle": "Šie filtrai taikomi tiek kortelių apžvalgai, tiek pamokoms",
   "filterFiltersTitle": "Filtrai",
   "filterSheetCountPair": "{filtered} iš {total}",
   "@filterSheetCountPair": {
@@ -509,13 +387,11 @@
   "filterNoTopicChip": "Be temos",
   "filterNoTopicDescription": "Kortelės, nepriklausančios jokiai temų salai",
   "filterSearchHint": "Ieškoti...",
-  "filterSearchSectionLabel": "IEŠKOTI",
   "filterStatusDue": "Laika kartoti",
   "filterStatusGraduated": "Baigta",
   "filterStatusLearning": "Mokymasis",
   "filterStatusNew": "Naujos",
   "filterStatusSectionLabel": "BŪSENA",
-  "filterTopicsSectionLabel": "TEMOS",
   "langAr": "Arabų (MSA)",
   "langEg": "Arabų (egiptietiška)",
   "langPd": "Arabų (palestinietiška)",
@@ -620,7 +496,6 @@
   "langUs": "Anglų (amerikiečių)",
   "langNd": "Olandų (Nyderlandai)",
   "leaderboardCountLabelCards": "kortelės",
-  "leaderboardCountLabelWords": "žodžiai",
   "leaderboardErrorLoadingLeaderboards": "Klaida įkeliant reitingus",
   "leaderboardFilterAllLanguages": "Visos kalbos",
   "leaderboardFilterTooltip": "Filtras",
@@ -629,74 +504,58 @@
   "leaderboardLeaderboardGraduated": "Baigta",
   "leaderboardLeaderboardLearning": "Mokymasis",
   "leaderboardLeaderboardLoadFailed": "Nepavyko įkelti reitingo",
-  "leaderboardLeaderboardWords": "Žodžiai",
   "leaderboardPleaseLogInToViewProfiles": "Prisijunkite, kad peržiūrėtumėte profilius",
-  "leaderboardRankingsTitle": "Reitingai",
   "leaderboardTimeFrameThisYear": "Metai",
   "leaderboardTimeFrameThisMonth": "Mėnuo",
   "leaderboardTimeFrameThisWeek": "Savaitė",
   "leaderboardNext": "Kitas",
-  "leaderboardNextWeek": "Kita savaitė",
-  "leaderboardNextMonth": "Kitas mėnuo",
-  "leaderboardNextYear": "Kiti metai",
   "leaderboardPrevious": "Praėjusi",
-  "leaderboardPreviousWeek": "Praėjusi savaitė",
-  "leaderboardPreviousMonth": "Praėjęs mėnuo",
-  "leaderboardPreviousYear": "Praėję metai",
   "leaderboardUnknownError": "Nežinoma klaida",
   "leaderboardPremiumTrophiesMessage": "Visi gali varžytis lyderių lentelėse. Premium vartotojų trofėjos rodomos profilio puslapyje.",
   "learnDueForReview": "Laiku",
-  "learnDueForReviewNextIn": "Laika kartoti (kitas {time})",
   "learnBinWithNewCards": "Dėžutė su naujomis kortelėmis",
   "learnBinDrawerEmptyTitle": "Šioje dėžutėje nėra kortelių",
   "learnBinDrawerEmptyHint": "Peržiūrėkite korteles iš ankstesnės dėžutės, kad jos čia atsirastų",
   "learnReviewInTime": "Peržiūros laikas: {time}",
   "learnGraduatedCards": "Baigtos",
   "learnHowToUseLearn": "Kaip naudoti Mokymosi ekraną",
-  "learnHowToUseGrammarCatalog": "Kaip veikia gramatikos katalogas",
   "learnLearningCards": "Mokomos",
   "learnNewCards": "Naujos",
+  "learnCardsPerBinTitle": "Kortelė ir dėžutės",
   "learnStartNewCards": "Mokytis naujų kortelių",
   "learnStartPracticeLearnedCards": "Praktikuoti išmoktas korteles",
   "learnStartReviewDueCards": "Kartoti laukiančias korteles",
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
-      "cardsToLearn": { "type": "int" }
+      "cardsToLearn": {
+        "type": "int"
+      }
     }
   },
   "learnStartNewCardsSmallPrint": "Pritaikyta pamoka iš {cardsToLearn} žalių kortelių",
   "@learnStartPracticeLearnedCardsSmallPrint": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "learnStartPracticeLearnedCardsSmallPrint": "Laisva praktika su {count} mėlynomis kortelėmis",
   "learnStartReviewDueCardsSmallPrint": "Įsiminimo testas nustatytais kartojimo intervalais",
-  "learnStartReviewDueCardsNextIn": "Kartoti po {time}",
+  "learnFinishLesson": "Baigti pamoką",
   "learnReportPerfectLessonMessage": "Puiki pamoka. Į visas korteles atsakei be užuominų ir klaidų.",
-  "learnNextReviewAt": "Kitas kartojimas: {time}",
-  "learnReadyToLearn": "Pasiruošę mokytis",
-  "learnReviewBins": "Kartojimo dėžutės",
-  "learnCardsPerLeitnerBin": "Kortelės pagal Leitner dėžutę",
   "learnScreenDescription": "Praktikuokite korteles naudodami intervalinį kartojimą. Pradėkite pamoką naujoms kortelėms išmokti ar įtvirtinti jau išmoktą.",
-  "learnShowAllBins": "Rodyti visas dėžutes",
   "learnStartLesson": "Pradėti pamoką",
-  "learnStartReview": "Pradėti kartojimą",
   "learnTotalLabel": "Iš viso",
   "learnTutorialBins": "Tai jūsų Leitner dėžutės. Kortelės pradeda nuo naujų kortelių dėžutės ir, jums mokantis, pamažu kyla aukštyn. Kiekviena dėžutė turi ilgesnį kartojimo intervalą. Pasiekite 10 dėžutę, kad kortelė būtų baigta!",
   "learnTutorialCounters": "Čia matysite, kiek kortelių yra naujų, kiek mokotės, kiek jau baigta ir kiek laukia kartojimo.",
-  "learnTutorialFilters": "Filtruokite korteles, kad sutelktumėte dėmesį į tam tikrą temą ar korteles su konkrečia būsena.",
   "learnTutorialIntro": "Tai jūsų mokymosi centras. Mokykitės korteles ir, atlikdami pratimus, kelkite jas aukštyn per Leitner dėžutes.",
-  "learnTutorialStart": "Spauskite čia, kad pradėtumėte pamokas. Pamokos visada yra viena iš trijų: 1) naujų kortelių mokymasis, 2) kortelių, kurių kartojimo laikas atėjo, kartojimas arba 3) kitų kortelių praktika. Pamokos tipas parenkamas automatiškai.",
   "learnTutorialLearnBinButton": "Išmokite 4 naujas korteles pritaikytoje pamokoje, kuri maksimaliai sustiprina įsiminimą.",
   "learnTutorialPracticeButton": "Laisvai praktikuokite išmoktas korteles, nefiksuodami rezultatų.",
   "learnTutorialFilterButton": "Filtruokite pamokas, kad sutelktumėte mokymąsi į konkrečias korteles ar temas.",
-  "learnTutorialLanguageFeatures": "Spauskite čia, kad mokytumėtės įvairių kalbos ypatybių, pvz., gramatikos ir tarimo patarimų. Kiekvienai kalbai yra straipsnių serija, susieta su jūsų kortelėmis.",
   "learnTutorialDueButton": "Tikrinkite įsiminimą kartodami korteles, kurių laikas atėjo, tam tikrais intervalais. Sėkmingi kartojimai perkelia korteles į kitas dėžutes.",
-  "learnZoomToLearningBins": "Priartinti prie mokymosi dėžučių (1–9)",
   "learnLogInToSeeProgress": "Prisijunkite, kad matytumėte savo pažangą",
   "learnClozeFreeInputHintFullSentence": "Įveskite visą sakinį {language} kalba",
-  "learnClozeFreeInputHintWord": "Įveskite žodį {language} kalba",
   "learnClozeFreeInputHintScript": "Įveskite {script}",
   "navCreate": "Kurti",
   "navCards": "Kortelės",
@@ -706,28 +565,19 @@
   "navProfile": "Profilis",
   "navTopicIslands": "Temų salos",
   "notificationBatchReady": "Partija paruošta",
-  "notificationCardReady": "Jūsų kortelė paruošta",
-  "notificationCardUpdated": "Jūsų kortelė redaguota",
-  "notificationFollowedTopic": "{username} pradėjo sekti jūsų temą \"{topicName}\"",
-  "notificationLemmaDone": "Kortelių generavimas baigtas",
   "notificationBatchCardsUpdated": "{count} kortelės atnaujintos",
   "notificationBatchOneCardUpdated": "1 kortelė atnaujinta",
   "notificationNewLanguagesGenerated": "Sugeneruotos naujos kalbos",
   "notificationMarkAllAsRead": "Pažymėti viską kaip perskaitytą",
   "notificationNoNotificationsYet": "Dar nėra pranešimų",
-  "notificationSharedTopic": "{username} pasidalino \"{topicName}\" su jumis",
   "notificationTopicShareRequestReceivedTitle": "{username} su jumis pasidalino temų sala",
   "notificationTopicShareRequestAcceptedTitle": "{username} priėmė jūsų dalijimosi užklausą",
   "notificationTopicShareRequestDeclinedTitle": "{username} atmetė jūsų dalijimosi užklausą",
   "notificationTopicShareAccessRemovedTitle": "{username} pašalino jūsų prieigą prie temų salos",
   "notificationTopicShareMadeCoOwnerTitle": "{username} padarė jus temų salos bendrasavininku",
   "notificationTopicShareMadeViewerTitle": "{username} padarė jus temų salos peržiūros naudotoju",
-  "notificationTapToGoToDictionary": "Palieskite, kad atidarytumėte Žodyną",
-  "notificationTapToOpenCard": "Palieskite, kad atidarytumėte kortelę",
-  "notificationTapToOpenTopic": "Palieskite, kad atidarytumėte temą",
   "notificationTapToGoToLearn": "Palieskite, kad atidarytumėte Mokymąsi",
   "notificationTapToView": "Palieskite, kad peržiūrėtumėte",
-  "notificationTapToViewTrophy": "Palieskite, kad peržiūrėtumėte trofėją",
   "notificationTrophyAllLanguages": "Visos kalbos",
   "notificationTrophyEarned": "Jūs užsidirbote trofėjų!",
   "notificationTrophyPeriodMonth": "Mėnuo",
@@ -735,33 +585,21 @@
   "notificationTrophyPeriodYear": "Metai",
   "profileAccountError": "Klaida: {error}",
   "profileAccountTab": "Paskyra",
-  "profileAppleAccountLinked": "Apple paskyra susieta",
   "profileCannotUnlink": "Nepavyko atjungti",
-  "profileCardsMade": "Kortelės sukurtos",
-  "profileCardsPerDayLimit": "Iki {count} kortelių per dieną.",
-  "profileCardsTodayQuota": "Šiandien dar galite sukurti {remaining} iš {limit} kortelių.",
-  "profileExportQuotaResetsOn": "Atnaujinama {date}.",
-  "profileExportQuotaUnlimited": "Neribotas eksportavimas.",
-  "profileExportsPerWeekLimit": "Iki {count} eksportų per savaitę.",
-  "profileExportsThisWeekQuota": "Šią savaitę dar turite {remaining} iš {limit} eksportų.",
   "profileConfirmNewPassword": "Patvirtinkite naują slaptažodį",
   "profileCurrentPassword": "Dabartinis slaptažodis",
   "profileCurrentPasswordRequired": "Dabartinis slaptažodis reikalingas slaptažodžiui keisti",
   "profileEmailAndPassword": "El. paštas ir slaptažodis",
   "profileErrorCheckingUsername": "Klaida tikrinant vartotojo vardą",
   "profileExerciseCalendar": "Pratimų kalendorius",
-  "profileTrophies": "Taurės",
   "profileTrophiesEmpty": "Dar nėra taurių. Būkite lyderių lentelėje, kad jas užsidirbtumėte!",
   "profileFailedToLink": "Nepavyko susieti",
   "profileFailedToUpdateLanguages": "Nepavyko atnaujinti kalbų",
   "profileFailedToUpdateProfile": "Nepavyko atnaujinti profilio",
   "profileFree": "Nemokama",
   "profileFullNameLabel": "Pilnas vardas",
-  "profileGoogleAccountLinked": "Google paskyra susieta",
-  "profileJoin": "Prisijungti",
-  "profileLeaderboards": "Lyderių lentelės",
+  "profileCommunity": "Bendruomenė",
   "profileLink": "Susieti",
-  "profileLinked": "Susieta",
   "profileLogout": "Atsijungti",
   "profileNewPassword": "Naujas slaptažodis",
   "profilePleaseWaitUsernameCheck": "Palaukite, kol bus patikrintas vartotojo vardas",
@@ -772,15 +610,12 @@
   "profileUnlink": "Atjungti",
   "profileUnlinkAccountMessage": "Pašalinti {provider} kaip prisijungimo būdą? Jums reikia bent vieno būdo prisijungimui.",
   "profileUnlinkAccountTitle": "Atjungti paskyrą",
-  "profileUnlinked": "Atjungta",
   "profileUsernameLabel": "Vartotojo vardas",
   "profileUsernameMax50": "Vartotojo vardas ne daugiau kaip 50 simbolių",
   "profileUsernameMin3": "Vartotojo vardas turi būti bent 3 simbolių",
   "profileUsernameNotAvailable": "Vartotojo vardas užimtas",
   "profileUsernameRequired": "Vartotojo vardas būtinas",
   "settingsAppSettingsTab": "Programos nustatymai",
-  "settingsAppAndProfileTab": "Programa ir profilis",
-  "settingsAppLanguage": "Programos kalba",
   "settingsAppLanguageDutch": "Olandų (flamandų)",
   "settingsAppLanguageEnglish": "Anglų (britų)",
   "settingsAppLanguageLithuanian": "Lietuvių",
@@ -789,10 +624,6 @@
   "settingsAppearanceLight": "Šviesi",
   "settingsAppearanceDark": "Tamsi",
   "settingsAppearanceDevice": "Įrenginys",
-  "settingsDarkTheme": "Tamsi tema",
-  "settingsLearningLanguage": "Mokomoji kalba",
-  "settingsNativeLanguage": "Gimtoji kalba",
-  "settingsLanguagesHeader": "Kalbos",
   "settingsLanguageLabelApp": "Programos kalba",
   "settingsLanguageLabelNative": "Gimtoji kalba",
   "settingsLanguageLabelLearning": "Mokomoji kalba",
@@ -814,15 +645,11 @@
   },
   "settingsNotificationsCardsDueMessageFallback": "Jums laukia kortelių peržiūrai!",
   "settingsNotificationsDailyReminder": "Kasdienė priminimas",
-  "settingsNotificationsDailyReminderMessage": "Kasdienė dozė kalbos mokymosi!",
-  "settingsNotificationsDailyReminderTime": "Kasdienės priminimo laikas",
   "settingsNotificationsTrophies": "Trofėjai ir apdovanojimai",
-  "settingsNotificationsTrophiesMessage": "Kai užsidirbate savaitinį, mėnesinį ar metinį trofėjų",
   "settingsNotificationsSharing": "Temų dalijimasis",
   "settingsNotificationsFriendRequests": "Draugų užklausos",
   "topicsAccessRemovedFor": "Prieiga pašalinta: {name}",
   "topicsAddPhrasesToTopicHint": "Pridėkite frazių prie šios temos, kad jas čia matytumėte",
-  "topicsCouldNotLoadTopic": "Nepavyko įkelti temos",
   "topicsDeleteTopicButton": "Ištrinti temą",
   "topicsDeleteCardsInTopicQuestion": "Ar norite taip pat ištrinti šios temos korteles?",
   "topicsDeleteTopicConfirmMessage": "Ar tikrai norite ištrinti šią temą? Šio veiksmo negalima atšaukti.",
@@ -858,7 +685,6 @@
     }
   },
   "topicsCancelShareRequestButton": "Atšaukti užklausą",
-  "topicsEditTopicIslandTitle": "Redaguoti temų salą",
   "topicsErrorLoadingItems": "Klaida įkeliant elementus",
   "topicsFailedToShare": "Nepavyko bendrinti",
   "topicsFailedToUnshare": "Nepavyko atšaukti bendrinimo",
@@ -866,29 +692,28 @@
   "topicsFollowUpdateFailed": "Nepavyko atnaujinti sekimo būsenos",
   "topicsMakeTopicPrivateMessage": "Ši tema turi {count} sekėjų. Padarius privačią, visi sekėjai bus pašalinti. Tęsti?",
   "topicsMakeTopicPrivateTitle": "Padaryti temą privačią?",
-  "topicsMakeTopicPublicMessage": "Ši tema bendrinama su {count} naudotojų. Padarius viešą, visi bendrinimai bus pašalinti. Tęsti?",
   "topicsMakeTopicPublicConfirmMessage": "Padarius viešą, visi bendrinimai bus pašalinti. Tęsti?",
   "topicsMakeTopicPublicTitle": "Padaryti temą viešą?",
   "topicsNoItemsInTopic": "Šioje temoje nėra elementų",
-  "topicsNoOtherUsersToShareWith": "Nėra kitų vartotojų, su kuriais galima dalintis.",
   "topicsNoCommunityDecksAvailable": "No community decks available",
   "topicsNoUsersMatchSearch": "Nerasta vartotojų.",
   "topicsNotSharedWithAnyone": "Dar su niekuo nesidalinta.",
   "topicsPleaseLogInToCreateTopics": "Prisijunkite, kad galėtumėte kurti temas",
-  "topicsPleaseLogInToViewTopic": "Prisijunkite, kad peržiūrėtumėte temos duomenis",
   "topicsPrivateLabel": "Privati",
   "topicsPublicLabel": "Vieša",
   "topicsCommunityDecks": "Community decks",
   "topicsPublicDeckSentences": "Sentences",
   "topicsPublicDeckWords": "Words",
-  "topicsTopicDecks": "Topic Decks",
   "topicsNoTopicDecksAvailable": "No topic decks available",
+  "communityLeaderboardsTab": "Lyderių lentelės",
+  "communityFriendsTitle": "Draugai",
+  "communityNoFriendsYet": "Dar nėra draugų.",
+  "communityNoFriendsMatchSearch": "Pagal paiešką draugų nerasta.",
+  "communityNoLanguageLearnersYet": "Kalbos besimokančių nerasta.",
+  "communityNoLanguageLearnersMatchSearch": "Pagal paiešką kalbos besimokančių nerasta.",
   "topicsRemoveAccessTooltip": "Pašalinti prieigą",
-  "topicsScreenDescription": "Tvarkykite asmenines temų salas ir atraskite Talivo paruoštas temų salas.",
-  "topicsSearchByNameOrUsername": "Ieškoti pagal vardą ar vartotojo vardą",
   "topicsShareTooltip": "Bendrinti",
   "topicsShareTopicIslandTitle": "Bendrinti temų salą",
-  "topicsShareTopicTooltip": "Bendrinti temą",
   "topicsShareWith": "Bendrinti su",
   "topicsSharedWith": "Bendrinama su",
   "topicsSharedWithUser": "Bendrinama su {username}",
@@ -897,10 +722,8 @@
   "topicsShareCoOwnerLabel": "Bendrasavininkas",
   "topicsShareCoOwnerDescription": "Jie gali pridėti, redaguoti ir trinti korteles šioje temų saloje.",
   "topicsShareViewerDescription": "Jie gali peržiūrėti ir mokytis korteles, bet ne pridėti, redaguoti ar trinti.",
-  "topicsShareCoOwnerIconTooltip": "Bendrasavininkas",
   "topicsShareChangeRoleIconTooltip": "Keisti prieigą",
   "topicsShareConfirmButton": "Bendrinti",
-  "topicsShowAll": "Rodyti viską",
   "topicsShowLess": "Rodyti mažiau",
   "topicsShowMore": "Rodyti daugiau",
   "topicsTopicCreateFailed": "Nepavyko sukurti temos",
@@ -919,8 +742,6 @@
   "topicsTranslationDeleteFailed": "Nepavyko ištrinti vertimo",
   "topicsTranslationDeletedSuccess": "Kortelė sėkmingai ištrinta",
   "topicsUnfollowLabel": "Nebesekti",
-  "topicsYourTopicsEmptyDescription": "Čia – jūsų temų salos: sukurtos jumis ar Talivo paruoštos, kuriomis sekate. Jos rodomos žodyne ir pamokose.",
-  "settingsDeleteAllDataSection": "Delete all data",
   "settingsDeleteAllDataButton": "Delete all my data (keep account)",
   "settingsDeleteAllDataDialogTitle": "Delete all data?",
   "settingsDeleteAllDataDialogBody": "This will permanently delete all your content but keep your account. Your cards, concepts, topics, photos, profile picture and name will be removed. You can keep using the app and log in as usual. This cannot be undone.",
@@ -928,7 +749,6 @@
   "settingsDeleteAllDataConfirmHint": "DELETE DATA",
   "settingsDeleteAllDataSuccess": "All your data has been deleted.",
   "settingsDeleteAllDataFailed": "Failed to delete all data",
-  "settingsDeleteAccountSection": "Delete account",
   "settingsDeleteAccountButton": "Delete my account",
   "settingsDeleteAccountDialogTitle": "Delete account?",
   "settingsDeleteAccountDialogBody": "This will permanently delete your account and all your data: profile, topic subscriptions, lessons, exercises, cards, and concepts you created (where no one else has cards). This cannot be undone.",
@@ -942,38 +762,47 @@
   "premiumFree": "Nemokama",
   "premiumMember": "Premium",
   "premiumTranslateLanguages": "100+ kalbos",
-  "premiumUnlimitedCards": "Neribota kortelių",
   "premiumCreationLimit": "Kortelių kūrimas per dieną",
   "premiumCreationLimitFree": "{count} per dieną",
   "@premiumCreationLimitFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumCreationLimitMember": "{count} per dieną",
   "@premiumCreationLimitMember": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumAiImageCaption": "AI paveikslas ir antraštė",
   "premiumAiImageCaptionFree": "{count} per dieną",
   "@premiumAiImageCaptionFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumAiImageCaptionMember": "{count} per dieną",
   "@premiumAiImageCaptionMember": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumExportPrint": "Eksportuoti ir spausdinti A7 korteles",
   "premiumExportPrintFree": "{count} per savaitę",
   "@premiumExportPrintFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumExportPrintMember": "Neribota",
@@ -984,20 +813,26 @@
   "premiumGrammaticalBreakdownsFree": "{count} per dieną",
   "@premiumGrammaticalBreakdownsFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumGrammaticalBreakdownsMember": "{count} per dieną",
   "@premiumGrammaticalBreakdownsMember": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumTopicIslands": "Temų salos",
   "premiumTopicIslandsFree": "Iki {count}",
   "@premiumTopicIslandsFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumTopicIslandsMember": "Neribota",
@@ -1011,10 +846,7 @@
   "premiumSectionPhysical": "Fizinės kortelės",
   "premiumSectionLessonsReviews": "Pamokos ir kartojimai",
   "premiumSectionTracking": "Sekimas",
-  "premiumSectionTopics": "Temų salos",
-  "premiumSectionProfile": "Profilis",
   "premiumInfoTranslateLanguages": "Daugiau nei 100 kalbų kortelėms kurti – kasdienės kalbos, taip pat lotynų ir esperanto!",
-  "premiumInfoUnlimitedCards": "Kortelių skaičiaus limito nėra.",
   "premiumInfoLessons": "Dalykite kiek norite pamokų praktikuoti korteles.",
   "premiumInfoCreationLimit": "Premium naudotojams praktiškai nėra dienos limito kortelių kūrimui.",
   "premiumInfoExportPrint": "Eksportuokite ir spausdinkite fizines korteles! Su galimybe juos suprojektuoti savo nuožiūra.",
@@ -1058,15 +890,21 @@
   "dictionaryLongPressReportDisabled": "Norint pranešti, kortelėje turi būti abi kalbos.",
   "cardsOrAddFromCommunityDecks": "Or add cards from community decks",
   "cardsAddMoreFromCommunityDecks": "Add more cards from community decks",
-  "@grammarCatalogGroupReadProgress": {"placeholders": {"readCount": { "type": "int" }, "totalCount": { "type": "int" }}},
+  "@grammarCatalogGroupReadProgress": {
+    "placeholders": {
+      "readCount": {
+        "type": "int"
+      },
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
   "grammarCatalogGroupReadProgress": "{readCount} iš {totalCount}",
   "grammarCatalogFavoritesSectionTitle": "Mėgstami",
   "grammarCatalogFavoritesSectionSubtitle": "Čia rinkite mėgstamus straipsnius",
   "grammarCatalogResumeLearningSectionTitle": "Tęsti mokymąsi",
   "grammarCatalogStartLearningSectionTitle": "Pradėti mokytis",
-  "grammarArticleFavoriteStarTooltip": "Mėgstamas",
-  "grammarArticleFavoriteFabShowFavorites": "Tik mėgstami",
-  "grammarArticleFavoriteFabShowAll": "Rodyti viską",
   "grammarArticleButtonsAddToFavorites": "Į mėgstamus",
   "grammarArticleButtonsRemoveFromFavorites": "Pašalinti iš mėgstamų",
   "grammarArticleButtonsMarkAsRead": "Pažymėti kaip perskaitytą",
@@ -1075,13 +913,12 @@
   "grammarArticleButtonsNextArticleCaption": "{title}",
   "@grammarArticleButtonsNextArticleCaption": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
-  "offlineYouAreOffline": "Esate neprisijungę",
   "offlineReconnectToContinue": "Prisijunkite, kad tęstumėte.",
   "offlineReconnectAndRetry": "Prisijunkite ir bandykite dar kartą.",
-  "offlineActionUnavailable": "Neprieinama neprisijungus",
-  "offlinePlaceholderTitle": "Nėra ryšio",
-  "commonRetry": "Bandyti dar kartą"
+  "offlinePlaceholderTitle": "Nėra ryšio"
 }

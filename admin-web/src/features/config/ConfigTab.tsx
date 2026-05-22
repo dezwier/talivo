@@ -15,6 +15,8 @@ const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   exercise: 'Exercise flows',
 }
 
+const GROUP_ORDER: PlatformConfigGroup[] = ['quotas', 'ai', 'notifications', 'exercise']
+
 const EXERCISE_FLOW_KEYS = ['new', 'learned', 'practice_swipe', 'drawer_single'] as const
 
 function errMessage(e: unknown): string {
@@ -25,6 +27,15 @@ function scalarToInput(item: PlatformConfigItem): string {
   const v = item.effective
   if (v === null || v === undefined) return ''
   return String(v)
+}
+
+function SourceBadge({ source }: { source: PlatformConfigItem['source'] }) {
+  const isOverride = source === 'override'
+  return (
+    <span className={`config-badge ${isOverride ? 'config-badge--override' : 'config-badge--default'}`}>
+      {isOverride ? 'DB override' : 'Default'}
+    </span>
+  )
 }
 
 export function ConfigTab() {
@@ -40,6 +51,7 @@ export function ConfigTab() {
   const [saveOk, setSaveOk] = useState<string | null>(null)
 
   const items = data?.items ?? []
+  const hasDraft = Object.keys(draft).length > 0 || Object.keys(exerciseDraft).length > 0
 
   const byGroup = useMemo(() => {
     const map = new Map<PlatformConfigGroup, PlatformConfigItem[]>()
@@ -76,16 +88,6 @@ export function ConfigTab() {
   function onScalarChange(key: string, value: string) {
     setDraft((d) => ({ ...d, [key]: value }))
     setSaveOk(null)
-  }
-
-  function initExerciseDrafts() {
-    if (!exerciseItem || typeof exerciseItem.effective !== 'object') return
-    const flows = exerciseItem.effective as Record<string, unknown>
-    const next: Record<string, string> = {}
-    for (const flow of EXERCISE_FLOW_KEYS) {
-      next[flow] = JSON.stringify(flows[flow] ?? [], null, 2)
-    }
-    setExerciseDraft(next)
   }
 
   function getExerciseDraft(flow: string): string {
@@ -126,17 +128,6 @@ export function ConfigTab() {
         base[flow] = JSON.parse(exerciseDraft[flow])
       }
       updates.exercise_flows = base
-    } else if (exerciseItem && EXERCISE_FLOW_KEYS.some((f) => f in exerciseDraft)) {
-      const base =
-        typeof exerciseItem.effective === 'object' && exerciseItem.effective !== null
-          ? { ...(exerciseItem.effective as Record<string, unknown>) }
-          : {}
-      for (const flow of EXERCISE_FLOW_KEYS) {
-        if (flow in exerciseDraft) {
-          base[flow] = JSON.parse(exerciseDraft[flow])
-        }
-      }
-      updates.exercise_flows = base
     }
 
     return updates
@@ -175,24 +166,40 @@ export function ConfigTab() {
     }
   }
 
-  if (isLoading) return <p className="muted">Loading platform config…</p>
-  if (error) return <p className="error">{errMessage(error)}</p>
+  if (isLoading) {
+    return (
+      <div className="config-tab">
+        <p className="config-loading muted">Loading platform config…</p>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="config-tab">
+        <div className="config-alert config-alert--error" role="alert">
+          {errMessage(error)}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="config-tab">
-      <header className="config-tab-header">
-        <div>
+      <header className="config-hero panel">
+        <div className="config-hero-text">
           <h2>Platform config</h2>
           <p className="muted">
-            Overrides stored in the database. Empty table uses env/code defaults. Changes apply
-            within about a minute on all API instances (or immediately after save on this instance).
+            Database overrides for product limits and AI settings. When unset, env and code
+            defaults apply. Changes propagate to all API instances within about a minute.
           </p>
         </div>
-        <div className="config-tab-actions">
+        <div className="config-hero-actions">
+          {hasDraft && <span className="config-unsaved">Unsaved changes</span>}
           <button
             type="button"
             className="btn primary"
-            disabled={saveMutation.isPending}
+            disabled={saveMutation.isPending || !hasDraft}
             onClick={onSave}
           >
             {saveMutation.isPending ? 'Saving…' : 'Save changes'}
@@ -200,103 +207,133 @@ export function ConfigTab() {
         </div>
       </header>
 
-      {saveErr && <p className="error">{saveErr}</p>}
-      {saveOk && <p className="config-save-ok">{saveOk}</p>}
+      {saveErr && (
+        <div className="config-alert config-alert--error" role="alert">
+          {saveErr}
+        </div>
+      )}
+      {saveOk && (
+        <div className="config-alert config-alert--success" role="status">
+          {saveOk}
+        </div>
+      )}
 
-      {(['quotas', 'ai', 'notifications', 'exercise'] as const).map((group) => {
-        const groupItems = byGroup.get(group) ?? []
-        if (groupItems.length === 0) return null
+      <div className="config-sections">
+        {GROUP_ORDER.map((group) => {
+          const groupItems = byGroup.get(group) ?? []
+          if (groupItems.length === 0) return null
 
-        return (
-          <section key={group} className="config-section">
-            <h3>{GROUP_LABELS[group]}</h3>
-            <div className="config-fields">
-              {groupItems.map((item) => {
-                if (item.key === 'exercise_flows') {
+          return (
+            <section key={group} className="config-section panel">
+              <header className="config-section-head">
+                <h3>{GROUP_LABELS[group]}</h3>
+                <span className="config-section-count muted">
+                  {groupItems.length} {groupItems.length === 1 ? 'setting' : 'settings'}
+                </span>
+              </header>
+
+              <div className={`config-field-grid ${group === 'exercise' ? 'config-field-grid--wide' : ''}`}>
+                {groupItems.map((item) => {
+                  if (item.key === 'exercise_flows') {
+                    return (
+                      <article key={item.key} className="config-field-card config-field-card--wide">
+                        <div className="config-field-card__head">
+                          <div>
+                            <h4 className="config-field-title">{item.label}</h4>
+                            <code className="config-field-key">{item.key}</code>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn ghost btn-sm config-reset-btn"
+                            onClick={() => void onResetKey(item.key)}
+                          >
+                            Reset to default
+                          </button>
+                        </div>
+                        <p className="muted config-field-desc">{item.description}</p>
+                        <div className="config-field-meta">
+                          <SourceBadge source={item.source} />
+                          {item.updated_by_username && (
+                            <span className="muted">
+                              {item.updated_by_username}
+                              {item.updated_at ? ` · ${item.updated_at}` : ''}
+                            </span>
+                          )}
+                        </div>
+                        <div className="config-flows">
+                          {EXERCISE_FLOW_KEYS.map((flow) => (
+                            <div key={flow} className="config-flow-block">
+                              <label className="config-flow-label" htmlFor={`cfg-flow-${flow}`}>
+                                <code>{flow}</code>
+                              </label>
+                              <textarea
+                                id={`cfg-flow-${flow}`}
+                                className="config-input config-input--code"
+                                rows={7}
+                                value={getExerciseDraft(flow)}
+                                onChange={(e) => onExerciseChange(flow, e.target.value)}
+                                spellCheck={false}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      </article>
+                    )
+                  }
+
+                  const changed = item.key in draft
+
                   return (
-                    <div key={item.key} className="config-field config-field--wide">
-                      <div className="config-field-head">
-                        <label>{item.label}</label>
+                    <article
+                      key={item.key}
+                      className={`config-field-card${changed ? ' config-field-card--dirty' : ''}`}
+                    >
+                      <div className="config-field-card__head">
+                        <div>
+                          <h4 className="config-field-title">{item.label}</h4>
+                          <code className="config-field-key">{item.key}</code>
+                        </div>
                         <button
                           type="button"
-                          className="btn ghost config-reset-btn"
+                          className="btn ghost btn-sm config-reset-btn"
                           onClick={() => void onResetKey(item.key)}
                         >
-                          Reset to default
+                          Reset
                         </button>
                       </div>
                       <p className="muted config-field-desc">{item.description}</p>
-                      <p className="config-source">
-                        Source: <strong>{item.source}</strong>
-                        {item.updated_by_username && (
-                          <>
-                            {' '}
-                            · {item.updated_by_username} · {item.updated_at}
-                          </>
+                      <input
+                        id={`cfg-${item.key}`}
+                        className="config-input"
+                        type={
+                          item.type === 'float' ? 'number' : item.type === 'int' ? 'number' : 'text'
+                        }
+                        step={item.type === 'float' ? '0.1' : '1'}
+                        min={item.min_value ?? undefined}
+                        max={item.max_value ?? undefined}
+                        value={getDraftValue(item)}
+                        onChange={(e) => onScalarChange(item.key, e.target.value)}
+                      />
+                      <footer className="config-field-card__foot">
+                        <SourceBadge source={item.source} />
+                        <span className="config-effective muted">
+                          Effective: <strong>{String(item.effective)}</strong>
+                        </span>
+                        <span className="config-default muted">
+                          Default: {String(item.default)}
+                        </span>
+                        {item.source === 'override' && item.updated_by_username && (
+                          <span className="muted">· {item.updated_by_username}</span>
                         )}
-                      </p>
-                      {Object.keys(exerciseDraft).length === 0 && (
-                        <button
-                          type="button"
-                          className="btn ghost"
-                          onClick={initExerciseDrafts}
-                        >
-                          Edit exercise flows
-                        </button>
-                      )}
-                      {EXERCISE_FLOW_KEYS.map((flow) => (
-                        <label key={flow} className="config-exercise-flow">
-                          Flow: <code>{flow}</code>
-                          <textarea
-                            rows={8}
-                            value={getExerciseDraft(flow)}
-                            onChange={(e) => onExerciseChange(flow, e.target.value)}
-                            spellCheck={false}
-                            disabled={Object.keys(exerciseDraft).length === 0}
-                          />
-                        </label>
-                      ))}
-                    </div>
+                      </footer>
+                    </article>
                   )
-                }
-
-                return (
-                  <div key={item.key} className="config-field">
-                    <div className="config-field-head">
-                      <label htmlFor={`cfg-${item.key}`}>{item.label}</label>
-                      <button
-                        type="button"
-                        className="btn ghost config-reset-btn"
-                        onClick={() => void onResetKey(item.key)}
-                      >
-                        Reset
-                      </button>
-                    </div>
-                    <p className="muted config-field-desc">{item.description}</p>
-                    <input
-                      id={`cfg-${item.key}`}
-                      type={item.type === 'float' ? 'number' : item.type === 'int' ? 'number' : 'text'}
-                      step={item.type === 'float' ? '0.1' : '1'}
-                      min={item.min_value ?? undefined}
-                      max={item.max_value ?? undefined}
-                      value={getDraftValue(item)}
-                      onChange={(e) => onScalarChange(item.key, e.target.value)}
-                    />
-                    <p className="config-meta">
-                      Effective: <strong>{String(item.effective)}</strong> ({item.source})
-                      {item.source === 'override' && item.updated_by_username && (
-                        <> · {item.updated_by_username}</>
-                      )}
-                      {' · '}
-                      Default: {String(item.default)}
-                    </p>
-                  </div>
-                )
-              })}
-            </div>
-          </section>
-        )
-      })}
+                })}
+              </div>
+            </section>
+          )
+        })}
+      </div>
     </div>
   )
 }

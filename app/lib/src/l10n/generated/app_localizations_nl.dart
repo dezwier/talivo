@@ -26,10 +26,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Hier maak je je kaarten.\n\nKies een afbeelding uit je galerij en bedenk een onderschrift in een taal naar keuze. We raden aan te beginnen met korte zinnen en nieuwe woordenschat te kiezen waar mogelijk. De mogelijkheden zijn bijna onbeperkt – laat je creativiteit de vrije loop!\n\nKaarten kun je verrijken door een topic eiland te kiezen (zie het hoofdstuk over topic eilanden), optionele context (voor nauwkeurigere vertalingen) en een optionele bron (bijv. auteur, zichtbaar op de kaart).\n\nAls je klaar bent, tik op de knop \'Aanmaken\' en je kaart wordt binnen enkele seconden gegenereerd. Ga naar het woordenboek om hem te bekijken.';
 
   @override
-  String get aboutDictionaryDrawerDescription =>
-      'Hier kun je je kaarten bekijken en beheren.';
-
-  @override
   String get aboutDictionaryDrawerIntro =>
       'Hier kun je je kaarten bekijken en beheren.\n\nJe vindt hier een lijst van alle kaarten die je hebt aangemaakt – en van kaarten uit je eigen topic eilanden en uit kant-en-klare topic eilanden van Talivo die je volgt. Tik op een kaart voor een beter overzicht, en bewerk of verwijder hier je kaarten.\n\nStandaard zie je de kaarten in je moedertaal en leertalen, zoals ingesteld in je instellingen (toegankelijk via de profielpagina). Tik op het luidsprekertje om een opname af te spelen. Daaronder zie je IPA-symbolen (Internationaal Fonetisch Alfabet), een alfabet om uitspraak te standaardiseren. Daaronder staat een beschrijving als alternatief voor de letterlijke vertaling.\n\nRechtsonder vind je tot 3 knoppen.';
 
@@ -91,10 +87,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get aboutIpaWhyEssential =>
       'Bij taalverwerving is IPA onmisbaar omdat het een consistent doel voor uitspraak biedt ongeacht accent of taal, de kloof tussen spelling en klank overbrugt (vooral bij onregelmatige schrijfwijzen), zelfcorrectie en luisteroefeningen ondersteunt, en aansluit bij een uitspraak-eerst aanpak—zoals Talivo die op elke kaart gebruikt.';
-
-  @override
-  String get aboutLearnDrawerDescription =>
-      'Topic eilanden zijn verzamelingen kaarten waarmee je comfortabel over een bepaald onderwerp in je doeltaal kunt praten. Je topics zijn persoonlijk. Je kunt ook kant-en-klare topic eilanden van Talivo volgen. Topics die jij aanmaakt of volgt staan standaard in je woordenboek en in je lessen.';
 
   @override
   String get aboutLearnIntro =>
@@ -181,10 +173,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get aboutTimeUnitWeeks => 'weken';
 
   @override
-  String get aboutTopicIslandsDrawerDescription =>
-      'Hier groepeer je je kaarten in topic eilanden.\n\nTopic eilanden zijn verzamelingen kaarten waarmee je verwante kaarten bundelt in specifieke onderwerpen. Ze helpen je je leren te richten op bepaalde contexten en maken het mogelijk comfortabel over bepaalde onderwerpen te spreken.\n\nDenk aan alledaagse situaties in een restaurant, op werk of op reis. Of onderwerpen met specifieke woordenschat, zoals sport, cultuur, hobby\'s, enz. Je topic eilanden zijn persoonlijk: maak er zoveel als je wilt en voeg je eigen kaarten toe.\n\nBovenaan het topic eiland-scherm zie je je eigen topic eilanden. Maak nieuwe aan door op het \'+\' te tikken. Kies naam, beschrijving en één emoji. Je kunt kaarten toevoegen aan elk topic eiland dat je aanmaakt via de bewerkknop bij kaarten in je woordenboek.\n\nDaarnaast biedt Talivo kant-en-klare openbare topic eilanden. Als je ze volgt, worden hun kaarten automatisch aan je woordenboek en lessen toegevoegd.';
-
-  @override
   String get aboutTopicIslandsScience => 'Topic eilanden';
 
   @override
@@ -214,9 +202,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authCreateAnAccount => 'Account aanmaken';
-
-  @override
-  String get authCreatePasswordHint => 'Kies een wachtwoord';
 
   @override
   String get authDebugQuickLogin => 'Debug: Snel inloggen';
@@ -250,12 +235,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get authPasswordsDoNotMatch => 'Wachtwoorden komen niet overeen';
 
   @override
-  String get authPleaseFillAllFields => 'Vul alle velden in';
-
-  @override
-  String get authPleaseSelectNativeLanguage => 'Selecteer een moedertaal';
-
-  @override
   String get authSelectLearningLanguage => 'Selecteer leertaal';
 
   @override
@@ -277,12 +256,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get authGoToSignUpButton => 'Ga naar Registreren';
-
-  @override
-  String get authUsernameOrEmail => 'Gebruikersnaam of e-mail';
-
-  @override
-  String get authUsernameOrEmailHint => 'Voer je gebruikersnaam of e-mail in';
 
   @override
   String get authEmailHint => 'Voer je e-mailadres in';
@@ -353,12 +326,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonEditButton => 'Bewerken';
 
   @override
-  String get commonEmptyLabel => 'Leeg';
-
-  @override
-  String get commonLoading => 'Laden…';
-
-  @override
   String commonMinutesShort(Object count) {
     return '$count min';
   }
@@ -394,38 +361,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get commonTutorialPrevious => 'Vorige';
 
   @override
-  String get commonTutorialTapToContinue => 'Tik ergens om door te gaan.';
-
-  @override
-  String get lemmaActionEditLemma => 'Vertaling bewerken';
-
-  @override
-  String get lemmaActionEditHint => 'Bewerk zin, IPA en beschrijving.';
-
-  @override
-  String get lemmaActionRegenerateAi => 'Opnieuw genereren met AI';
-
-  @override
-  String get lemmaActionRegenerateAiHint => 'Gebruikt 1 dagelijkse quota.';
-
-  @override
-  String get lemmaActionRegenerateSound => 'Geluid opnieuw genereren';
-
-  @override
-  String get lemmaActionRegenerateSoundHint =>
-      'Audio voor deze kaart opnieuw opnemen.';
-
-  @override
-  String get lemmaActionRegenerateLabel => 'Regenereren';
-
-  @override
-  String get lemmaActionSoundLabel => 'Geluid';
-
-  @override
   String get lemmaActionGrammarLabel => 'Micro-artikelen';
-
-  @override
-  String get learnHubOtherSectionTitle => 'Overige inhoud';
 
   @override
   String get grammarBreakdownTitle => 'Grammaticale ontleding';
@@ -461,58 +397,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get grammarBreakdownAdminRegenerateButton => 'Opnieuw genereren';
 
   @override
-  String get commonClose => 'Sluiten';
-
-  @override
-  String get lemmaEditPhraseLabel => 'Zin';
-
-  @override
-  String get lemmaEditIpaLabel => 'IPA';
-
-  @override
-  String get lemmaEditDescriptionLabel => 'Beschrijving';
-
-  @override
-  String get lemmaGenerateIpaTooltip => 'Genereer IPA op basis van de zin';
-
-  @override
-  String get lemmaGenerateDescriptionTooltip =>
-      'Genereer beschrijving op basis van de zin';
-
-  @override
-  String get lemmaGenerateIpaSuccess => 'IPA gegenereerd.';
-
-  @override
-  String get lemmaGenerateDescriptionSuccess => 'Beschrijving gegenereerd.';
-
-  @override
-  String get lemmaGenerateIpaErrorUnknown => 'IPA genereren mislukt.';
-
-  @override
-  String get lemmaGenerateDescriptionErrorUnknown =>
-      'Beschrijving genereren mislukt.';
-
-  @override
-  String get lemmaEditSaved => 'Vertaling bijgewerkt.';
-
-  @override
-  String get lemmaRegenerateAiSuccess => 'Vertaling gegenereerd.';
-
-  @override
-  String get lemmaRegenerateSoundSuccess => 'Audio gegenereerd.';
-
-  @override
   String get lemmaRegenerateQuotaExceeded =>
       'Geen kaarten meer vandaag. Probeer het morgen opnieuw.';
 
   @override
   String lemmaRegenerateError(Object error) {
     return 'Kaart opnieuw genereren mislukt: $error';
-  }
-
-  @override
-  String lemmaRegenerateSoundError(Object error) {
-    return 'Audio opnieuw genereren mislukt: $error';
   }
 
   @override
@@ -552,16 +442,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createLoggedOutCaptionPlaceholder => 'Maak je eigen kaarten';
 
   @override
-  String get createCardAvailableInDictionarySoon =>
-      'Je kaart is binnenkort beschikbaar in het woordenboek.';
-
-  @override
   String get createCardButton => 'Kaart maken';
-
-  @override
-  String createCardCreatedInMultiple(Object languages) {
-    return 'Deze kaart wordt gemaakt in $languages.\nWijzig je talen in Profiel > Instellingen.';
-  }
 
   @override
   String get createCardCreatedInConnector => 'en ';
@@ -573,11 +454,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createCardsCreatedInPrefix => 'Deze kaarten worden gemaakt in ';
 
   @override
-  String createCardCreatedInSingle(Object language) {
-    return 'Deze kaart wordt gemaakt in $language.\nWijzig je talen in Profiel > Instellingen.';
-  }
-
-  @override
   String get createCardCreatedInSuffix =>
       ' Wijzig je talen in Profiel > Instellingen.';
 
@@ -585,25 +461,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createCardTitle => 'Maak één of meerdere kaarten';
 
   @override
-  String createCardsRemainingToday(Object count) {
-    return 'Je kunt vandaag nog $count kaarten maken.';
-  }
-
-  @override
   String get createCardsButton => 'Kaarten maken';
-
-  @override
-  String get createDrawerTitle => 'Maken';
-
-  @override
-  String createDrawerCardsForTopics(Object count) {
-    return '$count kaart(en) voor onderwerpe(n)';
-  }
-
-  @override
-  String createDrawerNoTopics(Object count) {
-    return '$count kaart(en) (geen onderwerp gekozen)';
-  }
 
   @override
   String get createDrawerIncompleteSlot =>
@@ -639,26 +497,8 @@ class AppLocalizationsNl extends AppLocalizations {
       'Voeg eerst een afbeelding toe.';
 
   @override
-  String createCardsCreated(Object count) {
-    return '$count kaart(en) gemaakt. ';
-  }
-
-  @override
-  String get createAddAnotherCard => 'Nog een kaart toevoegen';
-
-  @override
   String get createMaxCardsPerBatchHint =>
       'Je kunt maximaal 20 kaarten tegelijk maken.';
-
-  @override
-  String get createImageLimitReachedFree =>
-      'Kaartlimiet bereikt. Word Premium om meer te maken.';
-
-  @override
-  String get createChangesSaved => 'Wijzigingen opgeslagen.';
-
-  @override
-  String get createConceptButton => 'Begrip maken';
 
   @override
   String get createConceptDeleteMessage =>
@@ -739,17 +579,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createImageUploadSuccess => 'Afbeelding succesvol geüpload';
 
   @override
-  String get createNotifiedWhenCardUpdated =>
-      'Je krijgt een melding wanneer de kaart is bijgewerkt.';
-
-  @override
-  String get createNotifyWhenCardReady =>
-      'Je krijgt een melding wanneer je kaart klaar is.';
-
-  @override
-  String get createPhotoDateAndTimeLabel => 'Datum en tijd foto';
-
-  @override
   String get createScreenDescription =>
       'Maak nieuwe flitskaarten met begrippen en zinnen in elke taal. Voeg afbeeldingen en audio toe om je leerervaring te verrijken.';
 
@@ -780,14 +609,6 @@ class AppLocalizationsNl extends AppLocalizations {
       'Maak optioneel topic eilanden om je kaarten te categoriseren.';
 
   @override
-  String dictionaryCardsLeftForGenerationToday(Object count) {
-    return 'Je hebt vandaag nog $count kaart(en) over voor generatie';
-  }
-
-  @override
-  String get dictionaryConceptCardBeingUpdated => 'Kaart wordt bijgewerkt…';
-
-  @override
   String get dictionaryCardShowMore => 'Meer tonen';
 
   @override
@@ -798,21 +619,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get dictionaryCardsFabTestingMode => 'Testen';
-
-  @override
-  String get dictionaryCardsSnackbarComprehensionMode => 'Leren';
-
-  @override
-  String get dictionaryCardsSnackbarReproductionMode => 'Testen';
-
-  @override
-  String get dictionaryConceptCardDeletedHint => 'Ze is misschien verwijderd.';
-
-  @override
-  String get dictionaryConceptCardNotFound => 'Deze kaart is niet gevonden';
-
-  @override
-  String get dictionaryConceptNotFound => 'Begrip niet gevonden';
 
   @override
   String get dictionaryConceptPlural => 'concepten';
@@ -889,38 +695,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Voeg eerst een vertaling in je leertaal toe.';
 
   @override
-  String get dictionaryLongPressLearnAlreadyLearning =>
-      'Deze kaart zit al in je leervoortgang.';
-
-  @override
   String get dictionaryLogInToBrowseCards => 'Log in om je kaarten te bekijken';
 
   @override
   String get dictionaryFlashcardsExportedSuccessfully =>
       'Flashcards succesvol geëxporteerd';
-
-  @override
-  String dictionaryGenerateError(Object error) {
-    return 'Fout: $error';
-  }
-
-  @override
-  String get dictionaryGenerateLemmasButton => 'Kaart genereren';
-
-  @override
-  String get dictionaryGenerateOnlyOwnCardsHint =>
-      'Alleen je eigen kaarten met de huidige filters worden meegenomen';
-
-  @override
-  String get dictionaryGenerateStarting => 'Starten…';
-
-  @override
-  String get dictionaryGenerateWithAITitle => 'Genereren met AI';
-
-  @override
-  String dictionaryGenerationRequestedForCards(Object count) {
-    return 'Generatie aangevraagd voor $count kaart(en)';
-  }
 
   @override
   String get dictionaryGeneratingLemmas => 'Kaart genereren';
@@ -929,62 +708,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryCardContentPending => 'Vertaling in afwachting';
 
   @override
-  String get dictionaryCancelling => 'Annuleren…';
-
-  @override
-  String get dictionaryGenerationCancelled => 'Generatie geannuleerd';
-
-  @override
-  String get dictionaryGenerationComplete => 'Generatie voltooid';
-
-  @override
-  String dictionaryFinishingCurrentCard(Object term) {
-    return 'Huidige kaart afronden: $term';
-  }
-
-  @override
-  String get dictionaryFinishingCurrentCardShort => 'Huidige kaart afronden…';
-
-  @override
-  String dictionaryLastCard(Object term) {
-    return 'Laatste kaart: $term';
-  }
-
-  @override
-  String get dictionaryNotifiedWhenReady =>
-      'Je krijgt een melding wanneer het klaar is.';
-
-  @override
-  String get dictionaryWaitingForCurrentCard =>
-      'Wachten tot de huidige kaart klaar is, daarna stopt de generatie.';
-
-  @override
-  String dictionaryProcessingOf(Object current, Object total) {
-    return 'Verwerken $current van $total';
-  }
-
-  @override
-  String dictionaryCardsGeneratedOf(Object processed, Object total) {
-    return '$processed van $total kaarten gegenereerd';
-  }
-
-  @override
-  String get dictionaryDismiss => 'Sluiten';
-
-  @override
   String get dictionaryHowToUseDictionary => 'Hoe gebruik je het Woordenboek';
-
-  @override
-  String dictionaryLemmaGeneratedWithRemaining(Object count, Object remaining) {
-    return '$count kaart(en) gegenereerd. Vandaag nog $remaining kaarten over.';
-  }
 
   @override
   String get dictionaryNoConceptsToExport =>
       'Geen concepten gevonden om te exporteren met de huidige filters';
-
-  @override
-  String get dictionaryNoLanguagesAvailable => 'Geen talen beschikbaar';
 
   @override
   String get dictionaryScreenDescription =>
@@ -995,16 +723,8 @@ class AppLocalizationsNl extends AppLocalizations {
       'Schakel minimaal twee talen in bij de zichtbaarheidsinstellingen van het filter om te exporteren.';
 
   @override
-  String get dictionaryTutorialExport =>
-      'Exporteer de zichtbare kaarten naar een handig PDF-formaat om te printen!';
-
-  @override
   String get dictionaryTutorialFilter =>
       'Filter welke kaarten worden getoond op onderwerp, leerstatus en zoekopdracht.';
-
-  @override
-  String get dictionaryTutorialGenerate =>
-      'Genereer hier kaarten voor nieuwe talen!';
 
   @override
   String get dictionaryTutorialGenerated =>
@@ -1022,10 +742,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryVisibilityLabel => 'Zichtbaarheid';
 
   @override
-  String get dictionaryVisibilityLanguageLabel => 'TAAL';
+  String get dictionaryVisibilitySortLabel => 'SORTEREN';
 
   @override
-  String get dictionaryVisibilitySortLabel => 'SORTEREN';
+  String get dictionarySortRandom => 'Willek.';
+
+  @override
+  String get dictionarySortAlphabetical => 'A-Z';
+
+  @override
+  String get dictionarySortRecent => 'Nieuw';
+
+  @override
+  String get dictionarySortOldest => 'Oud';
 
   @override
   String get filterAllOff => 'Alles uit';
@@ -1035,10 +764,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get filterCardFiltersTitle => 'Kaartfilters';
-
-  @override
-  String get filterCardFiltersSubtitle =>
-      'Deze filters gelden voor zowel je kaartoverzicht als lessen';
 
   @override
   String get filterFiltersTitle => 'Filters';
@@ -1062,9 +787,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get filterSearchHint => 'Zoeken...';
 
   @override
-  String get filterSearchSectionLabel => 'ZOEKEN';
-
-  @override
   String get filterStatusDue => 'Te herhalen';
 
   @override
@@ -1078,9 +800,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get filterStatusSectionLabel => 'STATUS';
-
-  @override
-  String get filterTopicsSectionLabel => 'ONDERWERPEN';
 
   @override
   String get langAr => 'Arabisch (MSA)';
@@ -1395,9 +1114,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get leaderboardCountLabelCards => 'kaarten';
 
   @override
-  String get leaderboardCountLabelWords => 'woorden';
-
-  @override
   String get leaderboardErrorLoadingLeaderboards =>
       'Fout bij laden ranglijsten';
 
@@ -1423,14 +1139,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get leaderboardLeaderboardLoadFailed => 'Ranglijst laden mislukt';
 
   @override
-  String get leaderboardLeaderboardWords => 'Woorden';
-
-  @override
   String get leaderboardPleaseLogInToViewProfiles =>
       'Log in om profielen te bekijken';
-
-  @override
-  String get leaderboardRankingsTitle => 'Ranglijsten';
 
   @override
   String get leaderboardTimeFrameThisYear => 'Jaar';
@@ -1445,25 +1155,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get leaderboardNext => 'Volgende';
 
   @override
-  String get leaderboardNextWeek => 'Volgende week';
-
-  @override
-  String get leaderboardNextMonth => 'Volgende maand';
-
-  @override
-  String get leaderboardNextYear => 'Volgend jaar';
-
-  @override
   String get leaderboardPrevious => 'Vorige';
-
-  @override
-  String get leaderboardPreviousWeek => 'Vorige week';
-
-  @override
-  String get leaderboardPreviousMonth => 'Vorige maand';
-
-  @override
-  String get leaderboardPreviousYear => 'Vorig jaar';
 
   @override
   String get leaderboardUnknownError => 'Onbekende fout';
@@ -1474,11 +1166,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get learnDueForReview => 'Te doen';
-
-  @override
-  String learnDueForReviewNextIn(Object time) {
-    return 'Te herhalen (volgende $time)';
-  }
 
   @override
   String get learnBinWithNewCards => 'Nieuwe kaarten';
@@ -1502,43 +1189,20 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnHowToUseLearn => 'Hoe gebruik je het Leerscherm';
 
   @override
-  String get learnHowToUseGrammarCatalog => 'Hoe de grammaticacatalogus werkt';
-
-  @override
   String get learnLearningCards => 'Lerend';
 
   @override
   String get learnNewCards => 'Nieuw';
 
   @override
-  String learnNextReviewAt(Object time) {
-    return 'Volgende herhaling: $time';
-  }
-
-  @override
-  String get learnReadyToLearn => 'Klaar om te leren';
-
-  @override
-  String get learnCardsPerBinTitle => 'Card and Bins';
-
-  @override
-  String get learnReviewBins => 'Herhalingsbakken';
-
-  @override
-  String get learnCardsPerLeitnerBin => 'Kaarten per Leitner-bak';
+  String get learnCardsPerBinTitle => 'Kaart en bakken';
 
   @override
   String get learnScreenDescription =>
       'Oefen je flitskaarten met gespreide herhaling. Start een les om nieuwe kaarten te leren of wat je al kent te versterken.';
 
   @override
-  String get learnShowAllBins => 'Alle bakken tonen';
-
-  @override
   String get learnStartLesson => 'Les starten';
-
-  @override
-  String get learnStartReview => 'Herhaling starten';
 
   @override
   String get learnStartNewCards => 'Nieuwe kaarten leren';
@@ -1564,12 +1228,7 @@ class AppLocalizationsNl extends AppLocalizations {
       'Retentietest op vaste herhaaltijden';
 
   @override
-  String learnStartReviewDueCardsNextIn(Object time) {
-    return 'Herhaal over $time';
-  }
-
-  @override
-  String get learnFinishLesson => 'Finish lesson';
+  String get learnFinishLesson => 'Les afronden';
 
   @override
   String get learnReportPerfectLessonMessage =>
@@ -1587,16 +1246,8 @@ class AppLocalizationsNl extends AppLocalizations {
       'Dit geeft je een overzicht van hoeveel kaarten nieuw zijn, hoeveel je aan het leren bent, hoeveel zijn afgestudeerd en hoeveel klaarstaan voor herhaling.';
 
   @override
-  String get learnTutorialFilters =>
-      'Filter je kaarten om te focussen op een topic eiland of op kaarten met een bepaalde status.';
-
-  @override
   String get learnTutorialIntro =>
       'Dit is je leerhub. Leer je kaarten en werk ze omhoog door je Leitner-bakken door oefeningen te doen.';
-
-  @override
-  String get learnTutorialStart =>
-      'Tik hier om lessen te starten. Lessen zijn altijd ofwel 1) nieuwe kaarten leren, 2) kaarten herhalen die aan de beurt zijn om te leren, of 3) andere kaarten oefenen. Het lestype wordt automatisch gekozen.';
 
   @override
   String get learnTutorialLearnBinButton =>
@@ -1615,23 +1266,11 @@ class AppLocalizationsNl extends AppLocalizations {
       'Filter je lessen om te focussen op specifieke kaarten of onderwerpen.';
 
   @override
-  String get learnTutorialLanguageFeatures =>
-      'Tik hier om verschillende taalkenmerken te leren, zoals grammatica en uitspraaktips. Per taal is er een reeks artikelen die je kaarten ondersteunt.';
-
-  @override
-  String get learnZoomToLearningBins => 'Inzoomen op leerbakken (1–9)';
-
-  @override
   String get learnLogInToSeeProgress => 'Log in om je eigen voortgang te zien';
 
   @override
   String learnClozeFreeInputHintFullSentence(String language) {
     return 'Typ de volledige zin in $language';
-  }
-
-  @override
-  String learnClozeFreeInputHintWord(String language) {
-    return 'Typ het woord in $language';
   }
 
   @override
@@ -1665,20 +1304,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get notificationBatchReady => 'Batch klaar';
 
   @override
-  String get notificationCardReady => 'Je kaart is klaar';
-
-  @override
-  String get notificationCardUpdated => 'Je kaart is bewerkt';
-
-  @override
-  String notificationFollowedTopic(Object username, Object topicName) {
-    return '$username volgt je onderwerp \"$topicName\"';
-  }
-
-  @override
-  String get notificationLemmaDone => 'Kaartgeneratie voltooid';
-
-  @override
   String notificationBatchCardsUpdated(int count) {
     return '$count kaarten bijgewerkt';
   }
@@ -1694,11 +1319,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get notificationNoNotificationsYet => 'Nog geen meldingen';
-
-  @override
-  String notificationSharedTopic(Object username, Object topicName) {
-    return '$username heeft \"$topicName\" met je gedeeld';
-  }
 
   @override
   String notificationTopicShareRequestReceivedTitle(Object username) {
@@ -1731,23 +1351,10 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get notificationTapToGoToDictionary =>
-      'Tik om naar Woordenboek te gaan';
-
-  @override
-  String get notificationTapToOpenCard => 'Tik om kaart te openen';
-
-  @override
-  String get notificationTapToOpenTopic => 'Tik om onderwerp te openen';
-
-  @override
   String get notificationTapToGoToLearn => 'Tik om naar Leren te gaan';
 
   @override
   String get notificationTapToView => 'Tik om te bekijken';
-
-  @override
-  String get notificationTapToViewTrophy => 'Tik om trofee te bekijken';
 
   @override
   String get notificationTrophyAllLanguages => 'Alle talen';
@@ -1773,41 +1380,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileAccountTab => 'Account';
 
   @override
-  String get profileAppleAccountLinked => 'Apple-account gekoppeld';
-
-  @override
   String get profileCannotUnlink => 'Kan niet ontkoppelen';
-
-  @override
-  String get profileCardsMade => 'Kaarten gemaakt';
-
-  @override
-  String profileCardsPerDayLimit(Object count) {
-    return 'Maximaal $count kaarten per dag.';
-  }
-
-  @override
-  String profileCardsTodayQuota(Object remaining, Object limit) {
-    return 'Je kunt vandaag nog $remaining van de $limit kaarten maken.';
-  }
-
-  @override
-  String profileExportQuotaResetsOn(Object date) {
-    return 'Reset op $date.';
-  }
-
-  @override
-  String get profileExportQuotaUnlimited => 'Onbeperkt exporteren.';
-
-  @override
-  String profileExportsPerWeekLimit(Object count) {
-    return 'Maximaal $count export(s) per week.';
-  }
-
-  @override
-  String profileExportsThisWeekQuota(Object remaining, Object limit) {
-    return 'Je hebt deze week nog $remaining van de $limit exports over.';
-  }
 
   @override
   String get profileConfirmNewPassword => 'Bevestig nieuw wachtwoord';
@@ -1830,9 +1403,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileExerciseCalendar => 'Oefenkalender';
 
   @override
-  String get profileTrophies => 'Trofeeën';
-
-  @override
   String get profileTrophiesEmpty =>
       'Nog geen trofeeën. Bereik de top van het klassement om ze te verdienen!';
 
@@ -1852,22 +1422,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileFullNameLabel => 'Volledige naam';
 
   @override
-  String get profileGoogleAccountLinked => 'Google-account gekoppeld';
-
-  @override
-  String get profileJoin => 'Word lid';
-
-  @override
-  String get profileLeaderboards => 'Ranglijsten';
-
-  @override
-  String get profileCommunity => 'Community';
+  String get profileCommunity => 'Gemeenschap';
 
   @override
   String get profileLink => 'Koppelen';
-
-  @override
-  String get profileLinked => 'Gekoppeld';
 
   @override
   String get profileLogout => 'Uitloggen';
@@ -1904,9 +1462,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileUnlinkAccountTitle => 'Account ontkoppelen';
 
   @override
-  String get profileUnlinked => 'Ontkoppeld';
-
-  @override
   String get profileUsernameLabel => 'Gebruikersnaam';
 
   @override
@@ -1926,12 +1481,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsAppSettingsTab => 'App';
-
-  @override
-  String get settingsAppAndProfileTab => 'App & Profiel';
-
-  @override
-  String get settingsAppLanguage => 'Apptaal';
 
   @override
   String get settingsAppLanguageDutch => 'Nederlands (Vlaams)';
@@ -1957,18 +1506,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsAppearanceDevice => 'Apparaat';
-
-  @override
-  String get settingsDarkTheme => 'Donker thema';
-
-  @override
-  String get settingsLearningLanguage => 'Leertaal';
-
-  @override
-  String get settingsNativeLanguage => 'Moedertaal';
-
-  @override
-  String get settingsLanguagesHeader => 'Talen';
 
   @override
   String get settingsLanguageLabelApp => 'App-taal';
@@ -2019,19 +1556,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsNotificationsDailyReminder => 'Dagelijkse herinnering';
 
   @override
-  String get settingsNotificationsDailyReminderMessage =>
-      'Je dagelijkse portie taal leren!';
-
-  @override
-  String get settingsNotificationsDailyReminderTime =>
-      'Tijd dagelijkse herinnering';
-
-  @override
   String get settingsNotificationsTrophies => 'Trofeeën en onderscheidingen';
-
-  @override
-  String get settingsNotificationsTrophiesMessage =>
-      'Wanneer je een wekelijkse, maandelijkse of jaarlijkse trofee verdient';
 
   @override
   String get settingsNotificationsSharing => 'Onderwerp delen';
@@ -2047,9 +1572,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get topicsAddPhrasesToTopicHint =>
       'Voeg zinnen toe aan dit topic eiland om ze hier te zien';
-
-  @override
-  String get topicsCouldNotLoadTopic => 'Topic kon niet worden geladen';
 
   @override
   String get topicsDeleteTopicButton => 'Verwijderen';
@@ -2103,9 +1625,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsCancelShareRequestButton => 'Verzoek annuleren';
 
   @override
-  String get topicsEditTopicIslandTitle => 'Topic eiland bewerken';
-
-  @override
   String get topicsErrorLoadingItems => 'Fout bij laden van items';
 
   @override
@@ -2129,11 +1648,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsMakeTopicPrivateTitle => 'Topic privé maken?';
 
   @override
-  String topicsMakeTopicPublicMessage(Object count) {
-    return 'Dit topic eiland is gedeeld met $count gebruiker(s). Openbaar maken verwijdert alle delingen. Doorgaan?';
-  }
-
-  @override
   String get topicsMakeTopicPublicConfirmMessage =>
       'Openbaar maken verwijdert alle delingen. Doorgaan?';
 
@@ -2142,10 +1656,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get topicsNoItemsInTopic => 'Geen items in dit topic eiland';
-
-  @override
-  String get topicsNoOtherUsersToShareWith =>
-      'Geen andere gebruikers om mee te delen.';
 
   @override
   String get topicsNoCommunityDecksAvailable => 'No community decks available';
@@ -2159,10 +1669,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get topicsPleaseLogInToCreateTopics =>
       'Log in om topic eilanden aan te maken';
-
-  @override
-  String get topicsPleaseLogInToViewTopic =>
-      'Log in om topic eilanden te bekijken';
 
   @override
   String get topicsPrivateLabel => 'Privé';
@@ -2180,55 +1686,36 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsPublicDeckWords => 'Words';
 
   @override
-  String get topicsTopicDecks => 'Topic Decks';
-
-  @override
   String get topicsNoTopicDecksAvailable => 'No topic decks available';
 
   @override
   String get topicsRemoveAccessTooltip => 'Toegang verwijderen';
 
   @override
-  String get topicsScreenDescription =>
-      'Beheer je persoonlijke topic eilanden en ontdek kant-en-klare topic eilanden van Talivo.';
+  String get communityLeaderboardsTab => 'Ranglijsten';
 
   @override
-  String get topicsSearchByNameOrUsername => 'Zoeken op naam of gebruikersnaam';
+  String get communityFriendsTitle => 'Vrienden';
 
   @override
-  String get communityLeaderboardsTab => 'Leaderboards';
+  String get communityNoFriendsYet => 'Nog geen vrienden.';
 
   @override
-  String get communityFriendsTitle => 'Friends';
+  String get communityNoFriendsMatchSearch =>
+      'Geen vrienden komen overeen met je zoekopdracht.';
 
   @override
-  String get communityFriendsSearchHint => 'Search friends by name or username';
-
-  @override
-  String get communityNoFriendsYet => 'No friends yet.';
-
-  @override
-  String get communityNoFriendsMatchSearch => 'No friends match your search.';
-
-  @override
-  String get communityLanguageLearnersSearchHint =>
-      'Search language learners by name or username';
-
-  @override
-  String get communityNoLanguageLearnersYet => 'No language learners found.';
+  String get communityNoLanguageLearnersYet => 'Geen taalleerders gevonden.';
 
   @override
   String get communityNoLanguageLearnersMatchSearch =>
-      'No language learners match your search.';
+      'Geen taalleerders komen overeen met je zoekopdracht.';
 
   @override
   String get topicsShareTooltip => 'Delen';
 
   @override
   String get topicsShareTopicIslandTitle => 'Onderwerpeiland delen';
-
-  @override
-  String get topicsShareTopicTooltip => 'Topic eiland delen';
 
   @override
   String get topicsShareWith => 'Delen met';
@@ -2261,16 +1748,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Ze kunnen kaarten bekijken en leren, maar niet toevoegen, bewerken of verwijderen.';
 
   @override
-  String get topicsShareCoOwnerIconTooltip => 'Mede-eigenaar';
-
-  @override
   String get topicsShareChangeRoleIconTooltip => 'Toegang wijzigen';
 
   @override
   String get topicsShareConfirmButton => 'Delen';
-
-  @override
-  String get topicsShowAll => 'Alles tonen';
 
   @override
   String get topicsShowLess => 'Minder tonen';
@@ -2327,13 +1808,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get topicsUnfollowLabel => 'Ontvolgen';
 
   @override
-  String get topicsYourTopicsEmptyDescription =>
-      'Dit zijn je topic eilanden: door jou aangemaakt of kant-en-klare van Talivo die je volgt. Ze staan standaard in je woordenboek en in je lessen.';
-
-  @override
-  String get settingsDeleteAllDataSection => 'Alle gegevens verwijderen';
-
-  @override
   String get settingsDeleteAllDataButton =>
       'Alle mijn gegevens verwijderen (account behouden)';
 
@@ -2356,9 +1830,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsDeleteAllDataFailed => 'Alle gegevens verwijderen mislukt';
-
-  @override
-  String get settingsDeleteAccountSection => 'Account verwijderen';
 
   @override
   String get settingsDeleteAccountButton => 'Mijn account verwijderen';
@@ -2400,9 +1871,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get premiumTranslateLanguages => '100+ talen';
-
-  @override
-  String get premiumUnlimitedCards => 'Onbeperkt kaarten';
 
   @override
   String get premiumCreationLimit => 'Kaarten per dag';
@@ -2506,18 +1974,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get premiumSectionTracking => 'Voortgang';
 
   @override
-  String get premiumSectionTopics => 'Topic eilanden';
-
-  @override
-  String get premiumSectionProfile => 'Profiel';
-
-  @override
   String get premiumInfoTranslateLanguages =>
       'Er zijn meer dan 100 talen beschikbaar om kaarten in te maken, veel gesproken talen maar ook Latijn en Esperanto!';
-
-  @override
-  String get premiumInfoUnlimitedCards =>
-      'Er is geen limiet aan het aantal kaarten dat je kunt hebben.';
 
   @override
   String get premiumInfoLessons =>
@@ -2685,15 +2143,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get grammarCatalogStartLearningSectionTitle => 'Begin met leren';
 
   @override
-  String get grammarArticleFavoriteStarTooltip => 'Favoriet';
-
-  @override
-  String get grammarArticleFavoriteFabShowFavorites => 'Alleen favorieten';
-
-  @override
-  String get grammarArticleFavoriteFabShowAll => 'Alles tonen';
-
-  @override
   String get grammarArticleButtonsAddToFavorites => 'Toevoegen aan favorieten';
 
   @override
@@ -2715,18 +2164,12 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
-  String get offlineYouAreOffline => 'Je bent offline';
-
-  @override
   String get offlineReconnectToContinue =>
       'Maak opnieuw verbinding om door te gaan.';
 
   @override
   String get offlineReconnectAndRetry =>
       'Maak opnieuw verbinding en probeer opnieuw.';
-
-  @override
-  String get offlineActionUnavailable => 'Niet beschikbaar offline';
 
   @override
   String get offlinePlaceholderTitle => 'Geen verbinding';

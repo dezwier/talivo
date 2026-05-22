@@ -26,6 +26,9 @@
   --primary-bg: #1d4ed8;
   --primary-bg-hover: #2563eb;
   --shadow-card: 0 24px 48px -12px rgba(0, 0, 0, 0.55);
+  --success: #34d399;
+  --input-bg: #0f131c;
+  --input-focus-ring: rgba(59, 130, 246, 0.35);
 }
 
 :root[data-theme='light'] {
@@ -56,4 +59,7 @@
   --primary-bg: #2563eb;
   --primary-bg-hover: #1d4ed8;
   --shadow-card: 0 20px 40px -16px rgba(15, 23, 42, 0.12);
+  --success: #059669;
+  --input-bg: #ffffff;
+  --input-focus-ring: rgba(37, 99, 235, 0.2);
 }
