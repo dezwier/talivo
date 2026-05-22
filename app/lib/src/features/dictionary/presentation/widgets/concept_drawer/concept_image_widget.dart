@@ -113,11 +113,22 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       return;
     }
 
-    if (currentImageUrl != _previousImageUrl) {
+    final fullUrl = _fullAssetUrl;
+    final cacheRevisionChanged = fullUrl != null &&
+        fullUrl.isNotEmpty &&
+        _fetchedForImageUrl != null &&
+        _fetchedForImageUrl != fullUrl;
+
+    if (currentImageUrl != _previousImageUrl || cacheRevisionChanged) {
       _previousImageUrl = currentImageUrl;
+      if (cacheRevisionChanged) {
+        // Upload/evict bumps ?v= while the latched asset path stays the same.
+        _fetchedImageBytes = null;
+        _fetchedForImageUrl = null;
+      }
       final warmBytes = _warmMemoryBytes();
       if (warmBytes != null) {
-        _applyDisplayBytes(warmBytes);
+        _applyDisplayBytes(warmBytes, forUrl: fullUrl);
         setState(() {});
       }
       _loadNetworkImageIfNeeded();

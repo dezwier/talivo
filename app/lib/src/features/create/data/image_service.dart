@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/constants/api_config.dart';
@@ -35,6 +36,14 @@ class ImageService {
         files: files,
       );
       await ConceptImageCache.evictConcept(conceptId);
+      final uploadedBytes = bytes ??
+          (imageFile != null ? await imageFile.readAsBytes() : null);
+      if (uploadedBytes != null && uploadedBytes.isNotEmpty) {
+        ConceptImageCache.warmLocalImageForConcept(
+          conceptId,
+          Uint8List.fromList(uploadedBytes),
+        );
+      }
       return {
         'success': true,
         'message': 'Image uploaded successfully',
