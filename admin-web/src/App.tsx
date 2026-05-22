@@ -131,10 +131,10 @@ function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app app--authenticated">
       <header className="top-bar">
         <h1>Admin</h1>
-        <nav className="tabs">
+        <nav className="app-nav tabs" aria-label="Sections">
           <button
             type="button"
             className={tab === 'cards' ? 'tab active' : 'tab'}
@@ -186,7 +186,7 @@ function App() {
           </button>
         </div>
       </header>
-      <main className="main">
+      <main className="main main--with-bottom-nav">
         {visited.cards && (
           <div className="tab-panel" hidden={tab !== 'cards'}>
             <AnalyticsTab />

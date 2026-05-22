@@ -11,6 +11,7 @@ import {
 } from '../../lib/dateBuckets'
 import { chartTheme } from '../../lib/chartTheme'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
+import { FilterSidebar } from '../../components/FilterSidebar'
 
 const STATUSES = ['new', 'in_review', 'resolved', 'dismissed'] as const
 
@@ -233,8 +234,7 @@ export function ReportTab() {
 
   return (
     <div className="analytics learn-layout report-tab">
-      <aside className="panel learn-filters-sidebar">
-        <h2>Filters</h2>
+      <FilterSidebar>
         <div className="learn-filters-stack">
           <div className="learn-filter-field">
             <span>From</span>
@@ -329,7 +329,7 @@ export function ReportTab() {
             </div>
           </div>
         </div>
-      </aside>
+      </FilterSidebar>
 
       <div className="learn-charts-main">
         <section className="panel">
@@ -402,25 +402,27 @@ export function ReportTab() {
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th>ID</th>
-                      <th>Concept</th>
-                      <th>Reason</th>
-                      <th>Status</th>
-                      <th>Prio</th>
-                      <th>Created</th>
-                      <th></th>
+                      <th className="col-id col-sticky">ID</th>
+                      <th className="col-concept">Concept</th>
+                      <th className="col-reason">Reason</th>
+                      <th className="col-status">Status</th>
+                      <th className="col-priority col-hide-mobile">Prio</th>
+                      <th className="col-created">Created</th>
+                      <th className="col-actions" />
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((r) => (
                       <tr key={r.id}>
-                        <td>{r.id}</td>
-                        <td>{r.concept_term} {r.report_target_type === 'user' ? '(user)' : ''}</td>
-                        <td>{r.reason_code}</td>
-                        <td>{r.status}</td>
-                        <td>{r.priority ?? '—'}</td>
-                        <td>{r.created_at.slice(0, 19)}</td>
-                        <td>
+                        <td className="col-id col-sticky">{r.id}</td>
+                        <td className="col-concept">
+                          {r.concept_term} {r.report_target_type === 'user' ? '(user)' : ''}
+                        </td>
+                        <td className="col-reason">{r.reason_code}</td>
+                        <td className="col-status">{r.status}</td>
+                        <td className="col-priority col-hide-mobile">{r.priority ?? '—'}</td>
+                        <td className="col-created">{r.created_at.slice(0, 19)}</td>
+                        <td className="col-actions">
                           <button type="button" className="btn-sm" onClick={() => setSelected(r)}>
                             Process
                           </button>
