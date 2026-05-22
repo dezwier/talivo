@@ -57,7 +57,7 @@ function SourceBadge({ source }: { source: PlatformConfigItem['source'] }) {
   const isOverride = source === 'override'
   return (
     <span className={`config-badge ${isOverride ? 'config-badge--override' : 'config-badge--default'}`}>
-      {isOverride ? 'DB override' : 'Default'}
+      {isOverride ? 'DB override' : 'No DB override'}
     </span>
   )
 }
@@ -345,7 +345,7 @@ export function ConfigTab() {
                           In use: <strong>{inUseValue(item)}</strong>
                         </span>
                         <span className="config-default muted">
-                          Default: {formatDefaultLabel(item)}
+                          Baseline: {formatDefaultLabel(item)}
                         </span>
                         {item.source === 'override' && item.updated_by_username && (
                           <span className="muted">· {item.updated_by_username}</span>

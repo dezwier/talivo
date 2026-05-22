@@ -1,6 +1,6 @@
 """Drop grammar_breakdown_usage_log (quota merged into concept_creation_log).
 
-Revision ID: 152_drop_grammar_breakdown_usage_log
+Revision ID: 152_drop_gb_usage_log
 Revises: 151_app_setting
 Create Date: 2026-05-22
 """
@@ -8,7 +8,7 @@ Create Date: 2026-05-22
 from alembic import op
 import sqlalchemy as sa
 
-revision = "152_drop_grammar_breakdown_usage_log"
+revision = "152_drop_gb_usage_log"
 down_revision = "151_app_setting"
 branch_labels = None
 depends_on = None
