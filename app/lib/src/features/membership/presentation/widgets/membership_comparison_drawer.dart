@@ -13,6 +13,9 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 const Color _checkGreen = Color.fromARGB(255, 77, 125, 80); // dark green
 const Color _crossRedPastel = Color.fromARGB(255, 230, 104, 104); // pastel red
 
+/// Set to true when App Store / Play Store subscriptions are ready to sell.
+const bool _kPremiumSubscriptionEnabled = false;
+
 /// Bottom drawer for premium comparison: handle, title, close, then content.
 /// Shown from Profile when user taps "Join".
 /// When [showCta] is false (e.g. user is already premium), the "Get Premium" button is hidden.
@@ -203,7 +206,9 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: _isPurchasing ? null : _onGetPremiumPressed,
+                onPressed: _kPremiumSubscriptionEnabled && !_isPurchasing
+                    ? _onGetPremiumPressed
+                    : null,
                 icon: _isPurchasing
                     ? const SizedBox(
                         width: 20,
@@ -212,7 +217,7 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
                       )
                     : const Icon(Icons.workspace_premium, size: 20),
                 label: Text(
-                  _isPurchasing ? 'Please wait…' : '${l10n.premiumCta} – €6.99',
+                  _isPurchasing ? 'Please wait…' : l10n.premiumCta,
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
                     fontSize: AppTypography.scaleFontSize(16),
@@ -226,6 +231,16 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
                 ),
               ),
             ),
+            if (!_kPremiumSubscriptionEnabled) ...[
+              const SizedBox(height: 10),
+              Text(
+                l10n.premiumSubscribeComingSoon,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
           ],
         ],

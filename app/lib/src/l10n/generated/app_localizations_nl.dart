@@ -2470,6 +2470,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get premiumCta => 'Premium nemen';
 
   @override
+  String get premiumSubscribeComingSoon =>
+      'Premium-functies worden later beschikbaar gesteld';
+
+  @override
   String get premiumSectionCards => 'Kaarten maken';
 
   @override
