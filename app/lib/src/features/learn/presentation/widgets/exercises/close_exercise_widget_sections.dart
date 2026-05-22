@@ -261,6 +261,10 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final skipIconColor = colorScheme.secondary.withValues(alpha: 0.82);
+    const hintIconColor = Color(0xFFAE8E2D);
+
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: kDictionaryCardHorizontalMargin,
@@ -274,6 +278,7 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
                 backgroundColor:
                     Theme.of(context).colorScheme.surfaceContainerHigh,
                 foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                iconColor: skipIconColor,
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -285,7 +290,7 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
               ),
-              icon: const Icon(Icons.flag_outlined),
+              icon: const Icon(Icons.skip_next),
               label: const Text('Skip'),
             ),
           ),
@@ -297,6 +302,7 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
                 backgroundColor:
                     Theme.of(context).colorScheme.surfaceContainerHigh,
                 foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                iconColor: hintIconColor,
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -316,18 +322,7 @@ class _CloseExerciseActionButtonsRow extends StatelessWidget {
           Expanded(
             child: FilledButton.icon(
               onPressed: showEnterButton ? onEnter : null,
-              style: FilledButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 14,
-                ),
-                minimumSize: const Size(0, 48),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
+              style: exerciseEnterButtonStyle(context),
               icon: const Icon(Icons.keyboard_return),
               label: const Text('Enter'),
             ),

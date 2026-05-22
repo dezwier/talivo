@@ -138,6 +138,33 @@ Widget buildExerciseInlineScriptLabel(BuildContext context, String label) {
   );
 }
 
+/// Primary Enter action for cloze exercises: enabled uses [ColorScheme.primary];
+/// disabled stays opaque with a muted primary read (not Material's transparent overlay).
+ButtonStyle exerciseEnterButtonStyle(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return FilledButton.styleFrom(
+    visualDensity: VisualDensity.compact,
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+    minimumSize: const Size(0, 48),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(6),
+    ),
+    backgroundColor: scheme.primary,
+    foregroundColor: scheme.onPrimary,
+    disabledBackgroundColor: Color.lerp(
+      scheme.primary,
+      scheme.surfaceContainerHighest,
+      0.68,
+    )!,
+    disabledForegroundColor: Color.lerp(
+      scheme.onPrimary,
+      scheme.onSurfaceVariant,
+      0.62,
+    )!,
+  );
+}
+
 DictionaryItemEvaluationLayout exerciseEvaluationLayoutForEntryKind(
     String? entryKind) {
   if (entryKind == 'word') return DictionaryItemEvaluationLayout.sideBySide;

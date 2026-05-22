@@ -267,6 +267,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>
             buildCardEvaluationPhrase(),
+        dismissKeyboardOnInteraction: true,
         cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }

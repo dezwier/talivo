@@ -124,7 +124,6 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
         testingImmersionBottomSpacing: testingImmersionBottomSpacing,
       );
       final compressImageInBoundedHub = widget.useHubScrollableFaces &&
-          widget.dismissKeyboardOnInteraction &&
           includeTutorialWrappers &&
           !useCompactBackImageLayout;
       if (compressImageInBoundedHub) {
