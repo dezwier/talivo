@@ -71,6 +71,7 @@ from app.utils.railway_remote import (
 )
 from app.services.image_service import (
     concept_has_on_disk_image,
+    concept_image_write_confirmed,
     generate_concept_image_logic,
     get_concept_image_path,
     get_concept_ids_with_images,
@@ -329,6 +330,14 @@ def run(
     if priority_topics is not None:
         header_lines[0] = f"image_prefill — {format_topics_overview(session, priority_topics)}"
     header_lines.append(f"  database: {_db_target_line(settings.database_url)}")
+    try:
+        assets_root = ensure_concept_assets_directory()
+        header_lines.append(f"  assets: {assets_root}")
+    except OSError as exc:
+        header_lines.append(f"  assets: (not writable: {exc})")
+    publish_base = (settings.assets_publish_base_url or "").strip()
+    if publish_base:
+        header_lines.append(f"  publish-to-web: {publish_base}")
     header_lines.append(f"  candidates: {n_candidates}")
     if priority_topics is not None:
         scope = "listed topics only" if topics_only is not None else "prioritize listed topics first"
@@ -425,7 +434,7 @@ def run(
                     cancelled_mid_item = True
                     break
                 image_path = get_concept_image_path(concept_id)
-                if image_path.exists():
+                if concept_image_write_confirmed(concept_id):
                     generated = True
                     if cost_stats is not None and token_usage:
                         cost_stats.add_imagen_usage(token_usage)

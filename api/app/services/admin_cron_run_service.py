@@ -661,6 +661,19 @@ def execute_admin_cron_run(run_id: str, *, tee_stdout: bool = False) -> None:
 
     concept_ids = _concept_ids_from_run(run, job_type=job_type, filters=filters)
 
+    if job_type == "image_prefill":
+        from app.core.config import settings as app_settings
+        from app.utils.assets_utils import ensure_concept_assets_directory
+
+        try:
+            assets_root = ensure_concept_assets_directory()
+            store.append_log(run_id, f"Assets directory: {assets_root}")
+        except OSError as exc:
+            store.append_log(run_id, f"Assets directory not writable: {exc}")
+        publish_base = (app_settings.assets_publish_base_url or "").strip()
+        if publish_base:
+            store.append_log(run_id, f"Publishing generated images to web API: {publish_base}")
+
     with _ADMIN_CRON_EXEC_LOCK:
         _execute_run(
             run_id=run_id,

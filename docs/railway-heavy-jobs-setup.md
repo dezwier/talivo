@@ -69,9 +69,14 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
 
 ### 7. Assets / image storage
 
-- Today images are written to the filesystem (`ASSETS_PATH`). On Railway, **volumes are per service**, so the worker’s filesystem is not visible to the web.
-- **Option A (recommended)**: Store generated images in **object storage** (e.g. S3, Cloudflare R2) and save only the URL in the DB. Web and worker both use the URL; no shared volume.
-- **Option B**: Keep the worker writing to its own volume and have the web serve images from a shared volume or from object storage after the worker uploads there. For a first version, you can keep image generation on the worker and have it write to object storage (or an ingest endpoint on the web) so the web can serve the image URL.
+- Concept images are **not stored in the database**. The canonical URL is `/assets/{concept_id}.jpg`, served from the **web API** `ASSETS_PATH` volume.
+- On Railway, **volumes are per service**. The admin cron worker and user worker each have their own filesystem unless you configure publishing.
+- **Recommended for split web + workers**: set on **admin cron worker** and **user worker** (not on web):
+  - `ASSETS_PUBLISH_BASE_URL` = public web API origin, e.g. `https://your-api.up.railway.app`
+  - Same `API_CLIENT_SECRET` as web (for `X-API-Key` on the internal upload call)
+  - Generated images are POSTed to `/api/v1/concept-image/upload/{id}` on the web service, which writes to the **web** volume.
+- **Web service**: mount volume at `/data`, set `ASSETS_PATH=/data/assets`. Do **not** set `ASSETS_PUBLISH_BASE_URL` on web.
+- **Long term**: object storage (S3/R2) with URL in DB avoids per-service volume issues entirely.
 
 ### 8. Local development
 

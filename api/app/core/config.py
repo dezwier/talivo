@@ -104,6 +104,9 @@ class Settings(BaseSettings):
 
     # Assets storage path (for Railway volumes, set ASSETS_PATH env var)
     assets_path: str = ""
+    # When set on worker services, generated concept images are POSTed to the web API
+    # (same upload endpoint the app uses) so they land on the web service ASSETS_PATH volume.
+    assets_publish_base_url: str = ""
 
     # Redis URL for job queue (set REDIS_URL on Railway; leave empty for local in-process queue)
     redis_url: str = ""
