@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/domain/task_notification.dart';
 import 'package:archipelago/src/features/shared/domain/user_notification.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';

@@ -817,7 +817,15 @@
   "settingsTitle": "Settings",
   "settingsNotificationsTitle": "Push notifications",
   "settingsNotificationsCardsDue": "Cards due for review",
-  "settingsNotificationsCardsDueMessage": "A review is waiting for you!",
+  "settingsNotificationsCardsDueMessage": "Cards are due for review in {language}",
+  "@settingsNotificationsCardsDueMessage": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationsCardsDueMessageFallback": "A review is waiting for you!",
   "settingsNotificationsDailyReminder": "Daily reminder",
   "settingsNotificationsDailyReminderMessage": "Get your daily dose of language learning!",
   "settingsNotificationsDailyReminderTime": "Daily reminder time",

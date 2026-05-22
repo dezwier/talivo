@@ -44,6 +44,8 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
             .then((RemoteMessage? msg) {
           if (msg?.data['type'] == 'cards_due' && mounted) {
             _mutateHomeState(() => _currentIndex = 2);
+            Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
+                .request();
           } else if (msg?.data['type']?.toString().startsWith('topic_share_request_') == true && mounted) {
             final rawTopicId = msg?.data['topic_id'];
             final topicId = rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
@@ -68,6 +70,8 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
         if (msg.data['type'] == 'cards_due' && mounted) {
           _mutateHomeState(() => _currentIndex = 2);
+          Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
+              .request();
         } else if (msg.data['type'].toString().startsWith('topic_share_request_') && mounted) {
           final rawTopicId = msg.data['topic_id'];
           final topicId = rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;

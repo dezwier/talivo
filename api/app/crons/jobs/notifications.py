@@ -13,6 +13,12 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
+from app.services.cards_due_notification_service import (
+    CARDS_DUE_NOTIFY_THRESHOLD,
+    build_cards_due_push_message,
+    dismiss_stale_cards_due_notifications,
+    has_unread_cards_due_notification,
+)
 from app.services.lesson_generation_service import get_due_cards_count
 from app.services.push_service import (
     send_cards_due_push,
@@ -51,7 +57,11 @@ def run_cards_due_notifications(session: Session) -> int:
     notified = 0
     for user in users:
         try:
+            if not user.lang_learning:
+                continue
+
             current = get_due_cards_count(session, user.id)
+            dismissed = dismiss_stale_cards_due_notifications(session, user.id, current)
             last = getattr(user, "last_known_due_cards_count", None)
 
             if last is None:
@@ -60,25 +70,39 @@ def run_cards_due_notifications(session: Session) -> int:
                 session.commit()
                 continue
 
-            if last is not None and last <= 9 and current >= 10:
-                session.add(
-                    UserNotification(
-                        user_id=user.id,
-                        type=UserNotificationType.CARDS_DUE,
-                        topic_id=None,
-                        actor_user_id=None,
+            crossed_threshold = (
+                last <= CARDS_DUE_NOTIFY_THRESHOLD - 1
+                and current >= CARDS_DUE_NOTIFY_THRESHOLD
+            )
+            if crossed_threshold:
+                # Re-check immediately before notifying (user may have reviewed since count query).
+                current = get_due_cards_count(session, user.id)
+                crossed_threshold = current >= CARDS_DUE_NOTIFY_THRESHOLD
+                if current < CARDS_DUE_NOTIFY_THRESHOLD:
+                    dismiss_stale_cards_due_notifications(session, user.id, current)
+
+            if crossed_threshold:
+                if not has_unread_cards_due_notification(session, user.id):
+                    session.add(
+                        UserNotification(
+                            user_id=user.id,
+                            type=UserNotificationType.CARDS_DUE,
+                            topic_id=None,
+                            actor_user_id=None,
+                        )
                     )
-                )
                 if getattr(user, "push_cards_due_enabled", False):
-                    send_cards_due_push(session, user.id)
+                    message = build_cards_due_push_message(session, user, current)
+                    send_cards_due_push(session, user.id, message=message)
                 user.last_known_due_cards_count = current
                 session.add(user)
                 session.commit()
                 notified += 1
                 logger.info(
-                    "Sent cards-due notification (9→10) to user_id=%s (count=%s)",
+                    "Sent cards-due notification (9→10) to user_id=%s (count=%s, dismissed=%s)",
                     user.id,
                     current,
+                    dismissed,
                 )
             else:
                 user.last_known_due_cards_count = current

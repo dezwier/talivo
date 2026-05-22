@@ -2005,7 +2005,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsNotificationsCardsDue => 'Kaarten klaar om te herhalen';
 
   @override
-  String get settingsNotificationsCardsDueMessage =>
+  String settingsNotificationsCardsDueMessage(String language) {
+    return 'Kaarten wachten op herhaling in het $language';
+  }
+
+  @override
+  String get settingsNotificationsCardsDueMessageFallback =>
       'Er wachten kaarten op herhaling!';
 
   @override

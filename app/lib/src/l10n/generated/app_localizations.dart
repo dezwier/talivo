@@ -3649,8 +3649,14 @@ abstract class AppLocalizations {
   /// No description provided for @settingsNotificationsCardsDueMessage.
   ///
   /// In en, this message translates to:
+  /// **'Cards are due for review in {language}'**
+  String settingsNotificationsCardsDueMessage(String language);
+
+  /// No description provided for @settingsNotificationsCardsDueMessageFallback.
+  ///
+  /// In en, this message translates to:
   /// **'A review is waiting for you!'**
-  String get settingsNotificationsCardsDueMessage;
+  String get settingsNotificationsCardsDueMessageFallback;
 
   /// No description provided for @settingsNotificationsDailyReminder.
   ///

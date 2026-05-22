@@ -2014,7 +2014,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get settingsNotificationsCardsDue => 'Kortelės laukia peržiūros';
 
   @override
-  String get settingsNotificationsCardsDueMessage =>
+  String settingsNotificationsCardsDueMessage(String language) {
+    return 'Kortelės laukia peržiūros $language kalba';
+  }
+
+  @override
+  String get settingsNotificationsCardsDueMessageFallback =>
       'Jums laukia kortelių peržiūrai!';
 
   @override
