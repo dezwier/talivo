@@ -117,7 +117,6 @@ class _NotificationListContent extends StatelessWidget {
                   _ServerNotificationKind.cardsDue => _buildCardsDueServerTile(
                         context,
                         e.item,
-                        l10n.settingsNotificationsCardsDueMessage,
                         onTapCardsDueServer,
                       ),
                   _ServerNotificationKind.batchReady => _buildBatchReadyServerTile(
@@ -155,10 +154,27 @@ class _NotificationListContent extends StatelessWidget {
   Widget _buildCardsDueServerTile(
     BuildContext context,
     UserNotificationItem item,
-    String titleText,
     void Function(UserNotificationItem) onTap,
   ) {
     final l10n = AppLocalizations.of(context)!;
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final languages = Provider.of<LanguagesProvider>(context, listen: false);
+    final langCode = auth.currentUser?.langLearning;
+    Language? language;
+    if (langCode != null) {
+      for (final candidate in languages.languages) {
+        if (candidate.code == langCode) {
+          language = candidate;
+          break;
+        }
+      }
+    }
+    final languageLabel = language != null
+        ? getLanguageDisplayName(context, language)
+        : (langCode ?? '');
+    final titleText = languageLabel.isEmpty
+        ? l10n.settingsNotificationsCardsDueMessageFallback
+        : l10n.settingsNotificationsCardsDueMessage(languageLabel);
     final timeText = DateFormat.Hm().format(item.createdAt.toLocal());
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),

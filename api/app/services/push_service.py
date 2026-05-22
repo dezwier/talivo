@@ -142,21 +142,29 @@ def send_card_edit_push(session: Session, concept_id: int, term: str) -> None:
     del session, concept_id, term
 
 
-def send_cards_due_push(session: Session, user_id: int, message: str = "A review is waiting for you!") -> None:
+def send_cards_due_push(session: Session, user_id: int, message: str | None = None) -> None:
     """Send push to user for cards due (if they have the preference and tokens)."""
     from app.models.user import User
+    from app.services.cards_due_notification_service import build_cards_due_push_message
+    from app.services.lesson_generation_service import get_due_cards_count
+
     user = session.get(User, user_id)
     if not user or not getattr(user, "push_cards_due_enabled", False):
         return
     tokens = get_device_tokens(session, user_id)
     if not tokens:
         return
+    due_count = get_due_cards_count(session, user_id)
+    body = message or build_cards_due_push_message(session, user, due_count)
     badge_count = _get_unread_notification_badge_count(session, user_id)
     invalid = send_push_to_tokens(
         tokens,
         title="Talivo",
-        body=message,
-        data={"type": "cards_due"},
+        body=body,
+        data={
+            "type": "cards_due",
+            "language_code": (user.lang_learning or "").lower(),
+        },
         badge_count=badge_count,
     )
     if invalid:

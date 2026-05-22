@@ -239,7 +239,21 @@ def complete_lesson_logic(
         session.rollback()
         logger.error(f"Error updating SRS for user {request.user_id}: {str(e)}")
         raise ValueError(f"Failed to update SRS: {str(e)}")
-    
+
+    if request.kind in ("learned", "new"):
+        from app.services.cards_due_notification_service import sync_user_due_cards_state
+
+        try:
+            sync_user_due_cards_state(session, user)
+            session.commit()
+        except Exception as e:
+            session.rollback()
+            logger.warning(
+                "Failed to sync cards-due notification state for user %s: %s",
+                request.user_id,
+                e,
+            )
+
     return CompleteLessonResponse(
         message="Lesson completed successfully",
         created_exercises_count=created_exercises_count,

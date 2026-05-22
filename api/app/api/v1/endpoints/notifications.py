@@ -6,7 +6,12 @@ from sqlmodel import Session, select
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
-from app.models.user_notification import UserNotification
+from app.models.user_notification import UserNotification, UserNotificationType
+from app.services.cards_due_notification_service import (
+    CARDS_DUE_NOTIFY_THRESHOLD,
+    dismiss_stale_cards_due_notifications,
+)
+from app.services.lesson_generation_service import get_due_cards_count
 from app.models.topic import Topic
 from app.models.concept import Concept
 from app.models.trophy import Trophy
@@ -95,14 +100,23 @@ async def get_notifications(
     session: Session = Depends(get_session),
 ):
     """List current user's notifications. Read-only; cards_due rows are created by cron, not here."""
+    cards_due_count = get_due_cards_count(session, current_user.id)
+    dismiss_stale_cards_due_notifications(session, current_user.id, cards_due_count)
+    session.commit()
+
     notifications = session.exec(
         select(UserNotification)
         .where(UserNotification.user_id == current_user.id)
         .order_by(UserNotification.created_at.desc())  # type: ignore[attr-defined]
     ).all()
 
+    if cards_due_count < CARDS_DUE_NOTIFY_THRESHOLD:
+        notifications = [
+            n for n in notifications if n.type != UserNotificationType.CARDS_DUE
+        ]
+
     result = _notifications_to_response(session, notifications)
-    return UserNotificationsResponse(notifications=result, cards_due_count=0)
+    return UserNotificationsResponse(notifications=result, cards_due_count=cards_due_count)
 
 
 @router.patch("/{notification_id}/read", response_model=OkResponse)

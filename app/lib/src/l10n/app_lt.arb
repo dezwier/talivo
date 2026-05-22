@@ -794,7 +794,15 @@
   "settingsTitle": "Nustatymai",
   "settingsNotificationsTitle": "Stumdomieji pranešimai",
   "settingsNotificationsCardsDue": "Kortelės laukia peržiūros",
-  "settingsNotificationsCardsDueMessage": "Jums laukia kortelių peržiūrai!",
+  "settingsNotificationsCardsDueMessage": "Kortelės laukia peržiūros {language} kalba",
+  "@settingsNotificationsCardsDueMessage": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationsCardsDueMessageFallback": "Jums laukia kortelių peržiūrai!",
   "settingsNotificationsDailyReminder": "Kasdienė priminimas",
   "settingsNotificationsDailyReminderMessage": "Kasdienė dozė kalbos mokymosi!",
   "settingsNotificationsDailyReminderTime": "Kasdienės priminimo laikas",

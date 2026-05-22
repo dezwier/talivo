@@ -2000,7 +2000,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsNotificationsCardsDue => 'Cards due for review';
 
   @override
-  String get settingsNotificationsCardsDueMessage =>
+  String settingsNotificationsCardsDueMessage(String language) {
+    return 'Cards are due for review in $language';
+  }
+
+  @override
+  String get settingsNotificationsCardsDueMessageFallback =>
       'A review is waiting for you!';
 
   @override

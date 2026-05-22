@@ -348,6 +348,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       setState(() {
         _currentIndex = 2; // Learn tab
       });
+      Provider.of<UserCardsDataRefreshNotifier>(context, listen: false).request();
       return;
     }
     if (type == HeavyTaskType.trophyAwarded) {
