@@ -582,7 +582,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
           break;
         }
       }
-      final stableBase = stableChrome?.toPairedItem() ?? existingItem;
+      final stableBase = stableChrome?.toPairedItem();
       final result = await _dictionaryService.getConceptById(
         conceptId: conceptId,
         visibleLanguageCodes: _filterController.visibleLanguageCodes,
@@ -609,7 +609,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         return false;
       }
       if (stableBase != null) {
-        updated = stableBase.withLemmaPayloadFrom(updated);
+        updated = stableBase
+            .withLemmaPayloadFrom(updated)
+            .mergeConceptMetadataFrom(updated);
       } else {
         final assetPath = DictionaryConceptChrome.assetPathForConcept(conceptId);
         if ((updated.imageUrl ?? updated.imagePath1 ?? '').trim().isEmpty &&

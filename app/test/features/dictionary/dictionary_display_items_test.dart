@@ -112,6 +112,45 @@ void main() {
     expect(display.first.cards.single.translation, 'hello');
   });
 
+  test('pinned row picks up edited concept source and photo date from server', () {
+    final store = CardProcessingStore();
+    store.registerPendingCreation(
+      PendingCardSnapshot(
+        conceptId: 42,
+        conceptTerm: 'term',
+        conceptAttribution: 'old source',
+        languagesToShow: const ['en'],
+      ),
+    );
+    store.completeGeneration(42);
+    store.markRecentlyTouched(42);
+
+    final server = [
+      PairedDictionaryItem(
+        conceptId: 42,
+        conceptTerm: 'term',
+        conceptAttribution: 'new source',
+        photoCreatedAt: DateTime(2024, 3, 15),
+        cards: [
+          DictionaryCard(
+            id: 1,
+            conceptId: 42,
+            languageCode: 'en',
+            translation: 'hello',
+          ),
+        ],
+      ),
+    ];
+
+    final display = buildDictionaryDisplayItems(
+      serverItems: server,
+      processingStore: store,
+    );
+
+    expect(display.first.conceptAttribution, 'new source');
+    expect(display.first.photoCreatedAt, DateTime(2024, 3, 15));
+  });
+
   test('in-place activity does not reorder until promoted on refresh', () {
     final store = CardProcessingStore();
     final server = [

@@ -6,19 +6,30 @@ void main() {
   test('updateLemmasForConcept keeps row index', () {
     final controller = DictionaryStateController();
     controller.setItems([
-      PairedDictionaryItem(conceptId: 1, conceptTerm: 'A'),
+      PairedDictionaryItem(
+        conceptId: 1,
+        conceptTerm: 'A',
+        conceptAttribution: 'old',
+      ),
       PairedDictionaryItem(conceptId: 2, conceptTerm: 'B'),
       PairedDictionaryItem(conceptId: 3, conceptTerm: 'C'),
     ]);
 
     controller.updateLemmasForConcept(
-      3,
-      PairedDictionaryItem(conceptId: 3, conceptTerm: 'ignored'),
+      1,
+      PairedDictionaryItem(
+        conceptId: 1,
+        conceptTerm: 'A',
+        conceptAttribution: 'new',
+        photoCreatedAt: DateTime(2024, 1, 2),
+      ),
     );
 
     expect(
       controller.pairedItems.map((e) => e.conceptId).toList(),
       [1, 2, 3],
     );
+    expect(controller.pairedItems.first.conceptAttribution, 'new');
+    expect(controller.pairedItems.first.photoCreatedAt, DateTime(2024, 1, 2));
   });
 }
