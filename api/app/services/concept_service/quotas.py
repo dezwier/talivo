@@ -1,5 +1,9 @@
 """
-Per-user quota helpers (concepts/day, exports/week, grammar breakdowns/day).
+Per-user quota helpers (daily generation, exports/week, AI image/caption).
+
+Daily generation uses a single counter (`concept_creation_log`): one unit for
+a completed card setup (lemmas + grammar breakdown), or for regenerating lemmas
+or generating a grammar breakdown on an existing card.
 
 All counters use naive UTC `created_at` columns so server-time is authoritative;
 the user's timezone only chooses which calendar day or ISO week the count
@@ -20,14 +24,13 @@ from app.models.models import (
     AiImageCaptionUsageLog,
     ConceptCreationLog,
     FlashcardExportLog,
-    GrammarBreakdownUsageLog,
 )
 
 from .time_windows import user_this_week_utc_range, user_today_utc_range
 
 
 def get_daily_concept_limit(is_subscriber: bool) -> int:
-    """Return max concepts a user can create per day."""
+    """Return max daily AI generation units (cards, lemma regen, grammar breakdown)."""
     return (
         get_int(PlatformConfigKey.DAILY_LIMIT_SUBSCRIBER)
         if is_subscriber
@@ -36,7 +39,7 @@ def get_daily_concept_limit(is_subscriber: bool) -> int:
 
 
 def log_concept_creation_for_quota(session: Session, user_id: int) -> None:
-    """Log one card/concept creation for daily quota. Caller must commit."""
+    """Log one daily generation unit. Caller must commit."""
     now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
     session.add(ConceptCreationLog(user_id=user_id, created_at=now_utc))
 
@@ -93,14 +96,10 @@ def log_flashcard_export(session: Session, user_id: int) -> None:
 def get_daily_grammar_breakdown_limit(
     is_subscriber: bool, *, is_admin: bool = False
 ) -> int:
-    """Return max grammar breakdowns a user can request per day (admins: unlimited)."""
+    """Same pool as daily concept limit (legacy name for grammar-breakdown endpoints)."""
     if is_admin:
         return ADMIN_EFFECTIVE_DAILY_QUOTA
-    return (
-        get_int(PlatformConfigKey.GRAMMAR_BREAKDOWN_LIMIT_SUBSCRIBER)
-        if is_subscriber
-        else get_int(PlatformConfigKey.GRAMMAR_BREAKDOWN_LIMIT_FREE)
-    )
+    return get_daily_concept_limit(is_subscriber)
 
 
 def get_daily_grammar_breakdown_count(
@@ -108,22 +107,13 @@ def get_daily_grammar_breakdown_count(
     user_id: int,
     timezone_str: Optional[str] = None,
 ) -> int:
-    """Count grammar breakdown requests by user today in their timezone."""
-    start_naive, end_naive = user_today_utc_range(timezone_str)
-    count = session.exec(
-        select(func.count(GrammarBreakdownUsageLog.id)).where(
-            GrammarBreakdownUsageLog.user_id == user_id,
-            GrammarBreakdownUsageLog.created_at >= start_naive,
-            GrammarBreakdownUsageLog.created_at < end_naive,
-        )
-    ).one()
-    return count or 0
+    """Same counter as concept creation (unified daily generation quota)."""
+    return get_daily_concept_creation_count(session, user_id, timezone_str)
 
 
 def log_grammar_breakdown_for_quota(session: Session, user_id: int) -> None:
-    """Log one grammar breakdown request for daily quota. Caller must commit."""
-    now_utc = datetime.now(timezone.utc).replace(tzinfo=None)
-    session.add(GrammarBreakdownUsageLog(user_id=user_id, created_at=now_utc))
+    """Log one daily generation unit (unified with card/lemma quota)."""
+    log_concept_creation_for_quota(session, user_id)
 
 
 def get_daily_ai_image_caption_limit(
