@@ -346,6 +346,7 @@
   "dictionaryExportFrontLabel": "Front:",
   "dictionaryExportWhatWillBeExported": "What will be exported?",
   "dictionaryExporting": "Exporting…",
+  "dictionaryExportPreparingHint": "Export is prepared. You will be notified when available. You can close this drawer.",
   "dictionaryExportWeeklyLimitReached": "As a free user you can export up to {limit} per week. Get premium for unlimited exports and custom card design.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {

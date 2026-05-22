@@ -332,6 +332,7 @@
   "dictionaryExportFrontLabel": "Priekis:",
   "dictionaryExportWhatWillBeExported": "Kas bus eksportuota?",
   "dictionaryExporting": "Eksportuojama…",
+  "dictionaryExportPreparingHint": "Eksportas paruoštas. Gausite pranešimą, kai failas bus pasiekiamas. Galite uždaryti šį langą.",
   "dictionaryExportWeeklyLimitReached": "Kaip nemokamas vartotojas galite eksportuoti iki {limit} per savaitę. Naudokite premium neribotam eksportavimui ir pritaikytiems kortelių dizainams.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {

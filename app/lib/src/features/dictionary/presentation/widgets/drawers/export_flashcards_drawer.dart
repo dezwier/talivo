@@ -51,6 +51,7 @@ class ExportFlashcardsDrawer extends StatefulWidget {
 
 class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   bool _isExporting = false;
+  late final VoidCallback _exportProgressListener;
   late bool _arrangeForA4;
   late bool _addTitleCard;
   List<int>? _conceptIds;
@@ -65,12 +66,27 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
   @override
   void initState() {
     super.initState();
+    _isExporting = FlashcardExportService.exportInProgress.value;
+    _exportProgressListener = () {
+      if (!mounted) return;
+      final inProgress = FlashcardExportService.exportInProgress.value;
+      if (_isExporting != inProgress) {
+        setState(() => _isExporting = inProgress);
+      }
+    };
+    FlashcardExportService.exportInProgress.addListener(_exportProgressListener);
     _arrangeForA4 = widget.isSubscriber;
     _addTitleCard = widget.isSubscriber;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadConceptCount();
       if (!widget.isSubscriber) _loadExportQuota();
     });
+  }
+
+  @override
+  void dispose() {
+    FlashcardExportService.exportInProgress.removeListener(_exportProgressListener);
+    super.dispose();
   }
 
   Future<void> _loadConceptCount() async {
@@ -217,14 +233,9 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       return;
     }
 
-    setState(() => _isExporting = true);
+    FlashcardExportService.setExportInProgress(true);
 
     try {
-      AppSnackbar.showSuccessShort(
-        context,
-        l10n?.dictionaryExporting ?? 'Exporting…',
-      );
-
       final result = await FlashcardExportService.exportFlashcardsPdf(
         conceptIds: conceptIds,
         languagesFront: [learning],
@@ -235,8 +246,6 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       );
 
       if (!mounted) return;
-
-      setState(() => _isExporting = false);
 
       // Capture localizations once; may be null if context is no longer valid (e.g. sheet dismissed).
       final l10nAfter = AppLocalizations.of(context);
@@ -255,12 +264,13 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _isExporting = false);
       final l10nCatch = AppLocalizations.of(context);
       AppSnackbar.showError(
         context,
         l10nCatch?.dictionaryExportError(e.toString()) ?? 'Export error: $e',
       );
+    } finally {
+      FlashcardExportService.setExportInProgress(false);
     }
   }
 
@@ -588,6 +598,18 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                           },
                         ),
                       ),
+                      if (_isExporting) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          l10n?.dictionaryExportPreparingHint ??
+                              'Export is prepared. You will be notified when available. You can close this drawer.',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                height: 1.35,
+                              ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                       if (!widget.isSubscriber) ...[
                         const SizedBox(height: 34),
                         Text(

@@ -3,13 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
-import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
-import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helpers.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 
 /// Display mode for the selectable concept card
 enum CardDisplayMode {
@@ -116,7 +118,6 @@ class _SelectableConceptCardWidgetState
     // Extract data from learning lemma
     final learningTerm =
         widget.learningLemma['translation'] as String? ?? 'Unknown';
-    final learningIpa = widget.learningLemma['ipa'] as String?;
     final learningDescription = normalizedDescriptionText(
       widget.learningLemma['description'] as String?,
     );
@@ -132,6 +133,17 @@ class _SelectableConceptCardWidgetState
       sessionLearningLanguageCode: widget.sessionLearningLanguageCode,
       sessionNativeLanguageCode:
           context.read<AuthProvider?>()?.currentUser?.langNative,
+    );
+    final languages =
+        Provider.of<LanguagesProvider>(context, listen: false).languages;
+    final grammarVisibility = dictionaryLemmaGrammarVisibilityForLanguage(
+      learningLanguageCode,
+      languages,
+    );
+    final learningIpaMetadataLine = lemmaJsonIpaAndWordMetadataLine(
+      widget.learningLemma,
+      showGender: grammarVisibility.showGender,
+      showArticle: grammarVisibility.showArticle,
     );
 
     // Determine border color based on state
@@ -290,20 +302,20 @@ class _SelectableConceptCardWidgetState
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            // IPA (IPA symbols only)
-                            if (normalizeIpa(learningIpa).isNotEmpty) ...[
+                            if (learningIpaMetadataLine != null) ...[
                               const SizedBox(height: 3),
                               Text(
-                                formatIpaForDisplay(learningIpa),
+                                learningIpaMetadataLine,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
                                     ?.copyWith(
+                                      fontFamily: 'monospace',
+                                      fontSize: AppTypography.scaleFontSize(13),
                                       color: Theme.of(context)
                                           .colorScheme
                                           .onSurface
-                                          .withValues(alpha: 0.5),
-                                      fontStyle: FontStyle.italic,
+                                          .withValues(alpha: 0.7),
                                     ),
                               ),
                             ],

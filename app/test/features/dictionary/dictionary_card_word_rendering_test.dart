@@ -1,4 +1,5 @@
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helpers.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:flutter/material.dart';
@@ -65,6 +66,38 @@ void main() {
         spans.single.style?.fontSize,
         closeTo(20 * 1.33, 0.01),
       );
+    });
+  });
+
+  group('lemmaJsonIpaAndWordMetadataLine', () {
+    test('joins IPA and word metadata like dictionary title row', () {
+      final line = lemmaJsonIpaAndWordMetadataLine(
+        {
+          'entry_kind': 'word',
+          'ipa': 'ɦœys',
+          'lemma_word': {
+            'pos': 'noun',
+            'gender': 'neuter',
+            'article': 'het',
+          },
+        },
+        showGender: true,
+        showArticle: true,
+      );
+      expect(line, '/ɦœys/ · n. · het · noun');
+    });
+
+    test('shows IPA only for non-word entries', () {
+      final line = lemmaJsonIpaAndWordMetadataLine(
+        {
+          'entry_kind': 'phrase',
+          'ipa': 'həˈloʊ',
+          'lemma_word': {'pos': 'noun'},
+        },
+        showGender: true,
+        showArticle: true,
+      );
+      expect(line, '/həˈloʊ/');
     });
   });
 

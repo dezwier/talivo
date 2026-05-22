@@ -1234,6 +1234,12 @@ abstract class AppLocalizations {
   /// **'Exporting…'**
   String get dictionaryExporting;
 
+  /// No description provided for @dictionaryExportPreparingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Export is prepared. You will be notified when available. You can close this drawer.'**
+  String get dictionaryExportPreparingHint;
+
   /// No description provided for @dictionaryExportWeeklyLimitReached.
   ///
   /// In en, this message translates to:

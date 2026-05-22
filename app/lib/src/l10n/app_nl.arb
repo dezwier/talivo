@@ -332,6 +332,7 @@
   "dictionaryExportFrontLabel": "Voorkant:",
   "dictionaryExportWhatWillBeExported": "Wat wordt geëxporteerd?",
   "dictionaryExporting": "Exporteren…",
+  "dictionaryExportPreparingHint": "Export wordt voorbereid. Je krijgt een melding wanneer deze beschikbaar is. Je kunt dit venster sluiten.",
   "dictionaryExportWeeklyLimitReached": "Als gratis gebruiker kun je maximaal {limit} per week exporteren. Word premium voor onbeperkt exporteren en aangepast kaartontwerp.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
