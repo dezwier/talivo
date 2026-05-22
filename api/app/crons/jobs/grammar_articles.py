@@ -1,7 +1,7 @@
 """
 Generate localized grammar articles from `grammar_catalog` via Gemini.
 
-Model and temperature: admin platform config (`gemini_grammar_article_*`); default model gemini-2.5-pro when unset.
+Model and temperature: platform config Article model / Article temperature; empty model → gemini-2.5-pro.
 
 For each grammar_catalog feature (language T), the script:
 1) finds native languages N for users with `user.lang_learning == T`
