@@ -5,7 +5,7 @@
     <div class="title-card-grid" style="grid-template-columns: repeat({{ title_card.grid_cols }}, 1fr); grid-template-rows: repeat({{ title_card.grid_rows }}, 1fr);">
       {% for img in title_card.images %}
       <div class="title-card-cell">
-        <img class="title-card-thumb" src="data:image/png;base64,{{ img }}" alt="" />
+        <img class="title-card-thumb" src="data:image/jpeg;base64,{{ img }}" alt="" />
       </div>
       {% endfor %}
     </div>

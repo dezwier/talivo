@@ -11,6 +11,7 @@ import requests
 from PIL import Image, ImageDraw
 
 from app.core.config import settings
+from app.services.image_service import get_image_path_from_url
 
 logger = logging.getLogger(__name__)
 
@@ -87,24 +88,52 @@ def process_arabic_text(text: str) -> str:
 # ============================================================================
 
 def get_image_path(image_url: Optional[str]) -> Optional[Path]:
-    """Get local file path for an image URL."""
+    """Get local file path for an image URL (/assets/…, optional ?v= cache buster)."""
     if not image_url:
         return None
-    
-    # If it's a relative path starting with /assets/, get the local file
-    if image_url.startswith("/assets/"):
-        if settings.assets_path:
-            assets_dir = Path(settings.assets_path)
-        else:
-            api_root = Path(__file__).parent.parent.parent
-            assets_dir = api_root / "assets"
-        
-        image_filename = image_url.replace("/assets/", "")
-        image_path = assets_dir / image_filename
-        if image_path.exists():
-            return image_path
-    
+    return get_image_path_from_url(image_url)
+
+
+def _fetch_image_http(url: str) -> Optional[BytesIO]:
+    response = requests.get(url, timeout=10)
+    if response.status_code == 200:
+        return BytesIO(response.content)
     return None
+
+
+def download_image(url: str) -> Optional[BytesIO]:
+    """Load an image from a local /assets path or absolute URL."""
+    if not url:
+        return None
+    try:
+        if url.startswith("/assets/"):
+            path_part = url.split("?", 1)[0]
+            try:
+                image_path = get_image_path_from_url(url)
+                if image_path and image_path.is_file():
+                    return BytesIO(image_path.read_bytes())
+            except Exception as local_err:
+                logger.debug(
+                    "Local image load failed for %s (%s); trying remote if configured",
+                    url,
+                    local_err,
+                )
+
+            # Images may live only on the web API volume (ASSETS_PUBLISH_BASE_URL).
+            publish_base = (settings.assets_publish_base_url or "").strip().rstrip("/")
+            if publish_base:
+                remote = _fetch_image_http(f"{publish_base}{path_part}")
+                if remote is not None:
+                    return remote
+            return None
+
+        if url.startswith("http://") or url.startswith("https://"):
+            return _fetch_image_http(url)
+
+        return None
+    except Exception as e:
+        logger.warning("Failed to download image from %s: %s", url, str(e))
+        return None
 
 
 def get_language_flag_image_path(language_code: str) -> Optional[Path]:
@@ -133,29 +162,6 @@ def get_language_flag_image_path(language_code: str) -> Optional[Path]:
     
     logger.warning("Flag image not found for %s in any of the checked paths", language_code)
     return None
-
-
-def download_image(url: str) -> Optional[BytesIO]:
-    """Download an image from a URL."""
-    try:
-        # Handle relative URLs
-        if url.startswith("/assets/"):
-            image_path = get_image_path(url)
-            if image_path and image_path.exists():
-                with open(image_path, "rb") as f:
-                    return BytesIO(f.read())
-            return None
-        
-        # Handle absolute URLs
-        if url.startswith("http://") or url.startswith("https://"):
-            response = requests.get(url, timeout=10)
-            if response.status_code == 200:
-                return BytesIO(response.content)
-        
-        return None
-    except Exception as e:
-        logger.warning("Failed to download image from %s: %s", url, str(e))
-        return None
 
 
 def apply_rounded_corners(image: Image.Image, corner_radius_px: int) -> Image.Image:
