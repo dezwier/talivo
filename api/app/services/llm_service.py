@@ -166,7 +166,7 @@ def call_gemini_api(
     Args:
         prompt: The prompt to send to the LLM
         system_instruction: Optional system instruction to provide context (sent once, reused for multiple calls)
-        model_name: If set, use this Gemini model id instead of settings.gemini_model
+        model_name: If set, use this model id instead of Lemma model (platform config / settings)
         max_output_tokens: Base generation maxOutputTokens (default 4096). On JSON parse
             failure, retries double the cap (up to 65536) so truncated responses can recover.
         response_mime_type_json: If True, set responseMimeType to application/json (stricter JSON output)

@@ -94,7 +94,7 @@ def get_gemini_temperature() -> float:
 
 
 def get_gemini_grammar_tag_model() -> str:
-    """Grammar tag cron model; empty means use default gemini model."""
+    """GrammarTag cron model; empty means use Lemma model."""
     override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL)
     if override:
         return override
@@ -110,7 +110,7 @@ _DEFAULT_IMAGEN_MODEL = "imagen-4.0-ultra-generate-001"
 
 
 def get_gemini_grammar_article_model() -> str:
-    """Grammar articles cron model; empty means gemini-2.5-pro."""
+    """Article cron model; empty means gemini-2.5-pro."""
     override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL)
     if override:
         return override
@@ -122,7 +122,7 @@ def get_gemini_grammar_article_temperature() -> float:
 
 
 def get_gemini_grammar_breakdown_model() -> str:
-    """Grammar breakdown model; empty means use default gemini model."""
+    """GrammarBreakdown model; empty means use Lemma model."""
     override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL)
     if override:
         return override

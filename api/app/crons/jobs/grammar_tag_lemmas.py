@@ -17,7 +17,7 @@ Options:
                 Default: only lemmas with no grammar_tag rows (already-tagged lemmas are skipped).
   --languages   Only these ISO-like codes (e.g. en it). Default: all languages that have catalog rows.
 
-Model: GEMINI_GRAMMAR_TAG_MODEL env overrides; otherwise settings.gemini_model (see app.core.config).
+Model: platform config GrammarTag model; empty inherits Lemma model.
 
 Progress: section headers and each successful match go to stdout (phrase, language, feature names,
 confidence, token/cost, and API-reported cache-read tokens for implicit context caching). Warnings
@@ -132,8 +132,7 @@ def _print_run_report(stats: GrammarTagRunStats) -> None:
     print("\n".join(lines), flush=True)
 
 
-# Default tagging model: same as app-wide text generation (GEMINI_MODEL / settings.gemini_model).
-# Override per job with GEMINI_GRAMMAR_TAG_MODEL.
+# Default: platform config GrammarTag model; empty inherits Lemma model.
 # Other Google AI model ids you may set via env include:
 #   gemini-2.5-flash
 #   gemini-2.5-flash-lite

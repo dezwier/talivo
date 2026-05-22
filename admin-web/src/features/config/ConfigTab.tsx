@@ -10,7 +10,7 @@ import {
 
 const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   quotas: 'Quotas',
-  ai: 'AI (Gemini)',
+  ai: 'AI',
   notifications: 'Notifications',
   exercise: 'Exercise flows',
 }
@@ -29,37 +29,14 @@ function scalarToInput(item: PlatformConfigItem): string {
   return String(v)
 }
 
-function formatDefaultLabel(item: PlatformConfigItem): string {
-  const d = item.default
-  if (item.key === 'gemini_grammar_tag_model' && (d === '' || d === null || d === undefined)) {
-    return '(empty — inherits Gemini model)'
-  }
-  return String(d)
-}
-
-function inUseValue(item: PlatformConfigItem): string {
-  if (item.resolved_effective !== null && item.resolved_effective !== undefined) {
-    return String(item.resolved_effective)
-  }
-  const e = item.effective
-  if (e === '' || e === null || e === undefined) return '—'
-  return String(e)
-}
-
 function inputPlaceholder(item: PlatformConfigItem): string | undefined {
-  if (item.key === 'gemini_grammar_tag_model') {
-    return 'Leave empty to use default Gemini model'
+  if (item.key === 'gemini_grammar_tag_model' || item.key === 'gemini_grammar_breakdown_model') {
+    return 'Empty → Lemma model'
   }
-  return undefined
-}
-
-function SourceBadge({ source }: { source: PlatformConfigItem['source'] }) {
-  const isOverride = source === 'override'
-  return (
-    <span className={`config-badge ${isOverride ? 'config-badge--override' : 'config-badge--default'}`}>
-      {isOverride ? 'DB override' : 'No DB override'}
-    </span>
-  )
+  if (item.key === 'gemini_grammar_article_model') {
+    return 'Empty → gemini-2.5-pro'
+  }
+  return item.key
 }
 
 export function ConfigTab() {
@@ -249,46 +226,28 @@ export function ConfigTab() {
 
           return (
             <section key={group} className="config-section panel">
-              <header className="config-section-head">
-                <h3>{GROUP_LABELS[group]}</h3>
-                <span className="config-section-count muted">
-                  {groupItems.length} {groupItems.length === 1 ? 'setting' : 'settings'}
-                </span>
-              </header>
+              <h3 className="config-section-title">{GROUP_LABELS[group]}</h3>
 
               <div className={`config-field-grid ${group === 'exercise' ? 'config-field-grid--wide' : ''}`}>
                 {groupItems.map((item) => {
                   if (item.key === 'exercise_flows') {
                     return (
                       <article key={item.key} className="config-field-card config-field-card--wide">
-                        <div className="config-field-card__head">
-                          <div>
-                            <h4 className="config-field-title">{item.label}</h4>
-                            <code className="config-field-key">{item.key}</code>
-                          </div>
+                        <div className="config-field-card__row">
+                          <span className="config-field-label">{item.label}</span>
                           <button
                             type="button"
                             className="btn ghost btn-sm config-reset-btn"
                             onClick={() => void onResetKey(item.key)}
                           >
-                            Reset to default
+                            Reset
                           </button>
-                        </div>
-                        <p className="muted config-field-desc">{item.description}</p>
-                        <div className="config-field-meta">
-                          <SourceBadge source={item.source} />
-                          {item.updated_by_username && (
-                            <span className="muted">
-                              {item.updated_by_username}
-                              {item.updated_at ? ` · ${item.updated_at}` : ''}
-                            </span>
-                          )}
                         </div>
                         <div className="config-flows">
                           {EXERCISE_FLOW_KEYS.map((flow) => (
                             <div key={flow} className="config-flow-block">
                               <label className="config-flow-label" htmlFor={`cfg-flow-${flow}`}>
-                                <code>{flow}</code>
+                                {flow}
                               </label>
                               <textarea
                                 id={`cfg-flow-${flow}`}
@@ -310,13 +269,14 @@ export function ConfigTab() {
                   return (
                     <article
                       key={item.key}
-                      className={`config-field-card${changed ? ' config-field-card--dirty' : ''}`}
+                      className={`config-field-card${
+                        changed ? ' config-field-card--dirty' : ''
+                      }${item.source === 'override' ? ' config-field-card--override' : ''}`}
                     >
-                      <div className="config-field-card__head">
-                        <div>
-                          <h4 className="config-field-title">{item.label}</h4>
-                          <code className="config-field-key">{item.key}</code>
-                        </div>
+                      <div className="config-field-card__row">
+                        <label className="config-field-label" htmlFor={`cfg-${item.key}`}>
+                          {item.label}
+                        </label>
                         <button
                           type="button"
                           className="btn ghost btn-sm config-reset-btn"
@@ -325,7 +285,6 @@ export function ConfigTab() {
                           Reset
                         </button>
                       </div>
-                      <p className="muted config-field-desc">{item.description}</p>
                       <input
                         id={`cfg-${item.key}`}
                         className="config-input"
@@ -337,20 +296,9 @@ export function ConfigTab() {
                         max={item.max_value ?? undefined}
                         value={getDraftValue(item)}
                         placeholder={inputPlaceholder(item)}
+                        title={item.key}
                         onChange={(e) => onScalarChange(item.key, e.target.value)}
                       />
-                      <footer className="config-field-card__foot">
-                        <SourceBadge source={item.source} />
-                        <span className="config-effective muted">
-                          In use: <strong>{inUseValue(item)}</strong>
-                        </span>
-                        <span className="config-default muted">
-                          Baseline: {formatDefaultLabel(item)}
-                        </span>
-                        {item.source === 'override' && item.updated_by_username && (
-                          <span className="muted">· {item.updated_by_username}</span>
-                        )}
-                      </footer>
                     </article>
                   )
                 })}
