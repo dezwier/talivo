@@ -18,6 +18,7 @@ import {
 } from '../../lib/dateBuckets'
 import { chartTheme } from '../../lib/chartTheme'
 import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
+import { FilterSidebar } from '../../components/FilterSidebar'
 import { DeleteUserDialog } from './DeleteUserDialog'
 import { EditUserDialog } from './EditUserDialog'
 
@@ -60,6 +61,30 @@ function formatCreatedAt(iso: string): string {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+function userColClass(
+  key:
+    | UserSortColumn
+    | 'name'
+    | 'subscriber'
+    | 'daily_goal'
+    | 'timezone'
+    | 'actions',
+): string {
+  const classes = [`col-${key}`]
+  if (key === 'id') classes.push('col-sticky')
+  if (
+    key === 'trophy_write_count' ||
+    key === 'trophy_learn_count' ||
+    key === 'trophy_graduate_count' ||
+    key === 'daily_goal' ||
+    key === 'timezone'
+  ) {
+    classes.push('col-hide-mobile')
+  }
+  if (key === 'email') classes.push('col-wrap')
+  return classes.join(' ')
 }
 
 export function UserTab() {
@@ -219,8 +244,7 @@ export function UserTab() {
 
   return (
     <div className="analytics learn-layout">
-      <aside className="panel learn-filters-sidebar">
-        <h2>Filters</h2>
+      <FilterSidebar>
         <div className="learn-filters-stack">
           <div className="learn-filter-field">
             <span>From</span>
@@ -288,7 +312,7 @@ export function UserTab() {
             }}
           />
         </div>
-      </aside>
+      </FilterSidebar>
 
       <div className="learn-charts-main">
         <section className="panel">
@@ -368,7 +392,7 @@ export function UserTab() {
                   <thead>
                     <tr>
                       {SORT_COLUMNS_BEFORE_NAME.map((col) => (
-                        <th key={col.key}>
+                        <th key={col.key} className={userColClass(col.key)}>
                           <button
                             type="button"
                             className="th-sort-btn"
@@ -379,9 +403,9 @@ export function UserTab() {
                           </button>
                         </th>
                       ))}
-                      <th>Name</th>
+                      <th className={userColClass('name')}>Name</th>
                       {SORT_COLUMNS_BEFORE_SUBSCRIBER.map((col) => (
-                        <th key={col.key}>
+                        <th key={col.key} className={userColClass(col.key)}>
                           <button
                             type="button"
                             className="th-sort-btn"
@@ -392,9 +416,9 @@ export function UserTab() {
                           </button>
                         </th>
                       ))}
-                      <th>Subscriber</th>
+                      <th className={userColClass('subscriber')}>Subscriber</th>
                       {SORT_COLUMNS_AFTER_SUBSCRIBER.map((col) => (
-                        <th key={col.key}>
+                        <th key={col.key} className={userColClass(col.key)}>
                           <button
                             type="button"
                             className="th-sort-btn"
@@ -405,29 +429,35 @@ export function UserTab() {
                           </button>
                         </th>
                       ))}
-                      <th>Daily goal</th>
-                      <th>Timezone</th>
-                      <th aria-label="Actions" />
+                      <th className={userColClass('daily_goal')}>Daily goal</th>
+                      <th className={userColClass('timezone')}>Timezone</th>
+                      <th className={userColClass('actions')} aria-label="Actions" />
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((row) => (
                       <tr key={row.id}>
-                        <td>{row.id}</td>
-                        <td>{row.username}</td>
-                        <td>{row.full_name ?? '—'}</td>
-                        <td title={row.email}>{row.email}</td>
-                        <td>{formatCreatedAt(row.created_at)}</td>
-                        <td>{row.lang_native}</td>
-                        <td>{row.lang_learning || '—'}</td>
-                        <td>{row.is_admin ? 'Yes' : '—'}</td>
-                        <td>{row.is_subscriber ? 'Yes' : '—'}</td>
-                        <td>{row.trophy_write_count}</td>
-                        <td>{row.trophy_learn_count}</td>
-                        <td>{row.trophy_graduate_count}</td>
-                        <td>{row.daily_goal}</td>
-                        <td>{row.timezone ?? '—'}</td>
-                        <td>
+                        <td className={userColClass('id')}>{row.id}</td>
+                        <td className={userColClass('username')}>{row.username}</td>
+                        <td className={userColClass('name')}>{row.full_name ?? '—'}</td>
+                        <td className={userColClass('email')} title={row.email}>
+                          {row.email}
+                        </td>
+                        <td className={userColClass('created_at')}>{formatCreatedAt(row.created_at)}</td>
+                        <td className={userColClass('lang_native')}>{row.lang_native}</td>
+                        <td className={userColClass('lang_learning')}>{row.lang_learning || '—'}</td>
+                        <td className={userColClass('is_admin')}>{row.is_admin ? 'Yes' : '—'}</td>
+                        <td className={userColClass('subscriber')}>
+                          {row.is_subscriber ? 'Yes' : '—'}
+                        </td>
+                        <td className={userColClass('trophy_write_count')}>{row.trophy_write_count}</td>
+                        <td className={userColClass('trophy_learn_count')}>{row.trophy_learn_count}</td>
+                        <td className={userColClass('trophy_graduate_count')}>
+                          {row.trophy_graduate_count}
+                        </td>
+                        <td className={userColClass('daily_goal')}>{row.daily_goal}</td>
+                        <td className={userColClass('timezone')}>{row.timezone ?? '—'}</td>
+                        <td className={userColClass('actions')}>
                           <div className="concepts-actions-cell">
                             <button
                               type="button"

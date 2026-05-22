@@ -18,6 +18,8 @@ import {
 } from '../../lib/contracts/adminAnalyticsContract'
 import { getConceptAdminDimensions } from '../../lib/contracts/adminConceptContract'
 import { ConceptsTable } from './ConceptsTable'
+import { FilterSidebar } from '../../components/FilterSidebar'
+import { useMediaQuery } from '../../lib/useMediaQuery'
 
 const ENTRY_KIND_OPTIONS: { value: EntryKind; label: string }[] = [
   { value: 'word', label: 'Word' },
@@ -52,6 +54,7 @@ export function AnalyticsTab() {
   const sortedEntryKinds = useMemo(() => [...entryKinds].sort(), [entryKinds])
   const sortedEntryKindsKey = sortedEntryKinds.join(',')
   const hasSelectedEntryKinds = entryKinds.length > 0
+  const isMobileChart = useMediaQuery('(max-width: 640px)')
 
   const lineQuery = useQuery({
     queryKey: adminQueryKeys.conceptsOverTime(from, to, scope, sortedEntryKindsKey),
@@ -185,8 +188,7 @@ export function AnalyticsTab() {
 
   return (
     <div className="analytics learn-layout">
-      <aside className="panel learn-filters-sidebar">
-        <h2>Filters</h2>
+      <FilterSidebar>
         <div className="learn-filters-stack">
           <div className="learn-filter-field">
             <span>Level</span>
@@ -231,7 +233,7 @@ export function AnalyticsTab() {
             ))}
           </fieldset>
         </div>
-      </aside>
+      </FilterSidebar>
 
       <div className="learn-charts-main">
         <section className="panel">
@@ -365,7 +367,7 @@ export function AnalyticsTab() {
                   maintainAspectRatio: false,
                   plugins: {
                     legend: {
-                      position: 'right',
+                      position: isMobileChart ? 'bottom' : 'right',
                     },
                   },
                 }}

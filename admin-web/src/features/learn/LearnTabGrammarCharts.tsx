@@ -1,4 +1,5 @@
 import { Bar } from "react-chartjs-2";
+import { FilterSidebar } from "../../components/FilterSidebar";
 import type { LearnAnalyticsState } from "./hooks/useLearnAnalytics";
 
 export function LearnTabGrammarCharts(a: LearnAnalyticsState) {
@@ -37,8 +38,7 @@ export function LearnTabGrammarCharts(a: LearnAnalyticsState) {
       <section className="learn-chapter learn-chapter--grammar">
         <h2 className="learn-chapter-title">Language Features</h2>
         <div className="analytics learn-layout">
-          <aside className="panel learn-filters-sidebar">
-            <h2>Filters</h2>
+          <FilterSidebar>
             <div className="learn-filters-stack">
               <fieldset className="learn-filter-field learn-grammar-sort-fieldset learn-grammar-lang-fieldset">
                 <legend className="learn-filter-select-title">
@@ -134,7 +134,7 @@ export function LearnTabGrammarCharts(a: LearnAnalyticsState) {
                 </div>
               </fieldset>
             </div>
-          </aside>
+          </FilterSidebar>
 
           <div className="learn-charts-main learn-grammar-charts-main">
             <div className="learn-grammar-charts-row">

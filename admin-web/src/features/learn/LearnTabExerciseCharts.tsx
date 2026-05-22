@@ -1,6 +1,7 @@
 import { Bar, Line } from "react-chartjs-2";
 import type { Breakdown } from "../../lib/contracts/adminLearnAnalyticsContract";
 import { MultiSelectDropdown } from "../../components/MultiSelectDropdown";
+import { FilterSidebar } from "../../components/FilterSidebar";
 import { formatExerciseTypeLabel } from "../../lib/exerciseTypeLabels";
 import type { LearnAnalyticsState } from "./hooks/useLearnAnalytics";
 
@@ -38,8 +39,7 @@ export function LearnTabExerciseCharts(a: LearnAnalyticsState) {
   return (
       <section className="learn-chapter learn-chapter--exercises">
         <div className="analytics learn-layout">
-          <aside className="panel learn-filters-sidebar">
-            <h2>Filters</h2>
+          <FilterSidebar>
             <div className="learn-filters-stack">
               <div className="learn-filter-field">
                 <span>From</span>
@@ -82,7 +82,7 @@ export function LearnTabExerciseCharts(a: LearnAnalyticsState) {
                 onChange={setSelectedLangs}
               />
             </div>
-          </aside>
+          </FilterSidebar>
 
           <div className="learn-charts-main">
             <section className="panel">
