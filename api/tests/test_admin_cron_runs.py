@@ -290,19 +290,23 @@ def test_execute_admin_cron_run_uses_snapshotted_concept_ids(client: TestClient,
 
 
 @pytest.mark.asyncio
-async def test_enqueue_admin_cron_run_image_prefill_uses_user_worker_queue():
-    arq_redis = AsyncMock()
-    await enqueue_admin_cron_run(arq_redis, "run-img", job_type="image_prefill")
-    arq_redis.enqueue_job.assert_awaited_once_with("admin_cron_prefill_task", "run-img")
-
-
-@pytest.mark.asyncio
-async def test_enqueue_admin_cron_run_other_jobs_use_admin_queue():
+async def test_enqueue_admin_cron_run_uses_admin_queue():
     arq_redis = AsyncMock()
     await enqueue_admin_cron_run(arq_redis, "run-123", job_type="lemma_prefill")
     arq_redis.enqueue_job.assert_awaited_once_with(
         "admin_cron_prefill_task",
         "run-123",
+        _queue_name=ADMIN_CRON_QUEUE_NAME,
+    )
+
+
+@pytest.mark.asyncio
+async def test_enqueue_admin_cron_run_image_prefill_also_uses_admin_queue():
+    arq_redis = AsyncMock()
+    await enqueue_admin_cron_run(arq_redis, "run-img", job_type="image_prefill")
+    arq_redis.enqueue_job.assert_awaited_once_with(
+        "admin_cron_prefill_task",
+        "run-img",
         _queue_name=ADMIN_CRON_QUEUE_NAME,
     )
 

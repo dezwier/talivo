@@ -91,6 +91,24 @@ class GeminiQuotaExceededError(Exception):
     """Gemini/Imagen API daily quota exhausted; abort the run."""
 
 
+class ImagePrefillMisconfiguredError(Exception):
+    """Admin cron worker cannot reach the web assets volume without ASSETS_PUBLISH_BASE_URL."""
+
+
+def _require_web_publish_on_railway(*, dry_run: bool) -> None:
+    if dry_run or not is_railway_runtime():
+        return
+    if (settings.assets_publish_base_url or "").strip():
+        return
+    raise ImagePrefillMisconfiguredError(
+        "ASSETS_PUBLISH_BASE_URL is unset on this admin cron worker. "
+        "The Flutter app saves concept images via POST to the web API (/concept-image/upload); "
+        "admin batch prefill must publish there too. On the admin cron worker in Railway set "
+        "ASSETS_PUBLISH_BASE_URL=https://archipelago-production.up.railway.app and "
+        "API_CLIENT_SECRET to the same value as on the web service, then redeploy."
+    )
+
+
 def _is_gemini_quota_error(message: str) -> bool:
     lower = message.lower()
     return "quota exceeded" in lower or "exceeded your current quota" in lower
@@ -344,6 +362,10 @@ def run(
     publish_base = (settings.assets_publish_base_url or "").strip()
     if publish_base:
         header_lines.append(f"  publish-to-web: {publish_base}")
+    elif is_railway_runtime():
+        header_lines.append(
+            "  ERROR: ASSETS_PUBLISH_BASE_URL unset — images would only land on this worker"
+        )
     header_lines.append(f"  candidates: {n_candidates}")
     if priority_topics is not None:
         scope = "listed topics only" if topics_only is not None else "prioritize listed topics first"
@@ -353,6 +375,7 @@ def run(
     header_lines.append(f"  mode: {mode} · {limit}")
     print("\n".join(header_lines), flush=True)
     print(flush=True)
+    _require_web_publish_on_railway(dry_run=dry_run)
     logger.info(
         "image_prefill starting: candidates=%s max_items=%s dry_run=%s "
         "priority_topics=%s topics_only=%s",
@@ -609,6 +632,10 @@ def run_prefill_job(
         quota_exceeded = True
         print(f"ABORT: {e}", file=sys.stderr, flush=True)
         logger.error("image_prefill aborted: %s", e)
+        exit_code = 1
+    except ImagePrefillMisconfiguredError as e:
+        print(f"ERROR: {e}", file=sys.stderr, flush=True)
+        logger.error("image_prefill misconfigured: %s", e)
         exit_code = 1
     except Exception:
         logger.exception("image_prefill job failed")
