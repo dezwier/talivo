@@ -113,10 +113,15 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         !_waitingForAudio.value &&
         !_inputCardPhysicalBackFaceVisible;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
-    final evalLanguages =
-        evalItem == null ? const <String>[] : _languagesToShow(evalItem);
-    final canRenderEvaluationCard =
-        evalItem != null && evalLanguages.isNotEmpty;
+    final evalLanguages = evalItem == null
+        ? const <String>[]
+        : lessonExerciseLanguagesToShow(
+            evalItem,
+            nativeLanguage: widget.nativeLanguage,
+            learningLanguage: widget.learningLanguage,
+          );
+    final useDictionaryLessonCard =
+        evalItem != null && evalLanguages.length >= 2;
     final lessonCardKey = ValueKey<String>('cloze_free_card_${widget.exercise.id}');
 
     TextStyle cardEvaluationTitleStyle() {
@@ -266,10 +271,13 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         );
       }
       spans.addAll(buildInlineEvaluationSpans(clozeTypingStyle));
-      return Text.rich(
-        TextSpan(children: spans),
-        textAlign: TextAlign.center,
-        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+      return SizedBox(
+        width: double.infinity,
+        child: Text.rich(
+          TextSpan(children: spans),
+          textAlign: TextAlign.center,
+          textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+        ),
       );
     }
 
@@ -381,13 +389,18 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         flashcardFacePair: showEvaluationOnly
             ? DictionaryFlashcardFacePair.learning
             : DictionaryFlashcardFacePair.input,
+        freezeHubDisplayHeight: showEvaluationOnly,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
-        frontLearningTitleOverrideBuilder: (_, __, ___) => showEvaluationOnly
-            ? buildCardEvaluationPhrase()
-            : buildExerciseInputField(),
+        frontLearningTitleOverrideBuilder: (_, __, ___) =>
+            LessonCardPhraseCrossfade(
+          showEvaluation: showEvaluationOnly,
+          inputChild: buildExerciseInputField(),
+          evaluationChild: buildCardEvaluationPhrase(),
+        ),
         inputDescriptionTopSpacingOverride:
             showEvaluationOnly ? null : 6.0,
+        compactInputDescriptionSpacing: !showEvaluationOnly,
         dismissKeyboardOnInteraction: true,
         onPhysicalBackFaceVisibleChanged: showEvaluationOnly
             ? null
@@ -396,16 +409,18 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
       );
     }
 
-    final Widget lessonCard = canRenderEvaluationCard
+    final Widget lessonCard = useDictionaryLessonCard
         ? buildLessonCard()
         : ClozeFallbackTurnableExerciseCard(
             imageUrl: imageUrl,
             conceptId: exerciseConcept['concept_id'] as int?,
             onPhysicalBackFaceVisibleChanged:
                 _onExerciseCardPhysicalBackVisibility,
-            frontContent: showEvaluationOnly
-                ? buildEvaluationPhrase()
-                : buildExerciseInputField(),
+            frontContent: LessonCardPhraseCrossfade(
+              showEvaluation: showEvaluationOnly,
+              inputChild: buildExerciseInputField(),
+              evaluationChild: buildEvaluationPhrase(),
+            ),
             backContent: Text.rich(
               TextSpan(
                 children: textSpansForSingleScriptPhrase(

@@ -54,6 +54,35 @@ List<String> exerciseLanguagesToShow(
   return out;
 }
 
+/// Lesson dictionary cards: native on back (explanation), learning on front.
+///
+/// Ensures at least two codes when profile languages or paired cards allow it.
+List<String> lessonExerciseLanguagesToShow(
+  PairedDictionaryItem item, {
+  String? nativeLanguage,
+  String? learningLanguage,
+}) {
+  final langs = exerciseLanguagesToShow(
+    item,
+    nativeLanguage: nativeLanguage,
+    learningLanguage: learningLanguage,
+  );
+  if (langs.length >= 2) return langs;
+
+  final fromProfile = <String>[];
+  addExerciseLanguageCode(fromProfile, nativeLanguage);
+  addExerciseLanguageCode(fromProfile, learningLanguage);
+  if (fromProfile.length >= 2) return fromProfile;
+
+  if (item.cards.length >= 2) {
+    final fromCards = <String>[];
+    addExerciseLanguageCode(fromCards, item.cards[1].languageCode);
+    addExerciseLanguageCode(fromCards, item.cards[0].languageCode);
+    if (fromCards.length >= 2) return fromCards;
+  }
+  return langs;
+}
+
 Map<String, bool> exerciseLanguageVisibility(List<String> codes) {
   return {for (final code in codes) code: true};
 }

@@ -119,10 +119,15 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         !_waitingForAudio.value &&
         !_inputCardPhysicalBackFaceVisible;
     final showEvaluationOnly = _hasAnswered && _isEvaluated;
-    final evalLanguages =
-        evalItem == null ? const <String>[] : _languagesToShow(evalItem);
-    final canRenderEvaluationCard =
-        evalItem != null && evalLanguages.isNotEmpty;
+    final evalLanguages = evalItem == null
+        ? const <String>[]
+        : lessonExerciseLanguagesToShow(
+            evalItem,
+            nativeLanguage: widget.nativeLanguage,
+            learningLanguage: widget.learningLanguage,
+          );
+    final useDictionaryLessonCard =
+        evalItem != null && evalLanguages.length >= 2;
     final lessonCardKey = ValueKey<String>('close_card_${widget.exercise.id}');
 
     TextStyle cardEvaluationTitleStyle() {
@@ -229,10 +234,13 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
           ),
         );
       }
-      return Text.rich(
-        TextSpan(children: spans),
-        textAlign: TextAlign.center,
-        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+      return SizedBox(
+        width: double.infinity,
+        child: Text.rich(
+          TextSpan(children: spans),
+          textAlign: TextAlign.center,
+          textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+        ),
       );
     }
 
@@ -346,12 +354,18 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         flashcardFacePair: showEvaluationOnly
             ? DictionaryFlashcardFacePair.learning
             : DictionaryFlashcardFacePair.input,
+        freezeHubDisplayHeight: showEvaluationOnly,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
-        frontLearningTitleOverrideBuilder: (_, __, ___) => showEvaluationOnly
-            ? buildCardEvaluationPhrase()
-            : buildExerciseInput(),
+        frontLearningTitleOverrideBuilder: (_, __, ___) =>
+            LessonCardPhraseCrossfade(
+          showEvaluation: showEvaluationOnly,
+          inputChild: buildExerciseInput(),
+          evaluationChild: buildCardEvaluationPhrase(),
+        ),
         compactInputDescriptionSpacing: !showEvaluationOnly,
+        inputDescriptionTopSpacingOverride:
+            showEvaluationOnly ? null : 6.0,
         dismissKeyboardOnInteraction: true,
         onPhysicalBackFaceVisibleChanged: showEvaluationOnly
             ? null
@@ -360,7 +374,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
       );
     }
 
-    final Widget lessonCard = canRenderEvaluationCard
+    final Widget lessonCard = useDictionaryLessonCard
         ? buildLessonCard()
         : ClozeFallbackTurnableExerciseCard(
             imageUrl: imageUrl,
@@ -368,9 +382,11 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
             faceContentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             onPhysicalBackFaceVisibleChanged:
                 _onExerciseCardPhysicalBackVisibility,
-            frontContent: showEvaluationOnly
-                ? buildEvaluatedPhrase()
-                : buildExerciseInput(),
+            frontContent: LessonCardPhraseCrossfade(
+              showEvaluation: showEvaluationOnly,
+              inputChild: buildExerciseInput(),
+              evaluationChild: buildEvaluatedPhrase(),
+            ),
             backContent: Text.rich(
               TextSpan(
                 children: textSpansForSingleScriptPhrase(

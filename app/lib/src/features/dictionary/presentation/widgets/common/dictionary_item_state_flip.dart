@@ -29,6 +29,16 @@ extension _DictionaryItemStateFlip on _DictionaryItemWidgetState {
       });
     }
 
+    if (visibleNow &&
+        !wasVisible &&
+        widget.useHubScrollableFaces &&
+        widget.flashcardFacePair.useExplanationBackLayout) {
+      _scheduleAsymmetricMeasure();
+    }
+    if (!visibleNow && wasVisible && _asymCardExpanded) {
+      _mutateDictionaryItemState(() => _asymCardExpanded = false);
+    }
+
     final cb = widget.onPhysicalBackFaceVisibleChanged;
     if (cb != null) {
       final arg = visibleNow;

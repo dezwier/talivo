@@ -156,6 +156,16 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           widget.flashcardFacePair.frontMode) {
         _asymCardExpanded = false;
       }
+      if (widget.dismissKeyboardOnInteraction &&
+          widget.useHubScrollableFaces &&
+          widget.flashcardFacePair.useExplanationBackLayout &&
+          oldWidget.flashcardFacePair.backMode !=
+              DictionaryFacePresentationMode.explanation) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          _scheduleAsymmetricMeasure();
+        });
+      }
     }
     if (_optimisticLearningGrammarBreakdown != null) {
       final user = context.read<AuthProvider?>()?.currentUser;
@@ -286,11 +296,41 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         // immediately so the first frame before asymmetric measure cannot overflow.
         double? displayHubH;
         if (widget.useHubScrollableFaces) {
-          if (hubHForClamp != null && hubHForClamp > 0) {
-            displayHubH = parentMaxH.isFinite
+          if (widget.freezeHubDisplayHeight &&
+              widget.dismissKeyboardOnInteraction &&
+              _latchedHubDisplayHeight != null &&
+              _latchedHubDisplayHeight! > 0) {
+            final onBackFace = _isBackFaceVisibleForAngle(_rotationAngle);
+            if (_asymCardExpanded &&
+                onBackFace &&
+                hubHForClamp != null &&
+                hubHForClamp > 0) {
+              displayHubH = parentMaxH.isFinite
+                  ? math.min(hubHForClamp, parentMaxH)
+                  : hubHForClamp;
+            } else {
+              displayHubH = parentMaxH.isFinite
+                  ? math.min(_latchedHubDisplayHeight!, parentMaxH)
+                  : _latchedHubDisplayHeight;
+            }
+          } else if (hubHForClamp != null && hubHForClamp > 0) {
+            var nextH = parentMaxH.isFinite
                 ? math.min(hubHForClamp, parentMaxH)
                 : hubHForClamp;
-            _latchedHubDisplayHeight = displayHubH;
+            // Lesson cards: hold height across input→evaluation so remeasure does not
+            // shrink the shell before evaluation content appears.
+            if (widget.dismissKeyboardOnInteraction &&
+                _latchedHubDisplayHeight != null &&
+                _latchedHubDisplayHeight! > 0) {
+              nextH = math.max(nextH, _latchedHubDisplayHeight!);
+              if (parentMaxH.isFinite) {
+                nextH = math.min(nextH, parentMaxH);
+              }
+            }
+            displayHubH = nextH;
+            _latchedHubDisplayHeight = _latchedHubDisplayHeight == null
+                ? displayHubH
+                : math.max(_latchedHubDisplayHeight!, displayHubH);
           } else if (_latchedHubDisplayHeight != null &&
               _latchedHubDisplayHeight! > 0) {
             displayHubH = parentMaxH.isFinite
@@ -357,10 +397,11 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             displayHubH > 0) {
           final Widget heightChild =
               SizedBox(height: displayHubH, child: decorated);
-          // Dictionary hub animates snap; drawer keeps a fixed front height without animation.
-          if (widget.hubSnapCardHeight && !widget.dismissKeyboardOnInteraction) {
+          if (widget.hubSnapCardHeight) {
             decorated = AnimatedSize(
-              duration: const Duration(milliseconds: 320),
+              duration: Duration(
+                milliseconds: widget.dismissKeyboardOnInteraction ? 220 : 320,
+              ),
               curve: Curves.easeInOutCubic,
               alignment: Alignment.topCenter,
               clipBehavior: Clip.none,
