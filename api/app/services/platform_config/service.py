@@ -101,6 +101,19 @@ def get_gemini_grammar_tag_model() -> str:
     return get_gemini_model()
 
 
+def get_gemini_grammar_tag_temperature() -> float:
+    return get_float(PlatformConfigKey.GEMINI_GRAMMAR_TAG_TEMPERATURE)
+
+
+def _resolved_effective_for_admin(enum_key: PlatformConfigKey, stored_effective: Any) -> Any | None:
+    """Runtime value when it differs from the stored override/default shown in the admin form."""
+    if enum_key == PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL:
+        resolved = get_gemini_grammar_tag_model()
+        if resolved != stored_effective:
+            return resolved
+    return None
+
+
 def get_cards_due_notify_threshold() -> int:
     return get_int(PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD)
 
@@ -155,6 +168,7 @@ def list_for_admin(session: Session) -> list[dict[str, Any]]:
         has_override = key in overrides
         effective = overrides[key] if has_override else default
         row = session.get(AppSetting, key) if has_override else None
+        resolved = _resolved_effective_for_admin(enum_key, effective)
         items.append(
             {
                 "key": key,
@@ -164,6 +178,7 @@ def list_for_admin(session: Session) -> list[dict[str, Any]]:
                 "group": meta.group,
                 "default": default,
                 "effective": effective,
+                "resolved_effective": resolved,
                 "source": "override" if has_override else "default",
                 "min_value": meta.min_value,
                 "max_value": meta.max_value,

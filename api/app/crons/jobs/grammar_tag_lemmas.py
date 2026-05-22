@@ -171,6 +171,12 @@ def _resolve_tagging_model_name(explicit: str | None) -> str:
     return get_gemini_grammar_tag_model()
 
 
+def _grammar_tag_temperature() -> float:
+    from app.services.platform_config import get_gemini_grammar_tag_temperature
+
+    return get_gemini_grammar_tag_temperature()
+
+
 def _first_cell(row: Any) -> str | None:
     if row is None:
         return None
@@ -517,7 +523,7 @@ def run(
                     model_name=model_name,
                     max_output_tokens=_GRAMMAR_TAG_MAX_OUTPUT_TOKENS,
                     response_mime_type_json=True,
-                    temperature=0.0,
+                    temperature=_grammar_tag_temperature(),
                     timeout_seconds=_GRAMMAR_TAG_REQUEST_TIMEOUT,
                 )
             except Exception as e:

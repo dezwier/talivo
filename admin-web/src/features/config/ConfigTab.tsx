@@ -29,6 +29,30 @@ function scalarToInput(item: PlatformConfigItem): string {
   return String(v)
 }
 
+function formatDefaultLabel(item: PlatformConfigItem): string {
+  const d = item.default
+  if (item.key === 'gemini_grammar_tag_model' && (d === '' || d === null || d === undefined)) {
+    return '(empty — inherits Gemini model)'
+  }
+  return String(d)
+}
+
+function inUseValue(item: PlatformConfigItem): string {
+  if (item.resolved_effective !== null && item.resolved_effective !== undefined) {
+    return String(item.resolved_effective)
+  }
+  const e = item.effective
+  if (e === '' || e === null || e === undefined) return '—'
+  return String(e)
+}
+
+function inputPlaceholder(item: PlatformConfigItem): string | undefined {
+  if (item.key === 'gemini_grammar_tag_model') {
+    return 'Leave empty to use default Gemini model'
+  }
+  return undefined
+}
+
 function SourceBadge({ source }: { source: PlatformConfigItem['source'] }) {
   const isOverride = source === 'override'
   return (
@@ -312,15 +336,16 @@ export function ConfigTab() {
                         min={item.min_value ?? undefined}
                         max={item.max_value ?? undefined}
                         value={getDraftValue(item)}
+                        placeholder={inputPlaceholder(item)}
                         onChange={(e) => onScalarChange(item.key, e.target.value)}
                       />
                       <footer className="config-field-card__foot">
                         <SourceBadge source={item.source} />
                         <span className="config-effective muted">
-                          Effective: <strong>{String(item.effective)}</strong>
+                          In use: <strong>{inUseValue(item)}</strong>
                         </span>
                         <span className="config-default muted">
-                          Default: {String(item.default)}
+                          Default: {formatDefaultLabel(item)}
                         </span>
                         {item.source === 'override' && item.updated_by_username && (
                           <span className="muted">· {item.updated_by_username}</span>
