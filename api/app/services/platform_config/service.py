@@ -94,7 +94,7 @@ def get_gemini_temperature() -> float:
 
 
 def get_gemini_grammar_tag_model() -> str:
-    """GrammarTag cron model; empty means use Lemma model."""
+    """ArticleTag cron model; empty means use Lemma model."""
     override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL)
     if override:
         return override

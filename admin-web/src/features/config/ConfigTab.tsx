@@ -30,13 +30,16 @@ function scalarToInput(item: PlatformConfigItem): string {
 }
 
 function inputPlaceholder(item: PlatformConfigItem): string | undefined {
-  if (item.key === 'gemini_grammar_tag_model' || item.key === 'gemini_grammar_breakdown_model') {
+  if (
+    item.key === 'gemini_grammar_tag_model' ||
+    item.key === 'gemini_grammar_breakdown_model'
+  ) {
     return 'Empty → Lemma model'
   }
   if (item.key === 'gemini_grammar_article_model') {
-    return 'Empty → gemini-2.5-pro'
+    return 'Empty → 2.5-pro default'
   }
-  return item.key
+  return undefined
 }
 
 export function ConfigTab() {
@@ -296,7 +299,6 @@ export function ConfigTab() {
                         max={item.max_value ?? undefined}
                         value={getDraftValue(item)}
                         placeholder={inputPlaceholder(item)}
-                        title={item.key}
                         onChange={(e) => onScalarChange(item.key, e.target.value)}
                       />
                     </article>
