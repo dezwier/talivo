@@ -380,7 +380,12 @@
   "createCreateTopicIslandTitle": "Topic eiland maken",
   "createAddOwnTopicDeckSubtitle": "Add your own topic deck",
   "createAddCommunityDeckSubtitle": "Add an existing community deck",
-  "createTopicIslandsLimitReached": "Als gratis gebruiker heb je het maximum van 5 topic eilanden bereikt. Word premium lid voor onbeperkte topic eilanden.",
+  "createTopicIslandsLimitReached": "Als gratis gebruiker heb je het maximum van {limit} topic eilanden bereikt. Word premium lid voor onbeperkte topic eilanden.",
+  "@createTopicIslandsLimitReached": {
+    "placeholders": {
+      "limit": { "type": "int" }
+    }
+  },
   "createDescriptionHint": "Optioneel: geslacht, formaliteit, register, enz.",
   "createDescriptionLabel": "Context",
   "createEditConceptCaptionHint": "Voer de begripzin in",
@@ -427,7 +432,12 @@
   "dictionaryExportFrontLabel": "Voorkant:",
   "dictionaryExportWhatWillBeExported": "Wat wordt geëxporteerd?",
   "dictionaryExporting": "Exporteren…",
-  "dictionaryExportWeeklyLimitReached": "Als gratis gebruiker kun je één keer per week exporteren. Word premium voor onbeperkt exporteren en aangepast kaartontwerp.",
+  "dictionaryExportWeeklyLimitReached": "Als gratis gebruiker kun je maximaal {limit} per week exporteren. Word premium voor onbeperkt exporteren en aangepast kaartontwerp.",
+  "@dictionaryExportWeeklyLimitReached": {
+    "placeholders": {
+      "limit": { "type": "int" }
+    }
+  },
   "dictionaryExportArrangeForA4": "Rangschikken voor A4-afdruk",
   "dictionaryExportArrangeForA4Description": "8 A7-kaarten per A4-blad (4×2, liggend), achterkanten op de keerzijde—uitgelijnd voor dubbelzijdig printen.",
   "dictionaryExportAddTitleCard": "Titelkaart toevoegen",
@@ -934,22 +944,62 @@
   "premiumTranslateLanguages": "100+ talen",
   "premiumUnlimitedCards": "Onbeperkt kaarten",
   "premiumCreationLimit": "Kaarten per dag",
-  "premiumCreationLimitFree": "5 per dag",
-  "premiumCreationLimitMember": "100 per dag",
+  "premiumCreationLimitFree": "{count} per dag",
+  "@premiumCreationLimitFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "premiumCreationLimitMember": "{count} per dag",
+  "@premiumCreationLimitMember": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumAiImageCaption": "AI-afbeelding & bijschrift",
-  "premiumAiImageCaptionFree": "0 per dag",
-  "premiumAiImageCaptionMember": "10 per dag",
+  "premiumAiImageCaptionFree": "{count} per dag",
+  "@premiumAiImageCaptionFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "premiumAiImageCaptionMember": "{count} per dag",
+  "@premiumAiImageCaptionMember": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumExportPrint": "Exporteren en A7-kaarten printen",
-  "premiumExportPrintFree": "1 per week",
+  "premiumExportPrintFree": "{count} per week",
+  "@premiumExportPrintFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumExportPrintMember": "Onbeperkt",
   "premiumCustomizePrinting": "Aangepast kaartontwerp",
   "premiumLessons": "Onbeperkt aantal lessen",
   "premiumCustomizedLessons": "Aangepaste lessen",
   "premiumGrammaticalBreakdowns": "Grammaticale ontledingen",
-  "premiumGrammaticalBreakdownsFree": "5 per dag",
-  "premiumGrammaticalBreakdownsMember": "100 per dag",
+  "premiumGrammaticalBreakdownsFree": "{count} per dag",
+  "@premiumGrammaticalBreakdownsFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "premiumGrammaticalBreakdownsMember": "{count} per dag",
+  "@premiumGrammaticalBreakdownsMember": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumTopicIslands": "Topic eilanden",
-  "premiumTopicIslandsFree": "Tot 5",
+  "premiumTopicIslandsFree": "Tot {count}",
+  "@premiumTopicIslandsFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumTopicIslandsMember": "Onbeperkt",
   "premiumRowStatistics": "Statistieken",
   "premiumStatistics": "Basis",

@@ -6,6 +6,7 @@ import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
+import 'package:archipelago/src/features/shared/data/platform_limits_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -102,12 +103,25 @@ class PremiumComparisonContent extends StatefulWidget {
 }
 
 class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
+  PlatformLimits? _platformLimits;
   int? _expandedInfoRowIndex;
   bool _isPurchasing = false;
   /// Banner message shown at top of drawer (never snackbar).
   String? _bannerMessage;
   bool _bannerIsError = true;
   Timer? _purchaseTimeoutTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPlatformLimits();
+  }
+
+  Future<void> _loadPlatformLimits() async {
+    final limits = await PlatformLimitsService.getLimits();
+    if (!mounted) return;
+    setState(() => _platformLimits = limits);
+  }
 
   @override
   void dispose() {
@@ -404,22 +418,33 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
       );
     }
 
+    final free = _platformLimits?.free;
+    final subscriber = _platformLimits?.subscriber;
+    final freeDailyConcepts = free?.dailyLimitConcepts ?? 5;
+    final subDailyConcepts = subscriber?.dailyLimitConcepts ?? 100;
+    final freeAiCaption = free?.aiImageCaptionLimit ?? 0;
+    final subAiCaption = subscriber?.aiImageCaptionLimit ?? 10;
+    final freeTopicIslands = free?.topicIslandsLimit ?? 5;
+    final freeGrammar = free?.grammarBreakdownLimit ?? 5;
+    final subGrammar = subscriber?.grammarBreakdownLimit ?? 100;
+    final freeWeeklyExport = free?.weeklyExportLimit ?? 1;
+
     // Sections: (sectionTitle, list of (label, explanation, freeCell, premiumCell))
     final sections = [
       (
         l10n.premiumSectionCards,
         [
           (l10n.premiumTranslateLanguages, l10n.premiumInfoTranslateLanguages, checkCell(true), checkCell(true)),
-          (l10n.premiumCreationLimit, l10n.premiumInfoCreationLimit, cell(l10n.premiumCreationLimitFree), premiumCell(l10n.premiumCreationLimitMember)),
-          (l10n.premiumAiImageCaption, l10n.premiumInfoAiImageCaption, cell(l10n.premiumAiImageCaptionFree), premiumCell(l10n.premiumAiImageCaptionMember)),
-          (l10n.premiumTopicIslands, l10n.premiumInfoTopicIslands, cell(l10n.premiumTopicIslandsFree), premiumCell(l10n.premiumTopicIslandsMember)),
-          (l10n.premiumGrammaticalBreakdowns, l10n.premiumInfoGrammaticalBreakdowns, cell(l10n.premiumGrammaticalBreakdownsFree), premiumCell(l10n.premiumGrammaticalBreakdownsMember)),
+          (l10n.premiumCreationLimit, l10n.premiumInfoCreationLimit, cell(l10n.premiumCreationLimitFree(freeDailyConcepts)), premiumCell(l10n.premiumCreationLimitMember(subDailyConcepts))),
+          (l10n.premiumAiImageCaption, l10n.premiumInfoAiImageCaption, cell(l10n.premiumAiImageCaptionFree(freeAiCaption)), premiumCell(l10n.premiumAiImageCaptionMember(subAiCaption))),
+          (l10n.premiumTopicIslands, l10n.premiumInfoTopicIslands, cell(l10n.premiumTopicIslandsFree(freeTopicIslands)), premiumCell(l10n.premiumTopicIslandsMember)),
+          (l10n.premiumGrammaticalBreakdowns, l10n.premiumInfoGrammaticalBreakdowns, cell(l10n.premiumGrammaticalBreakdownsFree(freeGrammar)), premiumCell(l10n.premiumGrammaticalBreakdownsMember(subGrammar))),
         ],
       ),
       (
         l10n.premiumSectionPhysical,
         [
-          (l10n.premiumExportPrint, l10n.premiumInfoExportPrint, cell(l10n.premiumExportPrintFree), premiumCell(l10n.premiumExportPrintMember)),
+          (l10n.premiumExportPrint, l10n.premiumInfoExportPrint, cell(l10n.premiumExportPrintFree(freeWeeklyExport)), premiumCell(l10n.premiumExportPrintMember)),
           (l10n.premiumCustomizePrinting, l10n.premiumInfoCustomizePrinting, checkCell(false), checkCell(true)),
         ],
       ),

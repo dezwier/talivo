@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/shared/data/platform_limits_service.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart'
     show TopicService, topicIconAlreadyUsed, duplicateTopicIconErrorMessage;
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -114,16 +115,20 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
 
   Future<void> _loadQuota() async {
     final result = await TopicService.getTopicIslandsQuota();
+    final platformLimits = await PlatformLimitsService.getLimits();
     if (!mounted) return;
     setState(() {
       _quotaLoading = false;
       if (result['success'] == true) {
         final data = result['data'] as Map<String, dynamic>?;
         _ownedCount = data?['owned_count'] as int? ?? 0;
-        _limit = data?['limit'] as int?;
+        _limit = data?['limit'] as int? ??
+            platformLimits?.free.topicIslandsLimit;
       }
     });
   }
+
+  int get _topicLimitForMessage => _limit ?? 5;
 
   @override
   void dispose() {
@@ -144,7 +149,7 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
     if (_atLimit) {
       AppSnackbar.showError(
         context,
-        l10n.createTopicIslandsLimitReached,
+        l10n.createTopicIslandsLimitReached(_topicLimitForMessage),
       );
       return;
     }
@@ -416,7 +421,8 @@ class _CreateTopicDrawerState extends State<CreateTopicDrawer> {
                   if (!widget.isSubscriber && !_quotaLoading && _atLimit) ...[
                     const SizedBox(height: 34),
                     Text(
-                      AppLocalizations.of(context)!.createTopicIslandsLimitReached,
+                      AppLocalizations.of(context)!
+                          .createTopicIslandsLimitReached(_topicLimitForMessage),
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                       ),

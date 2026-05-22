@@ -410,7 +410,12 @@
   "createCreateTopicIslandTitle": "Create Topic Deck",
   "createAddOwnTopicDeckSubtitle": "Create your own topic deck",
   "createAddCommunityDeckSubtitle": "Add an existing community deck",
-  "createTopicIslandsLimitReached": "As a free user you reached the maximum of owning 5 topic decks. Get premium for unlimited topic decks.",
+  "createTopicIslandsLimitReached": "As a free user you reached the maximum of owning {limit} topic decks. Get premium for unlimited topic decks.",
+  "@createTopicIslandsLimitReached": {
+    "placeholders": {
+      "limit": { "type": "int" }
+    }
+  },
   "createDescriptionHint": "Optional: gender, formality, register, etc.",
   "createDescriptionLabel": "Context",
   "createEditConceptCaptionHint": "Enter concept phrase",
@@ -457,7 +462,12 @@
   "dictionaryExportFrontLabel": "Front:",
   "dictionaryExportWhatWillBeExported": "What will be exported?",
   "dictionaryExporting": "Exporting…",
-  "dictionaryExportWeeklyLimitReached": "As a free user you can export once per week. Get premium for unlimited exports and custom card design.",
+  "dictionaryExportWeeklyLimitReached": "As a free user you can export up to {limit} per week. Get premium for unlimited exports and custom card design.",
+  "@dictionaryExportWeeklyLimitReached": {
+    "placeholders": {
+      "limit": { "type": "int" }
+    }
+  },
   "dictionaryExportArrangeForA4": "Arrange for A4 printing",
   "dictionaryExportArrangeForA4Description": "8 A7 cards per A4 sheet (4×2, landscape), backs on the reverse—aligned for double-sided printing.",
   "dictionaryExportAddTitleCard": "Add title card",
@@ -965,22 +975,62 @@
   "premiumTranslateLanguages": "100+ languages",
   "premiumUnlimitedCards": "Unlimited ownership",
   "premiumCreationLimit": "Card creation per day",
-  "premiumCreationLimitFree": "5 per day",
-  "premiumCreationLimitMember": "100 per day",
+  "premiumCreationLimitFree": "{count} per day",
+  "@premiumCreationLimitFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "premiumCreationLimitMember": "{count} per day",
+  "@premiumCreationLimitMember": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumAiImageCaption": "AI image & caption",
-  "premiumAiImageCaptionFree": "0 per day",
-  "premiumAiImageCaptionMember": "10 per day",
+  "premiumAiImageCaptionFree": "{count} per day",
+  "@premiumAiImageCaptionFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "premiumAiImageCaptionMember": "{count} per day",
+  "@premiumAiImageCaptionMember": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumExportPrint": "Export and print A7 cards",
-  "premiumExportPrintFree": "1 per week",
+  "premiumExportPrintFree": "{count} per week",
+  "@premiumExportPrintFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumExportPrintMember": "Unlimited",
   "premiumCustomizePrinting": "Custom card design",
   "premiumLessons": "Unlimited lessons",
   "premiumCustomizedLessons": "Customized lessons",
   "premiumGrammaticalBreakdowns": "Grammatical breakdown",
-  "premiumGrammaticalBreakdownsFree": "5 per day",
-  "premiumGrammaticalBreakdownsMember": "100 per day",
+  "premiumGrammaticalBreakdownsFree": "{count} per day",
+  "@premiumGrammaticalBreakdownsFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "premiumGrammaticalBreakdownsMember": "{count} per day",
+  "@premiumGrammaticalBreakdownsMember": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumTopicIslands": "Topic Decks",
-  "premiumTopicIslandsFree": "Up to 5",
+  "premiumTopicIslandsFree": "Up to {count}",
+  "@premiumTopicIslandsFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumTopicIslandsMember": "Unlimited",
   "premiumRowStatistics": "Statistics & Trophies",
   "premiumStatistics": "Basic",

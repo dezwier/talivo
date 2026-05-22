@@ -23,13 +23,13 @@ export type PlatformConfigListResponse = {
 }
 
 export async function fetchPlatformConfig(): Promise<PlatformConfigListResponse> {
-  return apiFetch<PlatformConfigListResponse>('/admin/platform-config')
+  return apiFetch<PlatformConfigListResponse>('/api/v1/admin/platform-config')
 }
 
 export async function patchPlatformConfig(
   updates: Record<string, unknown>,
 ): Promise<PlatformConfigListResponse> {
-  return apiFetch<PlatformConfigListResponse>('/admin/platform-config', {
+  return apiFetch<PlatformConfigListResponse>('/api/v1/admin/platform-config', {
     method: 'PATCH',
     body: JSON.stringify({ updates }),
   })

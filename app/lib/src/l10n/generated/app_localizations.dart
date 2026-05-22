@@ -1291,8 +1291,8 @@ abstract class AppLocalizations {
   /// No description provided for @createTopicIslandsLimitReached.
   ///
   /// In en, this message translates to:
-  /// **'As a free user you reached the maximum of owning 5 topic decks. Get premium for unlimited topic decks.'**
-  String get createTopicIslandsLimitReached;
+  /// **'As a free user you reached the maximum of owning {limit} topic decks. Get premium for unlimited topic decks.'**
+  String createTopicIslandsLimitReached(int limit);
 
   /// No description provided for @createDescriptionHint.
   ///
@@ -1573,8 +1573,8 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryExportWeeklyLimitReached.
   ///
   /// In en, this message translates to:
-  /// **'As a free user you can export once per week. Get premium for unlimited exports and custom card design.'**
-  String get dictionaryExportWeeklyLimitReached;
+  /// **'As a free user you can export up to {limit} per week. Get premium for unlimited exports and custom card design.'**
+  String dictionaryExportWeeklyLimitReached(int limit);
 
   /// No description provided for @dictionaryExportArrangeForA4.
   ///
@@ -4369,14 +4369,14 @@ abstract class AppLocalizations {
   /// No description provided for @premiumCreationLimitFree.
   ///
   /// In en, this message translates to:
-  /// **'5 per day'**
-  String get premiumCreationLimitFree;
+  /// **'{count} per day'**
+  String premiumCreationLimitFree(int count);
 
   /// No description provided for @premiumCreationLimitMember.
   ///
   /// In en, this message translates to:
-  /// **'100 per day'**
-  String get premiumCreationLimitMember;
+  /// **'{count} per day'**
+  String premiumCreationLimitMember(int count);
 
   /// No description provided for @premiumAiImageCaption.
   ///
@@ -4387,14 +4387,14 @@ abstract class AppLocalizations {
   /// No description provided for @premiumAiImageCaptionFree.
   ///
   /// In en, this message translates to:
-  /// **'0 per day'**
-  String get premiumAiImageCaptionFree;
+  /// **'{count} per day'**
+  String premiumAiImageCaptionFree(int count);
 
   /// No description provided for @premiumAiImageCaptionMember.
   ///
   /// In en, this message translates to:
-  /// **'10 per day'**
-  String get premiumAiImageCaptionMember;
+  /// **'{count} per day'**
+  String premiumAiImageCaptionMember(int count);
 
   /// No description provided for @premiumExportPrint.
   ///
@@ -4405,8 +4405,8 @@ abstract class AppLocalizations {
   /// No description provided for @premiumExportPrintFree.
   ///
   /// In en, this message translates to:
-  /// **'1 per week'**
-  String get premiumExportPrintFree;
+  /// **'{count} per week'**
+  String premiumExportPrintFree(int count);
 
   /// No description provided for @premiumExportPrintMember.
   ///
@@ -4441,14 +4441,14 @@ abstract class AppLocalizations {
   /// No description provided for @premiumGrammaticalBreakdownsFree.
   ///
   /// In en, this message translates to:
-  /// **'5 per day'**
-  String get premiumGrammaticalBreakdownsFree;
+  /// **'{count} per day'**
+  String premiumGrammaticalBreakdownsFree(int count);
 
   /// No description provided for @premiumGrammaticalBreakdownsMember.
   ///
   /// In en, this message translates to:
-  /// **'100 per day'**
-  String get premiumGrammaticalBreakdownsMember;
+  /// **'{count} per day'**
+  String premiumGrammaticalBreakdownsMember(int count);
 
   /// No description provided for @premiumTopicIslands.
   ///
@@ -4459,8 +4459,8 @@ abstract class AppLocalizations {
   /// No description provided for @premiumTopicIslandsFree.
   ///
   /// In en, this message translates to:
-  /// **'Up to 5'**
-  String get premiumTopicIslandsFree;
+  /// **'Up to {count}'**
+  String premiumTopicIslandsFree(int count);
 
   /// No description provided for @premiumTopicIslandsMember.
   ///

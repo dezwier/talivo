@@ -683,8 +683,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createAddCommunityDeckSubtitle => 'Add an existing community deck';
 
   @override
-  String get createTopicIslandsLimitReached =>
-      'As a free user you reached the maximum of owning 5 topic decks. Get premium for unlimited topic decks.';
+  String createTopicIslandsLimitReached(int limit) {
+    return 'As a free user you reached the maximum of owning $limit topic decks. Get premium for unlimited topic decks.';
+  }
 
   @override
   String get createDescriptionHint =>
@@ -847,8 +848,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryExporting => 'Exporting…';
 
   @override
-  String get dictionaryExportWeeklyLimitReached =>
-      'As a free user you can export once per week. Get premium for unlimited exports and custom card design.';
+  String dictionaryExportWeeklyLimitReached(int limit) {
+    return 'As a free user you can export up to $limit per week. Get premium for unlimited exports and custom card design.';
+  }
 
   @override
   String get dictionaryExportArrangeForA4 => 'Arrange for A4 printing';
@@ -2397,25 +2399,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumCreationLimit => 'Card creation per day';
 
   @override
-  String get premiumCreationLimitFree => '5 per day';
+  String premiumCreationLimitFree(int count) {
+    return '$count per day';
+  }
 
   @override
-  String get premiumCreationLimitMember => '100 per day';
+  String premiumCreationLimitMember(int count) {
+    return '$count per day';
+  }
 
   @override
   String get premiumAiImageCaption => 'AI image & caption';
 
   @override
-  String get premiumAiImageCaptionFree => '0 per day';
+  String premiumAiImageCaptionFree(int count) {
+    return '$count per day';
+  }
 
   @override
-  String get premiumAiImageCaptionMember => '10 per day';
+  String premiumAiImageCaptionMember(int count) {
+    return '$count per day';
+  }
 
   @override
   String get premiumExportPrint => 'Export and print A7 cards';
 
   @override
-  String get premiumExportPrintFree => '1 per week';
+  String premiumExportPrintFree(int count) {
+    return '$count per week';
+  }
 
   @override
   String get premiumExportPrintMember => 'Unlimited';
@@ -2433,16 +2445,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumGrammaticalBreakdowns => 'Grammatical breakdown';
 
   @override
-  String get premiumGrammaticalBreakdownsFree => '5 per day';
+  String premiumGrammaticalBreakdownsFree(int count) {
+    return '$count per day';
+  }
 
   @override
-  String get premiumGrammaticalBreakdownsMember => '100 per day';
+  String premiumGrammaticalBreakdownsMember(int count) {
+    return '$count per day';
+  }
 
   @override
   String get premiumTopicIslands => 'Topic Decks';
 
   @override
-  String get premiumTopicIslandsFree => 'Up to 5';
+  String premiumTopicIslandsFree(int count) {
+    return 'Up to $count';
+  }
 
   @override
   String get premiumTopicIslandsMember => 'Unlimited';
