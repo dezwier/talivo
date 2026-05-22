@@ -17,8 +17,22 @@ class _DictionaryZeroHeightMeasureDelegate extends SingleChildLayoutDelegate {
 }
 
 extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
+  /// Front baseline for expand chrome: lesson cards compare against the latched
+  /// input viewport height, not the taller post-evaluation front measure.
+  double? _expandFrontBaselineForAsymChrome(double? measuredFront) {
+    if (widget.freezeHubDisplayHeight &&
+        widget.dismissKeyboardOnInteraction &&
+        _latchedHubDisplayHeight != null &&
+        _latchedHubDisplayHeight! > 0) {
+      return _latchedHubDisplayHeight;
+    }
+    return measuredFront;
+  }
+
   bool _needsAsymmetricExpandChrome({double? frontHeight, double? backHeight}) {
-    final fh = frontHeight ?? _asymFrontIntrinsicHeight;
+    final fh = _expandFrontBaselineForAsymChrome(
+      frontHeight ?? _asymFrontIntrinsicHeight,
+    );
     final bh = backHeight ?? _asymBackIntrinsicHeight;
     return fh != null &&
         bh != null &&
@@ -87,7 +101,10 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
         var avail = fh - hRest;
         // Collapsed explanation back reserves a bottom strip outside the scroll viewport.
         if (widget.flashcardFacePair.useExplanationBackLayout &&
-            _needsAsymmetricExpandChrome(frontHeight: fh, backHeight: bh)) {
+            _needsAsymmetricExpandChrome(
+              frontHeight: _expandFrontBaselineForAsymChrome(fh),
+              backHeight: bh,
+            )) {
           avail -= _DictionaryItemWidgetState._kAsymExpandStripHeight;
         }
         // Rest-only measure can under-count bilingual/grammar chrome; tighten image when full back is taller.

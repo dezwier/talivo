@@ -321,6 +321,7 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
                               ),
                         ),
                       ),
+                      const SizedBox(height: 12),
                       ...reviewCards,
                     ],
                     const SizedBox(height: 20),

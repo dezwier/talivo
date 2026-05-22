@@ -112,6 +112,10 @@ class DictionaryItemWidget extends StatefulWidget {
   /// (topic drawer), height still snaps to the front but without [AnimatedSize].
   final bool hubSnapCardHeight;
 
+  /// Lesson exercises: after input, keep the latched hub display height fixed so
+  /// evaluation chrome does not resize the card shell.
+  final bool freezeHubDisplayHeight;
+
   /// How each physical face presents (immersion / explanation / reproduction).
   final DictionaryFlashcardFacePair flashcardFacePair;
   final bool enableHorizontalFlipDrag;
@@ -181,6 +185,7 @@ class DictionaryItemWidget extends StatefulWidget {
     this.evaluationData,
     this.useHubScrollableFaces = false,
     this.hubSnapCardHeight = true,
+    this.freezeHubDisplayHeight = false,
     this.flashcardFacePair = DictionaryFlashcardFacePair.learning,
     this.enableHorizontalFlipDrag = true,
     this.frontLearningTitleOverrideBuilder,
