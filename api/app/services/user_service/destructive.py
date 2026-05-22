@@ -27,7 +27,6 @@ from app.models.models import (
     ContentReport,
     Exercise,
     FlashcardExportLog,
-    GrammarBreakdownUsageLog,
     AiImageCaptionUsageLog,
     Lemma,
     Lesson,
@@ -197,13 +196,6 @@ def delete_user_account(session: Session, user_id: int) -> None:
 
     for log in session.exec(
         select(FlashcardExportLog).where(FlashcardExportLog.user_id == user_id)
-    ).all():
-        session.delete(log)
-
-    for log in session.exec(
-        select(GrammarBreakdownUsageLog).where(
-            GrammarBreakdownUsageLog.user_id == user_id
-        )
     ).all():
         session.delete(log)
 

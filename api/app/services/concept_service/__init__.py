@@ -4,7 +4,7 @@ Concept service facade.
 Submodules:
 - :mod:`.crud` — concept CRUD, listing, counts, response shaping.
 - :mod:`.deletion` — cascading delete (commit / no-commit / owned-only variants).
-- :mod:`.quotas` — daily concept + grammar-breakdown limits, weekly export limit.
+- :mod:`.quotas` — daily generation + weekly export + AI image/caption limits.
 - :mod:`.acl` — `user_can_edit_*` and `validate_user_*` helpers.
 - :mod:`.time_windows` — `user_today_utc_range`, `user_this_week_utc_range`.
 
@@ -41,14 +41,11 @@ from .quotas import (
     get_daily_ai_image_caption_limit,
     get_daily_concept_creation_count,
     get_daily_concept_limit,
-    get_daily_grammar_breakdown_count,
-    get_daily_grammar_breakdown_limit,
     get_weekly_export_count,
     get_weekly_export_limit,
     log_ai_image_caption_for_quota,
     log_concept_creation_for_quota,
     log_flashcard_export,
-    log_grammar_breakdown_for_quota,
 )
 from .time_windows import (
     user_this_week_utc_range,
@@ -82,14 +79,11 @@ __all__ = [
     "get_daily_ai_image_caption_limit",
     "get_daily_concept_creation_count",
     "get_daily_concept_limit",
-    "get_daily_grammar_breakdown_count",
-    "get_daily_grammar_breakdown_limit",
     "get_weekly_export_count",
     "get_weekly_export_limit",
     "log_ai_image_caption_for_quota",
     "log_concept_creation_for_quota",
     "log_flashcard_export",
-    "log_grammar_breakdown_for_quota",
     # time_windows
     "user_this_week_utc_range",
     "user_today_utc_range",

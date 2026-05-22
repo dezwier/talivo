@@ -1866,7 +1866,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumTranslateLanguages => '100+ languages';
 
   @override
-  String get premiumCreationLimit => 'Card creation per day';
+  String get premiumCreationLimit => 'Daily AI generations';
 
   @override
   String premiumCreationLimitFree(int count) {
@@ -1910,19 +1910,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumCustomizedLessons => 'Customized lessons';
-
-  @override
-  String get premiumGrammaticalBreakdowns => 'Grammatical breakdown';
-
-  @override
-  String premiumGrammaticalBreakdownsFree(int count) {
-    return '$count per day';
-  }
-
-  @override
-  String premiumGrammaticalBreakdownsMember(int count) {
-    return '$count per day';
-  }
 
   @override
   String get premiumTopicIslands => 'Topic Decks';
@@ -1976,7 +1963,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get premiumInfoCreationLimit =>
-      'For Premium users, there is practically no limit in how many cards you can create per day.';
+      'Each new card, lemma regeneration, or grammar breakdown counts as one generation. Premium includes a much higher daily limit.';
 
   @override
   String get premiumInfoExportPrint =>
@@ -2001,10 +1988,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get premiumInfoCustomizedLessons =>
       'Tweak your lessons to specific cards and topic decks.';
-
-  @override
-  String get premiumInfoGrammaticalBreakdowns =>
-      'See word-by-word grammatical breakdown of phrases in your native language.';
 
   @override
   String get premiumInfoTrophies =>

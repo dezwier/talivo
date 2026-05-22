@@ -7,6 +7,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlmodel import Session, select
 
+from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import Lemma, User, GrammarBreakdown
@@ -16,9 +17,9 @@ from app.schemas.grammar_breakdown import (
     GrammarBreakdownDailyQuotaResponse,
 )
 from app.services.concept_service import (
-    get_daily_grammar_breakdown_limit,
-    get_daily_grammar_breakdown_count,
-    log_grammar_breakdown_for_quota,
+    get_daily_concept_creation_count,
+    get_daily_concept_limit,
+    log_concept_creation_for_quota,
     user_can_edit_concept,
 )
 from app.services.grammar_breakdown_service import (
@@ -84,12 +85,16 @@ async def get_grammar_breakdown_daily_quota(
     Get daily grammar breakdown quota (today = user's timezone).
     Shares the daily generation limit with card creation and lemma regen.
     """
-    used_today = get_daily_grammar_breakdown_count(
+    used_today = get_daily_concept_creation_count(
         session, current_user.id, timezone_str=current_user.timezone
     )
     is_sub = is_user_subscriber(session, current_user.id)
     is_admin = getattr(current_user, "is_admin", False)
-    limit = get_daily_grammar_breakdown_limit(is_sub, is_admin=is_admin)
+    limit = (
+        ADMIN_EFFECTIVE_DAILY_QUOTA
+        if is_admin
+        else get_daily_concept_limit(is_sub)
+    )
     return GrammarBreakdownDailyQuotaResponse(
         used_today=used_today,
         limit=limit,
@@ -194,10 +199,8 @@ async def get_grammar_breakdown(
     # No cache: enforce quota before generating
     is_admin = getattr(current_user, "is_admin", False)
     if not is_admin:
-        limit = get_daily_grammar_breakdown_limit(
-            is_user_subscriber(session, current_user.id)
-        )
-        used_today = get_daily_grammar_breakdown_count(
+        limit = get_daily_concept_limit(is_user_subscriber(session, current_user.id))
+        used_today = get_daily_concept_creation_count(
             session, current_user.id, timezone_str=current_user.timezone
         )
         if used_today >= limit:
@@ -219,7 +222,7 @@ async def get_grammar_breakdown(
         ) from e
 
     if not is_admin:
-        log_grammar_breakdown_for_quota(session, current_user.id)
+        log_concept_creation_for_quota(session, current_user.id)
     session.commit()
 
     phrase_language_code = lemma.language_code
