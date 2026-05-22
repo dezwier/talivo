@@ -17,6 +17,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
     required bool includeTutorialWrappers,
     bool includeAsymmetricExpandFooter = false,
     bool asymBackMeasureRestOnly = false,
+    bool asymFrontMeasureRestOnly = false,
   }) {
     final faceIdentity = isFrontFace ? 'front' : 'back';
     final faceContent = _buildSingleLanguageFaceContent(
@@ -26,6 +27,7 @@ extension _DictionaryItemFace on _DictionaryItemWidgetState {
       faceIdentity: faceIdentity,
       presentationMode: presentationMode,
       asymBackMeasureRestOnly: asymBackMeasureRestOnly,
+      asymFrontMeasureRestOnly: asymFrontMeasureRestOnly,
     );
 
     // Immersion front fills hub height; explanation back should not stretch to

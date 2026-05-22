@@ -11,30 +11,27 @@ const EdgeInsets kLessonDictionaryCardOuterPadding = EdgeInsets.only(bottom: 10)
 /// Close / cloze-free exercises share this layout: input and evaluation phases
 /// use a bounded-height [Column] with an [Expanded] card region so flip/shadow
 /// overflow is not clipped by a scroll viewport.
+///
+/// Pass the same [card] instance for input and evaluation so the dictionary
+/// shell (image, measured height) stays mounted across the phase change.
 class ClozeExercisePhaseLayout extends StatelessWidget {
   const ClozeExercisePhaseLayout({
     super.key,
     required this.showEvaluationOnly,
-    this.inputTopSpacing = kLessonCardTopSpacing,
-    required this.inputCardHorizontalPadding,
-    required this.inputCard,
-    this.evaluationTopSpacing = kLessonCardTopSpacing,
-    this.evaluationCard,
-    this.evaluationActions,
+    this.topSpacing = kLessonCardTopSpacing,
+    required this.cardHorizontalPadding,
+    required this.card,
+    this.bottomActions,
     this.evaluationBottomPadding = 16,
-    this.inputActions,
     this.inputBottomPadding = 8,
   });
 
   final bool showEvaluationOnly;
-  final double inputTopSpacing;
-  final double inputCardHorizontalPadding;
-  final Widget inputCard;
-  final double evaluationTopSpacing;
-  final Widget? evaluationCard;
-  final Widget? evaluationActions;
+  final double topSpacing;
+  final double cardHorizontalPadding;
+  final Widget card;
+  final Widget? bottomActions;
   final double evaluationBottomPadding;
-  final Widget? inputActions;
   final double inputBottomPadding;
 
   Widget _expandedCardRegion({
@@ -72,34 +69,51 @@ class ClozeExercisePhaseLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (showEvaluationOnly) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(height: evaluationTopSpacing),
-          _expandedCardRegion(
-            horizontalPadding: inputCardHorizontalPadding,
-            card: evaluationCard ?? const SizedBox.shrink(),
-          ),
-          if (evaluationActions != null) evaluationActions!,
-          if (evaluationActions != null)
-            SizedBox(height: evaluationBottomPadding),
-        ],
-      );
-    }
-    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final showInputActions = inputActions != null && !keyboardOpen;
+    final keyboardOpen = !showEvaluationOnly &&
+        MediaQuery.viewInsetsOf(context).bottom > 0;
+    final showBottomActions = bottomActions != null &&
+        (showEvaluationOnly || !keyboardOpen);
+    final bottomPadding =
+        showEvaluationOnly ? evaluationBottomPadding : inputBottomPadding;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SizedBox(height: inputTopSpacing),
+        SizedBox(height: topSpacing),
         _expandedCardRegion(
-          horizontalPadding: inputCardHorizontalPadding,
-          card: inputCard,
+          horizontalPadding: cardHorizontalPadding,
+          card: card,
         ),
-        if (showInputActions) inputActions!,
-        SizedBox(height: showInputActions ? inputBottomPadding : 0),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, animation) {
+            return FadeTransition(
+              opacity: animation,
+              child: SizeTransition(
+                axisAlignment: -1,
+                sizeFactor: animation,
+                child: child,
+              ),
+            );
+          },
+          child: showBottomActions
+              ? KeyedSubtree(
+                  key: ValueKey<String>(
+                    showEvaluationOnly ? 'eval_actions' : 'input_actions',
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      bottomActions!,
+                      SizedBox(height: bottomPadding),
+                    ],
+                  ),
+                )
+              : const SizedBox.shrink(key: ValueKey<String>('no_actions')),
+        ),
       ],
     );
   }

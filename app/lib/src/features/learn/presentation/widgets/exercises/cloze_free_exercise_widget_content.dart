@@ -117,8 +117,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
     final canRenderEvaluationCard =
         evalItem != null && evalLanguages.isNotEmpty;
-    final evaluationCardKey =
-        ValueKey<String>('cloze_free_eval_${widget.exercise.id}');
+    final lessonCardKey = ValueKey<String>('cloze_free_card_${widget.exercise.id}');
 
     TextStyle cardEvaluationTitleStyle() {
       final theme = Theme.of(context);
@@ -226,41 +225,6 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         TextSpan(children: spans),
         textAlign: TextAlign.center,
         textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-      );
-    }
-
-    DictionaryItemWidget buildEvaluationCard() {
-      return DictionaryItemWidget(
-        key: evaluationCardKey,
-        item: evalItem!,
-        sourceLanguageCode: widget.nativeLanguage,
-        targetLanguageCode: widget.learningLanguage,
-        languageVisibility: _languageVisibility(evalLanguages),
-        languagesToShow: evalLanguages,
-        allItems: [evalItem],
-        showConceptInfo: false,
-        showTopicIconsInCenteredMetadata: true,
-        showLongPressActions: false,
-        showActionButtons: false,
-        editEnabled: false,
-        editDisabledMessage: '',
-        onEditPressed: () {},
-        learnEnabled: false,
-        learnDisabledMessage: '',
-        onLearnPressed: () {},
-        reportEnabled: false,
-        reportDisabledMessage: '',
-        onReportPressed: () {},
-        autoPlayImmersionFaceAudio: false,
-        useHubScrollableFaces: true,
-        prelayoutHiddenSizingFaces: true,
-        flashcardFacePair: DictionaryFlashcardFacePair.learning,
-        languagesWithGender: languagesWithGender,
-        languagesWithMultipleArticles: languagesWithMultipleArticles,
-        frontLearningTitleOverrideBuilder: (_, __, ___) =>
-            buildCardEvaluationPhrase(),
-        dismissKeyboardOnInteraction: true,
-        cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }
 
@@ -385,8 +349,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
       );
     }
 
-    DictionaryItemWidget buildExerciseCard() {
+    DictionaryItemWidget buildLessonCard() {
       return DictionaryItemWidget(
+        key: lessonCardKey,
         item: evalItem!,
         sourceLanguageCode: widget.nativeLanguage,
         targetLanguageCode: widget.learningLanguage,
@@ -394,10 +359,10 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         languagesToShow: evalLanguages,
         allItems: [evalItem],
         showConceptInfo: false,
-        showDescription: isWordEntry,
-        showExampleSentence: false,
-        showExtraInfo: false,
-        showIpa: false,
+        showDescription: showEvaluationOnly || isWordEntry,
+        showExampleSentence: showEvaluationOnly,
+        showExtraInfo: showEvaluationOnly,
+        showIpa: showEvaluationOnly,
         showTopicIconsInCenteredMetadata: true,
         showLongPressActions: false,
         showActionButtons: false,
@@ -413,240 +378,234 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         autoPlayImmersionFaceAudio: false,
         useHubScrollableFaces: true,
         prelayoutHiddenSizingFaces: true,
-        flashcardFacePair: DictionaryFlashcardFacePair.input,
+        flashcardFacePair: showEvaluationOnly
+            ? DictionaryFlashcardFacePair.learning
+            : DictionaryFlashcardFacePair.input,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
-        frontLearningTitleOverrideBuilder: (_, __, ___) =>
-            buildExerciseInputField(),
-        inputDescriptionTopSpacingOverride: 6.0,
+        frontLearningTitleOverrideBuilder: (_, __, ___) => showEvaluationOnly
+            ? buildCardEvaluationPhrase()
+            : buildExerciseInputField(),
+        inputDescriptionTopSpacingOverride:
+            showEvaluationOnly ? null : 6.0,
         dismissKeyboardOnInteraction: true,
-        onPhysicalBackFaceVisibleChanged: _onExerciseCardPhysicalBackVisibility,
+        onPhysicalBackFaceVisibleChanged: showEvaluationOnly
+            ? null
+            : _onExerciseCardPhysicalBackVisibility,
         cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }
 
-    return ValueListenableBuilder<bool>(
-      valueListenable: _waitingForAudio,
-      builder: (context, waitingAudio, _) {
-        final showContinueButton = _hasAnswered && !waitingAudio;
-        final showMarkAsCorrectActions = _hasAnswered && _hasRedLetters;
-        final showEnterShortcut = !_hasAnswered &&
-            !waitingAudio &&
-            canSubmit &&
-            !_inputCardPhysicalBackFaceVisible;
-        final showEscapeShortcuts = !_hasAnswered &&
-            !waitingAudio &&
-            !_inputCardPhysicalBackFaceVisible;
-        final colorScheme = Theme.of(context).colorScheme;
-        final skipIconColor = colorScheme.secondary.withValues(alpha: 0.82);
-        const hintIconColor = Color(0xFFAE8E2D);
-
-        final phaseLayout = ClozeExercisePhaseLayout(
-          showEvaluationOnly: showEvaluationOnly,
-          inputCardHorizontalPadding: 0,
-          inputCard: canRenderEvaluationCard
-              ? buildExerciseCard()
-              : ClozeFallbackTurnableExerciseCard(
-                  imageUrl: imageUrl,
-                  conceptId: exerciseConcept['concept_id'] as int?,
-                  onPhysicalBackFaceVisibleChanged:
-                      _onExerciseCardPhysicalBackVisibility,
-                  frontContent: buildExerciseInputField(),
-                  backContent: Text.rich(
-                    TextSpan(
-                      children: textSpansForSingleScriptPhrase(
-                        learningEvForTyping
-                            ? transcribeToTengwar(_originalPhrase)
-                            : _originalPhrase,
-                        clozePhraseRichBaseStyle,
-                        scriptName: learningScriptMeta.scriptName,
-                        scriptCode: learningScriptMeta.scriptCode,
-                        learningFontSizeFromApi:
-                            learningScriptMeta.learningFontSize,
-                        useTengwarFont: learningEvForTyping,
-                        applyDbScriptSizing: applyExerciseSizing,
-                        learningFontSizingContext: learningFontSizingContext,
-                      ),
-                    ),
-                    textAlign: TextAlign.center,
-                    textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-                  ),
+    final Widget lessonCard = canRenderEvaluationCard
+        ? buildLessonCard()
+        : ClozeFallbackTurnableExerciseCard(
+            imageUrl: imageUrl,
+            conceptId: exerciseConcept['concept_id'] as int?,
+            onPhysicalBackFaceVisibleChanged:
+                _onExerciseCardPhysicalBackVisibility,
+            frontContent: showEvaluationOnly
+                ? buildEvaluationPhrase()
+                : buildExerciseInputField(),
+            backContent: Text.rich(
+              TextSpan(
+                children: textSpansForSingleScriptPhrase(
+                  learningEvForTyping
+                      ? transcribeToTengwar(_originalPhrase)
+                      : _originalPhrase,
+                  clozePhraseRichBaseStyle,
+                  scriptName: learningScriptMeta.scriptName,
+                  scriptCode: learningScriptMeta.scriptCode,
+                  learningFontSizeFromApi: learningScriptMeta.learningFontSize,
+                  useTengwarFont: learningEvForTyping,
+                  applyDbScriptSizing: applyExerciseSizing,
+                  learningFontSizingContext: learningFontSizingContext,
                 ),
-          inputActions: showActionButtons
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: kDictionaryCardHorizontalMargin,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: FilledButton.tonalIcon(
-                          onPressed: _handleSkip,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHigh,
-                            foregroundColor: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                            iconColor: skipIconColor,
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 14,
-                            ),
-                            minimumSize: const Size(0, 48),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                          ),
-                          icon: const Icon(Icons.skip_next),
-                          label: const Text('Skip'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.tonalIcon(
-                          onPressed: _handleHint,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHigh,
-                            foregroundColor: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                            iconColor: hintIconColor,
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 14,
-                            ),
-                            minimumSize: const Size(0, 48),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                          ),
-                          icon: const Icon(Icons.lightbulb_outline),
-                          label: const Text('Hint'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: FilledButton.icon(
-                          onPressed:
-                              showEnterButton ? _evaluateAndComplete : null,
-                          style: exerciseEnterButtonStyle(context),
-                          icon: const Icon(Icons.keyboard_return),
-                          label: const Text('Enter'),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              : null,
-          evaluationCard: canRenderEvaluationCard
-              ? buildEvaluationCard()
-              : Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: kDictionaryCardHorizontalMargin,
-                  ),
-                  child: buildEvaluationPhrase(),
-                ),
-          evaluationActions: showEvaluationOnly
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: ExerciseEvaluationBottomActions(
-                    showMarkAsCorrect: _hasRedLetters,
-                    markAsCorrectVisible: showMarkAsCorrectActions,
-                    markAsCorrectInteractive: showMarkAsCorrectActions,
-                    nextVisible: showContinueButton,
-                    nextInteractive: showContinueButton,
-                    markAsCorrectSelected: _markAsCorrectOverride,
-                    onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
-                      !_markAsCorrectOverride,
-                    ),
-                    onNextPressed: _handleSecondNext,
-                  ),
-                )
-              : null,
-        );
-
-        return Shortcuts(
-          shortcuts: {
-            if (showEnterShortcut || showContinueButton)
-              const SingleActivator(LogicalKeyboardKey.enter):
-                  const _ClozeFreeNextButtonIntent(),
-            if (showEscapeShortcuts)
-              const SingleActivator(LogicalKeyboardKey.escape):
-                  const _ClozeFreeSkipButtonIntent(),
-          },
-          child: Actions(
-            actions: {
-              _ClozeFreeNextButtonIntent:
-                  CallbackAction<_ClozeFreeNextButtonIntent>(
-                onInvoke: (_) {
-                  if (_hasAnswered && !waitingAudio) {
-                    _handleSecondNext();
-                  } else {
-                    _evaluateAndComplete();
-                  }
-                  return null;
-                },
               ),
-              _ClozeFreeSkipButtonIntent:
-                  CallbackAction<_ClozeFreeSkipButtonIntent>(
-                onInvoke: (_) {
-                  _handleSkip();
-                  return null;
-                },
-              ),
-              _ClozeFreeHintButtonIntent:
-                  CallbackAction<_ClozeFreeHintButtonIntent>(
-                onInvoke: (_) {
-                  _handleHint();
-                  return null;
-                },
-              ),
-            },
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                phaseLayout,
-                if (learningLemmaId != null && _hasAnswered && waitingAudio)
-                  Positioned(
-                    left: -1000,
-                    top: -1000,
-                    child: LemmaAudioPlayer(
-                      lemmaId: learningLemmaId,
-                      audioPath: learningAudioPath,
-                      term: learningTerm,
-                      languageCode: learningLanguageCode,
-                      useTermOverrideWhenGenerating: true,
-                      autoPlay: true,
-                      onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
-                          ? null
-                          : (String url) {
-                              unawaited(
-                                widget.onLemmaAudioBackfilled!(
-                                  lemmaId: learningLemmaId,
-                                  audioPath: url,
-                                ),
-                              );
-                            },
-                      onPlaybackComplete: () {
-                        if (mounted && _hasAnswered && _waitingForAudio.value) {
-                          _waitingForAudio.value = false;
-                        }
-                      },
-                    ),
-                  ),
-              ],
+              textAlign: TextAlign.center,
+              textHeightBehavior: kScriptAwareRichTextHeightBehavior,
             ),
-          ),
-        );
+          );
+
+    final colorScheme = Theme.of(context).colorScheme;
+    final skipIconColor = colorScheme.secondary.withValues(alpha: 0.82);
+    const hintIconColor = Color(0xFFAE8E2D);
+
+    Widget? bottomActions;
+    if (showEvaluationOnly) {
+      bottomActions = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _waitingForAudio,
+          builder: (context, waitingAudio, _) {
+            return ExerciseEvaluationBottomActions(
+              showMarkAsCorrect: _hasRedLetters,
+              markAsCorrectVisible: _hasAnswered && _hasRedLetters,
+              markAsCorrectInteractive: _hasAnswered && _hasRedLetters,
+              nextVisible: _hasAnswered && !waitingAudio,
+              nextInteractive: _hasAnswered && !waitingAudio,
+              markAsCorrectSelected: _markAsCorrectOverride,
+              onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
+                !_markAsCorrectOverride,
+              ),
+              onNextPressed: _handleSecondNext,
+            );
+          },
+        ),
+      );
+    } else if (showActionButtons) {
+      bottomActions = Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: kDictionaryCardHorizontalMargin,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: FilledButton.tonalIcon(
+                onPressed: _handleSkip,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colorScheme.surfaceContainerHigh,
+                  foregroundColor: colorScheme.onSurfaceVariant,
+                  iconColor: skipIconColor,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 14,
+                  ),
+                  minimumSize: const Size(0, 48),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                icon: const Icon(Icons.skip_next),
+                label: const Text('Skip'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.tonalIcon(
+                onPressed: _handleHint,
+                style: FilledButton.styleFrom(
+                  backgroundColor: colorScheme.surfaceContainerHigh,
+                  foregroundColor: colorScheme.onSurfaceVariant,
+                  iconColor: hintIconColor,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 14,
+                  ),
+                  minimumSize: const Size(0, 48),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                icon: const Icon(Icons.lightbulb_outline),
+                label: const Text('Hint'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: showEnterButton ? _evaluateAndComplete : null,
+                style: exerciseEnterButtonStyle(context),
+                icon: const Icon(Icons.keyboard_return),
+                label: const Text('Enter'),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final showEnterShortcut = !_hasAnswered &&
+        !_waitingForAudio.value &&
+        canSubmit &&
+        !_inputCardPhysicalBackFaceVisible;
+    final showEscapeShortcuts = !_hasAnswered &&
+        !_waitingForAudio.value &&
+        !_inputCardPhysicalBackFaceVisible;
+
+    final phaseLayout = ClozeExercisePhaseLayout(
+      showEvaluationOnly: showEvaluationOnly,
+      cardHorizontalPadding: 0,
+      card: lessonCard,
+      bottomActions: bottomActions,
+    );
+
+    return Shortcuts(
+      shortcuts: {
+        if (showEnterShortcut ||
+            (_hasAnswered && !_waitingForAudio.value))
+          const SingleActivator(LogicalKeyboardKey.enter):
+              const _ClozeFreeNextButtonIntent(),
+        if (showEscapeShortcuts)
+          const SingleActivator(LogicalKeyboardKey.escape):
+              const _ClozeFreeSkipButtonIntent(),
       },
+      child: Actions(
+        actions: {
+          _ClozeFreeNextButtonIntent:
+              CallbackAction<_ClozeFreeNextButtonIntent>(
+            onInvoke: (_) {
+              if (_hasAnswered && !_waitingForAudio.value) {
+                _handleSecondNext();
+              } else {
+                _evaluateAndComplete();
+              }
+              return null;
+            },
+          ),
+          _ClozeFreeSkipButtonIntent:
+              CallbackAction<_ClozeFreeSkipButtonIntent>(
+            onInvoke: (_) {
+              _handleSkip();
+              return null;
+            },
+          ),
+          _ClozeFreeHintButtonIntent:
+              CallbackAction<_ClozeFreeHintButtonIntent>(
+            onInvoke: (_) {
+              _handleHint();
+              return null;
+            },
+          ),
+        },
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            phaseLayout,
+            if (learningLemmaId != null && _hasAnswered && _waitingForAudio.value)
+              Positioned(
+                left: -1000,
+                top: -1000,
+                child: LemmaAudioPlayer(
+                  lemmaId: learningLemmaId,
+                  audioPath: learningAudioPath,
+                  term: learningTerm,
+                  languageCode: learningLanguageCode,
+                  useTermOverrideWhenGenerating: true,
+                  autoPlay: true,
+                  onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
+                      ? null
+                      : (String url) {
+                          unawaited(
+                            widget.onLemmaAudioBackfilled!(
+                              lemmaId: learningLemmaId,
+                              audioPath: url,
+                            ),
+                          );
+                        },
+                  onPlaybackComplete: () {
+                    if (mounted && _hasAnswered && _waitingForAudio.value) {
+                      _waitingForAudio.value = false;
+                    }
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

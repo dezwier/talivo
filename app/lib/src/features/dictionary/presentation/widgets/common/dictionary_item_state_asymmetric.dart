@@ -38,6 +38,7 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
       // Must not read the visible flip Stack: its height follows [asymH] and would
       // poison the baseline when the card is expanded.
       final fh = _renderBoxHeight(_asymFrontMeasureKey);
+      final hFrontRest = _renderBoxHeight(_asymFrontRestMeasureKey);
       final bh = _renderBoxHeight(_asymBackMeasureKey);
       final hRest = _renderBoxHeight(_asymBackRestMeasureKey);
       final innerW = math.max(1.0, dictionaryCardContentWidth(_cardWidth));
@@ -49,6 +50,13 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
         _asymFrontIntrinsicHeight = fh;
         changed = true;
       }
+      if (hFrontRest != null &&
+          hFrontRest > 0 &&
+          (_asymFrontRestIntrinsicHeight == null ||
+              (hFrontRest - _asymFrontRestIntrinsicHeight!).abs() > 0.5)) {
+        _asymFrontRestIntrinsicHeight = hFrontRest;
+        changed = true;
+      }
       if (bh != null &&
           bh > 0 &&
           (_asymBackIntrinsicHeight == null ||
@@ -58,7 +66,10 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
       }
       final needsBackImageAspect =
           widget.flashcardFacePair.useExplanationBackLayout ||
-              widget.flashcardFacePair.isTestingStack;
+              widget.flashcardFacePair.isTestingStack ||
+              (widget.dismissKeyboardOnInteraction &&
+                  widget.flashcardFacePair.backMode ==
+                      DictionaryFacePresentationMode.reproduction);
       if (needsBackImageAspect &&
           widget.showImage &&
           fh != null &&

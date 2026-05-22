@@ -19,7 +19,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   final GlobalKey _asymBackMeasureKey = GlobalKey();
   final GlobalKey _asymBackRestMeasureKey = GlobalKey();
   final GlobalKey _asymFrontMeasureKey = GlobalKey();
+  final GlobalKey _asymFrontRestMeasureKey = GlobalKey();
   double? _asymFrontIntrinsicHeight;
+  double? _asymFrontRestIntrinsicHeight;
   double? _asymBackIntrinsicHeight;
   bool _asymCardExpanded = false;
 
@@ -97,6 +99,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _reportedPhysicalBackFaceVisible = false;
       _grammarExpandedByFaceKey.clear();
       _asymFrontIntrinsicHeight = null;
+      _asymFrontRestIntrinsicHeight = null;
       _asymBackIntrinsicHeight = null;
       _asymCardExpanded = false;
       _asymComputedBackAspectRatio = null;
@@ -133,6 +136,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             widget.flashcardFacePair.backMode ||
         oldWidget.useHubScrollableFaces != widget.useHubScrollableFaces) {
       _asymFrontIntrinsicHeight = null;
+      _asymFrontRestIntrinsicHeight = null;
       _asymBackIntrinsicHeight = null;
       _asymCardExpanded = false;
       _asymComputedBackAspectRatio = null;
@@ -224,6 +228,14 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       presentationMode: backPresentation,
       includeTutorialWrappers: false,
       asymBackMeasureRestOnly: true,
+    );
+    final sizingFrontRestFace = _buildCardFace(
+      context,
+      languageCode: frontLanguageCode,
+      isFrontFace: true,
+      presentationMode: frontPresentation,
+      includeTutorialWrappers: false,
+      asymFrontMeasureRestOnly: true,
     );
     final cardContent = LayoutBuilder(
       builder: (context, constraints) {
@@ -367,6 +379,17 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                 ),
               ),
             ),
+            if (widget.showImage)
+              ClipRect(
+                clipBehavior: Clip.hardEdge,
+                child: CustomSingleChildLayout(
+                  delegate: _DictionaryZeroHeightMeasureDelegate(),
+                  child: KeyedSubtree(
+                    key: _asymFrontRestMeasureKey,
+                    child: widthAlignedFace(sizingFrontRestFace),
+                  ),
+                ),
+              ),
             ClipRect(
               clipBehavior: Clip.hardEdge,
               child: CustomSingleChildLayout(

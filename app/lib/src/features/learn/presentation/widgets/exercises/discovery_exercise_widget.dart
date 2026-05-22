@@ -326,8 +326,8 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
 
     return ClozeExercisePhaseLayout(
       showEvaluationOnly: false,
-      inputCardHorizontalPadding: 0,
-      inputCard: DictionaryItemWidget(
+      cardHorizontalPadding: 0,
+      card: DictionaryItemWidget(
         key: ValueKey<String>(
           'discovery_${widget.exercise.id}_${item.conceptId}',
         ),

@@ -507,42 +507,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     }
   }
 
-  void _handleComplete() {
-    _blankAdvanceToken++;
-    if (_hasAnswered || _waitingForAudio.value) return;
-
-    setState(() {
-      _isComplete = true;
-      _hasAnswered = true;
-      _waitingForAudio.value = true;
-    });
-
-    // Report outcome immediately only when successful; failures are reported on Next.
-    final resolvedOutcome = _resolveOutcome();
-    if ((resolvedOutcome == ExerciseOutcome.succeeded ||
-            resolvedOutcome == ExerciseOutcome.neededHints) &&
-        widget.onExerciseComplete != null) {
-      _outcomeReported = true;
-      widget.onExerciseComplete!(
-        widget.exercise,
-        resolvedOutcome,
-        hintCount: _hintCount,
-      );
-    }
-
-    // Unfocus input field
-    _inputFocusNode?.unfocus();
-
-    // Audio will be played by LemmaAudioPlayer widget.
-    // onPlaybackComplete only clears _waitingForAudio so the Next button appears;
-    // user must press Next to continue (same as cloze free exercise).
-    Future.delayed(const Duration(seconds: 5), () {
-      if (mounted && _isComplete && _waitingForAudio.value) {
-        _waitingForAudio.value = false;
-      }
-    });
-  }
-
   /// Called when user presses Next after audio has finished; continues to next exercise.
   void _handleSecondNext() {
     if (!_hasAnswered || _waitingForAudio.value) return;
@@ -627,29 +591,60 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     return true;
   }
 
-  /// Evaluate all blank words at once
-  void _evaluateAllWords() {
-    if (_isEvaluated || _hasAnswered || _waitingForAudio.value) return;
+  /// Evaluate all blank words and transition to the evaluation phase in one frame.
+  void _submitAnswer({bool forceSkip = false}) {
+    _blankAdvanceToken++;
+    if (_hasAnswered || _waitingForAudio.value) return;
+
+    _inputFocusNode?.unfocus();
 
     setState(() {
-      _isEvaluated = true;
-      _hasRedLetters = false; // Reset before checking
+      if (!_isEvaluated) {
+        _isEvaluated = true;
+        _hasRedLetters = false;
 
-      // Evaluate all blanks
-      for (int i = 0; i < _blankIndices.length; i++) {
-        final wordIndex = _blankIndices[i];
-        final expectedWord = _allWords[wordIndex];
-        final input = i < _blankInputs.length ? _blankInputs[i] : '';
+        for (int i = 0; i < _blankIndices.length; i++) {
+          final wordIndex = _blankIndices[i];
+          final expectedWord = _allWords[wordIndex];
+          final input = i < _blankInputs.length ? _blankInputs[i] : '';
 
-        // Use shared normalized comparison to allow base letters (e.g., 'u' for 'ù', 'a' for 'à')
-        final isCorrect = isClozeWordCorrect(input, expectedWord);
-        _isCorrect[i] = isCorrect;
+          final isCorrect = isClozeWordCorrect(input, expectedWord);
+          _isCorrect[i] = isCorrect;
 
-        // Any incorrect word is a failed attempt, even if letters are only
-        // out of order (orange) and none are red.
-        if (!isCorrect) {
-          _hasRedLetters = true;
+          if (!isCorrect) {
+            _hasRedLetters = true;
+          }
         }
+      }
+      if (forceSkip) {
+        _wasSkipped = true;
+        _hasRedLetters = true;
+      }
+      _isComplete = true;
+      _hasAnswered = true;
+    });
+
+    if (!_waitingForAudio.value) {
+      _waitingForAudio.value = true;
+    }
+
+    if (!forceSkip) {
+      final resolvedOutcome = _resolveOutcome();
+      if ((resolvedOutcome == ExerciseOutcome.succeeded ||
+              resolvedOutcome == ExerciseOutcome.neededHints) &&
+          widget.onExerciseComplete != null) {
+        _outcomeReported = true;
+        widget.onExerciseComplete!(
+          widget.exercise,
+          resolvedOutcome,
+          hintCount: _hintCount,
+        );
+      }
+    }
+
+    Future.delayed(const Duration(seconds: 5), () {
+      if (mounted && _isComplete && _waitingForAudio.value) {
+        _waitingForAudio.value = false;
       }
     });
   }
@@ -729,18 +724,7 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
 
   void _handleSkip() {
     if (_hasAnswered || _waitingForAudio.value) return;
-
-    _blankAdvanceToken++;
-    if (!_isEvaluated) {
-      _evaluateAllWords();
-    }
-
-    setState(() {
-      _wasSkipped = true;
-      _hasRedLetters = true;
-    });
-
-    _handleComplete();
+    _submitAnswer(forceSkip: true);
   }
 
   void _setMarkAsCorrectOverride(bool value) {
