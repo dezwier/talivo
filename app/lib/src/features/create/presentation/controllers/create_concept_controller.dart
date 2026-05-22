@@ -99,6 +99,9 @@ class CreateConceptController extends ChangeNotifier {
   /// Remaining concept creations allowed today (from daily quota API). Null until loaded.
   int? _cardsRemainingToday;
 
+  /// Server daily limit (platform config); drives batch slot cap for free users.
+  int? _dailyCreationLimit;
+
   /// Callback for when lemma generation completes for a concept.
   Future<void> Function(
     int conceptId,
@@ -172,10 +175,20 @@ class CreateConceptController extends ChangeNotifier {
   /// Remaining concept creations allowed today. Null until quota is loaded.
   int? get cardsRemainingToday => _cardsRemainingToday;
 
-  /// Tier batch cap only (free: 5, premium: 20).
+  /// Max card slots per create session (premium: 20; free: server daily limit).
   int get tierBatchSlotCap {
     if (!_authProvider.isLoggedIn) return 1;
-    return _authProvider.currentUser!.isSubscriber ? 20 : 5;
+    if (_authProvider.currentUser!.isSubscriber) return 20;
+    return _dailyCreationLimit ?? 5;
+  }
+
+  /// Apply `/concepts/daily-quota` payload; server is source of truth for limits.
+  void applyDailyQuotaFromApi(Map<String, dynamic>? data) {
+    if (data == null) return;
+    final limit = data['limit'] as int?;
+    if (limit != null) _dailyCreationLimit = limit;
+    final remaining = data['remaining_today'] as int? ?? data['remainingToday'] as int?;
+    if (remaining != null) _cardsRemainingToday = remaining;
   }
 
   /// Max card slots in create screen: min([tierBatchSlotCap], [cardsRemainingToday]).
@@ -349,24 +362,14 @@ class CreateConceptController extends ChangeNotifier {
       _updateTopics();
       _updateLanguages();
       final userId = _authProvider.currentUser?.id;
-      if (_authProvider.isLoggedIn &&
-          userId != null &&
-          _initializedQuotaUserId != userId) {
+      if (_authProvider.isLoggedIn && userId != null) {
         final result = await ConceptService.getDailyQuota();
         if (result['success'] == true) {
-          final data = result['data'] as Map<String, dynamic>?;
-          final remaining = data?['remaining_today'] as int?;
-          if (remaining != null) {
-            final user = _authProvider.currentUser!;
-            if (user.isAdmin) {
-              _cardsRemainingToday = remaining;
-            } else {
-              final tierCap = user.isSubscriber ? 100 : 5;
-              _cardsRemainingToday = min(remaining, tierCap);
-            }
-          }
+          applyDailyQuotaFromApi(result['data'] as Map<String, dynamic>?);
         }
-        _initializedQuotaUserId = userId;
+        if (_initializedQuotaUserId != userId) {
+          _initializedQuotaUserId = userId;
+        }
       }
       notifyListeners();
     } finally {
