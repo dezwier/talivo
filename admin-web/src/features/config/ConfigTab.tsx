@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import {
@@ -222,90 +222,96 @@ export function ConfigTab() {
         </div>
       )}
 
-      <div className="config-sections">
+      <div className="config-cards">
         {GROUP_ORDER.map((group) => {
           const groupItems = byGroup.get(group) ?? []
           if (groupItems.length === 0) return null
 
           return (
-            <section key={group} className="config-section panel">
-              <h3 className="config-section-title">{GROUP_LABELS[group]}</h3>
-
-              <div className={`config-field-grid ${group === 'exercise' ? 'config-field-grid--wide' : ''}`}>
-                {groupItems.map((item) => {
-                  if (item.key === 'exercise_flows') {
-                    return (
-                      <article key={item.key} className="config-field-card config-field-card--wide">
-                        <div className="config-field-card__row">
-                          <span className="config-field-label">{item.label}</span>
-                          <button
-                            type="button"
-                            className="btn ghost btn-sm config-reset-btn"
-                            onClick={() => void onResetKey(item.key)}
-                          >
-                            Reset
-                          </button>
-                        </div>
-                        <div className="config-flows">
-                          {EXERCISE_FLOW_KEYS.map((flow) => (
-                            <div key={flow} className="config-flow-block">
-                              <label className="config-flow-label" htmlFor={`cfg-flow-${flow}`}>
-                                {flow}
-                              </label>
-                              <textarea
-                                id={`cfg-flow-${flow}`}
-                                className="config-input config-input--code"
-                                rows={7}
-                                value={getExerciseDraft(flow)}
-                                onChange={(e) => onExerciseChange(flow, e.target.value)}
-                                spellCheck={false}
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </article>
-                    )
-                  }
-
-                  const changed = item.key in draft
-
+            <Fragment key={group}>
+              <h3 className="config-group-heading">{GROUP_LABELS[group]}</h3>
+              {groupItems.map((item) => {
+                if (item.key === 'exercise_flows') {
                   return (
-                    <article
-                      key={item.key}
-                      className={`config-field-card${
-                        changed ? ' config-field-card--dirty' : ''
-                      }${item.source === 'override' ? ' config-field-card--override' : ''}`}
-                    >
-                      <div className="config-field-card__row">
-                        <label className="config-field-label" htmlFor={`cfg-${item.key}`}>
-                          {item.label}
-                        </label>
+                    <article key={item.key} className="config-field-card config-field-card--wide">
+                      <header className="config-field-header">
+                        <span className="config-field-label">{item.label}</span>
                         <button
                           type="button"
-                          className="btn ghost btn-sm config-reset-btn"
+                          className="config-reset-link"
                           onClick={() => void onResetKey(item.key)}
                         >
                           Reset
                         </button>
+                      </header>
+                      <div className="config-flow-grid">
+                        {EXERCISE_FLOW_KEYS.map((flow) => (
+                          <div key={flow} className="config-flow-block">
+                            <label className="config-flow-label" htmlFor={`cfg-flow-${flow}`}>
+                              <code>{flow}</code>
+                            </label>
+                            <textarea
+                              id={`cfg-flow-${flow}`}
+                              className="config-input config-input--code"
+                              rows={20}
+                              value={getExerciseDraft(flow)}
+                              onChange={(e) => onExerciseChange(flow, e.target.value)}
+                              spellCheck={false}
+                            />
+                          </div>
+                        ))}
                       </div>
-                      <input
-                        id={`cfg-${item.key}`}
-                        className="config-input"
-                        type={
-                          item.type === 'float' ? 'number' : item.type === 'int' ? 'number' : 'text'
-                        }
-                        step={item.type === 'float' ? '0.1' : '1'}
-                        min={item.min_value ?? undefined}
-                        max={item.max_value ?? undefined}
-                        value={getDraftValue(item)}
-                        placeholder={inputPlaceholder(item)}
-                        onChange={(e) => onScalarChange(item.key, e.target.value)}
-                      />
                     </article>
                   )
-                })}
-              </div>
-            </section>
+                }
+
+                const changed = item.key in draft
+
+                return (
+                  <article
+                    key={item.key}
+                    className={`config-field-card${
+                      changed ? ' config-field-card--dirty' : ''
+                    }${item.source === 'override' ? ' config-field-card--override' : ''}`}
+                  >
+                    <header className="config-field-header">
+                      <div className="config-field-title">
+                        <label className="config-field-label" htmlFor={`cfg-${item.key}`}>
+                          {item.label}
+                        </label>
+                        {item.source === 'override' && (
+                          <span className="config-field-status">Custom</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        className="config-reset-link"
+                        onClick={() => void onResetKey(item.key)}
+                      >
+                        Reset
+                      </button>
+                    </header>
+                    <input
+                      id={`cfg-${item.key}`}
+                      className="config-input"
+                      type={
+                        item.type === 'float'
+                          ? 'number'
+                          : item.type === 'int'
+                            ? 'number'
+                            : 'text'
+                      }
+                      step={item.type === 'float' ? '0.1' : '1'}
+                      min={item.min_value ?? undefined}
+                      max={item.max_value ?? undefined}
+                      value={getDraftValue(item)}
+                      placeholder={inputPlaceholder(item)}
+                      onChange={(e) => onScalarChange(item.key, e.target.value)}
+                    />
+                  </article>
+                )
+              })}
+            </Fragment>
           )
         })}
       </div>
