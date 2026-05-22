@@ -210,10 +210,7 @@ class _FilterSheetState extends State<FilterSheet> {
     final allTopicIds = widget.topics.map((t) => t.id).toSet();
     final currentSelected = Set<int>.from(widget.filterState.selectedTopicIds);
 
-    // Auto-enable any newly introduced topic decks (e.g. after creating a deck).
-    final newTopics = allTopicIds.difference(currentSelected);
-    _pendingTopicIds =
-        newTopics.isNotEmpty ? currentSelected.union(newTopics) : currentSelected;
+    _pendingTopicIds = currentSelected;
 
     _pendingShowLemmasWithoutTopic = widget.filterState.showLemmasWithoutTopic;
 
@@ -243,10 +240,8 @@ class _FilterSheetState extends State<FilterSheet> {
             Set<int>.from(_pendingTopicIds ?? oldWidget.filterState.selectedTopicIds);
         final hadAllOldSelected = oldTopicIds.isNotEmpty &&
             oldTopicIds.every((id) => currentSelected.contains(id));
-        final brandNewTopicIds = newTopicIds.difference(oldTopicIds);
 
         final nextSelected = currentSelected.intersection(newTopicIds);
-        nextSelected.addAll(brandNewTopicIds);
         if (hadAllOldSelected) {
           nextSelected.addAll(newTopicIds);
         }

@@ -70,13 +70,10 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
 ### 7. Assets / image storage
 
 - Concept images are **not stored in the database**. The canonical URL is `/assets/{concept_id}.jpg`, served from the **web API** `ASSETS_PATH` volume.
-- On Railway, **volumes are per service**. The admin cron worker and user worker each have their own filesystem unless you configure publishing.
-- **Recommended for split web + workers**: set on **admin cron worker** and **user worker** (not on web):
-  - `ASSETS_PUBLISH_BASE_URL` = public web API origin, e.g. `https://your-api.up.railway.app`
-  - Same `API_CLIENT_SECRET` as web (for `X-API-Key` on the internal upload call)
-  - Generated images are POSTed to `/api/v1/concept-image/upload/{id}` on the web service, which writes to the **web** volume.
-- **Web service**: mount volume at `/data`, set `ASSETS_PATH=/data/assets`. Do **not** set `ASSETS_PUBLISH_BASE_URL` on web.
-- **Long term**: object storage (S3/R2) with URL in DB avoids per-service volume issues entirely.
+- **App image generation** (user worker) and **admin image prefill** both use the same code path (`generate_concept_image_logic`) and, in production, the **user worker** service (`arq app.worker.WorkerSettings`). Admin image prefill is enqueued on the default queue so it writes assets the same way as when a user creates a card image.
+- **Admin cron worker** (`AdminCronWorkerSettings`) runs lemma and grammar breakdown prefills only; it does not receive image prefill jobs.
+- Give the **user worker** the same `ASSETS_PATH` / volume setup as documented for app images (typically the same env vars as the web service, or `ASSETS_PUBLISH_BASE_URL` if workers publish to the web volume).
+- **Web service**: mount volume at `/data`, set `ASSETS_PATH=/data/assets`.
 
 ### 8. Local development
 

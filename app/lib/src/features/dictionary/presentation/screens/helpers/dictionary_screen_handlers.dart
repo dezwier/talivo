@@ -33,6 +33,7 @@ class DictionaryScreenHandlersHelper {
   final BuildContext context;
   final bool Function() mounted;
   final VoidCallback setState;
+  final Future<void> Function()? persistFilterPrefs;
 
   DictionaryScreenHandlersHelper({
     required this.controller,
@@ -42,6 +43,7 @@ class DictionaryScreenHandlersHelper {
     required this.context,
     required this.mounted,
     required this.setState,
+    this.persistFilterPrefs,
   })  : _getAllLanguages = getAllLanguages,
         _getAllTopics = getAllTopics,
         _getIsLoadingTopics = getIsLoadingTopics;
@@ -202,10 +204,13 @@ class DictionaryScreenHandlersHelper {
     // term, topics, photo date) match the server — not only when lemmas regenerate.
     if (context.mounted) {
       final topicIds = topicIdsFromConceptTopicMaps(item.topics);
-      controller.enableFiltersForConceptTopics(
+      if (controller.enableFiltersForConceptTopics(
         topicIds: topicIds,
         hasNoTopic: topicIds.isEmpty,
-      );
+      )) {
+        final persist = persistFilterPrefs;
+        if (persist != null) unawaited(persist());
+      }
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
       processingStore.recordInPlaceActivity(item.conceptId);

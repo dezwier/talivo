@@ -97,6 +97,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       setIsLoadingTopics: (value) => setState(() => _isLoadingTopics = value),
       onControllerChanged: () => _onControllerChanged(),
       setState: () => setState(() {}),
+      onFiltersAutoAdjusted: _persistCardsFilterPrefs,
     );
 
     _exportHelper = DictionaryScreenExportHelper(
@@ -129,6 +130,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       context: context,
       mounted: () => mounted,
       setState: () => setState(() {}),
+      persistFilterPrefs: _persistCardsFilterPrefs,
     );
 
     // Initialize previous user ID and languages (for detecting login and language changes)
@@ -202,10 +204,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   void _enableFiltersForConceptChrome(DictionaryConceptChrome chrome) {
     final topicIds = topicIdsFromConceptTopicMaps(chrome.topics);
-    _controller.enableFiltersForConceptTopics(
+    if (_controller.enableFiltersForConceptTopics(
       topicIds: topicIds,
       hasNoTopic: topicIds.isEmpty,
-    );
+    )) {
+      unawaited(_persistCardsFilterPrefs());
+    }
   }
 
   /// Cards created before the dictionary tab mounted still need matching filters.
@@ -230,10 +234,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       }
     }
     if (!needsNoTopic && allTopicIds.isEmpty) return;
-    _controller.enableFiltersForConceptTopics(
+    if (_controller.enableFiltersForConceptTopics(
       topicIds: allTopicIds,
       hasNoTopic: needsNoTopic,
-    );
+    )) {
+      unawaited(_persistCardsFilterPrefs());
+    }
   }
 
   List<PairedDictionaryItem> _mergedDisplayItems(
@@ -543,10 +549,12 @@ class DictionaryScreenState extends State<DictionaryScreen> {
 
   Future<void> _handleItemUpdated(PairedDictionaryItem item) async {
     final topicIds = topicIdsFromConceptTopicMaps(item.topics);
-    _controller.enableFiltersForConceptTopics(
+    if (_controller.enableFiltersForConceptTopics(
       topicIds: topicIds,
       hasNoTopic: topicIds.isEmpty,
-    );
+    )) {
+      unawaited(_persistCardsFilterPrefs());
+    }
     // Refresh only the edited concept item to avoid rebuilding the full list.
     final store = Provider.of<CardProcessingStore>(context, listen: false);
     final refreshed = await _controller.refreshConceptItem(

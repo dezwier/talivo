@@ -44,6 +44,32 @@ void main() {
     expect(loaded.leitnerBins, {1, 2});
   });
 
+  test('subset with empty topic ids round-trips (no-topic-only)', () {
+    const allTopicIds = {1, 2, 3};
+    const prefs = ConceptFilterSheetPrefs(
+      topicMode: ConceptTopicFilterMode.subset,
+      topicIds: <int>{},
+      includeWithoutTopic: true,
+      hasImages: true,
+      hasNoImages: true,
+      hasAudio: true,
+      hasNoAudio: true,
+      isComplete: true,
+      isIncomplete: true,
+      leitnerBins: {1},
+      learningStatus: kAllLearningStatuses,
+      learningScriptCodes: <String>{},
+    );
+
+    final restored = ConceptFilterSheetPrefs.fromJson(prefs.toJson());
+    expect(restored, isNotNull);
+    expect(restored!.topicIds, isEmpty);
+    expect(restored.includeWithoutTopic, isTrue);
+
+    final applied = restored.topicIds.intersection(allTopicIds);
+    expect(applied, isEmpty);
+  });
+
   test('migrates legacy key then removes it on save', () async {
     final legacyStore = ConceptFilterSheetPrefsStore(
       storageKeyPrefix: 'test_filter_v2_',
