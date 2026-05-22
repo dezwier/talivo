@@ -42,6 +42,7 @@ from sqlalchemy import and_, func, or_, select, true
 from sqlmodel import Session
 
 from app.services.lemma_generation_service import run_batch_lemma_generation_sync
+from app.services.platform_config import get_gemini_model
 from app.services.lemma_generation_usage import (
     LemmaGenerationRunStats,
     print_lemma_generation_run_report,
@@ -449,6 +450,7 @@ def run(
 
     print("=== lemma_prefill: start overview ===", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
+    print(f"Lemma model: {get_gemini_model()}", flush=True)
     print(f"Candidates: {n_candidates}", flush=True)
     if topic_filter is not None:
         topic_ids = ", ".join(str(topic_id) for topic_id in sorted(topic_filter))

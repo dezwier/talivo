@@ -22,6 +22,7 @@ class LemmaGenerationRunStats:
     total_cost_thoughts_usd: float = 0.0
     lemmas_generated: int = 0
     interrupted: bool = False
+    model_name: str | None = None
 
     def add_usage(self, usage: dict[str, Any]) -> None:
         self.gemini_calls += 1
@@ -51,6 +52,12 @@ class LemmaGenerationRunStats:
         """Merge ``GenerateLemmasBatchResponse.total_token_usage`` (one row per batch call)."""
         if not total_usage:
             return
+        usage_model = total_usage.get("model_name")
+        if usage_model and isinstance(usage_model, str):
+            if self.model_name is None:
+                self.model_name = usage_model.strip()
+            elif self.model_name != usage_model.strip():
+                self.model_name = f"{self.model_name} (+others)"
         n_calls = int(total_usage.get("gemini_calls", 0) or 0)
         if n_calls <= 0:
             n_calls = max(1, int(total_usage.get("languages_in_batch", 0) or 0))
@@ -105,6 +112,8 @@ def print_lemma_generation_run_report(
             else f"Gemini calls (languages): {stats.gemini_calls}"
         ),
     ]
+    if not is_image and stats.model_name:
+        lines.append(f"Model: {stats.model_name}")
     if is_image:
         lines.append(
             "Note: Imagen is billed per output image; implicit text-token cache does not apply."
