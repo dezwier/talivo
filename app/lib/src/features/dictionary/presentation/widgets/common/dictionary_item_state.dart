@@ -52,25 +52,24 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   void _mutateDictionaryItemState(VoidCallback fn) => setState(fn);
 
   void _latchConceptChrome({bool force = false}) {
+    final fresh = DictionaryConceptChrome.fromItem(widget.item);
     if (force) {
-      _latchedChrome = DictionaryConceptChrome.fromItem(widget.item);
+      _latchedChrome = fresh;
       return;
     }
-    final fresh = DictionaryConceptChrome.fromItem(widget.item);
-    if (_latchedChrome.imageAssetPath == null && fresh.imageAssetPath != null) {
-      _latchedChrome = DictionaryConceptChrome(
-        conceptId: _latchedChrome.conceptId,
-        userId: _latchedChrome.userId ?? fresh.userId,
-        imageAssetPath: fresh.imageAssetPath,
-        conceptTerm: _latchedChrome.conceptTerm ?? fresh.conceptTerm,
-        conceptDescription:
-            _latchedChrome.conceptDescription ?? fresh.conceptDescription,
-        conceptAttribution:
-            _latchedChrome.conceptAttribution ?? fresh.conceptAttribution,
-        photoCreatedAt: _latchedChrome.photoCreatedAt ?? fresh.photoCreatedAt,
-        topics: _latchedChrome.topics.isNotEmpty ? _latchedChrome.topics : fresh.topics,
-      );
-    }
+    // Keep local image stable during lemma-only refresh; always sync editable
+    // concept metadata (source, date, description, topics) from the item.
+    _latchedChrome = DictionaryConceptChrome(
+      conceptId: _latchedChrome.conceptId,
+      userId: _latchedChrome.userId ?? fresh.userId,
+      imageAssetPath: _latchedChrome.imageAssetPath ?? fresh.imageAssetPath,
+      conceptTerm: fresh.conceptTerm ?? _latchedChrome.conceptTerm,
+      conceptDescription:
+          fresh.conceptDescription ?? _latchedChrome.conceptDescription,
+      conceptAttribution: fresh.conceptAttribution,
+      photoCreatedAt: fresh.photoCreatedAt,
+      topics: fresh.topics.isNotEmpty ? fresh.topics : _latchedChrome.topics,
+    );
   }
 
   @override

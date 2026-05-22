@@ -70,6 +70,30 @@ class PairedDictionaryItem {
     );
   }
 
+  /// Applies editable concept metadata from [source] while keeping lemmas and any
+  /// local image already on this item (optimistic create / in-memory upload).
+  PairedDictionaryItem mergeConceptMetadataFrom(PairedDictionaryItem source) {
+    assert(conceptId == source.conceptId);
+    return PairedDictionaryItem(
+      conceptId: conceptId,
+      userId: userId ?? source.userId,
+      cards: cards,
+      sourceCard: sourceCard,
+      targetCard: targetCard,
+      imagePath1: imagePath1 ?? source.imagePath1,
+      imageUrl: imageUrl ?? source.imageUrl,
+      conceptTerm: source.conceptTerm ?? conceptTerm,
+      conceptDescription: source.conceptDescription ?? conceptDescription,
+      conceptAttribution: source.conceptAttribution,
+      photoCreatedAt: source.photoCreatedAt,
+      topicName: source.topicName ?? topicName,
+      topicId: topicId ?? source.topicId,
+      topicDescription: source.topicDescription ?? topicDescription,
+      topicIcon: topicIcon ?? source.topicIcon,
+      topics: source.topics.isNotEmpty ? source.topics : topics,
+    );
+  }
+
   /// Cached grammatical breakdown for the learning-language lemma (phrase analyzed in explanations).
   GrammarBreakdownResult? cachedGrammarBreakdownForLearningLanguage(
     String? learningLanguageCode,

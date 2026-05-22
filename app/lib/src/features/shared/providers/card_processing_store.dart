@@ -173,7 +173,12 @@ class CardProcessingStore extends ChangeNotifier {
       }
     }
     if (lemmaSource != null && lemmaSource.cards.isNotEmpty) {
-      return base.withLemmaPayloadFrom(lemmaSource);
+      return base
+          .withLemmaPayloadFrom(lemmaSource)
+          .mergeConceptMetadataFrom(lemmaSource);
+    }
+    if (lemmaSource != null) {
+      return base.mergeConceptMetadataFrom(lemmaSource);
     }
     return base;
   }

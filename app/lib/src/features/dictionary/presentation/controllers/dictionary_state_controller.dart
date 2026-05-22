@@ -110,15 +110,18 @@ class DictionaryStateController extends ChangeNotifier {
     }
   }
 
-  /// Updates only lemma fields on an existing row in place; no-op if concept is missing.
+  /// Updates lemma fields on an existing row in place; no-op if concept is missing.
+  /// Concept metadata on [lemmaPayload] (attribution, photo date, topics, …) wins
+  /// over stale row data so edit-drawer saves show up without a full reload.
   void updateLemmasForConcept(
     int conceptId,
     PairedDictionaryItem lemmaPayload,
   ) {
     final index = _pairedItems.indexWhere((e) => e.conceptId == conceptId);
     if (index < 0) return;
-    _pairedItems[index] =
-        _pairedItems[index].withLemmaPayloadFrom(lemmaPayload);
+    _pairedItems[index] = _pairedItems[index]
+        .withLemmaPayloadFrom(lemmaPayload)
+        .mergeConceptMetadataFrom(lemmaPayload);
     notifyListeners();
   }
   
