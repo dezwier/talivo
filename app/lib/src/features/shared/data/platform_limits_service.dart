@@ -54,6 +54,19 @@ class PlatformLimits {
   }
 }
 
+/// Whether the user may use AI image/caption generation (UI + API quota).
+bool aiImageCaptionEnabledForUser({
+  required bool isAdmin,
+  required bool isSubscriber,
+  PlatformLimits? limits,
+}) {
+  if (isAdmin) return true;
+  final freeLimit = limits?.free.aiImageCaptionLimit ?? 0;
+  final subscriberLimit = limits?.subscriber.aiImageCaptionLimit ?? 0;
+  if (isSubscriber) return subscriberLimit > 0;
+  return freeLimit > 0;
+}
+
 class PlatformLimitsService {
   PlatformLimitsService._();
 
