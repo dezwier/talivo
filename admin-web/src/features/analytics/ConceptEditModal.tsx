@@ -85,10 +85,10 @@ export function ConceptEditModal({ row, onClose, onSaved }: ConceptEditModalProp
         topic_ids: selectedTopicIds,
       })
       const msg = result.lemmas_regenerated
-        ? `Concept updated. Regenerated lemmas for ${result.languages_regenerated} language(s).`
+        ? `Concept updated. Regenerating lemmas for ${result.languages_regenerated} language(s) in the background.`
         : 'Concept updated.'
-      onSaved(msg)
       onClose()
+      onSaved(msg)
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : 'Update failed')
     } finally {
@@ -186,8 +186,8 @@ export function ConceptEditModal({ row, onClose, onSaved }: ConceptEditModalProp
           </fieldset>
 
           <p className="muted concept-edit-hint">
-            Changing term, description, or example sentence regenerates all existing lemmas
-            (same as in the app).
+            Only changes to term, description, or example sentence regenerate existing
+            lemmas. Topics, CEFR, word type, and attribution do not.
           </p>
           {err && <p className="error">{err}</p>}
           <div className="modal-actions">

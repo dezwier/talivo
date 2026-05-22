@@ -243,7 +243,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       tutorialLemmasKey: isTutorialAnchor ? _tutorialLemmasKey : null,
       useHubScrollableFaces: !isDummyItem,
       flashcardFacePair: facePair,
-      enableHorizontalFlipDrag: false,
+      enableHorizontalFlipDrag: kDictionaryCardHorizontalFlipDragEnabled,
       onRefreshConcept: isDummyItem || isPendingItem
           ? null
           : _refreshConceptInPlace,
@@ -263,6 +263,7 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
     return DictionarySwipeableListItem(
       key: ValueKey<String>('dict_row_${item.conceptId}'),
       rowPadding: rowPadding,
+      swipeEnabled: kDictionaryCardSwipeDismissEnabled,
       onRemoved: () {
         if (!mounted) return;
         _uiDismissedConceptIds.add(item.conceptId);
