@@ -123,8 +123,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         evalItem == null ? const <String>[] : _languagesToShow(evalItem);
     final canRenderEvaluationCard =
         evalItem != null && evalLanguages.isNotEmpty;
-    final evaluationCardKey =
-        ValueKey<String>('cloze_eval_${widget.exercise.id}');
+    final lessonCardKey = ValueKey<String>('close_card_${widget.exercise.id}');
 
     TextStyle cardEvaluationTitleStyle() {
       final theme = Theme.of(context);
@@ -237,41 +236,6 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
       );
     }
 
-    DictionaryItemWidget buildEvaluationCard() {
-      return DictionaryItemWidget(
-        key: evaluationCardKey,
-        item: evalItem!,
-        sourceLanguageCode: widget.nativeLanguage,
-        targetLanguageCode: widget.learningLanguage,
-        languageVisibility: _languageVisibility(evalLanguages),
-        languagesToShow: evalLanguages,
-        allItems: [evalItem],
-        showConceptInfo: false,
-        showTopicIconsInCenteredMetadata: true,
-        showLongPressActions: false,
-        showActionButtons: false,
-        editEnabled: false,
-        editDisabledMessage: '',
-        onEditPressed: () {},
-        learnEnabled: false,
-        learnDisabledMessage: '',
-        onLearnPressed: () {},
-        reportEnabled: false,
-        reportDisabledMessage: '',
-        onReportPressed: () {},
-        autoPlayImmersionFaceAudio: false,
-        useHubScrollableFaces: true,
-        prelayoutHiddenSizingFaces: true,
-        flashcardFacePair: DictionaryFlashcardFacePair.learning,
-        languagesWithGender: languagesWithGender,
-        languagesWithMultipleArticles: languagesWithMultipleArticles,
-        frontLearningTitleOverrideBuilder: (_, __, ___) =>
-            buildCardEvaluationPhrase(),
-        dismissKeyboardOnInteraction: true,
-        cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
-      );
-    }
-
     final wordScriptLabel =
         isWordEntry && scriptLabel != null && scriptLabel.isNotEmpty
             ? scriptLabel
@@ -311,8 +275,7 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
           if (_areAllWordsFilled() &&
               !_hasAnswered &&
               !_waitingForAudio.value) {
-            _evaluateAllWords();
-            _handleComplete();
+            _submitAnswer();
           }
         },
       );
@@ -351,8 +314,9 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
       );
     }
 
-    DictionaryItemWidget buildExerciseCard() {
+    DictionaryItemWidget buildLessonCard() {
       return DictionaryItemWidget(
+        key: lessonCardKey,
         item: evalItem!,
         sourceLanguageCode: widget.nativeLanguage,
         targetLanguageCode: widget.learningLanguage,
@@ -360,10 +324,10 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         languagesToShow: evalLanguages,
         allItems: [evalItem],
         showConceptInfo: false,
-        showDescription: isWordEvaluationEntry,
-        showExampleSentence: false,
-        showExtraInfo: false,
-        showIpa: false,
+        showDescription: showEvaluationOnly || isWordEvaluationEntry,
+        showExampleSentence: showEvaluationOnly,
+        showExtraInfo: showEvaluationOnly,
+        showIpa: showEvaluationOnly,
         showTopicIconsInCenteredMetadata: true,
         showLongPressActions: false,
         showActionButtons: false,
@@ -379,164 +343,166 @@ extension _CloseExerciseContent on _CloseExerciseWidgetState {
         autoPlayImmersionFaceAudio: false,
         useHubScrollableFaces: true,
         prelayoutHiddenSizingFaces: true,
-        flashcardFacePair: DictionaryFlashcardFacePair.input,
+        flashcardFacePair: showEvaluationOnly
+            ? DictionaryFlashcardFacePair.learning
+            : DictionaryFlashcardFacePair.input,
         languagesWithGender: languagesWithGender,
         languagesWithMultipleArticles: languagesWithMultipleArticles,
-        frontLearningTitleOverrideBuilder: (_, __, ___) => buildExerciseInput(),
-        compactInputDescriptionSpacing: true,
+        frontLearningTitleOverrideBuilder: (_, __, ___) => showEvaluationOnly
+            ? buildCardEvaluationPhrase()
+            : buildExerciseInput(),
+        compactInputDescriptionSpacing: !showEvaluationOnly,
         dismissKeyboardOnInteraction: true,
-        onPhysicalBackFaceVisibleChanged: _onExerciseCardPhysicalBackVisibility,
+        onPhysicalBackFaceVisibleChanged: showEvaluationOnly
+            ? null
+            : _onExerciseCardPhysicalBackVisibility,
         cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }
 
-    return ValueListenableBuilder<bool>(
-      valueListenable: _waitingForAudio,
-      builder: (context, waitingAudio, _) {
-        final showContinueButton = _hasAnswered && !waitingAudio;
-        final showMarkAsCorrectActions = _hasAnswered && _hasRedLetters;
-        final showEnterShortcut = !_hasAnswered &&
-            !waitingAudio &&
-            _areAllWordsFilled() &&
-            !_inputCardPhysicalBackFaceVisible;
-
-        final phaseLayout = ClozeExercisePhaseLayout(
-          showEvaluationOnly: showEvaluationOnly,
-          inputCardHorizontalPadding: 0,
-          inputCard: canRenderEvaluationCard
-              ? buildExerciseCard()
-              : ClozeFallbackTurnableExerciseCard(
-                  imageUrl: imageUrl,
-                  conceptId: exerciseConcept['concept_id'] as int?,
-                  faceContentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                  onPhysicalBackFaceVisibleChanged:
-                      _onExerciseCardPhysicalBackVisibility,
-                  frontContent: buildExerciseInput(),
-                  backContent: Text.rich(
-                    TextSpan(
-                      children: textSpansForSingleScriptPhrase(
-                        closeLearningEv
-                            ? transcribeToTengwar(_originalPhrase)
-                            : _originalPhrase,
-                        closeRevealedPhraseRichBaseStyle,
-                        scriptName: learningScriptMeta.scriptName,
-                        scriptCode: learningScriptMeta.scriptCode,
-                        learningFontSizeFromApi:
-                            learningScriptMeta.learningFontSize,
-                        useTengwarFont: closeLearningEv,
-                        applyDbScriptSizing: applyExerciseSizing,
-                        learningFontSizingContext: learningFontSizingContext,
-                      ),
-                    ),
-                    textAlign: TextAlign.center,
-                    textHeightBehavior: kScriptAwareRichTextHeightBehavior,
-                  ),
+    final Widget lessonCard = canRenderEvaluationCard
+        ? buildLessonCard()
+        : ClozeFallbackTurnableExerciseCard(
+            imageUrl: imageUrl,
+            conceptId: exerciseConcept['concept_id'] as int?,
+            faceContentPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            onPhysicalBackFaceVisibleChanged:
+                _onExerciseCardPhysicalBackVisibility,
+            frontContent: showEvaluationOnly
+                ? buildEvaluatedPhrase()
+                : buildExerciseInput(),
+            backContent: Text.rich(
+              TextSpan(
+                children: textSpansForSingleScriptPhrase(
+                  closeLearningEv
+                      ? transcribeToTengwar(_originalPhrase)
+                      : _originalPhrase,
+                  closeRevealedPhraseRichBaseStyle,
+                  scriptName: learningScriptMeta.scriptName,
+                  scriptCode: learningScriptMeta.scriptCode,
+                  learningFontSizeFromApi: learningScriptMeta.learningFontSize,
+                  useTengwarFont: closeLearningEv,
+                  applyDbScriptSizing: applyExerciseSizing,
+                  learningFontSizingContext: learningFontSizingContext,
                 ),
-          inputActions: showActionButtons
-              ? _CloseExerciseActionButtonsRow(
-                  showEnterButton: showEnterButton,
-                  onSkip: _handleSkip,
-                  onHint: _handleHint,
-                  onEnter: () {
-                    _evaluateAllWords();
-                    _handleComplete();
-                  },
-                )
-              : null,
-          evaluationCard: canRenderEvaluationCard
-              ? buildEvaluationCard()
-              : buildEvaluatedPhrase(),
-          evaluationActions: showEvaluationOnly
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: ExerciseEvaluationBottomActions(
-                    showMarkAsCorrect: _hasRedLetters,
-                    markAsCorrectVisible: showMarkAsCorrectActions,
-                    markAsCorrectInteractive: showMarkAsCorrectActions,
-                    nextVisible: showContinueButton,
-                    nextInteractive: showContinueButton,
-                    markAsCorrectSelected: _markAsCorrectOverride,
-                    onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
-                      !_markAsCorrectOverride,
-                    ),
-                    onNextPressed: _handleSecondNext,
-                  ),
-                )
-              : null,
-        );
-
-        return Shortcuts(
-          shortcuts: {
-            if (showEnterShortcut || showContinueButton)
-              const SingleActivator(LogicalKeyboardKey.enter):
-                  const CloseExerciseNextIntent(),
-          },
-          child: Actions(
-            actions: {
-              CloseExerciseNextIntent: CallbackAction<CloseExerciseNextIntent>(
-                onInvoke: (_) {
-                  if (_hasAnswered && !waitingAudio) {
-                    _handleSecondNext();
-                  } else {
-                    _evaluateAllWords();
-                    _handleComplete();
-                  }
-                  return null;
-                },
               ),
-              CloseExerciseSkipIntent: CallbackAction<CloseExerciseSkipIntent>(
-                onInvoke: (_) {
-                  _handleSkip();
-                  return null;
-                },
-              ),
-              CloseExerciseHintIntent: CallbackAction<CloseExerciseHintIntent>(
-                onInvoke: (_) {
-                  _handleHint();
-                  return null;
-                },
-              ),
-            },
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                phaseLayout,
-                if (learningLemmaId != null &&
-                    _isComplete &&
-                    _hasAnswered &&
-                    waitingAudio)
-                  Positioned(
-                    left: -1000,
-                    top: -1000,
-                    child: LemmaAudioPlayer(
-                      lemmaId: learningLemmaId,
-                      audioPath: learningAudioPath,
-                      term: learningTerm,
-                      languageCode: learningLanguageCode,
-                      useTermOverrideWhenGenerating: true,
-                      autoPlay: true,
-                      onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
-                          ? null
-                          : (String url) {
-                              unawaited(
-                                widget.onLemmaAudioBackfilled!(
-                                  lemmaId: learningLemmaId,
-                                  audioPath: url,
-                                ),
-                              );
-                            },
-                      onPlaybackComplete: () {
-                        if (mounted && _isComplete && _waitingForAudio.value) {
-                          _waitingForAudio.value = false;
-                        }
-                      },
-                    ),
-                  ),
-              ],
+              textAlign: TextAlign.center,
+              textHeightBehavior: kScriptAwareRichTextHeightBehavior,
             ),
-          ),
-        );
+          );
+
+    Widget? bottomActions;
+    if (showEvaluationOnly) {
+      bottomActions = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: ValueListenableBuilder<bool>(
+          valueListenable: _waitingForAudio,
+          builder: (context, waitingAudio, _) {
+            return ExerciseEvaluationBottomActions(
+              showMarkAsCorrect: _hasRedLetters,
+              markAsCorrectVisible: _hasAnswered && _hasRedLetters,
+              markAsCorrectInteractive: _hasAnswered && _hasRedLetters,
+              nextVisible: _hasAnswered && !waitingAudio,
+              nextInteractive: _hasAnswered && !waitingAudio,
+              markAsCorrectSelected: _markAsCorrectOverride,
+              onMarkAsCorrectPressed: () => _setMarkAsCorrectOverride(
+                !_markAsCorrectOverride,
+              ),
+              onNextPressed: _handleSecondNext,
+            );
+          },
+        ),
+      );
+    } else if (showActionButtons) {
+      bottomActions = _CloseExerciseActionButtonsRow(
+        showEnterButton: showEnterButton,
+        onSkip: _handleSkip,
+        onHint: _handleHint,
+        onEnter: _submitAnswer,
+      );
+    }
+
+    final showEnterShortcut = !_hasAnswered &&
+        !_waitingForAudio.value &&
+        _areAllWordsFilled() &&
+        !_inputCardPhysicalBackFaceVisible;
+
+    final phaseLayout = ClozeExercisePhaseLayout(
+      showEvaluationOnly: showEvaluationOnly,
+      cardHorizontalPadding: 0,
+      card: lessonCard,
+      bottomActions: bottomActions,
+    );
+
+    return Shortcuts(
+      shortcuts: {
+        if (showEnterShortcut || (_hasAnswered && !_waitingForAudio.value))
+          const SingleActivator(LogicalKeyboardKey.enter):
+              const CloseExerciseNextIntent(),
       },
+      child: Actions(
+        actions: {
+          CloseExerciseNextIntent: CallbackAction<CloseExerciseNextIntent>(
+            onInvoke: (_) {
+              if (_hasAnswered && !_waitingForAudio.value) {
+                _handleSecondNext();
+              } else {
+                _submitAnswer();
+              }
+              return null;
+            },
+          ),
+          CloseExerciseSkipIntent: CallbackAction<CloseExerciseSkipIntent>(
+            onInvoke: (_) {
+              _handleSkip();
+              return null;
+            },
+          ),
+          CloseExerciseHintIntent: CallbackAction<CloseExerciseHintIntent>(
+            onInvoke: (_) {
+              _handleHint();
+              return null;
+            },
+          ),
+        },
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            phaseLayout,
+            if (learningLemmaId != null &&
+                _isComplete &&
+                _hasAnswered &&
+                _waitingForAudio.value)
+              Positioned(
+                left: -1000,
+                top: -1000,
+                child: LemmaAudioPlayer(
+                  lemmaId: learningLemmaId,
+                  audioPath: learningAudioPath,
+                  term: learningTerm,
+                  languageCode: learningLanguageCode,
+                  useTermOverrideWhenGenerating: true,
+                  autoPlay: true,
+                  onAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
+                      ? null
+                      : (String url) {
+                          unawaited(
+                            widget.onLemmaAudioBackfilled!(
+                              lemmaId: learningLemmaId,
+                              audioPath: url,
+                            ),
+                          );
+                        },
+                  onPlaybackComplete: () {
+                    if (mounted && _isComplete && _waitingForAudio.value) {
+                      _waitingForAudio.value = false;
+                    }
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

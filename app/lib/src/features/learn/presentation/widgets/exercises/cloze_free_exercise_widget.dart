@@ -308,24 +308,20 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     final userText = _inputController.text.trim();
     final hasRedLetters = forceFailure ? true : _computeHasRedLetters(userText);
 
+    _inputFocusNode.unfocus();
+
     setState(() {
       _isEvaluated = true;
       _hasRedLetters = hasRedLetters;
+      _hasAnswered = true;
       if (forceFailure) {
         _wasSkipped = true;
       }
     });
 
-    _handleComplete();
-  }
-
-  void _handleComplete() {
-    if (_hasAnswered || _waitingForAudio.value) return;
-
-    setState(() {
-      _hasAnswered = true;
+    if (!_waitingForAudio.value) {
       _waitingForAudio.value = true;
-    });
+    }
 
     final resolvedOutcome = _resolveOutcome();
     if (resolvedOutcome == ExerciseOutcome.succeeded ||
@@ -338,13 +334,17 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
       );
     }
 
-    _inputFocusNode.unfocus();
-
     Future.delayed(const Duration(seconds: 5), () {
       if (mounted && _hasAnswered && _waitingForAudio.value) {
         _waitingForAudio.value = false;
       }
     });
+  }
+
+  void _handleComplete() {
+    // Kept for callers that already evaluated; routes into unified submit path.
+    if (_hasAnswered || _waitingForAudio.value) return;
+    _evaluateAndComplete();
   }
 
   void _handleSecondNext() {

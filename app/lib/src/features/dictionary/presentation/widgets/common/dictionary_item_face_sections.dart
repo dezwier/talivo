@@ -8,6 +8,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
     required String faceIdentity,
     required DictionaryFacePresentationMode presentationMode,
     bool asymBackMeasureRestOnly = false,
+    bool asymFrontMeasureRestOnly = false,
   }) {
     final languageSection = _buildSingleLanguageSection(
       context,
@@ -17,17 +18,30 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
       presentationMode: presentationMode,
     );
     if (widget.showImage) {
+      const compactBackBottomPadding = 16.0;
+      const standardBackBottomPadding = 16.0;
+      const testingImmersionBottomSpacing = 0.0;
+      if (asymFrontMeasureRestOnly) {
+        return _buildFaceTextBelowImage(
+          context,
+          languageSection: languageSection,
+          includeTutorialWrappers: includeTutorialWrappers,
+          presentationMode: presentationMode,
+          standardBackBottomPadding: standardBackBottomPadding,
+          testingImmersionBottomSpacing: testingImmersionBottomSpacing,
+        );
+      }
       final compactImageBack =
           presentationMode == DictionaryFacePresentationMode.explanation &&
               faceIdentity == 'back';
       final testingImmersionBack = widget.flashcardFacePair.isTestingStack &&
           presentationMode == DictionaryFacePresentationMode.immersion &&
           faceIdentity == 'back';
-      final testingImmersionBottomSpacing = testingImmersionBack ? 0.0 : 0.0;
-      const compactBackBottomPadding = 16.0;
-      const standardBackBottomPadding = 16.0;
+      final lessonReproductionBackCompact = widget.dismissKeyboardOnInteraction &&
+          presentationMode == DictionaryFacePresentationMode.reproduction &&
+          faceIdentity == 'back';
       final useCompactBackImageLayout =
-          compactImageBack || testingImmersionBack;
+          compactImageBack || testingImmersionBack || lessonReproductionBackCompact;
       if (useCompactBackImageLayout && asymBackMeasureRestOnly) {
         return Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -139,22 +153,44 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                 textBelowImage: textBelowImage,
               );
             }
+            final w = constraints.maxWidth;
+            final maxH = constraints.maxHeight;
+            if (w <= 0 || maxH <= 0) {
+              return const SizedBox.shrink();
+            }
+            if (faceIdentity == 'front') {
+              final imageHeight = _boundedHubFrontImageHeight(
+                width: w,
+                maxHeight: maxH,
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    width: w,
+                    height: imageHeight,
+                    child: _buildCollectorImage(context),
+                  ),
+                  textBelowImage,
+                ],
+              );
+            }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, imageConstraints) {
-                      final w = imageConstraints.maxWidth;
-                      final h = imageConstraints.maxHeight;
-                      if (w <= 0 || h <= 0) {
+                      final iw = imageConstraints.maxWidth;
+                      final ih = imageConstraints.maxHeight;
+                      if (iw <= 0 || ih <= 0) {
                         return const SizedBox.shrink();
                       }
-                      final side = math.min(w, h);
+                      final side = math.min(iw, ih);
                       return Align(
                         alignment: Alignment.topCenter,
                         child: SizedBox(
-                          width: w,
+                          width: iw,
                           height: side,
                           child: _buildCollectorImage(context),
                         ),
@@ -392,5 +428,18 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
       includeTutorialWrappers: includeTutorialWrappers,
       tutorialKey: widget.tutorialLemmasKey,
     );
+  }
+
+  /// Front immersion image height tracks card height minus measured lemma chrome
+  /// so grammar expand on the explanation back zooms the front image in.
+  double _boundedHubFrontImageHeight({
+    required double width,
+    required double maxHeight,
+  }) {
+    final frontRest = _asymFrontRestIntrinsicHeight;
+    if (frontRest != null && frontRest > 0 && maxHeight > frontRest + 1) {
+      return maxHeight - frontRest;
+    }
+    return math.min(width, maxHeight);
   }
 }
