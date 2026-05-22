@@ -446,6 +446,65 @@ def get_image_path_from_url(image_url: str) -> Optional[Path]:
     return root / image_filename
 
 
+def publish_concept_image_to_web_api(concept_id: int, image_bytes: bytes) -> None:
+    """POST generated JPEG bytes to the web API so they land on the web ASSETS_PATH volume."""
+    base = (settings.assets_publish_base_url or "").strip().rstrip("/")
+    if not base:
+        return
+    url = f"{base}/api/v1/concept-image/upload/{concept_id}"
+    headers: dict[str, str] = {}
+    secret = (settings.api_client_secret or "").strip()
+    if secret:
+        headers["X-API-Key"] = secret
+    files = {"file": (f"{concept_id}.jpg", image_bytes, "image/jpeg")}
+    try:
+        resp = requests.post(url, headers=headers, files=files, timeout=120)
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        raise InfrastructureError(
+            f"Failed to publish concept image to web API ({url}): {exc}"
+        ) from exc
+    logger.info("Published concept %s image to web API (%s)", concept_id, base)
+
+
+def persist_concept_image(concept_id: int, image_bytes: bytes) -> Path:
+    """
+    Save a concept image locally and/or publish to the web API.
+
+    When ASSETS_PUBLISH_BASE_URL is set (worker services), bytes are POSTed to the web
+    API upload endpoint so Flutter/admin can read /assets/{id}.jpg from the web volume.
+    Local save is attempted when writable but publish success is sufficient on workers.
+    """
+    publish_base = (settings.assets_publish_base_url or "").strip()
+    image_path: Path | None = None
+    local_error: InfrastructureError | None = None
+    try:
+        image_path = save_concept_image(concept_id, image_bytes)
+    except InfrastructureError as exc:
+        local_error = exc
+        if not publish_base:
+            raise
+        logger.warning(
+            "Local concept image save failed for concept_id=%s (%s); publishing to web API only",
+            concept_id,
+            exc,
+        )
+    if publish_base:
+        publish_concept_image_to_web_api(concept_id, image_bytes)
+    if image_path is None and publish_base:
+        return get_concept_image_path(concept_id)
+    if image_path is None and local_error is not None:
+        raise local_error
+    return image_path
+
+
+def concept_image_write_confirmed(concept_id: int) -> bool:
+    """True when a concept image should be treated as saved after generation."""
+    if (settings.assets_publish_base_url or "").strip():
+        return True
+    return get_concept_image_path(concept_id).exists()
+
+
 def save_concept_image(concept_id: int, image_bytes: bytes) -> Path:
     """
     Save image bytes to the assets directory for a concept.
@@ -687,6 +746,6 @@ def generate_concept_image_logic(
         raise InfrastructureError("Image generation returned no data")
     
     # Save image to assets folder (path is concept_id.jpg; no DB URL stored)
-    image_path = save_concept_image(request.concept_id, image_bytes)
+    image_path = persist_concept_image(request.concept_id, image_bytes)
     return image_path
 
