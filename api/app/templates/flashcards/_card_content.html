@@ -24,7 +24,9 @@
           {{ side.phrase }}
           {% endif %}
         </p>
-        {% if side.ipa %}
+        {% if side.ipa_metadata_line %}
+        <p class="card-ipa">{{ side.ipa_metadata_line }}</p>
+        {% elif side.ipa %}
         <p class="card-ipa">/{{ side.ipa }}/</p>
         {% endif %}
         <p class="card-description {{ 'empty' if not side.description and not side.description_tengwar else '' }}">

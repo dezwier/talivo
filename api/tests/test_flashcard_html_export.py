@@ -44,3 +44,17 @@ def test_render_flashcards_html_a4_includes_image():
     assert 'class="card-image"' in html
     assert _SAMPLE_IMAGE_B64 in html
     assert 'class="a4-sheet"' in html
+
+
+def test_render_flashcards_html_shows_ipa_metadata_line():
+    sides = [
+        _sample_side(
+            ipa="ɦœys",
+            ipa_metadata_line="/ɦœys/ · n. · het · noun",
+        ),
+    ]
+    html = render_flashcards_html(sides)
+
+    assert 'class="card-ipa"' in html
+    assert "/ɦœys/ · n. · het · noun" in html
+    assert "/ɦœys//" not in html
