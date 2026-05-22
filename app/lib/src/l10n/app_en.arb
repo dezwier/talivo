@@ -2,220 +2,158 @@
   "@@locale": "en",
   "@aboutAfterInterval": {
     "placeholders": {
-      "interval": { "type": "Object" }
+      "interval": {
+        "type": "Object"
+      }
     }
   },
   "@aboutBinLabel": {
     "placeholders": {
-      "number": { "type": "Object" }
+      "number": {
+        "type": "Object"
+      }
     }
   },
   "@aboutVersionLabel": {
     "placeholders": {
-      "version": { "type": "Object" }
+      "version": {
+        "type": "Object"
+      }
     }
   },
   "@commonMinutesShort": {
     "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@createCardCreatedInMultiple": {
-    "placeholders": {
-      "languages": { "type": "Object" }
-    }
-  },
-  "@createCardCreatedInSingle": {
-    "placeholders": {
-      "language": { "type": "Object" }
-    }
-  },
-  "@createCardsRemainingToday": {
-    "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@createDrawerCardsForTopics": {
-    "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@createDrawerNoTopics": {
-    "placeholders": {
-      "count": { "type": "Object" }
+      "count": {
+        "type": "Object"
+      }
     }
   },
   "@createDrawerIncompleteSlots": {
     "placeholders": {
-      "count": { "type": "Object" }
+      "count": {
+        "type": "Object"
+      }
     }
   },
   "@createEditQuotaInfoNoLimit": {
     "placeholders": {
-      "remaining": { "type": "Object" }
+      "remaining": {
+        "type": "Object"
+      }
     }
   },
   "@createEditQuotaInfoWithLimit": {
     "placeholders": {
-      "remaining": { "type": "Object" },
-      "limit": { "type": "Object" }
+      "remaining": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
     }
   },
   "@createFailedToDeleteConcept": {
     "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@dictionaryCardsLeftForGenerationToday": {
-    "placeholders": {
-      "count": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
   "@dictionaryExportError": {
     "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@dictionaryGenerateError": {
-    "placeholders": {
-      "error": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
   "@lemmaRegenerateError": {
     "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@lemmaRegenerateSoundError": {
-    "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@dictionaryGenerationRequestedForCards": {
-    "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@dictionaryLemmaGeneratedWithRemaining": {
-    "placeholders": {
-      "count": { "type": "Object" },
-      "remaining": { "type": "Object" }
-    }
-  },
-  "@learnNextReviewAt": {
-    "placeholders": {
-      "time": { "type": "Object" }
-    }
-  },
-  "@learnDueForReviewNextIn": {
-    "placeholders": {
-      "time": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
-      "cardsToLearn": { "type": "int" }
+      "cardsToLearn": {
+        "type": "int"
+      }
     }
   },
   "@learnStartPracticeLearnedCardsSmallPrint": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
-      "language": { "type": "String" }
-    }
-  },
-  "@learnClozeFreeInputHintWord": {
-    "placeholders": {
-      "language": { "type": "String" }
+      "language": {
+        "type": "String"
+      }
     }
   },
   "@learnClozeFreeInputHintScript": {
     "placeholders": {
-      "script": { "type": "String" }
+      "script": {
+        "type": "String"
+      }
     }
   },
   "@notificationBatchCardsUpdated": {
     "placeholders": {
-      "count": { "type": "int" }
-    }
-  },
-  "@notificationFollowedTopic": {
-    "placeholders": {
-      "username": { "type": "Object" },
-      "topicName": { "type": "Object" }
-    }
-  },
-  "@notificationSharedTopic": {
-    "placeholders": {
-      "username": { "type": "Object" },
-      "topicName": { "type": "Object" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "@profileAccountError": {
     "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@profileCardsPerDayLimit": {
-    "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@profileCardsTodayQuota": {
-    "placeholders": {
-      "remaining": { "type": "Object" },
-      "limit": { "type": "Object" }
-    }
-  },
-  "@profileExportsThisWeekQuota": {
-    "placeholders": {
-      "remaining": { "type": "Object" },
-      "limit": { "type": "Object" }
-    }
-  },
-  "@profileExportQuotaResetsOn": {
-    "placeholders": {
-      "date": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
   "@profileUnlinkAccountMessage": {
     "placeholders": {
-      "provider": { "type": "Object" }
+      "provider": {
+        "type": "Object"
+      }
     }
   },
   "@topicsAccessRemovedFor": {
     "placeholders": {
-      "name": { "type": "Object" }
+      "name": {
+        "type": "Object"
+      }
     }
   },
   "@topicsMakeTopicPrivateMessage": {
     "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@topicsMakeTopicPublicMessage": {
-    "placeholders": {
-      "count": { "type": "Object" }
+      "count": {
+        "type": "Object"
+      }
     }
   },
   "@topicsSharedWithUser": {
     "placeholders": {
-      "username": { "type": "Object" }
+      "username": {
+        "type": "Object"
+      }
     }
   },
   "@topicsShareConfirmSubtitle": {
     "placeholders": {
-      "displayName": { "type": "String" }
+      "displayName": {
+        "type": "String"
+      }
     }
   },
   "aboutAfterInterval": "After {interval}",
   "aboutBinLabel": "Bin {number}",
   "aboutClose": "Close",
   "aboutCreateDrawerDescription": "This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic decks, optional context (for more accurate translations), and an optional source (e.g. author, shown on the card).\n\nOnce ready, hit the 'Create' button and your card will be generated in a few seconds. Head to Cards to see it.",
-  "aboutDictionaryDrawerDescription": "This is where you can browse and manage your cards.",
   "aboutDictionaryDrawerIntro": "This is where you can browse and manage your cards.\n\nHere you'll find cards you created yourself, cards in your own topic decks, and cards from community decks you follow. Tap any card for a closer view, then edit or delete where needed.\n\nBy default, cards are shown in your native and learning languages from your settings. Tap the speaker icon to hear pronunciation. You can also view IPA (International Phonetic Alphabet) symbols and optional descriptions for extra context.\n\nOn the lower right, you will find up to 3 buttons.",
   "aboutDictionaryDrawerFilterButton": "Filter button",
   "aboutDictionaryDrawerFilterButtonBody": "Use this to control which cards are visible and which parts or languages are shown per card. This is also where topic decks are managed: include your own islands, follow public ones, and share your islands with others.",
@@ -234,7 +172,6 @@
   "aboutIpaTitle": "International Phonetic Alphabet (IPA)",
   "aboutIpaWhatIs": "The International Phonetic Alphabet (IPA) is a standardized system of phonetic notation: one symbol per distinct sound. It is maintained by the International Phonetic Association and used worldwide for transcribing the sounds of any language. Learning IPA gives you a precise, unambiguous way to read and produce pronunciation.",
   "aboutIpaWhyEssential": "In language acquisition, IPA is essential because it gives you a consistent target for pronunciation across accents and languages, bridges the gap between spelling and sound (especially in irregular orthographies), supports self-correction and listening practice, and aligns with a pronunciation-first approach—like the one Talivo uses on every card.",
-  "aboutLearnDrawerDescription": "Topic Decks are collections of cards that let you talk comfortably about a particular subject in your target language. Your topics are personal to you. You can also follow prebuilt topic decks from Talivo. Topics you create or follow appear in your dictionary and in your lessons by default.",
   "aboutLearnIntro": "This is where you learn your cards, with all their vocabulary and language features.\n\nLessons and reviews are designed to get you acquainted with new translations, and to retain them in long term memory. Cards are placed into bins, so-called Leitner bins and the goal is to move up your cards to 'graduate' them.",
   "aboutLeitnerDescription": "The Leitner System is a spaced repetition learning method. Cards are organized into bins based on how well you know them. When you answer correctly, cards move to higher bins with longer review times. When you answer incorrectly, cards move to lower bins for more frequent review.",
   "aboutMissionIntro": "We want to help people learn a language in a fun and effective way. Here is how we do that.",
@@ -260,7 +197,6 @@
   "aboutTimeUnitMonths": "months",
   "aboutTimeUnitWeek": "week",
   "aboutTimeUnitWeeks": "weeks",
-  "aboutTopicIslandsDrawerDescription": "This is where you group your cards into topic decks.\n\nTopic Decks are collections of cards that allow you to bundle related cards together into specific topics. They allow you to focus your learning to specific contexts, and enable you to speak comfortably about specific topics.\n\nThink of typical interactions at a restaurant, at work, or when travelling. Or topics with specific vocabulary, like sports, culture, hobbies, etc. Famous quotes, haikus, book titles, etc. Basically anything. Your topic decks are personal to you: create as many as you want and add your own cards to them.\n\nOn top of the Topic deck screen you'll see your own topic decks. Create new ones by tapping on the '+' sign. Choose name, description, and a single emoji. You can add cards to any topic deck that you create via the edit button on cards in your dictionary.\n\nIn addition, Talivo offers prebuilt community decks. Following them will automatically add their cards to your dictionary and lessons so you can learn from ready-made content.",
   "aboutTopicIslandsScience": "Topic Decks",
   "aboutTopicIslandsScienceBody": "Build small islands of vocabulary and phrases around topics that matter to you - introducing yourself, work interactions, travel interactions, famous quotes, or any scenario you want to master. Each topic deck keeps related language in one place so you can practice in context.",
   "aboutVersionLabel": "Version {version}",
@@ -270,7 +206,6 @@
   "authChooseUsername": "Choose a username",
   "authCreateAccountButton": "Create Account",
   "authCreateAnAccount": "Create an account",
-  "authCreatePasswordHint": "Create a password",
   "authDebugQuickLogin": "Debug: Quick Login",
   "authEmailLabel": "Email",
   "authEmailRequired": "Email is required",
@@ -281,8 +216,6 @@
   "authPasswordLabel": "Password",
   "authPasswordMin6Characters": "Password must be at least 6 characters",
   "authPasswordsDoNotMatch": "Passwords do not match",
-  "authPleaseFillAllFields": "Please fill in all fields",
-  "authPleaseSelectNativeLanguage": "Please select a native language",
   "authSelectLearningLanguage": "Select learning language",
   "authSelectNativeAndLearningLanguage": "Please select native and learning language",
   "authSelectNativeLanguage": "Select native language",
@@ -290,9 +223,6 @@
   "authSignUp": "Sign Up",
   "authAccountNotFoundGoToSignUp": "This email is not registered. Please go to the Sign up tab to create an account.",
   "authGoToSignUpButton": "Go to Sign up",
-  "authUsernameOrEmail": "Username or Email",
-  "authUsernameOrEmailHint": "Enter your username or email",
-  "authEmailLabel": "Email",
   "authEmailHint": "Enter your email",
   "authForgotPassword": "Forgot password?",
   "authForgotPasswordDialogTitle": "Reset password",
@@ -314,8 +244,6 @@
   "commonCopiedToClipboard": "Copied",
   "commonDeleteButton": "Delete",
   "commonEditButton": "Edit",
-  "commonEmptyLabel": "Empty",
-  "commonLoading": "Loading…",
   "commonMinutesShort": "{count} min",
   "commonPleaseEnterTitle": "Please enter a title",
   "commonRetry": "Retry",
@@ -327,17 +255,7 @@
   "commonTutorialDone": "Done",
   "commonTutorialNext": "Next",
   "commonTutorialPrevious": "Previous",
-  "commonTutorialTapToContinue": "Tap anywhere to continue.",
-  "lemmaActionEditLemma": "Edit translation",
-  "lemmaActionEditHint": "Edit phrase, IPA and description.",
-  "lemmaActionRegenerateAi": "Regenerate with AI",
-  "lemmaActionRegenerateAiHint": "Uses 1 daily quota.",
-  "lemmaActionRegenerateSound": "Regenerate sound",
-  "lemmaActionRegenerateSoundHint": "Re-record audio for this card.",
-  "lemmaActionRegenerateLabel": "Regenerate",
-  "lemmaActionSoundLabel": "Sound",
   "lemmaActionGrammarLabel": "Micro Articles",
-  "learnHubOtherSectionTitle": "Other content",
   "grammarBreakdownTitle": "Grammar breakdown",
   "grammarBreakdownTooltip": "Grammar breakdown",
   "grammarBreakdownSignInRequired": "Sign in to see language feature breakdown",
@@ -347,22 +265,8 @@
   "grammarBreakdownAdminRegenerateSheetTitle": "Regenerate breakdown",
   "grammarBreakdownAdminRegenerateSheetBody": "Fetches a new breakdown from the server. Admin accounts are not limited by the daily quota.",
   "grammarBreakdownAdminRegenerateButton": "Regenerate",
-  "commonClose": "Close",
-  "lemmaEditPhraseLabel": "Phrase",
-  "lemmaEditIpaLabel": "IPA",
-  "lemmaEditDescriptionLabel": "Description",
-  "lemmaGenerateIpaTooltip": "Generate IPA from phrase",
-  "lemmaGenerateDescriptionTooltip": "Generate description from phrase",
-  "lemmaGenerateIpaSuccess": "IPA generated.",
-  "lemmaGenerateDescriptionSuccess": "Description generated.",
-  "lemmaGenerateIpaErrorUnknown": "Failed to generate IPA.",
-  "lemmaGenerateDescriptionErrorUnknown": "Failed to generate description.",
-  "lemmaEditSaved": "Translation updated.",
-  "lemmaRegenerateAiSuccess": "Translation regenerated.",
-  "lemmaRegenerateSoundSuccess": "Audio regenerated.",
   "lemmaRegenerateQuotaExceeded": "No cards left today. Try again tomorrow.",
   "lemmaRegenerateError": "Failed to regenerate card: {error}",
-  "lemmaRegenerateSoundError": "Failed to regenerate audio: {error}",
   "createAdvancedLabel": "Advanced",
   "createAttributionHint": "e.g. author or photo credit",
   "createAttributionLabel": "Source",
@@ -374,20 +278,13 @@
   "createCaptionRequired": "Please enter a caption",
   "createLoggedOutCaption": "Login to create your cards",
   "createLoggedOutCaptionPlaceholder": "Create your own cards",
-  "createCardAvailableInDictionarySoon": "Your card will be available in the dictionary soon.",
   "createCardButton": "Create Card",
-  "createCardCreatedInMultiple": "This card will be created in {languages}. Update your languages in Profile > Settings.",
   "createCardCreatedInConnector": "and ",
   "createCardCreatedInPrefix": "This card will be created in ",
   "createCardsCreatedInPrefix": "These cards will be created in ",
-  "createCardCreatedInSingle": "This card will be created in {language}. Update your languages in Profile > Settings.",
   "createCardCreatedInSuffix": " Update your languages in Profile > Settings.",
   "createCardTitle": "Create cards",
-  "createCardsRemainingToday": "You can create {count} more cards today.",
   "createCardsButton": "Create Cards",
-  "createDrawerTitle": "Create",
-  "createDrawerCardsForTopics": "{count} card(s) for topic(s)",
-  "createDrawerNoTopics": "{count} card(s) (no topic selected)",
   "createDrawerIncompleteSlot": "1 card needs an image and/or caption.",
   "createDrawerIncompleteSlots": "{count} cards need an image and/or caption.",
   "createGenerateCaptions": "Generate captions",
@@ -397,12 +294,7 @@
   "createGenerateCaptionThisImageOnly": "Only this image",
   "createGenerateCaptionAllWithoutCaption": "All images without caption",
   "createGenerateCaptionAddImageFirst": "Add an image first.",
-  "createCardsCreated": "{count} card(s) created. ",
-  "createAddAnotherCard": "Add another card",
   "createMaxCardsPerBatchHint": "You can only create 20 cards at a time.",
-  "createImageLimitReachedFree": "Card limit reached. Get Premium to create more.",
-  "createChangesSaved": "Changes saved.",
-  "createConceptButton": "Create Concept",
   "createConceptDeleteMessage": "Are you sure you want to delete this card? This will delete all related learning process.",
   "createConceptDeleteTitle": "Delete Card",
   "createConceptDeletedSuccessfully": "Concept deleted successfully",
@@ -413,7 +305,9 @@
   "createTopicIslandsLimitReached": "As a free user you reached the maximum of owning {limit} topic decks. Get premium for unlimited topic decks.",
   "@createTopicIslandsLimitReached": {
     "placeholders": {
-      "limit": { "type": "int" }
+      "limit": {
+        "type": "int"
+      }
     }
   },
   "createDescriptionHint": "Optional: gender, formality, register, etc.",
@@ -430,9 +324,6 @@
   "createImagePickError": "Error picking/uploading image",
   "createImageUploadFailed": "Failed to upload image",
   "createImageUploadSuccess": "Image uploaded successfully",
-  "createNotifiedWhenCardUpdated": "You'll be notified when the card is updated.",
-  "createNotifyWhenCardReady": "You'll be notified when your card is ready.",
-  "createPhotoDateAndTimeLabel": "Photo date & time",
   "createScreenDescription": "Generate new flashcards by creating concepts with phrases in each language. Add images and audio to enhance your learning experience.",
   "createScreenTitle": "Create Flashcards",
   "createSetPhotoDateAndTime": "Set photo date & time",
@@ -441,17 +332,10 @@
   "createTutorialImage": "Tap the image preview to select up to 20 images from your gallery.",
   "createTutorialIntro": "Create a card\n\nThis is where you create new cards. Add any number of images, write or generate captions in any language, and optionally assign topic decks.\n\nYour card will be generated with translations, IPA symbols, descriptions, and audio. Once ready, they will show in your dictionary.",
   "createTutorialTopics": "Optionally, create topic decks to categorize your cards.",
-  "dictionaryCardsLeftForGenerationToday": "You have {count} card(s) left for generation today",
-  "dictionaryConceptCardBeingUpdated": "Card is being updated…",
   "dictionaryCardShowMore": "Show more",
   "dictionaryCardShowLess": "Show less",
   "dictionaryCardsFabLearningMode": "Learning",
   "dictionaryCardsFabTestingMode": "Testing",
-  "dictionaryCardsSnackbarComprehensionMode": "Learning",
-  "dictionaryCardsSnackbarReproductionMode": "Testing",
-  "dictionaryConceptCardDeletedHint": "It may have been deleted.",
-  "dictionaryConceptCardNotFound": "Couldn't find this card",
-  "dictionaryConceptNotFound": "Concept not found",
   "dictionaryConceptPlural": "concepts",
   "dictionaryConceptSingular": "concept",
   "dictionaryExportBackLabel": "Back:",
@@ -465,7 +349,9 @@
   "dictionaryExportWeeklyLimitReached": "As a free user you can export up to {limit} per week. Get premium for unlimited exports and custom card design.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
-      "limit": { "type": "int" }
+      "limit": {
+        "type": "int"
+      }
     }
   },
   "dictionaryExportArrangeForA4": "Arrange for A4 printing",
@@ -478,51 +364,27 @@
   "dictionaryLongPressEditDisabled": "You can only edit cards you created or cards of topics shared with you as co-owner.",
   "dictionaryLongPressLearnSetLanguage": "Set your learning language in Profile to learn this card.",
   "dictionaryLongPressLearnNoLemma": "Add a translation in your learning language first.",
-  "dictionaryLongPressLearnAlreadyLearning": "This card is already in your learning progress.",
   "dictionaryLogInToBrowseCards": "Log in to browse your cards",
   "dictionaryFlashcardsExportedSuccessfully": "Flashcards exported successfully",
-  "dictionaryGenerateError": "Error: {error}",
-  "dictionaryGenerateLemmasButton": "Generate card",
-  "dictionaryGenerateOnlyOwnCardsHint": "Only your own cards with current filters are considered",
-  "dictionaryGenerateStarting": "Starting…",
-  "dictionaryGenerateWithAITitle": "Generate with AI",
-  "dictionaryGenerationRequestedForCards": "Generation requested for {count} card(s)",
   "dictionaryGeneratingLemmas": "Generating card",
   "dictionaryCardContentPending": "Translation pending",
-  "dictionaryCancelling": "Cancelling…",
-  "dictionaryGenerationCancelled": "Generation Cancelled",
-  "dictionaryGenerationComplete": "Generation Complete",
-  "dictionaryFinishingCurrentCard": "Finishing current card: {term}",
-  "@dictionaryFinishingCurrentCard": {"placeholders": {"term": { "type": "Object" }}},
-  "dictionaryFinishingCurrentCardShort": "Finishing current card…",
-  "dictionaryLastCard": "Last card: {term}",
-  "@dictionaryLastCard": {"placeholders": {"term": { "type": "Object" }}},
-  "dictionaryNotifiedWhenReady": "You'll be notified when ready.",
-  "dictionaryWaitingForCurrentCard": "Waiting for the current card to finish, then generation will stop.",
-  "dictionaryProcessingOf": "Processing {current} of {total}",
-  "@dictionaryProcessingOf": {"placeholders": {"current": { "type": "Object" }, "total": { "type": "Object" }}},
-  "dictionaryCardsGeneratedOf": "{processed} of {total} cards generated",
-  "@dictionaryCardsGeneratedOf": {"placeholders": {"processed": { "type": "Object" }, "total": { "type": "Object" }}},
-  "dictionaryDismiss": "Dismiss",
   "dictionaryHowToUseDictionary": "How to use the Dictionary",
-  "dictionaryLemmaGeneratedWithRemaining": "Generated {count} card(s). {remaining} cards left today.",
   "dictionaryNoConceptsToExport": "No concepts found to export with current filters",
-  "dictionaryNoLanguagesAvailable": "No languages available",
   "dictionaryScreenDescription": "Browse and manage your vocabulary. Search, filter, and organize your flashcards by topic, language, and more.",
   "dictionarySetNativeAndLearningLanguageToExport": "Enable at least two languages in the filter's visibility settings to export.",
-  "dictionaryTutorialExport": "Export the visible cards to a nice PDF format for printing!",
   "dictionaryTutorialFilter": "Filter which cards are shown by topic, learning status, and search.",
-  "dictionaryTutorialGenerate": "Generate cards for new languages here!",
   "dictionaryTutorialGenerated": "This is the generated part: the translation, IPA pronunciation symbols, and a description, by default in both your native and learning language.",
   "dictionaryTutorialImageCaption": "This is the image and caption you (or somebody else) provided.",
   "dictionaryTutorialIntro": "Dictionary\n\nThis is your Dictionary—all the cards you're learning in one place.\n\nBrowse and search your cards, filter by topic or status, and generate or export content.",
   "dictionaryVisibilityLabel": "Visibility",
-  "dictionaryVisibilityLanguageLabel": "LANGUAGE",
   "dictionaryVisibilitySortLabel": "SORT",
+  "dictionarySortRandom": "Random",
+  "dictionarySortAlphabetical": "Alfa",
+  "dictionarySortRecent": "Recent",
+  "dictionarySortOldest": "Oldest",
   "filterAllOff": "All Off",
   "filterAllOn": "All On",
   "filterCardFiltersTitle": "Card Filters",
-  "filterCardFiltersSubtitle": "These filters apply on both your card overview and lessons",
   "filterFiltersTitle": "Filters",
   "filterSheetCountPair": "{filtered} from {total}",
   "@filterSheetCountPair": {
@@ -539,13 +401,11 @@
   "filterNoTopicChip": "No topic",
   "filterNoTopicDescription": "Cards not belonging to any topic deck",
   "filterSearchHint": "Search...",
-  "filterSearchSectionLabel": "SEARCH",
   "filterStatusDue": "Due",
   "filterStatusGraduated": "Graduated",
   "filterStatusLearning": "Learning",
   "filterStatusNew": "New",
   "filterStatusSectionLabel": "STATUS",
-  "filterTopicsSectionLabel": "TOPICS",
   "langAr": "Arabic (MSA)",
   "langEg": "Arabic (Egyptian)",
   "langPd": "Arabic (Palestinian)",
@@ -650,7 +510,6 @@
   "langUs": "English (American)",
   "langNd": "Dutch (Netherlands)",
   "leaderboardCountLabelCards": "cards",
-  "leaderboardCountLabelWords": "words",
   "leaderboardErrorLoadingLeaderboards": "Error loading leaderboards",
   "leaderboardFilterAllLanguages": "All languages",
   "leaderboardFilterTooltip": "Filter",
@@ -659,66 +518,44 @@
   "leaderboardLeaderboardGraduated": "Graduated",
   "leaderboardLeaderboardLearning": "Learning",
   "leaderboardLeaderboardLoadFailed": "Failed to load leaderboard",
-  "leaderboardLeaderboardWords": "Words",
   "leaderboardPleaseLogInToViewProfiles": "Please log in to view user profiles",
-  "leaderboardRankingsTitle": "Leaderboards",
   "leaderboardTimeFrameThisYear": "Year",
   "leaderboardTimeFrameThisMonth": "Month",
   "leaderboardTimeFrameThisWeek": "Week",
   "leaderboardNext": "Next",
-  "leaderboardNextWeek": "Next week",
-  "leaderboardNextMonth": "Next month",
-  "leaderboardNextYear": "Next year",
   "leaderboardPrevious": "Previous",
-  "leaderboardPreviousWeek": "Previous week",
-  "leaderboardPreviousMonth": "Previous month",
-  "leaderboardPreviousYear": "Previous year",
   "leaderboardUnknownError": "Unknown error",
   "leaderboardPremiumTrophiesMessage": "Anyone can compete in the leaderboards. Premium users have their trophies shown on the profile page.",
   "learnDueForReview": "Due",
-  "learnDueForReviewNextIn": "Due for review (next {time})",
   "learnBinWithNewCards": "New cards",
   "learnBinDrawerEmptyTitle": "No cards in this bin",
   "learnBinDrawerEmptyHint": "Review cards from the previous bin to see them here",
   "learnReviewInTime": "Review time: {time}",
   "learnGraduatedCards": "Graduated",
   "learnHowToUseLearn": "How to use the Learn screen",
-  "learnHowToUseGrammarCatalog": "How the language features catalog works",
   "learnLearningCards": "Learning",
   "learnNewCards": "New",
-  "learnNextReviewAt": "Next review: {time}",
-  "learnReadyToLearn": "Ready to Learn",
   "learnCardsPerBinTitle": "Card and Bins",
-  "learnReviewBins": "Review Bins",
-  "learnCardsPerLeitnerBin": "Cards per Leitner Bin",
   "learnScreenDescription": "Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you've already learned.",
-  "learnShowAllBins": "Show all bins",
   "learnStartLesson": "Learn Cards",
-  "learnStartReview": "Learn Cards",
   "learnStartNewCards": "Learn New Cards",
   "learnStartPracticeLearnedCards": "Practice Learned Cards",
   "learnStartReviewDueCards": "Review Due Cards",
   "learnStartNewCardsSmallPrint": "Tailored lesson of {cardsToLearn} green cards",
   "learnStartPracticeLearnedCardsSmallPrint": "Free practice run of {count} blue cards",
   "learnStartReviewDueCardsSmallPrint": "Retention test at specific review times",
-  "learnStartReviewDueCardsNextIn": "Review {time}",
   "learnFinishLesson": "Finish lesson",
   "learnReportPerfectLessonMessage": "Perfect lesson. You completed every card without hints or mistakes.",
   "learnTotalLabel": "Total",
   "learnTutorialBins": "These are your Leitner bins. Your cards start out in the new bin, and gradually move their way up as you learn them. Each bin has a longer review time. Reach bin 10 for a card to graduate it!",
   "learnTutorialCounters": "This gives you an overview of how many cards are new, how many you are learning, graduated and due for review.",
-  "learnTutorialFilters": "Filter your cards to focus your learning on a particular topic or cards with a specific status.",
   "learnTutorialIntro": "This is your learning hub. Learn your cards and move them up your Leitner bins by doing exercises.",
-  "learnTutorialStart": "Tap here to start lessons. Lessons are always either 1. learning new cards, 2. review cards that are due for learning or 3. practice other cards. The lesson type is selected automatically.",
   "learnTutorialLearnBinButton": "Learn 4 new cards in a tailored lesson that maximises retention.",
   "learnTutorialPracticeButton": "Practice freely your learned cards, without tracking results.",
   "learnTutorialDueButton": "Test your retention by reviewing due cards at specific time intervals. Succeeding reviews move your cards to the next bins.",
   "learnTutorialFilterButton": "Filter your lessons to focus learning on specific cards or topics.",
-  "learnTutorialLanguageFeatures": "Tap here to learn various language features such as grammar and pronunciation tips. Per language there is a series of articles that accompany your cards.",
-  "learnZoomToLearningBins": "Zoom to learning bins (1–9)",
   "learnLogInToSeeProgress": "Log in to start your learning",
   "learnClozeFreeInputHintFullSentence": "Type the full sentence in {language}",
-  "learnClozeFreeInputHintWord": "Type the word in {language}",
   "learnClozeFreeInputHintScript": "Type {script}",
   "navCreate": "Create",
   "navCards": "Cards",
@@ -728,28 +565,19 @@
   "navProfile": "Profile",
   "navTopicIslands": "Topic Decks",
   "notificationBatchReady": "Batch ready",
-  "notificationCardReady": "Your card is ready",
-  "notificationCardUpdated": "Your card is edited",
-  "notificationFollowedTopic": "{username} followed your topic \"{topicName}\"",
-  "notificationLemmaDone": "Card generation done",
   "notificationBatchCardsUpdated": "{count} cards updated",
   "notificationBatchOneCardUpdated": "1 card updated",
   "notificationNewLanguagesGenerated": "New languages generated",
   "notificationMarkAllAsRead": "Mark all as read",
   "notificationNoNotificationsYet": "No notifications yet",
-  "notificationSharedTopic": "{username} shared \"{topicName}\" with you",
   "notificationTopicShareRequestReceivedTitle": "{username} shared a topic deck with you",
   "notificationTopicShareRequestAcceptedTitle": "{username} accepted your sharing request",
   "notificationTopicShareRequestDeclinedTitle": "{username} declined your sharing request",
   "notificationTopicShareAccessRemovedTitle": "{username} removed your access to a topic deck",
   "notificationTopicShareMadeCoOwnerTitle": "{username} made you a co-owner of a topic deck",
   "notificationTopicShareMadeViewerTitle": "{username} made you a viewer of a topic deck",
-  "notificationTapToGoToDictionary": "Tap to go to Dictionary",
-  "notificationTapToOpenCard": "Tap to open card",
-  "notificationTapToOpenTopic": "Tap to open topic",
   "notificationTapToGoToLearn": "Tap to go to Learn",
   "notificationTapToView": "Tap to view",
-  "notificationTapToViewTrophy": "Tap to view trophy",
   "notificationTrophyAllLanguages": "All languages",
   "notificationTrophyEarned": "You earned a trophy!",
   "notificationTrophyPeriodMonth": "Month",
@@ -757,34 +585,21 @@
   "notificationTrophyPeriodYear": "Year",
   "profileAccountError": "Error: {error}",
   "profileAccountTab": "Account",
-  "profileAppleAccountLinked": "Apple account linked",
   "profileCannotUnlink": "Cannot unlink",
-  "profileCardsMade": "Cards Made",
-  "profileCardsPerDayLimit": "Up to {count} cards per day.",
-  "profileCardsTodayQuota": "You can still create {remaining} out of {limit} cards today.",
-  "profileExportQuotaResetsOn": "Resets on {date}.",
-  "profileExportQuotaUnlimited": "Unlimited exports.",
-  "profileExportsPerWeekLimit": "Up to {count} exports per week.",
-  "profileExportsThisWeekQuota": "You have {remaining} of {limit} exports left this week.",
   "profileConfirmNewPassword": "Confirm New Password",
   "profileCurrentPassword": "Current Password",
   "profileCurrentPasswordRequired": "Current password is required to change password",
   "profileEmailAndPassword": "E-mail and password",
   "profileErrorCheckingUsername": "Error checking username",
   "profileExerciseCalendar": "Exercise Calendar",
-  "profileTrophies": "Trophies",
   "profileTrophiesEmpty": "No trophies yet. Top the leaderboards to earn some!",
   "profileFailedToLink": "Failed to link",
   "profileFailedToUpdateLanguages": "Failed to update languages",
   "profileFailedToUpdateProfile": "Failed to update profile",
   "profileFree": "Free",
   "profileFullNameLabel": "Full Name",
-  "profileGoogleAccountLinked": "Google account linked",
-  "profileJoin": "Join",
-  "profileLeaderboards": "Leaderboards",
   "profileCommunity": "Community",
   "profileLink": "Link",
-  "profileLinked": "Linked",
   "profileLogout": "Logout",
   "profileNewPassword": "New Password",
   "profilePleaseWaitUsernameCheck": "Please wait for username availability check",
@@ -795,15 +610,12 @@
   "profileUnlink": "Unlink",
   "profileUnlinkAccountMessage": "Remove {provider} as a sign-in method? You will need at least one method to sign in.",
   "profileUnlinkAccountTitle": "Unlink account",
-  "profileUnlinked": "Unlinked",
   "profileUsernameLabel": "Username",
   "profileUsernameMax50": "Username must be at most 50 characters",
   "profileUsernameMin3": "Username must be at least 3 characters",
   "profileUsernameNotAvailable": "Username is not available",
   "profileUsernameRequired": "Username is required",
   "settingsAppSettingsTab": "App",
-  "settingsAppAndProfileTab": "App & Profile",
-  "settingsAppLanguage": "App language",
   "settingsAppLanguageDutch": "Dutch (Flemish)",
   "settingsAppLanguageEnglish": "English (British)",
   "settingsAppLanguageLithuanian": "Lithuanian",
@@ -812,10 +624,6 @@
   "settingsAppearanceLight": "Light",
   "settingsAppearanceDark": "Dark",
   "settingsAppearanceDevice": "Device",
-  "settingsDarkTheme": "Dark Theme",
-  "settingsLearningLanguage": "Learning Language",
-  "settingsNativeLanguage": "Native Language",
-  "settingsLanguagesHeader": "Languages",
   "settingsLanguageLabelApp": "App language",
   "settingsLanguageLabelNative": "Native language",
   "settingsLanguageLabelLearning": "Learning language",
@@ -837,15 +645,11 @@
   },
   "settingsNotificationsCardsDueMessageFallback": "A review is waiting for you!",
   "settingsNotificationsDailyReminder": "Daily reminder",
-  "settingsNotificationsDailyReminderMessage": "Get your daily dose of language learning!",
-  "settingsNotificationsDailyReminderTime": "Daily reminder time",
   "settingsNotificationsTrophies": "Trophies and awards",
-  "settingsNotificationsTrophiesMessage": "When you earn a weekly, monthly or yearly trophy",
   "settingsNotificationsSharing": "Topic sharing",
   "settingsNotificationsFriendRequests": "Friend requests",
   "topicsAccessRemovedFor": "Access removed for {name}",
   "topicsAddPhrasesToTopicHint": "Add phrases to this topic to see them here",
-  "topicsCouldNotLoadTopic": "Could not load topic",
   "topicsDeleteTopicButton": "Delete Topic",
   "topicsDeleteCardsInTopicQuestion": "Do you want to delete the cards in this topic as well?",
   "topicsDeleteTopicConfirmMessage": "Are you sure you want to delete this topic? This action cannot be undone.",
@@ -881,7 +685,6 @@
     }
   },
   "topicsCancelShareRequestButton": "Cancel request",
-  "topicsEditTopicIslandTitle": "Edit Topic Deck",
   "topicsErrorLoadingItems": "Error loading items",
   "topicsFailedToShare": "Failed to share",
   "topicsFailedToUnshare": "Failed to unshare",
@@ -889,37 +692,28 @@
   "topicsFollowUpdateFailed": "Failed to update follow state",
   "topicsMakeTopicPrivateMessage": "This topic has {count} follower(s). Making it private will remove all followers. Continue?",
   "topicsMakeTopicPrivateTitle": "Make topic private?",
-  "topicsMakeTopicPublicMessage": "This topic is shared with {count} user(s). Making it public will remove all sharing. Continue?",
   "topicsMakeTopicPublicConfirmMessage": "Making it public will remove all sharing. Continue?",
   "topicsMakeTopicPublicTitle": "Make topic public?",
   "topicsNoItemsInTopic": "No items in this topic",
-  "topicsNoOtherUsersToShareWith": "No other users to share with.",
   "topicsNoCommunityDecksAvailable": "No community decks available",
   "topicsNoUsersMatchSearch": "No users match your search.",
   "topicsNotSharedWithAnyone": "Not shared with anyone yet.",
   "topicsPleaseLogInToCreateTopics": "Please log in to create topics",
-  "topicsPleaseLogInToViewTopic": "Please log in to view topic details",
   "topicsPrivateLabel": "Private",
   "topicsPublicLabel": "Public",
   "topicsCommunityDecks": "Community decks",
   "topicsPublicDeckSentences": "Sentences",
   "topicsPublicDeckWords": "Words",
-  "topicsTopicDecks": "Topic Decks",
   "topicsNoTopicDecksAvailable": "No topic decks available",
   "topicsRemoveAccessTooltip": "Remove access",
-  "topicsScreenDescription": "Manage your personal topic decks and explore prebuilt topic decks from Talivo.",
-  "topicsSearchByNameOrUsername": "Search by name or username",
   "communityLeaderboardsTab": "Leaderboards",
   "communityFriendsTitle": "Friends",
-  "communityFriendsSearchHint": "Search friends by name or username",
   "communityNoFriendsYet": "No friends yet.",
   "communityNoFriendsMatchSearch": "No friends match your search.",
-  "communityLanguageLearnersSearchHint": "Search language learners by name or username",
   "communityNoLanguageLearnersYet": "No language learners found.",
   "communityNoLanguageLearnersMatchSearch": "No language learners match your search.",
   "topicsShareTooltip": "Share",
   "topicsShareTopicIslandTitle": "Share Topic",
-  "topicsShareTopicTooltip": "Share topic",
   "topicsShareWith": "Share with",
   "topicsSharedWith": "Shared with",
   "topicsSharedWithUser": "Shared with {username}",
@@ -928,10 +722,8 @@
   "topicsShareCoOwnerLabel": "Co-owner",
   "topicsShareCoOwnerDescription": "They can add, edit and delete cards in this topic deck.",
   "topicsShareViewerDescription": "They can view and learn cards, but not add, edit or delete them.",
-  "topicsShareCoOwnerIconTooltip": "Co-owner",
   "topicsShareChangeRoleIconTooltip": "Change access",
   "topicsShareConfirmButton": "Share",
-  "topicsShowAll": "Show all",
   "topicsShowLess": "Show less",
   "topicsShowMore": "Show more",
   "topicsTopicCreateFailed": "Failed to create topic",
@@ -950,8 +742,6 @@
   "topicsTranslationDeleteFailed": "Failed to delete translation",
   "topicsTranslationDeletedSuccess": "Card deleted successfully",
   "topicsUnfollowLabel": "Unfollow",
-  "topicsYourTopicsEmptyDescription": "These are your topic decks: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.",
-  "settingsDeleteAllDataSection": "Delete all data",
   "settingsDeleteAllDataButton": "Delete all my data (keep account)",
   "settingsDeleteAllDataDialogTitle": "Delete all data?",
   "settingsDeleteAllDataDialogBody": "This will permanently delete all your content but keep your account. Your cards, concepts, topics, photos, profile picture and name will be removed. You can keep using the app and log in as usual. This cannot be undone.",
@@ -959,7 +749,6 @@
   "settingsDeleteAllDataConfirmHint": "DELETE DATA",
   "settingsDeleteAllDataSuccess": "All your data has been deleted.",
   "settingsDeleteAllDataFailed": "Failed to delete all data",
-  "settingsDeleteAccountSection": "Delete account",
   "settingsDeleteAccountButton": "Delete my account",
   "settingsDeleteAccountDialogTitle": "Delete account?",
   "settingsDeleteAccountDialogBody": "This will permanently delete your account and all your data: profile, topic subscriptions, lessons, exercises, cards, and concepts you created (where no one else has cards). This cannot be undone.",
@@ -973,38 +762,47 @@
   "premiumFree": "Free",
   "premiumMember": "Premium",
   "premiumTranslateLanguages": "100+ languages",
-  "premiumUnlimitedCards": "Unlimited ownership",
   "premiumCreationLimit": "Card creation per day",
   "premiumCreationLimitFree": "{count} per day",
   "@premiumCreationLimitFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumCreationLimitMember": "{count} per day",
   "@premiumCreationLimitMember": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumAiImageCaption": "AI image & caption",
   "premiumAiImageCaptionFree": "{count} per day",
   "@premiumAiImageCaptionFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumAiImageCaptionMember": "{count} per day",
   "@premiumAiImageCaptionMember": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumExportPrint": "Export and print A7 cards",
   "premiumExportPrintFree": "{count} per week",
   "@premiumExportPrintFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumExportPrintMember": "Unlimited",
@@ -1015,20 +813,26 @@
   "premiumGrammaticalBreakdownsFree": "{count} per day",
   "@premiumGrammaticalBreakdownsFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumGrammaticalBreakdownsMember": "{count} per day",
   "@premiumGrammaticalBreakdownsMember": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumTopicIslands": "Topic Decks",
   "premiumTopicIslandsFree": "Up to {count}",
   "@premiumTopicIslandsFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumTopicIslandsMember": "Unlimited",
@@ -1042,10 +846,7 @@
   "premiumSectionPhysical": "Physical Cards",
   "premiumSectionLessonsReviews": "Lessons & Reviews",
   "premiumSectionTracking": "Tracking",
-  "premiumSectionTopics": "Topic Decks",
-  "premiumSectionProfile": "Profile",
   "premiumInfoTranslateLanguages": "We have over 100 languages available to create cards in, many spoken languages but also Latin and Esperanto!",
-  "premiumInfoUnlimitedCards": "There is no limit in how many cards you can have.",
   "premiumInfoLessons": "Take as many lessons as you want to practise your cards.",
   "premiumInfoCreationLimit": "For Premium users, there is practically no limit in how many cards you can create per day.",
   "premiumInfoExportPrint": "Export and print physical flashcards! With options to design cards the way you want them.",
@@ -1092,17 +893,18 @@
   "grammarCatalogGroupReadProgress": "{readCount} of {totalCount}",
   "@grammarCatalogGroupReadProgress": {
     "placeholders": {
-      "readCount": { "type": "int" },
-      "totalCount": { "type": "int" }
+      "readCount": {
+        "type": "int"
+      },
+      "totalCount": {
+        "type": "int"
+      }
     }
   },
   "grammarCatalogFavoritesSectionTitle": "Favorites",
   "grammarCatalogFavoritesSectionSubtitle": "Collect your favorite articles here",
   "grammarCatalogResumeLearningSectionTitle": "Continue learning",
   "grammarCatalogStartLearningSectionTitle": "Start learning",
-  "grammarArticleFavoriteStarTooltip": "Favorite",
-  "grammarArticleFavoriteFabShowFavorites": "Favorites only",
-  "grammarArticleFavoriteFabShowAll": "All features",
   "grammarArticleButtonsAddToFavorites": "Add to favorites",
   "grammarArticleButtonsRemoveFromFavorites": "Remove from favorites",
   "grammarArticleButtonsMarkAsRead": "Mark as read",
@@ -1111,13 +913,12 @@
   "grammarArticleButtonsNextArticleCaption": "{title}",
   "@grammarArticleButtonsNextArticleCaption": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
-  "offlineYouAreOffline": "You are offline",
   "offlineReconnectToContinue": "Reconnect to continue.",
   "offlineReconnectAndRetry": "Reconnect and try again.",
-  "offlineActionUnavailable": "Unavailable while offline",
-  "offlinePlaceholderTitle": "No connection",
-  "commonRetry": "Retry"
+  "offlinePlaceholderTitle": "No connection"
 }

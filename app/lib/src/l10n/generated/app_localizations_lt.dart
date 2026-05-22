@@ -26,10 +26,6 @@ class AppLocalizationsLt extends AppLocalizations {
       'Čia kuriate savo korteles.\n\nPasirinkite bet kurią nuotrauką iš galerijos ir sugalvokite antraštę bet kuria pasirinkta kalba. Rekomenduojame pradėti nuo trumpų frazių ir naujos žodyno dalies, kur įmanoma. Apribojimų beveik nėra – leiskite veikti kūrybai!\n\nKorteles galite praturtinti pasirinkdami temų salą (žr. skyrių apie temų salas), taip pat pridėdami neprivalomą kontekstą (tiksliau vertimui) ir neprivalomą šaltinį (pvz. autorių, rodomą kortelėje).\n\nKai viskas paruošta, paspauskite „Kurti“ ir kortelė bus sukurta per kelias sekundes. Eikite į žodyną, kad ją pamatytumėte.';
 
   @override
-  String get aboutDictionaryDrawerDescription =>
-      'Čia galite naršyti ir tvarkyti savo korteles.';
-
-  @override
   String get aboutDictionaryDrawerIntro =>
       'Čia galite naršyti ir tvarkyti savo korteles.\n\nRasite visų sukurtų kortelių sąrašą – taip pat kortelių iš savo temų salų ir iš Talivo paruoštų temų salų, kuriomis sekate. Paspauskite kortelę, kad geriau peržiūrėtumėte, čia galite redaguoti ar ištrinti korteles.\n\nPagal numatytuosius nustatymus matysite korteles gimtąja ir mokomosiomis kalbomis, kaip nustatyta profilio puslapyje. Paspausdami garsiakalbio piktogramą paleisite įrašą. Žemiau matysite IPA (tarptautinės fonetinės abėcėlės) simbolius, skirtus standartizuoti tarimą. Dar žemiau – aprašymą kaip alternatyvą pažodinei vertimui.\n\nApatiniame dešiniajame kampe rasite iki 3 mygtukų.';
 
@@ -91,10 +87,6 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get aboutIpaWhyEssential =>
       'Kalbų mokymuisi IPA būtina, nes suteikia nuoseklų tarimo tikslą nepriklausomai nuo akcento ar kalbos, užpildo spragą tarp rašymo ir garsų (ypač netaisyklingoje ortografijoje), palaiko savikorekciją ir klausymosi praktiką bei atitinka „pirmiausia tarimas“ požiūrį—kaip Talivo naudoja kiekvienoje kortelėje.';
-
-  @override
-  String get aboutLearnDrawerDescription =>
-      'Temų salos yra kortelių rinkiniai, leidžiantys laisvai kalbėti tam tikra tema jūsų tiksline kalba. Jūsų temos yra asmeninės. Taip pat galite sekti Talivo paruoštas temų salas. Temos, kurias kuriate ar sekate, pagal numatytuosius nustatymus rodomos jūsų žodyne ir pamokose.';
 
   @override
   String get aboutLearnIntro =>
@@ -181,10 +173,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get aboutTimeUnitWeeks => 'savaitės';
 
   @override
-  String get aboutTopicIslandsDrawerDescription =>
-      'Čia grupuojate korteles į temų salas.\n\nTemų salos yra kortelių rinkiniai, leidžiantys susieti susijusias korteles į konkrečias temas. Jos leidžia susitelkti į konkrečius kontekstus ir laisvai kalbėti tam tikromis temomis.\n\nPagalvokite apie tipines situacijas restorane, darbe ar kelionėse. Arba temas su konkrečia žodyno dale: sportas, kultūra, pomėgiai ir kt. Jūsų temų salos yra asmeninės: kurkite tiek, kiek norite, ir pridėkite savo korteles.\n\nTemų salų ekrano viršuje matysite savo temų salas. Kurti naujas – paspausdami „+“. Pasirinkite pavadinimą, aprašymą ir vieną emodži. Korteles galite pridėti prie bet kurios sukurtos temų salos per redagavimo mygtuką žodyne.\n\nBe to, Talivo siūlo paruoštas viešas temų salas. Sekdami jas automatiškai pridėsite jų korteles prie žodyno ir pamokų.';
-
-  @override
   String get aboutTopicIslandsScience => 'Temų salos';
 
   @override
@@ -214,9 +202,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get authCreateAnAccount => 'Sukurti paskyrą';
-
-  @override
-  String get authCreatePasswordHint => 'Sukurkite slaptažodį';
 
   @override
   String get authDebugQuickLogin => 'Derinimas: greitas prisijungimas';
@@ -251,12 +236,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get authPasswordsDoNotMatch => 'Slaptažodžiai nesutampa';
 
   @override
-  String get authPleaseFillAllFields => 'Užpildykite visus laukus';
-
-  @override
-  String get authPleaseSelectNativeLanguage => 'Pasirinkite gimtąją kalbą';
-
-  @override
   String get authSelectLearningLanguage => 'Pasirinkite mokomąją kalbą';
 
   @override
@@ -278,13 +257,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get authGoToSignUpButton => 'Eiti į Registraciją';
-
-  @override
-  String get authUsernameOrEmail => 'Vartotojo vardas arba el. paštas';
-
-  @override
-  String get authUsernameOrEmailHint =>
-      'Įveskite vartotojo vardą arba el. paštą';
 
   @override
   String get authEmailHint => 'Įveskite savo el. paštą';
@@ -356,12 +328,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get commonEditButton => 'Redaguoti';
 
   @override
-  String get commonEmptyLabel => 'Tuščia';
-
-  @override
-  String get commonLoading => 'Kraunama…';
-
-  @override
   String commonMinutesShort(Object count) {
     return '$count min';
   }
@@ -397,39 +363,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get commonTutorialPrevious => 'Ankstesnis';
 
   @override
-  String get commonTutorialTapToContinue =>
-      'Palieskite bet kur, kad tęstumėte.';
-
-  @override
-  String get lemmaActionEditLemma => 'Redaguoti vertimą';
-
-  @override
-  String get lemmaActionEditHint => 'Redaguoti frazę, IPA ir aprašymą.';
-
-  @override
-  String get lemmaActionRegenerateAi => 'Generuoti iš naujo su AI';
-
-  @override
-  String get lemmaActionRegenerateAiHint => 'Naudoja 1 dienos kvotą.';
-
-  @override
-  String get lemmaActionRegenerateSound => 'Generuoti garsą iš naujo';
-
-  @override
-  String get lemmaActionRegenerateSoundHint =>
-      'Įrašyti garso įrašą šiai kortelei iš naujo.';
-
-  @override
-  String get lemmaActionRegenerateLabel => 'Generuoti';
-
-  @override
-  String get lemmaActionSoundLabel => 'Garsas';
-
-  @override
   String get lemmaActionGrammarLabel => 'Mikro straipsniai';
-
-  @override
-  String get learnHubOtherSectionTitle => 'Kitas turinys';
 
   @override
   String get grammarBreakdownTitle => 'Gramatinė analizė';
@@ -464,58 +398,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get grammarBreakdownAdminRegenerateButton => 'Generuoti iš naujo';
 
   @override
-  String get commonClose => 'Uždaryti';
-
-  @override
-  String get lemmaEditPhraseLabel => 'Frazė';
-
-  @override
-  String get lemmaEditIpaLabel => 'IPA';
-
-  @override
-  String get lemmaEditDescriptionLabel => 'Aprašymas';
-
-  @override
-  String get lemmaGenerateIpaTooltip => 'Generuoti IPA pagal frazę';
-
-  @override
-  String get lemmaGenerateDescriptionTooltip =>
-      'Generuoti aprašymą pagal frazę';
-
-  @override
-  String get lemmaGenerateIpaSuccess => 'IPA sugeneruota.';
-
-  @override
-  String get lemmaGenerateDescriptionSuccess => 'Aprašymas sugeneruotas.';
-
-  @override
-  String get lemmaGenerateIpaErrorUnknown => 'Nepavyko sugeneruoti IPA.';
-
-  @override
-  String get lemmaGenerateDescriptionErrorUnknown =>
-      'Nepavyko sugeneruoti aprašymo.';
-
-  @override
-  String get lemmaEditSaved => 'Vertimas atnaujintas.';
-
-  @override
-  String get lemmaRegenerateAiSuccess => 'Vertimas atnaujintas.';
-
-  @override
-  String get lemmaRegenerateSoundSuccess => 'Garsas atnaujintas.';
-
-  @override
   String get lemmaRegenerateQuotaExceeded =>
       'Šiandien nebeliko kortelių. Bandykite rytoj.';
 
   @override
   String lemmaRegenerateError(Object error) {
     return 'Nepavyko generuoti kortelės iš naujo: $error';
-  }
-
-  @override
-  String lemmaRegenerateSoundError(Object error) {
-    return 'Nepavyko generuoti garso iš naujo: $error';
   }
 
   @override
@@ -555,16 +443,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createLoggedOutCaptionPlaceholder => 'Kurkite savo korteles';
 
   @override
-  String get createCardAvailableInDictionarySoon =>
-      'Jūsų kortelė netrukus bus prieinama žodyne.';
-
-  @override
   String get createCardButton => 'Sukurti kortelę';
-
-  @override
-  String createCardCreatedInMultiple(Object languages) {
-    return 'Ši kortelė bus sukurta $languages.\nAtnaujinkite kalbas skiltyje Profilis > Nustatymai.';
-  }
 
   @override
   String get createCardCreatedInConnector => 'ir ';
@@ -576,11 +455,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createCardsCreatedInPrefix => 'Šios kortelės bus sukurtos ';
 
   @override
-  String createCardCreatedInSingle(Object language) {
-    return 'Ši kortelė bus sukurta $language.\nAtnaujinkite kalbas skiltyje Profilis > Nustatymai.';
-  }
-
-  @override
   String get createCardCreatedInSuffix =>
       ' Atnaujinkite kalbas skiltyje Profilis > Nustatymai.';
 
@@ -588,25 +462,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createCardTitle => 'Kurti vieną ar kelias korteles';
 
   @override
-  String createCardsRemainingToday(Object count) {
-    return 'Šiandien galite sukurti dar $count kortelių.';
-  }
-
-  @override
   String get createCardsButton => 'Sukurti korteles';
-
-  @override
-  String get createDrawerTitle => 'Sukurti';
-
-  @override
-  String createDrawerCardsForTopics(Object count) {
-    return '$count kortelė(-ių) temai (-oms)';
-  }
-
-  @override
-  String createDrawerNoTopics(Object count) {
-    return '$count kortelė(-ių) (tema nepasirinkta)';
-  }
 
   @override
   String get createDrawerIncompleteSlot =>
@@ -642,26 +498,8 @@ class AppLocalizationsLt extends AppLocalizations {
       'Pirmiausia pridėkite paveikslėlį.';
 
   @override
-  String createCardsCreated(Object count) {
-    return '$count kortelė(-ių) sukurta. ';
-  }
-
-  @override
-  String get createAddAnotherCard => 'Pridėti kitą kortelę';
-
-  @override
   String get createMaxCardsPerBatchHint =>
       'Vienu metu galite sukurti ne daugiau kaip 20 kortelių.';
-
-  @override
-  String get createImageLimitReachedFree =>
-      'Kortelių limitas pasiektas. Naudokitės Premium, kad kurtumėte daugiau.';
-
-  @override
-  String get createChangesSaved => 'Pakeitimai išsaugoti.';
-
-  @override
-  String get createConceptButton => 'Sukurti sąvoką';
 
   @override
   String get createConceptDeleteMessage =>
@@ -743,17 +581,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createImageUploadSuccess => 'Paveikslėlis sėkmingai įkeltas';
 
   @override
-  String get createNotifiedWhenCardUpdated =>
-      'Gausite pranešimą, kai kortelė bus atnaujinta.';
-
-  @override
-  String get createNotifyWhenCardReady =>
-      'Gausite pranešimą, kai kortelė bus paruošta.';
-
-  @override
-  String get createPhotoDateAndTimeLabel => 'Nuotraukos data ir laikas';
-
-  @override
   String get createScreenDescription =>
       'Kurkite naujas korteles su sąvokomis, lemais ir frazėmis. Pridėkite paveikslėlių ir garso, kad pagerintumėte mokymąsi.';
 
@@ -784,14 +611,6 @@ class AppLocalizationsLt extends AppLocalizations {
       'Pasirinktinai sukurkite temų salas, kad suskirstytumėte korteles.';
 
   @override
-  String dictionaryCardsLeftForGenerationToday(Object count) {
-    return 'Šiandien dar turite $count kortelių generavimui';
-  }
-
-  @override
-  String get dictionaryConceptCardBeingUpdated => 'Kortelė atnaujinama…';
-
-  @override
   String get dictionaryCardShowMore => 'Rodyti daugiau';
 
   @override
@@ -802,21 +621,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get dictionaryCardsFabTestingMode => 'Testavimas';
-
-  @override
-  String get dictionaryCardsSnackbarComprehensionMode => 'Mokymasis';
-
-  @override
-  String get dictionaryCardsSnackbarReproductionMode => 'Testavimas';
-
-  @override
-  String get dictionaryConceptCardDeletedHint => 'Gali būti, kad ji ištrinta.';
-
-  @override
-  String get dictionaryConceptCardNotFound => 'Šios kortelės nepavyko rasti';
-
-  @override
-  String get dictionaryConceptNotFound => 'Sąvoka nerasta';
 
   @override
   String get dictionaryConceptPlural => 'konceptai';
@@ -893,10 +697,6 @@ class AppLocalizationsLt extends AppLocalizations {
       'Pirmiausia pridėkite vertimą mokomąja kalba.';
 
   @override
-  String get dictionaryLongPressLearnAlreadyLearning =>
-      'Ši kortelė jau yra jūsų mokymosi progresuose.';
-
-  @override
   String get dictionaryLogInToBrowseCards =>
       'Prisijunkite, kad peržiūrėtumėte savo korteles';
 
@@ -905,92 +705,17 @@ class AppLocalizationsLt extends AppLocalizations {
       'Kortelės sėkmingai eksportuotos';
 
   @override
-  String dictionaryGenerateError(Object error) {
-    return 'Klaida: $error';
-  }
-
-  @override
-  String get dictionaryGenerateLemmasButton => 'Generuoti kortelę';
-
-  @override
-  String get dictionaryGenerateOnlyOwnCardsHint =>
-      'Įskaitytos tik jūsų kortelės su dabartiniais filtrais';
-
-  @override
-  String get dictionaryGenerateStarting => 'Pradedama…';
-
-  @override
-  String get dictionaryGenerateWithAITitle => 'Generuoti su AI';
-
-  @override
-  String dictionaryGenerationRequestedForCards(Object count) {
-    return 'Generavimas užklaustas $count kortelei(-ų)';
-  }
-
-  @override
   String get dictionaryGeneratingLemmas => 'Generuojama kortelė';
 
   @override
   String get dictionaryCardContentPending => 'Laukiama vertimo';
 
   @override
-  String get dictionaryCancelling => 'Atšaukiama…';
-
-  @override
-  String get dictionaryGenerationCancelled => 'Generavimas atšauktas';
-
-  @override
-  String get dictionaryGenerationComplete => 'Generavimas baigtas';
-
-  @override
-  String dictionaryFinishingCurrentCard(Object term) {
-    return 'Baigiama dabartinė kortelė: $term';
-  }
-
-  @override
-  String get dictionaryFinishingCurrentCardShort =>
-      'Baigiama dabartinė kortelė…';
-
-  @override
-  String dictionaryLastCard(Object term) {
-    return 'Paskutinė kortelė: $term';
-  }
-
-  @override
-  String get dictionaryNotifiedWhenReady =>
-      'Gausite pranešimą, kai bus paruošta.';
-
-  @override
-  String get dictionaryWaitingForCurrentCard =>
-      'Laukiama, kol dabartinė kortelė bus baigta, tada generavimas sustos.';
-
-  @override
-  String dictionaryProcessingOf(Object current, Object total) {
-    return 'Apdorojama $current iš $total';
-  }
-
-  @override
-  String dictionaryCardsGeneratedOf(Object processed, Object total) {
-    return '$processed iš $total kortelių sugeneruota';
-  }
-
-  @override
-  String get dictionaryDismiss => 'Uždaryti';
-
-  @override
   String get dictionaryHowToUseDictionary => 'Kaip naudoti Žodyną';
-
-  @override
-  String dictionaryLemmaGeneratedWithRemaining(Object count, Object remaining) {
-    return 'Sugeneruota $count kortelių. Šiandien liko $remaining kortelių.';
-  }
 
   @override
   String get dictionaryNoConceptsToExport =>
       'Su dabartiniais filtrais nerasta eksportuotinų konceptų';
-
-  @override
-  String get dictionaryNoLanguagesAvailable => 'Nėra prieinamų kalbų';
 
   @override
   String get dictionaryScreenDescription =>
@@ -1001,16 +726,8 @@ class AppLocalizationsLt extends AppLocalizations {
       'Įjunkite bent dvi kalbas filtro matomumo nustatymuose, kad galėtumėte eksportuoti.';
 
   @override
-  String get dictionaryTutorialExport =>
-      'Eksportuokite matomas korteles į patogų PDF formatą spausdinimui!';
-
-  @override
   String get dictionaryTutorialFilter =>
       'Filtruokite korteles pagal temą, mokymosi būseną ir paiešką.';
-
-  @override
-  String get dictionaryTutorialGenerate =>
-      'Čia generuokite lemas naujoms kalboms!';
 
   @override
   String get dictionaryTutorialGenerated =>
@@ -1028,10 +745,19 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryVisibilityLabel => 'Matomumas';
 
   @override
-  String get dictionaryVisibilityLanguageLabel => 'KALBA';
+  String get dictionaryVisibilitySortLabel => 'RŪŠIUOTI';
 
   @override
-  String get dictionaryVisibilitySortLabel => 'RŪŠIUOTI';
+  String get dictionarySortRandom => 'Atsit.';
+
+  @override
+  String get dictionarySortAlphabetical => 'A–Ž';
+
+  @override
+  String get dictionarySortRecent => 'Nauja';
+
+  @override
+  String get dictionarySortOldest => 'Sena';
 
   @override
   String get filterAllOff => 'Viskas išjungta';
@@ -1041,10 +767,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get filterCardFiltersTitle => 'Kortelių filtrai';
-
-  @override
-  String get filterCardFiltersSubtitle =>
-      'Šie filtrai taikomi tiek kortelių apžvalgai, tiek pamokoms';
 
   @override
   String get filterFiltersTitle => 'Filtrai';
@@ -1068,9 +790,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get filterSearchHint => 'Ieškoti...';
 
   @override
-  String get filterSearchSectionLabel => 'IEŠKOTI';
-
-  @override
   String get filterStatusDue => 'Laika kartoti';
 
   @override
@@ -1084,9 +803,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get filterStatusSectionLabel => 'BŪSENA';
-
-  @override
-  String get filterTopicsSectionLabel => 'TEMOS';
 
   @override
   String get langAr => 'Arabų (MSA)';
@@ -1401,9 +1117,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get leaderboardCountLabelCards => 'kortelės';
 
   @override
-  String get leaderboardCountLabelWords => 'žodžiai';
-
-  @override
   String get leaderboardErrorLoadingLeaderboards => 'Klaida įkeliant reitingus';
 
   @override
@@ -1428,14 +1141,8 @@ class AppLocalizationsLt extends AppLocalizations {
   String get leaderboardLeaderboardLoadFailed => 'Nepavyko įkelti reitingo';
 
   @override
-  String get leaderboardLeaderboardWords => 'Žodžiai';
-
-  @override
   String get leaderboardPleaseLogInToViewProfiles =>
       'Prisijunkite, kad peržiūrėtumėte profilius';
-
-  @override
-  String get leaderboardRankingsTitle => 'Reitingai';
 
   @override
   String get leaderboardTimeFrameThisYear => 'Metai';
@@ -1450,25 +1157,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get leaderboardNext => 'Kitas';
 
   @override
-  String get leaderboardNextWeek => 'Kita savaitė';
-
-  @override
-  String get leaderboardNextMonth => 'Kitas mėnuo';
-
-  @override
-  String get leaderboardNextYear => 'Kiti metai';
-
-  @override
   String get leaderboardPrevious => 'Praėjusi';
-
-  @override
-  String get leaderboardPreviousWeek => 'Praėjusi savaitė';
-
-  @override
-  String get leaderboardPreviousMonth => 'Praėjęs mėnuo';
-
-  @override
-  String get leaderboardPreviousYear => 'Praėję metai';
 
   @override
   String get leaderboardUnknownError => 'Nežinoma klaida';
@@ -1479,11 +1168,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get learnDueForReview => 'Laiku';
-
-  @override
-  String learnDueForReviewNextIn(Object time) {
-    return 'Laika kartoti (kitas $time)';
-  }
 
   @override
   String get learnBinWithNewCards => 'Dėžutė su naujomis kortelėmis';
@@ -1507,43 +1191,20 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnHowToUseLearn => 'Kaip naudoti Mokymosi ekraną';
 
   @override
-  String get learnHowToUseGrammarCatalog => 'Kaip veikia gramatikos katalogas';
-
-  @override
   String get learnLearningCards => 'Mokomos';
 
   @override
   String get learnNewCards => 'Naujos';
 
   @override
-  String learnNextReviewAt(Object time) {
-    return 'Kitas kartojimas: $time';
-  }
-
-  @override
-  String get learnReadyToLearn => 'Pasiruošę mokytis';
-
-  @override
-  String get learnCardsPerBinTitle => 'Card and Bins';
-
-  @override
-  String get learnReviewBins => 'Kartojimo dėžutės';
-
-  @override
-  String get learnCardsPerLeitnerBin => 'Kortelės pagal Leitner dėžutę';
+  String get learnCardsPerBinTitle => 'Kortelė ir dėžutės';
 
   @override
   String get learnScreenDescription =>
       'Praktikuokite korteles naudodami intervalinį kartojimą. Pradėkite pamoką naujoms kortelėms išmokti ar įtvirtinti jau išmoktą.';
 
   @override
-  String get learnShowAllBins => 'Rodyti visas dėžutes';
-
-  @override
   String get learnStartLesson => 'Pradėti pamoką';
-
-  @override
-  String get learnStartReview => 'Pradėti kartojimą';
 
   @override
   String get learnStartNewCards => 'Mokytis naujų kortelių';
@@ -1569,12 +1230,7 @@ class AppLocalizationsLt extends AppLocalizations {
       'Įsiminimo testas nustatytais kartojimo intervalais';
 
   @override
-  String learnStartReviewDueCardsNextIn(Object time) {
-    return 'Kartoti po $time';
-  }
-
-  @override
-  String get learnFinishLesson => 'Finish lesson';
+  String get learnFinishLesson => 'Baigti pamoką';
 
   @override
   String get learnReportPerfectLessonMessage =>
@@ -1592,16 +1248,8 @@ class AppLocalizationsLt extends AppLocalizations {
       'Čia matysite, kiek kortelių yra naujų, kiek mokotės, kiek jau baigta ir kiek laukia kartojimo.';
 
   @override
-  String get learnTutorialFilters =>
-      'Filtruokite korteles, kad sutelktumėte dėmesį į tam tikrą temą ar korteles su konkrečia būsena.';
-
-  @override
   String get learnTutorialIntro =>
       'Tai jūsų mokymosi centras. Mokykitės korteles ir, atlikdami pratimus, kelkite jas aukštyn per Leitner dėžutes.';
-
-  @override
-  String get learnTutorialStart =>
-      'Spauskite čia, kad pradėtumėte pamokas. Pamokos visada yra viena iš trijų: 1) naujų kortelių mokymasis, 2) kortelių, kurių kartojimo laikas atėjo, kartojimas arba 3) kitų kortelių praktika. Pamokos tipas parenkamas automatiškai.';
 
   @override
   String get learnTutorialLearnBinButton =>
@@ -1620,25 +1268,12 @@ class AppLocalizationsLt extends AppLocalizations {
       'Filtruokite pamokas, kad sutelktumėte mokymąsi į konkrečias korteles ar temas.';
 
   @override
-  String get learnTutorialLanguageFeatures =>
-      'Spauskite čia, kad mokytumėtės įvairių kalbos ypatybių, pvz., gramatikos ir tarimo patarimų. Kiekvienai kalbai yra straipsnių serija, susieta su jūsų kortelėmis.';
-
-  @override
-  String get learnZoomToLearningBins =>
-      'Priartinti prie mokymosi dėžučių (1–9)';
-
-  @override
   String get learnLogInToSeeProgress =>
       'Prisijunkite, kad matytumėte savo pažangą';
 
   @override
   String learnClozeFreeInputHintFullSentence(String language) {
     return 'Įveskite visą sakinį $language kalba';
-  }
-
-  @override
-  String learnClozeFreeInputHintWord(String language) {
-    return 'Įveskite žodį $language kalba';
   }
 
   @override
@@ -1672,20 +1307,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get notificationBatchReady => 'Partija paruošta';
 
   @override
-  String get notificationCardReady => 'Jūsų kortelė paruošta';
-
-  @override
-  String get notificationCardUpdated => 'Jūsų kortelė redaguota';
-
-  @override
-  String notificationFollowedTopic(Object username, Object topicName) {
-    return '$username pradėjo sekti jūsų temą \"$topicName\"';
-  }
-
-  @override
-  String get notificationLemmaDone => 'Kortelių generavimas baigtas';
-
-  @override
   String notificationBatchCardsUpdated(int count) {
     return '$count kortelės atnaujintos';
   }
@@ -1701,11 +1322,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get notificationNoNotificationsYet => 'Dar nėra pranešimų';
-
-  @override
-  String notificationSharedTopic(Object username, Object topicName) {
-    return '$username pasidalino \"$topicName\" su jumis';
-  }
 
   @override
   String notificationTopicShareRequestReceivedTitle(Object username) {
@@ -1738,26 +1354,11 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get notificationTapToGoToDictionary =>
-      'Palieskite, kad atidarytumėte Žodyną';
-
-  @override
-  String get notificationTapToOpenCard =>
-      'Palieskite, kad atidarytumėte kortelę';
-
-  @override
-  String get notificationTapToOpenTopic => 'Palieskite, kad atidarytumėte temą';
-
-  @override
   String get notificationTapToGoToLearn =>
       'Palieskite, kad atidarytumėte Mokymąsi';
 
   @override
   String get notificationTapToView => 'Palieskite, kad peržiūrėtumėte';
-
-  @override
-  String get notificationTapToViewTrophy =>
-      'Palieskite, kad peržiūrėtumėte trofėją';
 
   @override
   String get notificationTrophyAllLanguages => 'Visos kalbos';
@@ -1783,41 +1384,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get profileAccountTab => 'Paskyra';
 
   @override
-  String get profileAppleAccountLinked => 'Apple paskyra susieta';
-
-  @override
   String get profileCannotUnlink => 'Nepavyko atjungti';
-
-  @override
-  String get profileCardsMade => 'Kortelės sukurtos';
-
-  @override
-  String profileCardsPerDayLimit(Object count) {
-    return 'Iki $count kortelių per dieną.';
-  }
-
-  @override
-  String profileCardsTodayQuota(Object remaining, Object limit) {
-    return 'Šiandien dar galite sukurti $remaining iš $limit kortelių.';
-  }
-
-  @override
-  String profileExportQuotaResetsOn(Object date) {
-    return 'Atnaujinama $date.';
-  }
-
-  @override
-  String get profileExportQuotaUnlimited => 'Neribotas eksportavimas.';
-
-  @override
-  String profileExportsPerWeekLimit(Object count) {
-    return 'Iki $count eksportų per savaitę.';
-  }
-
-  @override
-  String profileExportsThisWeekQuota(Object remaining, Object limit) {
-    return 'Šią savaitę dar turite $remaining iš $limit eksportų.';
-  }
 
   @override
   String get profileConfirmNewPassword => 'Patvirtinkite naują slaptažodį';
@@ -1839,9 +1406,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get profileExerciseCalendar => 'Pratimų kalendorius';
 
   @override
-  String get profileTrophies => 'Taurės';
-
-  @override
   String get profileTrophiesEmpty =>
       'Dar nėra taurių. Būkite lyderių lentelėje, kad jas užsidirbtumėte!';
 
@@ -1861,22 +1425,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get profileFullNameLabel => 'Pilnas vardas';
 
   @override
-  String get profileGoogleAccountLinked => 'Google paskyra susieta';
-
-  @override
-  String get profileJoin => 'Prisijungti';
-
-  @override
-  String get profileLeaderboards => 'Lyderių lentelės';
-
-  @override
-  String get profileCommunity => 'Community';
+  String get profileCommunity => 'Bendruomenė';
 
   @override
   String get profileLink => 'Susieti';
-
-  @override
-  String get profileLinked => 'Susieta';
 
   @override
   String get profileLogout => 'Atsijungti';
@@ -1913,9 +1465,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get profileUnlinkAccountTitle => 'Atjungti paskyrą';
 
   @override
-  String get profileUnlinked => 'Atjungta';
-
-  @override
   String get profileUsernameLabel => 'Vartotojo vardas';
 
   @override
@@ -1934,12 +1483,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsAppSettingsTab => 'Programos nustatymai';
-
-  @override
-  String get settingsAppAndProfileTab => 'Programa ir profilis';
-
-  @override
-  String get settingsAppLanguage => 'Programos kalba';
 
   @override
   String get settingsAppLanguageDutch => 'Olandų (flamandų)';
@@ -1965,18 +1508,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsAppearanceDevice => 'Įrenginys';
-
-  @override
-  String get settingsDarkTheme => 'Tamsi tema';
-
-  @override
-  String get settingsLearningLanguage => 'Mokomoji kalba';
-
-  @override
-  String get settingsNativeLanguage => 'Gimtoji kalba';
-
-  @override
-  String get settingsLanguagesHeader => 'Kalbos';
 
   @override
   String get settingsLanguageLabelApp => 'Programos kalba';
@@ -2028,19 +1559,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get settingsNotificationsDailyReminder => 'Kasdienė priminimas';
 
   @override
-  String get settingsNotificationsDailyReminderMessage =>
-      'Kasdienė dozė kalbos mokymosi!';
-
-  @override
-  String get settingsNotificationsDailyReminderTime =>
-      'Kasdienės priminimo laikas';
-
-  @override
   String get settingsNotificationsTrophies => 'Trofėjai ir apdovanojimai';
-
-  @override
-  String get settingsNotificationsTrophiesMessage =>
-      'Kai užsidirbate savaitinį, mėnesinį ar metinį trofėjų';
 
   @override
   String get settingsNotificationsSharing => 'Temų dalijimasis';
@@ -2056,9 +1575,6 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get topicsAddPhrasesToTopicHint =>
       'Pridėkite frazių prie šios temos, kad jas čia matytumėte';
-
-  @override
-  String get topicsCouldNotLoadTopic => 'Nepavyko įkelti temos';
 
   @override
   String get topicsDeleteTopicButton => 'Ištrinti temą';
@@ -2113,9 +1629,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsCancelShareRequestButton => 'Atšaukti užklausą';
 
   @override
-  String get topicsEditTopicIslandTitle => 'Redaguoti temų salą';
-
-  @override
   String get topicsErrorLoadingItems => 'Klaida įkeliant elementus';
 
   @override
@@ -2139,11 +1652,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsMakeTopicPrivateTitle => 'Padaryti temą privačią?';
 
   @override
-  String topicsMakeTopicPublicMessage(Object count) {
-    return 'Ši tema bendrinama su $count naudotojų. Padarius viešą, visi bendrinimai bus pašalinti. Tęsti?';
-  }
-
-  @override
   String get topicsMakeTopicPublicConfirmMessage =>
       'Padarius viešą, visi bendrinimai bus pašalinti. Tęsti?';
 
@@ -2152,10 +1660,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get topicsNoItemsInTopic => 'Šioje temoje nėra elementų';
-
-  @override
-  String get topicsNoOtherUsersToShareWith =>
-      'Nėra kitų vartotojų, su kuriais galima dalintis.';
 
   @override
   String get topicsNoCommunityDecksAvailable => 'No community decks available';
@@ -2169,10 +1673,6 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get topicsPleaseLogInToCreateTopics =>
       'Prisijunkite, kad galėtumėte kurti temas';
-
-  @override
-  String get topicsPleaseLogInToViewTopic =>
-      'Prisijunkite, kad peržiūrėtumėte temos duomenis';
 
   @override
   String get topicsPrivateLabel => 'Privati';
@@ -2190,56 +1690,35 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsPublicDeckWords => 'Words';
 
   @override
-  String get topicsTopicDecks => 'Topic Decks';
-
-  @override
   String get topicsNoTopicDecksAvailable => 'No topic decks available';
 
   @override
   String get topicsRemoveAccessTooltip => 'Pašalinti prieigą';
 
   @override
-  String get topicsScreenDescription =>
-      'Tvarkykite asmenines temų salas ir atraskite Talivo paruoštas temų salas.';
+  String get communityLeaderboardsTab => 'Lyderių lentelės';
 
   @override
-  String get topicsSearchByNameOrUsername =>
-      'Ieškoti pagal vardą ar vartotojo vardą';
+  String get communityFriendsTitle => 'Draugai';
 
   @override
-  String get communityLeaderboardsTab => 'Leaderboards';
+  String get communityNoFriendsYet => 'Dar nėra draugų.';
 
   @override
-  String get communityFriendsTitle => 'Friends';
+  String get communityNoFriendsMatchSearch => 'Pagal paiešką draugų nerasta.';
 
   @override
-  String get communityFriendsSearchHint => 'Search friends by name or username';
-
-  @override
-  String get communityNoFriendsYet => 'No friends yet.';
-
-  @override
-  String get communityNoFriendsMatchSearch => 'No friends match your search.';
-
-  @override
-  String get communityLanguageLearnersSearchHint =>
-      'Search language learners by name or username';
-
-  @override
-  String get communityNoLanguageLearnersYet => 'No language learners found.';
+  String get communityNoLanguageLearnersYet => 'Kalbos besimokančių nerasta.';
 
   @override
   String get communityNoLanguageLearnersMatchSearch =>
-      'No language learners match your search.';
+      'Pagal paiešką kalbos besimokančių nerasta.';
 
   @override
   String get topicsShareTooltip => 'Bendrinti';
 
   @override
   String get topicsShareTopicIslandTitle => 'Bendrinti temų salą';
-
-  @override
-  String get topicsShareTopicTooltip => 'Bendrinti temą';
 
   @override
   String get topicsShareWith => 'Bendrinti su';
@@ -2272,16 +1751,10 @@ class AppLocalizationsLt extends AppLocalizations {
       'Jie gali peržiūrėti ir mokytis korteles, bet ne pridėti, redaguoti ar trinti.';
 
   @override
-  String get topicsShareCoOwnerIconTooltip => 'Bendrasavininkas';
-
-  @override
   String get topicsShareChangeRoleIconTooltip => 'Keisti prieigą';
 
   @override
   String get topicsShareConfirmButton => 'Bendrinti';
-
-  @override
-  String get topicsShowAll => 'Rodyti viską';
 
   @override
   String get topicsShowLess => 'Rodyti mažiau';
@@ -2338,13 +1811,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get topicsUnfollowLabel => 'Nebesekti';
 
   @override
-  String get topicsYourTopicsEmptyDescription =>
-      'Čia – jūsų temų salos: sukurtos jumis ar Talivo paruoštos, kuriomis sekate. Jos rodomos žodyne ir pamokose.';
-
-  @override
-  String get settingsDeleteAllDataSection => 'Delete all data';
-
-  @override
   String get settingsDeleteAllDataButton => 'Delete all my data (keep account)';
 
   @override
@@ -2366,9 +1832,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get settingsDeleteAllDataFailed => 'Failed to delete all data';
-
-  @override
-  String get settingsDeleteAccountSection => 'Delete account';
 
   @override
   String get settingsDeleteAccountButton => 'Delete my account';
@@ -2409,9 +1872,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get premiumTranslateLanguages => '100+ kalbos';
-
-  @override
-  String get premiumUnlimitedCards => 'Neribota kortelių';
 
   @override
   String get premiumCreationLimit => 'Kortelių kūrimas per dieną';
@@ -2515,17 +1975,8 @@ class AppLocalizationsLt extends AppLocalizations {
   String get premiumSectionTracking => 'Sekimas';
 
   @override
-  String get premiumSectionTopics => 'Temų salos';
-
-  @override
-  String get premiumSectionProfile => 'Profilis';
-
-  @override
   String get premiumInfoTranslateLanguages =>
       'Daugiau nei 100 kalbų kortelėms kurti – kasdienės kalbos, taip pat lotynų ir esperanto!';
-
-  @override
-  String get premiumInfoUnlimitedCards => 'Kortelių skaičiaus limito nėra.';
 
   @override
   String get premiumInfoLessons =>
@@ -2693,15 +2144,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get grammarCatalogStartLearningSectionTitle => 'Pradėti mokytis';
 
   @override
-  String get grammarArticleFavoriteStarTooltip => 'Mėgstamas';
-
-  @override
-  String get grammarArticleFavoriteFabShowFavorites => 'Tik mėgstami';
-
-  @override
-  String get grammarArticleFavoriteFabShowAll => 'Rodyti viską';
-
-  @override
   String get grammarArticleButtonsAddToFavorites => 'Į mėgstamus';
 
   @override
@@ -2723,16 +2165,10 @@ class AppLocalizationsLt extends AppLocalizations {
   }
 
   @override
-  String get offlineYouAreOffline => 'Esate neprisijungę';
-
-  @override
   String get offlineReconnectToContinue => 'Prisijunkite, kad tęstumėte.';
 
   @override
   String get offlineReconnectAndRetry => 'Prisijunkite ir bandykite dar kartą.';
-
-  @override
-  String get offlineActionUnavailable => 'Neprieinama neprisijungus';
 
   @override
   String get offlinePlaceholderTitle => 'Nėra ryšio';

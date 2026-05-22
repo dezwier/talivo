@@ -99,6 +99,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
       builder: (context, setMenuState) {
         final currentSortOption =
             _pendingSortOption ?? widget.controller!.sortOption;
+        final l10n = AppLocalizations.of(context)!;
         return Padding(
           padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
           child: Row(
@@ -113,7 +114,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                   runSpacing: 8,
                   children: [
                     _buildSquareTextButton(
-                      label: 'Random',
+                      label: l10n.dictionarySortRandom,
                       isSelected: currentSortOption == SortOption.random,
                       onTap: () {
                         setMenuState(() {
@@ -122,7 +123,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                       },
                     ),
                     _buildSquareTextButton(
-                      label: 'Alfa',
+                      label: l10n.dictionarySortAlphabetical,
                       isSelected: currentSortOption == SortOption.alphabetical,
                       onTap: () {
                         setMenuState(() {
@@ -131,7 +132,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                       },
                     ),
                     _buildSquareTextButton(
-                      label: 'Recent',
+                      label: l10n.dictionarySortRecent,
                       isSelected: currentSortOption ==
                           SortOption.timeCreatedRecentFirst,
                       onTap: () {
@@ -142,7 +143,7 @@ class VisibilityOptionsContentState extends State<VisibilityOptionsContent> {
                       },
                     ),
                     _buildSquareTextButton(
-                      label: 'Oldest',
+                      label: l10n.dictionarySortOldest,
                       isSelected:
                           currentSortOption == SortOption.timeCreatedOldFirst,
                       onTap: () {

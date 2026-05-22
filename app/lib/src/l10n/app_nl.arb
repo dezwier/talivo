@@ -2,190 +2,144 @@
   "@@locale": "nl",
   "@aboutAfterInterval": {
     "placeholders": {
-      "interval": { "type": "Object" }
+      "interval": {
+        "type": "Object"
+      }
     }
   },
   "@aboutBinLabel": {
     "placeholders": {
-      "number": { "type": "Object" }
+      "number": {
+        "type": "Object"
+      }
     }
   },
   "@aboutVersionLabel": {
     "placeholders": {
-      "version": { "type": "Object" }
+      "version": {
+        "type": "Object"
+      }
     }
   },
   "@commonMinutesShort": {
     "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@createCardCreatedInMultiple": {
-    "placeholders": {
-      "languages": { "type": "Object" }
-    }
-  },
-  "@createCardCreatedInSingle": {
-    "placeholders": {
-      "language": { "type": "Object" }
-    }
-  },
-  "@createCardsRemainingToday": {
-    "placeholders": {
-      "count": { "type": "Object" }
+      "count": {
+        "type": "Object"
+      }
     }
   },
   "@createEditQuotaInfoNoLimit": {
     "placeholders": {
-      "remaining": { "type": "Object" }
+      "remaining": {
+        "type": "Object"
+      }
     }
   },
   "@createEditQuotaInfoWithLimit": {
     "placeholders": {
-      "remaining": { "type": "Object" },
-      "limit": { "type": "Object" }
+      "remaining": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
     }
   },
   "@createFailedToDeleteConcept": {
     "placeholders": {
-      "error": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
-  "@dictionaryCardsLeftForGenerationToday": {
+  "@createDrawerIncompleteSlots": {
     "placeholders": {
-      "count": { "type": "Object" }
+      "count": {
+        "type": "Object"
+      }
     }
   },
   "@dictionaryExportError": {
     "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@dictionaryGenerateError": {
-    "placeholders": {
-      "error": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
   "@lemmaRegenerateError": {
     "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@lemmaRegenerateSoundError": {
-    "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@dictionaryGenerationRequestedForCards": {
-    "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@dictionaryLemmaGeneratedWithRemaining": {
-    "placeholders": {
-      "count": { "type": "Object" },
-      "remaining": { "type": "Object" }
-    }
-  },
-  "@learnNextReviewAt": {
-    "placeholders": {
-      "time": { "type": "Object" }
-    }
-  },
-  "@learnDueForReviewNextIn": {
-    "placeholders": {
-      "time": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
   "@learnClozeFreeInputHintFullSentence": {
     "placeholders": {
-      "language": { "type": "String" }
-    }
-  },
-  "@learnClozeFreeInputHintWord": {
-    "placeholders": {
-      "language": { "type": "String" }
+      "language": {
+        "type": "String"
+      }
     }
   },
   "@learnClozeFreeInputHintScript": {
     "placeholders": {
-      "script": { "type": "String" }
+      "script": {
+        "type": "String"
+      }
     }
   },
-  "@notificationFollowedTopic": {
+  "@notificationBatchCardsUpdated": {
     "placeholders": {
-      "username": { "type": "Object" },
-      "topicName": { "type": "Object" }
-    }
-  },
-  "@notificationSharedTopic": {
-    "placeholders": {
-      "username": { "type": "Object" },
-      "topicName": { "type": "Object" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "@profileAccountError": {
     "placeholders": {
-      "error": { "type": "Object" }
-    }
-  },
-  "@profileCardsPerDayLimit": {
-    "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@profileCardsTodayQuota": {
-    "placeholders": {
-      "remaining": { "type": "Object" },
-      "limit": { "type": "Object" }
-    }
-  },
-  "@profileExportsThisWeekQuota": {
-    "placeholders": {
-      "remaining": { "type": "Object" },
-      "limit": { "type": "Object" }
-    }
-  },
-  "@profileExportQuotaResetsOn": {
-    "placeholders": {
-      "date": { "type": "Object" }
+      "error": {
+        "type": "Object"
+      }
     }
   },
   "@profileUnlinkAccountMessage": {
     "placeholders": {
-      "provider": { "type": "Object" }
+      "provider": {
+        "type": "Object"
+      }
     }
   },
   "@topicsAccessRemovedFor": {
     "placeholders": {
-      "name": { "type": "Object" }
+      "name": {
+        "type": "Object"
+      }
     }
   },
   "@topicsMakeTopicPrivateMessage": {
     "placeholders": {
-      "count": { "type": "Object" }
-    }
-  },
-  "@topicsMakeTopicPublicMessage": {
-    "placeholders": {
-      "count": { "type": "Object" }
+      "count": {
+        "type": "Object"
+      }
     }
   },
   "@topicsSharedWithUser": {
     "placeholders": {
-      "username": { "type": "Object" }
+      "username": {
+        "type": "Object"
+      }
     }
   },
   "@topicsShareConfirmSubtitle": {
     "placeholders": {
-      "displayName": { "type": "String" }
+      "displayName": {
+        "type": "String"
+      }
     }
   },
   "aboutAfterInterval": "Na {interval}",
   "aboutBinLabel": "Bak {number}",
   "aboutClose": "Sluiten",
   "aboutCreateDrawerDescription": "Hier maak je je kaarten.\n\nKies een afbeelding uit je galerij en bedenk een onderschrift in een taal naar keuze. We raden aan te beginnen met korte zinnen en nieuwe woordenschat te kiezen waar mogelijk. De mogelijkheden zijn bijna onbeperkt – laat je creativiteit de vrije loop!\n\nKaarten kun je verrijken door een topic eiland te kiezen (zie het hoofdstuk over topic eilanden), optionele context (voor nauwkeurigere vertalingen) en een optionele bron (bijv. auteur, zichtbaar op de kaart).\n\nAls je klaar bent, tik op de knop 'Aanmaken' en je kaart wordt binnen enkele seconden gegenereerd. Ga naar het woordenboek om hem te bekijken.",
-  "aboutDictionaryDrawerDescription": "Hier kun je je kaarten bekijken en beheren.",
   "aboutDictionaryDrawerIntro": "Hier kun je je kaarten bekijken en beheren.\n\nJe vindt hier een lijst van alle kaarten die je hebt aangemaakt – en van kaarten uit je eigen topic eilanden en uit kant-en-klare topic eilanden van Talivo die je volgt. Tik op een kaart voor een beter overzicht, en bewerk of verwijder hier je kaarten.\n\nStandaard zie je de kaarten in je moedertaal en leertalen, zoals ingesteld in je instellingen (toegankelijk via de profielpagina). Tik op het luidsprekertje om een opname af te spelen. Daaronder zie je IPA-symbolen (Internationaal Fonetisch Alfabet), een alfabet om uitspraak te standaardiseren. Daaronder staat een beschrijving als alternatief voor de letterlijke vertaling.\n\nRechtsonder vind je tot 3 knoppen.",
   "aboutDictionaryDrawerFilterButton": "Filterknop",
   "aboutDictionaryDrawerFilterButtonBody": "Hiermee bepaal je welke kaarten zichtbaar zijn en welke onderdelen en talen per kaart worden getoond.",
@@ -204,7 +158,6 @@
   "aboutIpaTitle": "Internationaal Fonetisch Alfabet (IPA)",
   "aboutIpaWhatIs": "Het Internationaal Fonetisch Alfabet (IPA) is een gestandaardiseerd systeem van fonetische notatie: één symbool per klank. Het wordt beheerd door de International Phonetic Association en wereldwijd gebruikt om de klanken van elke taal weer te geven. Met IPA kun je uitspraak precies en eenduidig lezen en produceren.",
   "aboutIpaWhyEssential": "Bij taalverwerving is IPA onmisbaar omdat het een consistent doel voor uitspraak biedt ongeacht accent of taal, de kloof tussen spelling en klank overbrugt (vooral bij onregelmatige schrijfwijzen), zelfcorrectie en luisteroefeningen ondersteunt, en aansluit bij een uitspraak-eerst aanpak—zoals Talivo die op elke kaart gebruikt.",
-  "aboutLearnDrawerDescription": "Topic eilanden zijn verzamelingen kaarten waarmee je comfortabel over een bepaald onderwerp in je doeltaal kunt praten. Je topics zijn persoonlijk. Je kunt ook kant-en-klare topic eilanden van Talivo volgen. Topics die jij aanmaakt of volgt staan standaard in je woordenboek en in je lessen.",
   "aboutLearnIntro": "Hier leer je je kaarten, met al hun woordenschat en grammatica.\n\nLessen en herhalingen zijn bedoeld om je vertrouwd te maken met nieuwe vertalingen en ze in het langetermijngeheugen op te slaan. Kaarten worden in bakken geplaatst, zogeheten Leitner-bakken, en het doel is je kaarten omhoog te brengen om ze te laten 'afstuderen'.",
   "aboutLeitnerDescription": "Het Leitner-systeem is een leermethode met gespreide herhaling. Kaarten worden in bakken georganiseerd op basis van hoe goed je ze kent. Bij een goed antwoord gaan kaarten naar hogere bakken met langere herhalingsintervallen. Bij een fout antwoord gaan ze naar lagere bakken voor frequentere herhaling.",
   "aboutMissionIntro": "We willen mensen helpen een taal op een leuke en effectieve manier te leren. Zo doen we dat.",
@@ -230,7 +183,6 @@
   "aboutTimeUnitMonths": "maanden",
   "aboutTimeUnitWeek": "week",
   "aboutTimeUnitWeeks": "weken",
-  "aboutTopicIslandsDrawerDescription": "Hier groepeer je je kaarten in topic eilanden.\n\nTopic eilanden zijn verzamelingen kaarten waarmee je verwante kaarten bundelt in specifieke onderwerpen. Ze helpen je je leren te richten op bepaalde contexten en maken het mogelijk comfortabel over bepaalde onderwerpen te spreken.\n\nDenk aan alledaagse situaties in een restaurant, op werk of op reis. Of onderwerpen met specifieke woordenschat, zoals sport, cultuur, hobby's, enz. Je topic eilanden zijn persoonlijk: maak er zoveel als je wilt en voeg je eigen kaarten toe.\n\nBovenaan het topic eiland-scherm zie je je eigen topic eilanden. Maak nieuwe aan door op het '+' te tikken. Kies naam, beschrijving en één emoji. Je kunt kaarten toevoegen aan elk topic eiland dat je aanmaakt via de bewerkknop bij kaarten in je woordenboek.\n\nDaarnaast biedt Talivo kant-en-klare openbare topic eilanden. Als je ze volgt, worden hun kaarten automatisch aan je woordenboek en lessen toegevoegd.",
   "aboutTopicIslandsScience": "Topic eilanden",
   "aboutTopicIslandsScienceBody": "Bouw kleine eilandjes woordenschat en zinnen rond onderwerpen die voor jou belangrijk zijn – jezelf voorstellen, werk, reizen, bekende citaten of elk scenario dat je onder de knie wilt krijgen. Elk topic eiland houdt verwante taal bij elkaar zodat je in context kunt oefenen.",
   "aboutVersionLabel": "Versie {version}",
@@ -240,7 +192,6 @@
   "authChooseUsername": "Kies een gebruikersnaam",
   "authCreateAccountButton": "Account aanmaken",
   "authCreateAnAccount": "Account aanmaken",
-  "authCreatePasswordHint": "Kies een wachtwoord",
   "authDebugQuickLogin": "Debug: Snel inloggen",
   "authEmailLabel": "E-mail",
   "authEmailRequired": "E-mail is verplicht",
@@ -251,8 +202,6 @@
   "authPasswordLabel": "Wachtwoord",
   "authPasswordMin6Characters": "Wachtwoord moet minstens 6 tekens bevatten",
   "authPasswordsDoNotMatch": "Wachtwoorden komen niet overeen",
-  "authPleaseFillAllFields": "Vul alle velden in",
-  "authPleaseSelectNativeLanguage": "Selecteer een moedertaal",
   "authSelectLearningLanguage": "Selecteer leertaal",
   "authSelectNativeAndLearningLanguage": "Selecteer je moedertaal en leertaal",
   "authSelectNativeLanguage": "Selecteer moedertaal",
@@ -260,9 +209,6 @@
   "authSignUp": "Registreren",
   "authAccountNotFoundGoToSignUp": "Dit e-mailadres is niet geregistreerd. Ga naar het tabblad Registreren om een account aan te maken.",
   "authGoToSignUpButton": "Ga naar Registreren",
-  "authUsernameOrEmail": "Gebruikersnaam of e-mail",
-  "authUsernameOrEmailHint": "Voer je gebruikersnaam of e-mail in",
-  "authEmailLabel": "E-mail",
   "authEmailHint": "Voer je e-mailadres in",
   "authForgotPassword": "Wachtwoord vergeten?",
   "authForgotPasswordDialogTitle": "Wachtwoord resetten",
@@ -284,11 +230,9 @@
   "commonCopiedToClipboard": "Gekopieerd",
   "commonDeleteButton": "Verwijderen",
   "commonEditButton": "Bewerken",
-  "commonEmptyLabel": "Leeg",
-  "commonLoading": "Laden…",
   "commonMinutesShort": "{count} min",
   "commonPleaseEnterTitle": "Voer een titel in",
-  "commonRetry": "Opnieuw",
+  "commonRetry": "Opnieuw proberen",
   "commonSaveButton": "Opslaan",
   "commonSummaryCreated": "Gemaakt",
   "commonSummaryGraduated": "Afgestudeerd",
@@ -297,17 +241,7 @@
   "commonTutorialDone": "Klaar",
   "commonTutorialNext": "Volgende",
   "commonTutorialPrevious": "Vorige",
-  "commonTutorialTapToContinue": "Tik ergens om door te gaan.",
-  "lemmaActionEditLemma": "Vertaling bewerken",
-  "lemmaActionEditHint": "Bewerk zin, IPA en beschrijving.",
-  "lemmaActionRegenerateAi": "Opnieuw genereren met AI",
-  "lemmaActionRegenerateAiHint": "Gebruikt 1 dagelijkse quota.",
-  "lemmaActionRegenerateSound": "Geluid opnieuw genereren",
-  "lemmaActionRegenerateSoundHint": "Audio voor deze kaart opnieuw opnemen.",
-  "lemmaActionRegenerateLabel": "Regenereren",
-  "lemmaActionSoundLabel": "Geluid",
   "lemmaActionGrammarLabel": "Micro-artikelen",
-  "learnHubOtherSectionTitle": "Overige inhoud",
   "grammarBreakdownTitle": "Grammaticale ontleding",
   "grammarBreakdownTooltip": "Grammaticale ontleding",
   "grammarBreakdownSignInRequired": "Log in om de grammaticale ontleding te zien",
@@ -317,22 +251,8 @@
   "grammarBreakdownAdminRegenerateSheetTitle": "Ontleding opnieuw genereren",
   "grammarBreakdownAdminRegenerateSheetBody": "Haalt een nieuwe ontleding van de server. Admin-accounts hebben geen daglimiet.",
   "grammarBreakdownAdminRegenerateButton": "Opnieuw genereren",
-  "commonClose": "Sluiten",
-  "lemmaEditPhraseLabel": "Zin",
-  "lemmaEditIpaLabel": "IPA",
-  "lemmaEditDescriptionLabel": "Beschrijving",
-  "lemmaGenerateIpaTooltip": "Genereer IPA op basis van de zin",
-  "lemmaGenerateDescriptionTooltip": "Genereer beschrijving op basis van de zin",
-  "lemmaGenerateIpaSuccess": "IPA gegenereerd.",
-  "lemmaGenerateDescriptionSuccess": "Beschrijving gegenereerd.",
-  "lemmaGenerateIpaErrorUnknown": "IPA genereren mislukt.",
-  "lemmaGenerateDescriptionErrorUnknown": "Beschrijving genereren mislukt.",
-  "lemmaEditSaved": "Vertaling bijgewerkt.",
-  "lemmaRegenerateAiSuccess": "Vertaling gegenereerd.",
-  "lemmaRegenerateSoundSuccess": "Audio gegenereerd.",
   "lemmaRegenerateQuotaExceeded": "Geen kaarten meer vandaag. Probeer het morgen opnieuw.",
   "lemmaRegenerateError": "Kaart opnieuw genereren mislukt: {error}",
-  "lemmaRegenerateSoundError": "Audio opnieuw genereren mislukt: {error}",
   "createAdvancedLabel": "Geavanceerd",
   "createAttributionHint": "bijv. auteur of fotocredit",
   "createAttributionLabel": "Bron",
@@ -344,20 +264,13 @@
   "createCaptionRequired": "Voer een onderschrift in",
   "createLoggedOutCaption": "Log in om je kaarten te maken",
   "createLoggedOutCaptionPlaceholder": "Maak je eigen kaarten",
-  "createCardAvailableInDictionarySoon": "Je kaart is binnenkort beschikbaar in het woordenboek.",
   "createCardButton": "Kaart maken",
-  "createCardCreatedInMultiple": "Deze kaart wordt gemaakt in {languages}.\nWijzig je talen in Profiel > Instellingen.",
   "createCardCreatedInConnector": "en ",
   "createCardCreatedInPrefix": "Deze kaart wordt gemaakt in ",
   "createCardsCreatedInPrefix": "Deze kaarten worden gemaakt in ",
-  "createCardCreatedInSingle": "Deze kaart wordt gemaakt in {language}.\nWijzig je talen in Profiel > Instellingen.",
   "createCardCreatedInSuffix": " Wijzig je talen in Profiel > Instellingen.",
   "createCardTitle": "Maak één of meerdere kaarten",
-  "createCardsRemainingToday": "Je kunt vandaag nog {count} kaarten maken.",
   "createCardsButton": "Kaarten maken",
-  "createDrawerTitle": "Maken",
-  "createDrawerCardsForTopics": "{count} kaart(en) voor onderwerpe(n)",
-  "createDrawerNoTopics": "{count} kaart(en) (geen onderwerp gekozen)",
   "createDrawerIncompleteSlot": "1 kaart heeft een afbeelding en/of onderschrift nodig.",
   "createDrawerIncompleteSlots": "{count} kaarten hebben een afbeelding en/of onderschrift nodig.",
   "createGenerateCaptions": "Onderschriften genereren",
@@ -367,12 +280,7 @@
   "createGenerateCaptionThisImageOnly": "Alleen deze afbeelding",
   "createGenerateCaptionAllWithoutCaption": "Alle afbeeldingen zonder onderschrift",
   "createGenerateCaptionAddImageFirst": "Voeg eerst een afbeelding toe.",
-  "createCardsCreated": "{count} kaart(en) gemaakt. ",
-  "createAddAnotherCard": "Nog een kaart toevoegen",
   "createMaxCardsPerBatchHint": "Je kunt maximaal 20 kaarten tegelijk maken.",
-  "createImageLimitReachedFree": "Kaartlimiet bereikt. Word Premium om meer te maken.",
-  "createChangesSaved": "Wijzigingen opgeslagen.",
-  "createConceptButton": "Begrip maken",
   "createConceptDeleteMessage": "Weet je zeker dat je dit begrip wilt verwijderen? Dit verwijdert alle kaarten en het bijbehorende begrip.",
   "createConceptDeleteTitle": "Begrip verwijderen",
   "createConceptDeletedSuccessfully": "Concept succesvol verwijderd",
@@ -383,7 +291,9 @@
   "createTopicIslandsLimitReached": "Als gratis gebruiker heb je het maximum van {limit} topic eilanden bereikt. Word premium lid voor onbeperkte topic eilanden.",
   "@createTopicIslandsLimitReached": {
     "placeholders": {
-      "limit": { "type": "int" }
+      "limit": {
+        "type": "int"
+      }
     }
   },
   "createDescriptionHint": "Optioneel: geslacht, formaliteit, register, enz.",
@@ -400,9 +310,6 @@
   "createImagePickError": "Fout bij kiezen/uploaden van afbeelding",
   "createImageUploadFailed": "Upload van afbeelding mislukt",
   "createImageUploadSuccess": "Afbeelding succesvol geüpload",
-  "createNotifiedWhenCardUpdated": "Je krijgt een melding wanneer de kaart is bijgewerkt.",
-  "createNotifyWhenCardReady": "Je krijgt een melding wanneer je kaart klaar is.",
-  "createPhotoDateAndTimeLabel": "Datum en tijd foto",
   "createScreenDescription": "Maak nieuwe flitskaarten met begrippen en zinnen in elke taal. Voeg afbeeldingen en audio toe om je leerervaring te verrijken.",
   "createScreenTitle": "Flitskaarten maken",
   "createSetPhotoDateAndTime": "Stel datum en tijd in",
@@ -411,17 +318,10 @@
   "createTutorialImage": "Tik op de afbeeldingsvoorvertoning om tot 20 afbeeldingen uit je galerij te kiezen.",
   "createTutorialIntro": "Maak een kaart\n\nHier maak je nieuwe kaarten. Voeg een willekeurig aantal afbeeldingen toe, schrijf of genereer onderschriften in elke taal en wijs optioneel topic eilanden toe.\n\nJe kaart wordt gegenereerd met vertalingen, IPA-symbolen, beschrijvingen en audio. Als ze klaar zijn, verschijnen ze in je woordenboek.",
   "createTutorialTopics": "Maak optioneel topic eilanden om je kaarten te categoriseren.",
-  "dictionaryCardsLeftForGenerationToday": "Je hebt vandaag nog {count} kaart(en) over voor generatie",
-  "dictionaryConceptCardBeingUpdated": "Kaart wordt bijgewerkt…",
   "dictionaryCardShowMore": "Meer tonen",
   "dictionaryCardShowLess": "Minder tonen",
   "dictionaryCardsFabLearningMode": "Leren",
   "dictionaryCardsFabTestingMode": "Testen",
-  "dictionaryCardsSnackbarComprehensionMode": "Leren",
-  "dictionaryCardsSnackbarReproductionMode": "Testen",
-  "dictionaryConceptCardDeletedHint": "Ze is misschien verwijderd.",
-  "dictionaryConceptCardNotFound": "Deze kaart is niet gevonden",
-  "dictionaryConceptNotFound": "Begrip niet gevonden",
   "dictionaryConceptPlural": "concepten",
   "dictionaryConceptSingular": "concept",
   "dictionaryExportBackLabel": "Achterkant:",
@@ -435,7 +335,9 @@
   "dictionaryExportWeeklyLimitReached": "Als gratis gebruiker kun je maximaal {limit} per week exporteren. Word premium voor onbeperkt exporteren en aangepast kaartontwerp.",
   "@dictionaryExportWeeklyLimitReached": {
     "placeholders": {
-      "limit": { "type": "int" }
+      "limit": {
+        "type": "int"
+      }
     }
   },
   "dictionaryExportArrangeForA4": "Rangschikken voor A4-afdruk",
@@ -448,51 +350,27 @@
   "dictionaryLongPressEditDisabled": "Je kunt alleen kaarten bewerken die je zelf hebt gemaakt of kaarten van topic-eilanden die met jou zijn gedeeld als mede-eigenaar.",
   "dictionaryLongPressLearnSetLanguage": "Stel je leertaal in bij Profiel om deze kaart te leren.",
   "dictionaryLongPressLearnNoLemma": "Voeg eerst een vertaling in je leertaal toe.",
-  "dictionaryLongPressLearnAlreadyLearning": "Deze kaart zit al in je leervoortgang.",
   "dictionaryLogInToBrowseCards": "Log in om je kaarten te bekijken",
   "dictionaryFlashcardsExportedSuccessfully": "Flashcards succesvol geëxporteerd",
-  "dictionaryGenerateError": "Fout: {error}",
-  "dictionaryGenerateLemmasButton": "Kaart genereren",
-  "dictionaryGenerateOnlyOwnCardsHint": "Alleen je eigen kaarten met de huidige filters worden meegenomen",
-  "dictionaryGenerateStarting": "Starten…",
-  "dictionaryGenerateWithAITitle": "Genereren met AI",
-  "dictionaryGenerationRequestedForCards": "Generatie aangevraagd voor {count} kaart(en)",
   "dictionaryGeneratingLemmas": "Kaart genereren",
   "dictionaryCardContentPending": "Vertaling in afwachting",
-  "dictionaryCancelling": "Annuleren…",
-  "dictionaryGenerationCancelled": "Generatie geannuleerd",
-  "dictionaryGenerationComplete": "Generatie voltooid",
-  "dictionaryFinishingCurrentCard": "Huidige kaart afronden: {term}",
-  "@dictionaryFinishingCurrentCard": {"placeholders": {"term": { "type": "Object" }}},
-  "dictionaryFinishingCurrentCardShort": "Huidige kaart afronden…",
-  "dictionaryLastCard": "Laatste kaart: {term}",
-  "@dictionaryLastCard": {"placeholders": {"term": { "type": "Object" }}},
-  "dictionaryNotifiedWhenReady": "Je krijgt een melding wanneer het klaar is.",
-  "dictionaryWaitingForCurrentCard": "Wachten tot de huidige kaart klaar is, daarna stopt de generatie.",
-  "dictionaryProcessingOf": "Verwerken {current} van {total}",
-  "@dictionaryProcessingOf": {"placeholders": {"current": { "type": "Object" }, "total": { "type": "Object" }}},
-  "dictionaryCardsGeneratedOf": "{processed} van {total} kaarten gegenereerd",
-  "@dictionaryCardsGeneratedOf": {"placeholders": {"processed": { "type": "Object" }, "total": { "type": "Object" }}},
-  "dictionaryDismiss": "Sluiten",
   "dictionaryHowToUseDictionary": "Hoe gebruik je het Woordenboek",
-  "dictionaryLemmaGeneratedWithRemaining": "{count} kaart(en) gegenereerd. Vandaag nog {remaining} kaarten over.",
   "dictionaryNoConceptsToExport": "Geen concepten gevonden om te exporteren met de huidige filters",
-  "dictionaryNoLanguagesAvailable": "Geen talen beschikbaar",
   "dictionaryScreenDescription": "Blader en beheer je woordenschat. Zoek, filter en orden je flitskaarten op topic eilanden, taal en meer.",
   "dictionarySetNativeAndLearningLanguageToExport": "Schakel minimaal twee talen in bij de zichtbaarheidsinstellingen van het filter om te exporteren.",
-  "dictionaryTutorialExport": "Exporteer de zichtbare kaarten naar een handig PDF-formaat om te printen!",
   "dictionaryTutorialFilter": "Filter welke kaarten worden getoond op onderwerp, leerstatus en zoekopdracht.",
-  "dictionaryTutorialGenerate": "Genereer hier kaarten voor nieuwe talen!",
   "dictionaryTutorialGenerated": "Dit is het gegenereerde deel: de vertaling, IPA-uitspraaksymbolen en een beschrijving, standaard in zowel je moedertaal als je leertaal.",
   "dictionaryTutorialImageCaption": "Dit is de afbeelding en het onderschrift die jij (of iemand anders) hebt ingevoerd.",
   "dictionaryTutorialIntro": "Woordenboek\n\nDit is je Woordenboek – alle kaarten die je leert op één plek.\n\nBlader en zoek in je kaarten, filter op onderwerp of status, en genereer of exporteer content.",
   "dictionaryVisibilityLabel": "Zichtbaarheid",
-  "dictionaryVisibilityLanguageLabel": "TAAL",
   "dictionaryVisibilitySortLabel": "SORTEREN",
+  "dictionarySortRandom": "Willek.",
+  "dictionarySortAlphabetical": "A-Z",
+  "dictionarySortRecent": "Nieuw",
+  "dictionarySortOldest": "Oud",
   "filterAllOff": "Alles uit",
   "filterAllOn": "Alles aan",
   "filterCardFiltersTitle": "Kaartfilters",
-  "filterCardFiltersSubtitle": "Deze filters gelden voor zowel je kaartoverzicht als lessen",
   "filterFiltersTitle": "Filters",
   "filterSheetCountPair": "{filtered} van {total}",
   "@filterSheetCountPair": {
@@ -509,13 +387,11 @@
   "filterNoTopicChip": "Geen onderwerp",
   "filterNoTopicDescription": "Kaarten die niet bij een topic eiland horen",
   "filterSearchHint": "Zoeken...",
-  "filterSearchSectionLabel": "ZOEKEN",
   "filterStatusDue": "Te herhalen",
   "filterStatusGraduated": "Afgestudeerd",
   "filterStatusLearning": "Leren",
   "filterStatusNew": "Nieuw",
   "filterStatusSectionLabel": "STATUS",
-  "filterTopicsSectionLabel": "ONDERWERPEN",
   "langAr": "Arabisch (MSA)",
   "langEg": "Arabisch (Egyptisch)",
   "langPd": "Arabisch (Palestijns)",
@@ -620,7 +496,6 @@
   "langUs": "Engels (Amerikaans)",
   "langNd": "Nederlands (Nederland)",
   "leaderboardCountLabelCards": "kaarten",
-  "leaderboardCountLabelWords": "woorden",
   "leaderboardErrorLoadingLeaderboards": "Fout bij laden ranglijsten",
   "leaderboardFilterAllLanguages": "Alle talen",
   "leaderboardFilterTooltip": "Filter",
@@ -629,74 +504,58 @@
   "leaderboardLeaderboardGraduated": "Afgestudeerd",
   "leaderboardLeaderboardLearning": "Leren",
   "leaderboardLeaderboardLoadFailed": "Ranglijst laden mislukt",
-  "leaderboardLeaderboardWords": "Woorden",
   "leaderboardPleaseLogInToViewProfiles": "Log in om profielen te bekijken",
-  "leaderboardRankingsTitle": "Ranglijsten",
   "leaderboardTimeFrameThisYear": "Jaar",
   "leaderboardTimeFrameThisMonth": "Maand",
   "leaderboardTimeFrameThisWeek": "Week",
   "leaderboardNext": "Volgende",
-  "leaderboardNextWeek": "Volgende week",
-  "leaderboardNextMonth": "Volgende maand",
-  "leaderboardNextYear": "Volgend jaar",
   "leaderboardPrevious": "Vorige",
-  "leaderboardPreviousWeek": "Vorige week",
-  "leaderboardPreviousMonth": "Vorige maand",
-  "leaderboardPreviousYear": "Vorig jaar",
   "leaderboardUnknownError": "Onbekende fout",
   "leaderboardPremiumTrophiesMessage": "Iedereen kan meedoen aan de ranglijsten. Premiumgebruikers zien hun trofeeën op de profielpagina.",
   "learnDueForReview": "Te doen",
-  "learnDueForReviewNextIn": "Te herhalen (volgende {time})",
   "learnBinWithNewCards": "Nieuwe kaarten",
   "learnBinDrawerEmptyTitle": "Geen kaarten in deze bak",
   "learnBinDrawerEmptyHint": "Herhaal kaarten uit de vorige bak om ze hier te zien",
   "learnReviewInTime": "Herhalingstijd: {time}",
   "learnGraduatedCards": "Afgerond",
   "learnHowToUseLearn": "Hoe gebruik je het Leerscherm",
-  "learnHowToUseGrammarCatalog": "Hoe de grammaticacatalogus werkt",
   "learnLearningCards": "Lerend",
   "learnNewCards": "Nieuw",
+  "learnCardsPerBinTitle": "Kaart en bakken",
   "learnStartNewCards": "Nieuwe kaarten leren",
   "learnStartPracticeLearnedCards": "Geleerde kaarten oefenen",
   "learnStartReviewDueCards": "Te herhalen kaarten",
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
-      "cardsToLearn": { "type": "int" }
+      "cardsToLearn": {
+        "type": "int"
+      }
     }
   },
   "learnStartNewCardsSmallPrint": "Afgestemde les van {cardsToLearn} groene kaarten",
   "@learnStartPracticeLearnedCardsSmallPrint": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "learnStartPracticeLearnedCardsSmallPrint": "Vrij oefenen met {count} blauwe kaarten",
   "learnStartReviewDueCardsSmallPrint": "Retentietest op vaste herhaaltijden",
-  "learnStartReviewDueCardsNextIn": "Herhaal over {time}",
+  "learnFinishLesson": "Les afronden",
   "learnReportPerfectLessonMessage": "Perfecte les. Je hebt alle kaarten zonder hints of fouten beantwoord.",
-  "learnNextReviewAt": "Volgende herhaling: {time}",
-  "learnReadyToLearn": "Klaar om te leren",
-  "learnReviewBins": "Herhalingsbakken",
-  "learnCardsPerLeitnerBin": "Kaarten per Leitner-bak",
   "learnScreenDescription": "Oefen je flitskaarten met gespreide herhaling. Start een les om nieuwe kaarten te leren of wat je al kent te versterken.",
-  "learnShowAllBins": "Alle bakken tonen",
   "learnStartLesson": "Les starten",
-  "learnStartReview": "Herhaling starten",
   "learnTotalLabel": "Totaal",
   "learnTutorialBins": "Dit zijn je Leitner-bakken. Je kaarten starten in de bak met nieuwe kaarten en schuiven geleidelijk omhoog terwijl je leert. Elke bak heeft een langere herhaaltijd. Bereik bak 10 om een kaart te laten afstuderen!",
   "learnTutorialCounters": "Dit geeft je een overzicht van hoeveel kaarten nieuw zijn, hoeveel je aan het leren bent, hoeveel zijn afgestudeerd en hoeveel klaarstaan voor herhaling.",
-  "learnTutorialFilters": "Filter je kaarten om te focussen op een topic eiland of op kaarten met een bepaalde status.",
   "learnTutorialIntro": "Dit is je leerhub. Leer je kaarten en werk ze omhoog door je Leitner-bakken door oefeningen te doen.",
-  "learnTutorialStart": "Tik hier om lessen te starten. Lessen zijn altijd ofwel 1) nieuwe kaarten leren, 2) kaarten herhalen die aan de beurt zijn om te leren, of 3) andere kaarten oefenen. Het lestype wordt automatisch gekozen.",
   "learnTutorialLearnBinButton": "Leer 4 nieuwe kaarten in een afgestemde les die het onthouden maximaliseert.",
   "learnTutorialPracticeButton": "Oefen vrij met je geleerde kaarten, zonder resultaten bij te houden.",
   "learnTutorialFilterButton": "Filter je lessen om te focussen op specifieke kaarten of onderwerpen.",
-  "learnTutorialLanguageFeatures": "Tik hier om verschillende taalkenmerken te leren, zoals grammatica en uitspraaktips. Per taal is er een reeks artikelen die je kaarten ondersteunt.",
   "learnTutorialDueButton": "Test hoe goed je onthoudt door kaarten te herhalen die aan de beurt zijn, op vaste intervallen. Als je herhalingen goed gaan, schuiven je kaarten door naar de volgende bakken.",
-  "learnZoomToLearningBins": "Inzoomen op leerbakken (1–9)",
   "learnLogInToSeeProgress": "Log in om je eigen voortgang te zien",
   "learnClozeFreeInputHintFullSentence": "Typ de volledige zin in {language}",
-  "learnClozeFreeInputHintWord": "Typ het woord in {language}",
   "learnClozeFreeInputHintScript": "Typ {script}",
   "navCreate": "Maken",
   "navCards": "Kaarten",
@@ -706,28 +565,19 @@
   "navProfile": "Profiel",
   "navTopicIslands": "Topics",
   "notificationBatchReady": "Batch klaar",
-  "notificationCardReady": "Je kaart is klaar",
-  "notificationCardUpdated": "Je kaart is bewerkt",
-  "notificationFollowedTopic": "{username} volgt je onderwerp \"{topicName}\"",
-  "notificationLemmaDone": "Kaartgeneratie voltooid",
   "notificationBatchCardsUpdated": "{count} kaarten bijgewerkt",
   "notificationBatchOneCardUpdated": "1 kaart bijgewerkt",
   "notificationNewLanguagesGenerated": "Nieuwe talen gegenereerd",
   "notificationMarkAllAsRead": "Alles als gelezen markeren",
   "notificationNoNotificationsYet": "Nog geen meldingen",
-  "notificationSharedTopic": "{username} heeft \"{topicName}\" met je gedeeld",
   "notificationTopicShareRequestReceivedTitle": "{username} heeft een topic-eiland met je gedeeld",
   "notificationTopicShareRequestAcceptedTitle": "{username} heeft je deelverzoek geaccepteerd",
   "notificationTopicShareRequestDeclinedTitle": "{username} heeft je deelverzoek afgewezen",
   "notificationTopicShareAccessRemovedTitle": "{username} heeft je toegang tot een topic-eiland verwijderd",
   "notificationTopicShareMadeCoOwnerTitle": "{username} heeft je co-eigenaar van een topic-eiland gemaakt",
   "notificationTopicShareMadeViewerTitle": "{username} heeft je kijker van een topic-eiland gemaakt",
-  "notificationTapToGoToDictionary": "Tik om naar Woordenboek te gaan",
-  "notificationTapToOpenCard": "Tik om kaart te openen",
-  "notificationTapToOpenTopic": "Tik om onderwerp te openen",
   "notificationTapToGoToLearn": "Tik om naar Leren te gaan",
   "notificationTapToView": "Tik om te bekijken",
-  "notificationTapToViewTrophy": "Tik om trofee te bekijken",
   "notificationTrophyAllLanguages": "Alle talen",
   "notificationTrophyEarned": "Je hebt een trofee verdiend!",
   "notificationTrophyPeriodMonth": "Maand",
@@ -735,33 +585,21 @@
   "notificationTrophyPeriodYear": "Jaar",
   "profileAccountError": "Fout: {error}",
   "profileAccountTab": "Account",
-  "profileAppleAccountLinked": "Apple-account gekoppeld",
   "profileCannotUnlink": "Kan niet ontkoppelen",
-  "profileCardsMade": "Kaarten gemaakt",
-  "profileCardsPerDayLimit": "Maximaal {count} kaarten per dag.",
-  "profileCardsTodayQuota": "Je kunt vandaag nog {remaining} van de {limit} kaarten maken.",
-  "profileExportQuotaResetsOn": "Reset op {date}.",
-  "profileExportQuotaUnlimited": "Onbeperkt exporteren.",
-  "profileExportsPerWeekLimit": "Maximaal {count} export(s) per week.",
-  "profileExportsThisWeekQuota": "Je hebt deze week nog {remaining} van de {limit} exports over.",
   "profileConfirmNewPassword": "Bevestig nieuw wachtwoord",
   "profileCurrentPassword": "Huidig wachtwoord",
   "profileCurrentPasswordRequired": "Huidig wachtwoord is verplicht om te wijzigen",
   "profileEmailAndPassword": "E-mail en wachtwoord",
   "profileErrorCheckingUsername": "Fout bij controleren gebruikersnaam",
   "profileExerciseCalendar": "Oefenkalender",
-  "profileTrophies": "Trofeeën",
   "profileTrophiesEmpty": "Nog geen trofeeën. Bereik de top van het klassement om ze te verdienen!",
   "profileFailedToLink": "Koppelen mislukt",
   "profileFailedToUpdateLanguages": "Talen bijwerken mislukt",
   "profileFailedToUpdateProfile": "Profiel bijwerken mislukt",
   "profileFree": "Gratis",
   "profileFullNameLabel": "Volledige naam",
-  "profileGoogleAccountLinked": "Google-account gekoppeld",
-  "profileJoin": "Word lid",
-  "profileLeaderboards": "Ranglijsten",
+  "profileCommunity": "Gemeenschap",
   "profileLink": "Koppelen",
-  "profileLinked": "Gekoppeld",
   "profileLogout": "Uitloggen",
   "profileNewPassword": "Nieuw wachtwoord",
   "profilePleaseWaitUsernameCheck": "Wacht op controle beschikbaarheid gebruikersnaam",
@@ -772,15 +610,12 @@
   "profileUnlink": "Ontkoppelen",
   "profileUnlinkAccountMessage": "{provider} als inlogmethode verwijderen? Je hebt minstens één methode nodig om in te loggen.",
   "profileUnlinkAccountTitle": "Account ontkoppelen",
-  "profileUnlinked": "Ontkoppeld",
   "profileUsernameLabel": "Gebruikersnaam",
   "profileUsernameMax50": "Gebruikersnaam mag maximaal 50 tekens bevatten",
   "profileUsernameMin3": "Gebruikersnaam moet minstens 3 tekens bevatten",
   "profileUsernameNotAvailable": "Gebruikersnaam is niet beschikbaar",
   "profileUsernameRequired": "Gebruikersnaam is verplicht",
   "settingsAppSettingsTab": "App",
-  "settingsAppAndProfileTab": "App & Profiel",
-  "settingsAppLanguage": "Apptaal",
   "settingsAppLanguageDutch": "Nederlands (Vlaams)",
   "settingsAppLanguageEnglish": "Engels (Brits)",
   "settingsAppLanguageLithuanian": "Litouws",
@@ -789,10 +624,6 @@
   "settingsAppearanceLight": "Licht",
   "settingsAppearanceDark": "Donker",
   "settingsAppearanceDevice": "Apparaat",
-  "settingsDarkTheme": "Donker thema",
-  "settingsLearningLanguage": "Leertaal",
-  "settingsNativeLanguage": "Moedertaal",
-  "settingsLanguagesHeader": "Talen",
   "settingsLanguageLabelApp": "App-taal",
   "settingsLanguageLabelNative": "Moedertaal",
   "settingsLanguageLabelLearning": "Leertaal",
@@ -814,15 +645,11 @@
   },
   "settingsNotificationsCardsDueMessageFallback": "Er wachten kaarten op herhaling!",
   "settingsNotificationsDailyReminder": "Dagelijkse herinnering",
-  "settingsNotificationsDailyReminderMessage": "Je dagelijkse portie taal leren!",
-  "settingsNotificationsDailyReminderTime": "Tijd dagelijkse herinnering",
   "settingsNotificationsTrophies": "Trofeeën en onderscheidingen",
-  "settingsNotificationsTrophiesMessage": "Wanneer je een wekelijkse, maandelijkse of jaarlijkse trofee verdient",
   "settingsNotificationsSharing": "Onderwerp delen",
   "settingsNotificationsFriendRequests": "Vriendschapsverzoeken",
   "topicsAccessRemovedFor": "Toegang verwijderd voor {name}",
   "topicsAddPhrasesToTopicHint": "Voeg zinnen toe aan dit topic eiland om ze hier te zien",
-  "topicsCouldNotLoadTopic": "Topic kon niet worden geladen",
   "topicsDeleteTopicButton": "Verwijderen",
   "topicsDeleteCardsInTopicQuestion": "Wil je de kaarten in dit topic ook verwijderen?",
   "topicsDeleteTopicConfirmMessage": "Weet je zeker dat je dit topic eiland wilt verwijderen? Dit kan niet ongedaan worden gemaakt.",
@@ -858,7 +685,6 @@
     }
   },
   "topicsCancelShareRequestButton": "Verzoek annuleren",
-  "topicsEditTopicIslandTitle": "Topic eiland bewerken",
   "topicsErrorLoadingItems": "Fout bij laden van items",
   "topicsFailedToShare": "Delen mislukt",
   "topicsFailedToUnshare": "Delen ongedaan maken mislukt",
@@ -866,29 +692,28 @@
   "topicsFollowUpdateFailed": "Volgstatus bijwerken mislukt",
   "topicsMakeTopicPrivateMessage": "Dit topic heeft {count} volger(s). Privé maken verwijdert alle volgers. Doorgaan?",
   "topicsMakeTopicPrivateTitle": "Topic privé maken?",
-  "topicsMakeTopicPublicMessage": "Dit topic eiland is gedeeld met {count} gebruiker(s). Openbaar maken verwijdert alle delingen. Doorgaan?",
   "topicsMakeTopicPublicConfirmMessage": "Openbaar maken verwijdert alle delingen. Doorgaan?",
   "topicsMakeTopicPublicTitle": "Topic openbaar maken?",
   "topicsNoItemsInTopic": "Geen items in dit topic eiland",
-  "topicsNoOtherUsersToShareWith": "Geen andere gebruikers om mee te delen.",
   "topicsNoCommunityDecksAvailable": "No community decks available",
   "topicsNoUsersMatchSearch": "Geen gebruikers gevonden.",
   "topicsNotSharedWithAnyone": "Nog met niemand gedeeld.",
   "topicsPleaseLogInToCreateTopics": "Log in om topic eilanden aan te maken",
-  "topicsPleaseLogInToViewTopic": "Log in om topic eilanden te bekijken",
   "topicsPrivateLabel": "Privé",
   "topicsPublicLabel": "Openbaar",
   "topicsCommunityDecks": "Community decks",
   "topicsPublicDeckSentences": "Sentences",
   "topicsPublicDeckWords": "Words",
-  "topicsTopicDecks": "Topic Decks",
   "topicsNoTopicDecksAvailable": "No topic decks available",
+  "communityLeaderboardsTab": "Ranglijsten",
+  "communityFriendsTitle": "Vrienden",
+  "communityNoFriendsYet": "Nog geen vrienden.",
+  "communityNoFriendsMatchSearch": "Geen vrienden komen overeen met je zoekopdracht.",
+  "communityNoLanguageLearnersYet": "Geen taalleerders gevonden.",
+  "communityNoLanguageLearnersMatchSearch": "Geen taalleerders komen overeen met je zoekopdracht.",
   "topicsRemoveAccessTooltip": "Toegang verwijderen",
-  "topicsScreenDescription": "Beheer je persoonlijke topic eilanden en ontdek kant-en-klare topic eilanden van Talivo.",
-  "topicsSearchByNameOrUsername": "Zoeken op naam of gebruikersnaam",
   "topicsShareTooltip": "Delen",
   "topicsShareTopicIslandTitle": "Onderwerpeiland delen",
-  "topicsShareTopicTooltip": "Topic eiland delen",
   "topicsShareWith": "Delen met",
   "topicsSharedWith": "Gedeeld met",
   "topicsSharedWithUser": "Gedeeld met {username}",
@@ -897,10 +722,8 @@
   "topicsShareCoOwnerLabel": "Mede-eigenaar",
   "topicsShareCoOwnerDescription": "Ze kunnen kaarten in dit topic eiland toevoegen, bewerken en verwijderen.",
   "topicsShareViewerDescription": "Ze kunnen kaarten bekijken en leren, maar niet toevoegen, bewerken of verwijderen.",
-  "topicsShareCoOwnerIconTooltip": "Mede-eigenaar",
   "topicsShareChangeRoleIconTooltip": "Toegang wijzigen",
   "topicsShareConfirmButton": "Delen",
-  "topicsShowAll": "Alles tonen",
   "topicsShowLess": "Minder tonen",
   "topicsShowMore": "Meer tonen",
   "topicsTopicCreateFailed": "Topic aanmaken mislukt",
@@ -919,8 +742,6 @@
   "topicsTranslationDeleteFailed": "Vertaling verwijderen mislukt",
   "topicsTranslationDeletedSuccess": "Kaart succesvol verwijderd",
   "topicsUnfollowLabel": "Ontvolgen",
-  "topicsYourTopicsEmptyDescription": "Dit zijn je topic eilanden: door jou aangemaakt of kant-en-klare van Talivo die je volgt. Ze staan standaard in je woordenboek en in je lessen.",
-  "settingsDeleteAllDataSection": "Alle gegevens verwijderen",
   "settingsDeleteAllDataButton": "Alle mijn gegevens verwijderen (account behouden)",
   "settingsDeleteAllDataDialogTitle": "Alle gegevens verwijderen?",
   "settingsDeleteAllDataDialogBody": "Hiermee worden al je inhoud permanent verwijderd, maar je account blijft bestaan. Je kaarten, concepten, topics, foto's, profielfoto en naam worden verwijderd. Je kunt de app blijven gebruiken en zoals gewoonlijk inloggen. Dit kan niet ongedaan worden gemaakt.",
@@ -928,7 +749,6 @@
   "settingsDeleteAllDataConfirmHint": "DELETE DATA",
   "settingsDeleteAllDataSuccess": "Al je gegevens zijn verwijderd.",
   "settingsDeleteAllDataFailed": "Alle gegevens verwijderen mislukt",
-  "settingsDeleteAccountSection": "Account verwijderen",
   "settingsDeleteAccountButton": "Mijn account verwijderen",
   "settingsDeleteAccountDialogTitle": "Account verwijderen?",
   "settingsDeleteAccountDialogBody": "Hiermee wordt je account en al je gegevens permanent verwijderd: profiel, topic-abonnementen, lessen, oefeningen, kaarten en door jou aangemaakte concepten (waar niemand anders kaarten van heeft). Dit kan niet ongedaan worden gemaakt.",
@@ -942,38 +762,47 @@
   "premiumFree": "Gratis",
   "premiumMember": "Premium",
   "premiumTranslateLanguages": "100+ talen",
-  "premiumUnlimitedCards": "Onbeperkt kaarten",
   "premiumCreationLimit": "Kaarten per dag",
   "premiumCreationLimitFree": "{count} per dag",
   "@premiumCreationLimitFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumCreationLimitMember": "{count} per dag",
   "@premiumCreationLimitMember": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumAiImageCaption": "AI-afbeelding & bijschrift",
   "premiumAiImageCaptionFree": "{count} per dag",
   "@premiumAiImageCaptionFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumAiImageCaptionMember": "{count} per dag",
   "@premiumAiImageCaptionMember": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumExportPrint": "Exporteren en A7-kaarten printen",
   "premiumExportPrintFree": "{count} per week",
   "@premiumExportPrintFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumExportPrintMember": "Onbeperkt",
@@ -984,20 +813,26 @@
   "premiumGrammaticalBreakdownsFree": "{count} per dag",
   "@premiumGrammaticalBreakdownsFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumGrammaticalBreakdownsMember": "{count} per dag",
   "@premiumGrammaticalBreakdownsMember": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumTopicIslands": "Topic eilanden",
   "premiumTopicIslandsFree": "Tot {count}",
   "@premiumTopicIslandsFree": {
     "placeholders": {
-      "count": { "type": "int" }
+      "count": {
+        "type": "int"
+      }
     }
   },
   "premiumTopicIslandsMember": "Onbeperkt",
@@ -1011,10 +846,7 @@
   "premiumSectionPhysical": "Fysieke kaarten",
   "premiumSectionLessonsReviews": "Lessen & herhalingen",
   "premiumSectionTracking": "Voortgang",
-  "premiumSectionTopics": "Topic eilanden",
-  "premiumSectionProfile": "Profiel",
   "premiumInfoTranslateLanguages": "Er zijn meer dan 100 talen beschikbaar om kaarten in te maken, veel gesproken talen maar ook Latijn en Esperanto!",
-  "premiumInfoUnlimitedCards": "Er is geen limiet aan het aantal kaarten dat je kunt hebben.",
   "premiumInfoLessons": "Volg zo veel lessen als je wilt om je kaarten te oefenen.",
   "premiumInfoCreationLimit": "Voor Premium-gebruikers is er vrijwel geen limiet aan het aantal kaarten dat je per dag kunt maken.",
   "premiumInfoExportPrint": "Exporteer en print fysieke flitskaarten! Met opties om kaarten naar wens vorm te geven.",
@@ -1058,15 +890,21 @@
   "dictionaryLongPressReportDisabled": "Deze kaart heeft beide talen nodig om te melden.",
   "cardsOrAddFromCommunityDecks": "Or add cards from community decks",
   "cardsAddMoreFromCommunityDecks": "Add more cards from community decks",
-  "@grammarCatalogGroupReadProgress": {"placeholders": {"readCount": { "type": "int" }, "totalCount": { "type": "int" }}},
+  "@grammarCatalogGroupReadProgress": {
+    "placeholders": {
+      "readCount": {
+        "type": "int"
+      },
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
   "grammarCatalogGroupReadProgress": "{readCount} van {totalCount}",
   "grammarCatalogFavoritesSectionTitle": "Favorieten",
   "grammarCatalogFavoritesSectionSubtitle": "Verzamel hier je favoriete artikelen",
   "grammarCatalogResumeLearningSectionTitle": "Verder leren",
   "grammarCatalogStartLearningSectionTitle": "Begin met leren",
-  "grammarArticleFavoriteStarTooltip": "Favoriet",
-  "grammarArticleFavoriteFabShowFavorites": "Alleen favorieten",
-  "grammarArticleFavoriteFabShowAll": "Alles tonen",
   "grammarArticleButtonsAddToFavorites": "Toevoegen aan favorieten",
   "grammarArticleButtonsRemoveFromFavorites": "Verwijderen uit favorieten",
   "grammarArticleButtonsMarkAsRead": "Markeren als gelezen",
@@ -1075,13 +913,12 @@
   "grammarArticleButtonsNextArticleCaption": "{title}",
   "@grammarArticleButtonsNextArticleCaption": {
     "placeholders": {
-      "title": { "type": "String" }
+      "title": {
+        "type": "String"
+      }
     }
   },
-  "offlineYouAreOffline": "Je bent offline",
   "offlineReconnectToContinue": "Maak opnieuw verbinding om door te gaan.",
   "offlineReconnectAndRetry": "Maak opnieuw verbinding en probeer opnieuw.",
-  "offlineActionUnavailable": "Niet beschikbaar offline",
-  "offlinePlaceholderTitle": "Geen verbinding",
-  "commonRetry": "Opnieuw proberen"
+  "offlinePlaceholderTitle": "Geen verbinding"
 }

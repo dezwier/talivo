@@ -124,12 +124,6 @@ abstract class AppLocalizations {
   /// **'This is where you create your cards.\n\nPick any image from your gallery and add a caption in any language of your choice. We recommend starting with short phrases and introducing new vocabulary as you go. There are hardly any limits, so let your creativity flow.\n\nCards can be enriched with topic decks, optional context (for more accurate translations), and an optional source (e.g. author, shown on the card).\n\nOnce ready, hit the \'Create\' button and your card will be generated in a few seconds. Head to Cards to see it.'**
   String get aboutCreateDrawerDescription;
 
-  /// No description provided for @aboutDictionaryDrawerDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'This is where you can browse and manage your cards.'**
-  String get aboutDictionaryDrawerDescription;
-
   /// No description provided for @aboutDictionaryDrawerIntro.
   ///
   /// In en, this message translates to:
@@ -237,12 +231,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In language acquisition, IPA is essential because it gives you a consistent target for pronunciation across accents and languages, bridges the gap between spelling and sound (especially in irregular orthographies), supports self-correction and listening practice, and aligns with a pronunciation-first approach—like the one Talivo uses on every card.'**
   String get aboutIpaWhyEssential;
-
-  /// No description provided for @aboutLearnDrawerDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic Decks are collections of cards that let you talk comfortably about a particular subject in your target language. Your topics are personal to you. You can also follow prebuilt topic decks from Talivo. Topics you create or follow appear in your dictionary and in your lessons by default.'**
-  String get aboutLearnDrawerDescription;
 
   /// No description provided for @aboutLearnIntro.
   ///
@@ -394,12 +382,6 @@ abstract class AppLocalizations {
   /// **'weeks'**
   String get aboutTimeUnitWeeks;
 
-  /// No description provided for @aboutTopicIslandsDrawerDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'This is where you group your cards into topic decks.\n\nTopic Decks are collections of cards that allow you to bundle related cards together into specific topics. They allow you to focus your learning to specific contexts, and enable you to speak comfortably about specific topics.\n\nThink of typical interactions at a restaurant, at work, or when travelling. Or topics with specific vocabulary, like sports, culture, hobbies, etc. Famous quotes, haikus, book titles, etc. Basically anything. Your topic decks are personal to you: create as many as you want and add your own cards to them.\n\nOn top of the Topic deck screen you\'ll see your own topic decks. Create new ones by tapping on the \'+\' sign. Choose name, description, and a single emoji. You can add cards to any topic deck that you create via the edit button on cards in your dictionary.\n\nIn addition, Talivo offers prebuilt community decks. Following them will automatically add their cards to your dictionary and lessons so you can learn from ready-made content.'**
-  String get aboutTopicIslandsDrawerDescription;
-
   /// No description provided for @aboutTopicIslandsScience.
   ///
   /// In en, this message translates to:
@@ -453,12 +435,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create an account'**
   String get authCreateAnAccount;
-
-  /// No description provided for @authCreatePasswordHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a password'**
-  String get authCreatePasswordHint;
 
   /// No description provided for @authDebugQuickLogin.
   ///
@@ -520,18 +496,6 @@ abstract class AppLocalizations {
   /// **'Passwords do not match'**
   String get authPasswordsDoNotMatch;
 
-  /// No description provided for @authPleaseFillAllFields.
-  ///
-  /// In en, this message translates to:
-  /// **'Please fill in all fields'**
-  String get authPleaseFillAllFields;
-
-  /// No description provided for @authPleaseSelectNativeLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Please select a native language'**
-  String get authPleaseSelectNativeLanguage;
-
   /// No description provided for @authSelectLearningLanguage.
   ///
   /// In en, this message translates to:
@@ -573,18 +537,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Go to Sign up'**
   String get authGoToSignUpButton;
-
-  /// No description provided for @authUsernameOrEmail.
-  ///
-  /// In en, this message translates to:
-  /// **'Username or Email'**
-  String get authUsernameOrEmail;
-
-  /// No description provided for @authUsernameOrEmailHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your username or email'**
-  String get authUsernameOrEmailHint;
 
   /// No description provided for @authEmailHint.
   ///
@@ -712,18 +664,6 @@ abstract class AppLocalizations {
   /// **'Edit'**
   String get commonEditButton;
 
-  /// No description provided for @commonEmptyLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Empty'**
-  String get commonEmptyLabel;
-
-  /// No description provided for @commonLoading.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading…'**
-  String get commonLoading;
-
   /// No description provided for @commonMinutesShort.
   ///
   /// In en, this message translates to:
@@ -790,71 +730,11 @@ abstract class AppLocalizations {
   /// **'Previous'**
   String get commonTutorialPrevious;
 
-  /// No description provided for @commonTutorialTapToContinue.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap anywhere to continue.'**
-  String get commonTutorialTapToContinue;
-
-  /// No description provided for @lemmaActionEditLemma.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit translation'**
-  String get lemmaActionEditLemma;
-
-  /// No description provided for @lemmaActionEditHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit phrase, IPA and description.'**
-  String get lemmaActionEditHint;
-
-  /// No description provided for @lemmaActionRegenerateAi.
-  ///
-  /// In en, this message translates to:
-  /// **'Regenerate with AI'**
-  String get lemmaActionRegenerateAi;
-
-  /// No description provided for @lemmaActionRegenerateAiHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Uses 1 daily quota.'**
-  String get lemmaActionRegenerateAiHint;
-
-  /// No description provided for @lemmaActionRegenerateSound.
-  ///
-  /// In en, this message translates to:
-  /// **'Regenerate sound'**
-  String get lemmaActionRegenerateSound;
-
-  /// No description provided for @lemmaActionRegenerateSoundHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Re-record audio for this card.'**
-  String get lemmaActionRegenerateSoundHint;
-
-  /// No description provided for @lemmaActionRegenerateLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Regenerate'**
-  String get lemmaActionRegenerateLabel;
-
-  /// No description provided for @lemmaActionSoundLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Sound'**
-  String get lemmaActionSoundLabel;
-
   /// No description provided for @lemmaActionGrammarLabel.
   ///
   /// In en, this message translates to:
   /// **'Micro Articles'**
   String get lemmaActionGrammarLabel;
-
-  /// No description provided for @learnHubOtherSectionTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Other content'**
-  String get learnHubOtherSectionTitle;
 
   /// No description provided for @grammarBreakdownTitle.
   ///
@@ -910,84 +790,6 @@ abstract class AppLocalizations {
   /// **'Regenerate'**
   String get grammarBreakdownAdminRegenerateButton;
 
-  /// No description provided for @commonClose.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get commonClose;
-
-  /// No description provided for @lemmaEditPhraseLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Phrase'**
-  String get lemmaEditPhraseLabel;
-
-  /// No description provided for @lemmaEditIpaLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'IPA'**
-  String get lemmaEditIpaLabel;
-
-  /// No description provided for @lemmaEditDescriptionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Description'**
-  String get lemmaEditDescriptionLabel;
-
-  /// No description provided for @lemmaGenerateIpaTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate IPA from phrase'**
-  String get lemmaGenerateIpaTooltip;
-
-  /// No description provided for @lemmaGenerateDescriptionTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate description from phrase'**
-  String get lemmaGenerateDescriptionTooltip;
-
-  /// No description provided for @lemmaGenerateIpaSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'IPA generated.'**
-  String get lemmaGenerateIpaSuccess;
-
-  /// No description provided for @lemmaGenerateDescriptionSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Description generated.'**
-  String get lemmaGenerateDescriptionSuccess;
-
-  /// No description provided for @lemmaGenerateIpaErrorUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to generate IPA.'**
-  String get lemmaGenerateIpaErrorUnknown;
-
-  /// No description provided for @lemmaGenerateDescriptionErrorUnknown.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to generate description.'**
-  String get lemmaGenerateDescriptionErrorUnknown;
-
-  /// No description provided for @lemmaEditSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Translation updated.'**
-  String get lemmaEditSaved;
-
-  /// No description provided for @lemmaRegenerateAiSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Translation regenerated.'**
-  String get lemmaRegenerateAiSuccess;
-
-  /// No description provided for @lemmaRegenerateSoundSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio regenerated.'**
-  String get lemmaRegenerateSoundSuccess;
-
   /// No description provided for @lemmaRegenerateQuotaExceeded.
   ///
   /// In en, this message translates to:
@@ -999,12 +801,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to regenerate card: {error}'**
   String lemmaRegenerateError(Object error);
-
-  /// No description provided for @lemmaRegenerateSoundError.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to regenerate audio: {error}'**
-  String lemmaRegenerateSoundError(Object error);
 
   /// No description provided for @createAdvancedLabel.
   ///
@@ -1072,23 +868,11 @@ abstract class AppLocalizations {
   /// **'Create your own cards'**
   String get createLoggedOutCaptionPlaceholder;
 
-  /// No description provided for @createCardAvailableInDictionarySoon.
-  ///
-  /// In en, this message translates to:
-  /// **'Your card will be available in the dictionary soon.'**
-  String get createCardAvailableInDictionarySoon;
-
   /// No description provided for @createCardButton.
   ///
   /// In en, this message translates to:
   /// **'Create Card'**
   String get createCardButton;
-
-  /// No description provided for @createCardCreatedInMultiple.
-  ///
-  /// In en, this message translates to:
-  /// **'This card will be created in {languages}. Update your languages in Profile > Settings.'**
-  String createCardCreatedInMultiple(Object languages);
 
   /// No description provided for @createCardCreatedInConnector.
   ///
@@ -1108,12 +892,6 @@ abstract class AppLocalizations {
   /// **'These cards will be created in '**
   String get createCardsCreatedInPrefix;
 
-  /// No description provided for @createCardCreatedInSingle.
-  ///
-  /// In en, this message translates to:
-  /// **'This card will be created in {language}. Update your languages in Profile > Settings.'**
-  String createCardCreatedInSingle(Object language);
-
   /// No description provided for @createCardCreatedInSuffix.
   ///
   /// In en, this message translates to:
@@ -1126,35 +904,11 @@ abstract class AppLocalizations {
   /// **'Create cards'**
   String get createCardTitle;
 
-  /// No description provided for @createCardsRemainingToday.
-  ///
-  /// In en, this message translates to:
-  /// **'You can create {count} more cards today.'**
-  String createCardsRemainingToday(Object count);
-
   /// No description provided for @createCardsButton.
   ///
   /// In en, this message translates to:
   /// **'Create Cards'**
   String get createCardsButton;
-
-  /// No description provided for @createDrawerTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Create'**
-  String get createDrawerTitle;
-
-  /// No description provided for @createDrawerCardsForTopics.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} card(s) for topic(s)'**
-  String createDrawerCardsForTopics(Object count);
-
-  /// No description provided for @createDrawerNoTopics.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} card(s) (no topic selected)'**
-  String createDrawerNoTopics(Object count);
 
   /// No description provided for @createDrawerIncompleteSlot.
   ///
@@ -1210,41 +964,11 @@ abstract class AppLocalizations {
   /// **'Add an image first.'**
   String get createGenerateCaptionAddImageFirst;
 
-  /// No description provided for @createCardsCreated.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} card(s) created. '**
-  String createCardsCreated(Object count);
-
-  /// No description provided for @createAddAnotherCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Add another card'**
-  String get createAddAnotherCard;
-
   /// No description provided for @createMaxCardsPerBatchHint.
   ///
   /// In en, this message translates to:
   /// **'You can only create 20 cards at a time.'**
   String get createMaxCardsPerBatchHint;
-
-  /// No description provided for @createImageLimitReachedFree.
-  ///
-  /// In en, this message translates to:
-  /// **'Card limit reached. Get Premium to create more.'**
-  String get createImageLimitReachedFree;
-
-  /// No description provided for @createChangesSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Changes saved.'**
-  String get createChangesSaved;
-
-  /// No description provided for @createConceptButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Create Concept'**
-  String get createConceptButton;
 
   /// No description provided for @createConceptDeleteMessage.
   ///
@@ -1378,24 +1102,6 @@ abstract class AppLocalizations {
   /// **'Image uploaded successfully'**
   String get createImageUploadSuccess;
 
-  /// No description provided for @createNotifiedWhenCardUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'ll be notified when the card is updated.'**
-  String get createNotifiedWhenCardUpdated;
-
-  /// No description provided for @createNotifyWhenCardReady.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'ll be notified when your card is ready.'**
-  String get createNotifyWhenCardReady;
-
-  /// No description provided for @createPhotoDateAndTimeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Photo date & time'**
-  String get createPhotoDateAndTimeLabel;
-
   /// No description provided for @createScreenDescription.
   ///
   /// In en, this message translates to:
@@ -1444,18 +1150,6 @@ abstract class AppLocalizations {
   /// **'Optionally, create topic decks to categorize your cards.'**
   String get createTutorialTopics;
 
-  /// No description provided for @dictionaryCardsLeftForGenerationToday.
-  ///
-  /// In en, this message translates to:
-  /// **'You have {count} card(s) left for generation today'**
-  String dictionaryCardsLeftForGenerationToday(Object count);
-
-  /// No description provided for @dictionaryConceptCardBeingUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Card is being updated…'**
-  String get dictionaryConceptCardBeingUpdated;
-
   /// No description provided for @dictionaryCardShowMore.
   ///
   /// In en, this message translates to:
@@ -1479,36 +1173,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Testing'**
   String get dictionaryCardsFabTestingMode;
-
-  /// No description provided for @dictionaryCardsSnackbarComprehensionMode.
-  ///
-  /// In en, this message translates to:
-  /// **'Learning'**
-  String get dictionaryCardsSnackbarComprehensionMode;
-
-  /// No description provided for @dictionaryCardsSnackbarReproductionMode.
-  ///
-  /// In en, this message translates to:
-  /// **'Testing'**
-  String get dictionaryCardsSnackbarReproductionMode;
-
-  /// No description provided for @dictionaryConceptCardDeletedHint.
-  ///
-  /// In en, this message translates to:
-  /// **'It may have been deleted.'**
-  String get dictionaryConceptCardDeletedHint;
-
-  /// No description provided for @dictionaryConceptCardNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'Couldn\'t find this card'**
-  String get dictionaryConceptCardNotFound;
-
-  /// No description provided for @dictionaryConceptNotFound.
-  ///
-  /// In en, this message translates to:
-  /// **'Concept not found'**
-  String get dictionaryConceptNotFound;
 
   /// No description provided for @dictionaryConceptPlural.
   ///
@@ -1636,12 +1300,6 @@ abstract class AppLocalizations {
   /// **'Add a translation in your learning language first.'**
   String get dictionaryLongPressLearnNoLemma;
 
-  /// No description provided for @dictionaryLongPressLearnAlreadyLearning.
-  ///
-  /// In en, this message translates to:
-  /// **'This card is already in your learning progress.'**
-  String get dictionaryLongPressLearnAlreadyLearning;
-
   /// No description provided for @dictionaryLogInToBrowseCards.
   ///
   /// In en, this message translates to:
@@ -1653,42 +1311,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Flashcards exported successfully'**
   String get dictionaryFlashcardsExportedSuccessfully;
-
-  /// No description provided for @dictionaryGenerateError.
-  ///
-  /// In en, this message translates to:
-  /// **'Error: {error}'**
-  String dictionaryGenerateError(Object error);
-
-  /// No description provided for @dictionaryGenerateLemmasButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate card'**
-  String get dictionaryGenerateLemmasButton;
-
-  /// No description provided for @dictionaryGenerateOnlyOwnCardsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Only your own cards with current filters are considered'**
-  String get dictionaryGenerateOnlyOwnCardsHint;
-
-  /// No description provided for @dictionaryGenerateStarting.
-  ///
-  /// In en, this message translates to:
-  /// **'Starting…'**
-  String get dictionaryGenerateStarting;
-
-  /// No description provided for @dictionaryGenerateWithAITitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate with AI'**
-  String get dictionaryGenerateWithAITitle;
-
-  /// No description provided for @dictionaryGenerationRequestedForCards.
-  ///
-  /// In en, this message translates to:
-  /// **'Generation requested for {count} card(s)'**
-  String dictionaryGenerationRequestedForCards(Object count);
 
   /// No description provided for @dictionaryGeneratingLemmas.
   ///
@@ -1702,95 +1324,17 @@ abstract class AppLocalizations {
   /// **'Translation pending'**
   String get dictionaryCardContentPending;
 
-  /// No description provided for @dictionaryCancelling.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancelling…'**
-  String get dictionaryCancelling;
-
-  /// No description provided for @dictionaryGenerationCancelled.
-  ///
-  /// In en, this message translates to:
-  /// **'Generation Cancelled'**
-  String get dictionaryGenerationCancelled;
-
-  /// No description provided for @dictionaryGenerationComplete.
-  ///
-  /// In en, this message translates to:
-  /// **'Generation Complete'**
-  String get dictionaryGenerationComplete;
-
-  /// No description provided for @dictionaryFinishingCurrentCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Finishing current card: {term}'**
-  String dictionaryFinishingCurrentCard(Object term);
-
-  /// No description provided for @dictionaryFinishingCurrentCardShort.
-  ///
-  /// In en, this message translates to:
-  /// **'Finishing current card…'**
-  String get dictionaryFinishingCurrentCardShort;
-
-  /// No description provided for @dictionaryLastCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Last card: {term}'**
-  String dictionaryLastCard(Object term);
-
-  /// No description provided for @dictionaryNotifiedWhenReady.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'ll be notified when ready.'**
-  String get dictionaryNotifiedWhenReady;
-
-  /// No description provided for @dictionaryWaitingForCurrentCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Waiting for the current card to finish, then generation will stop.'**
-  String get dictionaryWaitingForCurrentCard;
-
-  /// No description provided for @dictionaryProcessingOf.
-  ///
-  /// In en, this message translates to:
-  /// **'Processing {current} of {total}'**
-  String dictionaryProcessingOf(Object current, Object total);
-
-  /// No description provided for @dictionaryCardsGeneratedOf.
-  ///
-  /// In en, this message translates to:
-  /// **'{processed} of {total} cards generated'**
-  String dictionaryCardsGeneratedOf(Object processed, Object total);
-
-  /// No description provided for @dictionaryDismiss.
-  ///
-  /// In en, this message translates to:
-  /// **'Dismiss'**
-  String get dictionaryDismiss;
-
   /// No description provided for @dictionaryHowToUseDictionary.
   ///
   /// In en, this message translates to:
   /// **'How to use the Dictionary'**
   String get dictionaryHowToUseDictionary;
 
-  /// No description provided for @dictionaryLemmaGeneratedWithRemaining.
-  ///
-  /// In en, this message translates to:
-  /// **'Generated {count} card(s). {remaining} cards left today.'**
-  String dictionaryLemmaGeneratedWithRemaining(Object count, Object remaining);
-
   /// No description provided for @dictionaryNoConceptsToExport.
   ///
   /// In en, this message translates to:
   /// **'No concepts found to export with current filters'**
   String get dictionaryNoConceptsToExport;
-
-  /// No description provided for @dictionaryNoLanguagesAvailable.
-  ///
-  /// In en, this message translates to:
-  /// **'No languages available'**
-  String get dictionaryNoLanguagesAvailable;
 
   /// No description provided for @dictionaryScreenDescription.
   ///
@@ -1804,23 +1348,11 @@ abstract class AppLocalizations {
   /// **'Enable at least two languages in the filter\'s visibility settings to export.'**
   String get dictionarySetNativeAndLearningLanguageToExport;
 
-  /// No description provided for @dictionaryTutorialExport.
-  ///
-  /// In en, this message translates to:
-  /// **'Export the visible cards to a nice PDF format for printing!'**
-  String get dictionaryTutorialExport;
-
   /// No description provided for @dictionaryTutorialFilter.
   ///
   /// In en, this message translates to:
   /// **'Filter which cards are shown by topic, learning status, and search.'**
   String get dictionaryTutorialFilter;
-
-  /// No description provided for @dictionaryTutorialGenerate.
-  ///
-  /// In en, this message translates to:
-  /// **'Generate cards for new languages here!'**
-  String get dictionaryTutorialGenerate;
 
   /// No description provided for @dictionaryTutorialGenerated.
   ///
@@ -1846,17 +1378,35 @@ abstract class AppLocalizations {
   /// **'Visibility'**
   String get dictionaryVisibilityLabel;
 
-  /// No description provided for @dictionaryVisibilityLanguageLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'LANGUAGE'**
-  String get dictionaryVisibilityLanguageLabel;
-
   /// No description provided for @dictionaryVisibilitySortLabel.
   ///
   /// In en, this message translates to:
   /// **'SORT'**
   String get dictionaryVisibilitySortLabel;
+
+  /// No description provided for @dictionarySortRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'Random'**
+  String get dictionarySortRandom;
+
+  /// No description provided for @dictionarySortAlphabetical.
+  ///
+  /// In en, this message translates to:
+  /// **'Alfa'**
+  String get dictionarySortAlphabetical;
+
+  /// No description provided for @dictionarySortRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get dictionarySortRecent;
+
+  /// No description provided for @dictionarySortOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest'**
+  String get dictionarySortOldest;
 
   /// No description provided for @filterAllOff.
   ///
@@ -1875,12 +1425,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Card Filters'**
   String get filterCardFiltersTitle;
-
-  /// No description provided for @filterCardFiltersSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'These filters apply on both your card overview and lessons'**
-  String get filterCardFiltersSubtitle;
 
   /// No description provided for @filterFiltersTitle.
   ///
@@ -1918,12 +1462,6 @@ abstract class AppLocalizations {
   /// **'Search...'**
   String get filterSearchHint;
 
-  /// No description provided for @filterSearchSectionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'SEARCH'**
-  String get filterSearchSectionLabel;
-
   /// No description provided for @filterStatusDue.
   ///
   /// In en, this message translates to:
@@ -1953,12 +1491,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'STATUS'**
   String get filterStatusSectionLabel;
-
-  /// No description provided for @filterTopicsSectionLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'TOPICS'**
-  String get filterTopicsSectionLabel;
 
   /// No description provided for @langAr.
   ///
@@ -2584,12 +2116,6 @@ abstract class AppLocalizations {
   /// **'cards'**
   String get leaderboardCountLabelCards;
 
-  /// No description provided for @leaderboardCountLabelWords.
-  ///
-  /// In en, this message translates to:
-  /// **'words'**
-  String get leaderboardCountLabelWords;
-
   /// No description provided for @leaderboardErrorLoadingLeaderboards.
   ///
   /// In en, this message translates to:
@@ -2638,23 +2164,11 @@ abstract class AppLocalizations {
   /// **'Failed to load leaderboard'**
   String get leaderboardLeaderboardLoadFailed;
 
-  /// No description provided for @leaderboardLeaderboardWords.
-  ///
-  /// In en, this message translates to:
-  /// **'Words'**
-  String get leaderboardLeaderboardWords;
-
   /// No description provided for @leaderboardPleaseLogInToViewProfiles.
   ///
   /// In en, this message translates to:
   /// **'Please log in to view user profiles'**
   String get leaderboardPleaseLogInToViewProfiles;
-
-  /// No description provided for @leaderboardRankingsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Leaderboards'**
-  String get leaderboardRankingsTitle;
 
   /// No description provided for @leaderboardTimeFrameThisYear.
   ///
@@ -2680,47 +2194,11 @@ abstract class AppLocalizations {
   /// **'Next'**
   String get leaderboardNext;
 
-  /// No description provided for @leaderboardNextWeek.
-  ///
-  /// In en, this message translates to:
-  /// **'Next week'**
-  String get leaderboardNextWeek;
-
-  /// No description provided for @leaderboardNextMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'Next month'**
-  String get leaderboardNextMonth;
-
-  /// No description provided for @leaderboardNextYear.
-  ///
-  /// In en, this message translates to:
-  /// **'Next year'**
-  String get leaderboardNextYear;
-
   /// No description provided for @leaderboardPrevious.
   ///
   /// In en, this message translates to:
   /// **'Previous'**
   String get leaderboardPrevious;
-
-  /// No description provided for @leaderboardPreviousWeek.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous week'**
-  String get leaderboardPreviousWeek;
-
-  /// No description provided for @leaderboardPreviousMonth.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous month'**
-  String get leaderboardPreviousMonth;
-
-  /// No description provided for @leaderboardPreviousYear.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous year'**
-  String get leaderboardPreviousYear;
 
   /// No description provided for @leaderboardUnknownError.
   ///
@@ -2739,12 +2217,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Due'**
   String get learnDueForReview;
-
-  /// No description provided for @learnDueForReviewNextIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Due for review (next {time})'**
-  String learnDueForReviewNextIn(Object time);
 
   /// No description provided for @learnBinWithNewCards.
   ///
@@ -2782,12 +2254,6 @@ abstract class AppLocalizations {
   /// **'How to use the Learn screen'**
   String get learnHowToUseLearn;
 
-  /// No description provided for @learnHowToUseGrammarCatalog.
-  ///
-  /// In en, this message translates to:
-  /// **'How the language features catalog works'**
-  String get learnHowToUseGrammarCatalog;
-
   /// No description provided for @learnLearningCards.
   ///
   /// In en, this message translates to:
@@ -2800,35 +2266,11 @@ abstract class AppLocalizations {
   /// **'New'**
   String get learnNewCards;
 
-  /// No description provided for @learnNextReviewAt.
-  ///
-  /// In en, this message translates to:
-  /// **'Next review: {time}'**
-  String learnNextReviewAt(Object time);
-
-  /// No description provided for @learnReadyToLearn.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready to Learn'**
-  String get learnReadyToLearn;
-
   /// No description provided for @learnCardsPerBinTitle.
   ///
   /// In en, this message translates to:
   /// **'Card and Bins'**
   String get learnCardsPerBinTitle;
-
-  /// No description provided for @learnReviewBins.
-  ///
-  /// In en, this message translates to:
-  /// **'Review Bins'**
-  String get learnReviewBins;
-
-  /// No description provided for @learnCardsPerLeitnerBin.
-  ///
-  /// In en, this message translates to:
-  /// **'Cards per Leitner Bin'**
-  String get learnCardsPerLeitnerBin;
 
   /// No description provided for @learnScreenDescription.
   ///
@@ -2836,23 +2278,11 @@ abstract class AppLocalizations {
   /// **'Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you\'ve already learned.'**
   String get learnScreenDescription;
 
-  /// No description provided for @learnShowAllBins.
-  ///
-  /// In en, this message translates to:
-  /// **'Show all bins'**
-  String get learnShowAllBins;
-
   /// No description provided for @learnStartLesson.
   ///
   /// In en, this message translates to:
   /// **'Learn Cards'**
   String get learnStartLesson;
-
-  /// No description provided for @learnStartReview.
-  ///
-  /// In en, this message translates to:
-  /// **'Learn Cards'**
-  String get learnStartReview;
 
   /// No description provided for @learnStartNewCards.
   ///
@@ -2890,12 +2320,6 @@ abstract class AppLocalizations {
   /// **'Retention test at specific review times'**
   String get learnStartReviewDueCardsSmallPrint;
 
-  /// No description provided for @learnStartReviewDueCardsNextIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Review {time}'**
-  String learnStartReviewDueCardsNextIn(Object time);
-
   /// No description provided for @learnFinishLesson.
   ///
   /// In en, this message translates to:
@@ -2926,23 +2350,11 @@ abstract class AppLocalizations {
   /// **'This gives you an overview of how many cards are new, how many you are learning, graduated and due for review.'**
   String get learnTutorialCounters;
 
-  /// No description provided for @learnTutorialFilters.
-  ///
-  /// In en, this message translates to:
-  /// **'Filter your cards to focus your learning on a particular topic or cards with a specific status.'**
-  String get learnTutorialFilters;
-
   /// No description provided for @learnTutorialIntro.
   ///
   /// In en, this message translates to:
   /// **'This is your learning hub. Learn your cards and move them up your Leitner bins by doing exercises.'**
   String get learnTutorialIntro;
-
-  /// No description provided for @learnTutorialStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap here to start lessons. Lessons are always either 1. learning new cards, 2. review cards that are due for learning or 3. practice other cards. The lesson type is selected automatically.'**
-  String get learnTutorialStart;
 
   /// No description provided for @learnTutorialLearnBinButton.
   ///
@@ -2968,18 +2380,6 @@ abstract class AppLocalizations {
   /// **'Filter your lessons to focus learning on specific cards or topics.'**
   String get learnTutorialFilterButton;
 
-  /// No description provided for @learnTutorialLanguageFeatures.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap here to learn various language features such as grammar and pronunciation tips. Per language there is a series of articles that accompany your cards.'**
-  String get learnTutorialLanguageFeatures;
-
-  /// No description provided for @learnZoomToLearningBins.
-  ///
-  /// In en, this message translates to:
-  /// **'Zoom to learning bins (1–9)'**
-  String get learnZoomToLearningBins;
-
   /// No description provided for @learnLogInToSeeProgress.
   ///
   /// In en, this message translates to:
@@ -2991,12 +2391,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Type the full sentence in {language}'**
   String learnClozeFreeInputHintFullSentence(String language);
-
-  /// No description provided for @learnClozeFreeInputHintWord.
-  ///
-  /// In en, this message translates to:
-  /// **'Type the word in {language}'**
-  String learnClozeFreeInputHintWord(String language);
 
   /// No description provided for @learnClozeFreeInputHintScript.
   ///
@@ -3052,30 +2446,6 @@ abstract class AppLocalizations {
   /// **'Batch ready'**
   String get notificationBatchReady;
 
-  /// No description provided for @notificationCardReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Your card is ready'**
-  String get notificationCardReady;
-
-  /// No description provided for @notificationCardUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Your card is edited'**
-  String get notificationCardUpdated;
-
-  /// No description provided for @notificationFollowedTopic.
-  ///
-  /// In en, this message translates to:
-  /// **'{username} followed your topic \"{topicName}\"'**
-  String notificationFollowedTopic(Object username, Object topicName);
-
-  /// No description provided for @notificationLemmaDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Card generation done'**
-  String get notificationLemmaDone;
-
   /// No description provided for @notificationBatchCardsUpdated.
   ///
   /// In en, this message translates to:
@@ -3105,12 +2475,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No notifications yet'**
   String get notificationNoNotificationsYet;
-
-  /// No description provided for @notificationSharedTopic.
-  ///
-  /// In en, this message translates to:
-  /// **'{username} shared \"{topicName}\" with you'**
-  String notificationSharedTopic(Object username, Object topicName);
 
   /// No description provided for @notificationTopicShareRequestReceivedTitle.
   ///
@@ -3148,24 +2512,6 @@ abstract class AppLocalizations {
   /// **'{username} made you a viewer of a topic deck'**
   String notificationTopicShareMadeViewerTitle(Object username);
 
-  /// No description provided for @notificationTapToGoToDictionary.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to go to Dictionary'**
-  String get notificationTapToGoToDictionary;
-
-  /// No description provided for @notificationTapToOpenCard.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to open card'**
-  String get notificationTapToOpenCard;
-
-  /// No description provided for @notificationTapToOpenTopic.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to open topic'**
-  String get notificationTapToOpenTopic;
-
   /// No description provided for @notificationTapToGoToLearn.
   ///
   /// In en, this message translates to:
@@ -3177,12 +2523,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap to view'**
   String get notificationTapToView;
-
-  /// No description provided for @notificationTapToViewTrophy.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to view trophy'**
-  String get notificationTapToViewTrophy;
 
   /// No description provided for @notificationTrophyAllLanguages.
   ///
@@ -3226,59 +2566,11 @@ abstract class AppLocalizations {
   /// **'Account'**
   String get profileAccountTab;
 
-  /// No description provided for @profileAppleAccountLinked.
-  ///
-  /// In en, this message translates to:
-  /// **'Apple account linked'**
-  String get profileAppleAccountLinked;
-
   /// No description provided for @profileCannotUnlink.
   ///
   /// In en, this message translates to:
   /// **'Cannot unlink'**
   String get profileCannotUnlink;
-
-  /// No description provided for @profileCardsMade.
-  ///
-  /// In en, this message translates to:
-  /// **'Cards Made'**
-  String get profileCardsMade;
-
-  /// No description provided for @profileCardsPerDayLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Up to {count} cards per day.'**
-  String profileCardsPerDayLimit(Object count);
-
-  /// No description provided for @profileCardsTodayQuota.
-  ///
-  /// In en, this message translates to:
-  /// **'You can still create {remaining} out of {limit} cards today.'**
-  String profileCardsTodayQuota(Object remaining, Object limit);
-
-  /// No description provided for @profileExportQuotaResetsOn.
-  ///
-  /// In en, this message translates to:
-  /// **'Resets on {date}.'**
-  String profileExportQuotaResetsOn(Object date);
-
-  /// No description provided for @profileExportQuotaUnlimited.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlimited exports.'**
-  String get profileExportQuotaUnlimited;
-
-  /// No description provided for @profileExportsPerWeekLimit.
-  ///
-  /// In en, this message translates to:
-  /// **'Up to {count} exports per week.'**
-  String profileExportsPerWeekLimit(Object count);
-
-  /// No description provided for @profileExportsThisWeekQuota.
-  ///
-  /// In en, this message translates to:
-  /// **'You have {remaining} of {limit} exports left this week.'**
-  String profileExportsThisWeekQuota(Object remaining, Object limit);
 
   /// No description provided for @profileConfirmNewPassword.
   ///
@@ -3316,12 +2608,6 @@ abstract class AppLocalizations {
   /// **'Exercise Calendar'**
   String get profileExerciseCalendar;
 
-  /// No description provided for @profileTrophies.
-  ///
-  /// In en, this message translates to:
-  /// **'Trophies'**
-  String get profileTrophies;
-
   /// No description provided for @profileTrophiesEmpty.
   ///
   /// In en, this message translates to:
@@ -3358,24 +2644,6 @@ abstract class AppLocalizations {
   /// **'Full Name'**
   String get profileFullNameLabel;
 
-  /// No description provided for @profileGoogleAccountLinked.
-  ///
-  /// In en, this message translates to:
-  /// **'Google account linked'**
-  String get profileGoogleAccountLinked;
-
-  /// No description provided for @profileJoin.
-  ///
-  /// In en, this message translates to:
-  /// **'Join'**
-  String get profileJoin;
-
-  /// No description provided for @profileLeaderboards.
-  ///
-  /// In en, this message translates to:
-  /// **'Leaderboards'**
-  String get profileLeaderboards;
-
   /// No description provided for @profileCommunity.
   ///
   /// In en, this message translates to:
@@ -3387,12 +2655,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Link'**
   String get profileLink;
-
-  /// No description provided for @profileLinked.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked'**
-  String get profileLinked;
 
   /// No description provided for @profileLogout.
   ///
@@ -3454,12 +2716,6 @@ abstract class AppLocalizations {
   /// **'Unlink account'**
   String get profileUnlinkAccountTitle;
 
-  /// No description provided for @profileUnlinked.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlinked'**
-  String get profileUnlinked;
-
   /// No description provided for @profileUsernameLabel.
   ///
   /// In en, this message translates to:
@@ -3495,18 +2751,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'App'**
   String get settingsAppSettingsTab;
-
-  /// No description provided for @settingsAppAndProfileTab.
-  ///
-  /// In en, this message translates to:
-  /// **'App & Profile'**
-  String get settingsAppAndProfileTab;
-
-  /// No description provided for @settingsAppLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'App language'**
-  String get settingsAppLanguage;
 
   /// No description provided for @settingsAppLanguageDutch.
   ///
@@ -3555,30 +2799,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Device'**
   String get settingsAppearanceDevice;
-
-  /// No description provided for @settingsDarkTheme.
-  ///
-  /// In en, this message translates to:
-  /// **'Dark Theme'**
-  String get settingsDarkTheme;
-
-  /// No description provided for @settingsLearningLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Learning Language'**
-  String get settingsLearningLanguage;
-
-  /// No description provided for @settingsNativeLanguage.
-  ///
-  /// In en, this message translates to:
-  /// **'Native Language'**
-  String get settingsNativeLanguage;
-
-  /// No description provided for @settingsLanguagesHeader.
-  ///
-  /// In en, this message translates to:
-  /// **'Languages'**
-  String get settingsLanguagesHeader;
 
   /// No description provided for @settingsLanguageLabelApp.
   ///
@@ -3664,29 +2884,11 @@ abstract class AppLocalizations {
   /// **'Daily reminder'**
   String get settingsNotificationsDailyReminder;
 
-  /// No description provided for @settingsNotificationsDailyReminderMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Get your daily dose of language learning!'**
-  String get settingsNotificationsDailyReminderMessage;
-
-  /// No description provided for @settingsNotificationsDailyReminderTime.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily reminder time'**
-  String get settingsNotificationsDailyReminderTime;
-
   /// No description provided for @settingsNotificationsTrophies.
   ///
   /// In en, this message translates to:
   /// **'Trophies and awards'**
   String get settingsNotificationsTrophies;
-
-  /// No description provided for @settingsNotificationsTrophiesMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'When you earn a weekly, monthly or yearly trophy'**
-  String get settingsNotificationsTrophiesMessage;
 
   /// No description provided for @settingsNotificationsSharing.
   ///
@@ -3711,12 +2913,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add phrases to this topic to see them here'**
   String get topicsAddPhrasesToTopicHint;
-
-  /// No description provided for @topicsCouldNotLoadTopic.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not load topic'**
-  String get topicsCouldNotLoadTopic;
 
   /// No description provided for @topicsDeleteTopicButton.
   ///
@@ -3802,12 +2998,6 @@ abstract class AppLocalizations {
   /// **'Cancel request'**
   String get topicsCancelShareRequestButton;
 
-  /// No description provided for @topicsEditTopicIslandTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Edit Topic Deck'**
-  String get topicsEditTopicIslandTitle;
-
   /// No description provided for @topicsErrorLoadingItems.
   ///
   /// In en, this message translates to:
@@ -3850,12 +3040,6 @@ abstract class AppLocalizations {
   /// **'Make topic private?'**
   String get topicsMakeTopicPrivateTitle;
 
-  /// No description provided for @topicsMakeTopicPublicMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'This topic is shared with {count} user(s). Making it public will remove all sharing. Continue?'**
-  String topicsMakeTopicPublicMessage(Object count);
-
   /// No description provided for @topicsMakeTopicPublicConfirmMessage.
   ///
   /// In en, this message translates to:
@@ -3873,12 +3057,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No items in this topic'**
   String get topicsNoItemsInTopic;
-
-  /// No description provided for @topicsNoOtherUsersToShareWith.
-  ///
-  /// In en, this message translates to:
-  /// **'No other users to share with.'**
-  String get topicsNoOtherUsersToShareWith;
 
   /// No description provided for @topicsNoCommunityDecksAvailable.
   ///
@@ -3903,12 +3081,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please log in to create topics'**
   String get topicsPleaseLogInToCreateTopics;
-
-  /// No description provided for @topicsPleaseLogInToViewTopic.
-  ///
-  /// In en, this message translates to:
-  /// **'Please log in to view topic details'**
-  String get topicsPleaseLogInToViewTopic;
 
   /// No description provided for @topicsPrivateLabel.
   ///
@@ -3940,12 +3112,6 @@ abstract class AppLocalizations {
   /// **'Words'**
   String get topicsPublicDeckWords;
 
-  /// No description provided for @topicsTopicDecks.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic Decks'**
-  String get topicsTopicDecks;
-
   /// No description provided for @topicsNoTopicDecksAvailable.
   ///
   /// In en, this message translates to:
@@ -3957,18 +3123,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove access'**
   String get topicsRemoveAccessTooltip;
-
-  /// No description provided for @topicsScreenDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage your personal topic decks and explore prebuilt topic decks from Talivo.'**
-  String get topicsScreenDescription;
-
-  /// No description provided for @topicsSearchByNameOrUsername.
-  ///
-  /// In en, this message translates to:
-  /// **'Search by name or username'**
-  String get topicsSearchByNameOrUsername;
 
   /// No description provided for @communityLeaderboardsTab.
   ///
@@ -3982,12 +3136,6 @@ abstract class AppLocalizations {
   /// **'Friends'**
   String get communityFriendsTitle;
 
-  /// No description provided for @communityFriendsSearchHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Search friends by name or username'**
-  String get communityFriendsSearchHint;
-
   /// No description provided for @communityNoFriendsYet.
   ///
   /// In en, this message translates to:
@@ -3999,12 +3147,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No friends match your search.'**
   String get communityNoFriendsMatchSearch;
-
-  /// No description provided for @communityLanguageLearnersSearchHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Search language learners by name or username'**
-  String get communityLanguageLearnersSearchHint;
 
   /// No description provided for @communityNoLanguageLearnersYet.
   ///
@@ -4029,12 +3171,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share Topic'**
   String get topicsShareTopicIslandTitle;
-
-  /// No description provided for @topicsShareTopicTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Share topic'**
-  String get topicsShareTopicTooltip;
 
   /// No description provided for @topicsShareWith.
   ///
@@ -4084,12 +3220,6 @@ abstract class AppLocalizations {
   /// **'They can view and learn cards, but not add, edit or delete them.'**
   String get topicsShareViewerDescription;
 
-  /// No description provided for @topicsShareCoOwnerIconTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Co-owner'**
-  String get topicsShareCoOwnerIconTooltip;
-
   /// No description provided for @topicsShareChangeRoleIconTooltip.
   ///
   /// In en, this message translates to:
@@ -4101,12 +3231,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Share'**
   String get topicsShareConfirmButton;
-
-  /// No description provided for @topicsShowAll.
-  ///
-  /// In en, this message translates to:
-  /// **'Show all'**
-  String get topicsShowAll;
 
   /// No description provided for @topicsShowLess.
   ///
@@ -4216,18 +3340,6 @@ abstract class AppLocalizations {
   /// **'Unfollow'**
   String get topicsUnfollowLabel;
 
-  /// No description provided for @topicsYourTopicsEmptyDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'These are your topic decks: ones you created or prebuilt by Talivo that you follow. They show up in dictionary and lessons.'**
-  String get topicsYourTopicsEmptyDescription;
-
-  /// No description provided for @settingsDeleteAllDataSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete all data'**
-  String get settingsDeleteAllDataSection;
-
   /// No description provided for @settingsDeleteAllDataButton.
   ///
   /// In en, this message translates to:
@@ -4269,12 +3381,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to delete all data'**
   String get settingsDeleteAllDataFailed;
-
-  /// No description provided for @settingsDeleteAccountSection.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete account'**
-  String get settingsDeleteAccountSection;
 
   /// No description provided for @settingsDeleteAccountButton.
   ///
@@ -4353,12 +3459,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'100+ languages'**
   String get premiumTranslateLanguages;
-
-  /// No description provided for @premiumUnlimitedCards.
-  ///
-  /// In en, this message translates to:
-  /// **'Unlimited ownership'**
-  String get premiumUnlimitedCards;
 
   /// No description provided for @premiumCreationLimit.
   ///
@@ -4528,29 +3628,11 @@ abstract class AppLocalizations {
   /// **'Tracking'**
   String get premiumSectionTracking;
 
-  /// No description provided for @premiumSectionTopics.
-  ///
-  /// In en, this message translates to:
-  /// **'Topic Decks'**
-  String get premiumSectionTopics;
-
-  /// No description provided for @premiumSectionProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile'**
-  String get premiumSectionProfile;
-
   /// No description provided for @premiumInfoTranslateLanguages.
   ///
   /// In en, this message translates to:
   /// **'We have over 100 languages available to create cards in, many spoken languages but also Latin and Esperanto!'**
   String get premiumInfoTranslateLanguages;
-
-  /// No description provided for @premiumInfoUnlimitedCards.
-  ///
-  /// In en, this message translates to:
-  /// **'There is no limit in how many cards you can have.'**
-  String get premiumInfoUnlimitedCards;
 
   /// No description provided for @premiumInfoLessons.
   ///
@@ -4840,24 +3922,6 @@ abstract class AppLocalizations {
   /// **'Start learning'**
   String get grammarCatalogStartLearningSectionTitle;
 
-  /// No description provided for @grammarArticleFavoriteStarTooltip.
-  ///
-  /// In en, this message translates to:
-  /// **'Favorite'**
-  String get grammarArticleFavoriteStarTooltip;
-
-  /// No description provided for @grammarArticleFavoriteFabShowFavorites.
-  ///
-  /// In en, this message translates to:
-  /// **'Favorites only'**
-  String get grammarArticleFavoriteFabShowFavorites;
-
-  /// No description provided for @grammarArticleFavoriteFabShowAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All features'**
-  String get grammarArticleFavoriteFabShowAll;
-
   /// No description provided for @grammarArticleButtonsAddToFavorites.
   ///
   /// In en, this message translates to:
@@ -4894,12 +3958,6 @@ abstract class AppLocalizations {
   /// **'{title}'**
   String grammarArticleButtonsNextArticleCaption(String title);
 
-  /// No description provided for @offlineYouAreOffline.
-  ///
-  /// In en, this message translates to:
-  /// **'You are offline'**
-  String get offlineYouAreOffline;
-
   /// No description provided for @offlineReconnectToContinue.
   ///
   /// In en, this message translates to:
@@ -4911,12 +3969,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reconnect and try again.'**
   String get offlineReconnectAndRetry;
-
-  /// No description provided for @offlineActionUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Unavailable while offline'**
-  String get offlineActionUnavailable;
 
   /// No description provided for @offlinePlaceholderTitle.
   ///
