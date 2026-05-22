@@ -1874,7 +1874,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get premiumTranslateLanguages => '100+ kalbos';
 
   @override
-  String get premiumCreationLimit => 'Kortelių kūrimas per dieną';
+  String get premiumCreationLimit => 'Dienos AI generavimai';
 
   @override
   String premiumCreationLimitFree(int count) {
@@ -1918,19 +1918,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get premiumCustomizedLessons => 'Pritaikytos pamokos';
-
-  @override
-  String get premiumGrammaticalBreakdowns => 'Gramatinės analizės';
-
-  @override
-  String premiumGrammaticalBreakdownsFree(int count) {
-    return '$count per dieną';
-  }
-
-  @override
-  String premiumGrammaticalBreakdownsMember(int count) {
-    return '$count per dieną';
-  }
 
   @override
   String get premiumTopicIslands => 'Temų salos';
@@ -1984,7 +1971,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get premiumInfoCreationLimit =>
-      'Premium naudotojams praktiškai nėra dienos limito kortelių kūrimui.';
+      'Kiekviena nauja kortelė, lemos regeneravimas ar gramatinė analizė skaičiuojama kaip vienas generavimas. Premium turi daug didesnį dienos limitą.';
 
   @override
   String get premiumInfoExportPrint =>
@@ -2009,10 +1996,6 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get premiumInfoCustomizedLessons =>
       'Pritaikykite pamokas konkrečioms kortelėms ir temų kaladėms.';
-
-  @override
-  String get premiumInfoGrammaticalBreakdowns =>
-      'Peržiūrėkite žodyno gramatinę frazių analizę gimtąja kalba.';
 
   @override
   String get premiumInfoTrophies =>

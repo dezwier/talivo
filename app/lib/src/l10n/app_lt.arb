@@ -762,7 +762,7 @@
   "premiumFree": "Nemokama",
   "premiumMember": "Premium",
   "premiumTranslateLanguages": "100+ kalbos",
-  "premiumCreationLimit": "Kortelių kūrimas per dieną",
+  "premiumCreationLimit": "Dienos AI generavimai",
   "premiumCreationLimitFree": "{count} per dieną",
   "@premiumCreationLimitFree": {
     "placeholders": {
@@ -809,23 +809,6 @@
   "premiumCustomizePrinting": "Pritaikytas kortelės dizainas",
   "premiumLessons": "Neribota pamokų",
   "premiumCustomizedLessons": "Pritaikytos pamokos",
-  "premiumGrammaticalBreakdowns": "Gramatinės analizės",
-  "premiumGrammaticalBreakdownsFree": "{count} per dieną",
-  "@premiumGrammaticalBreakdownsFree": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "premiumGrammaticalBreakdownsMember": "{count} per dieną",
-  "@premiumGrammaticalBreakdownsMember": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "premiumTopicIslands": "Temų salos",
   "premiumTopicIslandsFree": "Iki {count}",
   "@premiumTopicIslandsFree": {
@@ -848,14 +831,13 @@
   "premiumSectionTracking": "Sekimas",
   "premiumInfoTranslateLanguages": "Daugiau nei 100 kalbų kortelėms kurti – kasdienės kalbos, taip pat lotynų ir esperanto!",
   "premiumInfoLessons": "Dalykite kiek norite pamokų praktikuoti korteles.",
-  "premiumInfoCreationLimit": "Premium naudotojams praktiškai nėra dienos limito kortelių kūrimui.",
+  "premiumInfoCreationLimit": "Kiekviena nauja kortelė, lemos regeneravimas ar gramatinė analizė skaičiuojama kaip vienas generavimas. Premium turi daug didesnį dienos limitą.",
   "premiumInfoExportPrint": "Eksportuokite ir spausdinkite fizines korteles! Su galimybe juos suprojektuoti savo nuožiūra.",
   "premiumInfoTopicIslands": "Temų salos grupuoja susijusias korteles ir leidžia laisvai kalbėti tam tikromis temomis.",
   "premiumInfoStatistics": "Naršykite naudingą mokymosi statistiką: įvaldytų žodžių skaičius, CEFR lygio įvertinimas.",
   "premiumInfoAiImageCaption": "Generuokite paveikslėlius pagal antraštę arba antraštę pagal paveikslėlį, kad pagreitintumėte kūrimą.",
   "premiumInfoCustomizePrinting": "Pritaikykite, kaip kortelės eksportuojamos į PDF: formatas (A4 ar A7) arba antraščių kortelė.",
   "premiumInfoCustomizedLessons": "Pritaikykite pamokas konkrečioms kortelėms ir temų kaladėms.",
-  "premiumInfoGrammaticalBreakdowns": "Peržiūrėkite žodyno gramatinę frazių analizę gimtąja kalba.",
   "premiumInfoTrophies": "Užsidirbkite taurių ir varžykitės su bendruomene.",
   "reportContentTitle": "Pranešti apie turinį",
   "reportReasonLabel": "Priežastis",

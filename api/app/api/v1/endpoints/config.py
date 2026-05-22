@@ -15,14 +15,12 @@ async def get_public_limits() -> PublicLimitsResponse:
             daily_limit_concepts=get_int(PlatformConfigKey.DAILY_LIMIT_FREE),
             weekly_export_limit=get_int(PlatformConfigKey.WEEKLY_EXPORT_LIMIT_FREE),
             topic_islands_limit=get_int(PlatformConfigKey.TOPIC_ISLANDS_LIMIT_FREE),
-            grammar_breakdown_limit=get_int(PlatformConfigKey.DAILY_LIMIT_FREE),
             ai_image_caption_limit=get_int(PlatformConfigKey.AI_IMAGE_CAPTION_LIMIT_FREE),
         ),
         subscriber=TierLimits(
             daily_limit_concepts=get_int(PlatformConfigKey.DAILY_LIMIT_SUBSCRIBER),
             weekly_export_limit=None,
             topic_islands_limit=None,
-            grammar_breakdown_limit=get_int(PlatformConfigKey.DAILY_LIMIT_SUBSCRIBER),
             ai_image_caption_limit=get_int(PlatformConfigKey.AI_IMAGE_CAPTION_LIMIT_SUBSCRIBER),
         ),
     )

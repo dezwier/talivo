@@ -160,7 +160,8 @@ class Settings(BaseSettings):
     # Debug mode: enables developer-only endpoints (e.g. /sentry-debug). Set DEBUG=1 in .env for local dev.
     debug: bool = False
 
-    # Daily concept/card creation limits (concepts per day). Override with DAILY_LIMIT_FREE, DAILY_LIMIT_SUBSCRIBER env vars.
+    # Daily AI generation limit (card setup, lemma regen, grammar breakdown each cost 1).
+    # Override with DAILY_LIMIT_FREE, DAILY_LIMIT_SUBSCRIBER env vars.
     daily_limit_free: int = 5
     daily_limit_subscriber: int = 100
 
@@ -169,10 +170,6 @@ class Settings(BaseSettings):
 
     # Topic islands limit for free users (owned topics). Subscribers have no limit. Override with TOPIC_ISLANDS_LIMIT_FREE.
     topic_islands_limit_free: int = 5
-
-    # Daily grammar breakdown limits (breakdowns per day). Override with GRAMMAR_BREAKDOWN_LIMIT_FREE, GRAMMAR_BREAKDOWN_LIMIT_SUBSCRIBER.
-    grammar_breakdown_limit_free: int = 5
-    grammar_breakdown_limit_subscriber: int = 100
 
     # Daily AI image/caption limits (generations per day). Override with AI_IMAGE_CAPTION_LIMIT_FREE, AI_IMAGE_CAPTION_LIMIT_SUBSCRIBER.
     ai_image_caption_limit_free: int = 0

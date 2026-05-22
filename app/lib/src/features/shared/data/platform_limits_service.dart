@@ -7,14 +7,12 @@ class PlatformTierLimits {
     required this.dailyLimitConcepts,
     required this.weeklyExportLimit,
     required this.topicIslandsLimit,
-    required this.grammarBreakdownLimit,
     required this.aiImageCaptionLimit,
   });
 
   final int dailyLimitConcepts;
   final int? weeklyExportLimit;
   final int? topicIslandsLimit;
-  final int grammarBreakdownLimit;
   final int aiImageCaptionLimit;
 
   factory PlatformTierLimits.fromJson(Map<String, dynamic> json) {
@@ -26,9 +24,6 @@ class PlatformTierLimits {
           json['weeklyExportLimit'] as int?,
       topicIslandsLimit: json['topic_islands_limit'] as int? ??
           json['topicIslandsLimit'] as int?,
-      grammarBreakdownLimit: json['grammar_breakdown_limit'] as int? ??
-          json['grammarBreakdownLimit'] as int? ??
-          0,
       aiImageCaptionLimit: json['ai_image_caption_limit'] as int? ??
           json['aiImageCaptionLimit'] as int? ??
           0,

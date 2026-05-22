@@ -12,7 +12,6 @@ class TierLimits(BaseModel):
     topic_islands_limit: Optional[int] = Field(
         None, ge=0, description="Null means unlimited (subscribers)"
     )
-    grammar_breakdown_limit: int = Field(..., ge=0)
     ai_image_caption_limit: int = Field(..., ge=0)
 
 

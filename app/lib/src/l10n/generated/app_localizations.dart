@@ -3463,7 +3463,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumCreationLimit.
   ///
   /// In en, this message translates to:
-  /// **'Card creation per day'**
+  /// **'Daily AI generations'**
   String get premiumCreationLimit;
 
   /// No description provided for @premiumCreationLimitFree.
@@ -3531,24 +3531,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Customized lessons'**
   String get premiumCustomizedLessons;
-
-  /// No description provided for @premiumGrammaticalBreakdowns.
-  ///
-  /// In en, this message translates to:
-  /// **'Grammatical breakdown'**
-  String get premiumGrammaticalBreakdowns;
-
-  /// No description provided for @premiumGrammaticalBreakdownsFree.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} per day'**
-  String premiumGrammaticalBreakdownsFree(int count);
-
-  /// No description provided for @premiumGrammaticalBreakdownsMember.
-  ///
-  /// In en, this message translates to:
-  /// **'{count} per day'**
-  String premiumGrammaticalBreakdownsMember(int count);
 
   /// No description provided for @premiumTopicIslands.
   ///
@@ -3643,7 +3625,7 @@ abstract class AppLocalizations {
   /// No description provided for @premiumInfoCreationLimit.
   ///
   /// In en, this message translates to:
-  /// **'For Premium users, there is practically no limit in how many cards you can create per day.'**
+  /// **'Each new card, lemma regeneration, or grammar breakdown counts as one generation. Premium includes a much higher daily limit.'**
   String get premiumInfoCreationLimit;
 
   /// No description provided for @premiumInfoExportPrint.
@@ -3681,12 +3663,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tweak your lessons to specific cards and topic decks.'**
   String get premiumInfoCustomizedLessons;
-
-  /// No description provided for @premiumInfoGrammaticalBreakdowns.
-  ///
-  /// In en, this message translates to:
-  /// **'See word-by-word grammatical breakdown of phrases in your native language.'**
-  String get premiumInfoGrammaticalBreakdowns;
 
   /// No description provided for @premiumInfoTrophies.
   ///

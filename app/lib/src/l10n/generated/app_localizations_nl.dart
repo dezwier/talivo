@@ -1873,7 +1873,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get premiumTranslateLanguages => '100+ talen';
 
   @override
-  String get premiumCreationLimit => 'Kaarten per dag';
+  String get premiumCreationLimit => 'Dagelijkse AI-generaties';
 
   @override
   String premiumCreationLimitFree(int count) {
@@ -1917,19 +1917,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get premiumCustomizedLessons => 'Aangepaste lessen';
-
-  @override
-  String get premiumGrammaticalBreakdowns => 'Grammaticale ontledingen';
-
-  @override
-  String premiumGrammaticalBreakdownsFree(int count) {
-    return '$count per dag';
-  }
-
-  @override
-  String premiumGrammaticalBreakdownsMember(int count) {
-    return '$count per dag';
-  }
 
   @override
   String get premiumTopicIslands => 'Topic eilanden';
@@ -1983,7 +1970,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get premiumInfoCreationLimit =>
-      'Voor Premium-gebruikers is er vrijwel geen limiet aan het aantal kaarten dat je per dag kunt maken.';
+      'Elke nieuwe kaart, lemma-regeneratie of grammaticale ontleding telt als één generatie. Premium heeft een veel hoger daglimiet.';
 
   @override
   String get premiumInfoExportPrint =>
@@ -2008,10 +1995,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get premiumInfoCustomizedLessons =>
       'Pas je lessen aan op specifieke kaarten en topic decks.';
-
-  @override
-  String get premiumInfoGrammaticalBreakdowns =>
-      'Bekijk woord-voor-woord grammaticale ontleding van zinnen in je moedertaal.';
 
   @override
   String get premiumInfoTrophies =>

@@ -93,29 +93,6 @@ def log_flashcard_export(session: Session, user_id: int) -> None:
     session.add(FlashcardExportLog(user_id=user_id, created_at=now_utc))
 
 
-def get_daily_grammar_breakdown_limit(
-    is_subscriber: bool, *, is_admin: bool = False
-) -> int:
-    """Same pool as daily concept limit (legacy name for grammar-breakdown endpoints)."""
-    if is_admin:
-        return ADMIN_EFFECTIVE_DAILY_QUOTA
-    return get_daily_concept_limit(is_subscriber)
-
-
-def get_daily_grammar_breakdown_count(
-    session: Session,
-    user_id: int,
-    timezone_str: Optional[str] = None,
-) -> int:
-    """Same counter as concept creation (unified daily generation quota)."""
-    return get_daily_concept_creation_count(session, user_id, timezone_str)
-
-
-def log_grammar_breakdown_for_quota(session: Session, user_id: int) -> None:
-    """Log one daily generation unit (unified with card/lemma quota)."""
-    log_concept_creation_for_quota(session, user_id)
-
-
 def get_daily_ai_image_caption_limit(
     is_subscriber: bool, *, is_admin: bool = False
 ) -> int:
