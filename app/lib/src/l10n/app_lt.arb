@@ -380,7 +380,12 @@
   "createCreateTopicIslandTitle": "Sukurti temų salą",
   "createAddOwnTopicDeckSubtitle": "Add your own topic deck",
   "createAddCommunityDeckSubtitle": "Add an existing community deck",
-  "createTopicIslandsLimitReached": "Kaip nemokamas vartotojas pasiekėte maksimalų 5 temų salų skaičių. Gauti premium – neribotas temų salų skaičius.",
+  "createTopicIslandsLimitReached": "Kaip nemokamas vartotojas pasiekėte maksimalų {limit} temų salų skaičių. Gauti premium – neribotas temų salų skaičius.",
+  "@createTopicIslandsLimitReached": {
+    "placeholders": {
+      "limit": { "type": "int" }
+    }
+  },
   "createDescriptionHint": "Neprivaloma: giminė, formalumas, registras ir pan.",
   "createDescriptionLabel": "Kontekstas",
   "createEditConceptCaptionHint": "Įveskite sąvokos frazę",
@@ -427,7 +432,12 @@
   "dictionaryExportFrontLabel": "Priekis:",
   "dictionaryExportWhatWillBeExported": "Kas bus eksportuota?",
   "dictionaryExporting": "Eksportuojama…",
-  "dictionaryExportWeeklyLimitReached": "Kaip nemokamas vartotojas gali eksportuoti kartą per savaitę. Naudokite premium neribotam eksportavimui ir pritaikytiems kortelių dizainams.",
+  "dictionaryExportWeeklyLimitReached": "Kaip nemokamas vartotojas galite eksportuoti iki {limit} per savaitę. Naudokite premium neribotam eksportavimui ir pritaikytiems kortelių dizainams.",
+  "@dictionaryExportWeeklyLimitReached": {
+    "placeholders": {
+      "limit": { "type": "int" }
+    }
+  },
   "dictionaryExportArrangeForA4": "Išdėstyti A4 spausdinimui",
   "dictionaryExportArrangeForA4Description": "8 A7 kortelės per A4 lapą (4×2, gulsčiai), užpakaliai kitoje pusėje—sulygiuota dvipusiam spausdinimui.",
   "dictionaryExportAddTitleCard": "Pridėti antraščių kortelę",
@@ -934,22 +944,62 @@
   "premiumTranslateLanguages": "100+ kalbos",
   "premiumUnlimitedCards": "Neribota kortelių",
   "premiumCreationLimit": "Kortelių kūrimas per dieną",
-  "premiumCreationLimitFree": "5 per dieną",
-  "premiumCreationLimitMember": "100 per dieną",
+  "premiumCreationLimitFree": "{count} per dieną",
+  "@premiumCreationLimitFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "premiumCreationLimitMember": "{count} per dieną",
+  "@premiumCreationLimitMember": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumAiImageCaption": "AI paveikslas ir antraštė",
-  "premiumAiImageCaptionFree": "0 per dieną",
-  "premiumAiImageCaptionMember": "10 per dieną",
+  "premiumAiImageCaptionFree": "{count} per dieną",
+  "@premiumAiImageCaptionFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "premiumAiImageCaptionMember": "{count} per dieną",
+  "@premiumAiImageCaptionMember": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumExportPrint": "Eksportuoti ir spausdinti A7 korteles",
-  "premiumExportPrintFree": "1 per savaitę",
+  "premiumExportPrintFree": "{count} per savaitę",
+  "@premiumExportPrintFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumExportPrintMember": "Neribota",
   "premiumCustomizePrinting": "Pritaikytas kortelės dizainas",
   "premiumLessons": "Neribota pamokų",
   "premiumCustomizedLessons": "Pritaikytos pamokos",
   "premiumGrammaticalBreakdowns": "Gramatinės analizės",
-  "premiumGrammaticalBreakdownsFree": "5 per dieną",
-  "premiumGrammaticalBreakdownsMember": "100 per dieną",
+  "premiumGrammaticalBreakdownsFree": "{count} per dieną",
+  "@premiumGrammaticalBreakdownsFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "premiumGrammaticalBreakdownsMember": "{count} per dieną",
+  "@premiumGrammaticalBreakdownsMember": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumTopicIslands": "Temų salos",
-  "premiumTopicIslandsFree": "Iki 5",
+  "premiumTopicIslandsFree": "Iki {count}",
+  "@premiumTopicIslandsFree": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "premiumTopicIslandsMember": "Neribota",
   "premiumRowStatistics": "Statistika",
   "premiumStatistics": "Pagrindinė",

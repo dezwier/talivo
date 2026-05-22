@@ -4,6 +4,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/dictionary/data/flashcard_export_service.dart';
+import 'package:archipelago/src/features/shared/data/platform_limits_service.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
@@ -57,6 +58,7 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
 
   bool _exportQuotaLoading = true;
   int? _exportRemainingThisWeek;
+  int? _exportWeeklyLimit;
 
   static const int _minCardsForTitleCard = 6;
 
@@ -82,15 +84,20 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
 
   Future<void> _loadExportQuota() async {
     final result = await FlashcardExportService.getExportQuota();
+    final platformLimits = await PlatformLimitsService.getLimits();
     if (!mounted) return;
     setState(() {
       _exportQuotaLoading = false;
       if (result['success'] == true) {
         final data = result['data'] as Map<String, dynamic>?;
         _exportRemainingThisWeek = data?['remaining_this_week'] as int?;
+        _exportWeeklyLimit = data?['limit'] as int? ??
+            platformLimits?.free.weeklyExportLimit;
       }
     });
   }
+
+  int _exportLimitForMessage() => _exportWeeklyLimit ?? 1;
 
   bool get _canAddTitleCard =>
       !_loadingCount && _conceptIds != null && _conceptIds!.length >= _minCardsForTitleCard;
@@ -584,7 +591,10 @@ class _ExportFlashcardsDrawerState extends State<ExportFlashcardsDrawer> {
                       if (!widget.isSubscriber) ...[
                         const SizedBox(height: 34),
                         Text(
-                          l10n?.dictionaryExportWeeklyLimitReached ?? 'As a free user you can export once per week. Get premium to get unlimited exports and custom card design.',
+                          l10n?.dictionaryExportWeeklyLimitReached(
+                                _exportLimitForMessage(),
+                              ) ??
+                              'As a free user you can export up to ${_exportLimitForMessage()} per week. Get premium to get unlimited exports and custom card design.',
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                             color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
                           ),

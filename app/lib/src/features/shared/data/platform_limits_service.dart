@@ -1,0 +1,80 @@
+import 'package:archipelago/src/core/api/api_client.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
+
+/// Free and subscriber tier limits from GET /config/limits (platform config).
+class PlatformTierLimits {
+  const PlatformTierLimits({
+    required this.dailyLimitConcepts,
+    required this.weeklyExportLimit,
+    required this.topicIslandsLimit,
+    required this.grammarBreakdownLimit,
+    required this.aiImageCaptionLimit,
+  });
+
+  final int dailyLimitConcepts;
+  final int? weeklyExportLimit;
+  final int? topicIslandsLimit;
+  final int grammarBreakdownLimit;
+  final int aiImageCaptionLimit;
+
+  factory PlatformTierLimits.fromJson(Map<String, dynamic> json) {
+    return PlatformTierLimits(
+      dailyLimitConcepts: json['daily_limit_concepts'] as int? ??
+          json['dailyLimitConcepts'] as int? ??
+          0,
+      weeklyExportLimit: json['weekly_export_limit'] as int? ??
+          json['weeklyExportLimit'] as int?,
+      topicIslandsLimit: json['topic_islands_limit'] as int? ??
+          json['topicIslandsLimit'] as int?,
+      grammarBreakdownLimit: json['grammar_breakdown_limit'] as int? ??
+          json['grammarBreakdownLimit'] as int? ??
+          0,
+      aiImageCaptionLimit: json['ai_image_caption_limit'] as int? ??
+          json['aiImageCaptionLimit'] as int? ??
+          0,
+    );
+  }
+}
+
+class PlatformLimits {
+  const PlatformLimits({required this.free, required this.subscriber});
+
+  final PlatformTierLimits free;
+  final PlatformTierLimits subscriber;
+
+  factory PlatformLimits.fromJson(Map<String, dynamic> json) {
+    return PlatformLimits(
+      free: PlatformTierLimits.fromJson(
+        json['free'] as Map<String, dynamic>? ?? {},
+      ),
+      subscriber: PlatformTierLimits.fromJson(
+        json['subscriber'] as Map<String, dynamic>? ?? {},
+      ),
+    );
+  }
+}
+
+class PlatformLimitsService {
+  PlatformLimitsService._();
+
+  static PlatformLimits? _cache;
+
+  /// Cached limits; fetches once per app session unless [forceRefresh].
+  static Future<PlatformLimits?> getLimits({bool forceRefresh = false}) async {
+    if (_cache != null && !forceRefresh) return _cache;
+    try {
+      final data =
+          await ApiClient().get('/config/limits') as Map<String, dynamic>;
+      _cache = PlatformLimits.fromJson(data);
+      return _cache;
+    } on ApiException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static void clearCacheForTests() {
+    _cache = null;
+  }
+}

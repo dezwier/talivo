@@ -687,8 +687,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createAddCommunityDeckSubtitle => 'Add an existing community deck';
 
   @override
-  String get createTopicIslandsLimitReached =>
-      'Kaip nemokamas vartotojas pasiekėte maksimalų 5 temų salų skaičių. Gauti premium – neribotas temų salų skaičius.';
+  String createTopicIslandsLimitReached(int limit) {
+    return 'Kaip nemokamas vartotojas pasiekėte maksimalų $limit temų salų skaičių. Gauti premium – neribotas temų salų skaičius.';
+  }
 
   @override
   String get createDescriptionHint =>
@@ -851,8 +852,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryExporting => 'Eksportuojama…';
 
   @override
-  String get dictionaryExportWeeklyLimitReached =>
-      'Kaip nemokamas vartotojas gali eksportuoti kartą per savaitę. Naudokite premium neribotam eksportavimui ir pritaikytiems kortelių dizainams.';
+  String dictionaryExportWeeklyLimitReached(int limit) {
+    return 'Kaip nemokamas vartotojas galite eksportuoti iki $limit per savaitę. Naudokite premium neribotam eksportavimui ir pritaikytiems kortelių dizainams.';
+  }
 
   @override
   String get dictionaryExportArrangeForA4 => 'Išdėstyti A4 spausdinimui';
@@ -2415,25 +2417,35 @@ class AppLocalizationsLt extends AppLocalizations {
   String get premiumCreationLimit => 'Kortelių kūrimas per dieną';
 
   @override
-  String get premiumCreationLimitFree => '5 per dieną';
+  String premiumCreationLimitFree(int count) {
+    return '$count per dieną';
+  }
 
   @override
-  String get premiumCreationLimitMember => '100 per dieną';
+  String premiumCreationLimitMember(int count) {
+    return '$count per dieną';
+  }
 
   @override
   String get premiumAiImageCaption => 'AI paveikslas ir antraštė';
 
   @override
-  String get premiumAiImageCaptionFree => '0 per dieną';
+  String premiumAiImageCaptionFree(int count) {
+    return '$count per dieną';
+  }
 
   @override
-  String get premiumAiImageCaptionMember => '10 per dieną';
+  String premiumAiImageCaptionMember(int count) {
+    return '$count per dieną';
+  }
 
   @override
   String get premiumExportPrint => 'Eksportuoti ir spausdinti A7 korteles';
 
   @override
-  String get premiumExportPrintFree => '1 per savaitę';
+  String premiumExportPrintFree(int count) {
+    return '$count per savaitę';
+  }
 
   @override
   String get premiumExportPrintMember => 'Neribota';
@@ -2451,16 +2463,22 @@ class AppLocalizationsLt extends AppLocalizations {
   String get premiumGrammaticalBreakdowns => 'Gramatinės analizės';
 
   @override
-  String get premiumGrammaticalBreakdownsFree => '5 per dieną';
+  String premiumGrammaticalBreakdownsFree(int count) {
+    return '$count per dieną';
+  }
 
   @override
-  String get premiumGrammaticalBreakdownsMember => '100 per dieną';
+  String premiumGrammaticalBreakdownsMember(int count) {
+    return '$count per dieną';
+  }
 
   @override
   String get premiumTopicIslands => 'Temų salos';
 
   @override
-  String get premiumTopicIslandsFree => 'Iki 5';
+  String premiumTopicIslandsFree(int count) {
+    return 'Iki $count';
+  }
 
   @override
   String get premiumTopicIslandsMember => 'Neribota';

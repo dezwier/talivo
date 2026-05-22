@@ -683,8 +683,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createAddCommunityDeckSubtitle => 'Add an existing community deck';
 
   @override
-  String get createTopicIslandsLimitReached =>
-      'Als gratis gebruiker heb je het maximum van 5 topic eilanden bereikt. Word premium lid voor onbeperkte topic eilanden.';
+  String createTopicIslandsLimitReached(int limit) {
+    return 'Als gratis gebruiker heb je het maximum van $limit topic eilanden bereikt. Word premium lid voor onbeperkte topic eilanden.';
+  }
 
   @override
   String get createDescriptionHint =>
@@ -847,8 +848,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryExporting => 'Exporteren…';
 
   @override
-  String get dictionaryExportWeeklyLimitReached =>
-      'Als gratis gebruiker kun je één keer per week exporteren. Word premium voor onbeperkt exporteren en aangepast kaartontwerp.';
+  String dictionaryExportWeeklyLimitReached(int limit) {
+    return 'Als gratis gebruiker kun je maximaal $limit per week exporteren. Word premium voor onbeperkt exporteren en aangepast kaartontwerp.';
+  }
 
   @override
   String get dictionaryExportArrangeForA4 => 'Rangschikken voor A4-afdruk';
@@ -2406,25 +2408,35 @@ class AppLocalizationsNl extends AppLocalizations {
   String get premiumCreationLimit => 'Kaarten per dag';
 
   @override
-  String get premiumCreationLimitFree => '5 per dag';
+  String premiumCreationLimitFree(int count) {
+    return '$count per dag';
+  }
 
   @override
-  String get premiumCreationLimitMember => '100 per dag';
+  String premiumCreationLimitMember(int count) {
+    return '$count per dag';
+  }
 
   @override
   String get premiumAiImageCaption => 'AI-afbeelding & bijschrift';
 
   @override
-  String get premiumAiImageCaptionFree => '0 per dag';
+  String premiumAiImageCaptionFree(int count) {
+    return '$count per dag';
+  }
 
   @override
-  String get premiumAiImageCaptionMember => '10 per dag';
+  String premiumAiImageCaptionMember(int count) {
+    return '$count per dag';
+  }
 
   @override
   String get premiumExportPrint => 'Exporteren en A7-kaarten printen';
 
   @override
-  String get premiumExportPrintFree => '1 per week';
+  String premiumExportPrintFree(int count) {
+    return '$count per week';
+  }
 
   @override
   String get premiumExportPrintMember => 'Onbeperkt';
@@ -2442,16 +2454,22 @@ class AppLocalizationsNl extends AppLocalizations {
   String get premiumGrammaticalBreakdowns => 'Grammaticale ontledingen';
 
   @override
-  String get premiumGrammaticalBreakdownsFree => '5 per dag';
+  String premiumGrammaticalBreakdownsFree(int count) {
+    return '$count per dag';
+  }
 
   @override
-  String get premiumGrammaticalBreakdownsMember => '100 per dag';
+  String premiumGrammaticalBreakdownsMember(int count) {
+    return '$count per dag';
+  }
 
   @override
   String get premiumTopicIslands => 'Topic eilanden';
 
   @override
-  String get premiumTopicIslandsFree => 'Tot 5';
+  String premiumTopicIslandsFree(int count) {
+    return 'Tot $count';
+  }
 
   @override
   String get premiumTopicIslandsMember => 'Onbeperkt';
