@@ -15,6 +15,7 @@ changes; new code is encouraged to import from the submodule it needs.
 from .acl import (
     user_can_edit_concept,
     user_can_edit_topic,
+    user_can_generate_lemma_for_concept,
     validate_user_can_assign_to_topics,
     validate_user_owns_topics,
 )
@@ -58,6 +59,7 @@ __all__ = [
     # acl
     "user_can_edit_concept",
     "user_can_edit_topic",
+    "user_can_generate_lemma_for_concept",
     "validate_user_can_assign_to_topics",
     "validate_user_owns_topics",
     # crud
