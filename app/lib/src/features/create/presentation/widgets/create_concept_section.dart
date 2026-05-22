@@ -27,6 +27,7 @@ import 'package:archipelago/src/features/create/presentation/widgets/create_conc
 import 'package:archipelago/src/features/create/presentation/widgets/create_selection_card.dart';
 import 'package:archipelago/src/features/create/presentation/widgets/create_topic_chips_row.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
+import 'package:archipelago/src/features/shared/data/platform_limits_service.dart';
 
 part 'create_concept_section_models.dart';
 part 'create_concept_section_slot_coordinator.dart';
@@ -68,6 +69,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   late final CreateConceptController _controller;
   AuthProvider? _authProvider;
 
+  /// False when free-tier AI image/caption limit is 0 (hides generate controls).
+  bool _aiImageCaptionEnabled = false;
+
   /// State for the create drawer: incomplete slot count and whether create is allowed.
   final ValueNotifier<CreateDrawerState> _createDrawerState = ValueNotifier(
       const CreateDrawerState(
@@ -93,6 +97,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _controller.initialize();
       _updateCreateDrawerState();
+      unawaited(_refreshAiImageCaptionAvailability());
     });
 
     _authProvider!.addListener(_onAuthChanged);
@@ -112,6 +117,20 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
   void _onAuthChanged() {
     // TopicsProvider already reloads on auth; controller syncs via _onTopicsChanged.
     // Do not call loadTopics() here to avoid a second topics fetch.
+    unawaited(_refreshAiImageCaptionAvailability());
+  }
+
+  Future<void> _refreshAiImageCaptionAvailability() async {
+    final limits = await PlatformLimitsService.getLimits();
+    final user = _authProvider?.currentUser;
+    if (!mounted) return;
+    final enabled = aiImageCaptionEnabledForUser(
+      isAdmin: user?.isAdmin == true,
+      isSubscriber: user?.isSubscriber == true,
+      limits: limits,
+    );
+    if (enabled == _aiImageCaptionEnabled) return;
+    setState(() => _aiImageCaptionEnabled = enabled);
   }
 
   @override
@@ -414,9 +433,13 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                                           }
                                         },
                                         onGenerateCaptionTap:
-                                            _showGenerateCaptionChoice,
+                                            _aiImageCaptionEnabled
+                                                ? _showGenerateCaptionChoice
+                                                : null,
                                         onGenerateImageTap:
-                                            _handleGenerateImageFromCaption,
+                                            _aiImageCaptionEnabled
+                                                ? _handleGenerateImageFromCaption
+                                                : null,
                                         isGeneratingCaptionForThisSlot:
                                             _generatingCaptionSlotIndices
                                                 .contains(i),

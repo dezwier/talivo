@@ -11,24 +11,44 @@ extension _CreateConceptSectionImageActions on _CreateConceptSectionState {
     final user = _controller.currentUser;
     if (user == null) return false;
     if (user.isAdmin) return true;
-    if (!user.isSubscriber) {
-      showPremiumComparisonDrawer(context);
+
+    final limits = await PlatformLimitsService.getLimits();
+    if (!aiImageCaptionEnabledForUser(
+      isAdmin: false,
+      isSubscriber: user.isSubscriber,
+      limits: limits,
+    )) {
+      if (context.mounted && !user.isSubscriber) {
+        showPremiumComparisonDrawer(context);
+      }
       return false;
     }
+
     final quotaResult = await ImageService.getDailyQuota();
     if (quotaResult['success'] != true || quotaResult['data'] == null) {
       return true;
     }
-    final remaining =
-        (quotaResult['data'] as Map<String, dynamic>)['remaining_today'] as int?;
+    final data = quotaResult['data'] as Map<String, dynamic>;
+    final limit = data['limit'] as int? ?? 0;
+    final remaining = data['remaining_today'] as int?;
+    if (limit <= 0) {
+      if (context.mounted && !user.isSubscriber) {
+        showPremiumComparisonDrawer(context);
+      }
+      return false;
+    }
     if (remaining != null && remaining < units) {
       if (!context.mounted) {
         return false;
       }
-      AppSnackbar.showWarning(
-        context,
-        l10n.grammarBreakdownDailyLimitReached,
-      );
+      if (!user.isSubscriber) {
+        showPremiumComparisonDrawer(context);
+      } else {
+        AppSnackbar.showWarning(
+          context,
+          l10n.grammarBreakdownDailyLimitReached,
+        );
+      }
       return false;
     }
     return true;
