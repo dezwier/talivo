@@ -102,13 +102,13 @@ Widget _buildDictionaryContent(BuildContext context) {
       ),
       _buildIntroBullet(
         context,
-        title: l10n.aboutDictionaryDrawerExportButton,
-        body: l10n.aboutDictionaryDrawerExportButtonBody,
+        title: l10n.aboutDictionaryDrawerModeButton,
+        body: l10n.aboutDictionaryDrawerModeButtonBody,
       ),
       _buildIntroBullet(
         context,
-        title: l10n.aboutDictionaryDrawerGenerateButton,
-        body: l10n.aboutDictionaryDrawerGenerateButtonBody,
+        title: l10n.aboutDictionaryDrawerExportButton,
+        body: l10n.aboutDictionaryDrawerExportButtonBody,
       ),
     ],
   );

@@ -37,18 +37,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use this to control which cards are visible and which parts or languages are shown per card. This is also where topic decks are managed: include your own islands, follow public ones, and share your islands with others.';
 
   @override
+  String get aboutDictionaryDrawerModeButton => 'Learning / Testing button';
+
+  @override
+  String get aboutDictionaryDrawerModeButtonBody =>
+      'Switches how card faces are laid out. In Learning mode, the front shows your learning language with full detail and the back shows your native language with grammar breakdown. In Testing mode, the front shows only the native phrase (like a physical flashcard) and the back reveals the full translation — so you can self-test before flipping.';
+
+  @override
   String get aboutDictionaryDrawerExportButton => 'Export button';
 
   @override
   String get aboutDictionaryDrawerExportButtonBody =>
       'Lets you export the visible - according to your filter settings - cards to a styled PDF in A7 format, which is suitable for printing to a physical card deck.';
-
-  @override
-  String get aboutDictionaryDrawerGenerateButton => 'Generate button';
-
-  @override
-  String get aboutDictionaryDrawerGenerateButtonBody =>
-      'When cards don\'t have translations yet in visible languages, this button will appear. This lets you generate translations in visible languages in all visible cards.';
 
   @override
   String get aboutEffectiveLearningMethod => 'Effective learning method';
