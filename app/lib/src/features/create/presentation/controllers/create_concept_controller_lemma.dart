@@ -67,16 +67,7 @@ extension CreateConceptControllerLemma on CreateConceptController {
     if (!_authProvider.isLoggedIn || userId == null) return;
     final result = await ConceptService.getDailyQuota();
     if (result['success'] != true) return;
-    final data = result['data'] as Map<String, dynamic>?;
-    final remaining = data?['remaining_today'] as int?;
-    if (remaining == null) return;
-    final user = _authProvider.currentUser!;
-    if (user.isAdmin) {
-      _cardsRemainingToday = remaining;
-    } else {
-      final tierCap = user.isSubscriber ? 100 : 5;
-      _cardsRemainingToday = min(remaining, tierCap);
-    }
+    applyDailyQuotaFromApi(result['data'] as Map<String, dynamic>?);
     _notifyCreateConceptListeners();
   }
 

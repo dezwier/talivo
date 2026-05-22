@@ -194,13 +194,7 @@ extension CreateConceptControllerCreate on CreateConceptController {
     }
 
     if (cardsRemainingToday != null) {
-      final user = _authProvider.currentUser;
-      if (user?.isAdmin == true) {
-        _cardsRemainingToday = cardsRemainingToday;
-      } else {
-        final tierCap = user?.isSubscriber == true ? 100 : 5;
-        _cardsRemainingToday = min(cardsRemainingToday, tierCap);
-      }
+      _cardsRemainingToday = cardsRemainingToday;
     }
 
     return CreateConceptResult(

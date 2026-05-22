@@ -66,14 +66,21 @@ class PlatformLimitsService {
   PlatformLimitsService._();
 
   static PlatformLimits? _cache;
+  static DateTime? _cachedAt;
+  static const Duration _cacheTtl = Duration(minutes: 5);
 
-  /// Cached limits; fetches once per app session unless [forceRefresh].
+  /// Cached limits for [forceRefresh] false; TTL 5 minutes unless [forceRefresh].
   static Future<PlatformLimits?> getLimits({bool forceRefresh = false}) async {
-    if (_cache != null && !forceRefresh) return _cache;
+    if (!forceRefresh && _cache != null && _cachedAt != null) {
+      if (DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+        return _cache;
+      }
+    }
     try {
       final data =
           await ApiClient().get('/config/limits') as Map<String, dynamic>;
       _cache = PlatformLimits.fromJson(data);
+      _cachedAt = DateTime.now();
       return _cache;
     } on ApiException {
       return null;
@@ -84,5 +91,6 @@ class PlatformLimitsService {
 
   static void clearCacheForTests() {
     _cache = null;
+    _cachedAt = null;
   }
 }

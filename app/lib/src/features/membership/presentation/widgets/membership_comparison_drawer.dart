@@ -118,7 +118,8 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
   }
 
   Future<void> _loadPlatformLimits() async {
-    final limits = await PlatformLimitsService.getLimits();
+    // Always fetch fresh limits so admin config changes show without restarting the app.
+    final limits = await PlatformLimitsService.getLimits(forceRefresh: true);
     if (!mounted) return;
     setState(() => _platformLimits = limits);
   }
