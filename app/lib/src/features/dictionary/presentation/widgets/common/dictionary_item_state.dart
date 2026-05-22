@@ -254,12 +254,18 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final hubHForClamp = _hubCardFixedHeight();
         final parentMaxH =
             constraints.maxHeight.isFinite ? constraints.maxHeight : double.infinity;
-        final double? displayHubH =
-            widget.useHubScrollableFaces && hubHForClamp != null && hubHForClamp > 0
-                ? (parentMaxH.isFinite
-                    ? math.min(hubHForClamp, parentMaxH)
-                    : hubHForClamp)
-                : null;
+        // When the parent already caps height (lesson [Expanded] region), clamp
+        // immediately so the first frame before asymmetric measure cannot overflow.
+        double? displayHubH;
+        if (widget.useHubScrollableFaces) {
+          if (hubHForClamp != null && hubHForClamp > 0) {
+            displayHubH = parentMaxH.isFinite
+                ? math.min(hubHForClamp, parentMaxH)
+                : hubHForClamp;
+          } else if (parentMaxH.isFinite && parentMaxH > 0) {
+            displayHubH = parentMaxH;
+          }
+        }
 
         final skipHubIntrinsicFlipSizing = widget.useHubScrollableFaces &&
             includeHiddenSizingFaces &&

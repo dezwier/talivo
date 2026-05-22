@@ -259,6 +259,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         languagesWithMultipleArticles: languagesWithMultipleArticles,
         frontLearningTitleOverrideBuilder: (_, __, ___) =>
             buildCardEvaluationPhrase(),
+        dismissKeyboardOnInteraction: true,
         cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
       );
     }
@@ -436,6 +437,9 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
         final showEscapeShortcuts = !_hasAnswered &&
             !waitingAudio &&
             !_inputCardPhysicalBackFaceVisible;
+        final colorScheme = Theme.of(context).colorScheme;
+        final skipIconColor = colorScheme.secondary.withValues(alpha: 0.82);
+        const hintIconColor = Color(0xFFAE8E2D);
 
         final phaseLayout = ClozeExercisePhaseLayout(
           showEvaluationOnly: showEvaluationOnly,
@@ -485,6 +489,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                             foregroundColor: Theme.of(context)
                                 .colorScheme
                                 .onSurfaceVariant,
+                            iconColor: skipIconColor,
                             visualDensity: VisualDensity.compact,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -496,7 +501,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                               borderRadius: BorderRadius.circular(6),
                             ),
                           ),
-                          icon: const Icon(Icons.flag_outlined),
+                          icon: const Icon(Icons.skip_next),
                           label: const Text('Skip'),
                         ),
                       ),
@@ -511,6 +516,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                             foregroundColor: Theme.of(context)
                                 .colorScheme
                                 .onSurfaceVariant,
+                            iconColor: hintIconColor,
                             visualDensity: VisualDensity.compact,
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -531,18 +537,7 @@ extension _ClozeFreeExerciseContent on _ClozeFreeExerciseWidgetState {
                         child: FilledButton.icon(
                           onPressed:
                               showEnterButton ? _evaluateAndComplete : null,
-                          style: FilledButton.styleFrom(
-                            visualDensity: VisualDensity.compact,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 14,
-                            ),
-                            minimumSize: const Size(0, 48),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                          ),
+                          style: exerciseEnterButtonStyle(context),
                           icon: const Icon(Icons.keyboard_return),
                           label: const Text('Enter'),
                         ),
