@@ -656,6 +656,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get dictionaryExporting => 'Eksportuojama…';
 
   @override
+  String get dictionaryExportPreparingHint =>
+      'Eksportas paruoštas. Gausite pranešimą, kai failas bus pasiekiamas. Galite uždaryti šį langą.';
+
+  @override
   String dictionaryExportWeeklyLimitReached(int limit) {
     return 'Kaip nemokamas vartotojas galite eksportuoti iki $limit per savaitę. Naudokite premium neribotam eksportavimui ir pritaikytiems kortelių dizainams.';
   }

@@ -654,6 +654,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String get dictionaryExporting => 'Exporteren…';
 
   @override
+  String get dictionaryExportPreparingHint =>
+      'Export wordt voorbereid. Je krijgt een melding wanneer deze beschikbaar is. Je kunt dit venster sluiten.';
+
+  @override
   String dictionaryExportWeeklyLimitReached(int limit) {
     return 'Als gratis gebruiker kun je maximaal $limit per week exporteren. Word premium voor onbeperkt exporteren en aangepast kaartontwerp.';
   }

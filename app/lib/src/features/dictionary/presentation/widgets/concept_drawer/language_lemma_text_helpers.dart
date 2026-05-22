@@ -1,5 +1,8 @@
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
+import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
+import 'package:archipelago/src/utils/ipa_utils.dart';
+import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/text_utils.dart';
 
 /// One-line metadata for a word lemma (gender / article / part-of-speech).
@@ -48,6 +51,48 @@ String? dictionaryCardWordMetadataLine(
   }
   if (metaSegments.isEmpty) return null;
   return metaSegments.join(' · ');
+}
+
+/// Gender/article visibility for a lemma language (matches dictionary card faces).
+({bool showGender, bool showArticle}) dictionaryLemmaGrammarVisibilityForLanguage(
+  String languageCode,
+  List<Language> languages,
+) {
+  final norm = languageCode.trim().toLowerCase();
+  final showGender = languages
+      .where((l) => l.hasGender)
+      .map((l) => l.code.trim().toLowerCase())
+      .contains(norm);
+  final showArticle = languages
+      .where((l) => l.hasMultipleArticles)
+      .map((l) => l.code.trim().toLowerCase())
+      .contains(norm);
+  return (showGender: showGender, showArticle: showArticle);
+}
+
+/// Combined IPA + word-metadata line for lesson/workout lemma JSON (dictionary title row).
+String? lemmaJsonIpaAndWordMetadataLine(
+  Map<String, dynamic> lemma, {
+  required bool showGender,
+  required bool showArticle,
+}) {
+  final entryKind = entryKindFromLemmaJson(lemma)?.trim().toLowerCase();
+  final wordMeta = entryKind == 'word'
+      ? dictionaryCardWordMetadataLine(
+          DictionaryCardLemmaWord.fromJsonNullable(
+            lemma['lemma_word'] as Map<String, dynamic>?,
+          ),
+          showGender: showGender,
+          showArticle: showArticle,
+        )
+      : null;
+  final hasIpa = normalizeIpa(lemma['ipa'] as String?).isNotEmpty;
+  final hasWordMeta = wordMeta != null && wordMeta.isNotEmpty;
+  if (!hasIpa && !hasWordMeta) return null;
+  return [
+    if (hasIpa) formatIpaForDisplay(lemma['ipa'] as String?),
+    if (hasWordMeta) wordMeta,
+  ].join(' · ');
 }
 
 /// Sentence-case the first cased letter for learner-facing descriptions/definitions.

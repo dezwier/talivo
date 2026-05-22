@@ -654,6 +654,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dictionaryExporting => 'Exporting…';
 
   @override
+  String get dictionaryExportPreparingHint =>
+      'Export is prepared. You will be notified when available. You can close this drawer.';
+
+  @override
   String dictionaryExportWeeklyLimitReached(int limit) {
     return 'As a free user you can export up to $limit per week. Get premium for unlimited exports and custom card design.';
   }

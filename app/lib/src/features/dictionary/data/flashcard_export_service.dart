@@ -2,7 +2,7 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/core/api/network_utils.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 // Platform-specific imports with conditionals
@@ -27,6 +27,15 @@ String _filenameFromDisposition(Map<String, String> headers) {
 }
 
 class FlashcardExportService {
+  /// True while a flashcard PDF export request is in flight (survives drawer close).
+  static final ValueNotifier<bool> exportInProgress = ValueNotifier(false);
+
+  static void setExportInProgress(bool value) {
+    if (exportInProgress.value != value) {
+      exportInProgress.value = value;
+    }
+  }
+
   /// Get weekly flashcard export quota.
   /// Returns exported_this_week, limit (null = unlimited), remaining_this_week, resets_at (ISO string; null = unlimited).
   static Future<Map<String, dynamic>> getExportQuota() async {

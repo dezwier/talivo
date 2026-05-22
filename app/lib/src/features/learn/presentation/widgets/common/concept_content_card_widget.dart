@@ -3,10 +3,12 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_admin_long_press_shell.dart';
 import 'package:archipelago/src/common_widgets/lemma_audio_player.dart';
 import 'package:archipelago/src/common_widgets/grammar_breakdown_button.dart';
+import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_service.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helpers.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/utils/language_emoji.dart';
-import 'package:archipelago/src/utils/ipa_utils.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
@@ -118,7 +120,6 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
   Widget build(BuildContext context) {
     final learningTerm =
         widget.learningLemma['translation'] as String? ?? 'Unknown';
-    final learningIpa = widget.learningLemma['ipa'] as String?;
     final learningDescription = normalizedDescriptionText(
       widget.learningLemma['description'] as String?,
     );
@@ -146,6 +147,17 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
       sessionLearningLanguageCode: widget.sessionLearningLanguageCode,
       sessionNativeLanguageCode:
           context.read<AuthProvider?>()?.currentUser?.langNative,
+    );
+    final languages =
+        Provider.of<LanguagesProvider>(context, listen: false).languages;
+    final grammarVisibility = dictionaryLemmaGrammarVisibilityForLanguage(
+      learningLanguageCode,
+      languages,
+    );
+    final learningIpaMetadataLine = lemmaJsonIpaAndWordMetadataLine(
+      widget.learningLemma,
+      showGender: grammarVisibility.showGender,
+      showArticle: grammarVisibility.showArticle,
     );
 
     // Determine if we should autoplay for this build
@@ -239,18 +251,18 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                 textHeightBehavior: kScriptAwareRichTextHeightBehavior,
                 textAlign: TextAlign.center,
               ),
-              // IPA (IPA symbols only; never Tengwar)
-              if (normalizeIpa(learningIpa).isNotEmpty) ...[
+              if (learningIpaMetadataLine != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  formatIpaForDisplay(learningIpa),
+                  learningIpaMetadataLine,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontFamily: 'monospace',
+                        fontSize: AppTypography.scaleFontSize(13),
                         color: Theme.of(context)
                             .colorScheme
                             .onSurface
-                            .withValues(alpha: 0.4),
-                        fontStyle: FontStyle.italic,
+                            .withValues(alpha: 0.7),
                       ),
                 ),
               ],
