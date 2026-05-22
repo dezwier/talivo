@@ -24,6 +24,7 @@ class PlatformConfigKey(str, Enum):
     GEMINI_MODEL = "gemini_model"
     GEMINI_TEMPERATURE = "gemini_temperature"
     GEMINI_GRAMMAR_TAG_MODEL = "gemini_grammar_tag_model"
+    GEMINI_GRAMMAR_TAG_TEMPERATURE = "gemini_grammar_tag_temperature"
     CARDS_DUE_NOTIFY_THRESHOLD = "cards_due_notify_threshold"
     EXERCISE_FLOWS = "exercise_flows"
 
@@ -146,10 +147,20 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
     PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL: PlatformConfigMeta(
         key=PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL,
         label="Gemini grammar-tag model",
-        description="Model for grammar tagging crons; empty string uses default Gemini model.",
+        description="Model for grammar_tag_lemmas cron. Leave empty to use the default Gemini model above.",
         value_type="str",
         group="ai",
         default_factory=lambda: "",
+    ),
+    PlatformConfigKey.GEMINI_GRAMMAR_TAG_TEMPERATURE: PlatformConfigMeta(
+        key=PlatformConfigKey.GEMINI_GRAMMAR_TAG_TEMPERATURE,
+        label="Gemini grammar-tag temperature",
+        description="Temperature for grammar_tag_lemmas cron (0.0–2.0). Lower values are more deterministic.",
+        value_type="float",
+        group="ai",
+        default_factory=lambda: 0.0,
+        min_value=0.0,
+        max_value=2.0,
     ),
     PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD: PlatformConfigMeta(
         key=PlatformConfigKey.CARDS_DUE_NOTIFY_THRESHOLD,

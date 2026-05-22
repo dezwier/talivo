@@ -11,6 +11,7 @@ export type PlatformConfigItem = {
   group: PlatformConfigGroup
   default: unknown
   effective: unknown
+  resolved_effective?: unknown
   source: 'default' | 'override'
   min_value: number | null
   max_value: number | null
