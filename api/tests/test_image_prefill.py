@@ -7,7 +7,6 @@ from sqlmodel import Session
 
 from app.core.database import engine
 from app.crons.jobs.image_prefill import (
-    GeminiQuotaExceededError,
     ImagePrefillMisconfiguredError,
     _candidate_rows,
     _is_gemini_quota_error,
@@ -102,27 +101,47 @@ def test_run_aborts_on_railway_without_assets_publish_base_url(monkeypatch):
                 )
 
 
-def test_run_aborts_on_gemini_quota_error():
+def test_run_continues_after_gemini_quota_error_on_one_concept(tmp_path, monkeypatch):
+    assets_dir = tmp_path / "assets"
+    assets_dir.mkdir()
+    monkeypatch.setattr("app.core.config.settings.assets_path", str(assets_dir))
+    from app.utils import assets_utils
+
+    assets_utils.reset_assets_directory_cache()
+
     quota_msg = (
         "Failed to generate image: Gemini API error: You exceeded your current quota"
     )
+    generate_calls: list[int] = []
+
+    def _fake_generate(_session, request, **kwargs):
+        generate_calls.append(request.concept_id)
+        if request.concept_id == 42:
+            raise Exception(quota_msg)
+        path = assets_dir / f"{request.concept_id}.jpg"
+        path.write_bytes(b"ok")
 
     with patch(
         "app.crons.jobs.image_prefill._candidate_rows",
-        return_value=[(42, "apple", 1)],
+        return_value=[(42, "apple", 1), (43, "banana", 1)],
     ), patch(
         "app.crons.jobs.image_prefill.generate_concept_image_logic",
-        side_effect=Exception(quota_msg),
+        side_effect=_fake_generate,
     ):
         with Session(engine) as session:
-            with pytest.raises(GeminiQuotaExceededError, match="exceeded your current quota"):
-                run(
-                    session,
-                    max_items=10,
-                    topics_only=None,
-                    priority_topics=None,
-                    dry_run=False,
-                )
+            stats = run(
+                session,
+                max_items=10,
+                topics_only=None,
+                priority_topics=None,
+                dry_run=False,
+            )
+
+    assert stats["filled"] == 1
+    assert stats["errors"] == 1
+    assert stats["processed"] == 2
+    assert generate_calls[0] == 42
+    assert 43 in generate_calls
 
 
 def test_run_skips_concepts_that_already_have_on_disk_image(tmp_path, monkeypatch):
