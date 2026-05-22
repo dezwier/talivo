@@ -10,6 +10,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _didSetSplashReadyForLoggedOut = false;
   bool _didSetSplashReadyForLoggedIn = false;
   bool _didSetSplashReadyForLanguageGate = false;
+  bool _wasNeedsLanguageSetup = false;
   int? _previousUserIdForLogout;
   int? _previousUserIdForStartup;
   bool _forceInitialProfileLoad = false;
@@ -221,7 +222,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       return;
     }
 
-    // Interactive login: Profile first, then Learn, then Cards.
+    // Interactive login: Cards first, then Learn, then Profile.
     _scheduleStartupPhaseTransition(
       delay: const Duration(milliseconds: 700),
       phase: _StartupPreloadPhase.stage1,
@@ -254,10 +255,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           _forceInitialCardsLoad = false;
           break;
         case _StartupPreloadPhase.initial:
-          _forceInitialProfileLoad = !_startupCycleColdRestart;
+          _forceInitialProfileLoad = false;
           _forceInitialLearnLoad = _startupCycleColdRestart;
-          _forceInitialCardsLoad = false;
-          _currentIndex = _startupCycleColdRestart ? 2 : 3;
+          _forceInitialCardsLoad = !_startupCycleColdRestart;
+          _currentIndex = _startupCycleColdRestart ? 2 : 1;
           break;
         case _StartupPreloadPhase.stage1:
           if (_startupCycleColdRestart) {
@@ -267,7 +268,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           } else {
             _forceInitialProfileLoad = true;
             _forceInitialLearnLoad = true;
-            _forceInitialCardsLoad = false;
+            _forceInitialCardsLoad = true;
           }
           break;
         case _StartupPreloadPhase.stage2:
@@ -290,7 +291,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   void _markInitialTabInteractiveTrace() {
-    if (_currentIndex == 2) {
+    if (_currentIndex == 1) {
+      StartupTrace.mark('cards_tab_selected');
+    } else if (_currentIndex == 2) {
       StartupTrace.mark('learn_tab_selected');
     } else if (_currentIndex == 3) {
       StartupTrace.mark('profile_tab_selected');

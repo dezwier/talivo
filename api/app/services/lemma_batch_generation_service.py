@@ -10,7 +10,7 @@ from app.models.models import Concept, Lemma, User
 from app.schemas.concept import GenerateLemmasForConceptsRequest, GenerateLemmasForConceptsJobResponse
 from app.services import job_queue as jq
 from app.services.card_setup_service import check_can_start_setup, register_card_setup
-from app.services.concept_service import user_can_edit_concept
+from app.services.concept_service import user_can_generate_lemma_for_concept
 from app.services.lemma_service import validate_language_codes
 
 logger = logging.getLogger(__name__)
@@ -48,7 +48,9 @@ async def generate_lemmas_for_concepts_batch(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Concept with id {concept_id} not found",
             )
-        if not user_can_edit_concept(session, concept_id, current_user.id):
+        if not user_can_generate_lemma_for_concept(
+            session, concept_id, current_user.id
+        ):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Concept does not belong to you",

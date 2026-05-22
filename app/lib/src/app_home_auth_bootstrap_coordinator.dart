@@ -68,6 +68,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
       _startupCycleColdRestart = false;
       _didSetSplashReadyForLoggedOut = false;
       _didSetSplashReadyForLoggedIn = false;
+      _wasNeedsLanguageSetup = false;
       _clearStartupPreloadTimers();
       _currentIndex = 3;
       Provider.of<SplashHoldProvider>(context, listen: false).reset();
@@ -103,6 +104,14 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
         auth.isLoggedIn &&
         auth.currentUser != null &&
         auth.currentUser!.needsLanguageSetup;
+    if (_wasNeedsLanguageSetup && !needsLanguageSetup && auth.isLoggedIn) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _mutateHomeState(() => _currentIndex = 1);
+        }
+      });
+    }
+    _wasNeedsLanguageSetup = needsLanguageSetup;
     if (!auth.isInitializing &&
         needsLanguageSetup &&
         !_didSetSplashReadyForLanguageGate) {
