@@ -4,6 +4,7 @@ import 'package:archipelago/src/features/learn/domain/exercise_performance.dart'
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_flashcard_face_mode.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
@@ -100,6 +101,56 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
         .toList();
   }
 
+  static int _reviewOutcomeRank(ExerciseOutcome outcome) {
+    switch (outcome) {
+      case ExerciseOutcome.failed:
+        return 2;
+      case ExerciseOutcome.neededHints:
+        return 1;
+      case ExerciseOutcome.succeeded:
+        return 0;
+    }
+  }
+
+  Object _reviewDedupeKey(ExercisePerformance performance) {
+    final conceptId = performance.conceptId;
+    if (conceptId != null) return conceptId;
+    return performance.exerciseId;
+  }
+
+  /// One review card per concept (or exercise when concept id is missing).
+  List<ExercisePerformance> _deduplicatedNeedsReviewPerformances() {
+    final needsReview = _needsReviewPerformances();
+    final bestByKey = <Object, ExercisePerformance>{};
+
+    for (final performance in needsReview) {
+      final key = _reviewDedupeKey(performance);
+      final existing = bestByKey[key];
+      if (existing == null) {
+        bestByKey[key] = performance;
+        continue;
+      }
+
+      final performanceRank = _reviewOutcomeRank(performance.outcome);
+      final existingRank = _reviewOutcomeRank(existing.outcome);
+      if (performanceRank > existingRank ||
+          (performanceRank == existingRank &&
+              performance.startTime.isAfter(existing.startTime))) {
+        bestByKey[key] = performance;
+      }
+    }
+
+    final seenKeys = <Object>{};
+    final deduplicated = <ExercisePerformance>[];
+    for (final performance in needsReview) {
+      final key = _reviewDedupeKey(performance);
+      if (seenKeys.contains(key)) continue;
+      seenKeys.add(key);
+      deduplicated.add(bestByKey[key]!);
+    }
+    return deduplicated;
+  }
+
   static void _addLanguageCode(List<String> out, String? raw) {
     final normalized = raw?.trim().toLowerCase();
     if (normalized == null || normalized.isEmpty) return;
@@ -124,7 +175,7 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
     final l10n = AppLocalizations.of(context)!;
     final stats = _calculateStats();
     final exerciseById = _exerciseById();
-    final needsReview = _needsReviewPerformances();
+    final needsReview = _deduplicatedNeedsReviewPerformances();
     final languages =
         Provider.of<LanguagesProvider>(context, listen: false).languages;
     final languagesWithGender = languages
@@ -153,35 +204,31 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
         continue;
       }
       reviewCards.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6.0),
-          child: DictionaryItemWidget(
-            key: ValueKey(
-                'lesson_report_${performance.exerciseId}_${performance.startTime.millisecondsSinceEpoch}'),
-            item: item,
-            sourceLanguageCode: widget.nativeLanguageCode,
-            targetLanguageCode: widget.learningLanguageCode,
-            languagesWithGender: languagesWithGender,
-            languagesWithMultipleArticles: languagesWithMultipleArticles,
-            languageVisibility: _languageVisibility(languagesToShow),
-            languagesToShow: languagesToShow,
-            allItems: [item],
-            showLongPressActions: false,
-            showActionButtons: false,
-            editEnabled: false,
-            editDisabledMessage: '',
-            onEditPressed: () {},
-            learnEnabled: false,
-            learnDisabledMessage: '',
-            onLearnPressed: () {},
-            reportEnabled: false,
-            reportDisabledMessage: '',
-            onReportPressed: () {},
-            useHubScrollableFaces: true,
-            flashcardFacePair: DictionaryFlashcardFacePair.testing,
-            autoPlayImmersionFaceAudio: true,
-            enableHorizontalFlipDrag: true,
-          ),
+        DictionaryItemWidget(
+          key: ValueKey('lesson_report_${item.conceptId}'),
+          item: item,
+          sourceLanguageCode: widget.nativeLanguageCode,
+          targetLanguageCode: widget.learningLanguageCode,
+          languagesWithGender: languagesWithGender,
+          languagesWithMultipleArticles: languagesWithMultipleArticles,
+          languageVisibility: _languageVisibility(languagesToShow),
+          languagesToShow: languagesToShow,
+          allItems: [item],
+          showLongPressActions: false,
+          showActionButtons: false,
+          editEnabled: false,
+          editDisabledMessage: '',
+          onEditPressed: () {},
+          learnEnabled: false,
+          learnDisabledMessage: '',
+          onLearnPressed: () {},
+          reportEnabled: false,
+          reportDisabledMessage: '',
+          onReportPressed: () {},
+          useHubScrollableFaces: true,
+          flashcardFacePair: DictionaryFlashcardFacePair.testing,
+          autoPlayImmersionFaceAudio: true,
+          enableHorizontalFlipDrag: true,
         ),
       );
     }
@@ -191,75 +238,88 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
           children: [
             Positioned.fill(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 92),
+                padding: const EdgeInsets.only(bottom: 92),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.school_rounded,
-                          size: 24,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          'Lesson Report',
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.school_rounded,
+                                size: 24,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                'Lesson Report',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          _buildCompactSummaryCard(context, stats),
+                          const SizedBox(height: 4),
+                          if (needsReview.isEmpty)
+                            _buildDictionaryStyleCard(
+                              context,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 30),
+                                child: Column(
+                                  children: [
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      width: 52,
+                                      height: 52,
+                                      decoration: BoxDecoration(
+                                        color:
+                                            Colors.green.withValues(alpha: 0.12),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.emoji_events_outlined,
+                                        color: Colors.green,
+                                        size: 28,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 22),
+                                    Text(
+                                      l10n.learnReportPerfectLessonMessage,
+                                      style:
+                                          Theme.of(context).textTheme.bodyLarge,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (needsReview.isNotEmpty) ...[
+                      const SizedBox(height: 14),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Text(
+                          'Needs Review',
+                          textAlign: TextAlign.center,
                           style: Theme.of(context)
                               .textTheme
-                              .headlineSmall
+                              .titleMedium
                               ?.copyWith(
                                 fontWeight: FontWeight.bold,
                               ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    _buildCompactSummaryCard(context, stats),
-                    const SizedBox(height: 4),
-                    if (needsReview.isEmpty)
-                      _buildDictionaryStyleCard(
-                        context,
-
-                        child: Padding(
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: 16, vertical: 30),
-                          child: Column(
-                            children: [
-                              const SizedBox(height: 10),
-                              Container(
-                                width: 52,
-                                height: 52,
-                                decoration: BoxDecoration(
-                                  color: Colors.green.withValues(alpha: 0.12),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.emoji_events_outlined,
-                                  color: Colors.green,
-                                  size: 28,
-                                ),
-                              ),
-                              const SizedBox(height: 22),
-                              Text(
-                                l10n.learnReportPerfectLessonMessage,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyLarge,
-                                textAlign: TextAlign.center,
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    else ...[
-                      const SizedBox(height: 14),
-                      Text(
-                        'Needs Review',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
                       ),
                       ...reviewCards,
                     ],
@@ -290,11 +350,12 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
   }
 
   /// Build dictionary-style card container
-  Widget _buildDictionaryStyleCard(BuildContext context,
-      {required Widget child}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6.0),
-      child: Container(
+  Widget _buildDictionaryStyleCard(
+    BuildContext context, {
+    required Widget child,
+    bool includeOuterVerticalPadding = true,
+  }) {
+    final card = Container(
         margin: const EdgeInsets.symmetric(horizontal: 0.0),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
@@ -313,7 +374,13 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
           ],
         ),
         child: child,
-      ),
+      );
+
+    if (!includeOuterVerticalPadding) return card;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: card,
     );
   }
 
@@ -473,21 +540,30 @@ class _LessonReportCardWidgetState extends State<LessonReportCardWidget> {
     final label = performance.conceptTerm?.trim().isNotEmpty == true
         ? performance.conceptTerm!.trim()
         : 'Card unavailable';
-    return _buildDictionaryStyleCard(
-      context,
-      child: Padding(
-        padding: const EdgeInsets.all(14.0),
-        child: Row(
-          children: [
-            const Icon(Icons.warning_amber_rounded, color: Colors.orange),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.bodyMedium,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        kDictionaryCardHorizontalMargin,
+        0,
+        kDictionaryCardHorizontalMargin,
+        kDictionaryCardVerticalGutter.bottom,
+      ),
+      child: _buildDictionaryStyleCard(
+        context,
+        includeOuterVerticalPadding: false,
+        child: Padding(
+          padding: const EdgeInsets.all(14.0),
+          child: Row(
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
