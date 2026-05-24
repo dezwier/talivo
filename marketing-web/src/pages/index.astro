@@ -1,6 +1,8 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import StoreButtons from "../components/StoreButtons.astro";
+import talivoLogo from "../../../admin-web/public/favicon.svg";
+import exportFlashcardsBanner from "../../../app/assets/images/export_flashcards_banner.png";
 ---
 
 <BaseLayout
@@ -9,6 +11,11 @@ import StoreButtons from "../components/StoreButtons.astro";
 >
   <section class="grid gap-6 md:grid-cols-[1.2fr_1fr]">
     <div class="hero-card p-8">
+      <img
+        alt="Talivo logo"
+        class="mb-4 h-14 w-auto"
+        src={talivoLogo}
+      />
       <p class="mb-2 text-sm uppercase tracking-[0.18em] text-[var(--muted)]">Talivo</p>
       <h1 class="mb-4 text-4xl font-semibold leading-tight md:text-5xl">
         Learn language with cards from your own world
@@ -56,11 +63,11 @@ import StoreButtons from "../components/StoreButtons.astro";
 
   <section class="mt-10 grid gap-6 md:grid-cols-2">
     <div class="card overflow-hidden">
-      <div class="flex h-56 items-end bg-gradient-to-br from-blue-600/25 via-slate-900 to-slate-950 p-5">
-        <p class="rounded-full border border-blue-300/30 bg-blue-500/10 px-3 py-1 text-xs text-blue-200">
-          Product visual
-        </p>
-      </div>
+      <img
+        alt="Talivo flashcards export banner"
+        class="h-56 w-full object-cover"
+        src={exportFlashcardsBanner.src}
+      />
       <div class="p-5">
         <h3 class="mb-2 text-lg font-semibold">Flashcards you can export</h3>
         <p class="text-[var(--muted)]">
