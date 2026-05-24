@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient
 
 def _admin_headers(session: Session) -> dict:
     admin = User(
+        id=1,
         username="admin_concepts",
         email="admin_concepts@example.com",
         password=User.hash_password("password123"),
@@ -43,6 +44,18 @@ def test_admin_concepts_list_filters_and_sort(client: TestClient):
             session.flush()
 
         headers = _admin_headers(session)
+        if session.get(User, 2) is None:
+            session.add(
+                User(
+                    id=2,
+                    username="admin_concepts_user2",
+                    email="admin_concepts_user2@example.com",
+                    password=User.hash_password("password123"),
+                    lang_native="en",
+                    lang_learning="",
+                )
+            )
+            session.flush()
 
         concept_a = Concept(
             user_id=1,

@@ -24,6 +24,7 @@ from fastapi.testclient import TestClient
 
 def _admin_headers(session: Session) -> dict:
     admin = User(
+        id=1,
         username="admin_cron",
         email="admin_cron@example.com",
         password=User.hash_password("password123"),
@@ -36,6 +37,23 @@ def _admin_headers(session: Session) -> dict:
     session.refresh(admin)
     token = create_access_token(data={"sub": str(admin.id)})
     return {"Authorization": f"Bearer {token}"}
+
+
+def _ensure_user_one() -> None:
+    with Session(engine) as session:
+        if session.get(User, 1) is None:
+            session.add(
+                User(
+                    id=1,
+                    username="admin_cron_seed",
+                    email="admin_cron_seed@example.com",
+                    password=User.hash_password("password123"),
+                    lang_native="en",
+                    lang_learning="",
+                    is_admin=True,
+                )
+            )
+            session.commit()
 
 
 def test_admin_cron_runs_require_admin(client: TestClient, auth_headers: dict):
@@ -241,6 +259,7 @@ def test_start_run_snapshots_resolved_concept_ids_for_image_prefill(client: Test
 
 def test_execute_admin_cron_run_uses_snapshotted_concept_ids(client: TestClient, monkeypatch):
     reset_admin_cron_run_store_for_tests()
+    _ensure_user_one()
     from app.services.admin_cron_run_service import _get_store, execute_admin_cron_run
 
     store = _get_store()
@@ -314,6 +333,7 @@ async def test_enqueue_admin_cron_run_image_prefill_also_uses_admin_queue():
 @pytest.mark.asyncio
 async def test_start_run_enqueues_when_arq_redis_available(monkeypatch):
     reset_admin_cron_run_store_for_tests()
+    _ensure_user_one()
     monkeypatch.setattr("app.services.admin_cron_run_service.settings.redis_url", "redis://localhost")
 
     arq_redis = AsyncMock()
@@ -384,6 +404,7 @@ async def test_start_run_requires_redis_in_production(monkeypatch):
 
 def test_execute_admin_cron_run_from_store():
     reset_admin_cron_run_store_for_tests()
+    _ensure_user_one()
     from app.services.admin_cron_run_service import _get_store
 
     store = _get_store()
@@ -449,6 +470,7 @@ def test_admin_cron_run_start_returns_503_without_redis_in_production(
 
 def test_list_runs_includes_active_run_outside_recent_limit():
     reset_admin_cron_run_store_for_tests()
+    _ensure_user_one()
     from datetime import timedelta, timezone
 
     from app.services.admin_cron_run_service import _get_store, list_runs
@@ -500,6 +522,7 @@ def test_list_runs_includes_active_run_outside_recent_limit():
 
 def test_request_cancel_pending_run_marks_cancelled_immediately():
     reset_admin_cron_run_store_for_tests()
+    _ensure_user_one()
     from datetime import timezone
 
     from app.services.admin_cron_run_service import _get_store, request_cancel
