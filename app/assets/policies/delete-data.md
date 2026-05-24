@@ -4,7 +4,7 @@ This page explains how to remove your Talivo content while keeping your account 
 
 ## About Talivo
 
-Talivo is a language learning application by Learn from Data. For support requests, contact info@learnfromdata.ai.
+Talivo is a language learning application by learnfromdata.ai. For support requests, contact info@learnfromdata.ai.
 
 ## How to request data deletion
 
