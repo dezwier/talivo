@@ -16,9 +16,7 @@ def test_feedback_submit_returns_ok(client, monkeypatch):
     response = client.post(
         "/api/v1/feedback",
         json={
-            "name": "Test User",
             "email": "test@example.com",
-            "subject": "Great app",
             "message": "Please add more grammar examples.",
             "source": "talivo.org",
         },
@@ -43,9 +41,7 @@ def test_feedback_honeypot_skips_delivery(client, monkeypatch):
     response = client.post(
         "/api/v1/feedback",
         json={
-            "name": "Spam Bot",
             "email": "bot@example.com",
-            "subject": "Ignore",
             "message": "Spam message",
             "honeypot": "filled",
         },

@@ -21,16 +21,8 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         type="text"
       />
       <label class="grid gap-2">
-        <span>Name</span>
-        <input class="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="name" name="name" required type="text" />
-      </label>
-      <label class="grid gap-2">
         <span>Email</span>
         <input class="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="email" name="email" required type="email" />
-      </label>
-      <label class="grid gap-2">
-        <span>Subject</span>
-        <input class="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="subject" maxlength="120" name="subject" required type="text" />
       </label>
       <label class="grid gap-2">
         <span>Message</span>
@@ -67,9 +59,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
     const data = new FormData(form);
     const payload = {
-      name: String(data.get("name") ?? ""),
       email: String(data.get("email") ?? ""),
-      subject: String(data.get("subject") ?? ""),
       message: String(data.get("message") ?? ""),
       app_version: String(data.get("appVersion") ?? ""),
       honeypot: String(data.get("company") ?? ""),

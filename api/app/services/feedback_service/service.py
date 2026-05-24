@@ -28,7 +28,7 @@ class FeedbackEmailMetadata:
 
 
 def _build_subject(payload: FeedbackSubmitRequest) -> str:
-    return f"[Talivo Feedback] {payload.subject.strip()}"
+    return "Talivo Feedback"
 
 
 def _build_text_body(payload: FeedbackSubmitRequest, meta: FeedbackEmailMetadata) -> str:
@@ -36,7 +36,6 @@ def _build_text_body(payload: FeedbackSubmitRequest, meta: FeedbackEmailMetadata
     source = payload.source.strip() if payload.source else "talivo.org"
     return (
         "New feedback submission\n\n"
-        f"Name: {payload.name.strip()}\n"
         f"Email: {payload.email}\n"
         f"Source: {source}\n"
         f"App version: {app_version}\n"
