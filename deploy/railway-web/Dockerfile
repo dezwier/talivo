@@ -14,6 +14,8 @@ ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 COPY marketing-web/package.json marketing-web/package-lock.json marketing-web/
 RUN npm ci --prefix marketing-web
 COPY marketing-web/ marketing-web/
+# Marketing docs page reads canonical policy markdown from app/docs/policies.
+COPY app/docs/policies app/docs/policies
 RUN npm run build --prefix marketing-web
 
 COPY admin-web/package.json admin-web/package-lock.json admin-web/
