@@ -1,5 +1,38 @@
-<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Talivo Feedback</title><meta name="description" content="Talivo helps you remember language for real life."><link rel="icon" type="image/png" href="/_astro/app_logo_transparant.DEiBH49F.png"><link rel="stylesheet" href="/_astro/docs.wHaln70u.css"></head> <body> <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[rgba(11,14,20,0.85)] backdrop-blur"> <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"> <a class="flex items-center gap-2 text-lg font-semibold text-white no-underline" href="/"> <img alt="Talivo logo" class="h-8 w-auto" src="/_astro/app_logo_transparant.DEiBH49F.png"> <span>Talivo</span> </a> <nav class="flex items-center gap-6 text-sm"> <a class="no-underline hover:underline" href="/#docs">Docs</a> <a class="no-underline hover:underline" href="/#feedback">Feedback</a> </nav> </div> </header> <main class="mx-auto max-w-6xl px-6 py-10">  <section class="card p-6"> <h1 class="mb-3 text-3xl font-semibold">Send feedback</h1> <p class="text-[var(--muted)]">
+<!DOCTYPE html><html lang="en"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Talivo Feedback</title><meta name="description" content="Talivo helps you remember language for real life."><link rel="icon" type="image/png" href="/_astro/app_logo_transparant.DEiBH49F.png"><script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("talivo-theme");
+          const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const theme = saved === "light" || saved === "dark" ? saved : (prefersDark ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", theme);
+        } catch {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      })();
+    </script><link rel="stylesheet" href="/_astro/docs.BygKENJf.css"></head> <body> <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--top-bar-bg)] backdrop-blur"> <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"> <a class="flex items-center gap-2 text-lg font-semibold no-underline" href="/"> <img alt="Talivo logo" class="h-8 w-auto" src="/_astro/app_logo_transparant.DEiBH49F.png"> <span>Talivo</span> </a> <nav class="flex items-center gap-6 text-sm"> <a class="no-underline hover:underline" href="/#docs">Docs</a> <a class="no-underline hover:underline" href="/#feedback">Feedback</a> <button class="theme-toggle" id="theme-toggle" type="button">Theme</button> </nav> </div> </header> <main class="mx-auto max-w-6xl px-6 py-10">  <section class="card p-6"> <h1 class="mb-3 text-3xl font-semibold">Send feedback</h1> <p class="text-[var(--muted)]">
 Share feature ideas, report issues, or tell us what is working well. We read every message.
 </p> </section> <section class="mt-6 card p-6"> <form class="grid gap-4" id="feedback-form"> <input autocomplete="off" class="hidden" id="company" name="company" tabindex="-1" type="text"> <label class="grid gap-2"> <span>Email</span> <input class="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="email" name="email" required type="email"> </label> <label class="grid gap-2"> <span>Message</span> <textarea class="min-h-40 rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="message" maxlength="4000" name="message" required></textarea> </label> <label class="grid gap-2"> <span>App version (optional)</span> <input class="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="appVersion" maxlength="40" name="appVersion" type="text"> </label> <button class="w-fit rounded-md border border-[var(--primary-border)] bg-[var(--primary-bg)] px-4 py-2 text-white transition hover:bg-[var(--primary-bg-hover)]" id="submit-button" type="submit">
 Send feedback
-</button> <p class="text-sm text-[var(--muted)]" id="feedback-status" role="status"></p> </form> </section>  </main> <footer class="mx-auto max-w-6xl px-6 pb-10 pt-2 text-sm text-[var(--muted)]"> <p>© 2026 Talivo by learnfromdata.ai.</p> </footer> </body></html> <script type="module">const o=document.getElementById("feedback-form"),n=document.getElementById("feedback-status"),a=document.getElementById("submit-button"),i="https://archipelago-production.up.railway.app".replace(/\/$/,"");o?.addEventListener("submit",async s=>{if(s.preventDefault(),!(o instanceof HTMLFormElement)||!n||!(n instanceof HTMLParagraphElement)||!a||!(a instanceof HTMLButtonElement))return;const e=new FormData(o),r={email:String(e.get("email")??""),message:String(e.get("message")??""),app_version:String(e.get("appVersion")??""),honeypot:String(e.get("company")??""),source:"talivo.org"};n.textContent="Sending...",a.disabled=!0;try{const t=await fetch(`${i}/api/v1/feedback`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r)});if(!t.ok)throw new Error(`Unexpected status: ${t.status}`);window.location.assign("/feedback-success")}catch(t){console.error(t),n.textContent="Could not send feedback right now. Please try again in a moment.",a.disabled=!1}});</script>
+</button> <p class="text-sm text-[var(--muted)]" id="feedback-status" role="status"></p> </form> </section>  </main> <footer class="mx-auto max-w-6xl px-6 pb-10 pt-2 text-sm text-[var(--muted)]"> <p>© 2026 Talivo by learnfromdata.ai.</p> </footer> <script>
+      (() => {
+        const root = document.documentElement;
+        const button = document.getElementById("theme-toggle");
+        if (!(button instanceof HTMLButtonElement)) return;
+
+        const applyLabel = () => {
+          const theme = root.getAttribute("data-theme") || "dark";
+          button.textContent = theme === "dark" ? "Light" : "Dark";
+          button.setAttribute("aria-label", `Switch to ${theme === "dark" ? "light" : "dark"} theme`);
+        };
+
+        applyLabel();
+
+        button.addEventListener("click", () => {
+          const current = root.getAttribute("data-theme") || "dark";
+          const next = current === "dark" ? "light" : "dark";
+          root.setAttribute("data-theme", next);
+          localStorage.setItem("talivo-theme", next);
+          applyLabel();
+        });
+      })();
+    </script> </body> </html> <script type="module">const o=document.getElementById("feedback-form"),n=document.getElementById("feedback-status"),a=document.getElementById("submit-button"),i="https://archipelago-production.up.railway.app".replace(/\/$/,"");o?.addEventListener("submit",async s=>{if(s.preventDefault(),!(o instanceof HTMLFormElement)||!n||!(n instanceof HTMLParagraphElement)||!a||!(a instanceof HTMLButtonElement))return;const e=new FormData(o),r={email:String(e.get("email")??""),message:String(e.get("message")??""),app_version:String(e.get("appVersion")??""),honeypot:String(e.get("company")??""),source:"talivo.org"};n.textContent="Sending...",a.disabled=!0;try{const t=await fetch(`${i}/api/v1/feedback`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(r)});if(!t.ok)throw new Error(`Unexpected status: ${t.status}`);window.location.assign("/feedback-success")}catch(t){console.error(t),n.textContent="Could not send feedback right now. Please try again in a moment.",a.disabled=!1}});</script>
