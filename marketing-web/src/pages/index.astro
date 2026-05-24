@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { marked } from "marked";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import StoreButtons from "../components/StoreButtons.astro";
-import talivoLogo from "../../../admin-web/public/favicon.svg";
+import talivoLogo from "../../../app/assets/images/app_logo_transparant.png";
 import exportFlashcardsBanner from "../../../app/assets/images/export_flashcards_banner.png";
 
 type PolicyDoc = {
@@ -41,7 +41,7 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
       <img
         alt="Talivo logo"
         class="mb-4 h-14 w-auto"
-        src={talivoLogo}
+        src={talivoLogo.src}
       />
       <p class="mb-2 text-sm uppercase tracking-[0.18em] text-[var(--muted)]">Talivo</p>
       <h1 class="mb-4 text-4xl font-semibold leading-tight md:text-5xl">

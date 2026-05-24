@@ -16,6 +16,9 @@ RUN npm ci --prefix marketing-web
 COPY marketing-web/ marketing-web/
 # Marketing docs page reads canonical policy markdown from app/docs/policies.
 COPY app/docs/policies app/docs/policies
+# Marketing page images sourced from canonical app assets.
+COPY app/assets/images/app_logo_transparant.png app/assets/images/app_logo_transparant.png
+COPY app/assets/images/export_flashcards_banner.png app/assets/images/export_flashcards_banner.png
 RUN npm run build --prefix marketing-web
 
 COPY admin-web/package.json admin-web/package-lock.json admin-web/
