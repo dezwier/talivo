@@ -6,11 +6,13 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.models import Concept, Lemma, User
+from app.models.language import Language
 from fastapi.testclient import TestClient
 
 
 def _admin_headers(session: Session) -> dict:
     admin = User(
+        id=1,
         username="admin_analytics",
         email="admin_analytics@example.com",
         password=User.hash_password("password123"),
@@ -23,6 +25,12 @@ def _admin_headers(session: Session) -> dict:
     session.refresh(admin)
     token = create_access_token(data={"sub": str(admin.id)})
     return {"Authorization": f"Bearer {token}"}
+
+
+def _ensure_language(session: Session, code: str, name: str) -> None:
+    if session.get(Language, code) is None:
+        session.add(Language(code=code, name=name))
+        session.flush()
 
 
 def test_entry_kind_distribution_card_uses_word_type(client: TestClient):
@@ -64,6 +72,8 @@ def test_entry_kind_distribution_card_uses_word_type(client: TestClient):
 def test_entry_kind_distribution_lemma_uses_entry_kind(client: TestClient):
     with Session(engine) as session:
         headers = _admin_headers(session)
+        _ensure_language(session, "en", "English (British)")
+        _ensure_language(session, "fr", "French")
         concept = Concept(user_id=1, term="Lemma host", created_at=datetime(2024, 12, 10, 12, 0, 0))
         session.add(concept)
         session.flush()

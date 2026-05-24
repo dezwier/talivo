@@ -339,7 +339,8 @@ def run(
         concept_ids_allowlist,
         lambda row: row[0],
     )
-    candidates = [row for row in candidates if not concept_image_served_to_apps(row[0])]
+    if not dry_run:
+        candidates = [row for row in candidates if not concept_image_served_to_apps(row[0])]
     n_candidates = len(candidates)
 
     header_lines = ["image_prefill"]
