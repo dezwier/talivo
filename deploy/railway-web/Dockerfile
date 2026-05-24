@@ -26,8 +26,6 @@ FROM --platform=linux/amd64 nginx:alpine
 COPY --from=marketing-build /app/marketing-web/dist /usr/share/nginx/marketing
 COPY --from=admin-build /app/admin-web/dist /usr/share/nginx/admin
 COPY deploy/railway-web/nginx.conf /etc/nginx/conf.d/default.conf
-COPY deploy/railway-web/start.sh /start.sh
-RUN chmod +x /start.sh
 
 EXPOSE 80
-CMD ["/start.sh"]
+CMD ["/bin/sh", "-c", "PORT=${PORT:-80}; sed -i \"s/listen 80;/listen ${PORT};/g\" /etc/nginx/conf.d/default.conf; nginx -g 'daemon off;'"]
