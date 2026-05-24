@@ -187,12 +187,10 @@ class _SwipeExerciseWidgetState extends State<SwipeExerciseWidget> {
           reportDisabledMessage: '',
           onReportPressed: () {},
           useHubScrollableFaces: true,
-          freezeHubDisplayHeight: true,
           flashcardFacePair: DictionaryFlashcardFacePair.testing,
-          autoPlayImmersionFaceAudio: true,
+          // Keep swipe shell in control of horizontal gestures for dismiss.
           enableHorizontalFlipDrag: false,
-          dismissKeyboardOnInteraction: true,
-          cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
+          cardOuterPaddingOverride: EdgeInsets.zero,
         ),
       ),
     );
