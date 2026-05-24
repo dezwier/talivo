@@ -4,6 +4,19 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 /// Horizontal offset + tilt applied while dragging or animating dismiss / snap-back.
 typedef _SwipePose = ({Offset offset, double rotation});
 
+class DictionaryCardSwipeShellController {
+  Future<void> Function()? _swipeLeft;
+  Future<void> Function()? _swipeRight;
+
+  Future<void> swipeLeft() async {
+    await _swipeLeft?.call();
+  }
+
+  Future<void> swipeRight() async {
+    await _swipeRight?.call();
+  }
+}
+
 /// Practice-style horizontal drag shell: tilt, green-right / red-left fades, fly-off dismiss.
 class DictionaryCardSwipeShell extends StatefulWidget {
   final Widget child;
@@ -11,6 +24,8 @@ class DictionaryCardSwipeShell extends StatefulWidget {
   final VoidCallback? onDismissWillStart;
   final EdgeInsets contentPadding;
   final bool enabled;
+  final DictionaryCardSwipeShellController? controller;
+  final Object? resetTrigger;
 
   const DictionaryCardSwipeShell({
     super.key,
@@ -19,6 +34,8 @@ class DictionaryCardSwipeShell extends StatefulWidget {
     this.onDismissWillStart,
     this.contentPadding = EdgeInsets.zero,
     this.enabled = true,
+    this.controller,
+    this.resetTrigger,
   });
 
   @override
@@ -37,6 +54,7 @@ class _DictionaryCardSwipeShellState extends State<DictionaryCardSwipeShell>
   Animation<Offset>? _offsetAnimation;
   Animation<double>? _rotationAnimation;
   bool _locked = false;
+  double _cardWidth = 0;
 
   Offset get _dragOffset => _pose.value.offset;
 
@@ -50,10 +68,28 @@ class _DictionaryCardSwipeShellState extends State<DictionaryCardSwipeShell>
       vsync: this,
       duration: const Duration(milliseconds: 220),
     )..addListener(_onControllerTick);
+    widget.controller?._swipeLeft = _swipeLeft;
+    widget.controller?._swipeRight = _swipeRight;
+  }
+
+  @override
+  void didUpdateWidget(covariant DictionaryCardSwipeShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.resetTrigger != widget.resetTrigger) {
+      _resetSwipeState();
+    }
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?._swipeLeft = null;
+      oldWidget.controller?._swipeRight = null;
+      widget.controller?._swipeLeft = _swipeLeft;
+      widget.controller?._swipeRight = _swipeRight;
+    }
   }
 
   @override
   void dispose() {
+    widget.controller?._swipeLeft = null;
+    widget.controller?._swipeRight = null;
     _controller.dispose();
     _pose.dispose();
     super.dispose();
@@ -134,6 +170,36 @@ class _DictionaryCardSwipeShellState extends State<DictionaryCardSwipeShell>
     _animateBackToCenter();
   }
 
+  Future<void> _swipeLeft() async {
+    if (_locked || !widget.enabled || _cardWidth <= 0) return;
+    _triggerSwipeEndLikeGesture(swipedRight: false);
+  }
+
+  Future<void> _swipeRight() async {
+    if (_locked || !widget.enabled || _cardWidth <= 0) return;
+    _triggerSwipeEndLikeGesture(swipedRight: true);
+  }
+
+  void _triggerSwipeEndLikeGesture({required bool swipedRight}) {
+    final direction = swipedRight ? 1.0 : -1.0;
+    final seededDx = direction * (dismissThreshold + 1);
+    final seededTilt = (seededDx / 380).clamp(-1.0, 1.0) * maxTilt;
+    _pose.value = (offset: Offset(seededDx, 0), rotation: seededTilt);
+    final details = DragEndDetails(
+      velocity: Velocity(pixelsPerSecond: Offset(direction * 800, 0)),
+    );
+    _onPanEnd(details, _cardWidth);
+  }
+
+  void _resetSwipeState() {
+    _locked = false;
+    _offsetAnimation = null;
+    _rotationAnimation = null;
+    _controller.stop();
+    _controller.reset();
+    _pose.value = _centerPose;
+  }
+
   Widget _swipeDirectionTint({
     required BuildContext context,
     required bool showRight,
@@ -189,6 +255,7 @@ class _DictionaryCardSwipeShellState extends State<DictionaryCardSwipeShell>
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
+        _cardWidth = width;
         return ValueListenableBuilder<_SwipePose>(
           valueListenable: _pose,
           builder: (context, pose, cardChild) {

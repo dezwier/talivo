@@ -110,7 +110,6 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _asymBackIntrinsicHeight = null;
       _asymCardExpanded = false;
       _asymComputedBackAspectRatio = null;
-      _latchedHubDisplayHeight = null;
       _optimisticLearningGrammarBreakdown = null;
       _awaitingAutoGrammarConceptIds.clear();
       final cb = widget.onPhysicalBackFaceVisibleChanged;

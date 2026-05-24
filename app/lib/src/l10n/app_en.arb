@@ -546,6 +546,8 @@
   "learnStartPracticeLearnedCardsSmallPrint": "Free practice run of {count} blue cards",
   "learnStartReviewDueCardsSmallPrint": "Retention test at specific review times",
   "learnFinishLesson": "Finish lesson",
+  "learnSwipeForgot": "I forgot",
+  "learnSwipeKnow": "I know",
   "learnReportPerfectLessonMessage": "Perfect lesson. You completed every card without hints or mistakes.",
   "learnTotalLabel": "Total",
   "learnTutorialBins": "These are your Leitner bins. Your cards start out in the new bin, and gradually move their way up as you learn them. Each bin has a longer review time. Reach bin 8 for a card to graduate it!",

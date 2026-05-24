@@ -386,14 +386,20 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     }
 
     final currentExercise = widget.exercises[widget.currentIndex];
+    final exerciseWidgetKey = currentExercise.type == ExerciseType.swipeExercise
+        ? const ValueKey<String>('exercise_swipe_stable')
+        : ValueKey<String>('exercise_${currentExercise.id}');
     const metaPaddingBottom = 0.0;
 
     final isPracticeLesson =
         widget.lessonScenario == LessonScenario.practiceCards;
+    final isSwipeExercise =
+        currentExercise.type == ExerciseType.swipeExercise;
     final usesSharedNextButton = _usesSharedNextButton(currentExercise.type);
     final showSharedNextButton = usesSharedNextButton &&
         (!_isMatchImageAudioExercise(currentExercise.type) ||
             _matchImageAudioCanSubmit);
+    final showPracticeFinishButton = isPracticeLesson && !isSwipeExercise;
 
     return Stack(
       children: [
@@ -413,7 +419,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
                     ),
                     Expanded(
                       child: ExerciseWidget(
-                        key: ValueKey('exercise_${currentExercise.id}'),
+                        key: exerciseWidgetKey,
                         exercise: currentExercise,
                         nativeLanguage: widget.nativeLanguage,
                         learningLanguage: widget.learningLanguage,
@@ -457,7 +463,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
               ),
             ),
           ),
-        if (isPracticeLesson)
+        if (showPracticeFinishButton)
           Positioned(
             left: 16,
             right: 16,

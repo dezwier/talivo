@@ -6,7 +6,9 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item.dart';
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/exercises/cloze_exercise_phase_layout.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class SwipeExerciseWidget extends StatefulWidget {
   final Exercise exercise;
@@ -37,6 +39,7 @@ class SwipeExerciseWidget extends StatefulWidget {
 
 class _SwipeExerciseWidgetState extends State<SwipeExerciseWidget> {
   bool _started = false;
+  final _swipeController = DictionaryCardSwipeShellController();
 
   @override
   void didUpdateWidget(covariant SwipeExerciseWidget oldWidget) {
@@ -108,35 +111,89 @@ class _SwipeExerciseWidgetState extends State<SwipeExerciseWidget> {
         .where((l) => l.hasMultipleArticles)
         .map((l) => l.code.toLowerCase())
         .toSet();
+    final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    final knowButtonColor = Color.alphaBlend(
+      const Color(0xFF7FAE8A).withValues(alpha: 0.42),
+      colorScheme.surface,
+    );
+    const actionCornerRadius = 16.0;
+    final actionShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(actionCornerRadius),
+    );
+    final bottomActions = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: _swipeController.swipeLeft,
+              style: FilledButton.styleFrom(
+                backgroundColor: colorScheme.errorContainer,
+                foregroundColor: colorScheme.onErrorContainer,
+                minimumSize: const Size.fromHeight(48),
+                shape: actionShape,
+              ),
+              icon: const Icon(Icons.swipe_left_rounded),
+              label: Text(l10n.learnSwipeForgot),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: _swipeController.swipeRight,
+              style: FilledButton.styleFrom(
+                backgroundColor: knowButtonColor,
+                foregroundColor: colorScheme.onSurface,
+                minimumSize: const Size.fromHeight(48),
+                shape: actionShape,
+              ),
+              icon: const Icon(Icons.swipe_right_rounded),
+              label: Text(l10n.learnSwipeKnow),
+            ),
+          ),
+        ],
+      ),
+    );
 
-    return DictionaryCardSwipeShell(
-      onDismissed: _onDismissed,
-      child: DictionaryItemWidget(
-        key: ValueKey('swipe_${widget.exercise.id}'),
-        item: item,
-        sourceLanguageCode: widget.nativeLanguage,
-        targetLanguageCode: widget.learningLanguage,
-        languagesWithGender: languagesWithGender,
-        languagesWithMultipleArticles: languagesWithMultipleArticles,
-        languageVisibility: _languageVisibility(languagesToShow),
-        languagesToShow: languagesToShow,
-        allItems: [item],
-        showTopicIconsInCenteredMetadata: true,
-        showLongPressActions: false,
-        showActionButtons: false,
-        editEnabled: false,
-        editDisabledMessage: '',
-        onEditPressed: () {},
-        learnEnabled: false,
-        learnDisabledMessage: '',
-        onLearnPressed: () {},
-        reportEnabled: false,
-        reportDisabledMessage: '',
-        onReportPressed: () {},
-        useHubScrollableFaces: true,
-        flashcardFacePair: DictionaryFlashcardFacePair.testing,
-        autoPlayImmersionFaceAudio: true,
-        enableHorizontalFlipDrag: false,
+    return ClozeExercisePhaseLayout(
+      showEvaluationOnly: false,
+      topSpacing: kLessonCardTopSpacing,
+      cardHorizontalPadding: 0,
+      bottomActions: bottomActions,
+      card: DictionaryCardSwipeShell(
+        controller: _swipeController,
+        resetTrigger: widget.exercise.id,
+        onDismissed: _onDismissed,
+        child: DictionaryItemWidget(
+          item: item,
+          sourceLanguageCode: widget.nativeLanguage,
+          targetLanguageCode: widget.learningLanguage,
+          languagesWithGender: languagesWithGender,
+          languagesWithMultipleArticles: languagesWithMultipleArticles,
+          languageVisibility: _languageVisibility(languagesToShow),
+          languagesToShow: languagesToShow,
+          allItems: [item],
+          showTopicIconsInCenteredMetadata: true,
+          showLongPressActions: false,
+          showActionButtons: false,
+          editEnabled: false,
+          editDisabledMessage: '',
+          onEditPressed: () {},
+          learnEnabled: false,
+          learnDisabledMessage: '',
+          onLearnPressed: () {},
+          reportEnabled: false,
+          reportDisabledMessage: '',
+          onReportPressed: () {},
+          useHubScrollableFaces: true,
+          freezeHubDisplayHeight: true,
+          flashcardFacePair: DictionaryFlashcardFacePair.testing,
+          autoPlayImmersionFaceAudio: true,
+          enableHorizontalFlipDrag: false,
+          dismissKeyboardOnInteraction: true,
+          cardOuterPaddingOverride: kLessonDictionaryCardOuterPadding,
+        ),
       ),
     );
   }
