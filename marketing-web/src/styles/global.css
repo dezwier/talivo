@@ -35,6 +35,10 @@ body {
     var(--app-bg);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 a {
   color: var(--link);
 }
