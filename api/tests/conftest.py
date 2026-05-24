@@ -44,6 +44,7 @@ from sqlmodel import Session, SQLModel, select
 from app.main import app
 from app.core.database import engine, init_db
 from app.core.rate_limit import reset_rate_limiter_for_tests
+from app.services.admin_cron_run_service import wait_for_background_admin_cron_threads_for_tests
 
 from app.models.models import User, Language, UserAuthIdentity
 from app.core.security import create_access_token
@@ -64,11 +65,56 @@ def _reset_db_between_tests():
 
     from app.services.platform_config import reset_cache_for_tests
 
+    # Prevent background admin-cron fallback threads from writing into dropped tables.
+    wait_for_background_admin_cron_threads_for_tests()
     SQLModel.metadata.drop_all(engine)
     init_db()
+    with Session(engine) as session:
+        for code, name in (
+            ("en", "English (British)"),
+            ("fr", "French"),
+            ("nl", "Dutch"),
+            ("lt", "Lithuanian"),
+        ):
+            if session.exec(select(Language).where(Language.code == code)).first() is None:
+                session.add(Language(code=code, name=name))
+        if session.get(User, 1) is None:
+            session.add(
+                User(
+                    id=1,
+                    username="seed_user_1",
+                    email="seed_user_1@example.com",
+                    password=User.hash_password("password123"),
+                    lang_native="en",
+                    lang_learning="",
+                    full_name=None,
+                    image_url=None,
+                    leitner_interval_start=5,
+                    daily_goal=10,
+                    is_admin=False,
+                )
+            )
+        if session.get(User, 2) is None:
+            session.add(
+                User(
+                    id=2,
+                    username="seed_user_2",
+                    email="seed_user_2@example.com",
+                    password=User.hash_password("password123"),
+                    lang_native="en",
+                    lang_learning="",
+                    full_name=None,
+                    image_url=None,
+                    leitner_interval_start=5,
+                    daily_goal=10,
+                    is_admin=False,
+                )
+            )
+        session.commit()
     reset_cache_for_tests()
     reset_rate_limiter_for_tests()
     yield
+    wait_for_background_admin_cron_threads_for_tests()
     reset_cache_for_tests()
     reset_rate_limiter_for_tests()
 

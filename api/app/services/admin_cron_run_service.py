@@ -322,6 +322,8 @@ _store_lock = threading.Lock()
 # Prefill jobs capture output via contextlib.redirect_stdout, which replaces process-global
 # sys.stdout. Only one admin cron run may execute at a time per worker process.
 _ADMIN_CRON_EXEC_LOCK = threading.Lock()
+_BACKGROUND_THREAD_LOCK = threading.Lock()
+_BACKGROUND_THREADS: set[threading.Thread] = set()
 
 
 def _get_store() -> _RunStore:
@@ -745,13 +747,36 @@ def _mark_run_failed(run_id: str, job_type: AdminCronJobType, error: str) -> Non
 
 def _dispatch_admin_cron_run_in_thread(run_id: str) -> None:
     """Test/local fallback when ARQ is unavailable."""
+    def _runner() -> None:
+        try:
+            execute_admin_cron_run(run_id=run_id, tee_stdout=True)
+        finally:
+            with _BACKGROUND_THREAD_LOCK:
+                _BACKGROUND_THREADS.discard(threading.current_thread())
+
     thread = threading.Thread(
-        target=execute_admin_cron_run,
-        kwargs={"run_id": run_id, "tee_stdout": True},
+        target=_runner,
         daemon=True,
         name=f"admin-cron-{run_id[:8]}",
     )
+    with _BACKGROUND_THREAD_LOCK:
+        _BACKGROUND_THREADS.add(thread)
     thread.start()
+
+
+def wait_for_background_admin_cron_threads_for_tests(timeout_seconds: float = 10.0) -> None:
+    """Best-effort join of fallback background runs (tests only)."""
+    deadline = time.monotonic() + timeout_seconds
+    while True:
+        with _BACKGROUND_THREAD_LOCK:
+            threads = [t for t in _BACKGROUND_THREADS if t.is_alive()]
+        if not threads:
+            return
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return
+        for thread in threads:
+            thread.join(timeout=min(0.1, remaining))
 
 
 async def enqueue_admin_cron_run(
