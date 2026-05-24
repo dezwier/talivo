@@ -2,12 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
-import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 part 'info_drawer_sections.dart';
@@ -59,9 +57,6 @@ class _InfoDrawerState extends State<InfoDrawer> {
     final topBarColor = Theme.of(context).colorScheme.primary;
     const topBarTextColor = Colors.white;
     final surfaceColor = Theme.of(context).colorScheme.surface;
-    final currentUser = Provider.of<AuthProvider>(context, listen: false).currentUser;
-    final intervalStartHours = currentUser?.leitnerIntervalStart ?? 5;
-
     final drawerWidth = MediaQuery.of(context).size.width;
 
     return Drawer(
@@ -222,7 +217,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                     sectionId: InfoDrawerSectionId.learn,
                     title: AppLocalizations.of(context)!.navLearn,
                     icon: Icons.school_outlined,
-                    child: _buildLearnContent(context, intervalStartHours),
+                    child: _buildLearnContent(context),
                   ),
                   _buildExpandableSection(
                     context,

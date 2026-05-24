@@ -69,7 +69,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutHowItWorksBullets =>
-      '• Newly learned cards start in bin 1\n• Correct cards move to the next bin\n• Incorrect cards move down 2 bins (or bin 1)\n• Reaching bin 10 graduates the card\n• Cards in higher bins are reviewed less often';
+      '• Newly learned cards start in bin 1\n• Correct cards move to the next bin\n• Incorrect cards move down 2 bins (or bin 1)\n• Reaching bin 8 graduates the card\n• Cards in higher bins are reviewed less often';
 
   @override
   String get aboutIntroduction => 'Introduction';
@@ -1243,7 +1243,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get learnTutorialBins =>
-      'These are your Leitner bins. Your cards start out in the new bin, and gradually move their way up as you learn them. Each bin has a longer review time. Reach bin 10 for a card to graduate it!';
+      'These are your Leitner bins. Your cards start out in the new bin, and gradually move their way up as you learn them. Each bin has a longer review time. Reach bin 8 for a card to graduate it!';
 
   @override
   String get learnTutorialCounters =>

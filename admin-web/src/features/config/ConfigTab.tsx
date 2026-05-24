@@ -12,10 +12,11 @@ const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   quotas: 'Quotas',
   ai: 'AI',
   notifications: 'Notifications',
+  srs: 'Leitner SRS',
   exercise: 'Exercise flows',
 }
 
-const GROUP_ORDER: PlatformConfigGroup[] = ['quotas', 'ai', 'notifications', 'exercise']
+const GROUP_ORDER: PlatformConfigGroup[] = ['quotas', 'ai', 'notifications', 'srs', 'exercise']
 
 const EXERCISE_FLOW_KEYS = ['new', 'learned', 'practice_swipe', 'drawer_single'] as const
 

@@ -16,6 +16,7 @@ from app.services.filter_service_visibility import (
 from app.services.image_service import get_concept_ids_with_images
 from app.services.audio_service import get_lemma_ids_with_audio
 from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.platform_config import get_leitner_graduation_bin
 
 
 # ============================================================================
@@ -367,8 +368,8 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
     Otherwise, filters concepts based on user_lemma_script status:
     - "new": concepts that have NO user_lemma_script for this user in the learning/visible language
     - "due": concepts with lemmas that have user_lemma_script with next_review_at < current_time
-    - "practiced": concepts with lemmas that have user_lemma_script with leitner_bin 1-9
-    - "graduated": concepts with lemmas that have user_lemma_script with leitner_bin >= 10
+    - "practiced": concepts with lemmas that have user_lemma_script with leitner_bin in [1, graduation_bin)
+    - "graduated": concepts with lemmas that have user_lemma_script with leitner_bin >= graduation_bin
 
     Uses OR logic - include concept if any lemma matches any selected status.
     """
@@ -381,6 +382,7 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
         return query
     
     current_time = datetime.utcnow()
+    graduation_bin = get_leitner_graduation_bin()
     
     # Build subqueries for each status and combine with OR
     status_conditions = []
@@ -415,7 +417,7 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
         status_conditions.append(Concept.id.in_(due_subquery))
     
     if 'practiced' in learning_status_list:
-        # Concepts with lemmas that have user_lemma_script with leitner_bin 1-9
+        # Concepts with lemmas that have user_lemma_script below graduation bin.
         default_text_subquery = build_default_script_text_subquery(visible_language_codes)
         practiced_subquery = (
             select(Lemma.concept_id)
@@ -425,7 +427,7 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
                     UserLemmaScript.lemma_id == Lemma.id,
                     UserLemmaScript.user_id == user_id,
                     UserLemmaScript.leitner_bin >= 1,
-                    UserLemmaScript.leitner_bin < 10
+                    UserLemmaScript.leitner_bin < graduation_bin
                 )
             )
             .join(
@@ -440,7 +442,7 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
         status_conditions.append(Concept.id.in_(practiced_subquery))
     
     if 'graduated' in learning_status_list:
-        # Concepts with lemmas that have user_lemma_script with leitner_bin >= 10
+        # Concepts with lemmas that have user_lemma_script in graduated bins.
         default_text_subquery = build_default_script_text_subquery(visible_language_codes)
         graduated_subquery = (
             select(Lemma.concept_id)
@@ -449,7 +451,7 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
                 and_(
                     UserLemmaScript.lemma_id == Lemma.id,
                     UserLemmaScript.user_id == user_id,
-                    UserLemmaScript.leitner_bin >= 10
+                    UserLemmaScript.leitner_bin >= graduation_bin
                 )
             )
             .join(

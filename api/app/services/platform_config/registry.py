@@ -9,7 +9,7 @@ from app.core.config import settings
 from app.services.platform_config.exercise_defaults import default_exercise_flows
 
 ConfigValueType = Literal["int", "float", "str", "json"]
-ConfigGroup = Literal["quotas", "ai", "notifications", "exercise"]
+ConfigGroup = Literal["quotas", "ai", "notifications", "exercise", "srs"]
 
 
 class PlatformConfigKey(str, Enum):
@@ -30,6 +30,15 @@ class PlatformConfigKey(str, Enum):
     GEMINI_IMAGE_MODEL = "gemini_image_model"
     CARDS_DUE_NOTIFY_THRESHOLD = "cards_due_notify_threshold"
     EXERCISE_FLOWS = "exercise_flows"
+    LEITNER_REVIEW_BIN_1_HOURS = "leitner_review_bin_1_hours"
+    LEITNER_REVIEW_BIN_2_HOURS = "leitner_review_bin_2_hours"
+    LEITNER_REVIEW_BIN_3_HOURS = "leitner_review_bin_3_hours"
+    LEITNER_REVIEW_BIN_4_HOURS = "leitner_review_bin_4_hours"
+    LEITNER_REVIEW_BIN_5_HOURS = "leitner_review_bin_5_hours"
+    LEITNER_REVIEW_BIN_6_HOURS = "leitner_review_bin_6_hours"
+    LEITNER_REVIEW_BIN_7_HOURS = "leitner_review_bin_7_hours"
+    LEITNER_REVIEW_BIN_8_PLUS_HOURS = "leitner_review_bin_8_plus_hours"
+    LEITNER_GRADUATION_BIN = "leitner_graduation_bin"
 
 
 @dataclass(frozen=True)
@@ -207,6 +216,96 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         value_type="json",
         group="exercise",
         default_factory=default_exercise_flows,
+    ),
+    PlatformConfigKey.LEITNER_REVIEW_BIN_1_HOURS: PlatformConfigMeta(
+        key=PlatformConfigKey.LEITNER_REVIEW_BIN_1_HOURS,
+        label="Review delay bin 1 (hours)",
+        description="Hours until next review after completing bin 1.",
+        value_type="int",
+        group="srs",
+        default_factory=lambda: 3,
+        min_value=1,
+        max_value=24 * 365,
+    ),
+    PlatformConfigKey.LEITNER_REVIEW_BIN_2_HOURS: PlatformConfigMeta(
+        key=PlatformConfigKey.LEITNER_REVIEW_BIN_2_HOURS,
+        label="Review delay bin 2 (hours)",
+        description="Hours until next review after completing bin 2.",
+        value_type="int",
+        group="srs",
+        default_factory=lambda: 12,
+        min_value=1,
+        max_value=24 * 365,
+    ),
+    PlatformConfigKey.LEITNER_REVIEW_BIN_3_HOURS: PlatformConfigMeta(
+        key=PlatformConfigKey.LEITNER_REVIEW_BIN_3_HOURS,
+        label="Review delay bin 3 (hours)",
+        description="Hours until next review after completing bin 3.",
+        value_type="int",
+        group="srs",
+        default_factory=lambda: 24,
+        min_value=1,
+        max_value=24 * 365,
+    ),
+    PlatformConfigKey.LEITNER_REVIEW_BIN_4_HOURS: PlatformConfigMeta(
+        key=PlatformConfigKey.LEITNER_REVIEW_BIN_4_HOURS,
+        label="Review delay bin 4 (hours)",
+        description="Hours until next review after completing bin 4.",
+        value_type="int",
+        group="srs",
+        default_factory=lambda: 48,
+        min_value=1,
+        max_value=24 * 365,
+    ),
+    PlatformConfigKey.LEITNER_REVIEW_BIN_5_HOURS: PlatformConfigMeta(
+        key=PlatformConfigKey.LEITNER_REVIEW_BIN_5_HOURS,
+        label="Review delay bin 5 (hours)",
+        description="Hours until next review after completing bin 5.",
+        value_type="int",
+        group="srs",
+        default_factory=lambda: 96,
+        min_value=1,
+        max_value=24 * 365,
+    ),
+    PlatformConfigKey.LEITNER_REVIEW_BIN_6_HOURS: PlatformConfigMeta(
+        key=PlatformConfigKey.LEITNER_REVIEW_BIN_6_HOURS,
+        label="Review delay bin 6 (hours)",
+        description="Hours until next review after completing bin 6.",
+        value_type="int",
+        group="srs",
+        default_factory=lambda: 168,
+        min_value=1,
+        max_value=24 * 365,
+    ),
+    PlatformConfigKey.LEITNER_REVIEW_BIN_7_HOURS: PlatformConfigMeta(
+        key=PlatformConfigKey.LEITNER_REVIEW_BIN_7_HOURS,
+        label="Review delay bin 7 (hours)",
+        description="Hours until next review after completing bin 7.",
+        value_type="int",
+        group="srs",
+        default_factory=lambda: 336,
+        min_value=1,
+        max_value=24 * 365,
+    ),
+    PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS: PlatformConfigMeta(
+        key=PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS,
+        label="Review delay bin 8+ (hours)",
+        description="Hours until next review for bins 8 and above.",
+        value_type="int",
+        group="srs",
+        default_factory=lambda: 672,
+        min_value=1,
+        max_value=24 * 365,
+    ),
+    PlatformConfigKey.LEITNER_GRADUATION_BIN: PlatformConfigMeta(
+        key=PlatformConfigKey.LEITNER_GRADUATION_BIN,
+        label="Graduation bin",
+        description="Cards graduate when they reach this Leitner bin or higher.",
+        value_type="int",
+        group="srs",
+        default_factory=lambda: 8,
+        min_value=1,
+        max_value=100,
     ),
 }
 

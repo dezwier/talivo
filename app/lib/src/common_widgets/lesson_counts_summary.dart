@@ -21,19 +21,24 @@ class LessonCountsSummary extends StatelessWidget {
     return distribution.newConceptsCount;
   }
 
-  /// All learned cards in bins 1–9 (includes due and not-due).
+  static int _graduationBin(LeitnerDistribution? distribution) =>
+      distribution?.graduationBin ?? 8;
+
+  /// All learned cards below graduation threshold (includes due and not-due).
   static int learningCount(LeitnerDistribution? distribution) {
     if (distribution == null) return 0;
+    final graduationBin = _graduationBin(distribution);
     return distribution.distribution
-        .where((d) => d.bin >= 1 && d.bin < 10)
+        .where((d) => d.bin >= 1 && d.bin < graduationBin)
         .fold<int>(0, (sum, d) => sum + d.count);
   }
 
-  /// Learned cards in bins 1–9 that are not due — matches practice lesson eligibility.
+  /// Learned cards below graduation threshold that are not due.
   static int practiceEligibleCount(LeitnerDistribution? distribution) {
     if (distribution == null) return 0;
+    final graduationBin = _graduationBin(distribution);
     return distribution.distribution
-        .where((d) => d.bin >= 1 && d.bin < 10)
+        .where((d) => d.bin >= 1 && d.bin < graduationBin)
         .fold<int>(0, (sum, d) => sum + _effectiveNotDueCount(d));
   }
 
@@ -48,8 +53,9 @@ class LessonCountsSummary extends StatelessWidget {
 
   static int graduatedCount(LeitnerDistribution? distribution) {
     if (distribution == null) return 0;
+    final graduationBin = _graduationBin(distribution);
     return distribution.distribution
-        .where((d) => d.bin >= 10)
+        .where((d) => d.bin >= graduationBin)
         .fold<int>(0, (sum, d) => sum + d.count);
   }
 
@@ -142,11 +148,11 @@ class LessonCountsSummary extends StatelessWidget {
       return 'Tomorrow';
     } else if (difference.inDays < 7) {
       return 'in ${difference.inDays}d';
-    } else if (difference.inDays < 30) {
+    } else if (difference.inDays < 28) {
       final weeks = (difference.inDays / 7).floor();
       return weeks == 1 ? 'in 1 week' : 'in $weeks weeks';
     } else if (difference.inDays < 365) {
-      final months = (difference.inDays / 30).floor();
+      final months = (difference.inDays / 28).floor();
       return months == 1 ? 'in 1 month' : 'in $months months';
     } else {
       final years = (difference.inDays / 365).floor();

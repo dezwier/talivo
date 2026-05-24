@@ -30,7 +30,7 @@ class User(SQLModel, table=True):
     full_name: Optional[str] = Field(default=None)  # User's full name
     image_url: Optional[str] = Field(default=None)  # Profile image URL
     
-    # Leitner algorithm configuration (Fibonacci only, no bin cap)
+    # Legacy per-user interval-start preference kept for backward compatibility.
     leitner_interval_start: int = Field(default=5)  # Starting interval in hours
     
     # Daily goal

@@ -261,7 +261,7 @@ class UserService {
     }
   }
 
-  /// Get leaderboard for graduated (cards with leitner_bin >= 10).
+  /// Get leaderboard for graduated cards (at/above configured graduation bin).
   /// When [offset] and [limit] are provided, use them for show-more pagination.
   /// [periodOffset]: 0 = current period, -1 = previous, -2 = two ago, etc.
   static Future<Map<String, dynamic>> getGraduatedLeaderboard(

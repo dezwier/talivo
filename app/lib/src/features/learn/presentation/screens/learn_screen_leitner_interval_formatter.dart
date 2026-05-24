@@ -1,24 +1,25 @@
 part of 'learn_screen.dart';
 
 extension _LearnScreenLeitnerIntervalFormatter on _LearnScreenState {
-  int _calculateLeitnerIntervalHours(int binNumber, int intervalStartHours) {
-    if (binNumber <= 0) return intervalStartHours;
-    if (binNumber == 1 || binNumber == 2) return intervalStartHours;
-    int fibPrev = intervalStartHours;
-    int fibCurr = intervalStartHours;
-    for (int i = 3; i <= binNumber; i++) {
-      final fibNext = fibPrev + fibCurr;
-      fibPrev = fibCurr;
-      fibCurr = fibNext;
+  int _configuredReviewIntervalHoursForBin(int binNumber) {
+    final distribution = _leitnerDistribution;
+    if (distribution != null) {
+      return distribution.reviewIntervalHoursForBin(binNumber);
     }
-    return fibCurr;
+    const fallbackIntervals = [3, 12, 24, 48, 96, 168, 336];
+    const fallbackBin8PlusHours = 672;
+    if (binNumber <= 1) return fallbackIntervals.first;
+    if (binNumber <= fallbackIntervals.length) {
+      return fallbackIntervals[binNumber - 1];
+    }
+    return fallbackBin8PlusHours;
   }
 
   String _formatIntervalForBin(BuildContext context, int hours) {
     final l10n = AppLocalizations.of(context)!;
     final parts = <String>[];
-    final totalMonths = hours ~/ 720;
-    final remainingAfterMonths = hours % 720;
+    final totalMonths = hours ~/ 672;
+    final remainingAfterMonths = hours % 672;
     final totalWeeks = remainingAfterMonths ~/ 168;
     final remainingAfterWeeks = remainingAfterMonths % 168;
     final totalDays = remainingAfterWeeks ~/ 24;

@@ -91,7 +91,7 @@ class UpdateUserLanguagesRequest(BaseModel):
 
 
 class UpdateLeitnerConfigRequest(BaseModel):
-    """Update Leitner configuration request schema (Fibonacci only, no bin cap)."""
+    """Update legacy Leitner interval-start preference."""
     leitner_interval_start: Optional[int] = Field(None, ge=1, le=24, description="Starting interval in hours (1-24)")
 
 

@@ -59,12 +59,14 @@ extension _LearnScreenStateLeitner on _LearnScreenState {
         }
         if (result['success'] == true) {
           final distribution = result['data'] as LeitnerDistribution;
+          final graduationBin = distribution.graduationBin;
           final maxBinFromData = distribution.distribution.isEmpty
-              ? 10
+              ? graduationBin
               : distribution.distribution
                   .map((d) => d.bin)
                   .reduce((a, b) => a > b ? a : b);
-          final maxBin = maxBinFromData < 10 ? 10 : maxBinFromData;
+          final maxBin =
+              maxBinFromData < graduationBin ? graduationBin : maxBinFromData;
           final binDataMap = <int, LeitnerBinData>{};
           for (final binData in distribution.distribution) {
             binDataMap[binData.bin] = binData;
@@ -89,6 +91,9 @@ extension _LearnScreenStateLeitner on _LearnScreenState {
             distribution: completeDistribution,
             newConceptsCount: distribution.newConceptsCount,
             firstNextReviewAt: distribution.firstNextReviewAt,
+            graduationBin: distribution.graduationBin,
+            reviewIntervalsHours: distribution.reviewIntervalsHours,
+            reviewIntervalBin8PlusHours: distribution.reviewIntervalBin8PlusHours,
           );
           _mutateState(() {
             _leitnerDistribution = completeLeitnerDistribution;
@@ -106,12 +111,14 @@ extension _LearnScreenStateLeitner on _LearnScreenState {
         _leitnerLoadCompletedWhileUnmounted = true;
         if (result['success'] == true) {
           final distribution = result['data'] as LeitnerDistribution;
+          final graduationBin = distribution.graduationBin;
           final maxBinFromData = distribution.distribution.isEmpty
-              ? 10
+              ? graduationBin
               : distribution.distribution
                   .map((d) => d.bin)
                   .reduce((a, b) => a > b ? a : b);
-          final maxBin = maxBinFromData < 10 ? 10 : maxBinFromData;
+          final maxBin =
+              maxBinFromData < graduationBin ? graduationBin : maxBinFromData;
           final binDataMap = <int, LeitnerBinData>{};
           for (final binData in distribution.distribution) {
             binDataMap[binData.bin] = binData;
@@ -131,6 +138,9 @@ extension _LearnScreenStateLeitner on _LearnScreenState {
             distribution: completeDistribution,
             newConceptsCount: distribution.newConceptsCount,
             firstNextReviewAt: distribution.firstNextReviewAt,
+            graduationBin: distribution.graduationBin,
+            reviewIntervalsHours: distribution.reviewIntervalsHours,
+            reviewIntervalBin8PlusHours: distribution.reviewIntervalBin8PlusHours,
           );
         }
       }

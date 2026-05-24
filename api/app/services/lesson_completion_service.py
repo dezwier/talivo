@@ -202,8 +202,7 @@ def complete_lesson_logic(
         if exercise_data.exercise_type not in ['discovery', 'summary']:
             units_to_update.add((exercise_data.lemma_id, exercise_data.script_id))
     
-    # Update SRS for each user lemma-script row using lesson-based logic (Fibonacci only, no bin cap)
-    interval_start_hours = user.leitner_interval_start
+    # Update SRS for each user lemma-script row using configured bin intervals.
     completion_time = datetime.utcnow()
     
     for unit_key in units_to_update:
@@ -223,7 +222,6 @@ def complete_lesson_logic(
                 session=session,
                 user_lemma_script=user_lemma_script,
                 lesson_id=lesson.id,
-                interval_start_hours=interval_start_hours,
             )
             updated_user_lemmas_count += 1
     

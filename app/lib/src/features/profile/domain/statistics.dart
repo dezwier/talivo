@@ -106,13 +106,29 @@ class LeitnerDistribution {
   final int newConceptsCount;
   /// Earliest next_review_at among lemmas that are not due (learning language).
   final DateTime? firstNextReviewAt;
+  /// Cards are considered graduated at this bin and above.
+  final int graduationBin;
+  /// Review intervals in hours for bins 1..7.
+  final List<int> reviewIntervalsHours;
+  /// Review interval in hours for bins 8 and above.
+  final int reviewIntervalBin8PlusHours;
 
   LeitnerDistribution({
     required this.languageCode,
     required this.distribution,
     this.newConceptsCount = 0,
     this.firstNextReviewAt,
+    this.graduationBin = 8,
+    this.reviewIntervalsHours = const [3, 12, 24, 48, 96, 168, 336],
+    this.reviewIntervalBin8PlusHours = 672,
   });
+
+  int reviewIntervalHoursForBin(int bin) {
+    if (reviewIntervalsHours.isEmpty) return reviewIntervalBin8PlusHours;
+    if (bin <= 1) return reviewIntervalsHours.first;
+    if (bin <= reviewIntervalsHours.length) return reviewIntervalsHours[bin - 1];
+    return reviewIntervalBin8PlusHours;
+  }
 
   static DateTime? _parseDateTime(dynamic value) {
     if (value == null) return null;
@@ -138,6 +154,14 @@ class LeitnerDistribution {
           [],
       newConceptsCount: json['new_concepts_count'] as int? ?? 0,
       firstNextReviewAt: _parseDateTime(json['first_next_review_at']),
+      graduationBin: json['graduation_bin'] as int? ?? 8,
+      reviewIntervalsHours:
+          (json['review_intervals_hours'] as List<dynamic>?)
+              ?.map((v) => (v as num).toInt())
+              .toList() ??
+          const [3, 12, 24, 48, 96, 168, 336],
+      reviewIntervalBin8PlusHours:
+          json['review_interval_bin_8_plus_hours'] as int? ?? 672,
     );
   }
 
@@ -147,6 +171,9 @@ class LeitnerDistribution {
       'distribution': distribution.map((data) => data.toJson()).toList(),
       'new_concepts_count': newConceptsCount,
       if (firstNextReviewAt != null) 'first_next_review_at': firstNextReviewAt!.toIso8601String(),
+      'graduation_bin': graduationBin,
+      'review_intervals_hours': reviewIntervalsHours,
+      'review_interval_bin_8_plus_hours': reviewIntervalBin8PlusHours,
     };
   }
 }

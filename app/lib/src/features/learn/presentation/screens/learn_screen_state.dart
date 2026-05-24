@@ -125,9 +125,13 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   /// Used by [learn_screen_leitner_extension] (extensions cannot call [setState]).
   void _mutateState(VoidCallback fn) => setState(fn);
 
+  int _graduationBinThreshold() => _leitnerDistribution?.graduationBin ?? 8;
+
   Color _leitnerBinColor(int bin) {
     if (bin == 0) return const Color(0xFF6B8E5A);
-    if (bin >= 10) return const Color.fromARGB(255, 243, 191, 19);
+    if (bin >= _graduationBinThreshold()) {
+      return const Color.fromARGB(255, 243, 191, 19);
+    }
     return const Color.fromARGB(255, 95, 172, 202);
   }
 
@@ -135,9 +139,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
     final currentUser = _controller.currentUser;
     if (currentUser == null) return;
     final l10n = AppLocalizations.of(context)!;
-    final intervalStartHours = currentUser.leitnerIntervalStart;
-    final intervalHours =
-        _calculateLeitnerIntervalHours(binData.bin, intervalStartHours);
+    final intervalHours = _configuredReviewIntervalHoursForBin(binData.bin);
     final reviewTimeLabel = binData.bin == 0
         ? null
         : l10n.learnReviewInTime(_formatIntervalForBin(context, intervalHours));
@@ -357,18 +359,18 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           // so grammar micro-articles don't reset after closing a lesson.
           LeitnerDistribution? displayLeitnerDistribution;
           if (effectiveIsLoggedOut) {
-            // Dummy data: New 20, bins 1–9: 5, 4, 3, 2, 3, 3, 4, 7, 9 (bin 8=7, bin 9=9), graduated 25
-            const dummyBinCounts1to9 = [5, 4, 3, 2, 3, 3, 4, 7, 9];
+            // Dummy data: New 20, bins 1-7 learning and bin 8 graduated.
+            const dummyBinCounts1to7 = [5, 4, 3, 2, 3, 3, 4];
             final dummyBins = <LeitnerBinData>[
-              for (int i = 0; i < dummyBinCounts1to9.length; i++)
+              for (int i = 0; i < dummyBinCounts1to7.length; i++)
                 LeitnerBinData(
                   bin: i + 1,
-                  count: dummyBinCounts1to9[i],
+                  count: dummyBinCounts1to7[i],
                   countDue: 0,
-                  countNotDue: dummyBinCounts1to9[i],
+                  countNotDue: dummyBinCounts1to7[i],
                 ),
               LeitnerBinData(
-                bin: 10,
+                bin: 8,
                 count: 25,
                 countDue: 0,
                 countNotDue: 25,
@@ -378,6 +380,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               languageCode: '',
               distribution: dummyBins,
               newConceptsCount: 20,
+              graduationBin: 8,
             );
           } else {
             displayLeitnerDistribution =

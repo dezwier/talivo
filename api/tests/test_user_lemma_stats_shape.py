@@ -150,6 +150,9 @@ _LEITNER_TOP_KEYS = {
     "distribution",
     "new_concepts_count",
     "first_next_review_at",
+    "graduation_bin",
+    "review_intervals_hours",
+    "review_interval_bin_8_plus_hours",
 }
 _LEITNER_BIN_REQUIRED_KEYS = {"bin", "count", "count_due", "count_not_due"}
 
