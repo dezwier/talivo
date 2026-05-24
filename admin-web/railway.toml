@@ -1,4 +1,4 @@
-# Use Dockerfile so Vite build + nginx serve static admin UI (Nixpacks is less predictable for SPA builds).
+# Combined web deploy (talivo.org + admin.talivo.org) via one Docker image.
 [build]
 builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile"
+dockerfilePath = "deploy/railway-web/Dockerfile"
