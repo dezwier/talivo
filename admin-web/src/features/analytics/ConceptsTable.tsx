@@ -456,7 +456,6 @@ export function ConceptsTable({
     queryFn: async () => (await getConceptAdminTopics()).items,
   })
 
-  const entryKindsKey = useMemo(() => [...entryKinds].sort().join(','), [entryKinds])
   const cefrKey = useMemo(() => [...cefrLevels].sort().join(','), [cefrLevels])
   const wordTypesKey = useMemo(() => [...wordTypes].sort().join(','), [wordTypes])
   const langsKey = useMemo(() => [...languages].sort().join(','), [languages])
@@ -484,7 +483,7 @@ export function ConceptsTable({
       to,
       skip,
       limit,
-      entryKindsKey,
+      '',
       cefrKey,
       wordTypesKey,
       langsKey,
@@ -501,7 +500,8 @@ export function ConceptsTable({
       listConceptsAdmin({
         from,
         to,
-        entryKinds,
+        // Keep concept totals independent of lemma existence.
+        entryKinds: [],
         cefrLevels,
         wordTypes,
         languages,
