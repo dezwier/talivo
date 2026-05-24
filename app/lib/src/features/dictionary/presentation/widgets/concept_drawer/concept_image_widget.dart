@@ -578,16 +578,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
             .surfaceContainerHighest
             .withValues(alpha: 0.3),
       ),
-      child: (_isLoadingGallery || isLoading)
-          ? Center(
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            )
-          : null,
+      child: null,
     );
 
     final placeholderStack = Stack(

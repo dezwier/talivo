@@ -544,6 +544,8 @@
   "learnStartPracticeLearnedCardsSmallPrint": "Laisva praktika su {count} mėlynomis kortelėmis",
   "learnStartReviewDueCardsSmallPrint": "Įsiminimo testas nustatytais kartojimo intervalais",
   "learnFinishLesson": "Baigti pamoką",
+  "learnSwipeForgot": "Pamiršau",
+  "learnSwipeKnow": "Žinau",
   "learnReportPerfectLessonMessage": "Puiki pamoka. Į visas korteles atsakei be užuominų ir klaidų.",
   "learnScreenDescription": "Praktikuokite korteles naudodami intervalinį kartojimą. Pradėkite pamoką naujoms kortelėms išmokti ar įtvirtinti jau išmoktą.",
   "learnStartLesson": "Pradėti pamoką",

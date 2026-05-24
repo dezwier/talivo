@@ -1235,6 +1235,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnFinishLesson => 'Les afronden';
 
   @override
+  String get learnSwipeForgot => 'Ik wist het niet';
+
+  @override
+  String get learnSwipeKnow => 'Ik weet het';
+
+  @override
   String get learnReportPerfectLessonMessage =>
       'Perfecte les. Je hebt alle kaarten zonder hints of fouten beantwoord.';
 

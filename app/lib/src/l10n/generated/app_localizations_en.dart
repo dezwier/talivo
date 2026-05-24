@@ -1235,6 +1235,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnFinishLesson => 'Finish lesson';
 
   @override
+  String get learnSwipeForgot => 'I forgot';
+
+  @override
+  String get learnSwipeKnow => 'I know';
+
+  @override
   String get learnReportPerfectLessonMessage =>
       'Perfect lesson. You completed every card without hints or mistakes.';
 

@@ -2332,6 +2332,18 @@ abstract class AppLocalizations {
   /// **'Finish lesson'**
   String get learnFinishLesson;
 
+  /// No description provided for @learnSwipeForgot.
+  ///
+  /// In en, this message translates to:
+  /// **'I forgot'**
+  String get learnSwipeForgot;
+
+  /// No description provided for @learnSwipeKnow.
+  ///
+  /// In en, this message translates to:
+  /// **'I know'**
+  String get learnSwipeKnow;
+
   /// No description provided for @learnReportPerfectLessonMessage.
   ///
   /// In en, this message translates to:

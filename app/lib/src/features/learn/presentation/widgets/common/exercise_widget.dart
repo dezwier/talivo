@@ -222,7 +222,6 @@ class ExerciseWidget extends StatelessWidget {
         );
       case ExerciseType.swipeExercise:
         return SwipeExerciseWidget(
-          key: ValueKey('swipe_${exercise.id}'),
           exercise: exercise,
           nativeLanguage: nativeLanguage,
           learningLanguage: learningLanguage,

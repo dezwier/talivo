@@ -544,6 +544,8 @@
   "learnStartPracticeLearnedCardsSmallPrint": "Vrij oefenen met {count} blauwe kaarten",
   "learnStartReviewDueCardsSmallPrint": "Retentietest op vaste herhaaltijden",
   "learnFinishLesson": "Les afronden",
+  "learnSwipeForgot": "Ik wist het niet",
+  "learnSwipeKnow": "Ik weet het",
   "learnReportPerfectLessonMessage": "Perfecte les. Je hebt alle kaarten zonder hints of fouten beantwoord.",
   "learnScreenDescription": "Oefen je flitskaarten met gespreide herhaling. Start een les om nieuwe kaarten te leren of wat je al kent te versterken.",
   "learnStartLesson": "Les starten",
