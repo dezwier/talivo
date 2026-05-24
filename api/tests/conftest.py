@@ -43,6 +43,7 @@ from sqlmodel import Session, SQLModel, select
 
 from app.main import app
 from app.core.database import engine, init_db
+from app.core.rate_limit import reset_rate_limiter_for_tests
 
 from app.models.models import User, Language, UserAuthIdentity
 from app.core.security import create_access_token
@@ -66,8 +67,10 @@ def _reset_db_between_tests():
     SQLModel.metadata.drop_all(engine)
     init_db()
     reset_cache_for_tests()
+    reset_rate_limiter_for_tests()
     yield
     reset_cache_for_tests()
+    reset_rate_limiter_for_tests()
 
 
 @pytest.fixture

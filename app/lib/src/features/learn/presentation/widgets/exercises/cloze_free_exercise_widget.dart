@@ -231,14 +231,6 @@ class _ClozeFreeExerciseWidgetState extends State<ClozeFreeExerciseWidget> {
     return '${ApiConfig.baseUrl}/$cleanUrl';
   }
 
-  List<String> _languagesToShow(PairedDictionaryItem item) {
-    return exerciseLanguagesToShow(
-      item,
-      nativeLanguage: widget.nativeLanguage,
-      learningLanguage: widget.learningLanguage,
-    );
-  }
-
   Map<String, bool> _languageVisibility(List<String> codes) {
     return exerciseLanguageVisibility(codes);
   }

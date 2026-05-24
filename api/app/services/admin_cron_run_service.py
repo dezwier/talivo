@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -633,21 +634,56 @@ def _execute_run(
 def execute_admin_cron_run(run_id: str, *, tee_stdout: bool = False) -> None:
     """Load a run from the store and execute its prefill job (worker entrypoint)."""
     store = _get_store()
-    run = store.get_run(run_id)
-    if run is None:
-        return
-    if run.get("status") not in ACTIVE_STATUSES:
-        return
-    if run.get("cancel_requested"):
-        store.append_log(run_id, "Skipped: cancel was requested before this run started.")
-        store.update_run(
-            run_id,
-            status="cancelled",
-            exit_code=0,
-            finished_at=_utcnow(),
-        )
-        store.clear_active_run(str(run["job_type"]), run_id)
-        return
+    wait_deadline = time.monotonic() + 30.0
+    while True:
+        run = store.get_run(run_id)
+        if run is None:
+            return
+        if run.get("status") not in ACTIVE_STATUSES:
+            return
+        if run.get("cancel_requested"):
+            store.append_log(run_id, "Skipped: cancel was requested before this run started.")
+            store.update_run(
+                run_id,
+                status="cancelled",
+                exit_code=0,
+                finished_at=_utcnow(),
+            )
+            store.clear_active_run(str(run["job_type"]), run_id)
+            return
+        run_started_at = run.get("started_at")
+        run_id_key = str(run.get("id") or run_id)
+        has_older_active = False
+        for candidate in store.list_runs(limit=200):
+            if str(candidate.get("id")) == run_id:
+                continue
+            if candidate.get("status") not in ACTIVE_STATUSES:
+                continue
+            candidate_started_at = candidate.get("started_at")
+            candidate_id_key = str(candidate.get("id") or "")
+            if candidate_started_at is None or run_started_at is None:
+                if candidate_id_key < run_id_key:
+                    has_older_active = True
+                    break
+                continue
+            if (
+                candidate_started_at < run_started_at
+                or (
+                    candidate_started_at == run_started_at
+                    and candidate_id_key < run_id_key
+                )
+            ):
+                has_older_active = True
+                break
+        if not has_older_active:
+            break
+        if time.monotonic() >= wait_deadline:
+            store.append_log(
+                run_id,
+                "WARN: exceeded queue wait timeout; executing out of order.",
+            )
+            break
+        time.sleep(0.01)
 
     filters_raw = run.get("filters")
     if not isinstance(filters_raw, dict):
@@ -668,7 +704,8 @@ def execute_admin_cron_run(run_id: str, *, tee_stdout: bool = False) -> None:
 
         try:
             assets_root = ensure_concept_assets_directory()
-            store.append_log(run_id, f"Assets directory: {assets_root}")
+            if tee_stdout:
+                store.append_log(run_id, f"Assets directory: {assets_root}")
         except OSError as exc:
             store.append_log(run_id, f"Assets directory not writable: {exc}")
         publish_base = (app_settings.assets_publish_base_url or "").strip()
