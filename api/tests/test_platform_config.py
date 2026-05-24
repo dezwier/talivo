@@ -60,7 +60,8 @@ def test_leitner_defaults_and_interval_lookup():
     assert get_leitner_review_interval_hours_for_bin(1) == 3
     assert get_leitner_review_interval_hours_for_bin(7) == 336
     assert get_leitner_review_interval_hours_for_bin(8) == 672
-    assert get_leitner_review_interval_hours_for_bin(100) == 672
+    assert get_leitner_review_interval_hours_for_bin(9) == 2 * 672
+    assert get_leitner_review_interval_hours_for_bin(10) == 3 * 672
 
 
 def test_db_override_wins_and_delete_restores_default():
@@ -124,7 +125,7 @@ def test_admin_platform_config_requires_admin(client: TestClient, auth_headers: 
 def test_admin_get_and_patch_platform_config(client: TestClient):
     reset_cache_for_tests()
     with Session(engine) as session:
-        headers, admin_id = _admin_headers(session)
+        headers, _ = _admin_headers(session)
 
     get_resp = client.get("/api/v1/admin/platform-config", headers=headers)
     assert get_resp.status_code == 200
