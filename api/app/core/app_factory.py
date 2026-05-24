@@ -54,6 +54,7 @@ if settings.sentry_dsn:
 
 OPENAPI_TAGS = [
     {"name": "auth", "description": "Authentication, OAuth linking, profile, subscriptions."},
+    {"name": "feedback", "description": "Public website feedback submission."},
     {"name": "users", "description": "User profiles and community features."},
     {"name": "user-relationships", "description": "Friend/follow relationships."},
     {"name": "topics", "description": "Topics CRUD, social, and sharing."},

@@ -27,6 +27,7 @@ api/.coverage
 api/coverage.xml
 .env
 .env.local
+**/node_modules/
 
 # Backups (from scripts/backup_db_railway.sh)
 backups/

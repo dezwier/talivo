@@ -1,0 +1,100 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import StoreButtons from "../components/StoreButtons.astro";
+---
+
+<BaseLayout
+  title="Talivo | Learn language from your own life"
+  description="Create language cards from your own photos and train with spaced repetition."
+>
+  <section class="grid gap-6 md:grid-cols-[1.2fr_1fr]">
+    <div class="hero-card p-8">
+      <p class="mb-2 text-sm uppercase tracking-[0.18em] text-[var(--muted)]">Talivo</p>
+      <h1 class="mb-4 text-4xl font-semibold leading-tight md:text-5xl">
+        Learn language with cards from your own world
+      </h1>
+      <p class="mb-8 max-w-xl text-lg text-[var(--muted)]">
+        Turn real moments into vocabulary and grammar you actually remember. Talivo combines your photos,
+        meaningful examples, and structured repetition so progress sticks.
+      </p>
+      <StoreButtons />
+    </div>
+    <div class="card p-6">
+      <h2 class="mb-4 text-xl font-semibold">Why learners keep using Talivo</h2>
+      <ul class="space-y-3 text-[var(--muted)]">
+        <li>• Capture a concept from real life in seconds</li>
+        <li>• Build pronunciation-first cards with context</li>
+        <li>• Review with Leitner intervals built for long-term memory</li>
+        <li>• Organize content in topic islands and share safely</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="mt-10 grid gap-6 md:grid-cols-3">
+    <article class="card p-5">
+      <p class="mb-2 text-sm text-[var(--muted)]">Capture</p>
+      <h3 class="mb-3 text-xl font-semibold">From photo to card</h3>
+      <p class="text-[var(--muted)]">
+        Snap an object or scene, add meaning, and instantly grow your deck with relevant language.
+      </p>
+    </article>
+    <article class="card p-5">
+      <p class="mb-2 text-sm text-[var(--muted)]">Practice</p>
+      <h3 class="mb-3 text-xl font-semibold">Mixed exercise flow</h3>
+      <p class="text-[var(--muted)]">
+        Train with swipe, cloze, and production exercises that keep sessions varied and effective.
+      </p>
+    </article>
+    <article class="card p-5">
+      <p class="mb-2 text-sm text-[var(--muted)]">Progress</p>
+      <h3 class="mb-3 text-xl font-semibold">Leitner confidence</h3>
+      <p class="text-[var(--muted)]">
+        Smart intervals push easy words out and bring weak ones back at the right moment.
+      </p>
+    </article>
+  </section>
+
+  <section class="mt-10 grid gap-6 md:grid-cols-2">
+    <div class="card overflow-hidden">
+      <div class="flex h-56 items-end bg-gradient-to-br from-blue-600/25 via-slate-900 to-slate-950 p-5">
+        <p class="rounded-full border border-blue-300/30 bg-blue-500/10 px-3 py-1 text-xs text-blue-200">
+          Product visual
+        </p>
+      </div>
+      <div class="p-5">
+        <h3 class="mb-2 text-lg font-semibold">Flashcards you can export</h3>
+        <p class="text-[var(--muted)]">
+          Keep your learning portable. Export your cards and continue in your favorite review setup.
+        </p>
+      </div>
+    </div>
+    <div class="card overflow-hidden">
+      <div class="flex h-56 items-end bg-gradient-to-br from-emerald-600/25 via-slate-900 to-slate-950 p-5">
+        <p class="rounded-full border border-emerald-300/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-200">
+          Product visual
+        </p>
+      </div>
+      <div class="p-5">
+        <h3 class="mb-2 text-lg font-semibold">A focused learning hub</h3>
+        <p class="text-[var(--muted)]">
+          Keep all active material in one place, with clear next actions and measurable daily progress.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-10 card p-6">
+    <h2 class="mb-2 text-2xl font-semibold">Need help or policy details?</h2>
+    <p class="mb-5 text-[var(--muted)]">
+      Read full Talivo policies and deletion guidance in one place, synced from the same source used in-app.
+    </p>
+    <div class="flex flex-wrap gap-3">
+      <a class="rounded-md border border-[var(--border)] px-4 py-2 no-underline hover:bg-[var(--surface-raised)]" href="/docs">
+        Open docs
+      </a>
+      <a class="rounded-md border border-[var(--border)] px-4 py-2 no-underline hover:bg-[var(--surface-raised)]" href="/feedback">
+        Send feedback
+      </a>
+    </div>
+  </section>
+</BaseLayout>

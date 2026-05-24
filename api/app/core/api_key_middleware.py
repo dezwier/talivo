@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 # Paths that never require the API key (health checks, root, readiness, static assets, Sentry verification)
 EXCLUDED_EXACT_PATHS = {"/", "/health", "/ready", "/sentry-debug"}
+EXCLUDED_PREFIX_PATHS = ("/assets", "/api/v1/feedback")
 
 # Paths where api_key may be provided via query param (for media players that can't send headers)
 LEMMA_AUDIO_STREAM_PATTERN = re.compile(r"^/api/v1/lemma-audio/\d+$")
@@ -32,8 +33,9 @@ LEMMA_AUDIO_STREAM_PATTERN = re.compile(r"^/api/v1/lemma-audio/\d+$")
 def _is_excluded_path(path: str) -> bool:
     if path in EXCLUDED_EXACT_PATHS:
         return True
-    if path.startswith("/assets"):
-        return True
+    for prefix in EXCLUDED_PREFIX_PATHS:
+        if path.startswith(prefix):
+            return True
     return False
 
 

@@ -26,6 +26,8 @@ void main() {
     'terms-and-conditions.md': 'terms-and-conditions.md',
     'community-guidelines.md': 'community-guidelines.md',
     'data-and-account-deletion.md': 'data-and-account-deletion.md',
+    'delete-account.md': 'delete-account.md',
+    'delete-data.md': 'delete-data.md',
   };
 
   if (!docsDir.existsSync()) {
