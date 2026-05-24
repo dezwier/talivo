@@ -157,6 +157,16 @@ class Settings(BaseSettings):
     # Crash logging: Sentry DSN. Empty = disabled (e.g. local dev). Set SENTRY_DSN in production.
     sentry_dsn: str = ""
 
+    # Feedback email (talivo.org contact form)
+    feedback_to_email: str = ""
+    feedback_from_email: str = ""
+    feedback_resend_api_key: str = ""
+    feedback_smtp_host: str = ""
+    feedback_smtp_port: int = 587
+    feedback_smtp_username: str = ""
+    feedback_smtp_password: str = ""
+    feedback_smtp_use_tls: bool = True
+
     # Debug mode: enables developer-only endpoints (e.g. /sentry-debug). Set DEBUG=1 in .env for local dev.
     debug: bool = False
 
@@ -184,6 +194,12 @@ class Settings(BaseSettings):
         "apple_bundle_id",
         "api_client_secret",
         "sentry_dsn",
+        "feedback_to_email",
+        "feedback_from_email",
+        "feedback_resend_api_key",
+        "feedback_smtp_host",
+        "feedback_smtp_username",
+        "feedback_smtp_password",
         mode="before",
     )(_strip_str)
 

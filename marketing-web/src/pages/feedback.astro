@@ -1,0 +1,99 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Talivo Feedback">
+  <section class="card p-6">
+    <h1 class="mb-3 text-3xl font-semibold">Send feedback</h1>
+    <p class="text-[var(--muted)]">
+      Share feature ideas, report issues, or tell us what is working well. We read every message.
+    </p>
+  </section>
+
+  <section class="mt-6 card p-6">
+    <form class="grid gap-4" id="feedback-form">
+      <input
+        autocomplete="off"
+        class="hidden"
+        id="company"
+        name="company"
+        tabindex="-1"
+        type="text"
+      />
+      <label class="grid gap-2">
+        <span>Name</span>
+        <input class="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="name" name="name" required type="text" />
+      </label>
+      <label class="grid gap-2">
+        <span>Email</span>
+        <input class="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="email" name="email" required type="email" />
+      </label>
+      <label class="grid gap-2">
+        <span>Subject</span>
+        <input class="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="subject" maxlength="120" name="subject" required type="text" />
+      </label>
+      <label class="grid gap-2">
+        <span>Message</span>
+        <textarea class="min-h-40 rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="message" maxlength="4000" name="message" required></textarea>
+      </label>
+      <label class="grid gap-2">
+        <span>App version (optional)</span>
+        <input class="rounded-md border border-[var(--border)] bg-[var(--surface-raised)] px-3 py-2" id="appVersion" maxlength="40" name="appVersion" type="text" />
+      </label>
+      <button
+        class="w-fit rounded-md border border-[var(--primary-border)] bg-[var(--primary-bg)] px-4 py-2 text-white transition hover:bg-[var(--primary-bg-hover)]"
+        id="submit-button"
+        type="submit"
+      >
+        Send feedback
+      </button>
+      <p class="text-sm text-[var(--muted)]" id="feedback-status" role="status"></p>
+    </form>
+  </section>
+</BaseLayout>
+
+<script>
+  const form = document.getElementById("feedback-form");
+  const statusNode = document.getElementById("feedback-status");
+  const submitButton = document.getElementById("submit-button");
+
+  const apiBase = (import.meta.env.PUBLIC_API_BASE_URL || "https://archipelago-production.up.railway.app").replace(/\/$/, "");
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!(form instanceof HTMLFormElement)) return;
+    if (!statusNode || !(statusNode instanceof HTMLParagraphElement)) return;
+    if (!submitButton || !(submitButton instanceof HTMLButtonElement)) return;
+
+    const data = new FormData(form);
+    const payload = {
+      name: String(data.get("name") ?? ""),
+      email: String(data.get("email") ?? ""),
+      subject: String(data.get("subject") ?? ""),
+      message: String(data.get("message") ?? ""),
+      app_version: String(data.get("appVersion") ?? ""),
+      honeypot: String(data.get("company") ?? ""),
+      source: "talivo.org",
+    };
+
+    statusNode.textContent = "Sending...";
+    submitButton.disabled = true;
+    try {
+      const response = await fetch(`${apiBase}/api/v1/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Unexpected status: ${response.status}`);
+      }
+
+      window.location.assign("/feedback-success");
+    } catch (error) {
+      console.error(error);
+      statusNode.textContent = "Could not send feedback right now. Please try again in a moment.";
+      submitButton.disabled = false;
+    }
+  });
+</script>

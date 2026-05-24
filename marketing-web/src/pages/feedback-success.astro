@@ -1,0 +1,20 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Feedback sent | Talivo">
+  <section class="card p-8">
+    <h1 class="mb-3 text-3xl font-semibold">Thank you for the feedback</h1>
+    <p class="mb-6 text-[var(--muted)]">
+      Your message has been sent to the Talivo team.
+    </p>
+    <div class="flex gap-3">
+      <a class="rounded-md border border-[var(--border)] px-4 py-2 no-underline hover:bg-[var(--surface-raised)]" href="/">
+        Back to landing page
+      </a>
+      <a class="rounded-md border border-[var(--border)] px-4 py-2 no-underline hover:bg-[var(--surface-raised)]" href="/feedback">
+        Send another message
+      </a>
+    </div>
+  </section>
+</BaseLayout>

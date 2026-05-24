@@ -111,6 +111,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Verify policy markdown sync is up-to-date
+        run: |
+          dart run tool/sync_policy_docs.dart
+          git diff --exit-code -- assets/policies
+
       # Until info-level lint debt is cleared, do not fail the job on infos only.
       - name: Flutter analyze
         run: flutter analyze --no-fatal-infos
@@ -157,6 +162,29 @@ jobs:
 
       - name: Unit tests (Vitest)
         run: npm test
+
+      - name: Build
+        run: npm run build
+
+  marketing-web:
+    name: Marketing web (build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: marketing-web
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: marketing-web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Build
         run: npm run build

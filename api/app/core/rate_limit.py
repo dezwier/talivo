@@ -171,6 +171,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             "/api/v1/grammar-breakdown": (60, 60),  # 60 per minute; daily quota enforced by endpoint
             "/api/v1/flashcards/export": (30, 60),  # 30 requests per minute
             "/api/v1/dictionary": (300, 60),  # 300 requests per minute (read-only, paginated, users may scroll through many pages)
+            "/api/v1/feedback": (12, 60),  # 12 feedback submissions per minute per client key
         }
     
     def _get_limit_for_path(self, path: str) -> Tuple[int, int]:

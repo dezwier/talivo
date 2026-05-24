@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     user_lemma_script_stats, users, notifications, admin, content_report, user_relationships,
     auth_login, auth_linking, auth_profile, auth_subscription,
     admin_platform_config,
+    feedback,
     config,
     topics_read, topics_write, topics_social, topics_sharing,
 )
@@ -21,6 +22,7 @@ api_router.include_router(auth_login.router)
 api_router.include_router(auth_linking.router)
 api_router.include_router(auth_profile.router)
 api_router.include_router(auth_subscription.router)
+api_router.include_router(feedback.router)
 api_router.include_router(config.router)
 api_router.include_router(languages.router)
 api_router.include_router(dictionary.router)
