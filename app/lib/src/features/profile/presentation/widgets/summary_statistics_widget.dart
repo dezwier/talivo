@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
@@ -103,7 +104,7 @@ class SummaryStatisticsWidget extends StatelessWidget {
   }
 }
 
-class _SummaryLanguageTile extends StatelessWidget {
+class _SummaryLanguageTile extends StatefulWidget {
   final String languageCode;
   final String languageName;
   final int cardsMade;
@@ -123,6 +124,29 @@ class _SummaryLanguageTile extends StatelessWidget {
     required this.formatCompactNumber,
     required this.formatNumberWithDotSeparator,
   });
+
+  @override
+  State<_SummaryLanguageTile> createState() => _SummaryLanguageTileState();
+}
+
+class _SummaryLanguageTileState extends State<_SummaryLanguageTile> {
+  bool _showLanguageTooltip = false;
+  Timer? _tooltipTimer;
+
+  @override
+  void dispose() {
+    _tooltipTimer?.cancel();
+    super.dispose();
+  }
+
+  void _showTooltip() {
+    _tooltipTimer?.cancel();
+    setState(() => _showLanguageTooltip = true);
+    _tooltipTimer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      setState(() => _showLanguageTooltip = false);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -152,17 +176,58 @@ class _SummaryLanguageTile extends StatelessWidget {
               SizedBox(
                 width: 72,
                 height: double.infinity,
-                child: Tooltip(
-                  message: languageName,
-                  triggerMode: TooltipTriggerMode.tap,
-                  waitDuration: Duration.zero,
-                  showDuration: const Duration(seconds: 2),
+                child: Semantics(
+                  label: widget.languageName,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                    child: Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        LanguageFlagWidget(languageCode: languageCode, size: 50),
+                        Align(
+                          alignment: Alignment.center,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: _showTooltip,
+                            child: LanguageFlagWidget(
+                              languageCode: widget.languageCode,
+                              size: 50,
+                            ),
+                          ),
+                        ),
+                        if (_showLanguageTooltip)
+                          Positioned(
+                            left: -4,
+                            right: -4,
+                            top: 2,
+                            child: IgnorePointer(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .inverseSurface,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  widget.languageName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onInverseSurface,
+                                      ),
+                                ),
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -176,28 +241,30 @@ class _SummaryLanguageTile extends StatelessWidget {
                       Expanded(
                         child: _buildCounterItem(
                           context: context,
-                          value: formatCompactNumber(cardsMade),
+                          value: widget.formatCompactNumber(widget.cardsMade),
                           label: l10n.commonSummaryCreated,
                         ),
                       ),
                       Expanded(
                         child: _buildCounterItem(
                           context: context,
-                          value: formatCompactNumber(lemmaCount),
+                          value: widget.formatCompactNumber(widget.lemmaCount),
                           label: l10n.commonSummaryLearning,
                         ),
                       ),
                       Expanded(
                         child: _buildCounterItem(
                           context: context,
-                          value: formatCompactNumber(graduatedCount),
+                          value:
+                              widget.formatCompactNumber(widget.graduatedCount),
                           label: l10n.commonSummaryGraduated,
                         ),
                       ),
                       Expanded(
                         child: _buildCounterItem(
                           context: context,
-                          value: formatNumberWithDotSeparator(uniqueWordsCount),
+                          value: widget
+                              .formatNumberWithDotSeparator(widget.uniqueWordsCount),
                           label: l10n.commonSummaryWords,
                         ),
                       ),
