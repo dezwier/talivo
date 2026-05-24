@@ -30,14 +30,13 @@ from __future__ import annotations
 
 import argparse
 import logging
-import os
 import sys
 from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
-from sqlalchemy import delete, exists, func, select
+from sqlalchemy import delete, exists, func, or_, select
 from sqlmodel import Session
 
 from app.core.config import settings
@@ -46,6 +45,7 @@ from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
 from app.models.lemma import Lemma
+from app.models.concept import Concept
 from app.models.user_lemma_script import UserLemmaScript
 from app.services.llm_service import call_gemini_api
 from app.services.lemma_script_service import get_default_script_texts_for_lemmas
@@ -371,21 +371,32 @@ def _fetch_lemmas(
 ) -> list[Lemma]:
     if not language_codes:
         return []
+    sentence_concept = or_(Concept.word_type.is_(None), func.trim(Concept.word_type) == "")
     if overwrite:
-        stmt = select(Lemma).where(Lemma.language_code.in_(language_codes))
+        stmt = (
+            select(Lemma)
+            .join(Concept, Concept.id == Lemma.concept_id)
+            .where(Lemma.language_code.in_(language_codes), sentence_concept)
+        )
     else:
         has_link = exists(select(1).where(GrammarCatalogLemma.lemma_id == Lemma.id))
-        stmt = select(Lemma).where(Lemma.language_code.in_(language_codes), ~has_link)
+        stmt = (
+            select(Lemma)
+            .join(Concept, Concept.id == Lemma.concept_id)
+            .where(Lemma.language_code.in_(language_codes), sentence_concept, ~has_link)
+        )
     return list(session.scalars(stmt))
 
 
 def _count_lemmas_in_languages(session: Session, language_codes: list[str]) -> int:
     if not language_codes:
         return 0
+    sentence_concept = or_(Concept.word_type.is_(None), func.trim(Concept.word_type) == "")
     stmt = (
         select(func.count())
         .select_from(Lemma)
-        .where(Lemma.language_code.in_(language_codes))
+        .join(Concept, Concept.id == Lemma.concept_id)
+        .where(Lemma.language_code.in_(language_codes), sentence_concept)
     )
     row = session.exec(stmt).one()
     return int(row[0])
@@ -394,14 +405,46 @@ def _count_lemmas_in_languages(session: Session, language_codes: list[str]) -> i
 def _count_lemmas_without_catalog_links(session: Session, language_codes: list[str]) -> int:
     if not language_codes:
         return 0
+    sentence_concept = or_(Concept.word_type.is_(None), func.trim(Concept.word_type) == "")
     has_link = exists(select(1).where(GrammarCatalogLemma.lemma_id == Lemma.id))
     stmt = (
         select(func.count())
         .select_from(Lemma)
-        .where(Lemma.language_code.in_(language_codes), ~has_link)
+        .join(Concept, Concept.id == Lemma.concept_id)
+        .where(Lemma.language_code.in_(language_codes), sentence_concept, ~has_link)
     )
     row = session.exec(stmt).one()
     return int(row[0])
+
+
+def _delete_word_concept_tags(session: Session, language_codes: list[str]) -> int:
+    """Delete grammar tags for lemmas whose concept has a non-empty word_type."""
+    if not language_codes:
+        return 0
+    lemma_ids_stmt = (
+        select(Lemma.id)
+        .join(Concept, Concept.id == Lemma.concept_id)
+        .where(
+            Lemma.language_code.in_(language_codes),
+            Concept.word_type.isnot(None),
+            func.trim(Concept.word_type) != "",
+        )
+    )
+    lemma_ids: list[int] = []
+    for row in session.exec(lemma_ids_stmt).all():
+        val = _first_cell(row)
+        if val is None:
+            continue
+        try:
+            lemma_ids.append(int(val))
+        except (TypeError, ValueError):
+            continue
+    if not lemma_ids:
+        return 0
+    delete_stmt = delete(GrammarCatalogLemma).where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))
+    res = session.exec(delete_stmt)
+    session.commit()
+    return int(res.rowcount or 0)
 
 
 def _lemma_priority_by_id(session: Session, lemma_ids: list[int]) -> dict[int, tuple[int, int]]:
@@ -429,6 +472,7 @@ def run(
     session: Session,
     *,
     overwrite: bool,
+    one_off: bool,
     language_filter: set[str] | None,
     model_name: str,
     stats: GrammarTagRunStats,
@@ -447,6 +491,14 @@ def run(
         logger.info("No languages with grammar_catalog rows (after filter). Nothing to do.")
         return
 
+    if one_off:
+        removed_word_tags = _delete_word_concept_tags(session, codes)
+        if removed_word_tags:
+            print(
+                f"One-off cleanup: removed {removed_word_tags} grammar_tag row(s) from word concepts.",
+                flush=True,
+            )
+
     total_tagged = 0
     total_lemmas = _count_lemmas_in_languages(session, codes)
     untagged = _count_lemmas_without_catalog_links(session, codes)
@@ -458,7 +510,7 @@ def run(
         flush=True,
     )
     print(
-        f"Lemmas in those languages: {total_lemmas} total; "
+        f"Sentence lemmas (concept.word_type missing) in those languages: {total_lemmas} total; "
         f"with no grammar_tag row yet: {untagged}",
         flush=True,
     )
@@ -598,6 +650,7 @@ def run(
 def run_tag_job(
     *,
     overwrite: bool = False,
+    one_off: bool = False,
     languages: list[str] | None = None,
     model_name: str | None = None,
 ) -> int:
@@ -613,7 +666,14 @@ def run_tag_job(
     exit_code = 0
     try:
         with Session(engine) as session:
-            run(session, overwrite=overwrite, language_filter=filter_set, model_name=m, stats=stats)
+            run(
+                session,
+                overwrite=overwrite,
+                one_off=one_off,
+                language_filter=filter_set,
+                model_name=m,
+                stats=stats,
+            )
     except KeyboardInterrupt:
         stats.interrupted = True
         logger.warning("Interrupted by user (KeyboardInterrupt)")
@@ -649,7 +709,12 @@ def main() -> int:
         return 1
 
     model_name = _resolve_tagging_model_name(None)
-    return run_tag_job(overwrite=args.overwrite, languages=args.languages, model_name=model_name)
+    return run_tag_job(
+        overwrite=args.overwrite,
+        one_off=True,
+        languages=args.languages,
+        model_name=model_name,
+    )
 
 
 if __name__ == "__main__":
