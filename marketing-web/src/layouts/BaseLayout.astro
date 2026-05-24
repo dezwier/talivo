@@ -41,7 +41,19 @@ const { title, description = "Talivo helps you remember language for real life."
         <nav class="flex items-center gap-6 text-sm">
           <a class="no-underline hover:underline" href="/#docs">Docs</a>
           <a class="no-underline hover:underline" href="/#feedback">Feedback</a>
-          <button class="theme-toggle" id="theme-toggle" type="button">Theme</button>
+          <div class="theme-toggle-wrap">
+            <span class="theme-toggle-label" id="theme-toggle-label">Dark</span>
+            <button
+              aria-checked="true"
+              aria-labelledby="theme-toggle-label"
+              class="theme-toggle"
+              id="theme-toggle"
+              role="switch"
+              type="button"
+            >
+              <span aria-hidden="true" class="theme-toggle-knob"></span>
+            </button>
+          </div>
         </nav>
       </div>
     </header>
@@ -55,12 +67,14 @@ const { title, description = "Talivo helps you remember language for real life."
       (() => {
         const root = document.documentElement;
         const button = document.getElementById("theme-toggle");
-        if (!(button instanceof HTMLButtonElement)) return;
+        const label = document.getElementById("theme-toggle-label");
+        if (!(button instanceof HTMLButtonElement) || !(label instanceof HTMLSpanElement)) return;
 
         const applyLabel = () => {
           const theme = root.getAttribute("data-theme") || "dark";
-          button.textContent = theme === "dark" ? "Light" : "Dark";
+          button.setAttribute("aria-checked", String(theme === "dark"));
           button.setAttribute("aria-label", `Switch to ${theme === "dark" ? "light" : "dark"} theme`);
+          label.textContent = theme === "dark" ? "Dark" : "Light";
         };
 
         applyLabel();
