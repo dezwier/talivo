@@ -36,6 +36,7 @@ else:
             pass
     _config.settings.database_url = f"sqlite:///{_test_db}"
 _config.settings.api_client_secret = ""  # So API key middleware skips in tests
+_USE_POSTGRES_FOR_TESTS = os.environ.get("USE_POSTGRES_FOR_TESTS", "") == "1"
 
 import pytest
 from fastapi.testclient import TestClient
@@ -69,48 +70,49 @@ def _reset_db_between_tests():
     wait_for_background_admin_cron_threads_for_tests()
     SQLModel.metadata.drop_all(engine)
     init_db()
-    with Session(engine) as session:
-        for code, name in (
-            ("en", "English (British)"),
-            ("fr", "French"),
-            ("nl", "Dutch"),
-            ("lt", "Lithuanian"),
-        ):
-            if session.exec(select(Language).where(Language.code == code)).first() is None:
-                session.add(Language(code=code, name=name))
-        if session.get(User, 1) is None:
-            session.add(
-                User(
-                    id=1,
-                    username="seed_user_1",
-                    email="seed_user_1@example.com",
-                    password=User.hash_password("password123"),
-                    lang_native="en",
-                    lang_learning="",
-                    full_name=None,
-                    image_url=None,
-                    leitner_interval_start=5,
-                    daily_goal=10,
-                    is_admin=False,
+    if _USE_POSTGRES_FOR_TESTS:
+        with Session(engine) as session:
+            for code, name in (
+                ("en", "English (British)"),
+                ("fr", "French"),
+                ("nl", "Dutch"),
+                ("lt", "Lithuanian"),
+            ):
+                if session.exec(select(Language).where(Language.code == code)).first() is None:
+                    session.add(Language(code=code, name=name))
+            if session.get(User, 1) is None:
+                session.add(
+                    User(
+                        id=1,
+                        username="seed_user_1",
+                        email="seed_user_1@example.com",
+                        password=User.hash_password("password123"),
+                        lang_native="en",
+                        lang_learning="",
+                        full_name=None,
+                        image_url=None,
+                        leitner_interval_start=5,
+                        daily_goal=10,
+                        is_admin=False,
+                    )
                 )
-            )
-        if session.get(User, 2) is None:
-            session.add(
-                User(
-                    id=2,
-                    username="seed_user_2",
-                    email="seed_user_2@example.com",
-                    password=User.hash_password("password123"),
-                    lang_native="en",
-                    lang_learning="",
-                    full_name=None,
-                    image_url=None,
-                    leitner_interval_start=5,
-                    daily_goal=10,
-                    is_admin=False,
+            if session.get(User, 2) is None:
+                session.add(
+                    User(
+                        id=2,
+                        username="seed_user_2",
+                        email="seed_user_2@example.com",
+                        password=User.hash_password("password123"),
+                        lang_native="en",
+                        lang_learning="",
+                        full_name=None,
+                        image_url=None,
+                        leitner_interval_start=5,
+                        daily_goal=10,
+                        is_admin=False,
+                    )
                 )
-            )
-        session.commit()
+            session.commit()
     reset_cache_for_tests()
     reset_rate_limiter_for_tests()
     yield
