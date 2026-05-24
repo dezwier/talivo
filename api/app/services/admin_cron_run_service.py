@@ -916,14 +916,10 @@ def request_cancel(run_id: str) -> dict[str, Any]:
         updated = get_run(run_id)
         return updated or run
     if run.get("cancel_requested"):
-        store.append_log(run_id, "Force-cancelled from admin.")
-        store.update_run(
+        store.append_log(
             run_id,
-            status="cancelled",
-            exit_code=0,
-            finished_at=_utcnow(),
+            "Cancel already requested; waiting for the current step to finish.",
         )
-        store.clear_active_run(str(run["job_type"]), run_id)
         updated = get_run(run_id)
         return updated or run
     store.request_cancel(run_id)

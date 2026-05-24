@@ -3,7 +3,7 @@ import threading
 from app.crons.prefill_controls import run_with_cancel_poll
 
 
-def test_run_with_cancel_poll_returns_without_waiting_for_slow_work():
+def test_run_with_cancel_poll_waits_for_slow_work_after_cancel():
     started = threading.Event()
     blocked = threading.Event()
     cancel_flag = {"value": False}
@@ -28,6 +28,9 @@ def test_run_with_cancel_poll_returns_without_waiting_for_slow_work():
     try:
         assert started.wait(timeout=2.0)
         cancel_flag["value"] = True
+        thread.join(timeout=0.2)
+        assert thread.is_alive()
+        blocked.set()
         thread.join(timeout=2.0)
         assert not thread.is_alive()
         assert result_holder == [(None, True)]

@@ -44,8 +44,8 @@ def run_with_cancel_poll(
 ) -> tuple[T | None, bool]:
     """
     Run blocking work in a worker thread and poll should_cancel every poll_seconds.
-    Returns (result, cancelled). When cancelled, result is None and the thread may
-    still finish in the background.
+    Returns (result, cancelled). When cancelled, result is None after the current
+    blocking step has finished.
     """
     if should_cancel is None:
         return fn(), False
@@ -55,7 +55,8 @@ def run_with_cancel_poll(
     try:
         while True:
             if should_cancel():
-                pool.shutdown(wait=False, cancel_futures=True)
+                future.cancel()
+                pool.shutdown(wait=True, cancel_futures=True)
                 return None, True
             try:
                 result = future.result(timeout=poll_seconds)
