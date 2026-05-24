@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { marked } from "marked";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import StoreButtons from "../components/StoreButtons.astro";
-import talivoLogo from "../../../app/assets/images/app_logo_transparant.png";
 import exportFlashcardsBanner from "../../../app/assets/images/export_flashcards_banner.png";
 
 type PolicyDoc = {
@@ -38,11 +37,6 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
 >
   <section class="grid gap-6 md:grid-cols-[1.2fr_1fr]">
     <div class="hero-card p-8">
-      <img
-        alt="Talivo logo"
-        class="mb-4 h-14 w-auto"
-        src={talivoLogo.src}
-      />
       <p class="mb-2 text-sm uppercase tracking-[0.18em] text-[var(--muted)]">Talivo</p>
       <h1 class="mb-4 text-4xl font-semibold leading-tight md:text-5xl">
         Learn language with cards from your own world
@@ -122,18 +116,14 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
     <p class="mb-5 text-[var(--muted)]">
       Canonical policies and deletion guidance, synced from the same source used in-app.
     </p>
-    <ul class="mb-6 grid gap-2 md:grid-cols-2">
-      {
-        docs.map((doc) => (
-          <li>
-            <a class="no-underline hover:underline" href={`#doc-${doc.slug}`}>{doc.title}</a>
-          </li>
-        ))
-      }
-    </ul>
     {
       docs.map((doc) => (
-        <article id={`doc-${doc.slug}`} class="prose prose-invert mb-8 max-w-none rounded-xl border border-[var(--border)] bg-[var(--surface-raised)] p-5" set:html={doc.html} />
+        <details id={`doc-${doc.slug}`} class="mb-4 rounded-xl border border-[var(--border)] bg-[var(--surface-raised)]">
+          <summary class="cursor-pointer list-none px-5 py-4 text-lg font-semibold marker:content-none">
+            {doc.title}
+          </summary>
+          <div class="prose prose-invert max-w-none border-t border-[var(--border)] px-5 py-4" set:html={doc.html} />
+        </details>
       ))
     }
   </section>

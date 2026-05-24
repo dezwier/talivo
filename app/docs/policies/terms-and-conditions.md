@@ -2,7 +2,7 @@
 
 Last updated: April 9, 2026
 
-These Terms and Conditions ("Terms") form a legally binding agreement between you and Learn from Data ("Talivo", "we", "us", or "our") for access to and use of the Talivo mobile app, web app, APIs, and related services (collectively, the "Service").
+These Terms and Conditions ("Terms") form a legally binding agreement between you and learnfromdata.ai ("Talivo", "we", "us", or "our") for access to and use of the Talivo mobile app, web app, APIs, and related services (collectively, the "Service").
 
 By installing, accessing, or using the Service, you confirm that you have read, understood, and agree to these Terms and our Privacy Policy. If you do not agree, do not install or use the Service.
 
@@ -108,7 +108,7 @@ You may not:
 
 ## 8. Intellectual Property and Copyright Complaints
 
-8.1 The Service, excluding user-owned UGC, is owned by Learn from Data or its licensors and protected by applicable laws.
+8.1 The Service, excluding user-owned UGC, is owned by learnfromdata.ai or its licensors and protected by applicable laws.
 
 8.2 If you believe content infringes your copyright or other IP rights, contact us at info@learnfromdata.ai with:
 - identification of the work claimed infringed;
@@ -160,7 +160,7 @@ You may not:
 
 ## 14. Limitation of Liability
 
-14.1 To the maximum extent permitted by law, Learn from Data and its affiliates, officers, employees, and agents are not liable for indirect, incidental, special, consequential, exemplary, or punitive damages, or for loss of profits, revenues, data, goodwill, or business interruption.
+14.1 To the maximum extent permitted by law, learnfromdata.ai and its affiliates, officers, employees, and agents are not liable for indirect, incidental, special, consequential, exemplary, or punitive damages, or for loss of profits, revenues, data, goodwill, or business interruption.
 
 14.2 To the extent liability cannot be excluded, our aggregate liability for claims arising from or relating to the Service will not exceed the greater of:
 - the amount you paid to us for the Service during the 12 months before the claim; or
@@ -170,7 +170,7 @@ You may not:
 
 ## 15. Indemnification
 
-You agree to defend, indemnify, and hold harmless Learn from Data and its affiliates, officers, employees, and agents from claims, liabilities, losses, and expenses (including reasonable legal fees) arising from your UGC, your use of the Service, or your violation of these Terms or applicable law.
+You agree to defend, indemnify, and hold harmless learnfromdata.ai and its affiliates, officers, employees, and agents from claims, liabilities, losses, and expenses (including reasonable legal fees) arising from your UGC, your use of the Service, or your violation of these Terms or applicable law.
 
 ## 16. Suspension and Termination
 
