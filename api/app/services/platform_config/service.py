@@ -181,13 +181,22 @@ def get_leitner_review_bin_8_plus_hours() -> int:
 
 
 def get_leitner_review_interval_hours_for_bin(bin_number: int) -> int:
-    """Review interval hours by resulting bin (bin <= 0 treated as 1)."""
+    """Review interval hours by resulting bin (bin <= 0 treated as 1).
+
+    Bins 1..7 use direct per-bin values. Bin 8 and above increase linearly by
+    one configured "month" increment per bin:
+    - bin 8 => 1 * bin_8_plus_hours
+    - bin 9 => 2 * bin_8_plus_hours
+    - bin 10 => 3 * bin_8_plus_hours
+    """
     intervals = get_leitner_review_intervals_hours()
     if bin_number <= 1:
         return intervals[0]
     if bin_number <= len(intervals):
         return intervals[bin_number - 1]
-    return get_leitner_review_bin_8_plus_hours()
+    month_increment_hours = get_leitner_review_bin_8_plus_hours()
+    month_multiplier = max(1, bin_number - len(intervals))
+    return month_increment_hours * month_multiplier
 
 
 def get_leitner_graduation_bin() -> int:

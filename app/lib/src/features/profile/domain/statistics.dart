@@ -127,7 +127,8 @@ class LeitnerDistribution {
     if (reviewIntervalsHours.isEmpty) return reviewIntervalBin8PlusHours;
     if (bin <= 1) return reviewIntervalsHours.first;
     if (bin <= reviewIntervalsHours.length) return reviewIntervalsHours[bin - 1];
-    return reviewIntervalBin8PlusHours;
+    final monthMultiplier = bin - reviewIntervalsHours.length;
+    return reviewIntervalBin8PlusHours * monthMultiplier;
   }
 
   static DateTime? _parseDateTime(dynamic value) {
