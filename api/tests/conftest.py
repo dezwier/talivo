@@ -40,6 +40,7 @@ _USE_POSTGRES_FOR_TESTS = os.environ.get("USE_POSTGRES_FOR_TESTS", "") == "1"
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 from sqlmodel import Session, SQLModel, select
 
 from app.main import app
@@ -112,6 +113,15 @@ def _reset_db_between_tests():
                         is_admin=False,
                     )
                 )
+            session.commit()
+            # Explicit id inserts do not always advance the Postgres sequence.
+            # Keep autoincrement inserts (e.g. test_user fixture) collision-free.
+            session.exec(
+                text(
+                    'SELECT setval(pg_get_serial_sequence(\'"user"\', \'id\'), '
+                    '(SELECT COALESCE(MAX(id), 1) FROM "user"), true)'
+                )
+            )
             session.commit()
     reset_cache_for_tests()
     reset_rate_limiter_for_tests()
