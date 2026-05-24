@@ -207,7 +207,6 @@ class _FilterSheetState extends State<FilterSheet> {
 
   void _initializePendingState() {
     // Initialize pending state from current filter (preserve user's choice, including "no topics")
-    final allTopicIds = widget.topics.map((t) => t.id).toSet();
     final currentSelected = Set<int>.from(widget.filterState.selectedTopicIds);
 
     _pendingTopicIds = currentSelected;

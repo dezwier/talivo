@@ -212,14 +212,6 @@ class _CloseExerciseWidgetState extends State<CloseExerciseWidget> {
     return parts.join(' ');
   }
 
-  List<String> _languagesToShow(PairedDictionaryItem item) {
-    return exerciseLanguagesToShow(
-      item,
-      nativeLanguage: widget.nativeLanguage,
-      learningLanguage: widget.learningLanguage,
-    );
-  }
-
   Map<String, bool> _languageVisibility(List<String> codes) {
     return exerciseLanguageVisibility(codes);
   }
