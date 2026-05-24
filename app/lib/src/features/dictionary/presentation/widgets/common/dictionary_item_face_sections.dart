@@ -236,15 +236,26 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
     required double imageAspectRatio,
     required Widget textBelowImage,
   }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AspectRatio(
-          aspectRatio: imageAspectRatio,
-          child: _buildCollectorImage(context),
-        ),
-        textBelowImage,
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: imageAspectRatio,
+              child: _buildCollectorImage(context),
+            ),
+            textBelowImage,
+          ],
+        );
+        if (!constraints.maxHeight.isFinite) return content;
+        return SingleChildScrollView(
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: content,
+          ),
+        );
+      },
     );
   }
 

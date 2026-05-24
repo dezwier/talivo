@@ -81,9 +81,12 @@ class ClozeFallbackTurnableExerciseCard extends StatelessWidget {
               },
             ),
           ),
-          Padding(
-            padding: faceContentPadding,
-            child: content,
+          Flexible(
+            fit: FlexFit.loose,
+            child: SingleChildScrollView(
+              padding: faceContentPadding,
+              child: content,
+            ),
           ),
         ],
       ),

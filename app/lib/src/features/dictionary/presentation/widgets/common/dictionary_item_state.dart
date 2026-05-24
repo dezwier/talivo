@@ -429,6 +429,17 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           return transformChild;
         }
 
+        final boundedTransformChild =
+            parentMaxH.isFinite && parentMaxH > 0
+                ? SizedBox(
+                    height: parentMaxH,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: transformChild,
+                    ),
+                  )
+                : transformChild;
+
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -475,7 +486,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                   ),
                 ),
               ),
-            transformChild,
+            boundedTransformChild,
           ],
         );
       },
