@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/oauth_sign_in_service.dart';
 import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart' if (dart.library.html) 'package:archipelago/src/features/profile/data/oauth_web_impl.dart' as oauth_web;
@@ -497,6 +498,8 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
 
   @override
   Widget build(BuildContext context) {
+    final currentThemeMode =
+        Provider.of<ThemeModeProvider>(context).themeMode;
     return LayoutBuilder(
       builder: (context, constraints) {
         final controller = _tabController;
@@ -561,7 +564,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet> with Ticker
                     controller: controller,
                     children: [
                       SettingsAppTab(
-                        themeMode: widget.themeMode,
+                        themeMode: currentThemeMode,
                         onThemeModeChanged: widget.onThemeModeChanged,
                         appLanguageCode: _selectedAppLanguageCode,
                         onAppLanguageChanged: (code) async {

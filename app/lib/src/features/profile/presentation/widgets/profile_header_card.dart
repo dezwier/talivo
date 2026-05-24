@@ -66,8 +66,101 @@ class ProfileHeaderCard extends StatelessWidget {
     }
   }
 
+  Widget _buildActionBadgeIconButton({
+    required BuildContext context,
+    required IconData icon,
+    required VoidCallback? onPressed,
+    required Color color,
+  }) {
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: IconButton(
+        icon: Icon(icon, size: 20, color: color),
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints(
+          minWidth: 32,
+          minHeight: 32,
+        ),
+        visualDensity: const VisualDensity(
+          horizontal: 0,
+          vertical: 0,
+        ),
+        onPressed: onPressed,
+      ),
+    );
+  }
+
+  Widget? _buildHeaderActionBadge(BuildContext context) {
+    final onSurface = Theme.of(context).colorScheme.onSurface;
+    final iconColor = onSurface.withValues(alpha: 0.6);
+    final disabledIconColor = onSurface.withValues(alpha: 0.3);
+    final badgeItems = <Widget>[];
+
+    if (onAddFriendTap != null) {
+      badgeItems.add(
+        _buildActionBadgeIconButton(
+          context: context,
+          icon: addFriendIcon,
+          onPressed: isAddFriendDisabled ? onAddFriendDisabledTap : onAddFriendTap,
+          color: isAddFriendDisabled ? disabledIconColor : iconColor,
+        ),
+      );
+    }
+    if (onReportUserTap != null) {
+      badgeItems.add(
+        _buildActionBadgeIconButton(
+          context: context,
+          icon: Icons.flag_outlined,
+          onPressed: onReportUserTap,
+          color: iconColor,
+        ),
+      );
+    }
+    if (showSettingsButton && onSettingsTap != null) {
+      badgeItems.add(
+        _buildActionBadgeIconButton(
+          context: context,
+          icon: Icons.settings,
+          onPressed: onSettingsTap,
+          color: iconColor,
+        ),
+      );
+    }
+    if (showLogoutButton && onLogoutTap != null) {
+      badgeItems.add(
+        _buildActionBadgeIconButton(
+          context: context,
+          icon: Icons.logout,
+          onPressed: onLogoutTap,
+          color: iconColor,
+        ),
+      );
+    }
+
+    if (badgeItems.isEmpty) return null;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: Theme.of(context)
+            .colorScheme
+            .surfaceContainerHighest
+            .withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
+        children: badgeItems,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final actionBadge = _buildHeaderActionBadge(context);
     return Container(
       margin: EdgeInsets.symmetric(horizontal: horizontalMargin ?? 16.0),
       decoration: BoxDecoration(
@@ -162,76 +255,34 @@ class ProfileHeaderCard extends StatelessWidget {
                       Row(
                         children: [
                           Expanded(
-                            child: Row(
-                              children: [
-                                Flexible(
-                                  child: Text(
-                                    currentUser.fullName ?? currentUser.username,
-                                    style: Theme.of(context).textTheme.headlineSmall,
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                LanguageFlagWidget(
-                                  languageCode: currentUser.langNative,
-                                  size: 24,
-                                ),
-                              ],
+                            child: Text(
+                              currentUser.fullName ?? currentUser.username,
+                              style: Theme.of(context).textTheme.headlineSmall,
                             ),
                           ),
-                          if (onAddFriendTap != null)
-                            GestureDetector(
-                              onTap: isAddFriendDisabled
-                                  ? onAddFriendDisabledTap
-                                  : onAddFriendTap,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 8.0),
-                                child: Icon(
-                                  addFriendIcon,
-                                  size: 20,
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(
-                                    alpha: isAddFriendDisabled ? 0.3 : 0.6,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          if (onReportUserTap != null)
-                            GestureDetector(
-                              onTap: onReportUserTap,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 8.0),
-                                child: Icon(
-                                  Icons.flag_outlined,
-                                  size: 20,
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                                ),
-                              ),
-                            ),
-                          if (showSettingsButton && onSettingsTap != null)
-                            GestureDetector(
-                              onTap: onSettingsTap,
-                              child: Padding(
-                                padding: const EdgeInsets.only(right: 8.0),
-                                child: Icon(
-                                  Icons.settings,
-                                  size: 20,
-                                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                                ),
-                              ),
-                            ),
-                          if (showLogoutButton && onLogoutTap != null)
-                            GestureDetector(
-                              onTap: onLogoutTap,
-                              child: Icon(
-                                Icons.logout,
-                                size: 20,
-                                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                              ),
-                            ),
+                          if (actionBadge != null) ...[
+                            const SizedBox(width: 8),
+                            actionBadge,
+                          ],
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        '@${currentUser.username}',
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(text: '@${currentUser.username}'),
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.middle,
+                              child: Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: LanguageFlagWidget(
+                                  languageCode: currentUser.langNative,
+                                  size: 18,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ],
