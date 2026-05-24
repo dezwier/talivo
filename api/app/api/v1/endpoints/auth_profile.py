@@ -70,7 +70,7 @@ async def update_leitner_config(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """Update user's Leitner configuration (Fibonacci only, no bin cap)."""
+    """Update user's legacy Leitner interval-start preference."""
     user = current_user
     if update_data.leitner_interval_start is not None:
         if update_data.leitner_interval_start < 1 or update_data.leitner_interval_start > 24:

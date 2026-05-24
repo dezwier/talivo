@@ -199,7 +199,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutHowItWorksBullets.
   ///
   /// In en, this message translates to:
-  /// **'• Newly learned cards start in bin 1\n• Correct cards move to the next bin\n• Incorrect cards move down 2 bins (or bin 1)\n• Reaching bin 10 graduates the card\n• Cards in higher bins are reviewed less often'**
+  /// **'• Newly learned cards start in bin 1\n• Correct cards move to the next bin\n• Incorrect cards move down 2 bins (or bin 1)\n• Reaching bin 8 graduates the card\n• Cards in higher bins are reviewed less often'**
   String get aboutHowItWorksBullets;
 
   /// No description provided for @aboutIntroduction.
@@ -2347,7 +2347,7 @@ abstract class AppLocalizations {
   /// No description provided for @learnTutorialBins.
   ///
   /// In en, this message translates to:
-  /// **'These are your Leitner bins. Your cards start out in the new bin, and gradually move their way up as you learn them. Each bin has a longer review time. Reach bin 10 for a card to graduate it!'**
+  /// **'These are your Leitner bins. Your cards start out in the new bin, and gradually move their way up as you learn them. Each bin has a longer review time. Reach bin 8 for a card to graduate it!'**
   String get learnTutorialBins;
 
   /// No description provided for @learnTutorialCounters.

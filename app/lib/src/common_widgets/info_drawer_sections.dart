@@ -306,7 +306,7 @@ Widget _buildMarkdownPolicyContent(BuildContext context, String assetPath) {
   );
 }
 
-Widget _buildLearnContent(BuildContext context, int intervalStartHours) {
+Widget _buildLearnContent(BuildContext context) {
   return Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -357,7 +357,7 @@ Widget _buildLearnContent(BuildContext context, int intervalStartHours) {
       const SizedBox(height: 8),
       ...List.generate(15, (index) {
         final binNumber = index + 1;
-        final intervalHours = _calculateFibonacciInterval(binNumber, intervalStartHours);
+        final intervalHours = _hardcodedReviewIntervalHoursForBin(binNumber);
         final l10n = AppLocalizations.of(context)!;
         return Padding(
           padding: const EdgeInsets.only(bottom: 6),
@@ -385,25 +385,19 @@ Widget _buildLearnContent(BuildContext context, int intervalStartHours) {
   );
 }
 
-int _calculateFibonacciInterval(int binNumber, int intervalStartHours) {
-  if (binNumber <= 0) return intervalStartHours;
-  if (binNumber == 1) return intervalStartHours;
-  if (binNumber == 2) return intervalStartHours;
-  int fibPrev = intervalStartHours;
-  int fibCurr = intervalStartHours;
-  for (int i = 3; i <= binNumber; i++) {
-    final fibNext = fibPrev + fibCurr;
-    fibPrev = fibCurr;
-    fibCurr = fibNext;
-  }
-  return fibCurr;
+int _hardcodedReviewIntervalHoursForBin(int binNumber) {
+  const bins1to7 = [3, 12, 24, 48, 96, 168, 336];
+  const bin8PlusHours = 672;
+  if (binNumber <= 1) return bins1to7.first;
+  if (binNumber <= bins1to7.length) return bins1to7[binNumber - 1];
+  return bin8PlusHours;
 }
 
 String _formatInterval(BuildContext context, int hours) {
   final l10n = AppLocalizations.of(context)!;
   final parts = <String>[];
-  final totalMonths = hours ~/ 720;
-  final remainingAfterMonths = hours % 720;
+  final totalMonths = hours ~/ 672;
+  final remainingAfterMonths = hours % 672;
   final totalWeeks = remainingAfterMonths ~/ 168;
   final remainingAfterWeeks = remainingAfterMonths % 168;
   final totalDays = remainingAfterWeeks ~/ 24;

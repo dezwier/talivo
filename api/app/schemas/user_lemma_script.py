@@ -1,7 +1,7 @@
 """
 User lemma-script statistics schemas.
 """
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Dict, List
 
@@ -19,7 +19,7 @@ class LanguageStat(BaseModel):
     lesson_count: int
     unique_words_count: int = 0
     cards_made: int = 0  # Total user_lemma_script rows (cards in deck) for this language
-    graduated_count: int = 0  # Count of user_lemma_script rows with leitner_bin >= 10
+    graduated_count: int = 0  # Count of user_lemma_script rows at/above graduation bin
 
 
 class SummaryStatsResponse(BaseModel):
@@ -41,6 +41,11 @@ class LeitnerDistributionResponse(BaseModel):
     distribution: List[LeitnerBinData]
     new_concepts_count: int = 0  # Concepts (after filter) with no user_lemma_script for this user/language
     first_next_review_at: datetime | None = None  # Earliest next_review_at among not-due rows
+    graduation_bin: int = 8
+    review_intervals_hours: List[int] = Field(
+        default_factory=lambda: [3, 12, 24, 48, 96, 168, 336]
+    )
+    review_interval_bin_8_plus_hours: int = 672
 
 
 class PracticeDailyData(BaseModel):

@@ -5,7 +5,7 @@ from collections import defaultdict
 from enum import Enum
 from typing import Dict, List, Optional
 
-from sqlalchemy import and_, or_
+from sqlalchemy import and_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, func, select
 
@@ -17,6 +17,7 @@ from app.models.models import (
     Script,
     UserLemmaScript,
 )
+from app.services.platform_config import get_leitner_graduation_bin
 
 class CardsMadeStrategy(str, Enum):
     """How the "cards made" metric should be computed for a summary endpoint.
@@ -44,12 +45,13 @@ def query_lemma_exercise_stats_per_language(
     visible_language_codes: List[str],
     default_text_subquery,
 ):
-    """Per-language ``(lemma_count, exercise_count)`` for cards in [bin 1, bin 10)."""
+    """Per-language ``(lemma_count, exercise_count)`` for cards in [bin 1, graduation_bin)."""
     from app.models.models import Exercise as _Exercise
 
     lemma_alias = aliased(Lemma)
     user_lemma_alias = aliased(UserLemmaScript)
     exercise_alias = aliased(_Exercise)
+    graduation_bin = get_leitner_graduation_bin()
 
     stats_query = (
         select(
@@ -73,7 +75,7 @@ def query_lemma_exercise_stats_per_language(
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
             user_lemma_alias.leitner_bin >= 1,
-            user_lemma_alias.leitner_bin < 10,
+            user_lemma_alias.leitner_bin < graduation_bin,
         )
     )
     if visible_language_codes:
@@ -123,7 +125,7 @@ def query_unique_words_per_language(
     default_text_subquery,
     language_codes: List[str],
 ) -> Dict[str, int]:
-    """Distinct word count among graduated terms (bin >= 10), per language.
+    """Distinct word count among graduated terms (bin >= graduation_bin), per language.
 
     Splits each term on whitespace + apostrophes; counts lowercased uniques.
     """
@@ -131,6 +133,7 @@ def query_unique_words_per_language(
         return {}
     lemma_alias = aliased(Lemma)
     user_lemma_alias = aliased(UserLemmaScript)
+    graduation_bin = get_leitner_graduation_bin()
 
     words_query = (
         select(
@@ -148,7 +151,7 @@ def query_unique_words_per_language(
         )
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
-            user_lemma_alias.leitner_bin >= 10,
+            user_lemma_alias.leitner_bin >= graduation_bin,
         )
     )
     if visible_language_codes:
@@ -175,9 +178,10 @@ def query_graduated_per_language(
     visible_language_codes: List[str],
     default_text_subquery,
 ) -> Dict[str, int]:
-    """Per-language count of UserLemmaScript rows with leitner_bin >= 10."""
+    """Per-language count of UserLemmaScript rows with leitner_bin >= graduation_bin."""
     lemma_alias = aliased(Lemma)
     user_lemma_alias = aliased(UserLemmaScript)
+    graduation_bin = get_leitner_graduation_bin()
     graduated_query = (
         select(
             lemma_alias.language_code,
@@ -194,7 +198,7 @@ def query_graduated_per_language(
         )
         .where(
             lemma_alias.concept_id.in_(filtered_concept_ids),  # type: ignore[attr-defined]
-            user_lemma_alias.leitner_bin >= 10,
+            user_lemma_alias.leitner_bin >= graduation_bin,
         )
     )
     if visible_language_codes:

@@ -7,7 +7,6 @@ from typing import Optional, Set
 from datetime import datetime
 import logging
 import random
-from fastapi import HTTPException, status
 
 from app.models.models import (
     Concept,
@@ -41,6 +40,7 @@ from app.services.lemma_script_service import (
 from app.services.grammar_breakdown_service import (
     batch_cached_breakdown_responses_for_dictionary,
 )
+from app.services.platform_config import get_leitner_graduation_bin
 
 logger = logging.getLogger(__name__)
 
@@ -373,6 +373,7 @@ def generate_lesson_concepts(
         filter_config.learning_status
     )
     now_for_status_filter = datetime.utcnow()
+    graduation_bin = get_leitner_graduation_bin()
 
     allow_without_user_rows = include_without_user_lemma
     allow_with_user_rows = include_with_user_lemma
@@ -394,7 +395,7 @@ def generate_lesson_concepts(
         if 'practiced' in selected_learning_statuses:
             practiced_condition = and_(
                 UserLemmaScript.leitner_bin >= 1,
-                UserLemmaScript.leitner_bin < 10,
+                UserLemmaScript.leitner_bin < graduation_bin,
             )
             # Practice and "practiced-only" filters should not include overdue rows.
             if 'due' not in selected_learning_statuses:
@@ -407,7 +408,9 @@ def generate_lesson_concepts(
                 )
             status_conditions_for_user_rows.append(practiced_condition)
         if 'graduated' in selected_learning_statuses:
-            status_conditions_for_user_rows.append(UserLemmaScript.leitner_bin >= 10)
+            status_conditions_for_user_rows.append(
+                UserLemmaScript.leitner_bin >= graduation_bin
+            )
 
     # Build queries for script units with and without user_lemma_script
     learning_units: list[dict] = []
@@ -511,7 +514,7 @@ def generate_lesson_concepts(
                 due_units.append((unit, user_lemma_script.leitner_bin or 0))
 
         # Review: when "due" applies, cap selection to overdue rows only.
-        # Practice (practiced only): pool is already not-due bin 1–9 from status filters above.
+        # Practice (practiced only): pool is already not-due bins below graduation.
         restrict_to_due_only = due_units and (
             selected_learning_statuses is None or "due" in selected_learning_statuses
         )

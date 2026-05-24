@@ -20,6 +20,10 @@ from app.services.platform_config import (
     get_gemini_image_model,
     get_gemini_model,
     get_int,
+    get_leitner_graduation_bin,
+    get_leitner_review_bin_8_plus_hours,
+    get_leitner_review_interval_hours_for_bin,
+    get_leitner_review_intervals_hours,
     get_raw,
     reset_cache_for_tests,
 )
@@ -46,6 +50,17 @@ def _admin_headers(session: Session) -> dict:
 def test_get_int_uses_settings_default_when_no_db_row():
     reset_cache_for_tests()
     assert get_int(PlatformConfigKey.DAILY_LIMIT_FREE) == settings.daily_limit_free
+
+
+def test_leitner_defaults_and_interval_lookup():
+    reset_cache_for_tests()
+    assert get_leitner_review_intervals_hours() == [3, 12, 24, 48, 96, 168, 336]
+    assert get_leitner_review_bin_8_plus_hours() == 672
+    assert get_leitner_graduation_bin() == 8
+    assert get_leitner_review_interval_hours_for_bin(1) == 3
+    assert get_leitner_review_interval_hours_for_bin(7) == 336
+    assert get_leitner_review_interval_hours_for_bin(8) == 672
+    assert get_leitner_review_interval_hours_for_bin(100) == 672
 
 
 def test_db_override_wins_and_delete_restores_default():

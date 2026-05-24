@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 
 /// Widget displaying Leitner bin distribution as a bar chart.
-/// Max bins shown are derived from distribution data (minimum 10). Bin 10+ "not due" use gold; due cards use warm orange.
+/// Max bins shown are derived from distribution data (minimum graduation bin).
 class LeitnerDistributionCard extends StatefulWidget {
   final LeitnerDistribution distribution;
   final int userId;
@@ -26,11 +26,13 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
   Widget build(BuildContext context) {
     final newConceptsCount = widget.distribution.newConceptsCount;
 
-    // Always show New (0) to 10 bins; if user has higher bins, show New to max.
+    final graduationBin = widget.distribution.graduationBin;
+
+    // Always show New (0) to graduation bin; if user has higher bins, show New to max.
     final maxBinFromData = widget.distribution.distribution.isEmpty
-        ? 10
+        ? graduationBin
         : widget.distribution.distribution.map((d) => d.bin).reduce((a, b) => a > b ? a : b);
-    const defaultMaxBin = 10;
+    final defaultMaxBin = graduationBin;
     final fullRangeMaxBin = maxBinFromData < defaultMaxBin ? defaultMaxBin : maxBinFromData;
 
     final effectiveMaxBin = fullRangeMaxBin;
@@ -172,7 +174,8 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                               ? binData.count
                               : binData.countNotDue;
                       final dueCount = (binData.count - fallbackNotDue).clamp(0, binData.count);
-                      final notDueColor = binData.bin >= 10 ? gold : pastelBlue;
+                      final notDueColor =
+                          binData.bin >= graduationBin ? gold : pastelBlue;
                       return fallbackNotDue >= dueCount ? notDueColor : dueOrange;
                     }
 
@@ -252,7 +255,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                             (binData.count - fallbackNotDue)
                                                                 .clamp(0, binData.count);
                                                         final notDueColor =
-                                                            binData.bin >= 10 ? gold : pastelBlue;
+                                                            binData.bin >= graduationBin
+                                                                ? gold
+                                                                : pastelBlue;
                                                         final dominantColor =
                                                             fallbackNotDue >= dueCount
                                                                 ? notDueColor
@@ -303,7 +308,10 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                                                               final visualNotDueCount = binData.count > 0
                                                                   ? ((fallbackNotDue / binData.count) * visualCount).round().clamp(0, visualCount)
                                                                   : 0;
-                                                              final notDueColor = binData.bin >= 10 ? gold : pastelBlue;
+                                                              final notDueColor =
+                                                                  binData.bin >= graduationBin
+                                                                      ? gold
+                                                                      : pastelBlue;
                                                               final baseColor = cardIndex < visualNotDueCount
                                                                   ? notDueColor
                                                                   : dueOrange;

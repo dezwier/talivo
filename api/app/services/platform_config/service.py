@@ -12,7 +12,6 @@ from app.core.database import engine
 from app.models.app_setting import AppSetting
 from app.models.models import User
 from app.services.platform_config import cache
-from app.services.platform_config.exercise_defaults import EXERCISE_FLOW_NAMES
 from app.services.platform_config.registry import (
     REGISTRY,
     PlatformConfigKey,
@@ -107,6 +106,15 @@ def get_gemini_grammar_tag_temperature() -> float:
 
 _DEFAULT_GRAMMAR_ARTICLE_MODEL = "gemini-2.5-pro"
 _DEFAULT_IMAGEN_MODEL = "imagen-4.0-ultra-generate-001"
+_LEITNER_REVIEW_BIN_KEYS = (
+    PlatformConfigKey.LEITNER_REVIEW_BIN_1_HOURS,
+    PlatformConfigKey.LEITNER_REVIEW_BIN_2_HOURS,
+    PlatformConfigKey.LEITNER_REVIEW_BIN_3_HOURS,
+    PlatformConfigKey.LEITNER_REVIEW_BIN_4_HOURS,
+    PlatformConfigKey.LEITNER_REVIEW_BIN_5_HOURS,
+    PlatformConfigKey.LEITNER_REVIEW_BIN_6_HOURS,
+    PlatformConfigKey.LEITNER_REVIEW_BIN_7_HOURS,
+)
 
 
 def get_gemini_grammar_article_model() -> str:
@@ -161,6 +169,29 @@ def get_cards_due_notify_threshold() -> int:
 def get_exercise_flows() -> dict[str, list[dict[str, Any]]]:
     raw = get_raw(PlatformConfigKey.EXERCISE_FLOWS)
     return exercise_flows_to_api_dict(raw)
+
+
+def get_leitner_review_intervals_hours() -> list[int]:
+    """Review interval hours for bins 1..7."""
+    return [get_int(key) for key in _LEITNER_REVIEW_BIN_KEYS]
+
+
+def get_leitner_review_bin_8_plus_hours() -> int:
+    return get_int(PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS)
+
+
+def get_leitner_review_interval_hours_for_bin(bin_number: int) -> int:
+    """Review interval hours by resulting bin (bin <= 0 treated as 1)."""
+    intervals = get_leitner_review_intervals_hours()
+    if bin_number <= 1:
+        return intervals[0]
+    if bin_number <= len(intervals):
+        return intervals[bin_number - 1]
+    return get_leitner_review_bin_8_plus_hours()
+
+
+def get_leitner_graduation_bin() -> int:
+    return get_int(PlatformConfigKey.LEITNER_GRADUATION_BIN)
 
 
 def get_exercise_config(

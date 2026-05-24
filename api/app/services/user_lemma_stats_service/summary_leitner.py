@@ -13,6 +13,11 @@ from app.schemas.user_lemma_script import LeitnerBinData, LeitnerDistributionRes
 from app.services.filter_service import build_filtered_query
 from app.services.learning_status_service import parse_selected_learning_statuses
 from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.platform_config import (
+    get_leitner_graduation_bin,
+    get_leitner_review_bin_8_plus_hours,
+    get_leitner_review_intervals_hours,
+)
 from app.services.user_lemma_stats_service.summary_queries import selected_script_ids_subquery
 
 
@@ -46,6 +51,7 @@ def build_leitner_distribution_response(
     selected_learning_statuses = parse_selected_learning_statuses(
         request.filter_config.learning_status
     )
+    graduation_bin = get_leitner_graduation_bin()
     default_text_subquery = build_default_script_text_subquery([language_code])
 
     lemma_alias2 = aliased(Lemma)
@@ -125,11 +131,11 @@ def build_leitner_distribution_response(
             status_conditions.append(
                 and_(
                     user_lemma_alias2.leitner_bin >= 1,
-                    user_lemma_alias2.leitner_bin < 10,
+                    user_lemma_alias2.leitner_bin < graduation_bin,
                 )
             )
         if "graduated" in selected_learning_statuses:
-            status_conditions.append(user_lemma_alias2.leitner_bin >= 10)
+            status_conditions.append(user_lemma_alias2.leitner_bin >= graduation_bin)
         if status_conditions:
             distribution_query = distribution_query.where(or_(*status_conditions))
         else:
@@ -227,11 +233,13 @@ def build_leitner_distribution_response(
             first_next_status_conditions.append(
                 and_(
                     user_lemma_alias2.leitner_bin >= 1,
-                    user_lemma_alias2.leitner_bin < 10,
+                    user_lemma_alias2.leitner_bin < graduation_bin,
                 )
             )
         if "graduated" in selected_learning_statuses:
-            first_next_status_conditions.append(user_lemma_alias2.leitner_bin >= 10)
+            first_next_status_conditions.append(
+                user_lemma_alias2.leitner_bin >= graduation_bin
+            )
         if first_next_status_conditions:
             first_next_review_query = first_next_review_query.where(
                 or_(*first_next_status_conditions)
@@ -245,4 +253,7 @@ def build_leitner_distribution_response(
         distribution=distribution,
         new_concepts_count=new_concepts_count,
         first_next_review_at=first_next_review_at,
+        graduation_bin=graduation_bin,
+        review_intervals_hours=get_leitner_review_intervals_hours(),
+        review_interval_bin_8_plus_hours=get_leitner_review_bin_8_plus_hours(),
     )

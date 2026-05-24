@@ -16,6 +16,7 @@ from sqlmodel import Session, func, select
 
 from app.models.models import Concept, Exercise, Lemma, User
 from app.models.user_lemma_script import UserLemmaScript
+from app.services.platform_config import get_leitner_graduation_bin
 
 
 def get_cards_made_leaderboard_data(
@@ -71,10 +72,11 @@ def get_cards_learned_leaderboard_data(
     """Distinct cards practiced per user in [start, end). All languages summed.
 
     Counts ``user_lemma_script_id`` (cards), not exercises. Excludes graduated
-    cards (Leitner bin >= 10).
+    cards (Leitner bin >= configured graduation bin).
     """
     user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
+    graduation_bin = get_leitner_graduation_bin()
 
     query = (
         select(
@@ -93,7 +95,7 @@ def get_cards_learned_leaderboard_data(
 
     query = query.where(
         user_lemma_alias.leitner_bin >= 1,
-        user_lemma_alias.leitner_bin < 10,
+        user_lemma_alias.leitner_bin < graduation_bin,
     )
 
     if time_frame_start is not None:
@@ -187,6 +189,7 @@ def get_cards_learned_leaderboard_data_by_language(
     """Distinct cards practiced per (user, language) for a closed period."""
     user_lemma_alias = aliased(UserLemmaScript)
     lemma_alias = aliased(Lemma)
+    graduation_bin = get_leitner_graduation_bin()
     query = (
         select(
             user_lemma_alias.user_id,
@@ -198,7 +201,7 @@ def get_cards_learned_leaderboard_data_by_language(
         .join(lemma_alias, user_lemma_alias.lemma_id == lemma_alias.id)  # type: ignore[attr-defined]
         .where(
             user_lemma_alias.leitner_bin >= 1,
-            user_lemma_alias.leitner_bin < 10,
+            user_lemma_alias.leitner_bin < graduation_bin,
             Exercise.start_time >= period_start,  # type: ignore[attr-defined]
             Exercise.start_time < period_end,  # type: ignore[attr-defined]
         )

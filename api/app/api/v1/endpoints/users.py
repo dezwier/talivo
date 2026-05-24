@@ -407,7 +407,8 @@ async def get_graduated_leaderboard(
     session: Session = Depends(get_session),
 ):
     """
-    Get leaderboard of users sorted by number of cards graduated (leitner_bin >= 10).
+    Get leaderboard of users sorted by number of cards graduated
+    (leitner_bin >= configured graduation bin).
     """
     time_frame_start, time_frame_end = get_time_frame_range(time_frame, period_offset)
     if time_frame_start is None:
