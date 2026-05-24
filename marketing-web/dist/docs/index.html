@@ -9,7 +9,7 @@
           document.documentElement.setAttribute("data-theme", "dark");
         }
       })();
-    </script><link rel="stylesheet" href="/_astro/docs.BygKENJf.css"></head> <body> <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--top-bar-bg)] backdrop-blur"> <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"> <a class="flex items-center gap-2 text-lg font-semibold no-underline" href="/"> <img alt="Talivo logo" class="h-8 w-auto" src="/_astro/app_logo_transparant.DEiBH49F.png"> <span>Talivo</span> </a> <nav class="flex items-center gap-6 text-sm"> <a class="no-underline hover:underline" href="/#docs">Docs</a> <a class="no-underline hover:underline" href="/#feedback">Feedback</a> <button class="theme-toggle" id="theme-toggle" type="button">Theme</button> </nav> </div> </header> <main class="mx-auto max-w-6xl px-6 py-10">  <section class="card p-6"> <h1 class="mb-3 text-3xl font-semibold">Talivo documentation</h1> <p class="text-[var(--muted)]">
+    </script><link rel="stylesheet" href="/_astro/docs.59IONfkD.css"></head> <body> <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--top-bar-bg)] backdrop-blur"> <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"> <a class="flex items-center gap-2 text-lg font-semibold no-underline" href="/"> <img alt="Talivo logo" class="h-8 w-auto" src="/_astro/app_logo_transparant.DEiBH49F.png"> <span>Talivo</span> </a> <nav class="flex items-center gap-6 text-sm"> <a class="no-underline hover:underline" href="/#docs">Docs</a> <a class="no-underline hover:underline" href="/#feedback">Feedback</a> <div class="theme-toggle-wrap"> <span class="theme-toggle-label" id="theme-toggle-label">Dark</span> <button aria-checked="true" aria-labelledby="theme-toggle-label" class="theme-toggle" id="theme-toggle" role="switch" type="button"> <span aria-hidden="true" class="theme-toggle-knob"></span> </button> </div> </nav> </div> </header> <main class="mx-auto max-w-6xl px-6 py-10">  <section class="card p-6"> <h1 class="mb-3 text-3xl font-semibold">Talivo documentation</h1> <p class="text-[var(--muted)]">
 These pages are rendered from the same canonical markdown files used in the app policy content.
 </p> </section> <section class="mt-6 card p-6"> <h2 class="mb-3 text-xl font-semibold">Quick links</h2> <ul class="grid gap-2 md:grid-cols-2"> <li> <a class="no-underline hover:underline" href="#privacy">Privacy Policy</a> </li><li> <a class="no-underline hover:underline" href="#terms">Terms and Conditions</a> </li><li> <a class="no-underline hover:underline" href="#community">Community Guidelines</a> </li><li> <a class="no-underline hover:underline" href="#deletion">Data and Account Deletion</a> </li><li> <a class="no-underline hover:underline" href="#delete-account">Delete Account</a> </li><li> <a class="no-underline hover:underline" href="#delete-data">Delete Data (Keep Account)</a> </li> </ul> </section> <section class="card prose prose-invert mt-6 max-w-none p-6" id="privacy"><h1>Talivo Privacy Policy</h1>
 <p>Last updated: April 9, 2026</p>
@@ -451,12 +451,14 @@ These pages are rendered from the same canonical markdown files used in the app 
       (() => {
         const root = document.documentElement;
         const button = document.getElementById("theme-toggle");
-        if (!(button instanceof HTMLButtonElement)) return;
+        const label = document.getElementById("theme-toggle-label");
+        if (!(button instanceof HTMLButtonElement) || !(label instanceof HTMLSpanElement)) return;
 
         const applyLabel = () => {
           const theme = root.getAttribute("data-theme") || "dark";
-          button.textContent = theme === "dark" ? "Light" : "Dark";
+          button.setAttribute("aria-checked", String(theme === "dark"));
           button.setAttribute("aria-label", `Switch to ${theme === "dark" ? "light" : "dark"} theme`);
+          label.textContent = theme === "dark" ? "Dark" : "Light";
         };
 
         applyLabel();
