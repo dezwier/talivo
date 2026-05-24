@@ -171,7 +171,12 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                     height: imageHeight,
                     child: _buildCollectorImage(context),
                   ),
-                  textBelowImage,
+                  Flexible(
+                    fit: FlexFit.loose,
+                    child: SingleChildScrollView(
+                      child: textBelowImage,
+                    ),
+                  ),
                 ],
               );
             }
@@ -198,7 +203,12 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                     },
                   ),
                 ),
-                textBelowImage,
+                Flexible(
+                  fit: FlexFit.loose,
+                  child: SingleChildScrollView(
+                    child: textBelowImage,
+                  ),
+                ),
               ],
             );
           },
