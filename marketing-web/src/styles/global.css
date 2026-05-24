@@ -56,3 +56,95 @@ a {
     var(--surface-raised);
   border-radius: 1rem;
 }
+
+.doc-accordion {
+  overflow: hidden;
+}
+
+.doc-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.doc-summary::-webkit-details-marker {
+  display: none;
+}
+
+.doc-chevron {
+  color: var(--muted);
+  transition: transform 240ms ease;
+}
+
+.doc-accordion[open] .doc-chevron {
+  transform: rotate(180deg);
+}
+
+.doc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 260ms ease,
+    opacity 220ms ease;
+}
+
+.doc-accordion[open] .doc-panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.doc-panel-inner {
+  overflow: hidden;
+}
+
+.markdown-content {
+  color: var(--app-text);
+  line-height: 1.65;
+}
+
+.markdown-content h1,
+.markdown-content h2,
+.markdown-content h3 {
+  margin: 1.1rem 0 0.55rem;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.markdown-content h1 {
+  font-size: 1.42rem;
+}
+
+.markdown-content h2 {
+  font-size: 1.18rem;
+}
+
+.markdown-content h3 {
+  font-size: 1.04rem;
+}
+
+.markdown-content p {
+  margin: 0.7rem 0;
+}
+
+.markdown-content ul,
+.markdown-content ol {
+  margin: 0.7rem 0 0.9rem 1.2rem;
+}
+
+.markdown-content li {
+  margin: 0.28rem 0;
+}
+
+.markdown-content code {
+  background: rgba(37, 99, 235, 0.16);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 0.35rem;
+  padding: 0.05rem 0.35rem;
+  font-size: 0.92em;
+}
+
+.markdown-content a {
+  text-decoration: underline;
+}

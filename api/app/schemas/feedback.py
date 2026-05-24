@@ -5,9 +5,7 @@ from pydantic import BaseModel, EmailStr, Field
 class FeedbackSubmitRequest(BaseModel):
     """Public payload accepted from talivo.org feedback form."""
 
-    name: str = Field(..., min_length=1, max_length=120)
     email: EmailStr
-    subject: str = Field(..., min_length=1, max_length=120)
     message: str = Field(..., min_length=1, max_length=4000)
     app_version: str | None = Field(default=None, max_length=40)
     source: str | None = Field(default="talivo.org", max_length=80)
