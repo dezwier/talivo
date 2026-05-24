@@ -513,13 +513,13 @@ def generate_lesson_concepts(
             if next_review_at is not None and next_review_at < current_time:
                 due_units.append((unit, user_lemma_script.leitner_bin or 0))
 
-        # Review: when "due" applies, cap selection to overdue rows only.
-        # Practice (practiced only): pool is already not-due bins below graduation.
-        restrict_to_due_only = due_units and (
+        # Review: when due status applies, selection must stay overdue-only.
+        # Practice (practiced-only): pool is already not-due bins below graduation.
+        due_only_requested = (
             selected_learning_statuses is None or "due" in selected_learning_statuses
         )
 
-        if restrict_to_due_only:
+        if due_only_requested:
             due_cards_count = len(due_units)
             due_unit_dicts = [row[0] for row in due_units]
             cap = max_n if max_n is not None else len(due_unit_dicts)
