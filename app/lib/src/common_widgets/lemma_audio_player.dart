@@ -109,10 +109,10 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
       if (!mounted) return;
       if (widget.autoPlay) {
         widget.onPlaybackComplete?.call();
-      } else {
+      } else if (forceGenerate) {
         AppSnackbar.showError(
           context,
-          forceGenerate ? 'Failed to generate audio' : 'Could not play audio',
+          'Failed to generate audio',
         );
       }
     } finally {

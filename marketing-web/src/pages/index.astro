@@ -4,6 +4,18 @@ import { marked } from "marked";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import StoreButtons from "../components/StoreButtons.astro";
 import exportFlashcardsBanner from "../../../app/assets/images/export_flashcards_banner.png";
+import caesarDark from "../assets/landing/caesar-dark.png";
+import caesarLight from "../assets/landing/caesar-light.png";
+import napoleonDark from "../assets/landing/napoleon-dark.png";
+import napoleonLight from "../assets/landing/napoleon-light.png";
+import focusDark from "../assets/landing/focus-dark.png";
+import focusLight from "../assets/landing/focus-light.png";
+import progressDark from "../assets/landing/progress-dark.png";
+import progressLight from "../assets/landing/progress-light.png";
+import learningHubDark from "../assets/landing/learning-hub-dark.png";
+import learningHubLight from "../assets/landing/learning-hub-light.png";
+import photoCardDark from "../assets/landing/photo-card-dark.png";
+import photoCardLight from "../assets/landing/photo-card-light.png";
 
 type PolicyDoc = {
   slug: string;
@@ -47,7 +59,12 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
       </p>
       <StoreButtons />
     </div>
-    <div class="card p-6">
+    <div class="card overflow-hidden">
+      <div class="screenshot-frame p-4">
+        <img alt="Talivo quote card in dark theme featuring Napoleon" class="theme-image theme-image-dark" src={napoleonDark.src} />
+        <img alt="Talivo quote card in light theme featuring Napoleon" class="theme-image theme-image-light" src={napoleonLight.src} />
+      </div>
+      <div class="p-6">
       <h2 class="mb-4 text-xl font-semibold">Why learners keep using Talivo</h2>
       <ul class="space-y-3 text-[var(--muted)]">
         <li>• Capture a concept from real life in seconds</li>
@@ -57,30 +74,62 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
         <li>• Organize content in topic decks and share with friends</li>
         <li>• Print your cards in beautiful, physical A7-format cards</li>
       </ul>
+      </div>
     </div>
   </section>
 
-  <section class="mt-10 grid gap-6 md:grid-cols-3">
-    <article class="card p-5">
+  <section class="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+    <article class="card overflow-hidden">
+      <div class="screenshot-frame p-4">
+        <img alt="Talivo card generated from a dog photo in dark theme" class="theme-image theme-image-dark" src={photoCardDark.src} />
+        <img alt="Talivo card generated from a dog photo in light theme" class="theme-image theme-image-light" src={photoCardLight.src} />
+      </div>
+      <div class="p-5">
       <p class="mb-2 text-sm text-[var(--muted)]">Capture</p>
       <h3 class="mb-3 text-xl font-semibold">From photo to card</h3>
       <p class="text-[var(--muted)]">
         Snap an object or scene, add meaning, and instantly grow your deck with language that is relevant to you.
       </p>
+      </div>
     </article>
-    <article class="card p-5">
-      <p class="mb-2 text-sm text-[var(--muted)]">Retention</p>
-      <h3 class="mb-3 text-xl font-semibold">Science behind language acquisition</h3>
+    <article class="card overflow-hidden">
+      <div class="screenshot-frame p-4">
+        <img alt="Talivo cloze exercise in dark theme" class="theme-image theme-image-dark" src={focusDark.src} />
+        <img alt="Talivo cloze exercise in light theme" class="theme-image theme-image-light" src={focusLight.src} />
+      </div>
+      <div class="p-5">
+      <p class="mb-2 text-sm text-[var(--muted)]">Focus</p>
+      <h3 class="mb-3 text-xl font-semibold">Focused exercises, one clear step</h3>
       <p class="text-[var(--muted)]">
-        Train in a way that sticks. With spaced repetition, personal connection, topic decks, and pronunciation first.
+        Train without noise. Practice screens keep attention on one task so review sessions feel fast and intentional.
       </p>
+      </div>
     </article>
-    <article class="card p-5">
+    <article class="card overflow-hidden">
+      <div class="screenshot-frame p-4">
+        <img alt="Talivo card in dark theme showing Latin quote and pronunciation" class="theme-image theme-image-dark" src={caesarDark.src} />
+        <img alt="Talivo card in light theme showing Latin quote and pronunciation" class="theme-image theme-image-light" src={caesarLight.src} />
+      </div>
+      <div class="p-5">
       <p class="mb-2 text-sm text-[var(--muted)]">Languages</p>
       <h3 class="mb-3 text-xl font-semibold">Over 100 languages available</h3>
       <p class="text-[var(--muted)]">
         Learn any of 100+ existing languages in over 30 scripts (Latin, Cyrillic, Arabic, Kanji, etc.). Latin or Esperanto? Also there.
       </p>
+      </div>
+    </article>
+    <article class="card overflow-hidden">
+      <div class="screenshot-frame p-4">
+        <img alt="Talivo yearly exercise calendar in dark theme" class="theme-image theme-image-dark" src={progressDark.src} />
+        <img alt="Talivo yearly exercise calendar in light theme" class="theme-image theme-image-light" src={progressLight.src} />
+      </div>
+      <div class="p-5">
+      <p class="mb-2 text-sm text-[var(--muted)]">Consistency</p>
+      <h3 class="mb-3 text-xl font-semibold">See progress month by month</h3>
+      <p class="text-[var(--muted)]">
+        Build momentum with a clear yearly calendar. Daily streaks and filled weeks make consistency visible at a glance.
+      </p>
+      </div>
     </article>
   </section>
 
@@ -99,10 +148,9 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
       </div>
     </div>
     <div class="card overflow-hidden">
-      <div class="flex h-56 items-end bg-gradient-to-br from-emerald-600/25 via-slate-900 to-slate-950 p-5">
-        <p class="rounded-full border border-emerald-300/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-200">
-          Product visual
-        </p>
+      <div class="screenshot-frame p-4">
+        <img alt="Talivo learning hub in dark theme with learner bins" class="theme-image theme-image-dark" src={learningHubDark.src} />
+        <img alt="Talivo learning hub in light theme with learner bins" class="theme-image theme-image-light" src={learningHubLight.src} />
       </div>
       <div class="p-5">
         <h3 class="mb-2 text-lg font-semibold">A focused learning hub</h3>
@@ -170,6 +218,26 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
     </form>
   </section>
 </BaseLayout>
+
+<style>
+  .screenshot-frame {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-raised);
+  }
+
+  .theme-image {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: contain;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+  }
+
+  [data-theme="dark"] .theme-image-light,
+  [data-theme="light"] .theme-image-dark {
+    display: none;
+  }
+</style>
 
 <script>
   const form = document.getElementById("feedback-form");
