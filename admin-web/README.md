@@ -47,23 +47,26 @@ npm run preview
 
 ## Deploy on Railway
 
-The admin UI is a static SPA served by nginx (same pattern as the Flutter web app in `app/`).
+The admin UI is built into the combined nginx image in `deploy/railway-web/`
+alongside the marketing site.
 
 ### Railway service setup
 
-1. **New service** in the project → same repo, root directory **`admin-web`**
-2. **Config file path:** `admin-web/railway.toml` (uses Dockerfile build)
+1. **Service** in the project -> same repo, root directory **repo root (`/`)**
+2. **Config file path:** `deploy/railway-web/railway.toml` (uses Dockerfile build)
 3. **Variable (required at build time):**
    - `VITE_API_CLIENT_KEY` — same string as API `API_CLIENT_SECRET`
 4. **Optional:** `VITE_API_BASE_URL` — omit to use the default production API in `src/lib/config.ts` (`https://archipelago-production.up.railway.app`)
-5. Deploy and note the public Railway URL (e.g. `https://admin-web-production-xxxx.up.railway.app`)
+5. Attach `admin.talivo.org` to the same combined web service.
 
 ### CORS (required after first deploy)
 
-The hosted admin UI calls the API from a different origin. On the **`api`** service, append the admin URL to `CORS_ORIGINS` (comma-separated), then redeploy API:
+The hosted admin UI calls the API from a different origin. On the **`api`**
+service, include the canonical web/admin origins in `CORS_ORIGINS`
+(comma-separated), then redeploy API:
 
 ```text
-https://learnfromdata.ai,https://admin-web-production-xxxx.up.railway.app
+https://talivo.org,https://admin.talivo.org
 ```
 
 Without this, login and API calls fail with browser CORS errors.
@@ -71,9 +74,12 @@ Without this, login and API calls fail with browser CORS errors.
 ### Local Docker smoke test
 
 ```bash
-cd admin-web
-docker build --build-arg VITE_API_CLIENT_KEY=your-key -t admin-web .
-docker run -p 8080:8080 -e PORT=8080 admin-web
+docker build -f deploy/railway-web/Dockerfile \
+  --build-arg VITE_API_CLIENT_KEY=your-key \
+  --build-arg VITE_API_BASE_URL=https://archipelago-production.up.railway.app \
+  --build-arg PUBLIC_API_BASE_URL=https://archipelago-production.up.railway.app \
+  -t talivo-web .
+docker run -p 8080:8080 -e PORT=8080 talivo-web
 ```
 
 Open `http://localhost:8080`.

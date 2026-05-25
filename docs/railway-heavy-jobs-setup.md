@@ -103,7 +103,7 @@ Set `REDIS_URL=redis://localhost:6379` (or your local Redis) in all three.
 | Web service | Same build and start command; add `REDIS_URL`; run migrations in start command. |
 | User worker | New service, same build; start command: `arq app.worker.WorkerSettings`; same env as web (no migrations). |
 | Admin cron worker | New service, same build; start command: `arq app.worker.AdminCronWorkerSettings`; same env as web (no migrations). |
-| Admin web | New service, root `admin-web/`; Dockerfile + nginx; set `VITE_API_CLIENT_KEY`; add admin URL to API `CORS_ORIGINS`. |
+| Admin web | Combined web service at repo root using `deploy/railway-web/railway.toml`; set `VITE_API_CLIENT_KEY`; add `https://talivo.org,https://admin.talivo.org` to API `CORS_ORIGINS`. |
 | Migrations | Run only on web deploy. |
 | Scaling | Web: 1+ replica. User worker: 1 to start. Admin cron worker: 1 for batch prefills. |
 | Cost | Pay for web + user worker + admin cron worker + Redis (+ DB). |

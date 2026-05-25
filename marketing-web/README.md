@@ -27,6 +27,7 @@ npm run build
 Use the combined deployment in `deploy/railway-web/` to serve:
 
 - `talivo.org` -> marketing-web
+- `www.talivo.org` -> canonical redirect to `talivo.org`
 - `admin.talivo.org` -> admin-web
 
 Set service variables:
@@ -39,6 +40,9 @@ Configure API CORS (`CORS_ORIGINS`) to include:
 
 - `https://talivo.org`
 - `https://admin.talivo.org`
+
+`www.talivo.org` redirects to `talivo.org`, so it should not appear as a
+separate browser API origin.
 
 Configure API feedback mail env vars:
 

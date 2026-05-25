@@ -1,8 +1,9 @@
 # Talivo Web Deployment
 
-This setup uses one Railway service/container to serve both domains:
+This setup uses one Railway service/container to serve the web domains:
 
-- `talivo.org` and `www.talivo.org` -> `marketing-web`
+- `talivo.org` -> `marketing-web`
+- `www.talivo.org` -> canonical 301 redirect to `talivo.org`
 - `admin.talivo.org` -> `admin-web`
 
 The host-based routing config is in `deploy/railway-web/nginx.conf`.
@@ -27,7 +28,8 @@ deploy/railway-web/railway.toml
 
 ## 2) Railway custom domains
 
-Attach all three domains to this same service:
+Attach all three domains to this same service. `www.talivo.org` is intentionally
+attached so nginx can redirect it to the canonical apex host.
 
 - `talivo.org`
 - `www.talivo.org`
@@ -48,11 +50,14 @@ In Namecheap -> Domain -> Advanced DNS:
 
 ## 4) API configuration
 
-Set API CORS to include both public origins:
+Set API CORS to include the canonical web origin and admin origin:
 
 ```text
 https://talivo.org,https://admin.talivo.org
 ```
+
+Do not rely on `www.talivo.org` as an API origin; it redirects to
+`https://talivo.org` before feedback/admin browser requests are made.
 
 ## 5) Feedback email delivery (`POST /api/v1/feedback`)
 
