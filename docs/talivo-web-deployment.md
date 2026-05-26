@@ -1,8 +1,9 @@
 # Talivo Web Deployment
 
-This setup uses one Railway service/container to serve both domains:
+This setup uses one Railway service/container to serve these domains:
 
-- `talivo.org` and `www.talivo.org` -> `marketing-web`
+- `talivo.org` -> `marketing-web`
+- `www.talivo.org` -> 301 redirect to `talivo.org`
 - `admin.talivo.org` -> `admin-web`
 
 The host-based routing config is in `deploy/railway-web/nginx.conf`.
@@ -48,11 +49,15 @@ In Namecheap -> Domain -> Advanced DNS:
 
 ## 4) API configuration
 
-Set API CORS to include both public origins:
+Set API CORS to include the browser origins that call the API:
 
 ```text
 https://talivo.org,https://admin.talivo.org
 ```
+
+`www.talivo.org` redirects to `talivo.org` before the marketing feedback form or
+the `/admin/` fallback make API requests. If that redirect is removed, add
+`https://www.talivo.org` here as well.
 
 ## 5) Feedback email delivery (`POST /api/v1/feedback`)
 
