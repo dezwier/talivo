@@ -91,7 +91,7 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
                       );
                 return MediaQuery(
                   data: mediaQuery.copyWith(textScaler: textScaler),
-                  child: child!,
+                  child: child ?? const SizedBox.shrink(),
                 );
               },
               theme: ThemeData(
