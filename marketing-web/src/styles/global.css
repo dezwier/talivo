@@ -85,12 +85,11 @@ a {
 
 .brand-wordmark {
   font-family:
-    "tt_ramilas",
-    "Iowan Old Style",
-    "Palatino Linotype",
-    "Book Antiqua",
-    Palatino,
-    serif;
+    "Inter",
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    sans-serif;
   font-size: 1.25rem;
   font-weight: 500;
   letter-spacing: 0.01em;
