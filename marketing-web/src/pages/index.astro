@@ -6,8 +6,6 @@ import StoreButtons from "../components/StoreButtons.astro";
 import exportFlashcardsBanner from "../../../app/assets/images/export_flashcards_banner.png";
 import caesarDark from "../assets/landing/caesar-dark.png";
 import caesarLight from "../assets/landing/caesar-light.png";
-import napoleonDark from "../assets/landing/napoleon-dark.png";
-import napoleonLight from "../assets/landing/napoleon-light.png";
 import focusDark from "../assets/landing/focus-dark.png";
 import focusLight from "../assets/landing/focus-light.png";
 import progressDark from "../assets/landing/progress-dark.png";
@@ -47,7 +45,7 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
   title="Talivo | Learn language from your own life"
   description="Create language cards from your own photos and train with spaced repetition."
 >
-  <section class="grid gap-6 md:grid-cols-[1.2fr_1fr]">
+  <section class="grid items-stretch gap-6 lg:grid-cols-2 xl:gap-8">
     <div class="hero-card p-8">
       <p class="mb-2 text-sm uppercase tracking-[0.18em] text-[var(--muted)]">Talivo</p>
       <h1 class="mb-4 text-4xl font-semibold leading-tight md:text-5xl">
@@ -59,69 +57,116 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
       </p>
       <StoreButtons />
     </div>
-    <div class="card overflow-hidden">
-      <div class="screenshot-frame p-4">
-        <img alt="Talivo quote card in dark theme featuring Napoleon" class="theme-image theme-image-dark" src={napoleonDark.src} />
-        <img alt="Talivo quote card in light theme featuring Napoleon" class="theme-image theme-image-light" src={napoleonLight.src} />
-      </div>
-      <div class="p-6">
+    <div class="card p-6">
       <h2 class="mb-4 text-xl font-semibold">Why learners keep using Talivo</h2>
-      <ul class="space-y-3 text-[var(--muted)]">
-        <li>• Capture a concept from real life in seconds</li>
-        <li>• Build beautiful pronunciation-first cards with context</li>
-        <li>• Over 100 languages and 30 scripts are available</li>
-        <li>• Review with Leitner intervals built for long-term memory</li>
-        <li>• Organize content in topic decks and share with friends</li>
-        <li>• Print your cards in beautiful, physical A7-format cards</li>
+      <ul class="feature-checklist space-y-3 text-[var(--muted)]">
+        <li>Capture a concept from real life <strong>in seconds</strong></li>
+        <li>Build beautiful <strong>pronunciation-first</strong> cards with context</li>
+        <li>Over <strong>100 languages / 30 scripts</strong> are available</li>
+        <li>Review just when you need it with <strong>spaced repetition</strong> and <strong>leitner bins</strong></li>
+        <li>Organize content in <strong>topic decks</strong> and share with friends</li>
+        <li>Print your cards in beautiful, physical <strong>A7 cards</strong></li>
       </ul>
-      </div>
     </div>
   </section>
 
-  <section class="mt-10 grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-    <article class="card overflow-hidden">
-      <div class="screenshot-frame p-4">
-        <img alt="Talivo card generated from a dog photo in dark theme" class="theme-image theme-image-dark" src={photoCardDark.src} />
-        <img alt="Talivo card generated from a dog photo in light theme" class="theme-image theme-image-light" src={photoCardLight.src} />
+  <section class="mt-10 grid gap-6 md:grid-cols-3">
+    <article class="card overflow-hidden flex flex-col">
+      <div class="screenshot-frame frame-caesar">
+        <img
+          alt="Talivo Latin quote card and pronunciation"
+          class="feature-image feature-image-compact themed-image"
+          data-dark-src={caesarDark.src}
+          data-light-src={caesarLight.src}
+          src={caesarDark.src}
+        />
+      </div>
+      <div class="p-5">
+      <p class="mb-2 text-sm text-[var(--muted)]">Languages</p>
+      <h3 class="mb-3 text-xl font-semibold">Over 100 languages in 30 scripts</h3>
+      <p class="text-[var(--muted)]">
+        Learn any of 100+ existing languages in over 30 scripts. Latin, Arabic, Japanese Kanji or Esperanto? All there.
+      </p>
+      </div>
+    </article>
+    <article class="card overflow-hidden flex flex-col">
+      <div class="screenshot-frame frame-photo">
+        <img
+          alt="Talivo card generated from a dog photo"
+          class="feature-image feature-image-compact themed-image"
+          data-dark-src={photoCardDark.src}
+          data-light-src={photoCardLight.src}
+          src={photoCardDark.src}
+        />
       </div>
       <div class="p-5">
       <p class="mb-2 text-sm text-[var(--muted)]">Capture</p>
-      <h3 class="mb-3 text-xl font-semibold">From photo to card</h3>
+      <h3 class="mb-3 text-xl font-semibold">From photo to card in seconds</h3>
       <p class="text-[var(--muted)]">
         Snap an object or scene, add meaning, and instantly grow your deck with language that is relevant to you.
       </p>
       </div>
     </article>
-    <article class="card overflow-hidden">
-      <div class="screenshot-frame p-4">
-        <img alt="Talivo cloze exercise in dark theme" class="theme-image theme-image-dark" src={focusDark.src} />
-        <img alt="Talivo cloze exercise in light theme" class="theme-image theme-image-light" src={focusLight.src} />
+    <div class="card overflow-hidden flex flex-col">
+      <div class="screenshot-frame frame-export">
+        <img alt="Talivo flashcards export banner" class="feature-image feature-image-compact" src={exportFlashcardsBanner.src} />
+      </div>
+      <div class="p-5">
+        <p class="mb-2 text-sm text-[var(--muted)]">Offline</p>
+        <h3 class="mb-2 text-lg font-semibold">Print beautiful physical cards</h3>
+        <p class="text-[var(--muted)]">
+          Your native language on the front, and learning language on the back. Print them out to continue your learning offline.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-10 grid gap-6 md:grid-cols-3">
+    <div class="card overflow-hidden flex flex-col">
+      <div class="screenshot-frame frame-learning-hub">
+        <img
+          alt="Talivo learning hub with learner bins"
+          class="feature-image feature-image-secondary themed-image"
+          data-dark-src={learningHubDark.src}
+          data-light-src={learningHubLight.src}
+          src={learningHubDark.src}
+        />
+      </div>
+      <div class="p-5">
+        <p class="mb-2 text-sm text-[var(--muted)]">Learn</p>
+        <h3 class="mb-2 text-lg font-semibold">A clean learning hub</h3>
+        <p class="text-[var(--muted)]">
+          Learn your cards with the science behind language acquisition. Spaced repetition, leitner bins and topic decks.
+        </p>
+      </div>
+    </div>
+    <article class="card overflow-hidden flex flex-col">
+      <div class="screenshot-frame frame-focus">
+        <img
+          alt="Talivo cloze exercise"
+          class="feature-image feature-image-secondary themed-image"
+          data-dark-src={focusDark.src}
+          data-light-src={focusLight.src}
+          src={focusDark.src}
+        />
       </div>
       <div class="p-5">
       <p class="mb-2 text-sm text-[var(--muted)]">Focus</p>
-      <h3 class="mb-3 text-xl font-semibold">Focused exercises, one clear step</h3>
+      <h3 class="mb-3 text-xl font-semibold">Tailored exercises</h3>
       <p class="text-[var(--muted)]">
-        Train without noise. Practice screens keep attention on one task so review sessions feel fast and intentional.
+        Quick and easy reviews, just when you need it. Easily build vocab and grammar intuition from examples.
       </p>
       </div>
     </article>
-    <article class="card overflow-hidden">
-      <div class="screenshot-frame p-4">
-        <img alt="Talivo card in dark theme showing Latin quote and pronunciation" class="theme-image theme-image-dark" src={caesarDark.src} />
-        <img alt="Talivo card in light theme showing Latin quote and pronunciation" class="theme-image theme-image-light" src={caesarLight.src} />
-      </div>
-      <div class="p-5">
-      <p class="mb-2 text-sm text-[var(--muted)]">Languages</p>
-      <h3 class="mb-3 text-xl font-semibold">Over 100 languages available</h3>
-      <p class="text-[var(--muted)]">
-        Learn any of 100+ existing languages in over 30 scripts (Latin, Cyrillic, Arabic, Kanji, etc.). Latin or Esperanto? Also there.
-      </p>
-      </div>
-    </article>
-    <article class="card overflow-hidden">
-      <div class="screenshot-frame p-4">
-        <img alt="Talivo yearly exercise calendar in dark theme" class="theme-image theme-image-dark" src={progressDark.src} />
-        <img alt="Talivo yearly exercise calendar in light theme" class="theme-image theme-image-light" src={progressLight.src} />
+    <article class="card overflow-hidden flex flex-col">
+      <div class="screenshot-frame frame-progress">
+        <img
+          alt="Talivo yearly exercise calendar"
+          class="feature-image feature-image-secondary themed-image"
+          data-dark-src={progressDark.src}
+          data-light-src={progressLight.src}
+          src={progressDark.src}
+        />
       </div>
       <div class="p-5">
       <p class="mb-2 text-sm text-[var(--muted)]">Consistency</p>
@@ -131,34 +176,6 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
       </p>
       </div>
     </article>
-  </section>
-
-  <section class="mt-10 grid gap-6 md:grid-cols-2">
-    <div class="card overflow-hidden">
-      <img
-        alt="Talivo flashcards export banner"
-        class="h-56 w-full object-cover"
-        src={exportFlashcardsBanner.src}
-      />
-      <div class="p-5">
-        <h3 class="mb-2 text-lg font-semibold">Flashcards you can export</h3>
-        <p class="text-[var(--muted)]">
-          Keep your learning portable. Export your cards and continue in your favorite review setup.
-        </p>
-      </div>
-    </div>
-    <div class="card overflow-hidden">
-      <div class="screenshot-frame p-4">
-        <img alt="Talivo learning hub in dark theme with learner bins" class="theme-image theme-image-dark" src={learningHubDark.src} />
-        <img alt="Talivo learning hub in light theme with learner bins" class="theme-image theme-image-light" src={learningHubLight.src} />
-      </div>
-      <div class="p-5">
-        <h3 class="mb-2 text-lg font-semibold">A focused learning hub</h3>
-        <p class="text-[var(--muted)]">
-          Keep all active material in one place, with clear next actions and measurable daily progress.
-        </p>
-      </div>
-    </div>
   </section>
 
   <section id="docs" class="mt-10 scroll-mt-24 card p-6">
@@ -222,24 +239,108 @@ const docs: PolicyDoc[] = docFiles.map((doc) => {
 <style>
   .screenshot-frame {
     border-bottom: 1px solid var(--border);
-    background: var(--surface-raised);
+    background: var(--frame-dark, #121824);
   }
 
-  .theme-image {
+  .frame-photo {
+    --frame-dark: #0b0c0f;
+    --frame-light: #ececef;
+  }
+
+  .frame-focus {
+    --frame-dark: #090b0f;
+    --frame-light: #edf0f5;
+  }
+
+  .frame-caesar {
+    --frame-dark: #0c0d10;
+    --frame-light: #ececef;
+  }
+
+  .frame-progress {
+    --frame-dark: #0c0d10;
+    --frame-light: #f1f2f4;
+  }
+
+  .frame-export {
+    --frame-dark: #0c0d10;
+    --frame-light: #ececef;
+  }
+
+  .frame-learning-hub {
+    --frame-dark: #101114;
+    --frame-light: #edf0f2;
+  }
+
+  .feature-image {
     width: 100%;
     aspect-ratio: 2 / 3;
     object-fit: contain;
-    border-radius: 1rem;
-    background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+    object-position: center;
+    border-radius: 0;
+    background: transparent;
   }
 
-  [data-theme="dark"] .theme-image-light,
-  [data-theme="light"] .theme-image-dark {
-    display: none;
+  .feature-image-compact {
+    aspect-ratio: 4 / 4.9;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .feature-image-secondary {
+    /* Matches cards 4-6 source screenshots closely while staying consistent */
+    aspect-ratio: 41 / 64;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .feature-checklist {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .feature-checklist li {
+    position: relative;
+    padding-left: 1.4rem;
+  }
+
+  .feature-checklist li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    top: 0;
+    color: #6fd48a;
+    font-weight: 700;
+  }
+
+  [data-theme="light"] .screenshot-frame {
+    background: var(--frame-light, #ececef);
   }
 </style>
 
 <script>
+  const applyThemedImages = () => {
+    const theme = document.documentElement.getAttribute("data-theme") || "dark";
+    const images = document.querySelectorAll(".themed-image");
+    images.forEach((node) => {
+      if (!(node instanceof HTMLImageElement)) return;
+      const darkSrc = node.dataset.darkSrc;
+      const lightSrc = node.dataset.lightSrc;
+      const target = theme === "light" ? lightSrc : darkSrc;
+      if (target && node.getAttribute("src") !== target) {
+        node.setAttribute("src", target);
+      }
+    });
+  };
+
+  applyThemedImages();
+  const themeObserver = new MutationObserver(() => applyThemedImages());
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+
   const form = document.getElementById("feedback-form");
   const statusNode = document.getElementById("feedback-status");
   const submitButton = document.getElementById("submit-button");

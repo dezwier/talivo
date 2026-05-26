@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "tt_ramilas";
+  src: url("../../../app/assets/fonts/tt_ramillas/TT Ramillas Trial Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --app-gradient-a: rgba(59, 130, 246, 0.18);
@@ -71,10 +79,60 @@ a {
   color: var(--link);
 }
 
+.brand-home-link {
+  color: var(--app-text);
+}
+
+.brand-wordmark {
+  font-family:
+    "tt_ramilas",
+    "Iowan Old Style",
+    "Palatino Linotype",
+    "Book Antiqua",
+    Palatino,
+    serif;
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
 .theme-toggle-wrap {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.top-nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface-raised) 82%, transparent);
+  color: var(--app-text);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.top-nav-link:hover {
+  border-color: var(--primary-border);
+  background: color-mix(in srgb, var(--tab-active-bg) 80%, var(--surface-raised));
+  transform: translateY(-1px);
+}
+
+.top-nav-link:focus-visible {
+  outline: none;
+  border-color: var(--primary-border);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-bg) 26%, transparent);
 }
 
 .theme-toggle-label {
