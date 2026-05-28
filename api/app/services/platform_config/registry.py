@@ -289,8 +289,11 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
     ),
     PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS: PlatformConfigMeta(
         key=PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS,
-        label="Review delay month step from bin 8 (hours)",
-        description="Hours added per bin from bin 8 onward (bin 8=1x, bin 9=2x, bin 10=3x).",
+        label="Review delay bin 8 (hours)",
+        description=(
+            "Hours until next review after completing bin 8. Bins 9+ add the "
+            "gap between bin 7 and bin 8 for each step."
+        ),
         value_type="int",
         group="srs",
         default_factory=lambda: 672,

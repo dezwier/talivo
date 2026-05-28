@@ -60,8 +60,8 @@ def test_leitner_defaults_and_interval_lookup():
     assert get_leitner_review_interval_hours_for_bin(1) == 3
     assert get_leitner_review_interval_hours_for_bin(7) == 336
     assert get_leitner_review_interval_hours_for_bin(8) == 672
-    assert get_leitner_review_interval_hours_for_bin(9) == 2 * 672
-    assert get_leitner_review_interval_hours_for_bin(10) == 3 * 672
+    assert get_leitner_review_interval_hours_for_bin(9) == 672 + 336
+    assert get_leitner_review_interval_hours_for_bin(10) == 672 + 2 * 336
 
 
 def test_db_override_wins_and_delete_restores_default():

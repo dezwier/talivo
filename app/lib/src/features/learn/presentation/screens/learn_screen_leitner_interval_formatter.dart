@@ -12,8 +12,9 @@ extension _LearnScreenLeitnerIntervalFormatter on _LearnScreenState {
     if (binNumber <= fallbackIntervals.length) {
       return fallbackIntervals[binNumber - 1];
     }
-    final monthMultiplier = binNumber - fallbackIntervals.length;
-    return fallbackBin8PlusHours * monthMultiplier;
+    final stepHours = fallbackBin8PlusHours - fallbackIntervals.last;
+    final extraBins = binNumber - fallbackIntervals.length;
+    return fallbackBin8PlusHours + (extraBins - 1) * stepHours;
   }
 
   String _formatIntervalForBin(BuildContext context, int hours) {
