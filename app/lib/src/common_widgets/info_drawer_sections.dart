@@ -390,8 +390,9 @@ int _hardcodedReviewIntervalHoursForBin(int binNumber) {
   const bin8PlusHours = 672;
   if (binNumber <= 1) return bins1to7.first;
   if (binNumber <= bins1to7.length) return bins1to7[binNumber - 1];
-  final monthMultiplier = binNumber - bins1to7.length;
-  return bin8PlusHours * monthMultiplier;
+  final stepHours = bin8PlusHours - bins1to7.last;
+  final extraBins = binNumber - bins1to7.length;
+  return bin8PlusHours + (extraBins - 1) * stepHours;
 }
 
 String _formatInterval(BuildContext context, int hours) {

@@ -110,7 +110,7 @@ class LeitnerDistribution {
   final int graduationBin;
   /// Review intervals in hours for bins 1..7.
   final List<int> reviewIntervalsHours;
-  /// Review interval in hours for bins 8 and above.
+  /// Review interval in hours for bin 8; bins 9+ extend by the bin 7→8 gap.
   final int reviewIntervalBin8PlusHours;
 
   LeitnerDistribution({
@@ -127,8 +127,10 @@ class LeitnerDistribution {
     if (reviewIntervalsHours.isEmpty) return reviewIntervalBin8PlusHours;
     if (bin <= 1) return reviewIntervalsHours.first;
     if (bin <= reviewIntervalsHours.length) return reviewIntervalsHours[bin - 1];
-    final monthMultiplier = bin - reviewIntervalsHours.length;
-    return reviewIntervalBin8PlusHours * monthMultiplier;
+    final stepHours =
+        reviewIntervalBin8PlusHours - reviewIntervalsHours.last;
+    final extraBins = bin - reviewIntervalsHours.length;
+    return reviewIntervalBin8PlusHours + (extraBins - 1) * stepHours;
   }
 
   static DateTime? _parseDateTime(dynamic value) {
