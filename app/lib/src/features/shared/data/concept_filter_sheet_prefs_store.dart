@@ -3,8 +3,29 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
 
+enum ConceptFilterSheetPrefsScope {
+  learn,
+  cards,
+}
+
 /// Local persistence for concept filter sheet state, keyed by user id and learning language.
 class ConceptFilterSheetPrefsStore {
+  factory ConceptFilterSheetPrefsStore.forScope(
+    ConceptFilterSheetPrefsScope scope,
+  ) {
+    switch (scope) {
+      case ConceptFilterSheetPrefsScope.learn:
+        return ConceptFilterSheetPrefsStore(
+          storageKeyPrefix: 'learn_filter_sheet_v2_',
+          legacyStorageKeyPrefix: 'learn_topic_filter_v1_',
+        );
+      case ConceptFilterSheetPrefsScope.cards:
+        return ConceptFilterSheetPrefsStore(
+          storageKeyPrefix: 'cards_filter_sheet_v1_',
+        );
+    }
+  }
+
   ConceptFilterSheetPrefsStore({
     required String storageKeyPrefix,
     String? legacyStorageKeyPrefix,

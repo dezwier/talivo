@@ -25,6 +25,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_collector_image.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_centered_metadata.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_image_action_overlay.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_placeholders.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_tutorial.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_types.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
@@ -42,7 +43,6 @@ part 'dictionary_item_face_language_section.dart';
 part 'dictionary_item_face_explanation_bilingual.dart';
 part 'dictionary_item_face_language_eval.dart';
 part 'dictionary_item_face_language.dart';
-part 'dictionary_item_face_placeholders.dart';
 
 String? _parsedScriptLabelFromHint(String? hint) {
   if (hint == null) return null;

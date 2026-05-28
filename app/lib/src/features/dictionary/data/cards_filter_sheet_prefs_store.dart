@@ -4,8 +4,8 @@ import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs_
 /// Local persistence for Cards (dictionary) filter sheet, per user and learning language.
 class CardsFilterSheetPrefsStore {
   static final ConceptFilterSheetPrefsStore _delegate =
-      ConceptFilterSheetPrefsStore(
-    storageKeyPrefix: 'cards_filter_sheet_v1_',
+      ConceptFilterSheetPrefsStore.forScope(
+    ConceptFilterSheetPrefsScope.cards,
   );
 
   Future<ConceptFilterSheetPrefs?> load(

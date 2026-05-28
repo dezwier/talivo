@@ -373,7 +373,9 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
     required DictionaryFacePresentationMode presentationMode,
   }) {
     if (languageCode == null || languageCode.trim().isEmpty) {
-      return _buildMissingLanguageSection(context);
+      return DictionaryItemPlaceholderBuilders.buildMissingLanguageSection(
+        context,
+      );
     }
     final normalized = languageCode.trim().toLowerCase();
     final card = widget.item.getCardByLanguage(languageCode.trim()) ??
@@ -391,10 +393,60 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
       );
     }
     return _buildPlaceholderSection(
-      context,
+      context: context,
       languageCode: normalized,
       conceptId: widget.item.conceptId,
     );
+  }
+
+  Widget _buildPlaceholderSection({
+    required BuildContext context,
+    required String languageCode,
+    required int conceptId,
+  }) {
+    final stateKey = _missingLemmaStateKey(
+      conceptId: conceptId,
+      languageCode: languageCode,
+    );
+    final isGenerating = widget.isLemmaGenerationInProgress ||
+        _generatingMissingLemmaKeys.contains(stateKey);
+    final canGenerate = widget.onGenerateMissingLemma != null &&
+        !widget.isLemmaGenerationInProgress;
+    return DictionaryItemPlaceholderBuilders.buildPlaceholderSection(
+      context: context,
+      languageCode: languageCode,
+      showGenerateButton: canGenerate,
+      isGenerating: isGenerating,
+      onGeneratePressed: widget.onGenerateMissingLemma == null
+          ? null
+          : () => _onGenerateMissingLemma(
+                conceptId: conceptId,
+                languageCode: languageCode,
+              ),
+    );
+  }
+
+  Future<void> _onGenerateMissingLemma({
+    required int conceptId,
+    required String languageCode,
+  }) async {
+    final callback = widget.onGenerateMissingLemma;
+    if (callback == null) return;
+    final stateKey = _missingLemmaStateKey(
+      conceptId: conceptId,
+      languageCode: languageCode,
+    );
+    if (_generatingMissingLemmaKeys.contains(stateKey)) return;
+    _setMissingLemmaGeneration(stateKey, isGenerating: true);
+    try {
+      await callback(conceptId, languageCode);
+      if (!mounted) return;
+      _markAwaitingAutoGrammarForConcept(conceptId);
+    } finally {
+      if (mounted) {
+        _setMissingLemmaGeneration(stateKey, isGenerating: false);
+      }
+    }
   }
 
   Widget _buildCollectorImage(BuildContext context) {

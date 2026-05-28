@@ -50,6 +50,7 @@ Runtime state model:
 - Global app state via providers in `features/shared/providers`
 - Feature orchestration in `presentation/controllers`
 - UI composition in `presentation/screens` and `presentation/widgets`
+- Auth transport currently lives in `features/profile/data/auth_*.dart` while auth session state is centralized in `features/shared/providers/auth_provider.dart`; keep this split explicit when moving files.
 
 Hierarchy normalization rules:
 - Cross-feature UI must live in `features/shared/presentation` or `common_widgets` (not in a single feature folder with cross-feature consumers).
@@ -88,6 +89,8 @@ Core layout:
 api/app/
   api/v1/endpoints/
   services/
+  crons/jobs/
+  worker.py
   schemas/
   models/
   core/
@@ -103,6 +106,10 @@ Service hierarchy rules:
 - Endpoint modules should import domain helpers from `services/*`, not from sibling endpoint modules.
 - Shared topic-domain helpers are canonical in `services/topic_service/*`; endpoint-level helpers are compatibility shims only.
 - Large services should extract cohesive helper modules while keeping stable import surfaces for endpoints.
+
+Worker + cron topology:
+- API requests are served by `main.py` and routers under `api/v1/endpoints/`.
+- Long-running prefill/maintenance tasks run in worker/cron paths (`worker.py`, `crons/jobs/`), with shared query/business logic expected to stay in `services/` so HTTP and background jobs reuse the same implementation.
 
 ## Canonical Layer Boundaries
 

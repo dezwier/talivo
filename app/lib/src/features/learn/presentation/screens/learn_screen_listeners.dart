@@ -95,7 +95,7 @@ extension _LearnScreenStateListeners on _LearnScreenState {
         _frozenErrorMessage = _controller.errorMessage;
         _frozenShowReportCard = _controller.showReportCard;
         _frozenIsLessonActive = _controller.isLessonActive;
-        _frozenLearnStartSnapshot = _LearnStartSnapshot.fromState(
+        _frozenLearnStartSnapshot = LearnStartSnapshot.fromState(
           controller: _controller,
           leitnerDistribution: _leitnerDistribution,
           isLoadingLeitner: _isLoadingLeitner,
@@ -128,7 +128,7 @@ extension _LearnScreenStateListeners on _LearnScreenState {
       // While still frozen, refresh snapshot so the chart shows the new language's bins.
       if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
         _mutateState(() {
-          _frozenLearnStartSnapshot = _LearnStartSnapshot.fromState(
+          _frozenLearnStartSnapshot = LearnStartSnapshot.fromState(
             controller: _controller,
             leitnerDistribution: _leitnerDistribution,
             isLoadingLeitner: _isLoadingLeitner,
