@@ -7,9 +7,8 @@ typedef LearnFilterSheetPrefs = ConceptFilterSheetPrefs;
 /// Local persistence for Learn filter sheet, keyed by user id and learning language code.
 class LearnFilterSheetPrefsStore {
   static final ConceptFilterSheetPrefsStore _delegate =
-      ConceptFilterSheetPrefsStore(
-    storageKeyPrefix: 'learn_filter_sheet_v2_',
-    legacyStorageKeyPrefix: 'learn_topic_filter_v1_',
+      ConceptFilterSheetPrefsStore.forScope(
+    ConceptFilterSheetPrefsScope.learn,
   );
 
   Future<LearnFilterSheetPrefs?> load(

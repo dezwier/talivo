@@ -26,14 +26,14 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   bool _learnHubLessonActionsPending = false;
   final UserLanguageSwitchCoordinator _languageSwitchCoordinator =
       UserLanguageSwitchCoordinator();
-  _LearnStartSnapshot? _frozenLearnStartSnapshot;
+  LearnStartSnapshot? _frozenLearnStartSnapshot;
   String? _frozenErrorMessage;
   bool? _frozenShowReportCard;
   bool? _frozenIsLessonActive;
   bool? _frozenIsLoggedOut;
   bool _lockGrammarButtonVisibility = false;
   bool? _frozenCanShowGrammarButton;
-  _LearnStartSnapshot? _lessonStartSnapshotOverride;
+  LearnStartSnapshot? _lessonStartSnapshotOverride;
 
   // Track previous user/languages to detect when learning language is changed in settings
   int? _previousUserId;
@@ -443,7 +443,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                           if (mounted) {
                             setState(() {
                               _lessonStartSnapshotOverride ??=
-                                  _LearnStartSnapshot.fromState(
+                                  LearnStartSnapshot.fromState(
                                 controller: _controller,
                                 leitnerDistribution: _leitnerDistribution,
                                 isLoadingLeitner: _isLoadingLeitner,
@@ -652,51 +652,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           );
         },
       ),
-    );
-  }
-}
-
-class _LearnStartSnapshot {
-  final int cardCount;
-  final int totalConceptsCount;
-  final int filteredConceptsCount;
-  final int conceptsWithBothLanguagesCount;
-  final int conceptsWithoutCardsCount;
-  final int dueCardsCount;
-  final int cardsToLearn;
-  final String cardMode;
-  final LeitnerDistribution? leitnerDistribution;
-  final bool isLoadingLeitner;
-
-  const _LearnStartSnapshot({
-    required this.cardCount,
-    required this.totalConceptsCount,
-    required this.filteredConceptsCount,
-    required this.conceptsWithBothLanguagesCount,
-    required this.conceptsWithoutCardsCount,
-    required this.dueCardsCount,
-    required this.cardsToLearn,
-    required this.cardMode,
-    required this.leitnerDistribution,
-    required this.isLoadingLeitner,
-  });
-
-  factory _LearnStartSnapshot.fromState({
-    required LearnController controller,
-    required LeitnerDistribution? leitnerDistribution,
-    required bool isLoadingLeitner,
-  }) {
-    return _LearnStartSnapshot(
-      cardCount: controller.concepts.length,
-      totalConceptsCount: controller.totalConceptsCount,
-      filteredConceptsCount: controller.filteredConceptsCount,
-      conceptsWithBothLanguagesCount: controller.conceptsWithBothLanguagesCount,
-      conceptsWithoutCardsCount: controller.conceptsWithoutCardsCount,
-      dueCardsCount: controller.dueCardsCount,
-      cardsToLearn: controller.cardsToLearn,
-      cardMode: controller.cardMode,
-      leitnerDistribution: leitnerDistribution,
-      isLoadingLeitner: isLoadingLeitner,
     );
   }
 }

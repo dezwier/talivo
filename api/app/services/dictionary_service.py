@@ -6,20 +6,21 @@ from sqlmodel import select, func
 from typing import Optional, List
 from app.models.models import Concept, Lemma, Topic
 from app.models.concept_topic import ConceptTopic
-from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.grammar_article import GrammarArticle
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse
 from app.schemas.lemma import (
     LemmaWithUserDataResponse,
     LemmaGrammarTagResponse,
-    LemmaWordData,
 )
 from app.schemas.concept import PairedDictionaryItem
-from app.utils.text_utils import ensure_capitalized
 from app.services.filter_service import build_filtered_query
 from app.schemas.filter import FilterConfig
 from app.services.image_service import get_concept_image_url
+from app.services.grammar_catalog_cefr_service import fetch_cefr_by_grammar_catalog_ids
+from app.services.lemma_response_service import (
+    build_lemma_response as build_base_lemma_response,
+)
 from app.services.lemma_script_service import build_default_script_text_subquery
 
 
@@ -218,40 +219,15 @@ def build_lemma_response(
     Progress fields are intentionally omitted for cards/dictionary responses.
     """
     resolved_script_texts = script_texts or []
-    default_text = ""
-    for row in resolved_script_texts:
-        if row.get("is_default") is True:
-            default_text = str(row.get("text") or "").strip()
-            break
-    if not default_text and resolved_script_texts:
-        default_text = str(resolved_script_texts[0].get("text") or "").strip()
-
-    base_data = {
-        "id": lemma.id,
-        "concept_id": lemma.concept_id,
-        "language_code": lemma.language_code,
-        "translation": ensure_capitalized(default_text) if default_text else "",
-        "script_texts": resolved_script_texts,
-        "learning_font_size": _root_learning_font_size_from_script_payloads(
-            resolved_script_texts
-        ),
-        "description": lemma.description,
-        "ipa": lemma.ipa,
-        "notes": lemma.notes,
-        "entry_kind": lemma.entry_kind,
-        "lemma_word": (
-            LemmaWordData(
-                pos=lemma.word_features.pos,
-                gender=lemma.word_features.gender,
-                article=lemma.word_features.article,
-                example_sentence=lemma.word_features.example_sentence,
-            )
-            if lemma.word_features is not None
-            else None
-        ),
-        "grammar_tags": grammar_tags or [],
-        "grammar_breakdown": grammar_breakdown,
-    }
+    base_data = build_base_lemma_response(
+        lemma,
+        script_texts=resolved_script_texts,
+    ).model_dump()
+    base_data["learning_font_size"] = _root_learning_font_size_from_script_payloads(
+        resolved_script_texts
+    )
+    base_data["grammar_tags"] = grammar_tags or []
+    base_data["grammar_breakdown"] = grammar_breakdown
     return LemmaWithUserDataResponse(**base_data)
 
 
@@ -319,27 +295,6 @@ def build_visible_lemmas_list(
                 visible_lemmas_list.append(response)
     
     return visible_lemmas_list
-
-
-def fetch_cefr_by_grammar_catalog_ids(
-    session,
-    catalog_ids: List[int],
-) -> dict[int, str]:
-    """Map grammar_catalog.id -> CEFR label (e.g. B1) for tag badge coloring."""
-    if not catalog_ids:
-        return {}
-    rows = session.exec(
-        select(GrammarCatalog.id, GrammarCatalog.cefr).where(
-            GrammarCatalog.id.in_(catalog_ids)  # type: ignore[arg-type]
-        )
-    ).all()
-    out: dict[int, str] = {}
-    for row in rows:
-        gid = row.id
-        if gid is None:
-            continue
-        out[int(gid)] = str(row.cefr or "").strip()
-    return out
 
 
 def preload_grammar_tags_for_lemmas(
