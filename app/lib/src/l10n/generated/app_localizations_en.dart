@@ -1482,6 +1482,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppLanguageLithuanian => 'Lithuanian';
 
   @override
+  String get settingsAppLanguageGerman => 'German';
+
+  @override
+  String get settingsAppLanguageSpanish => 'Spanish (Spain)';
+
+  @override
+  String get settingsAppLanguageItalian => 'Italian';
+
+  @override
+  String get settingsAppLanguagePortuguese => 'Portuguese (Portugal)';
+
+  @override
   String get settingsAppearance => 'Appearance';
 
   @override
