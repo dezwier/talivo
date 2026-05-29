@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { languageFlagsPlugin } from './vite.languageFlags'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -9,7 +10,7 @@ export default defineConfig(({ mode }) => {
     'https://archipelago-production.up.railway.app'
 
   return {
-    plugins: [react()],
+    plugins: [react(), languageFlagsPlugin()],
     server: {
       // Avoid browser CORS when the admin UI is on localhost and the API is on Railway.
       // Requests go to same origin (Vite); these paths are forwarded to the API.

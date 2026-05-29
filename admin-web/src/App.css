@@ -2224,32 +2224,38 @@ select {
 
 .config-languages-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
+  gap: 0.35rem;
   margin-bottom: 0.85rem;
+  max-width: 52rem;
 }
 
 .config-language-toggle {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.55rem 0.35rem 0.45rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 1.75rem;
+  padding: 0.15rem;
+  border: 1.5px solid var(--border);
+  border-radius: 5px;
   background: var(--panel-bg, var(--surface));
   color: inherit;
   cursor: pointer;
   transition:
     border-color 0.15s ease,
     background 0.15s ease,
+    filter 0.15s ease,
     opacity 0.15s ease,
     box-shadow 0.15s ease;
-  opacity: 0.45;
+  filter: grayscale(0.9);
+  opacity: 0.5;
 }
 
 .config-language-toggle:hover:not(:disabled) {
   border-color: var(--accent, #3b82f6);
+  opacity: 0.85;
 }
 
 .config-language-toggle:disabled {
@@ -2258,44 +2264,33 @@ select {
 }
 
 .config-language-toggle--on {
+  filter: none;
   opacity: 1;
   border-color: var(--accent, #3b82f6);
-  background: color-mix(in srgb, var(--accent, #3b82f6) 12%, var(--panel-bg, var(--surface)));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent, #3b82f6) 35%, transparent);
+  background: color-mix(in srgb, var(--accent, #3b82f6) 10%, var(--panel-bg, var(--surface)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent, #3b82f6) 30%, transparent);
 }
 
-.config-language-toggle-flag-wrap {
-  position: relative;
-  width: 2.25rem;
-  height: 1.5rem;
-  display: flex;
+.config-language-toggle-flag,
+.language-flag-fallback {
+  width: 100%;
+  height: 100%;
+  max-width: 1.85rem;
+  max-height: 1.25rem;
+  object-fit: cover;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+.language-flag-fallback {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-}
-
-.config-language-toggle-flag {
-  width: 2.25rem;
-  height: 1.5rem;
-  object-fit: cover;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 80%, transparent);
-}
-
-.config-language-toggle-code {
-  font-size: 0.65rem;
+  font-size: 0.55rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   color: var(--muted);
-}
-
-.config-language-toggle-name {
-  font-size: 0.68rem;
-  line-height: 1.2;
-  text-align: center;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  background: color-mix(in srgb, var(--border) 35%, transparent);
 }
 
 .config-languages-actions {

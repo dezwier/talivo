@@ -85,3 +85,8 @@ export function assetUrl(path: string): string {
     DEFAULT_API_BASE
   return `${origin.replace(/\/$/, '')}${p}`
 }
+
+/** Teaching-language flag PNGs bundled/served from admin-web (`/language-flags/…`). */
+export function languageFlagUrl(code: string): string {
+  return `/language-flags/${code.trim().toLowerCase()}.png`
+}

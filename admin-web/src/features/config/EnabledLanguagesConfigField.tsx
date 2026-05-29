@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { LanguageFlagImage } from './LanguageFlagImage'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import { apiFetch } from '../../lib/api'
-import { assetUrl } from '../../lib/config'
 import {
   patchPlatformConfig,
   type PlatformConfigItem,
@@ -25,10 +25,6 @@ function effectiveCodes(item: PlatformConfigItem): string[] {
     return item.effective.filter((code): code is string => typeof code === 'string')
   }
   return []
-}
-
-function languageFlagUrl(code: string): string {
-  return assetUrl(`/assets/images/languages/${code.toLowerCase()}.png`)
 }
 
 type Props = {
@@ -126,8 +122,7 @@ export function EnabledLanguagesConfigField({
       </header>
       {item.description && <p className="config-field-description muted">{item.description}</p>}
       <p className="config-field-description muted">
-        Click a flag to toggle support. Enabled languages appear highlighted; disabled languages
-        are dimmed and removed from app pickers after save.
+        Click a flag to toggle support. Highlighted = enabled in the app.
       </p>
       {isLoading ? (
         <p className="config-loading muted">Loading language catalog…</p>
@@ -141,25 +136,12 @@ export function EnabledLanguagesConfigField({
                 type="button"
                 className={`config-language-toggle${isOn ? ' config-language-toggle--on' : ''}`}
                 aria-pressed={isOn}
-                title={`${lang.name} (${lang.code}) — ${isOn ? 'enabled' : 'disabled'}`}
+                aria-label={`${lang.name} (${lang.code}) — ${isOn ? 'enabled' : 'disabled'}`}
+                title={`${lang.name} (${lang.code})`}
                 disabled={saveMutation.isPending}
                 onClick={() => toggleLanguage(lang.code)}
               >
-                <span className="config-language-toggle-flag-wrap">
-                  <img
-                    className="config-language-toggle-flag"
-                    src={languageFlagUrl(lang.code)}
-                    alt=""
-                    loading="lazy"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none'
-                    }}
-                  />
-                  <span className="config-language-toggle-code" aria-hidden="true">
-                    {lang.code.toUpperCase()}
-                  </span>
-                </span>
-                <span className="config-language-toggle-name">{lang.name}</span>
+                <LanguageFlagImage code={lang.code} className="config-language-toggle-flag" />
               </button>
             )
           })}
