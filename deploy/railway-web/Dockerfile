@@ -24,6 +24,7 @@ RUN npm run build --prefix marketing-web
 COPY admin-web/package.json admin-web/package-lock.json admin-web/
 RUN npm ci --prefix admin-web
 COPY admin-web/ admin-web/
+COPY api/assets/images/languages/ admin-web/public/language-flags/
 RUN npm run build --prefix admin-web
 
 FROM --platform=linux/amd64 nginx:alpine
