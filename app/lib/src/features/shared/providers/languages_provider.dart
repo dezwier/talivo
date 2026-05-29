@@ -14,7 +14,7 @@ class LanguagesProvider extends ChangeNotifier {
   Timer? _foregroundPollTimer;
   bool _loadInFlight = false;
 
-  static const Duration cacheTtl = Duration(seconds: 60);
+  static const Duration cacheTtl = Duration(minutes: 60);
 
   LanguagesProvider() {
     unawaited(refresh());
