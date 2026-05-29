@@ -142,6 +142,7 @@ export function EnabledLanguagesConfigField({
                 onClick={() => toggleLanguage(lang.code)}
               >
                 <LanguageFlagImage code={lang.code} className="config-language-toggle-flag" />
+                <span className="config-language-toggle-label">{lang.code.toUpperCase()}</span>
               </button>
             )
           })}
