@@ -1938,7 +1938,8 @@ select {
 
 /* —— Platform config tab —— */
 .config-tab {
-  max-width: 88rem;
+  width: 100%;
+  max-width: none;
   padding: 0 0 2.5rem;
   display: flex;
   flex-direction: column;
@@ -2018,6 +2019,12 @@ select {
   .config-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.15rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .config-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -2227,7 +2234,6 @@ select {
   grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr));
   gap: 0.4rem;
   margin-bottom: 0.85rem;
-  max-width: 52rem;
 }
 
 .config-language-toggle {
