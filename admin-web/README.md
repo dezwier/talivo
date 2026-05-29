@@ -52,8 +52,9 @@ The admin UI is a static SPA served by nginx (same pattern as the Flutter web ap
 ### Railway service setup
 
 1. **New service** in the project → same repo, root directory **`admin-web`**
-2. **Config file path:** `admin-web/railway.toml` (uses Dockerfile build)
-3. **Variable (required at build time):**
+2. **Config file path:** `admin-web/railway.toml` (uses `admin-web/Dockerfile`)
+3. **Language flags:** `public/language-flags/` is committed in git (synced from `api/assets/images/languages/` via `npm run prebuild`). The Docker build fails if flags are missing.
+4. **Variable (required at build time):**
    - `VITE_API_CLIENT_KEY` — same string as API `API_CLIENT_SECRET`
 4. **Optional:** `VITE_API_BASE_URL` — omit to use the default production API in `src/lib/config.ts` (`https://archipelago-production.up.railway.app`)
 5. Deploy and note the public Railway URL (e.g. `https://admin-web-production-xxxx.up.railway.app`)
