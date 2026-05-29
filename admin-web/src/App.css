@@ -2224,20 +2224,21 @@ select {
 
 .config-languages-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(2.4rem, 1fr));
-  gap: 0.35rem;
+  grid-template-columns: repeat(auto-fill, minmax(3.25rem, 1fr));
+  gap: 0.4rem;
   margin-bottom: 0.85rem;
   max-width: 52rem;
 }
 
 .config-language-toggle {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
+  gap: 0.2rem;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  min-height: 1.75rem;
-  padding: 0.15rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.15rem 0.2rem;
   border: 1.5px solid var(--border);
   border-radius: 5px;
   background: var(--panel-bg, var(--surface));
@@ -2273,10 +2274,9 @@ select {
 
 .config-language-toggle-flag,
 .language-flag-fallback {
-  width: 100%;
-  height: 100%;
-  max-width: 1.85rem;
-  max-height: 1.25rem;
+  width: 1.85rem;
+  height: 1.25rem;
+  flex-shrink: 0;
   object-fit: cover;
   border-radius: 2px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
@@ -2291,6 +2291,23 @@ select {
   letter-spacing: 0.03em;
   color: var(--muted);
   background: color-mix(in srgb, var(--border) 35%, transparent);
+}
+
+.config-language-toggle-label {
+  font-size: 0.58rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-language-toggle--on .config-language-toggle-label {
+  color: inherit;
 }
 
 .config-languages-actions {
