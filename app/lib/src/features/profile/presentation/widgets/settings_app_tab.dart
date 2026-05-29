@@ -167,6 +167,34 @@ class SettingsAppTab extends StatelessWidget {
                   hasMultipleArticles: false,
                   hasTts: true,
                 ),
+                Language(
+                  code: 'de',
+                  name: l10n.settingsAppLanguageGerman,
+                  hasGender: false,
+                  hasMultipleArticles: false,
+                  hasTts: true,
+                ),
+                Language(
+                  code: 'es',
+                  name: l10n.settingsAppLanguageSpanish,
+                  hasGender: false,
+                  hasMultipleArticles: false,
+                  hasTts: true,
+                ),
+                Language(
+                  code: 'it',
+                  name: l10n.settingsAppLanguageItalian,
+                  hasGender: false,
+                  hasMultipleArticles: false,
+                  hasTts: true,
+                ),
+                Language(
+                  code: 'pt',
+                  name: l10n.settingsAppLanguagePortuguese,
+                  hasGender: false,
+                  hasMultipleArticles: false,
+                  hasTts: true,
+                ),
               ]..sort((a, b) => a.name.compareTo(b.name));
               final selectedAppLanguage = appLanguages.firstWhere(
                 (lang) => lang.code == currentCode,

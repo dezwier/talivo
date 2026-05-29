@@ -1486,6 +1486,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsAppLanguageLithuanian => 'Litouws';
 
   @override
+  String get settingsAppLanguageGerman => 'Duits';
+
+  @override
+  String get settingsAppLanguageSpanish => 'Spaans (Spanje)';
+
+  @override
+  String get settingsAppLanguageItalian => 'Italiaans';
+
+  @override
+  String get settingsAppLanguagePortuguese => 'Portugees (Portugal)';
+
+  @override
   String get settingsAppearance => 'Weergave';
 
   @override

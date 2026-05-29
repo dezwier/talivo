@@ -1,5 +1,7 @@
 # Adding a new language
 
+For **app UI locales** (menus and interface in German, Dutch, etc.), see [ADD_UI_LOCALE.md](ADD_UI_LOCALE.md).
+
 You provide: **language name** (e.g. "Hindi") and **flag image** (PNG/JPEG). Use a short **code** (e.g. `hi`, `tr`) consistently everywhere.
 
 ---

@@ -1,0 +1,908 @@
+{
+  "@@locale": "pt",
+  "@aboutAfterInterval": {
+    "placeholders": {
+      "interval": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aboutBinLabel": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aboutVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "@commonMinutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@createDrawerIncompleteSlots": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@createEditQuotaInfoNoLimit": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object"
+      }
+    }
+  },
+  "@createEditQuotaInfoWithLimit": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "@createFailedToDeleteConcept": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "@dictionaryExportError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "@lemmaRegenerateError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "@learnStartNewCardsSmallPrint": {
+    "placeholders": {
+      "cardsToLearn": {
+        "type": "int"
+      }
+    }
+  },
+  "@learnStartPracticeLearnedCardsSmallPrint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@learnClozeFreeInputHintFullSentence": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "@learnClozeFreeInputHintScript": {
+    "placeholders": {
+      "script": {
+        "type": "String"
+      }
+    }
+  },
+  "@notificationBatchCardsUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@profileAccountError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "@profileUnlinkAccountMessage": {
+    "placeholders": {
+      "provider": {
+        "type": "Object"
+      }
+    }
+  },
+  "@topicsAccessRemovedFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "@topicsMakeTopicPrivateMessage": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@topicsSharedWithUser": {
+    "placeholders": {
+      "username": {
+        "type": "Object"
+      }
+    }
+  },
+  "@topicsShareConfirmSubtitle": {
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAfterInterval": "Depois de {interval}",
+  "aboutBinLabel": "Caixa {number}",
+  "aboutClose": "Fechar",
+  "aboutCreateDrawerDescription": "É aqui que você cria seus cartões.\n\nEscolha qualquer imagem da sua galeria e adicione uma legenda no idioma de sua preferência. Recomendamos começar com frases curtas e introduzir novo vocabulário à medida que avança. Quase não existem limites, então deixe sua criatividade fluir.\n\nOs cartões podem ser enriquecidos com baralhos de tópicos, contexto opcional (para traduções mais precisas) e uma fonte opcional (por exemplo, autor, mostrado no cartão).\n\nQuando estiver pronto, clique no botão ‘Criar’ e seu cartão será gerado em alguns segundos. Vá para Cartões para ver.",
+  "aboutDictionaryDrawerIntro": "É aqui que você pode navegar e gerenciar seus cartões.\n\nAqui você encontrará cartas que você mesmo criou, cartas em seus próprios baralhos temáticos e cartas de baralhos comunitários que você segue. Toque em qualquer cartão para ver mais de perto e edite ou exclua quando necessário.\n\nPor padrão, os cartões são mostrados em seus idiomas nativos e de aprendizagem nas configurações. Toque no ícone do alto-falante para ouvir a pronúncia. Você também pode visualizar símbolos IPA (Alfabeto Fonético Internacional) e descrições opcionais para obter contexto extra.\n\nNo canto inferior direito, você encontrará até 3 botões.",
+  "aboutDictionaryDrawerFilterButton": "Botão Filtrar",
+  "aboutDictionaryDrawerFilterButtonBody": "Use isto para controlar quais cartões são visíveis e quais partes ou idiomas são mostrados por cartão. É aqui também que os decks temáticos são gerenciados: inclua suas próprias ilhas, siga as públicas e compartilhe suas ilhas com outras pessoas.",
+  "aboutDictionaryDrawerModeButton": "Botão Aprendizado/Teste",
+  "aboutDictionaryDrawerModeButtonBody": "Muda a forma como as faces dos cartões são dispostas. No modo Aprendizagem, a frente mostra seu idioma de aprendizagem com todos os detalhes e a parte de trás mostra seu idioma nativo com detalhes gramaticais. No modo de teste, a frente mostra apenas a frase nativa (como um flashcard físico) e a parte traseira revela a tradução completa – para que você possa fazer um autoteste antes de virar.",
+  "aboutDictionaryDrawerExportButton": "Botão exportar",
+  "aboutDictionaryDrawerExportButtonBody": "Permite exportar os cartões visíveis - de acordo com suas configurações de filtro - para um PDF estilizado no formato A7, que é adequado para impressão em um baralho físico.",
+  "aboutEffectiveLearningMethod": "Método de aprendizagem eficaz",
+  "aboutEffectiveLearningMethodBody": "Conforme explicado na próxima parte sobre a ciência por trás da aquisição da linguagem, nossos exercícios foram elaborados para ajudá-lo a reter palavras e frases, com foco na pronúncia e na conexão pessoal. O cérebro humano é capaz de reter muita coisa – queremos colocar esse potencial em prática.",
+  "aboutFunFactor": "Fator divertido",
+  "aboutFunFactorBody": "Usar suas próprias imagens e frases torna o aprendizado muito mais envolvente. Muitas pessoas têm centenas de fotos em seus telefones que raramente veem a luz do dia. Talivo faz bom uso deles. Pense nisso como seu próprio baralho de cartões de memória pessoais; um álbum de fotos ajudando você a construir vocabulário relevante.",
+  "aboutHowItWorks": "Como funciona",
+  "aboutHowItWorksBullets": "• Os cartões recém-aprendidos começam no compartimento 1\n• Os cartões corretos passam para a próxima caixa\n• Cartões incorretos descem 2 compartimentos (ou compartimento 1)\n• Alcançar o compartimento 8 gradua o cartão\n• Os cartões em caixas mais altas são revisados com menos frequência",
+  "aboutIntroduction": "Introdução",
+  "aboutIpaMoreInfo": "Mais informações",
+  "aboutIpaTitle": "Alfabeto Fonético Internacional (IPA)",
+  "aboutIpaWhatIs": "O Alfabeto Fonético Internacional (IPA) é um sistema padronizado de notação fonética: um símbolo para cada som distinto. É mantido pela Associação Fonética Internacional e usado mundialmente para transcrever sons de qualquer idioma. Learning IPA oferece uma maneira precisa e inequívoca de ler e produzir pronúncia.",
+  "aboutIpaWhyEssential": "Na aquisição do idioma, o IPA é essencial porque fornece um alvo consistente para a pronúncia entre sotaques e idiomas, preenche a lacuna entre a ortografia e o som (especialmente em ortografias irregulares), apoia a autocorreção e a prática auditiva e se alinha com uma abordagem de pronúncia em primeiro lugar - como aquela que Talivo usa em todos os cartões.",
+  "aboutLearnIntro": "É aqui que você aprende suas cartas, com todo o seu vocabulário e recursos de linguagem.\n\nAs lições e revisões foram elaboradas para que você se familiarize com novas traduções e as retenha na memória de longo prazo. Os cartões são colocados em caixas, as chamadas caixas Leitner, e o objetivo é mover as cartas para cima para 'gradua-las'.",
+  "aboutLeitnerDescription": "O Sistema Leitner é um método de aprendizagem por repetição espaçada. Os cartões são organizados em caixas com base em quão bem você os conhece. Quando você responde corretamente, os cartões passam para caixas mais altas com tempos de revisão mais longos. Quando você responde incorretamente, os cartões são movidos para caixas inferiores para revisão mais frequente.",
+  "aboutMissionIntro": "Queremos ajudar as pessoas a aprender um idioma de uma forma divertida e eficaz. Aqui está como fazemos isso.",
+  "aboutPersonalConnection": "Conexão Pessoal",
+  "aboutPersonalConnectionBody": "Crie seus próprios flashcards. Ao usar suas próprias fotos e legendas, você constrói conexões mais fortes e retém por mais tempo. Onde outros aplicativos podem mostrar apenas palavras, achamos vital enriquecê-los com imagens, sons e memória. Também usar frases em vez de palavras introduz o contexto da vida real e dispara mais conexões.",
+  "aboutProfileDrawerDescription": "É aqui que você encontra seu perfil, tabelas de classificação e configurações de conta.",
+  "aboutPronunciationFirst": "Pronúncia primeiro",
+  "aboutPronunciationFirstBody": "Compreender o sistema de som do seu idioma alvo é fundamental para soar como um nativo. É por isso que cada cartão vem com gravação de áudio e símbolos de pronúncia IPA. Também recomendamos fortemente o uso do microfone do teclado para gravar sua entrada nos exercícios de free-cloze.",
+  "aboutReasonOfExistence": "Razão de existência",
+  "aboutReviewIntervalsBins": "Intervalos de revisão (compartimentos 1–15)",
+  "aboutScienceBehindLanguageAcquisition": "Ciência por trás da aquisição da linguagem",
+  "aboutScienceIntro": "Talivo baseia-se em 4 princípios que tornam a aprendizagem de línguas mais eficaz.",
+  "aboutSpacedRepetition": "Repetição Espaçada",
+  "aboutSpacedRepetitionBody": "As revisões são agendadas usando o sistema Leitner para que você veja os cartões quando estiver prestes a esquecê-los. Isso fortalece a retenção a longo prazo sem perder tempo com materiais que você já conhece. Faça exercícios para mover os cartões para cima das caixas e graduá-los.",
+  "aboutStructure": "Estrutura",
+  "aboutPolicies": "Políticas",
+  "aboutTalivo": "Sobre Talivo",
+  "aboutTimeUnitDay": "dia",
+  "aboutTimeUnitDays": "dias",
+  "aboutTimeUnitHour": "hora",
+  "aboutTimeUnitHours": "horas",
+  "aboutTimeUnitMonth": "mês",
+  "aboutTimeUnitMonths": "meses",
+  "aboutTimeUnitWeek": "semana",
+  "aboutTimeUnitWeeks": "semanas",
+  "aboutTopicIslandsScience": "Plataformas de tópicos",
+  "aboutTopicIslandsScienceBody": "Construa pequenas ilhas de vocabulário e frases em torno de tópicos importantes para você - apresentação, interações de trabalho, interações de viagens, citações famosas ou qualquer cenário que você queira dominar. Cada conjunto de tópicos mantém o idioma relacionado em um só lugar para que você possa praticar no contexto.",
+  "aboutVersionLabel": "Versão {version}",
+  "aboutWelcomeSubtitle": "Seu companheiro de aprendizagem que aplica a ciência por trás da aquisição do idioma de uma forma divertida, eficaz e pessoal.",
+  "aboutWelcomeToTalivo": "Bem-vindo ao Talivo",
+  "aboutWhatIsLeitner": "O que é o Sistema Leitner?",
+  "authChooseUsername": "Escolha um nome de usuário",
+  "authCreateAccountButton": "Criar uma conta",
+  "authCreateAnAccount": "Crie uma conta",
+  "authDebugQuickLogin": "Depuração: Login rápido",
+  "authEmailLabel": "E-mail",
+  "authEmailRequired": "O e-mail é obrigatório",
+  "authEnterEmail": "Digite seu endereço de e-mail",
+  "authOrContinueWith": "ou continuar com",
+  "authPasswordCreateHint": "Crie uma senha (mínimo 6 caracteres)",
+  "authPasswordHint": "Digite sua senha",
+  "authPasswordLabel": "Senha",
+  "authPasswordMin6Characters": "A senha deve ter pelo menos 6 caracteres",
+  "authPasswordsDoNotMatch": "As senhas não coincidem",
+  "authSelectLearningLanguage": "Selecione o idioma de aprendizagem",
+  "authSelectNativeAndLearningLanguage": "Selecione o idioma nativo e de aprendizagem",
+  "authSelectNativeLanguage": "Selecione o idioma nativo",
+  "authSignIn": "Entrar",
+  "authSignUp": "Inscrever-se",
+  "authAccountNotFoundGoToSignUp": "Este e-mail não está cadastrado. Por favor, vá para a guia Inscrever-se para criar uma conta.",
+  "authGoToSignUpButton": "Vá para Inscrever-se",
+  "authEmailHint": "Digite seu e-mail",
+  "authForgotPassword": "Esqueceu sua senha?",
+  "authForgotPasswordDialogTitle": "Redefinir senha",
+  "authForgotPasswordDialogMessage": "Digite seu e-mail e enviaremos um link para redefinir sua senha.",
+  "authSendResetLink": "Enviar link de redefinição",
+  "authResetEmailSent": "Verifique seu e-mail para obter um link para redefinir sua senha.",
+  "authValidEmail": "Por favor insira um e-mail válido",
+  "authWelcomeBack": "bem vindo de volta",
+  "authSessionExpired": "A sessão expirou. Faça login novamente.",
+  "authDontHaveAccountHeadToSignUp": "Não tem uma conta? Inscrever-se!",
+  "authAlreadyHaveAccountHeadToSignIn": "Já tem uma conta? Entrar!",
+  "authLanguageOnboardingTitle": "Seus idiomas",
+  "authLanguageOnboardingNativeQuestion": "Qual é a sua língua nativa?",
+  "authLanguageOnboardingLearningQuestion": "Qual idioma você quer aprender?",
+  "commonCancelButton": "Cancelar",
+  "commonCheckingQuota": "Verificando cota…",
+  "commonClearTooltip": "Claro",
+  "commonContinueButton": "Continuar",
+  "commonCopiedToClipboard": "Copiado",
+  "commonDeleteButton": "Excluir",
+  "commonEditButton": "Editar",
+  "commonMinutesShort": "{count} minutos",
+  "commonPleaseEnterTitle": "Por favor insira um título",
+  "commonRetry": "Tentar novamente",
+  "commonSaveButton": "Salvar",
+  "commonSummaryCreated": "Criado",
+  "commonSummaryGraduated": "Graduado",
+  "commonSummaryLearning": "Aprendizado",
+  "commonSummaryWords": "Palavras",
+  "commonTutorialDone": "Feito",
+  "commonTutorialNext": "Próximo",
+  "commonTutorialPrevious": "Anterior",
+  "lemmaActionGrammarLabel": "Microartigos",
+  "grammarBreakdownTitle": "Análise gramatical",
+  "grammarBreakdownTooltip": "Análise gramatical",
+  "grammarBreakdownSignInRequired": "Faça login para ver o detalhamento dos recursos de idioma",
+  "grammarBreakdownLoadError": "Não foi possível carregar o detalhamento do recurso de idioma",
+  "grammarBreakdownPhraseLanguageMismatch": "Adicione uma tradução no seu idioma de aprendizagem para que as explicações possam permanecer no seu idioma nativo.",
+  "grammarBreakdownDailyLimitReached": "Limite diário atingido. Reinicia à meia-noite no seu fuso horário.",
+  "grammarBreakdownAdminRegenerateSheetTitle": "Regenerar colapso",
+  "grammarBreakdownAdminRegenerateSheetBody": "Busca um novo detalhamento do servidor. As contas de administrador não são limitadas pela cota diária.",
+  "grammarBreakdownAdminRegenerateButton": "Regenerado",
+  "lemmaRegenerateQuotaExceeded": "Não há mais cartões hoje. Tente novamente amanhã.",
+  "lemmaRegenerateError": "Falha ao regenerar cartão: {error}",
+  "createAdvancedLabel": "Avançado",
+  "createAttributionHint": "por exemplo autor ou crédito da foto",
+  "createAttributionLabel": "Fonte",
+  "createContextTooltip": "Forneça algum contexto para fazer traduções mais precisas. Isto pode incluir género, formalidade, registo, etc.",
+  "createSourceTooltip": "Forneça uma fonte quando aplicável, como um autor. Isso aparecerá no cartão e é apenas decorativo.",
+  "createCaptionHint": "Digite em qualquer idioma",
+  "createCaptionLabel": "Palavra ou frase",
+  "createConceptPhraseTooltip": "Forneça uma palavra ou frase para fazer um cartão. Isso pode estar em qualquer idioma e será traduzido para o seu idioma de aprendizagem.",
+  "createCaptionRequired": "Por favor insira uma legenda",
+  "createLoggedOutCaption": "Faça login para criar seus cartões",
+  "createLoggedOutCaptionPlaceholder": "Crie seus próprios cartões",
+  "createCardButton": "Criar cartão",
+  "createCardTitle": "Crie cartões",
+  "createCardsButton": "Criar cartões",
+  "createDrawerIncompleteSlot": "1 cartão precisa de uma imagem e/ou legenda.",
+  "createDrawerIncompleteSlots": "Os cartões {count} precisam de uma imagem e/ou legenda.",
+  "createGenerateCaptions": "Gerar legendas",
+  "createGenerateButtonLabel": "Gerar",
+  "createGenerateCaptionsNoImages": "Nenhuma imagem sem legenda para gerar.",
+  "createGenerateCaptionDialogTitle": "Gerar legenda",
+  "createGenerateCaptionThisImageOnly": "Somente esta imagem",
+  "createGenerateCaptionAllWithoutCaption": "Todas as imagens sem legenda",
+  "createGenerateCaptionAddImageFirst": "Adicione uma imagem primeiro.",
+  "createMaxCardsPerBatchHint": "Você só pode criar 20 cartões por vez.",
+  "createConceptDeleteMessage": "Tem certeza de que deseja excluir este cartão? Isso excluirá todo o processo de aprendizagem relacionado.",
+  "createConceptDeleteTitle": "Excluir cartão",
+  "createConceptDeletedSuccessfully": "Conceito excluído com sucesso",
+  "createCreateButton": "Criar",
+  "createCreateTopicIslandTitle": "Criar deck de tópicos",
+  "createAddOwnTopicDeckSubtitle": "Crie seu próprio conjunto de tópicos",
+  "createAddCommunityDeckSubtitle": "Adicionar uma apresentação da comunidade existente",
+  "createTopicIslandsLimitReached": "Como usuário gratuito, você atingiu o máximo de posse de {limit} decks de tópicos. Obtenha premium para decks de tópicos ilimitados.",
+  "@createTopicIslandsLimitReached": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "createDescriptionHint": "Opcional: gênero, formalidade, registro, etc.",
+  "createDescriptionLabel": "Contexto",
+  "createEditConceptCaptionHint": "Insira a frase conceitual",
+  "createEditConceptDescriptionHint": "Género, formalidade, registo, etc.",
+  "createEditConceptTitle": "Editar cartão",
+  "createEditQuotaExceededMessage": "Você não tem mais cartas hoje. Alterar a frase geraria um novo cartão, mas seu limite diário foi atingido. Tente novamente amanhã.",
+  "createEditQuotaInfoNoLimit": "Prosseguir com esta edição gerará um novo cartão e utilizará 1 do seu limite diário. Você tem {remaining} sobrando hoje.",
+  "createEditQuotaInfoWithLimit": "Prosseguir com esta edição gerará um novo cartão e utilizará 1 do seu limite diário. Você tem {remaining} de {limit} restantes hoje.",
+  "createFailedToCreateConcept": "Falha ao criar conceito",
+  "createFailedToDeleteConcept": "Falha ao excluir conceito: {error}",
+  "createHowToCreateCard": "Como criar um cartão",
+  "createImagePickError": "Erro ao escolher/enviar imagem",
+  "createImageUploadFailed": "Falha ao carregar a imagem",
+  "createImageUploadSuccess": "Imagem enviada com sucesso",
+  "createScreenDescription": "Gere novos flashcards criando conceitos com frases em cada idioma. Adicione imagens e áudio para aprimorar sua experiência de aprendizado.",
+  "createScreenTitle": "Crie cartões flash",
+  "createSetPhotoDateAndTime": "Definir data e hora da foto",
+  "createTutorialButton": "Toque aqui para criar seu cartão. Estará disponível no dicionário em breve.",
+  "createTutorialCaption": "Insira ou gere uma legenda em qualquer idioma. Isso será traduzido para fazer um cartão.",
+  "createTutorialImage": "Toque na visualização da imagem para selecionar até 20 imagens da sua galeria.",
+  "createTutorialIntro": "Crie um cartão\n\nÉ aqui que você cria novos cartões. Adicione qualquer número de imagens, escreva ou gere legendas em qualquer idioma e, opcionalmente, atribua conjuntos de tópicos.\n\nSeu cartão será gerado com traduções, símbolos IPA, descrições e áudio. Quando estiverem prontos, eles aparecerão no seu dicionário.",
+  "createTutorialTopics": "Opcionalmente, crie decks de tópicos para categorizar seus cartões.",
+  "dictionaryCardShowMore": "Mostrar mais",
+  "dictionaryCardShowLess": "Mostrar menos",
+  "dictionaryCardsFabLearningMode": "Aprendizado",
+  "dictionaryCardsFabTestingMode": "Teste",
+  "dictionaryConceptPlural": "conceitos",
+  "dictionaryConceptSingular": "conceito",
+  "dictionaryExportBackLabel": "Voltar:",
+  "dictionaryExportButton": "Exportar",
+  "dictionaryExportDescription": "Os conceitos que correspondem aos seus filtros atuais serão exportados como cartões A7.",
+  "dictionaryExportError": "Erro: {error}",
+  "dictionaryExportFlashcardsTitle": "Exportar cartões",
+  "dictionaryExportFrontLabel": "Frente:",
+  "dictionaryExportWhatWillBeExported": "O que será exportado?",
+  "dictionaryExportPreparingHint": "A exportação está preparada. Você será notificado quando disponível. Você pode fechar esta gaveta.",
+  "dictionaryExportWeeklyLimitReached": "Como usuário gratuito você pode exportar até {limit} por semana. Obtenha premium para exportações ilimitadas e design de cartão personalizado.",
+  "@dictionaryExportWeeklyLimitReached": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "dictionaryExportArrangeForA4": "Providencie impressão em A4",
+  "dictionaryExportArrangeForA4Description": "8 cartões A7 por folha A4 (4×2, paisagem), verso no verso — alinhados para impressão frente e verso.",
+  "dictionaryExportAddTitleCard": "Adicionar cartão de título",
+  "dictionaryExportAddTitleCardDescription": "O primeiro cartão é uma capa com uma grade de imagens de cartões.",
+  "dictionaryExportAddTitleCardNeedSix": "Preciso de pelo menos 6 cartões",
+  "dictionaryFailedToExportFlashcards": "Falha ao exportar flashcards",
+  "dictionaryFilteredLabel": "filtrado",
+  "dictionaryLongPressEditDisabled": "Você só pode editar cartões criados por você ou cartões de tópicos compartilhados com você como coproprietário.",
+  "dictionaryLongPressLearnSetLanguage": "Defina seu idioma de aprendizagem no Perfil para aprender este cartão.",
+  "dictionaryLongPressLearnNoLemma": "Adicione primeiro uma tradução no seu idioma de aprendizagem.",
+  "dictionaryLogInToBrowseCards": "Faça login para navegar pelos seus cartões",
+  "dictionaryFlashcardsExportedSuccessfully": "Flashcards exportados com sucesso",
+  "dictionaryGeneratingLemmas": "Gerando cartão",
+  "dictionaryCardContentPending": "Tradução pendente",
+  "dictionaryHowToUseDictionary": "Como usar o Dicionário",
+  "dictionaryNoConceptsToExport": "Nenhum conceito encontrado para exportar com os filtros atuais",
+  "dictionaryScreenDescription": "Navegue e gerencie seu vocabulário. Pesquise, filtre e organize seus flashcards por tópico, idioma e muito mais.",
+  "dictionarySetNativeAndLearningLanguageToExport": "Ative pelo menos dois idiomas nas configurações de visibilidade do filtro para exportar.",
+  "dictionaryTutorialFilter": "Filtre quais cartões são mostrados por tópico, status de aprendizagem e pesquisa.",
+  "dictionaryTutorialGenerated": "Esta é a parte gerada: a tradução, os símbolos de pronúncia IPA e uma descrição, por padrão no seu idioma nativo e no idioma de aprendizagem.",
+  "dictionaryTutorialImageCaption": "Esta é a imagem e a legenda que você (ou outra pessoa) forneceu.",
+  "dictionaryTutorialIntro": "Dicionário\n\nEste é o seu Dicionário – todas as cartas que você está aprendendo em um só lugar.\n\nNavegue e pesquise seus cartões, filtre por tópico ou status e gere ou exporte conteúdo.",
+  "dictionaryVisibilityLabel": "Visibilidade",
+  "dictionaryVisibilitySortLabel": "ORGANIZAR",
+  "dictionarySortRandom": "Aleatório",
+  "dictionarySortAlphabetical": "Alfa",
+  "dictionarySortRecent": "Recente",
+  "dictionarySortOldest": "Mais antigo",
+  "filterAllOff": "Tudo desligado",
+  "filterAllOn": "Tudo ligado",
+  "filterCardFiltersTitle": "Filtros de cartão",
+  "filterFiltersTitle": "Filtros",
+  "filterSheetCountPair": "{filtered} de {total}",
+  "@filterSheetCountPair": {
+    "placeholders": {
+      "filtered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "filterNoTopicsAvailable": "Nenhum tópico disponível",
+  "filterNoTopicChip": "Nenhum tópico",
+  "filterNoTopicDescription": "Cartas que não pertencem a nenhum baralho temático",
+  "filterSearchHint": "Procurar...",
+  "filterStatusDue": "Devido",
+  "filterStatusGraduated": "Graduado",
+  "filterStatusLearning": "Aprendizado",
+  "filterStatusNew": "Novo",
+  "filterStatusSectionLabel": "STATUS",
+  "langAr": "Árabe (árabe padrão moderno)",
+  "langEg": "Árabe (egípcio)",
+  "langPd": "Árabe (palestiniano)",
+  "langSh": "Árabe (levantino)",
+  "langMa": "Árabe (magrebino)",
+  "langAe": "Árabe (do Golfo)",
+  "langDe": "Alemão",
+  "langEs": "Espanhol (Espanha)",
+  "langXl": "Espanhol (América Latina)",
+  "langFr": "Francês",
+  "langIt": "Italiano",
+  "langJa": "Japonês",
+  "langPt": "Português (Portugal)",
+  "langBr": "Português (Brasil)",
+  "langJv": "Javanês",
+  "langMn": "Mongol",
+  "langSr": "Sérvio",
+  "langBs": "Bósnio",
+  "langGa": "Irlandês (gaélico)",
+  "langTr": "Turco",
+  "langHi": "Hindi",
+  "langNo": "Norueguês",
+  "langSv": "Sueco",
+  "langFi": "Finlandês",
+  "langIs": "Islandês",
+  "langZh": "Chinês mandarim",
+  "langTh": "Tailandês",
+  "langDa": "Dinamarquês",
+  "langEl": "Grego",
+  "langPl": "Polaco",
+  "langUk": "Ucraniano",
+  "langRu": "Russo",
+  "langHe": "Hebraico",
+  "langRo": "Romeno",
+  "langEv": "Élfico (sindarin)",
+  "langEo": "Esperanto",
+  "langEe": "Estónio",
+  "langLv": "Letão",
+  "langBn": "Bengali",
+  "langCa": "Catalão",
+  "langCs": "Checo",
+  "langFa": "Persa",
+  "langGu": "Gujarati",
+  "langHu": "Húngaro",
+  "langHk": "Cantonês",
+  "langId": "Indonésio",
+  "langKo": "Coreano",
+  "langMr": "Marata",
+  "langMs": "Malaio",
+  "langSw": "Suaíli",
+  "langTa": "Tâmil",
+  "langTe": "Telugu",
+  "langTl": "Filipino",
+  "langUr": "Urdu",
+  "langVi": "Vietnamita",
+  "langWu": "Wu (Xangainês)",
+  "langPa": "Punjabi",
+  "langMy": "Birmanês",
+  "langKm": "Khmer",
+  "langNe": "Nepalês",
+  "langAf": "Africâner",
+  "langSi": "Cingalês",
+  "langHr": "Croata",
+  "langBg": "Búlgaro",
+  "langSk": "Eslovaco",
+  "langSl": "Esloveno",
+  "langSq": "Albanês",
+  "langAm": "Amárico",
+  "langHa": "Hausa",
+  "langYo": "Iorubá",
+  "langIg": "Igbo",
+  "langOm": "Oromo",
+  "langSo": "Somali",
+  "langMg": "Malgaxe",
+  "langZu": "Zulu",
+  "langXh": "Xhosa",
+  "langTi": "Tigrínia",
+  "langKn": "Canarim",
+  "langMl": "Malaiala",
+  "langOr": "Odia",
+  "langLo": "Lao",
+  "langPs": "Pastó",
+  "langSd": "Sindi",
+  "langKk": "Cazaque",
+  "langUz": "Usbeque",
+  "langAz": "Azeri",
+  "langKu": "Curdo",
+  "langMk": "Macedónio",
+  "langBe": "Bielorrusso",
+  "langMt": "Maltês",
+  "langGd": "Gaélico escocês",
+  "langCy": "Galês",
+  "langHy": "Arménio",
+  "langKa": "Georgiano",
+  "langEu": "Basco",
+  "langTg": "Tajique",
+  "langKy": "Quirguiz",
+  "langTk": "Turcomeno",
+  "langBo": "Tibetano",
+  "langIa": "Interlíngua",
+  "langLa": "Latim",
+  "langUs": "Inglês (americano)",
+  "langNd": "Neerlandês (Países Baixos)",
+  "leaderboardCountLabelCards": "cartões",
+  "leaderboardErrorLoadingLeaderboards": "Erro ao carregar placares",
+  "leaderboardFilterAllLanguages": "Todos os idiomas",
+  "leaderboardFilterTooltip": "Filtro",
+  "leaderboardLanguageLearnersTitle": "Aprendizes de línguas",
+  "leaderboardLeaderboardCreated": "Criado",
+  "leaderboardLeaderboardGraduated": "Graduado",
+  "leaderboardLeaderboardLearning": "Aprendizado",
+  "leaderboardLeaderboardLoadFailed": "Falha ao carregar o placar",
+  "leaderboardPleaseLogInToViewProfiles": "Faça login para ver os perfis dos usuários",
+  "leaderboardTimeFrameThisYear": "Ano",
+  "leaderboardTimeFrameThisMonth": "Mês",
+  "leaderboardTimeFrameThisWeek": "Semana",
+  "leaderboardNext": "Próximo",
+  "leaderboardPrevious": "Anterior",
+  "leaderboardUnknownError": "Erro desconhecido",
+  "leaderboardPremiumTrophiesMessage": "Qualquer um pode competir nas tabelas de classificação. Os usuários premium têm seus troféus exibidos na página de perfil.",
+  "learnDueForReview": "Devido",
+  "learnBinWithNewCards": "Novos cartões",
+  "learnBinDrawerEmptyTitle": "Não há cartões nesta lixeira",
+  "learnBinDrawerEmptyHint": "Revise os cartões da caixa anterior para vê-los aqui",
+  "learnReviewInTime": "Tempo de revisão: {time}",
+  "learnGraduatedCards": "Graduado",
+  "learnHowToUseLearn": "Como usar a tela Aprender",
+  "learnLearningCards": "Aprendizado",
+  "learnNewCards": "Novo",
+  "learnCardsPerBinTitle": "Cartão e caixas",
+  "learnScreenDescription": "Pratique seus flashcards usando repetições espaçadas. Comece uma aula para revisar novos cartões ou reforçar o que você já aprendeu.",
+  "learnStartLesson": "Aprenda Cartões",
+  "learnStartNewCards": "Aprenda novos cartões",
+  "learnStartPracticeLearnedCards": "Pratique cartões aprendidos",
+  "learnStartReviewDueCards": "Revise os cartões de vencimento",
+  "learnStartNewCardsSmallPrint": "Lição personalizada de {cardsToLearn} green cards",
+  "learnStartPracticeLearnedCardsSmallPrint": "Série de treinos livres de {count} cartões azuis",
+  "learnStartReviewDueCardsSmallPrint": "Teste de retenção em momentos de revisão específicos",
+  "learnFinishLesson": "Concluir lição",
+  "learnSwipeForgot": "eu esqueci",
+  "learnSwipeKnow": "Eu sei",
+  "learnReportPerfectLessonMessage": "Lição perfeita. Você completou todas as cartas sem dicas ou erros.",
+  "learnTotalLabel": "Total",
+  "learnTutorialBins": "Estas são as suas caixas Leitner. Seus cartões começam na nova caixa e sobem gradualmente à medida que você os aprende. Cada compartimento tem um tempo de revisão mais longo. Alcance o compartimento 8 para obter um cartão para graduá-lo!",
+  "learnTutorialCounters": "Isso lhe dá uma visão geral de quantos cartões são novos, quantos você está aprendendo, se formou e quantos devem ser revisados.",
+  "learnTutorialIntro": "Este é o seu centro de aprendizagem. Aprenda suas cartas e mova-as para cima nas caixas de Leitner fazendo exercícios.",
+  "learnTutorialLearnBinButton": "Aprenda 4 novos cartões em uma aula personalizada que maximiza a retenção.",
+  "learnTutorialPracticeButton": "Pratique livremente suas cartas aprendidas, sem acompanhar os resultados.",
+  "learnTutorialDueButton": "Teste sua retenção revisando os cartões devidos em intervalos de tempo específicos. As revisões bem-sucedidas movem seus cartões para as próximas caixas.",
+  "learnTutorialFilterButton": "Filtre suas aulas para focar o aprendizado em cartões ou tópicos específicos.",
+  "learnLogInToSeeProgress": "Faça login para iniciar seu aprendizado",
+  "learnClozeFreeInputHintFullSentence": "Digite a frase completa em {language}",
+  "learnClozeFreeInputHintScript": "Digite {script}",
+  "navCreate": "Criar",
+  "navCards": "Cartões",
+  "cardsScreenDescription": "Navegue e gerencie seus flashcards, filtre e exporte e organize conjuntos de tópicos para seu aprendizado.",
+  "navDictionary": "Dicionário",
+  "navLearn": "Aprender",
+  "navProfile": "Perfil",
+  "navTopicIslands": "Plataformas de tópicos",
+  "notificationBatchReady": "Lote pronto",
+  "notificationBatchCardsUpdated": "{count} cartões atualizados",
+  "notificationBatchOneCardUpdated": "1 cartão atualizado",
+  "notificationNewLanguagesGenerated": "Novas linguagens geradas",
+  "notificationMarkAllAsRead": "Marcar tudo como lido",
+  "notificationNoNotificationsYet": "Nenhuma notificação ainda",
+  "notificationTopicShareRequestReceivedTitle": "{username} compartilhou um conjunto de tópicos com você",
+  "notificationTopicShareRequestAcceptedTitle": "{username} aceitou seu pedido de compartilhamento",
+  "notificationTopicShareRequestDeclinedTitle": "{username} recusou seu pedido de compartilhamento",
+  "notificationTopicShareAccessRemovedTitle": "{username} removeu seu acesso a uma apresentação de tópicos",
+  "notificationTopicShareMadeCoOwnerTitle": "{username} tornou você coproprietário de uma apresentação de tópicos",
+  "notificationTopicShareMadeViewerTitle": "{username} tornou você um visualizador de uma apresentação de tópicos",
+  "notificationTapToGoToLearn": "Toque para ir para Aprender",
+  "notificationTapToView": "Toque para visualizar",
+  "notificationTrophyAllLanguages": "Todos os idiomas",
+  "notificationTrophyEarned": "Você ganhou um troféu!",
+  "notificationTrophyPeriodMonth": "Mês",
+  "notificationTrophyPeriodWeek": "Semana",
+  "notificationTrophyPeriodYear": "Ano",
+  "profileAccountError": "Erro: {error}",
+  "profileAccountTab": "Conta",
+  "profileCannotUnlink": "Não é possível desvincular",
+  "profileConfirmNewPassword": "Confirme a nova senha",
+  "profileCurrentPassword": "Senha atual",
+  "profileCurrentPasswordRequired": "A senha atual é necessária para alterar a senha",
+  "profileEmailAndPassword": "E-mail e senha",
+  "profileErrorCheckingUsername": "Erro ao verificar o nome de usuário",
+  "profileExerciseCalendar": "Calendário de exercícios",
+  "profileTrophiesEmpty": "Ainda não há troféus. Chegue ao topo das tabelas de classificação para ganhar alguns!",
+  "profileFailedToLink": "Falha ao vincular",
+  "profileFailedToUpdateLanguages": "Falha ao atualizar idiomas",
+  "profileFailedToUpdateProfile": "Falha ao atualizar o perfil",
+  "profileFree": "Livre",
+  "profileFullNameLabel": "Nome completo",
+  "profileCommunity": "Comunidade",
+  "profileLink": "Link",
+  "profileLogout": "Sair",
+  "profileNewPassword": "Nova Senha",
+  "profilePleaseWaitUsernameCheck": "Aguarde a verificação de disponibilidade do nome de usuário",
+  "profileScreenDescription": "Acompanhe seu progresso de aprendizagem e estatísticas. Veja sua prática diária, calendário e gerencie as configurações da sua conta.",
+  "profileSignInMethods": "Métodos de login",
+  "profilePremium": "Prêmio",
+  "profileSubscriptionStatus": "Status da assinatura",
+  "profileUnlink": "Desvincular",
+  "profileUnlinkAccountMessage": "Remover {provider} como método de login? Você precisará de pelo menos um método para fazer login.",
+  "profileUnlinkAccountTitle": "Desvincular conta",
+  "profileUsernameLabel": "Nome de usuário",
+  "profileUsernameMax50": "O nome de usuário deve ter no máximo 50 caracteres",
+  "profileUsernameMin3": "O nome de usuário deve ter pelo menos 3 caracteres",
+  "profileUsernameNotAvailable": "O nome de usuário não está disponível",
+  "profileUsernameRequired": "O nome de usuário é obrigatório",
+  "settingsAppSettingsTab": "Aplicativo",
+  "settingsAppLanguageDutch": "Neerlandês (flamengo)",
+  "settingsAppLanguageEnglish": "Inglês (britânico)",
+  "settingsAppLanguageLithuanian": "Lituano",
+  "settingsAppLanguageGerman": "Alemão",
+  "settingsAppLanguageSpanish": "Espanhol (Espanha)",
+  "settingsAppLanguageItalian": "Italiano",
+  "settingsAppLanguagePortuguese": "Português (Portugal)",
+  "settingsAppearance": "Aparência",
+  "settingsAppearanceDescription": "Claro, escuro ou siga a configuração do dispositivo.",
+  "settingsAppearanceLight": "Luz",
+  "settingsAppearanceDark": "Escuro",
+  "settingsAppearanceDevice": "Dispositivo",
+  "settingsLanguageLabelApp": "Idioma do aplicativo",
+  "settingsLanguageLabelNative": "Língua materna",
+  "settingsLanguageLabelLearning": "Aprendendo idioma",
+  "settingsAppLanguageDescription": "O idioma do próprio aplicativo, menus e interface.",
+  "settingsNativeLanguageDescription": "A linguagem a ser usada na frente dos cartões e nas explicações.",
+  "settingsLearningLanguageDescription": "O idioma que você pretende aprender.",
+  "settingsSavedSuccessfully": "Configurações salvas com sucesso",
+  "settingsProfileDescription": "Toque para alterar sua foto de perfil.",
+  "settingsTitle": "Configurações",
+  "settingsNotificationsTitle": "Notificações push",
+  "settingsNotificationsCardsDue": "Cartões devidos para revisão",
+  "settingsNotificationsCardsDueMessage": "Os cartões devem ser revisados ​​em {language}",
+  "@settingsNotificationsCardsDueMessage": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationsCardsDueMessageFallback": "Uma revisão está esperando por você!",
+  "settingsNotificationsDailyReminder": "Lembrete diário",
+  "settingsNotificationsTrophies": "Troféus e prêmios",
+  "settingsNotificationsSharing": "Compartilhamento de tópico",
+  "settingsNotificationsFriendRequests": "Pedidos de amizade",
+  "topicsAccessRemovedFor": "Acesso removido para {name}",
+  "topicsAddPhrasesToTopicHint": "Adicione frases a este tópico para vê-las aqui",
+  "topicsDeleteTopicButton": "Excluir tópico",
+  "topicsDeleteCardsInTopicQuestion": "Deseja excluir os cartões deste tópico também?",
+  "topicsDeleteTopicConfirmMessage": "Tem certeza de que deseja excluir este tópico? Esta ação não pode ser desfeita.",
+  "topicsDeleteTopicConfirmTitle": "Excluir tópico",
+  "topicsRemoveFromCardsConfirmButton": "Remover",
+  "topicsRemovePublicTopicConfirmMessage": "Você está prestes a remover este baralho de tópicos públicos de seus cartões, assim como qualquer progresso de aprendizado nesses cartões. Siga-o novamente para recuperar os cartões e seu progresso de aprendizagem.",
+  "topicsRemoveSharedTopicConfirmMessage": "Você está prestes a remover este baralho de tópicos de {userName} de seus cartões, assim como qualquer progresso de aprendizado nesses cartões.",
+  "@topicsRemoveSharedTopicConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsRemoveTopicIslandConfirmTitle": "Remover conjunto de tópicos?",
+  "topicsUnshareUserConfirmMessage": "Você está prestes a revogar o acesso de {userName} a este conjunto de tópicos. Eles perderão essas cartas e seu progresso de aprendizagem neste tópico em seu baralho.",
+  "@topicsUnshareUserConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsUnshareUserConfirmTitle": "Remover acesso?",
+  "topicsAccessSettingsTitle": "Configurações de acesso",
+  "topicsCancelShareRequestConfirmTitle": "Cancelar solicitação de compartilhamento?",
+  "topicsCancelShareRequestConfirmMessage": "Você está prestes a cancelar a solicitação de compartilhamento de {userName}.",
+  "@topicsCancelShareRequestConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsCancelShareRequestButton": "Cancelar solicitação",
+  "topicsErrorLoadingItems": "Erro ao carregar itens",
+  "topicsFailedToShare": "Falha ao compartilhar",
+  "topicsFailedToUnshare": "Falha ao cancelar o compartilhamento",
+  "topicsFollowLabel": "Seguir",
+  "topicsFollowUpdateFailed": "Falha ao atualizar o estado de acompanhamento",
+  "topicsMakeTopicPrivateMessage": "Este tópico tem {count} seguidor(es). Torná-lo privado removerá todos os seguidores. Continuar?",
+  "topicsMakeTopicPrivateTitle": "Tornar o tópico privado?",
+  "topicsMakeTopicPublicConfirmMessage": "Torná-lo público removerá todo o compartilhamento. Continuar?",
+  "topicsMakeTopicPublicTitle": "Tornar o tópico público?",
+  "topicsNoItemsInTopic": "Nenhum item neste tópico",
+  "topicsNoCommunityDecksAvailable": "Nenhum deck da comunidade disponível",
+  "topicsNoUsersMatchSearch": "Nenhum usuário corresponde à sua pesquisa.",
+  "topicsNotSharedWithAnyone": "Ainda não foi compartilhado com ninguém.",
+  "topicsPleaseLogInToCreateTopics": "Faça login para criar tópicos",
+  "topicsPrivateLabel": "Privado",
+  "topicsPublicLabel": "Público",
+  "topicsCommunityDecks": "Baralhos comunitários",
+  "topicsPublicDeckSentences": "Frases",
+  "topicsPublicDeckWords": "Palavras",
+  "topicsNoTopicDecksAvailable": "Nenhum conjunto de tópicos disponível",
+  "topicsRemoveAccessTooltip": "Remover acesso",
+  "communityLeaderboardsTab": "Tabelas de classificação",
+  "communityFriendsTitle": "Amigos",
+  "communityNoFriendsYet": "Ainda não há amigos.",
+  "communityNoFriendsMatchSearch": "Nenhum amigo corresponde à sua pesquisa.",
+  "communityNoLanguageLearnersYet": "Nenhum aluno de idioma encontrado.",
+  "communityNoLanguageLearnersMatchSearch": "Nenhum aluno de idioma corresponde à sua pesquisa.",
+  "topicsShareTooltip": "Compartilhar",
+  "topicsShareTopicIslandTitle": "Compartilhar tópico",
+  "topicsShareWith": "Compartilhar com",
+  "topicsSharedWith": "Compartilhado com",
+  "topicsSharedWithUser": "Compartilhado com {username}",
+  "topicsShareConfirmTitle": "Compartilhar deck de tópicos",
+  "topicsShareConfirmSubtitle": "Compartilhe com {displayName}",
+  "topicsShareCoOwnerLabel": "Coproprietário",
+  "topicsShareCoOwnerDescription": "Eles podem adicionar, editar e excluir cartões neste conjunto de tópicos.",
+  "topicsShareViewerDescription": "Eles podem visualizar e aprender cartões, mas não podem adicioná-los, editá-los ou excluí-los.",
+  "topicsShareChangeRoleIconTooltip": "Alterar acesso",
+  "topicsShareConfirmButton": "Compartilhar",
+  "topicsShowLess": "Mostrar menos",
+  "topicsShowMore": "Mostrar mais",
+  "topicsTopicCreateFailed": "Falha ao criar tópico",
+  "topicsTopicCreatedSuccess": "Tópico criado com sucesso!",
+  "topicsTopicDeleteFailed": "Falha ao excluir tópico",
+  "topicsTopicDeletedSuccess": "Tópico excluído com sucesso",
+  "topicsTopicDescriptionHint": "Insira a descrição do tópico",
+  "topicsTopicDescriptionLabel": "Descrição (opcional)",
+  "topicsTopicIconHint": "Insira um único emoji",
+  "topicsTopicIconLabel": "Ícone",
+  "topicsTopicSettingsTooltip": "Configurações de tópico",
+  "topicsTopicTitleHint": "Insira o título do tópico",
+  "topicsTopicTitleLabel": "Título",
+  "topicsTopicUpdateFailed": "Falha ao atualizar o tópico",
+  "topicsTopicUpdatedSuccess": "Tópico atualizado",
+  "topicsTranslationDeleteFailed": "Falha ao excluir a tradução",
+  "topicsTranslationDeletedSuccess": "Cartão excluído com sucesso",
+  "topicsUnfollowLabel": "Deixar de seguir",
+  "settingsDeleteAllDataButton": "Excluir todos os meus dados (manter conta)",
+  "settingsDeleteAllDataDialogTitle": "Excluir todos os dados?",
+  "settingsDeleteAllDataDialogBody": "Isso excluirá permanentemente todo o seu conteúdo, mas manterá sua conta. Seus cartões, conceitos, tópicos, fotos, foto de perfil e nome serão removidos. Você pode continuar usando o aplicativo e fazer login normalmente. Isto não pode ser desfeito.",
+  "settingsDeleteAllDataConfirmPrompt": "Digite DELETE DATA para confirmar",
+  "settingsDeleteAllDataConfirmHint": "EXCLUIR DADOS",
+  "settingsDeleteAllDataSuccess": "Todos os seus dados foram excluídos.",
+  "settingsDeleteAllDataFailed": "Falha ao excluir todos os dados",
+  "settingsDeleteAccountButton": "Excluir minha conta",
+  "settingsDeleteAccountDialogTitle": "Excluir conta?",
+  "settingsDeleteAccountDialogBody": "Isso excluirá permanentemente sua conta e todos os seus dados: perfil, assinaturas de tópicos, aulas, exercícios, cartões e conceitos que você criou (onde ninguém mais possui cartões). Isto não pode ser desfeito.",
+  "settingsDeleteAccountConfirmPrompt": "Digite DELETE para confirmar",
+  "settingsDeleteAccountConfirmHint": "EXCLUIR",
+  "settingsDeleteAccountSuccess": "Sua conta foi excluída.",
+  "settingsDeleteAccountFailed": "Falha ao excluir conta",
+  "aboutDataAndAccountDeletion": "Exclusão de dados e conta",
+  "privacyPolicy": "Política de Privacidade",
+  "premiumTitle": "Prêmio",
+  "premiumFree": "Livre",
+  "premiumMember": "Prêmio",
+  "premiumTranslateLanguages": "Mais de 100 idiomas",
+  "premiumCreationLimit": "Gerações diárias de IA",
+  "premiumCreationLimitFree": "{count} por dia",
+  "@premiumCreationLimitFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumCreationLimitMember": "{count} por dia",
+  "@premiumCreationLimitMember": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumAiImageCaption": "Imagem e legenda de IA",
+  "premiumAiImageCaptionFree": "{count} por dia",
+  "@premiumAiImageCaptionFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumAiImageCaptionMember": "{count} por dia",
+  "@premiumAiImageCaptionMember": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumExportPrint": "Exporte e imprima cartões A7",
+  "premiumExportPrintFree": "{count} por semana",
+  "@premiumExportPrintFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumExportPrintMember": "Ilimitado",
+  "premiumCustomizePrinting": "Design de cartão personalizado",
+  "premiumLessons": "Aulas ilimitadas",
+  "premiumCustomizedLessons": "Aulas personalizadas",
+  "premiumTopicIslands": "Plataformas de tópicos",
+  "premiumTopicIslandsFree": "Até {count}",
+  "@premiumTopicIslandsFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumTopicIslandsMember": "Ilimitado",
+  "premiumRowStatistics": "Estatísticas e Troféus",
+  "premiumStatistics": "Básico",
+  "premiumStatisticsMember": "Expandido",
+  "premiumTrophies": "Competir com a comunidade",
+  "premiumCta": "Seja Premium",
+  "premiumSubscribeComingSoon": "O aplicativo foi lançado na primavera de 2026. Os recursos premium serão lançados no verão de 2026.",
+  "premiumSectionCards": "Criação de cartão",
+  "premiumSectionPhysical": "Cartões Físicos",
+  "premiumSectionLessonsReviews": "Lições e Resenhas",
+  "premiumSectionTracking": "Monitorando",
+  "premiumInfoTranslateLanguages": "Temos mais de 100 idiomas disponíveis para criar cartões, muitos idiomas falados, mas também latim e esperanto!",
+  "premiumInfoLessons": "Faça quantas lições quiser para praticar suas cartas.",
+  "premiumInfoCreationLimit": "Cada nova carta, regeneração de lema ou quebra gramatical conta como uma geração. Premium inclui um limite diário muito maior.",
+  "premiumInfoExportPrint": "Exporte e imprima flashcards físicos! Com opções para criar cartões do jeito que você deseja.",
+  "premiumInfoTopicIslands": "Os Topic Decks agrupam cartas relacionadas e permitem que você se torne fluente em tópicos específicos.",
+  "premiumInfoStatistics": "Mergulhe em estatísticas úteis de aprendizagem, como o número de palavras dominadas, fornecendo uma estimativa do nível do QECR. Procure troféus e concorra com a comunidade.",
+  "premiumInfoAiImageCaption": "Gere imagens com base em uma determinada legenda com IA ou vice-versa para acelerar o processo de criação.",
+  "premiumInfoCustomizePrinting": "Personalize a forma como deseja que os cartões sejam exportados para PDF, como o formato (em A4 ou A7) ou o cartão de título.",
+  "premiumInfoCustomizedLessons": "Ajuste suas lições para cartões e baralhos de tópicos específicos.",
+  "premiumInfoTrophies": "Ganhe troféus e concorra com a comunidade.",
+  "reportContentTitle": "Denunciar conteúdo",
+  "reportReasonLabel": "Razão",
+  "reportReasonSpam": "Spam ou fraudes",
+  "reportReasonHarassment": "Assédio ou abuso",
+  "reportReasonIncorrect": "Incorreto ou enganoso",
+  "reportReasonCopyright": "Direitos autorais ou propriedade intelectual",
+  "reportReasonDuplicate": "Duplicado ou de baixa qualidade",
+  "reportReasonOther": "Outro",
+  "reportDetailsLabel": "Detalhes (opcional)",
+  "reportAddScreenshot": "Anexe captura de tela",
+  "reportRemoveScreenshot": "Remover imagem",
+  "reportSubmit": "Enviar relatório",
+  "reportSubmitting": "Enviando…",
+  "reportSentSuccess": "Relatório enviado",
+  "reportErrorGeneric": "Não foi possível enviar o relatório. Por favor, tente novamente.",
+  "reportLoadError": "Não foi possível carregar o status do relatório. Por favor, tente novamente.",
+  "reportRetry": "Tentar novamente",
+  "reportPendingIntroTitle": "Recebemos seu relatório",
+  "reportPendingIntroBody": "Você enviou um relatório sobre este conteúdo. Levamos suas preocupações a sério e nossa equipe de moderação está analisando seu envio. Você poderá enviar outro relatório para este cartão assim que a revisão for concluída.",
+  "reportDetailsSectionTitle": "Detalhes do relatório",
+  "reportSubmittedAtLabel": "Enviado",
+  "reportStatusLabel": "Status",
+  "reportStatusValueNew": "Na fila para revisão",
+  "reportStatusValueInReview": "Em revisão",
+  "reportScreenshotLabel": "Captura de tela",
+  "reportScreenshotLoadFailed": "Não foi possível carregar a imagem",
+  "reportViewNotesLabel": "Notas",
+  "reportOutcomeResolved": "Analisamos seu relatório e tomamos as medidas adequadas.",
+  "reportOutcomeDismissed": "Analisamos seu relatório e o encerramos sem violação da política.",
+  "dictionaryLongPressReport": "Denunciar conteúdo",
+  "dictionaryLongPressReportDisabled": "Este cartão precisa de ambos os idiomas para ser relatado.",
+  "cardsOrAddFromCommunityDecks": "Ou adicione cartas de baralhos comunitários",
+  "cardsAddMoreFromCommunityDecks": "Adicione mais cartas dos baralhos comunitários",
+  "grammarCatalogGroupReadProgress": "{readCount} de {totalCount}",
+  "@grammarCatalogGroupReadProgress": {
+    "placeholders": {
+      "readCount": {
+        "type": "int"
+      },
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
+  "grammarCatalogFavoritesSectionTitle": "Favoritos",
+  "grammarCatalogFavoritesSectionSubtitle": "Colete seus artigos favoritos aqui",
+  "grammarCatalogResumeLearningSectionTitle": "Continuar aprendendo",
+  "grammarCatalogStartLearningSectionTitle": "Comece a aprender",
+  "grammarArticleButtonsAddToFavorites": "Adicionar aos favoritos",
+  "grammarArticleButtonsRemoveFromFavorites": "Remover dos favoritos",
+  "grammarArticleButtonsMarkAsRead": "Marcar como lido",
+  "grammarArticleButtonsMarkAsUnread": "Marcar como não lido",
+  "grammarArticleButtonsNextArticle": "Próximo artigo",
+  "grammarArticleButtonsNextArticleCaption": "{title}",
+  "@grammarArticleButtonsNextArticleCaption": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineReconnectToContinue": "Reconecte para continuar.",
+  "offlineReconnectAndRetry": "Reconecte e tente novamente.",
+  "offlinePlaceholderTitle": "Sem conexão"
+}

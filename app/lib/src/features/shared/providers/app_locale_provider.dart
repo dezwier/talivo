@@ -5,8 +5,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const String _appLanguageKey = 'app_language';
 
-/// Supported app UI locale codes (en, nl, lt).
-const List<String> supportedAppLanguageCodes = ['en', 'nl', 'lt'];
+/// Supported app UI locale codes.
+const List<String> supportedAppLanguageCodes = [
+  'en',
+  'nl',
+  'lt',
+  'de',
+  'es',
+  'it',
+  'pt',
+];
 
 /// Fallback locale when device locale is not supported or stored value is invalid.
 Locale get defaultAppLocale => const Locale('en');

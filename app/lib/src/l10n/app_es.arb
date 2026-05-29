@@ -1,0 +1,908 @@
+{
+  "@@locale": "es",
+  "@aboutAfterInterval": {
+    "placeholders": {
+      "interval": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aboutBinLabel": {
+    "placeholders": {
+      "number": {
+        "type": "Object"
+      }
+    }
+  },
+  "@aboutVersionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "@commonMinutesShort": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@createDrawerIncompleteSlots": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@createEditQuotaInfoNoLimit": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object"
+      }
+    }
+  },
+  "@createEditQuotaInfoWithLimit": {
+    "placeholders": {
+      "remaining": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "@createFailedToDeleteConcept": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "@dictionaryExportError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "@lemmaRegenerateError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "@learnStartNewCardsSmallPrint": {
+    "placeholders": {
+      "cardsToLearn": {
+        "type": "int"
+      }
+    }
+  },
+  "@learnStartPracticeLearnedCardsSmallPrint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@learnClozeFreeInputHintFullSentence": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "@learnClozeFreeInputHintScript": {
+    "placeholders": {
+      "script": {
+        "type": "String"
+      }
+    }
+  },
+  "@notificationBatchCardsUpdated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@profileAccountError": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "@profileUnlinkAccountMessage": {
+    "placeholders": {
+      "provider": {
+        "type": "Object"
+      }
+    }
+  },
+  "@topicsAccessRemovedFor": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "@topicsMakeTopicPrivateMessage": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "@topicsSharedWithUser": {
+    "placeholders": {
+      "username": {
+        "type": "Object"
+      }
+    }
+  },
+  "@topicsShareConfirmSubtitle": {
+    "placeholders": {
+      "displayName": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAfterInterval": "Después de {interval}",
+  "aboutBinLabel": "Papelera {number}",
+  "aboutClose": "Cerca",
+  "aboutCreateDrawerDescription": "Aquí es donde creas tus tarjetas.\n\nElija cualquier imagen de su galería y agregue un título en el idioma que elija. Recomendamos comenzar con frases cortas e introducir vocabulario nuevo a medida que avanza. Apenas existen límites, así que deja fluir tu creatividad.\n\nLas tarjetas se pueden enriquecer con conjuntos de temas, contexto opcional (para traducciones más precisas) y una fuente opcional (por ejemplo, el autor, que se muestra en la tarjeta).\n\nUna vez que esté listo, presione el botón 'Crear' y su tarjeta se generará en unos segundos. Dirígete a Cards para verlo.",
+  "aboutDictionaryDrawerIntro": "Aquí es donde puede navegar y administrar sus tarjetas.\n\nAquí encontrarás cartas que creaste tú mismo, cartas de tus propios mazos temáticos y cartas de mazos comunitarios que sigues. Toque cualquier tarjeta para verla más de cerca y luego edítela o elimínela cuando sea necesario.\n\nDe forma predeterminada, las tarjetas se muestran en su idioma nativo y en el de aprendizaje desde su configuración. Toque el ícono del altavoz para escuchar la pronunciación. También puede ver los símbolos IPA (Alfabeto Fonético Internacional) y descripciones opcionales para contexto adicional.\n\nEn la parte inferior derecha encontrarás hasta 3 botones.",
+  "aboutDictionaryDrawerFilterButton": "Botón de filtro",
+  "aboutDictionaryDrawerFilterButtonBody": "Utilícelo para controlar qué tarjetas son visibles y qué partes o idiomas se muestran por tarjeta. Aquí también es donde se gestionan los mazos temáticos: incluye tus propias islas, sigue las públicas y comparte tus islas con otros.",
+  "aboutDictionaryDrawerModeButton": "Botón de aprendizaje/prueba",
+  "aboutDictionaryDrawerModeButtonBody": "Cambia la disposición de las caras de las cartas. En el modo de aprendizaje, el frente muestra el idioma que está aprendiendo con todos los detalles y la parte posterior muestra su idioma nativo con un desglose gramatical. En el modo de prueba, el frente muestra solo la frase nativa (como una tarjeta física) y la parte posterior revela la traducción completa, para que puedas realizar una autoprueba antes de voltear.",
+  "aboutDictionaryDrawerExportButton": "Botón exportar",
+  "aboutDictionaryDrawerExportButtonBody": "Le permite exportar las tarjetas visibles (de acuerdo con la configuración del filtro) a un PDF con estilo en formato A7, que es adecuado para imprimir en una baraja de tarjetas física.",
+  "aboutEffectiveLearningMethod": "Método de aprendizaje efectivo",
+  "aboutEffectiveLearningMethodBody": "Como se explica en la siguiente parte sobre la ciencia detrás de la adquisición del lenguaje, nuestros ejercicios están diseñados para ayudarlo a retener palabras y frases, con un enfoque en la pronunciación y la conexión personal. El cerebro humano es capaz de retener mucho y queremos aprovechar ese potencial.",
+  "aboutFunFactor": "factor de diversión",
+  "aboutFunFactorBody": "Usar tus propias imágenes y frases hace que el aprendizaje sea mucho más atractivo. Mucha gente tiene cientos de fotografías en sus teléfonos que rara vez ven la luz del día. Talivo les da un buen uso. Piense en ello como su propia baraja de tarjetas de memoria personales; un álbum de fotos que le ayudará a desarrollar vocabulario relevante.",
+  "aboutHowItWorks": "Cómo funciona",
+  "aboutHowItWorksBullets": "• Las tarjetas recién aprendidas comienzan en el contenedor 1\n• Las tarjetas correctas pasan al siguiente contenedor\n• Las tarjetas incorrectas bajan 2 contenedores (o contenedor 1)\n• Al llegar al contenedor 8, la tarjeta se gradúa.\n• Las tarjetas en contenedores más altos se revisan con menos frecuencia",
+  "aboutIntroduction": "Introducción",
+  "aboutIpaMoreInfo": "Más información",
+  "aboutIpaTitle": "Alfabeto Fonético Internacional (IPA)",
+  "aboutIpaWhatIs": "El Alfabeto Fonético Internacional (IPA) es un sistema estandarizado de notación fonética: un símbolo por sonido distinto. Lo mantiene la Asociación Fonética Internacional y se utiliza en todo el mundo para transcribir los sonidos de cualquier idioma. Aprender IPA le brinda una forma precisa e inequívoca de leer y producir pronunciación.",
+  "aboutIpaWhyEssential": "En la adquisición de idiomas, IPA es esencial porque le brinda un objetivo consistente para la pronunciación en todos los acentos e idiomas, cierra la brecha entre la ortografía y el sonido (especialmente en ortografías irregulares), apoya la autocorrección y la práctica auditiva, y se alinea con un enfoque que prioriza la pronunciación, como el que Talivo usa en cada tarjeta.",
+  "aboutLearnIntro": "Aquí es donde aprendes tus cartas, con todo su vocabulario y características del lenguaje.\n\nLas lecciones y revisiones están diseñadas para que se familiarice con nuevas traducciones y las retenga en la memoria a largo plazo. Las tarjetas se colocan en contenedores, los llamados contenedores Leitner, y el objetivo es mover las tarjetas hacia arriba para \"graduarlas\".",
+  "aboutLeitnerDescription": "El Sistema Leitner es un método de aprendizaje de repetición espaciada. Las tarjetas se organizan en contenedores según lo bien que las conozcas. Cuando responde correctamente, las tarjetas pasan a contenedores más altos con tiempos de revisión más largos. Cuando responde incorrectamente, las tarjetas se mueven a los contenedores inferiores para una revisión más frecuente.",
+  "aboutMissionIntro": "Queremos ayudar a las personas a aprender un idioma de una manera divertida y eficaz. Así es como lo hacemos.",
+  "aboutPersonalConnection": "Conexión personal",
+  "aboutPersonalConnectionBody": "Crea tus propias tarjetas didácticas. A medida que utilizas tus propias fotos y subtítulos, construyes conexiones más fuertes y las conservas por más tiempo. Mientras que otras aplicaciones pueden mostrar sólo palabras, creemos que es vital enriquecerlas con imágenes, sonido y memoria. Además, el uso de frases en lugar de palabras introduce un contexto de la vida real y genera más conexiones.",
+  "aboutProfileDrawerDescription": "Aquí es donde encontrará su perfil, tablas de clasificación y configuración de cuenta.",
+  "aboutPronunciationFirst": "Pronunciación primero",
+  "aboutPronunciationFirstBody": "Comprender el sistema de sonido de su idioma de destino es fundamental para hablar como un nativo. Es por eso que cada tarjeta viene con grabación de audio y símbolos de pronunciación IPA. También recomendamos encarecidamente utilizar el micrófono de su teclado para grabar sus entradas en los ejercicios de cloze libre.",
+  "aboutReasonOfExistence": "razón de existencia",
+  "aboutReviewIntervalsBins": "Intervalos de revisión (contenedores 1 a 15)",
+  "aboutScienceBehindLanguageAcquisition": "La ciencia detrás de la adquisición del lenguaje",
+  "aboutScienceIntro": "Talivo se basa en 4 principios que hacen que el aprendizaje de idiomas sea más efectivo.",
+  "aboutSpacedRepetition": "Repetición espaciada",
+  "aboutSpacedRepetitionBody": "Las revisiones se programan mediante el sistema Leitner para que veas las tarjetas cuando estés a punto de olvidarlas. Esto fortalece la retención a largo plazo sin perder tiempo en material que ya conoce. Complete ejercicios para subir tarjetas a los contenedores y graduarlas.",
+  "aboutStructure": "Estructura",
+  "aboutPolicies": "Políticas",
+  "aboutTalivo": "Acerca de Talivo",
+  "aboutTimeUnitDay": "día",
+  "aboutTimeUnitDays": "días",
+  "aboutTimeUnitHour": "hora",
+  "aboutTimeUnitHours": "horas",
+  "aboutTimeUnitMonth": "mes",
+  "aboutTimeUnitMonths": "meses",
+  "aboutTimeUnitWeek": "semana",
+  "aboutTimeUnitWeeks": "semanas",
+  "aboutTopicIslandsScience": "Mazos de temas",
+  "aboutTopicIslandsScienceBody": "Cree pequeñas islas de vocabulario y frases sobre temas que le interesen: presentarse, interacciones laborales, interacciones de viajes, citas famosas o cualquier escenario que desee dominar. Cada conjunto de temas mantiene el lenguaje relacionado en un solo lugar para que puedas practicar en contexto.",
+  "aboutVersionLabel": "Versión {version}",
+  "aboutWelcomeSubtitle": "Tu compañero de aprendizaje que aplica la ciencia detrás de la adquisición del lenguaje de una manera divertida, efectiva y personal.",
+  "aboutWelcomeToTalivo": "Bienvenido a Talivo",
+  "aboutWhatIsLeitner": "¿Qué es el sistema Leitner?",
+  "authChooseUsername": "Elige un nombre de usuario",
+  "authCreateAccountButton": "Crear una cuenta",
+  "authCreateAnAccount": "Crear una cuenta",
+  "authDebugQuickLogin": "Depuración: inicio de sesión rápido",
+  "authEmailLabel": "Correo electrónico",
+  "authEmailRequired": "Se requiere correo electrónico",
+  "authEnterEmail": "Introduce tu dirección de correo electrónico",
+  "authOrContinueWith": "o continuar con",
+  "authPasswordCreateHint": "Crear una contraseña (mínimo 6 caracteres)",
+  "authPasswordHint": "Introduce tu contraseña",
+  "authPasswordLabel": "Contraseña",
+  "authPasswordMin6Characters": "La contraseña debe tener al menos 6 caracteres.",
+  "authPasswordsDoNotMatch": "Las contraseñas no coinciden",
+  "authSelectLearningLanguage": "Seleccionar idioma de aprendizaje",
+  "authSelectNativeAndLearningLanguage": "Por favor seleccione el idioma nativo y de aprendizaje",
+  "authSelectNativeLanguage": "Seleccione idioma nativo",
+  "authSignIn": "Iniciar sesión",
+  "authSignUp": "Inscribirse",
+  "authAccountNotFoundGoToSignUp": "Este correo electrónico no está registrado. Vaya a la pestaña Registrarse para crear una cuenta.",
+  "authGoToSignUpButton": "Ir a Registrarse",
+  "authEmailHint": "Introduce tu correo electrónico",
+  "authForgotPassword": "¿Has olvidado tu contraseña?",
+  "authForgotPasswordDialogTitle": "Restablecer contraseña",
+  "authForgotPasswordDialogMessage": "Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.",
+  "authSendResetLink": "Enviar enlace de reinicio",
+  "authResetEmailSent": "Revise su correo electrónico para obtener un enlace para restablecer su contraseña.",
+  "authValidEmail": "Por favor introduce un correo electrónico válido",
+  "authWelcomeBack": "Bienvenido de nuevo",
+  "authSessionExpired": "La sesión expiró. Por favor inicia sesión nuevamente.",
+  "authDontHaveAccountHeadToSignUp": "¿No tienes una cuenta? ¡Inscribirse!",
+  "authAlreadyHaveAccountHeadToSignIn": "¿Ya tienes una cuenta? ¡Iniciar sesión!",
+  "authLanguageOnboardingTitle": "Tus idiomas",
+  "authLanguageOnboardingNativeQuestion": "¿Cuál es tu lengua materna?",
+  "authLanguageOnboardingLearningQuestion": "¿Qué idioma quieres aprender?",
+  "commonCancelButton": "Cancelar",
+  "commonCheckingQuota": "Comprobando cuota...",
+  "commonClearTooltip": "Claro",
+  "commonContinueButton": "Continuar",
+  "commonCopiedToClipboard": "Copiado",
+  "commonDeleteButton": "Borrar",
+  "commonEditButton": "Editar",
+  "commonMinutesShort": "{count} min",
+  "commonPleaseEnterTitle": "Por favor introduce un título",
+  "commonRetry": "Rever",
+  "commonSaveButton": "Ahorrar",
+  "commonSummaryCreated": "Creado",
+  "commonSummaryGraduated": "Graduado",
+  "commonSummaryLearning": "Aprendiendo",
+  "commonSummaryWords": "Palabras",
+  "commonTutorialDone": "Hecho",
+  "commonTutorialNext": "Próximo",
+  "commonTutorialPrevious": "Anterior",
+  "lemmaActionGrammarLabel": "Microartículos",
+  "grammarBreakdownTitle": "Desglose gramatical",
+  "grammarBreakdownTooltip": "Desglose gramatical",
+  "grammarBreakdownSignInRequired": "Inicia sesión para ver el desglose de las funciones de idioma",
+  "grammarBreakdownLoadError": "No se pudo cargar el desglose de funciones de idioma",
+  "grammarBreakdownPhraseLanguageMismatch": "Agregue una traducción en su idioma de aprendizaje para que las explicaciones permanezcan en su idioma nativo.",
+  "grammarBreakdownDailyLimitReached": "Límite diario alcanzado. Se reinicia a medianoche en su zona horaria.",
+  "grammarBreakdownAdminRegenerateSheetTitle": "regenerar averia",
+  "grammarBreakdownAdminRegenerateSheetBody": "Obtiene un nuevo desglose del servidor. Las cuentas de administrador no están limitadas por la cuota diaria.",
+  "grammarBreakdownAdminRegenerateButton": "Regenerado",
+  "lemmaRegenerateQuotaExceeded": "No quedan tarjetas hoy. Inténtalo de nuevo mañana.",
+  "lemmaRegenerateError": "No se pudo regenerar la tarjeta: {error}",
+  "createAdvancedLabel": "Avanzado",
+  "createAttributionHint": "p.ej. crédito del autor o de la foto",
+  "createAttributionLabel": "Fuente",
+  "createContextTooltip": "Proporcione algo de contexto para hacer traducciones más precisas. Esto puede incluir género, formalidad, registro, etc.",
+  "createSourceTooltip": "Proporcione una fuente cuando corresponda, como un autor. Esto se verá en la tarjeta y es sólo decorativo.",
+  "createCaptionHint": "Entra en cualquier idioma",
+  "createCaptionLabel": "Palabra u oración",
+  "createConceptPhraseTooltip": "Proporcione una palabra u oración para hacer una tarjeta. Esto puede estar en cualquier idioma y se traducirá a su idioma de aprendizaje.",
+  "createCaptionRequired": "Por favor introduce un título",
+  "createLoggedOutCaption": "Inicia sesión para crear tus tarjetas",
+  "createLoggedOutCaptionPlaceholder": "Crea tus propias tarjetas",
+  "createCardButton": "Crear tarjeta",
+  "createCardTitle": "crear tarjetas",
+  "createCardsButton": "Crear tarjetas",
+  "createDrawerIncompleteSlot": "1 tarjeta necesita una imagen y/o título.",
+  "createDrawerIncompleteSlots": "Las tarjetas {count} necesitan una imagen y/o título.",
+  "createGenerateCaptions": "Generar subtítulos",
+  "createGenerateButtonLabel": "Generar",
+  "createGenerateCaptionsNoImages": "No hay imágenes sin título para generar.",
+  "createGenerateCaptionDialogTitle": "Generar título",
+  "createGenerateCaptionThisImageOnly": "Sólo esta imagen",
+  "createGenerateCaptionAllWithoutCaption": "Todas las imágenes sin título",
+  "createGenerateCaptionAddImageFirst": "Agrega una imagen primero.",
+  "createMaxCardsPerBatchHint": "Sólo puedes crear 20 tarjetas a la vez.",
+  "createConceptDeleteMessage": "¿Estás seguro de que deseas eliminar esta tarjeta? Esto eliminará todo el proceso de aprendizaje relacionado.",
+  "createConceptDeleteTitle": "Eliminar tarjeta",
+  "createConceptDeletedSuccessfully": "Concepto eliminado con éxito",
+  "createCreateButton": "Crear",
+  "createCreateTopicIslandTitle": "Crear plataforma de temas",
+  "createAddOwnTopicDeckSubtitle": "Crea tu propia plataforma temática",
+  "createAddCommunityDeckSubtitle": "Agregar una plataforma comunitaria existente",
+  "createTopicIslandsLimitReached": "Como usuario gratuito, alcanzaste el máximo de posesión de mazos de temas {limit}. Obtenga premium para mazos de temas ilimitados.",
+  "@createTopicIslandsLimitReached": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "createDescriptionHint": "Opcional: género, formalidad, registro, etc.",
+  "createDescriptionLabel": "Contexto",
+  "createEditConceptCaptionHint": "Introduzca la frase conceptual",
+  "createEditConceptDescriptionHint": "Género, formalidad, registro, etc.",
+  "createEditConceptTitle": "Editar tarjeta",
+  "createEditQuotaExceededMessage": "No te quedan cartas hoy. Cambiar la frase generaría una nueva tarjeta pero se alcanzó su límite diario. Inténtalo de nuevo mañana.",
+  "createEditQuotaInfoNoLimit": "Continuar con esta edición generará una nueva tarjeta y usará 1 de su límite diario. Te queda {remaining} hoy.",
+  "createEditQuotaInfoWithLimit": "Continuar con esta edición generará una nueva tarjeta y usará 1 de su límite diario. Te quedan {remaining} de {limit} hoy.",
+  "createFailedToCreateConcept": "No se pudo crear el concepto",
+  "createFailedToDeleteConcept": "No se pudo eliminar el concepto: {error}",
+  "createHowToCreateCard": "Cómo crear una tarjeta",
+  "createImagePickError": "Error al seleccionar/cargar la imagen",
+  "createImageUploadFailed": "No se pudo cargar la imagen",
+  "createImageUploadSuccess": "Imagen cargada exitosamente",
+  "createScreenDescription": "Genera nuevas flashcards creando conceptos con frases en cada idioma. Agregue imágenes y audio para mejorar su experiencia de aprendizaje.",
+  "createScreenTitle": "Crear tarjetas didácticas",
+  "createSetPhotoDateAndTime": "Establecer fecha y hora de la foto",
+  "createTutorialButton": "Toque aquí para crear su tarjeta. Estará disponible en el diccionario pronto.",
+  "createTutorialCaption": "Ingrese o genere un título en cualquier idioma. Esto se traducirá para hacer una tarjeta.",
+  "createTutorialImage": "Toque la vista previa de la imagen para seleccionar hasta 20 imágenes de su galería.",
+  "createTutorialIntro": "crear una tarjeta\n\nAquí es donde creas nuevas tarjetas. Agregue cualquier cantidad de imágenes, escriba o genere subtítulos en cualquier idioma y, opcionalmente, asigne conjuntos de temas.\n\nSu tarjeta se generará con traducciones, símbolos IPA, descripciones y audio. Una vez que estén listos, se mostrarán en su diccionario.",
+  "createTutorialTopics": "Opcionalmente, cree mazos de temas para categorizar sus tarjetas.",
+  "dictionaryCardShowMore": "Mostrar más",
+  "dictionaryCardShowLess": "Mostrar menos",
+  "dictionaryCardsFabLearningMode": "Aprendiendo",
+  "dictionaryCardsFabTestingMode": "Pruebas",
+  "dictionaryConceptPlural": "conceptos",
+  "dictionaryConceptSingular": "concepto",
+  "dictionaryExportBackLabel": "Atrás:",
+  "dictionaryExportButton": "Exportar",
+  "dictionaryExportDescription": "Los conceptos que coincidan con sus filtros actuales se exportarán como tarjetas A7.",
+  "dictionaryExportError": "Error: {error}",
+  "dictionaryExportFlashcardsTitle": "Exportar Tarjetas",
+  "dictionaryExportFrontLabel": "Frente:",
+  "dictionaryExportWhatWillBeExported": "¿Qué se exportará?",
+  "dictionaryExportPreparingHint": "Se prepara la exportación. Se le notificará cuando esté disponible. Puedes cerrar este cajón.",
+  "dictionaryExportWeeklyLimitReached": "Como usuario gratuito, puedes exportar hasta {limit} por semana. Obtenga premium para exportaciones ilimitadas y diseño de tarjetas personalizadas.",
+  "@dictionaryExportWeeklyLimitReached": {
+    "placeholders": {
+      "limit": {
+        "type": "int"
+      }
+    }
+  },
+  "dictionaryExportArrangeForA4": "Organizar la impresión A4",
+  "dictionaryExportArrangeForA4Description": "8 tarjetas A7 por hoja A4 (4×2, horizontal), con el reverso al revés, alineadas para impresión a doble cara.",
+  "dictionaryExportAddTitleCard": "Agregar tarjeta de título",
+  "dictionaryExportAddTitleCardDescription": "La primera tarjeta es una portada con una cuadrícula de imágenes de tarjetas.",
+  "dictionaryExportAddTitleCardNeedSix": "Necesita al menos 6 tarjetas",
+  "dictionaryFailedToExportFlashcards": "No se pudieron exportar tarjetas didácticas",
+  "dictionaryFilteredLabel": "filtrado",
+  "dictionaryLongPressEditDisabled": "Solo puedes editar tarjetas que hayas creado o tarjetas de temas compartidos contigo como copropietario.",
+  "dictionaryLongPressLearnSetLanguage": "Configure su idioma de aprendizaje en Perfil para aprender esta tarjeta.",
+  "dictionaryLongPressLearnNoLemma": "Primero agregue una traducción en su idioma de aprendizaje.",
+  "dictionaryLogInToBrowseCards": "Inicia sesión para explorar tus tarjetas",
+  "dictionaryFlashcardsExportedSuccessfully": "Tarjetas didácticas exportadas correctamente",
+  "dictionaryGeneratingLemmas": "Tarjeta generadora",
+  "dictionaryCardContentPending": "Traducción pendiente",
+  "dictionaryHowToUseDictionary": "Cómo utilizar el diccionario",
+  "dictionaryNoConceptsToExport": "No se encontraron conceptos para exportar con los filtros actuales",
+  "dictionaryScreenDescription": "Explora y gestiona tu vocabulario. Busque, filtre y organice sus tarjetas didácticas por tema, idioma y más.",
+  "dictionarySetNativeAndLearningLanguageToExport": "Habilite al menos dos idiomas en la configuración de visibilidad del filtro para exportar.",
+  "dictionaryTutorialFilter": "Filtre qué tarjetas se muestran por tema, estado de aprendizaje y búsqueda.",
+  "dictionaryTutorialGenerated": "Esta es la parte generada: la traducción, los símbolos de pronunciación IPA y una descripción, de forma predeterminada tanto en su idioma nativo como en el de aprendizaje.",
+  "dictionaryTutorialImageCaption": "Esta es la imagen y el título que usted (u otra persona) proporcionó.",
+  "dictionaryTutorialIntro": "Diccionario\n\nEste es tu Diccionario: todas las cartas que estás aprendiendo en un solo lugar.\n\nExplore y busque sus tarjetas, filtre por tema o estado y genere o exporte contenido.",
+  "dictionaryVisibilityLabel": "Visibilidad",
+  "dictionaryVisibilitySortLabel": "CLASIFICAR",
+  "dictionarySortRandom": "Aleatorio",
+  "dictionarySortAlphabetical": "Esparto",
+  "dictionarySortRecent": "Reciente",
+  "dictionarySortOldest": "más antiguo",
+  "filterAllOff": "Todo apagado",
+  "filterAllOn": "Todo encendido",
+  "filterCardFiltersTitle": "Filtros de tarjetas",
+  "filterFiltersTitle": "Filtros",
+  "filterSheetCountPair": "{filtered} de {total}",
+  "@filterSheetCountPair": {
+    "placeholders": {
+      "filtered": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "filterNoTopicsAvailable": "No hay temas disponibles",
+  "filterNoTopicChip": "Sin tema",
+  "filterNoTopicDescription": "Cartas que no pertenecen a ningún mazo temático.",
+  "filterSearchHint": "Buscar...",
+  "filterStatusDue": "Pendiente",
+  "filterStatusGraduated": "Graduado",
+  "filterStatusLearning": "Aprendiendo",
+  "filterStatusNew": "Nuevo",
+  "filterStatusSectionLabel": "ESTADO",
+  "langAr": "Árabe (árabe estándar moderno)",
+  "langEg": "Árabe (egipcio)",
+  "langPd": "Árabe (palestino)",
+  "langSh": "Árabe (levantino)",
+  "langMa": "Árabe (magrebí)",
+  "langAe": "Árabe (del Golfo)",
+  "langDe": "Alemán",
+  "langEs": "Español (España)",
+  "langXl": "Español (Latinoamérica)",
+  "langFr": "Francés",
+  "langIt": "Italiano",
+  "langJa": "Japonés",
+  "langPt": "Portugués (Portugal)",
+  "langBr": "Portugués (Brasil)",
+  "langJv": "Javanés",
+  "langMn": "Mongol",
+  "langSr": "Serbio",
+  "langBs": "Bosnio",
+  "langGa": "Irlandés (gaélico)",
+  "langTr": "Turco",
+  "langHi": "Hindi",
+  "langNo": "Noruego",
+  "langSv": "Sueco",
+  "langFi": "Finlandés",
+  "langIs": "Islandés",
+  "langZh": "Chino mandarín",
+  "langTh": "Tailandés",
+  "langDa": "Danés",
+  "langEl": "Griego",
+  "langPl": "Polaco",
+  "langUk": "Ucraniano",
+  "langRu": "Ruso",
+  "langHe": "Hebreo",
+  "langRo": "Rumano",
+  "langEv": "Élfico (sindarin)",
+  "langEo": "Esperanto",
+  "langEe": "Estonio",
+  "langLv": "Letón",
+  "langBn": "Bengalí",
+  "langCa": "Catalán",
+  "langCs": "Checo",
+  "langFa": "Persa",
+  "langGu": "Guyaratí",
+  "langHu": "Húngaro",
+  "langHk": "Cantonés",
+  "langId": "Indonesio",
+  "langKo": "Coreano",
+  "langMr": "Maratí",
+  "langMs": "Malayo",
+  "langSw": "Suajili",
+  "langTa": "Tamil",
+  "langTe": "Telugu",
+  "langTl": "Filipino",
+  "langUr": "Urdu",
+  "langVi": "Vietnamita",
+  "langWu": "Wu (shanghaiés)",
+  "langPa": "Punyabí",
+  "langMy": "Birmano",
+  "langKm": "Jemer",
+  "langNe": "Nepalí",
+  "langAf": "Afrikáans",
+  "langSi": "Cingalés",
+  "langHr": "Croata",
+  "langBg": "Búlgaro",
+  "langSk": "Eslovaco",
+  "langSl": "Esloveno",
+  "langSq": "Albanés",
+  "langAm": "Amárico",
+  "langHa": "Hausa",
+  "langYo": "Yoruba",
+  "langIg": "Igbo",
+  "langOm": "Oromo",
+  "langSo": "Somalí",
+  "langMg": "Malgache",
+  "langZu": "Zulú",
+  "langXh": "Xhosa",
+  "langTi": "Tigriña",
+  "langKn": "Canarés",
+  "langMl": "Malayalam",
+  "langOr": "Odia",
+  "langLo": "Lao",
+  "langPs": "Pastún",
+  "langSd": "Sindhi",
+  "langKk": "Kazajo",
+  "langUz": "Uzbeko",
+  "langAz": "Azerbaiyano",
+  "langKu": "Kurdo",
+  "langMk": "Macedonio",
+  "langBe": "Bielorruso",
+  "langMt": "Maltés",
+  "langGd": "Gaélico escocés",
+  "langCy": "Galés",
+  "langHy": "Armenio",
+  "langKa": "Georgiano",
+  "langEu": "Vasco",
+  "langTg": "Tayiko",
+  "langKy": "Kirguís",
+  "langTk": "Turcomano",
+  "langBo": "Tibetano",
+  "langIa": "Interlingua",
+  "langLa": "Latín",
+  "langUs": "Inglés (americano)",
+  "langNd": "Neerlandés (Países Bajos)",
+  "leaderboardCountLabelCards": "tarjetas",
+  "leaderboardErrorLoadingLeaderboards": "Error al cargar tablas de clasificación",
+  "leaderboardFilterAllLanguages": "Todos los idiomas",
+  "leaderboardFilterTooltip": "Filtrar",
+  "leaderboardLanguageLearnersTitle": "Estudiantes de idiomas",
+  "leaderboardLeaderboardCreated": "Creado",
+  "leaderboardLeaderboardGraduated": "Graduado",
+  "leaderboardLeaderboardLearning": "Aprendiendo",
+  "leaderboardLeaderboardLoadFailed": "No se pudo cargar la tabla de clasificación",
+  "leaderboardPleaseLogInToViewProfiles": "Por favor inicie sesión para ver perfiles de usuario",
+  "leaderboardTimeFrameThisYear": "Año",
+  "leaderboardTimeFrameThisMonth": "Mes",
+  "leaderboardTimeFrameThisWeek": "Semana",
+  "leaderboardNext": "Próximo",
+  "leaderboardPrevious": "Anterior",
+  "leaderboardUnknownError": "Error desconocido",
+  "leaderboardPremiumTrophiesMessage": "Cualquiera puede competir en las tablas de clasificación. Los trofeos de los usuarios Premium se muestran en la página de perfil.",
+  "learnDueForReview": "Pendiente",
+  "learnBinWithNewCards": "Nuevas cartas",
+  "learnBinDrawerEmptyTitle": "No hay tarjetas en esta papelera",
+  "learnBinDrawerEmptyHint": "Revise las tarjetas del contenedor anterior para verlas aquí.",
+  "learnReviewInTime": "Hora de revisión: {time}",
+  "learnGraduatedCards": "Graduado",
+  "learnHowToUseLearn": "Cómo utilizar la pantalla Aprender",
+  "learnLearningCards": "Aprendiendo",
+  "learnNewCards": "Nuevo",
+  "learnCardsPerBinTitle": "Tarjeta y contenedores",
+  "learnScreenDescription": "Practica tus flashcards usando repeticiones espaciadas. Comience una lección para revisar tarjetas nuevas o reforzar lo que ya ha aprendido.",
+  "learnStartLesson": "Tarjetas de aprendizaje",
+  "learnStartNewCards": "Aprender nuevas cartas",
+  "learnStartPracticeLearnedCards": "Practica las cartas aprendidas",
+  "learnStartReviewDueCards": "Revisar las tarjetas de vencimiento",
+  "learnStartNewCardsSmallPrint": "Lección personalizada de {cardsToLearn} tarjetas verdes",
+  "learnStartPracticeLearnedCardsSmallPrint": "Práctica libre de {count} tarjetas azules",
+  "learnStartReviewDueCardsSmallPrint": "Prueba de retención en momentos de revisión específicos",
+  "learnFinishLesson": "terminar la lección",
+  "learnSwipeForgot": "Me olvidé",
+  "learnSwipeKnow": "Sé",
+  "learnReportPerfectLessonMessage": "Lección perfecta. Completaste cada tarjeta sin pistas ni errores.",
+  "learnTotalLabel": "Total",
+  "learnTutorialBins": "Estos son tus contenedores Leitner. Sus tarjetas comienzan en el nuevo contenedor y avanzan gradualmente a medida que las aprende. Cada contenedor tiene un tiempo de revisión más largo. ¡Llega al contenedor 8 para obtener una tarjeta para graduarla!",
+  "learnTutorialCounters": "Esto le brinda una descripción general de cuántas tarjetas son nuevas, cuántas está aprendiendo, cuántas se graduó y cuántas deben revisarse.",
+  "learnTutorialIntro": "Este es tu centro de aprendizaje. Aprenda sus cartas y muévalas a sus contenedores Leitner haciendo ejercicios.",
+  "learnTutorialLearnBinButton": "Aprenda 4 tarjetas nuevas en una lección personalizada que maximiza la retención.",
+  "learnTutorialPracticeButton": "Practica libremente tus cartas aprendidas, sin realizar un seguimiento de los resultados.",
+  "learnTutorialDueButton": "Pruebe su retención revisando las tarjetas de vencimiento en intervalos de tiempo específicos. Las revisiones posteriores mueven sus tarjetas a los siguientes contenedores.",
+  "learnTutorialFilterButton": "Filtra tus lecciones para centrar el aprendizaje en tarjetas o temas específicos.",
+  "learnLogInToSeeProgress": "Inicia sesión para comenzar tu aprendizaje",
+  "learnClozeFreeInputHintFullSentence": "Escribe la oración completa en {language}",
+  "learnClozeFreeInputHintScript": "Escriba {script}",
+  "navCreate": "Crear",
+  "navCards": "Tarjetas",
+  "cardsScreenDescription": "Explore y administre sus tarjetas didácticas, filtre y exporte, y organice conjuntos de temas para su aprendizaje.",
+  "navDictionary": "Diccionario",
+  "navLearn": "Aprender",
+  "navProfile": "Perfil",
+  "navTopicIslands": "Mazos de temas",
+  "notificationBatchReady": "Lote listo",
+  "notificationBatchCardsUpdated": "{count} tarjetas actualizadas",
+  "notificationBatchOneCardUpdated": "1 tarjeta actualizada",
+  "notificationNewLanguagesGenerated": "Nuevos idiomas generados",
+  "notificationMarkAllAsRead": "Marcar todo como leído",
+  "notificationNoNotificationsYet": "Aún no hay notificaciones",
+  "notificationTopicShareRequestReceivedTitle": "{username} compartió un tema contigo",
+  "notificationTopicShareRequestAcceptedTitle": "{username} aceptó tu solicitud para compartir",
+  "notificationTopicShareRequestDeclinedTitle": "{username} rechazó su solicitud para compartir",
+  "notificationTopicShareAccessRemovedTitle": "{username} eliminó tu acceso a una plataforma de temas",
+  "notificationTopicShareMadeCoOwnerTitle": "{username} te convirtió en copropietario de una presentación temática",
+  "notificationTopicShareMadeViewerTitle": "{username} te convirtió en espectador de una presentación temática",
+  "notificationTapToGoToLearn": "Toca para ir a Aprender",
+  "notificationTapToView": "Toca para ver",
+  "notificationTrophyAllLanguages": "Todos los idiomas",
+  "notificationTrophyEarned": "¡Te ganaste un trofeo!",
+  "notificationTrophyPeriodMonth": "Mes",
+  "notificationTrophyPeriodWeek": "Semana",
+  "notificationTrophyPeriodYear": "Año",
+  "profileAccountError": "Error: {error}",
+  "profileAccountTab": "Cuenta",
+  "profileCannotUnlink": "No se puede desvincular",
+  "profileConfirmNewPassword": "Confirmar nueva contraseña",
+  "profileCurrentPassword": "Contraseña actual",
+  "profileCurrentPasswordRequired": "Se requiere la contraseña actual para cambiar la contraseña",
+  "profileEmailAndPassword": "Correo electrónico y contraseña",
+  "profileErrorCheckingUsername": "Error al comprobar el nombre de usuario",
+  "profileExerciseCalendar": "Calendario de ejercicios",
+  "profileTrophiesEmpty": "Aún no hay trofeos. ¡Encabeza las tablas de clasificación para ganar algo!",
+  "profileFailedToLink": "No se pudo vincular",
+  "profileFailedToUpdateLanguages": "No se pudieron actualizar los idiomas",
+  "profileFailedToUpdateProfile": "No se pudo actualizar el perfil",
+  "profileFree": "Gratis",
+  "profileFullNameLabel": "Nombre completo",
+  "profileCommunity": "Comunidad",
+  "profileLink": "Enlace",
+  "profileLogout": "Cerrar sesión",
+  "profileNewPassword": "Nueva contraseña",
+  "profilePleaseWaitUsernameCheck": "Espere la verificación de disponibilidad del nombre de usuario.",
+  "profileScreenDescription": "Realice un seguimiento de su progreso de aprendizaje y estadísticas. Vea su práctica diaria, su calendario y administre la configuración de su cuenta.",
+  "profileSignInMethods": "Métodos de inicio de sesión",
+  "profilePremium": "De primera calidad",
+  "profileSubscriptionStatus": "Estado de suscripción",
+  "profileUnlink": "Desconectar",
+  "profileUnlinkAccountMessage": "¿Eliminar {provider} como método de inicio de sesión? Necesitará al menos un método para iniciar sesión.",
+  "profileUnlinkAccountTitle": "Desvincular cuenta",
+  "profileUsernameLabel": "Nombre de usuario",
+  "profileUsernameMax50": "El nombre de usuario debe tener como máximo 50 caracteres.",
+  "profileUsernameMin3": "El nombre de usuario debe tener al menos 3 caracteres.",
+  "profileUsernameNotAvailable": "El nombre de usuario no está disponible",
+  "profileUsernameRequired": "El nombre de usuario es obligatorio",
+  "settingsAppSettingsTab": "Aplicación",
+  "settingsAppLanguageDutch": "Neerlandés (flamenco)",
+  "settingsAppLanguageEnglish": "Inglés (británico)",
+  "settingsAppLanguageLithuanian": "Lituano",
+  "settingsAppLanguageGerman": "Alemán",
+  "settingsAppLanguageSpanish": "Español (España)",
+  "settingsAppLanguageItalian": "Italiano",
+  "settingsAppLanguagePortuguese": "Portugués (Portugal)",
+  "settingsAppearance": "Apariencia",
+  "settingsAppearanceDescription": "Claro, oscuro o seguir la configuración del dispositivo.",
+  "settingsAppearanceLight": "Luz",
+  "settingsAppearanceDark": "Oscuro",
+  "settingsAppearanceDevice": "Dispositivo",
+  "settingsLanguageLabelApp": "Idioma de la aplicación",
+  "settingsLanguageLabelNative": "Lengua materna",
+  "settingsLanguageLabelLearning": "Aprender idioma",
+  "settingsAppLanguageDescription": "El idioma de la propia aplicación, menús e interfaz.",
+  "settingsNativeLanguageDescription": "El lenguaje que se utilizará como anverso de las tarjetas y para explicaciones.",
+  "settingsLearningLanguageDescription": "El idioma que pretendes aprender.",
+  "settingsSavedSuccessfully": "Configuración guardada exitosamente",
+  "settingsProfileDescription": "Toca para cambiar tu foto de perfil.",
+  "settingsTitle": "Ajustes",
+  "settingsNotificationsTitle": "Notificaciones push",
+  "settingsNotificationsCardsDue": "Tarjetas pendientes de revisión",
+  "settingsNotificationsCardsDueMessage": "Las tarjetas deben revisarse en {language}",
+  "@settingsNotificationsCardsDueMessage": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsNotificationsCardsDueMessageFallback": "¡Una reseña te está esperando!",
+  "settingsNotificationsDailyReminder": "Recordatorio diario",
+  "settingsNotificationsTrophies": "Trofeos y premios",
+  "settingsNotificationsSharing": "Compartir tema",
+  "settingsNotificationsFriendRequests": "Solicitudes de amistad",
+  "topicsAccessRemovedFor": "Acceso eliminado para {name}",
+  "topicsAddPhrasesToTopicHint": "Añade frases a este tema para verlas aquí",
+  "topicsDeleteTopicButton": "Eliminar tema",
+  "topicsDeleteCardsInTopicQuestion": "¿Quieres eliminar también las tarjetas de este tema?",
+  "topicsDeleteTopicConfirmMessage": "¿Estás seguro de que deseas eliminar este tema? Esta acción no se puede deshacer.",
+  "topicsDeleteTopicConfirmTitle": "Eliminar tema",
+  "topicsRemoveFromCardsConfirmButton": "Eliminar",
+  "topicsRemovePublicTopicConfirmMessage": "Estás a punto de eliminar este mazo de temas públicos de tus tarjetas, al igual que cualquier progreso de aprendizaje en esas tarjetas. Síguelo nuevamente para recuperar las tarjetas y tu progreso de aprendizaje.",
+  "topicsRemoveSharedTopicConfirmMessage": "Estás a punto de eliminar este mazo de temas de {userName} de tus tarjetas, al igual que cualquier progreso de aprendizaje en esas tarjetas.",
+  "@topicsRemoveSharedTopicConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsRemoveTopicIslandConfirmTitle": "¿Quitar la plataforma de temas?",
+  "topicsUnshareUserConfirmMessage": "Está a punto de revocar el acceso de {userName} a esta plataforma de temas. Perderán estas cartas y su progreso de aprendizaje sobre este tema en su mazo.",
+  "@topicsUnshareUserConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsUnshareUserConfirmTitle": "¿Eliminar el acceso?",
+  "topicsAccessSettingsTitle": "Acceder a la configuración",
+  "topicsCancelShareRequestConfirmTitle": "¿Cancelar la solicitud para compartir?",
+  "topicsCancelShareRequestConfirmMessage": "Está a punto de cancelar la solicitud para compartir de {userName}.",
+  "@topicsCancelShareRequestConfirmMessage": {
+    "placeholders": {
+      "userName": {
+        "type": "String"
+      }
+    }
+  },
+  "topicsCancelShareRequestButton": "Cancelar solicitud",
+  "topicsErrorLoadingItems": "Error al cargar elementos",
+  "topicsFailedToShare": "No se pudo compartir",
+  "topicsFailedToUnshare": "No se pudo dejar de compartir",
+  "topicsFollowLabel": "Seguir",
+  "topicsFollowUpdateFailed": "No se pudo actualizar el estado de seguimiento",
+  "topicsMakeTopicPrivateMessage": "Este tema tiene {count} seguidores. Hacerlo privado eliminará a todos los seguidores. ¿Continuar?",
+  "topicsMakeTopicPrivateTitle": "¿Hacer el tema privado?",
+  "topicsMakeTopicPublicConfirmMessage": "Hacerlo público eliminará todo uso compartido. ¿Continuar?",
+  "topicsMakeTopicPublicTitle": "¿Hacer público el tema?",
+  "topicsNoItemsInTopic": "No hay elementos en este tema.",
+  "topicsNoCommunityDecksAvailable": "No hay terrazas comunitarias disponibles",
+  "topicsNoUsersMatchSearch": "Ningún usuario coincide con tu búsqueda.",
+  "topicsNotSharedWithAnyone": "Aún no compartido con nadie.",
+  "topicsPleaseLogInToCreateTopics": "Por favor inicia sesión para crear temas",
+  "topicsPrivateLabel": "Privado",
+  "topicsPublicLabel": "Público",
+  "topicsCommunityDecks": "Mazos comunitarios",
+  "topicsPublicDeckSentences": "Oraciones",
+  "topicsPublicDeckWords": "Palabras",
+  "topicsNoTopicDecksAvailable": "No hay presentaciones temáticas disponibles",
+  "topicsRemoveAccessTooltip": "Quitar acceso",
+  "communityLeaderboardsTab": "Tablas de clasificación",
+  "communityFriendsTitle": "Amigos",
+  "communityNoFriendsYet": "Aún no hay amigos.",
+  "communityNoFriendsMatchSearch": "Ningún amigo coincide con tu búsqueda.",
+  "communityNoLanguageLearnersYet": "No se encontraron estudiantes de idiomas.",
+  "communityNoLanguageLearnersMatchSearch": "Ningún estudiante de idiomas coincide con tu búsqueda.",
+  "topicsShareTooltip": "Compartir",
+  "topicsShareTopicIslandTitle": "Compartir tema",
+  "topicsShareWith": "Compartir con",
+  "topicsSharedWith": "Compartido con",
+  "topicsSharedWithUser": "Compartido con {username}",
+  "topicsShareConfirmTitle": "Compartir presentación de temas",
+  "topicsShareConfirmSubtitle": "Compartir con {displayName}",
+  "topicsShareCoOwnerLabel": "copropietario",
+  "topicsShareCoOwnerDescription": "Pueden agregar, editar y eliminar tarjetas en este conjunto de temas.",
+  "topicsShareViewerDescription": "Pueden ver y aprender tarjetas, pero no agregarlas, editarlas ni eliminarlas.",
+  "topicsShareChangeRoleIconTooltip": "Cambiar acceso",
+  "topicsShareConfirmButton": "Compartir",
+  "topicsShowLess": "Mostrar menos",
+  "topicsShowMore": "Mostrar más",
+  "topicsTopicCreateFailed": "No se pudo crear el tema",
+  "topicsTopicCreatedSuccess": "¡Tema creado exitosamente!",
+  "topicsTopicDeleteFailed": "No se pudo eliminar el tema",
+  "topicsTopicDeletedSuccess": "Tema eliminado exitosamente",
+  "topicsTopicDescriptionHint": "Ingrese la descripción del tema",
+  "topicsTopicDescriptionLabel": "Descripción (opcional)",
+  "topicsTopicIconHint": "Introduce un solo emoji",
+  "topicsTopicIconLabel": "Icono",
+  "topicsTopicSettingsTooltip": "Configuración del tema",
+  "topicsTopicTitleHint": "Ingrese el título del tema",
+  "topicsTopicTitleLabel": "Título",
+  "topicsTopicUpdateFailed": "No se pudo actualizar el tema",
+  "topicsTopicUpdatedSuccess": "Tema actualizado",
+  "topicsTranslationDeleteFailed": "No se pudo eliminar la traducción",
+  "topicsTranslationDeletedSuccess": "Tarjeta eliminada exitosamente",
+  "topicsUnfollowLabel": "Dejar de seguir",
+  "settingsDeleteAllDataButton": "Eliminar todos mis datos (mantener cuenta)",
+  "settingsDeleteAllDataDialogTitle": "¿Eliminar todos los datos?",
+  "settingsDeleteAllDataDialogBody": "Esto eliminará permanentemente todo su contenido pero mantendrá su cuenta. Se eliminarán tus tarjetas, conceptos, temas, fotos, foto de perfil y nombre. Puedes seguir usando la aplicación e iniciar sesión como de costumbre. Esto no se puede deshacer.",
+  "settingsDeleteAllDataConfirmPrompt": "Escribe BORRAR DATOS para confirmar",
+  "settingsDeleteAllDataConfirmHint": "BORRAR DATOS",
+  "settingsDeleteAllDataSuccess": "Todos tus datos han sido eliminados.",
+  "settingsDeleteAllDataFailed": "No se pudieron eliminar todos los datos",
+  "settingsDeleteAccountButton": "eliminar mi cuenta",
+  "settingsDeleteAccountDialogTitle": "¿Eliminar cuenta?",
+  "settingsDeleteAccountDialogBody": "Esto eliminará permanentemente tu cuenta y todos tus datos: perfil, suscripciones a temas, lecciones, ejercicios, tarjetas y conceptos que creaste (donde nadie más tiene tarjetas). Esto no se puede deshacer.",
+  "settingsDeleteAccountConfirmPrompt": "Escribe BORRAR para confirmar",
+  "settingsDeleteAccountConfirmHint": "BORRAR",
+  "settingsDeleteAccountSuccess": "Tu cuenta ha sido eliminada.",
+  "settingsDeleteAccountFailed": "No se pudo eliminar la cuenta",
+  "aboutDataAndAccountDeletion": "Eliminación de datos y cuentas",
+  "privacyPolicy": "Política de privacidad",
+  "premiumTitle": "De primera calidad",
+  "premiumFree": "Gratis",
+  "premiumMember": "De primera calidad",
+  "premiumTranslateLanguages": "Más de 100 idiomas",
+  "premiumCreationLimit": "Generaciones diarias de IA",
+  "premiumCreationLimitFree": "{count} por día",
+  "@premiumCreationLimitFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumCreationLimitMember": "{count} por día",
+  "@premiumCreationLimitMember": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumAiImageCaption": "Imagen y título de IA",
+  "premiumAiImageCaptionFree": "{count} por día",
+  "@premiumAiImageCaptionFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumAiImageCaptionMember": "{count} por día",
+  "@premiumAiImageCaptionMember": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumExportPrint": "Exportar e imprimir tarjetas A7",
+  "premiumExportPrintFree": "{count} por semana",
+  "@premiumExportPrintFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumExportPrintMember": "Ilimitado",
+  "premiumCustomizePrinting": "Diseño de tarjeta personalizado",
+  "premiumLessons": "Lecciones ilimitadas",
+  "premiumCustomizedLessons": "Lecciones personalizadas",
+  "premiumTopicIslands": "Mazos de temas",
+  "premiumTopicIslandsFree": "Hasta {count}",
+  "@premiumTopicIslandsFree": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "premiumTopicIslandsMember": "Ilimitado",
+  "premiumRowStatistics": "Estadísticas y trofeos",
+  "premiumStatistics": "Básico",
+  "premiumStatisticsMember": "Expandido",
+  "premiumTrophies": "Competir con la comunidad",
+  "premiumCta": "Obtener prima",
+  "premiumSubscribeComingSoon": "La aplicación se lanzó en la primavera de 2026. Las funciones premium se abrirán en el verano de 2026.",
+  "premiumSectionCards": "Creación de tarjetas",
+  "premiumSectionPhysical": "Tarjetas físicas",
+  "premiumSectionLessonsReviews": "Lecciones y reseñas",
+  "premiumSectionTracking": "Seguimiento",
+  "premiumInfoTranslateLanguages": "¡Tenemos más de 100 idiomas disponibles para crear tarjetas, muchos idiomas hablados pero también latín y esperanto!",
+  "premiumInfoLessons": "Toma tantas lecciones como quieras para practicar tus cartas.",
+  "premiumInfoCreationLimit": "Cada nueva tarjeta, regeneración de lemas o desglose gramatical cuenta como una generación. Premium incluye un límite diario mucho más alto.",
+  "premiumInfoExportPrint": "¡Exporta e imprime tarjetas físicas! Con opciones para diseñar tarjetas como quieras.",
+  "premiumInfoTopicIslands": "Los Topic Decks agrupan tarjetas relacionadas y le permiten dominar temas concretos.",
+  "premiumInfoStatistics": "Sumérjase en estadísticas de aprendizaje útiles, como la cantidad de palabras dominadas, que brindan una estimación del nivel del MCER. Busca trofeos y compite con la comunidad.",
+  "premiumInfoAiImageCaption": "Genere imágenes basadas en un título determinado con IA o viceversa para acelerar el proceso de creación.",
+  "premiumInfoCustomizePrinting": "Personalice la forma en que desea exportar las tarjetas a PDF, como el formato (en A4 o A7) o la tarjeta de título.",
+  "premiumInfoCustomizedLessons": "Modifica tus lecciones a cartas y mazos de temas específicos.",
+  "premiumInfoTrophies": "Gana trofeos y compite con la comunidad.",
+  "reportContentTitle": "Informar contenido",
+  "reportReasonLabel": "Razón",
+  "reportReasonSpam": "Spam o estafas",
+  "reportReasonHarassment": "Acoso o abuso",
+  "reportReasonIncorrect": "Incorrecto o engañoso",
+  "reportReasonCopyright": "Derechos de autor o propiedad intelectual",
+  "reportReasonDuplicate": "Duplicados o de baja calidad",
+  "reportReasonOther": "Otro",
+  "reportDetailsLabel": "Detalles (opcional)",
+  "reportAddScreenshot": "Adjuntar captura de pantalla",
+  "reportRemoveScreenshot": "Quitar imagen",
+  "reportSubmit": "Enviar informe",
+  "reportSubmitting": "Envío…",
+  "reportSentSuccess": "Informe enviado",
+  "reportErrorGeneric": "No se pudo enviar el informe. Por favor inténtalo de nuevo.",
+  "reportLoadError": "No se pudo cargar el estado del informe. Por favor inténtalo de nuevo.",
+  "reportRetry": "Rever",
+  "reportPendingIntroTitle": "Hemos recibido tu informe.",
+  "reportPendingIntroBody": "Enviaste un informe para este contenido. Nos tomamos en serio sus inquietudes y nuestro equipo de moderación está revisando su envío. Puede enviar otro informe para esta tarjeta una vez que se complete la revisión.",
+  "reportDetailsSectionTitle": "Detalles del informe",
+  "reportSubmittedAtLabel": "Enviado",
+  "reportStatusLabel": "Estado",
+  "reportStatusValueNew": "En cola para revisión",
+  "reportStatusValueInReview": "En revisión",
+  "reportScreenshotLabel": "Captura de pantalla",
+  "reportScreenshotLoadFailed": "No se pudo cargar la imagen",
+  "reportViewNotesLabel": "Notas",
+  "reportOutcomeResolved": "Revisamos su informe y tomamos las medidas adecuadas.",
+  "reportOutcomeDismissed": "Revisamos su informe y lo cerramos sin ninguna infracción de la política.",
+  "dictionaryLongPressReport": "Informar contenido",
+  "dictionaryLongPressReportDisabled": "Esta tarjeta necesita que ambos lados del idioma informen.",
+  "cardsOrAddFromCommunityDecks": "O añade cartas de mazos comunitarios",
+  "cardsAddMoreFromCommunityDecks": "Añade más cartas de mazos comunitarios",
+  "grammarCatalogGroupReadProgress": "{readCount} de {totalCount}",
+  "@grammarCatalogGroupReadProgress": {
+    "placeholders": {
+      "readCount": {
+        "type": "int"
+      },
+      "totalCount": {
+        "type": "int"
+      }
+    }
+  },
+  "grammarCatalogFavoritesSectionTitle": "Favoritos",
+  "grammarCatalogFavoritesSectionSubtitle": "Recoge tus artículos favoritos aquí",
+  "grammarCatalogResumeLearningSectionTitle": "Continuar aprendiendo",
+  "grammarCatalogStartLearningSectionTitle": "Empezar a aprender",
+  "grammarArticleButtonsAddToFavorites": "Añadir a favoritos",
+  "grammarArticleButtonsRemoveFromFavorites": "Quitar de favoritos",
+  "grammarArticleButtonsMarkAsRead": "Marcar como leído",
+  "grammarArticleButtonsMarkAsUnread": "Marcar como no leído",
+  "grammarArticleButtonsNextArticle": "Artículo siguiente",
+  "grammarArticleButtonsNextArticleCaption": "{title}",
+  "@grammarArticleButtonsNextArticleCaption": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineReconnectToContinue": "Vuelva a conectarse para continuar.",
+  "offlineReconnectAndRetry": "Vuelve a conectarte y vuelve a intentarlo.",
+  "offlinePlaceholderTitle": "Sin conexión"
+}
