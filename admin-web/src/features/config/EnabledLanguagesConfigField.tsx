@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MultiSelectDropdown } from '../../components/MultiSelectDropdown'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import { apiFetch } from '../../lib/api'
+import { assetUrl } from '../../lib/config'
 import {
   patchPlatformConfig,
   type PlatformConfigItem,
@@ -25,6 +25,10 @@ function effectiveCodes(item: PlatformConfigItem): string[] {
     return item.effective.filter((code): code is string => typeof code === 'string')
   }
   return []
+}
+
+function languageFlagUrl(code: string): string {
+  return assetUrl(`/assets/images/languages/${code.toLowerCase()}.png`)
 }
 
 type Props = {
@@ -65,19 +69,33 @@ export function EnabledLanguagesConfigField({
   const catalog = data?.languages ?? []
   const catalogCodes = catalog.map((lang) => lang.code)
   const effective = effectiveCodes(item)
-  const selected = draft ?? effective
+  const enabled = draft ?? effective
+  const enabledSet = new Set(enabled)
   const changed =
     draft !== undefined &&
     (draft.length !== effective.length ||
       !draft.every((code) => effective.includes(code)))
 
+  function toggleLanguage(code: string) {
+    if (saveMutation.isPending || isLoading) return
+    const base = draft ?? effective
+    const isOn = base.includes(code)
+    const next = isOn ? base.filter((c) => c !== code) : [...base, code]
+    if (next.length === 0) {
+      onSaveErr('At least one language must stay enabled.')
+      return
+    }
+    onSaveErr('')
+    onDraftChange(next)
+  }
+
   function onSaveLanguages() {
     const allSelected =
       catalogCodes.length > 0 &&
-      catalogCodes.every((code) => selected.includes(code)) &&
-      selected.length === catalogCodes.length
+      catalogCodes.every((code) => enabled.includes(code)) &&
+      enabled.length === catalogCodes.length
     saveMutation.mutate({
-      enabled_language_codes: allSelected ? null : [...selected].sort(),
+      enabled_language_codes: allSelected ? null : [...enabled].sort(),
     })
   }
 
@@ -107,20 +125,50 @@ export function EnabledLanguagesConfigField({
         </button>
       </header>
       {item.description && <p className="config-field-description muted">{item.description}</p>}
-      <div className="config-languages-row">
-        <MultiSelectDropdown
-          title="Enabled languages"
-          options={catalog.map((lang) => ({
-            value: lang.code,
-            label: `${lang.name} (${lang.code})`,
-          }))}
-          selected={selected}
-          onChange={(next) => onDraftChange(next)}
-          loading={isLoading}
-          disabled={saveMutation.isPending}
-          allSummary="All languages"
-          emptyText="None selected"
-        />
+      <p className="config-field-description muted">
+        Click a flag to toggle support. Enabled languages appear highlighted; disabled languages
+        are dimmed and removed from app pickers after save.
+      </p>
+      {isLoading ? (
+        <p className="config-loading muted">Loading language catalog…</p>
+      ) : (
+        <div className="config-languages-grid" role="group" aria-label="Enabled teaching languages">
+          {catalog.map((lang) => {
+            const isOn = enabledSet.has(lang.code)
+            return (
+              <button
+                key={lang.code}
+                type="button"
+                className={`config-language-toggle${isOn ? ' config-language-toggle--on' : ''}`}
+                aria-pressed={isOn}
+                title={`${lang.name} (${lang.code}) — ${isOn ? 'enabled' : 'disabled'}`}
+                disabled={saveMutation.isPending}
+                onClick={() => toggleLanguage(lang.code)}
+              >
+                <span className="config-language-toggle-flag-wrap">
+                  <img
+                    className="config-language-toggle-flag"
+                    src={languageFlagUrl(lang.code)}
+                    alt=""
+                    loading="lazy"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                  />
+                  <span className="config-language-toggle-code" aria-hidden="true">
+                    {lang.code.toUpperCase()}
+                  </span>
+                </span>
+                <span className="config-language-toggle-name">{lang.name}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      <div className="config-languages-actions">
+        <span className="config-languages-count muted">
+          {enabled.length} of {catalog.length} enabled
+        </span>
         <button
           type="button"
           className="btn primary"
