@@ -99,11 +99,19 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     });
   }
 
-  bool _syncLanguageGateSplash(AuthProvider auth) {
+  bool _syncLanguageGateSplash(AuthProvider auth, LanguagesProvider languagesProvider) {
+    final user = auth.currentUser;
+    final languagesUnavailable = user != null &&
+        languagesProvider.isInitialized &&
+        languagesProvider.languages.isNotEmpty &&
+        !userLanguagesAreEnabled(
+          user: user,
+          enabledLanguages: languagesProvider.languages,
+        );
     final needsLanguageSetup = !auth.isInitializing &&
         auth.isLoggedIn &&
-        auth.currentUser != null &&
-        auth.currentUser!.needsLanguageSetup;
+        user != null &&
+        (user.needsLanguageSetup || languagesUnavailable);
     if (_wasNeedsLanguageSetup && !needsLanguageSetup && auth.isLoggedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {

@@ -9,7 +9,7 @@ from app.core.config import settings
 from app.services.platform_config.exercise_defaults import default_exercise_flows
 
 ConfigValueType = Literal["int", "float", "str", "json"]
-ConfigGroup = Literal["quotas", "ai", "notifications", "exercise", "srs"]
+ConfigGroup = Literal["quotas", "ai", "notifications", "exercise", "srs", "languages"]
 
 
 class PlatformConfigKey(str, Enum):
@@ -39,6 +39,7 @@ class PlatformConfigKey(str, Enum):
     LEITNER_REVIEW_BIN_7_HOURS = "leitner_review_bin_7_hours"
     LEITNER_REVIEW_BIN_8_PLUS_HOURS = "leitner_review_bin_8_plus_hours"
     LEITNER_GRADUATION_BIN = "leitner_graduation_bin"
+    ENABLED_LANGUAGE_CODES = "enabled_language_codes"
 
 
 @dataclass(frozen=True)
@@ -309,6 +310,17 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         default_factory=lambda: 8,
         min_value=1,
         max_value=100,
+    ),
+    PlatformConfigKey.ENABLED_LANGUAGE_CODES: PlatformConfigMeta(
+        key=PlatformConfigKey.ENABLED_LANGUAGE_CODES,
+        label="Enabled teaching languages",
+        description=(
+            "Native and learning language options shown in the app. "
+            "When unset, all languages in the catalog are enabled."
+        ),
+        value_type="json",
+        group="languages",
+        default_factory=lambda: None,
     ),
 }
 

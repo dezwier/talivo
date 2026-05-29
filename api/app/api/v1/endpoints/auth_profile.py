@@ -22,6 +22,7 @@ from app.schemas.auth import (
 )
 from app.schemas.common import AvailabilityResponse
 from app.services.image_service import delete_user_image_file, process_user_profile_image, save_user_image
+from app.services.language_availability_service import assert_language_enabled
 from app.services.user_service import delete_all_user_data_keep_account, delete_user_account, delete_user_data
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -36,23 +37,43 @@ async def update_user_languages(
     """Update user's native and/or learning language."""
     user = current_user
     if update_data.lang_native is not None:
-        language = session.exec(select(Language).where(Language.code == update_data.lang_native)).first()
+        try:
+            normalized = assert_language_enabled(
+                session, update_data.lang_native, field="lang_native"
+            )
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
+        language = session.exec(select(Language).where(Language.code == normalized)).first()
         if not language:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid language code: {update_data.lang_native}",
+                detail=f"Invalid language code: {normalized}",
             )
-        user.lang_native = update_data.lang_native
+        user.lang_native = normalized
 
     if update_data.lang_learning is not None:
         if update_data.lang_learning:
-            language = session.exec(select(Language).where(Language.code == update_data.lang_learning)).first()
+            try:
+                normalized = assert_language_enabled(
+                    session, update_data.lang_learning, field="lang_learning"
+                )
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=str(exc),
+                ) from exc
+            language = session.exec(select(Language).where(Language.code == normalized)).first()
             if not language:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"Invalid language code: {update_data.lang_learning}",
+                    detail=f"Invalid language code: {normalized}",
                 )
-        user.lang_learning = update_data.lang_learning if update_data.lang_learning else ""
+            user.lang_learning = normalized
+        else:
+            user.lang_learning = ""
 
     session.add(user)
     session.commit()

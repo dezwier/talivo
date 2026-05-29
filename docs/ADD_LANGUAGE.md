@@ -27,6 +27,8 @@ Example: see `063_add_hindi_language.py`.
 
 Then run: `cd api && alembic upgrade head`
 
+New teaching languages are **enabled for native/learning selection by default**. To hide a language from app pickers, open **Admin → Config → Languages** and uncheck it. Changes propagate to running apps within about a minute.
+
 ---
 
 ## 3. API code
@@ -70,3 +72,4 @@ Then run: `cd app && flutter gen-l10n`
 | Display name | `app/.../language_display_name.dart` → new `case` + `l10n.langXy` |
 | l10n strings | `app/lib/src/l10n/app_*.arb` → `"langXy": "Name"` |
 | Regenerate l10n | `cd app && flutter gen-l10n` |
+| Availability (optional) | Admin → Config → Languages (enabled by default) |

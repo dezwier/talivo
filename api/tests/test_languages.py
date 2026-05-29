@@ -1,9 +1,30 @@
 """Languages endpoint: GET /languages (no auth)."""
+import uuid
+
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.database import engine
+from app.core.security import create_access_token
 from app.models.models import Language, LanguageScript, Script
+from app.models.user import User
+from app.services.platform_config import PlatformConfigKey, apply_patch, reset_cache_for_tests
+
+
+def _admin_headers(session: Session) -> dict:
+    admin = User(
+        username=f"lang_admin_{uuid.uuid4().hex[:8]}",
+        email=f"lang_admin_{uuid.uuid4().hex[:8]}@example.com",
+        password=User.hash_password("password123"),
+        lang_native="en",
+        lang_learning="",
+        is_admin=True,
+    )
+    session.add(admin)
+    session.commit()
+    session.refresh(admin)
+    token = create_access_token(data={"sub": str(admin.id)})
+    return {"Authorization": f"Bearer {token}"}
 
 
 def test_get_languages_returns_200_and_list(client: TestClient):
@@ -100,3 +121,96 @@ def test_get_language_scripts_excludes_hidden_scripts(client: TestClient):
     codes = {row.get("script_code") for row in response.json()["scripts"]}
     assert "kanji" in codes
     assert "hiragana" not in codes
+
+
+def test_get_languages_respects_enabled_language_override(client: TestClient):
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
+            session.add(Language(code="fr", name="French"))
+            session.commit()
+        admin = User(
+            username=f"lang_cfg_{uuid.uuid4().hex[:8]}",
+            email=f"lang_cfg_{uuid.uuid4().hex[:8]}@example.com",
+            password=User.hash_password("password123"),
+            lang_native="en",
+            lang_learning="",
+            is_admin=True,
+        )
+        session.add(admin)
+        session.commit()
+        session.refresh(admin)
+        apply_patch(
+            session,
+            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+            admin_user_id=admin.id,
+        )
+    reset_cache_for_tests()
+
+    response = client.get("/api/v1/languages")
+    assert response.status_code == 200
+    codes = {lang["code"] for lang in response.json()["languages"]}
+    assert codes == {"en"}
+
+
+def test_admin_languages_catalog_lists_all_languages(client: TestClient):
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
+            session.add(Language(code="fr", name="French"))
+            session.commit()
+
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        admin = session.exec(select(User).where(User.is_admin == True)).first()  # noqa: E712
+        assert admin is not None
+        apply_patch(
+            session,
+            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+            admin_user_id=admin.id,
+        )
+    reset_cache_for_tests()
+
+    catalog = client.get("/api/v1/admin/languages/catalog", headers=headers)
+    assert catalog.status_code == 200
+    catalog_codes = {row["code"] for row in catalog.json()["languages"]}
+    assert "en" in catalog_codes
+    assert "fr" in catalog_codes
+
+    public = client.get("/api/v1/languages")
+    public_codes = {row["code"] for row in public.json()["languages"]}
+    assert public_codes == {"en"}
+
+
+def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
+    user, headers = test_user
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
+            session.add(Language(code="fr", name="French"))
+            session.commit()
+        admin = User(
+            username=f"lang_auth_{uuid.uuid4().hex[:8]}",
+            email=f"lang_auth_{uuid.uuid4().hex[:8]}@example.com",
+            password=User.hash_password("password123"),
+            lang_native="en",
+            lang_learning="",
+            is_admin=True,
+        )
+        session.add(admin)
+        session.commit()
+        session.refresh(admin)
+        apply_patch(
+            session,
+            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+            admin_user_id=admin.id,
+        )
+    reset_cache_for_tests()
+
+    response = client.patch(
+        "/api/v1/auth/update-languages",
+        headers=headers,
+        json={"lang_learning": "fr"},
+    )
+    assert response.status_code == 400
+    assert "not enabled" in response.json()["detail"].lower()

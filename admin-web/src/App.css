@@ -2217,6 +2217,23 @@ select {
   gap: 1rem;
 }
 
+.config-field-description {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+.config-languages-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem 1rem;
+}
+
+.config-languages-row .multi-select-dd {
+  flex: 1 1 16rem;
+  min-width: 12rem;
+}
+
 @media (min-width: 1100px) {
   .config-flow-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

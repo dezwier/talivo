@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/providers/app_locale_provider.dart';
+import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/app_router.dart';
@@ -28,6 +31,12 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        Provider.of<LanguagesProvider>(context, listen: false).startForegroundPolling();
+      } catch (_) {}
+    });
   }
 
   @override
@@ -38,9 +47,20 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
+    if (!mounted) return;
+    if (state == AppLifecycleState.resumed) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        try {
+          final languagesProvider =
+              Provider.of<LanguagesProvider>(context, listen: false);
+          languagesProvider.startForegroundPolling();
+          unawaited(languagesProvider.refresh(force: true));
+        } catch (error, stackTrace) {
+          debugPrint(
+            'Failed to refresh languages on resume: $error\n$stackTrace',
+          );
+        }
         try {
           final auth = Provider.of<AuthProvider>(context, listen: false);
           if (auth.isLoggedIn) {
@@ -57,6 +77,12 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
           );
         }
       });
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      try {
+        Provider.of<LanguagesProvider>(context, listen: false)
+            .stopForegroundPolling();
+      } catch (_) {}
     }
   }
 

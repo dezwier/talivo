@@ -7,11 +7,11 @@ from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status as http_status
 from pydantic import BaseModel, Field
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.security import get_current_admin_user
-from app.models.models import User
+from app.models.models import Language, User
 from app.core.exceptions import InfrastructureError
 from app.schemas.admin import (
     ConceptAdminDimensionsResponse,
@@ -42,6 +42,8 @@ from app.schemas.admin import (
     GrammarFeatureReadTotalsResponse,
     GrammarLemmaDimensionsLanguageRow,
     GrammarLemmaDimensionsResponse,
+    LanguageCatalogResponse,
+    LanguageCatalogRow,
     LanguageCountRow,
     LemmasByLanguageResponse,
     UserAdminListItem,
@@ -597,6 +599,21 @@ async def admin_user_dimensions(
             ExerciseDimensionsLanguageRow(language_code=code, language_name=name)
             for code, name in learning_pairs
         ],
+    )
+
+
+@router.get("/languages/catalog", response_model=LanguageCatalogResponse)
+async def admin_languages_catalog(
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """All teaching languages in the catalog (for platform-config checklist)."""
+    rows = session.exec(select(Language).order_by(Language.name)).all()
+    return LanguageCatalogResponse(
+        languages=[
+            LanguageCatalogRow(code=lang.code, name=lang.name)
+            for lang in rows
+        ]
     )
 
 

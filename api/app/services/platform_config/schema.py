@@ -5,8 +5,10 @@ import re
 from typing import Any, Optional
 
 from pydantic import BaseModel, Field, field_validator, model_validator
+from sqlmodel import Session
 
 from app.models.enums import ExerciseType
+from app.services.language_availability_service import validate_enabled_language_codes
 from app.services.platform_config.exercise_defaults import EXERCISE_FLOW_NAMES
 from app.services.platform_config.registry import PlatformConfigKey, meta_for_key
 
@@ -58,7 +60,23 @@ class ExerciseFlowsConfig(BaseModel):
         return data
 
 
-def validate_config_value(key: str, value: Any) -> Any:
+class EnabledLanguageCodesConfig(BaseModel):
+    codes: list[str] = Field(..., min_length=1)
+
+    @field_validator("codes")
+    @classmethod
+    def validate_codes(cls, v: list[str]) -> list[str]:
+        if not v:
+            raise ValueError("enabled_language_codes must not be empty")
+        return v
+
+
+def validate_config_value(
+    key: str,
+    value: Any,
+    *,
+    session: Optional[Session] = None,
+) -> Any:
     """Validate and normalize a value for the given config key. Raises ValueError."""
     meta = meta_for_key(key)
     enum_key = PlatformConfigKey(key)
@@ -103,6 +121,13 @@ def validate_config_value(key: str, value: Any) -> Any:
         if enum_key == PlatformConfigKey.EXERCISE_FLOWS:
             parsed = ExerciseFlowsConfig.model_validate(value)
             return parsed.model_dump(mode="python")
+        if enum_key == PlatformConfigKey.ENABLED_LANGUAGE_CODES:
+            if not isinstance(value, list):
+                raise ValueError("enabled_language_codes must be a list of language codes")
+            EnabledLanguageCodesConfig.model_validate({"codes": value})
+            if session is None:
+                raise ValueError("session is required to validate enabled_language_codes")
+            return validate_enabled_language_codes(session, value)
         raise ValueError(f"Unsupported json key: {key}")
 
     raise ValueError(f"Unsupported value type: {meta.value_type}")
