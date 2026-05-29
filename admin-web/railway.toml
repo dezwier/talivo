@@ -1,4 +1,5 @@
-# Combined web deploy (talivo.org + admin.talivo.org) via one Docker image.
+# Standalone admin-web Railway service.
+# Set the service root directory to admin-web (not the monorepo root).
 [build]
 builder = "DOCKERFILE"
-dockerfilePath = "deploy/railway-web/Dockerfile"
+dockerfilePath = "Dockerfile"

@@ -23,7 +23,6 @@ export function LanguageFlagImage({ code, className }: Props) {
       className={className}
       src={languageFlagUrl(normalized)}
       alt=""
-      loading="lazy"
       decoding="async"
       draggable={false}
       onError={() => setFailed(true)}
