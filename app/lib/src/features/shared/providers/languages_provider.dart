@@ -1,17 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/data/language_service.dart';
 
-/// Provider that manages languages list.
-/// Languages are loaded once on initialization and cached.
+/// Provider that manages the enabled teaching languages list from GET /languages.
 class LanguagesProvider extends ChangeNotifier {
   List<Language> _languages = [];
   bool _isLoading = false;
   String? _errorMessage;
   bool _isInitialized = false;
+  DateTime? _cachedAt;
+  Timer? _foregroundPollTimer;
+  bool _loadInFlight = false;
+
+  static const Duration cacheTtl = Duration(seconds: 60);
 
   LanguagesProvider() {
-    _loadLanguages();
+    unawaited(refresh());
   }
 
   List<Language> get languages => _languages;
@@ -28,31 +34,60 @@ class LanguagesProvider extends ChangeNotifier {
     return false;
   }
 
-  Future<void> _loadLanguages() async {
-    if (_isInitialized) return; // Already loaded
+  /// Fetch enabled languages; respects [cacheTtl] unless [force] is true.
+  Future<void> refresh({bool force = false}) async {
+    if (_loadInFlight) return;
+    if (!force &&
+        _isInitialized &&
+        _cachedAt != null &&
+        DateTime.now().difference(_cachedAt!) < cacheTtl) {
+      return;
+    }
 
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
+    _loadInFlight = true;
+    final showLoading = _languages.isEmpty;
+    if (showLoading) {
+      _isLoading = true;
+      _errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       final languages = await LanguageService.getLanguages();
       _languages = languages;
       _errorMessage = null;
       _isInitialized = true;
+      _cachedAt = DateTime.now();
     } catch (e) {
       _errorMessage = 'Failed to load languages: ${e.toString()}';
-      _languages = [];
+      if (_languages.isEmpty) {
+        _isInitialized = false;
+      }
     } finally {
+      _loadInFlight = false;
       _isLoading = false;
       notifyListeners();
     }
   }
 
-  /// Manually refresh languages (rarely needed)
-  Future<void> refresh() async {
-    _isInitialized = false;
-    await _loadLanguages();
+  void startForegroundPolling() {
+    _foregroundPollTimer ??= Timer.periodic(cacheTtl, (_) {
+      unawaited(refresh());
+    });
+  }
+
+  void stopForegroundPolling() {
+    _foregroundPollTimer?.cancel();
+    _foregroundPollTimer = null;
+  }
+
+  @override
+  void dispose() {
+    stopForegroundPolling();
+    super.dispose();
+  }
+
+  static void clearCacheForTests() {
+    // No static cache; kept for test symmetry with other services.
   }
 }
-

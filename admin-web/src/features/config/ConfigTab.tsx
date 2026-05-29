@@ -7,6 +7,7 @@ import {
   type PlatformConfigGroup,
   type PlatformConfigItem,
 } from '../../lib/contracts/adminPlatformConfigContract'
+import { EnabledLanguagesConfigField } from './EnabledLanguagesConfigField'
 
 const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   quotas: 'Quotas',
@@ -14,9 +15,17 @@ const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   notifications: 'Notifications',
   srs: 'Leitner SRS',
   exercise: 'Exercise flows',
+  languages: 'Languages',
 }
 
-const GROUP_ORDER: PlatformConfigGroup[] = ['quotas', 'ai', 'notifications', 'srs', 'exercise']
+const GROUP_ORDER: PlatformConfigGroup[] = [
+  'languages',
+  'quotas',
+  'ai',
+  'notifications',
+  'srs',
+  'exercise',
+]
 
 const EXERCISE_FLOW_KEYS = ['new', 'learned', 'practice_swipe', 'drawer_single'] as const
 
@@ -52,11 +61,15 @@ export function ConfigTab() {
 
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [exerciseDraft, setExerciseDraft] = useState<Record<string, string>>({})
+  const [languagesDraft, setLanguagesDraft] = useState<string[] | undefined>(undefined)
   const [saveErr, setSaveErr] = useState<string | null>(null)
   const [saveOk, setSaveOk] = useState<string | null>(null)
 
   const items = data?.items ?? []
-  const hasDraft = Object.keys(draft).length > 0 || Object.keys(exerciseDraft).length > 0
+  const hasDraft =
+    Object.keys(draft).length > 0 ||
+    Object.keys(exerciseDraft).length > 0 ||
+    languagesDraft !== undefined
 
   const byGroup = useMemo(() => {
     const map = new Map<PlatformConfigGroup, PlatformConfigItem[]>()
@@ -76,6 +89,7 @@ export function ConfigTab() {
       void queryClient.invalidateQueries({ queryKey: adminQueryKeys.platformConfig() })
       setDraft({})
       setExerciseDraft({})
+      setLanguagesDraft(undefined)
       setSaveOk('Saved.')
       setSaveErr(null)
     },
@@ -111,7 +125,7 @@ export function ConfigTab() {
     const updates: Record<string, unknown> = {}
 
     for (const item of items) {
-      if (item.key === 'exercise_flows') continue
+      if (item.key === 'exercise_flows' || item.key === 'enabled_language_codes') continue
       if (!(item.key in draft)) continue
       const raw = draft[item.key].trim()
       if (item.type === 'int') {
@@ -165,6 +179,7 @@ export function ConfigTab() {
         return next
       })
       if (key === 'exercise_flows') setExerciseDraft({})
+      if (key === 'enabled_language_codes') setLanguagesDraft(undefined)
       setSaveOk(`Reset ${key} to default.`)
     } catch (e: unknown) {
       setSaveErr(errMessage(e))
@@ -232,6 +247,23 @@ export function ConfigTab() {
             <Fragment key={group}>
               <h3 className="config-group-heading">{GROUP_LABELS[group]}</h3>
               {groupItems.map((item) => {
+                if (item.key === 'enabled_language_codes') {
+                  return (
+                    <EnabledLanguagesConfigField
+                      key={item.key}
+                      item={item}
+                      draft={languagesDraft}
+                      onDraftChange={(next) => {
+                        setLanguagesDraft(next)
+                        setSaveOk(null)
+                      }}
+                      onReset={() => onResetKey(item.key)}
+                      onSaveOk={setSaveOk}
+                      onSaveErr={setSaveErr}
+                    />
+                  )
+                }
+
                 if (item.key === 'exercise_flows') {
                   return (
                     <article key={item.key} className="config-field-card config-field-card--wide">

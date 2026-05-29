@@ -547,8 +547,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer2<AuthProvider, SplashHoldProvider>(
-      builder: (context, auth, splashHold, _) {
+    return Consumer3<AuthProvider, SplashHoldProvider, LanguagesProvider>(
+      builder: (context, auth, splashHold, languagesProvider, _) {
         _markShellReadyTrace();
         _markSplashDismissedTrace(splashHold);
         _markInitialTabInteractiveTrace();
@@ -564,7 +564,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         }
         _refreshNotificationsOnColdStartIfNeeded(auth);
         final l10n = AppLocalizations.of(context)!;
-        final needsLanguageSetup = _syncLanguageGateSplash(auth);
+        final needsLanguageSetup = _syncLanguageGateSplash(auth, languagesProvider);
         final List<String> screenTitles = [
           l10n.navCreate,
           l10n.navCards,

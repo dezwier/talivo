@@ -3,6 +3,7 @@ from sqlmodel import Session, select
 from app.core.database import get_session
 from app.models.models import Language, LanguageScript, Script
 from app.services.audio_service import language_has_tts_support
+from app.services.language_availability_service import get_enabled_language_codes
 from app.schemas.language import (
     LanguagesResponse,
     LanguageResponse,
@@ -19,6 +20,8 @@ async def get_languages(
 ):
     """Get all available languages."""
     languages = session.exec(select(Language)).all()
+    enabled = get_enabled_language_codes(session)
+    languages = [lang for lang in languages if lang.code in enabled]
     return LanguagesResponse(
         languages=[
             LanguageResponse(

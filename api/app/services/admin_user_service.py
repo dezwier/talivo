@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from app.models.language import Language
 from app.models.user import User
+from app.services.language_availability_service import assert_language_enabled
 from app.services.subscription_service import (
     grant_legacy_subscription,
     revoke_user_subscriber_access,
@@ -43,6 +44,7 @@ def _validate_language_code(session: Session, code: str, *, field: str) -> str:
     normalized = code.strip()
     if not normalized:
         raise ValueError(f"{field} is required")
+    normalized = assert_language_enabled(session, normalized, field=field)
     language = session.exec(select(Language).where(Language.code == normalized)).first()
     if not language:
         raise ValueError(f"Invalid language code: {normalized}")

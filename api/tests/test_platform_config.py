@@ -3,13 +3,13 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.app_setting import AppSetting
-from app.models.models import User
+from app.models.models import Language, User
 from app.services.platform_config import (
     PlatformConfigKey,
     apply_patch,
@@ -29,6 +29,7 @@ from app.services.platform_config import (
 )
 from app.services.platform_config.service import _DEFAULT_GRAMMAR_ARTICLE_MODEL
 from app.services.platform_config.registry import REGISTRY
+from app.services.language_availability_service import get_enabled_language_codes
 
 
 def _admin_headers(session: Session) -> dict:
@@ -237,3 +238,80 @@ def test_admin_patch_unknown_key_400(client: TestClient):
         json={"updates": {"not_a_real_key": 1}},
     )
     assert resp.status_code == 400
+
+
+def test_enabled_language_codes_default_is_all_catalog():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
+            session.add(Language(code="fr", name="French"))
+        session.commit()
+        enabled = get_enabled_language_codes(session)
+        assert "en" in enabled
+        assert "fr" in enabled
+
+
+def test_enabled_language_codes_patch_and_reset(client: TestClient):
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        headers, admin_id = _admin_headers(session)
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
+            session.add(Language(code="fr", name="French"))
+        session.commit()
+
+    patch_resp = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]}},
+    )
+    assert patch_resp.status_code == 200
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        assert get_enabled_language_codes(session) == frozenset({"en"})
+
+    revert = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: None}},
+    )
+    assert revert.status_code == 200
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        enabled = get_enabled_language_codes(session)
+        assert "en" in enabled
+        assert "fr" in enabled
+
+
+def test_enabled_language_codes_rejects_unknown_code():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        with pytest.raises(ValueError, match="Unknown language code"):
+            apply_patch(
+                session,
+                {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["zz"]},
+                admin_user_id=admin_id,
+            )
+
+
+def test_admin_list_shows_all_codes_as_effective_when_default(client: TestClient):
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        headers, _ = _admin_headers(session)
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
+            session.add(Language(code="fr", name="French"))
+        session.commit()
+
+    get_resp = client.get("/api/v1/admin/platform-config", headers=headers)
+    assert get_resp.status_code == 200
+    by_key = {i["key"]: i for i in get_resp.json()["items"]}
+    item = by_key[PlatformConfigKey.ENABLED_LANGUAGE_CODES.value]
+    assert item["source"] == "default"
+    assert "en" in item["effective"]
+    assert "fr" in item["effective"]

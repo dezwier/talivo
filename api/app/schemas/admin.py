@@ -74,6 +74,19 @@ class UserDimensionsResponse(BaseModel):
     learning_languages: List[ExerciseDimensionsLanguageRow]
 
 
+class LanguageCatalogRow(BaseModel):
+    """Teaching language in the catalog (admin config checklist)."""
+
+    code: str
+    name: str
+
+
+class LanguageCatalogResponse(BaseModel):
+    """All teaching languages for admin configuration."""
+
+    languages: List[LanguageCatalogRow]
+
+
 class UsersOverTimeResponse(BaseModel):
     """Daily new user counts (by created_at)."""
 

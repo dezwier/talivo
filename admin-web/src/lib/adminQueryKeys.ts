@@ -168,6 +168,8 @@ export const adminQueryKeys = {
 
   platformConfig: () => ['admin', 'platform-config'] as const,
 
+  languagesCatalog: () => ['admin', 'languages-catalog'] as const,
+
   reportList: (
     from: string,
     to: string,

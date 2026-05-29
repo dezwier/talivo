@@ -246,6 +246,10 @@ def list_for_admin(session: Session) -> list[dict[str, Any]]:
         default = _default_for(meta)
         has_override = key in overrides
         effective = overrides[key] if has_override else default
+        if enum_key == PlatformConfigKey.ENABLED_LANGUAGE_CODES and not has_override:
+            from app.services.language_availability_service import all_language_codes
+
+            effective = sorted(all_language_codes(session))
         row = session.get(AppSetting, key) if has_override else None
         resolved = _resolved_effective_for_admin(enum_key, effective)
         items.append(
@@ -292,7 +296,7 @@ def apply_patch(
                 session.delete(row)
             continue
 
-        normalized = validate_config_value(key, value)
+        normalized = validate_config_value(key, value, session=session)
         row = session.get(AppSetting, key)
         payload = _serialize_for_storage(normalized)
         if row is None:
