@@ -8,7 +8,7 @@ import 'package:archipelago/src/features/dictionary/data/grammar_breakdown_servi
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helpers.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
@@ -176,15 +176,19 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
           children: [
             // Show learning or native language based on state
             if (_showingLearningLanguage) ...[
-              // Learning Term: Elvish = Tengwar only (Ring script); else Latin term. Emoji + audio unchanged.
+              // Learning Term: Elvish = Tengwar only (Ring script); else Latin term.
               Text.rich(
                 TextSpan(
                   children: [
-                    TextSpan(
-                      text: '${LanguageEmoji.getEmoji(learningLanguageCode)} ',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: LanguageFlagWidget(
+                          languageCode: learningLanguageCode,
+                          size: 20,
+                        ),
+                      ),
                     ),
                     ...textSpansForSingleScriptPhrase(
                       learningLanguageCode == 'ev'
@@ -363,11 +367,15 @@ class _ConceptContentCardWidgetState extends State<ConceptContentCardWidget>
                 Text.rich(
                   TextSpan(
                     children: [
-                      TextSpan(
-                        text: '${LanguageEmoji.getEmoji(nativeLanguageCode)} ',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: LanguageFlagWidget(
+                            languageCode: nativeLanguageCode,
+                            size: 20,
+                          ),
+                        ),
                       ),
                       ...textSpansForSingleScriptPhrase(
                         nativeLanguageCode == 'ev'

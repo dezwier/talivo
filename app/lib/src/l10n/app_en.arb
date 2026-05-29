@@ -279,10 +279,6 @@
   "createLoggedOutCaption": "Login to create your cards",
   "createLoggedOutCaptionPlaceholder": "Create your own cards",
   "createCardButton": "Create Card",
-  "createCardCreatedInConnector": "and ",
-  "createCardCreatedInPrefix": "This card will be created in ",
-  "createCardsCreatedInPrefix": "These cards will be created in ",
-  "createCardCreatedInSuffix": " Update your languages in Profile > Settings.",
   "createCardTitle": "Create cards",
   "createCardsButton": "Create Cards",
   "createDrawerIncompleteSlot": "1 card needs an image and/or caption.",
@@ -345,7 +341,6 @@
   "dictionaryExportFlashcardsTitle": "Export Cards",
   "dictionaryExportFrontLabel": "Front:",
   "dictionaryExportWhatWillBeExported": "What will be exported?",
-  "dictionaryExporting": "Exporting…",
   "dictionaryExportPreparingHint": "Export is prepared. You will be notified when available. You can close this drawer.",
   "dictionaryExportWeeklyLimitReached": "As a free user you can export up to {limit} per week. Get premium for unlimited exports and custom card design.",
   "@dictionaryExportWeeklyLimitReached": {

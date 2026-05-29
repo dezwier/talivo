@@ -446,19 +446,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createCardButton => 'Create Card';
 
   @override
-  String get createCardCreatedInConnector => 'and ';
-
-  @override
-  String get createCardCreatedInPrefix => 'This card will be created in ';
-
-  @override
-  String get createCardsCreatedInPrefix => 'These cards will be created in ';
-
-  @override
-  String get createCardCreatedInSuffix =>
-      ' Update your languages in Profile > Settings.';
-
-  @override
   String get createCardTitle => 'Create cards';
 
   @override
@@ -649,9 +636,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dictionaryExportWhatWillBeExported => 'What will be exported?';
-
-  @override
-  String get dictionaryExporting => 'Exporting…';
 
   @override
   String get dictionaryExportPreparingHint =>
