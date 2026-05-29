@@ -265,10 +265,6 @@
   "createLoggedOutCaption": "Log in om je kaarten te maken",
   "createLoggedOutCaptionPlaceholder": "Maak je eigen kaarten",
   "createCardButton": "Kaart maken",
-  "createCardCreatedInConnector": "en ",
-  "createCardCreatedInPrefix": "Deze kaart wordt gemaakt in ",
-  "createCardsCreatedInPrefix": "Deze kaarten worden gemaakt in ",
-  "createCardCreatedInSuffix": " Wijzig je talen in Profiel > Instellingen.",
   "createCardTitle": "Maak één of meerdere kaarten",
   "createCardsButton": "Kaarten maken",
   "createDrawerIncompleteSlot": "1 kaart heeft een afbeelding en/of onderschrift nodig.",
@@ -331,7 +327,6 @@
   "dictionaryExportFlashcardsTitle": "Flashcards exporteren",
   "dictionaryExportFrontLabel": "Voorkant:",
   "dictionaryExportWhatWillBeExported": "Wat wordt geëxporteerd?",
-  "dictionaryExporting": "Exporteren…",
   "dictionaryExportPreparingHint": "Export wordt voorbereid. Je krijgt een melding wanneer deze beschikbaar is. Je kunt dit venster sluiten.",
   "dictionaryExportWeeklyLimitReached": "Als gratis gebruiker kun je maximaal {limit} per week exporteren. Word premium voor onbeperkt exporteren en aangepast kaartontwerp.",
   "@dictionaryExportWeeklyLimitReached": {

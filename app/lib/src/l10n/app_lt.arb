@@ -265,10 +265,6 @@
   "createLoggedOutCaption": "Prisijunkite, kad kurtumėte korteles",
   "createLoggedOutCaptionPlaceholder": "Kurkite savo korteles",
   "createCardButton": "Sukurti kortelę",
-  "createCardCreatedInConnector": "ir ",
-  "createCardCreatedInPrefix": "Ši kortelė bus sukurta ",
-  "createCardsCreatedInPrefix": "Šios kortelės bus sukurtos ",
-  "createCardCreatedInSuffix": " Atnaujinkite kalbas skiltyje Profilis > Nustatymai.",
   "createCardTitle": "Kurti vieną ar kelias korteles",
   "createCardsButton": "Sukurti korteles",
   "createDrawerIncompleteSlot": "1 kortelei reikia nuotraukos ir/arba antraštės.",
@@ -331,7 +327,6 @@
   "dictionaryExportFlashcardsTitle": "Eksportuoti korteles",
   "dictionaryExportFrontLabel": "Priekis:",
   "dictionaryExportWhatWillBeExported": "Kas bus eksportuota?",
-  "dictionaryExporting": "Eksportuojama…",
   "dictionaryExportPreparingHint": "Eksportas paruoštas. Gausite pranešimą, kai failas bus pasiekiamas. Galite uždaryti šį langą.",
   "dictionaryExportWeeklyLimitReached": "Kaip nemokamas vartotojas galite eksportuoti iki {limit} per savaitę. Naudokite premium neribotam eksportavimui ir pritaikytiems kortelių dizainams.",
   "@dictionaryExportWeeklyLimitReached": {

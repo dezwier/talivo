@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
 
 /// Language codes that have a PNG asset in assets/languages/.
 const Set<String> _codesWithAssets = {
@@ -20,7 +19,7 @@ const Set<String> _codesWithAssets = {
   'hy', 'ka', 'eu', 'tg', 'ky', 'tk', 'bo', 'ia', 'la',
 };
 
-/// Shows a language flag as an image when available, otherwise the emoji fallback.
+/// Shows a language flag PNG from assets/languages/, or a neutral icon if missing.
 class LanguageFlagWidget extends StatelessWidget {
   final String languageCode;
   final double size;
@@ -46,9 +45,10 @@ class LanguageFlagWidget extends StatelessWidget {
     }
     return _framedFlag(
       context,
-      Text(
-        LanguageEmoji.getEmoji(languageCode),
-        style: TextStyle(fontSize: size, height: 1.0),
+      Icon(
+        Icons.language,
+        size: size,
+        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
       ),
     );
   }

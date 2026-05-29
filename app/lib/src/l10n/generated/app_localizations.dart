@@ -874,30 +874,6 @@ abstract class AppLocalizations {
   /// **'Create Card'**
   String get createCardButton;
 
-  /// No description provided for @createCardCreatedInConnector.
-  ///
-  /// In en, this message translates to:
-  /// **'and '**
-  String get createCardCreatedInConnector;
-
-  /// No description provided for @createCardCreatedInPrefix.
-  ///
-  /// In en, this message translates to:
-  /// **'This card will be created in '**
-  String get createCardCreatedInPrefix;
-
-  /// No description provided for @createCardsCreatedInPrefix.
-  ///
-  /// In en, this message translates to:
-  /// **'These cards will be created in '**
-  String get createCardsCreatedInPrefix;
-
-  /// No description provided for @createCardCreatedInSuffix.
-  ///
-  /// In en, this message translates to:
-  /// **' Update your languages in Profile > Settings.'**
-  String get createCardCreatedInSuffix;
-
   /// No description provided for @createCardTitle.
   ///
   /// In en, this message translates to:
@@ -1227,12 +1203,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'What will be exported?'**
   String get dictionaryExportWhatWillBeExported;
-
-  /// No description provided for @dictionaryExporting.
-  ///
-  /// In en, this message translates to:
-  /// **'Exporting…'**
-  String get dictionaryExporting;
 
   /// No description provided for @dictionaryExportPreparingHint.
   ///

@@ -40,7 +40,6 @@ Then run: `cd api && alembic upgrade head`
 ## 4. App code
 
 - **Flag widget:** In `app/lib/src/common_widgets/language_flag_widget.dart`, add `'<code>'` to the `_codesWithAssets` set.
-- **Emoji fallback:** In `app/lib/src/utils/language_emoji.dart`, add `'<code>': '🇺🇳'` (or the right flag emoji) to `emojiMap`.
 - **Display name:** In `app/lib/src/utils/language_display_name.dart`, add a `case '<code>': return l10n.langXy;` and use the l10n key you add below.
 
 ---
@@ -66,7 +65,6 @@ Then run: `cd app && flutter gen-l10n`
 | Prompt name | `api/app/services/prompt_service.py` → `LANGUAGE_CODE_TO_NAME` |
 | TTS (optional) | `api/app/services/audio_service.py` → `language_map`, `voice_map` |
 | Flag in UI | `app/.../language_flag_widget.dart` → `_codesWithAssets` |
-| Emoji fallback | `app/.../language_emoji.dart` → `emojiMap` |
 | Display name | `app/.../language_display_name.dart` → new `case` + `l10n.langXy` |
 | l10n strings | `app/lib/src/l10n/app_*.arb` → `"langXy": "Name"` |
 | Regenerate l10n | `cd app && flutter gen-l10n` |

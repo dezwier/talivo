@@ -446,19 +446,6 @@ class AppLocalizationsLt extends AppLocalizations {
   String get createCardButton => 'Sukurti kortelę';
 
   @override
-  String get createCardCreatedInConnector => 'ir ';
-
-  @override
-  String get createCardCreatedInPrefix => 'Ši kortelė bus sukurta ';
-
-  @override
-  String get createCardsCreatedInPrefix => 'Šios kortelės bus sukurtos ';
-
-  @override
-  String get createCardCreatedInSuffix =>
-      ' Atnaujinkite kalbas skiltyje Profilis > Nustatymai.';
-
-  @override
   String get createCardTitle => 'Kurti vieną ar kelias korteles';
 
   @override
@@ -651,9 +638,6 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get dictionaryExportWhatWillBeExported => 'Kas bus eksportuota?';
-
-  @override
-  String get dictionaryExporting => 'Eksportuojama…';
 
   @override
   String get dictionaryExportPreparingHint =>

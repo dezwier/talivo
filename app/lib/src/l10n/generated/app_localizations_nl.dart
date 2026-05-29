@@ -445,19 +445,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get createCardButton => 'Kaart maken';
 
   @override
-  String get createCardCreatedInConnector => 'en ';
-
-  @override
-  String get createCardCreatedInPrefix => 'Deze kaart wordt gemaakt in ';
-
-  @override
-  String get createCardsCreatedInPrefix => 'Deze kaarten worden gemaakt in ';
-
-  @override
-  String get createCardCreatedInSuffix =>
-      ' Wijzig je talen in Profiel > Instellingen.';
-
-  @override
   String get createCardTitle => 'Maak één of meerdere kaarten';
 
   @override
@@ -649,9 +636,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get dictionaryExportWhatWillBeExported => 'Wat wordt geëxporteerd?';
-
-  @override
-  String get dictionaryExporting => 'Exporteren…';
 
   @override
   String get dictionaryExportPreparingHint =>

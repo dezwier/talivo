@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:archipelago/src/utils/language_emoji.dart';
+import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/utils/tengwar_transcribe.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:archipelago/src/utils/learning_font_sizing_context_builder.dart';
@@ -230,24 +230,15 @@ class _SelectableConceptCardWidgetState
                             Text.rich(
                               TextSpan(
                                 children: [
-                                  // Flag emoji at start
-                                  TextSpan(
-                                    text:
-                                        '${LanguageEmoji.getEmoji(learningLanguageCode)} ',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                          color: widget.isSelected &&
-                                                  !widget.hasAnswered
-                                              ? Theme.of(context)
-                                                  .colorScheme
-                                                  .onPrimaryContainer
-                                              : Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface,
-                                        ),
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: LanguageFlagWidget(
+                                        languageCode: learningLanguageCode,
+                                        size: 16,
+                                      ),
+                                    ),
                                   ),
                                   // Title: Elvish = Tengwar only; else Latin. IPA stays IPA.
                                   ...textSpansForSingleScriptPhrase(
@@ -320,28 +311,19 @@ class _SelectableConceptCardWidgetState
                               ),
                             ],
                           ] else ...[
-                            // Description mode: Flag emoji + description text
+                            // Description mode: flag + description text
                             Text.rich(
                               TextSpan(
                                 children: [
-                                  // Flag emoji at start
-                                  TextSpan(
-                                    text:
-                                        '${LanguageEmoji.getEmoji(learningLanguageCode)} ',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall
-                                        ?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                          color: widget.isSelected &&
-                                                  !widget.hasAnswered
-                                              ? Theme.of(context)
-                                                  .colorScheme
-                                                  .onPrimaryContainer
-                                              : Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface,
-                                        ),
+                                  WidgetSpan(
+                                    alignment: PlaceholderAlignment.middle,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: LanguageFlagWidget(
+                                        languageCode: learningLanguageCode,
+                                        size: 16,
+                                      ),
+                                    ),
                                   ),
                                   // Description: Elvish = Tengwar only; else Latin
                                   ...textSpansForSingleScriptPhrase(
