@@ -1,7 +1,7 @@
 name: archipelago
 description: A language learning app with flashcards
 publish_to: 'none'
-version: 1.0.17+33
+version: 1.0.18+34
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -80,11 +80,11 @@ flutter:
         - asset: assets/fonts/tt_ramillas/TT Ramillas Trial Italic.ttf
           style: italic
 
-# Launcher: use square cover asset so Android circle is fully filled (no white). Generate with:
-#   dart run tool/generate_launcher_square.dart
-#   dart run flutter_launcher_icons
+# Launcher icons:
+# - Android: dart run tool/generate_android_launcher_day_night.dart
+# - iOS: dart run flutter_launcher_icons (uses app_logo_launcher_square.png)
 flutter_launcher_icons:
-  android: true
+  android: false
   ios: true
   image_path: "assets/images/app_logo_launcher_square.png"
   min_sdk_android: 21
