@@ -15,6 +15,7 @@ class AppHomeBottomNav extends StatelessWidget {
     required this.onTap,
     required this.l10n,
     this.iosBottomInsetCap = 24,
+    this.androidBottomInsetExtra = 4,
     this.iosNavTopWhitespace = 8,
     this.navPulseDuration = const Duration(milliseconds: 920),
   });
@@ -24,6 +25,7 @@ class AppHomeBottomNav extends StatelessWidget {
   final ValueChanged<int> onTap;
   final AppLocalizations l10n;
   final double iosBottomInsetCap;
+  final double androidBottomInsetExtra;
   final double iosNavTopWhitespace;
   final Duration navPulseDuration;
 
@@ -50,9 +52,11 @@ class AppHomeBottomNav extends StatelessWidget {
     final mediaQuery = MediaQuery.of(context);
     final theme = Theme.of(context);
     final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     final navBackgroundColor = theme.bottomNavigationBarTheme.backgroundColor ??
         theme.colorScheme.surface;
     final isIPhoneWithBottomInset = isIos && mediaQuery.padding.bottom > 0;
+    final systemBottomInset = mediaQuery.viewPadding.bottom;
     final nav = isIos
         ? CupertinoTabBar(
             currentIndex: currentIndex,
@@ -117,7 +121,11 @@ class AppHomeBottomNav extends StatelessWidget {
             ],
           );
 
-    final bottomInset = isIPhoneWithBottomInset ? iosBottomInsetCap : 0.0;
+    final bottomInset = isIPhoneWithBottomInset
+        ? iosBottomInsetCap
+        : isAndroid
+            ? systemBottomInset + androidBottomInsetExtra
+            : 0.0;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: navBackgroundColor,

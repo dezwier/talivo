@@ -1,8 +1,7 @@
 // ignore_for_file: avoid_print
 //
-// Generates a square launcher asset by center-cropping the logo to fill the square
-// (zoom-in / cover). Use this so the Android launcher circle is fully filled by
-// the image with no white background.
+// Generates a square launcher asset for iOS (flutter_launcher_icons).
+// Android uses adaptive icons instead: dart run tool/generate_android_launcher_day_night.dart
 //
 // Run from app directory: dart run tool/generate_launcher_square.dart
 // Then run: dart run flutter_launcher_icons
