@@ -38,8 +38,12 @@ def resolve_owned_by_user_id(
     concept: Concept,
     lemma_src: Optional[Lemma],
     lemma_tgt: Optional[Lemma],
-) -> int:
-    """Pick the user to attribute ownership using latest updated_at among concept and lemmas."""
+) -> Optional[int]:
+    """Pick the user to attribute ownership using latest updated_at among concept and lemmas.
+
+    The result can be null after the creator account is deleted; shared concepts
+    and lemmas are retained with user audit FKs cleared.
+    """
     z = datetime.min
     # Naive comparison: DB stores naive UTC for most timestamps
     def ts(dt: Optional[datetime]) -> datetime:

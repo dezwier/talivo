@@ -30,7 +30,7 @@ type ReportItem = {
   created_at: string
   image_url: string | null
   reported_by_user_id: number
-  owned_by_user_id: number
+  owned_by_user_id: number | null
 }
 
 type ListResponse = { items: ReportItem[]; total: number }
