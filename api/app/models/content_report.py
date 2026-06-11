@@ -16,7 +16,7 @@ class ContentReport(SQLModel, table=True):
     report_target_type: str = Field(default="card", max_length=16)
     reported_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
     reported_by_user_id: int = Field(foreign_key="user.id")
-    owned_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
+    owned_by_user_id: int = Field(foreign_key="user.id")
     reason_text: Optional[str] = None
     reason_code: str = Field(max_length=64)
     status: str = Field(default="new", max_length=32)

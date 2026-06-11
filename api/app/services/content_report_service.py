@@ -38,7 +38,7 @@ def resolve_owned_by_user_id(
     concept: Concept,
     lemma_src: Optional[Lemma],
     lemma_tgt: Optional[Lemma],
-) -> int:
+) -> Optional[int]:
     """Pick the user to attribute ownership using latest updated_at among concept and lemmas."""
     z = datetime.min
     # Naive comparison: DB stores naive UTC for most timestamps
@@ -197,7 +197,10 @@ def create_content_report(
             session, concept_id, lemma_source_id, lemma_target_id
         )
         assert concept is not None
-        owned_by = resolve_owned_by_user_id(concept, lemma_src, lemma_tgt)
+        owned_by = (
+            resolve_owned_by_user_id(concept, lemma_src, lemma_tgt)
+            or reported_by_user_id
+        )
     else:
         owned_by = reported_user_id
 

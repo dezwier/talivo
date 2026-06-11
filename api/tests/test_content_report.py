@@ -1,9 +1,13 @@
 """Content reports: GET /me for current user+concept, POST duplicate guard."""
+import uuid
+
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import Concept, ContentReport, Language, Lemma
+from app.services.user_service import delete_user_account
+from conftest import _create_user
 
 
 def _ensure_en_language(session: Session) -> None:
@@ -116,6 +120,62 @@ def test_get_me_and_post_duplicate(client: TestClient, test_user: tuple):
     body2 = r_get2.json()
     assert body2["status"] == "new"
     assert body2["reason_code"] == "other"
+
+
+def test_post_report_preserved_concept_after_owner_deletion(
+    client: TestClient, test_user: tuple
+):
+    """Reports still persist when account deletion cleared concept ownership."""
+    reporter, headers = test_user
+    suffix = uuid.uuid4().hex[:8]
+
+    with Session(engine) as session:
+        _ensure_en_language(session)
+        owner = _create_user(
+            session,
+            f"deleted_report_owner_{suffix}",
+            f"deleted_report_owner_{suffix}@example.com",
+        )
+        concept = Concept(user_id=owner.id, term=f"orphan_report_{suffix}")
+        session.add(concept)
+        session.flush()
+        src = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            updated_by_user_id=owner.id,
+        )
+        tgt = Lemma(
+            concept_id=concept.id,
+            language_code="nl",
+            updated_by_user_id=owner.id,
+        )
+        session.add(src)
+        session.add(tgt)
+        session.commit()
+        owner_id = owner.id
+        cid, sid, tid = concept.id, src.id, tgt.id
+
+    with Session(engine) as session:
+        delete_user_account(session, owner_id)
+
+    response = client.post(
+        "/api/v1/content-reports",
+        data={
+            "concept_id": str(cid),
+            "lemma_source_id": str(sid),
+            "lemma_target_id": str(tid),
+            "reason_code": "incorrect_or_misleading",
+            "reason_text": "the card survived owner deletion",
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 201
+    with Session(engine) as session:
+        report = session.get(ContentReport, response.json()["id"])
+        assert report is not None
+        assert report.concept_id == cid
+        assert report.owned_by_user_id == reporter.id
 
 
 def test_get_me_screenshot_without_image_returns_404(
