@@ -10,6 +10,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.models import (
     Concept,
+    ContentReport,
     GrammarBreakdown,
     GrammarCatalog,
     GrammarCatalogLemma,
@@ -193,6 +194,59 @@ def test_delete_concept_with_lemma_script_and_word_succeeds(
             session.exec(select(LemmaWord).where(LemmaWord.lemma_id == lemma_id)).first()
             is None
         )
+
+
+def test_delete_concept_removes_content_reports(
+    client: TestClient,
+    test_user: tuple,
+):
+    """DELETE concept succeeds when pending reports reference its lemmas."""
+    user, headers = test_user
+    suffix = uuid.uuid4().hex[:8]
+
+    with Session(engine) as session:
+        reporter = _create_user(
+            session, f"reporter_{suffix}", f"reporter_{suffix}@example.com"
+        )
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+            session.flush()
+        if session.exec(select(Language).where(Language.code == "nl")).first() is None:
+            session.add(Language(code="nl", name="Dutch"))
+            session.flush()
+
+        concept = Concept(user_id=user.id, term=f"reported_delete_{suffix}")
+        session.add(concept)
+        session.flush()
+        src = Lemma(concept_id=concept.id, language_code="en")
+        tgt = Lemma(concept_id=concept.id, language_code="nl")
+        session.add(src)
+        session.add(tgt)
+        session.flush()
+        report = ContentReport(
+            concept_id=concept.id,
+            lemma_source_id=src.id,
+            lemma_target_id=tgt.id,
+            reported_by_user_id=reporter.id,
+            owned_by_user_id=user.id,
+            reason_code="spam",
+            report_target_type="card",
+        )
+        session.add(report)
+        session.commit()
+        concept_id = concept.id
+        src_id = src.id
+        tgt_id = tgt.id
+        report_id = report.id
+
+    response = client.delete(f"/api/v1/concepts/{concept_id}", headers=headers)
+    assert response.status_code == 204
+
+    with Session(engine) as session:
+        assert session.get(ContentReport, report_id) is None
+        assert session.get(Concept, concept_id) is None
+        assert session.get(Lemma, src_id) is None
+        assert session.get(Lemma, tgt_id) is None
 
 
 def test_admin_update_concept_preserves_other_users_topic(client: TestClient):

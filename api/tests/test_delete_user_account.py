@@ -135,3 +135,38 @@ def test_delete_account_endpoint_succeeds_with_concept_audit_refs(
         assert concept is not None
         assert concept.user_id is None
         assert concept.updated_by_user_id is None
+
+
+def test_delete_all_data_endpoint_removes_reports_for_deleted_concepts(
+    client: TestClient, test_user
+):
+    user, headers = test_user
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        reporter = _create_user(
+            session, f"reset_rep_{suffix}", f"reset_rep_{suffix}@example.com"
+        )
+        _ensure_learning_language_and_script(session, user.id)
+        concept_id, lemma_id = _create_concept_unit(
+            session, user.id, f"reset_reported_{suffix}", with_user_lemma_script=False
+        )
+        report = ContentReport(
+            concept_id=concept_id,
+            lemma_source_id=lemma_id,
+            reported_by_user_id=reporter.id,
+            owned_by_user_id=user.id,
+            reason_code="spam",
+            report_target_type="card",
+        )
+        session.add(report)
+        session.commit()
+        report_id = report.id
+
+    response = client.delete("/api/v1/auth/all-data", headers=headers)
+    assert response.status_code == 204
+
+    with Session(engine) as session:
+        assert session.get(User, user.id) is not None
+        assert session.get(ContentReport, report_id) is None
+        assert session.get(Concept, concept_id) is None
+        assert session.get(Lemma, lemma_id) is None

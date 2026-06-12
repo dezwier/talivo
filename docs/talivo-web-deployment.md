@@ -48,10 +48,10 @@ In Namecheap -> Domain -> Advanced DNS:
 
 ## 4) API configuration
 
-Set API CORS to include both public origins:
+Set API CORS to include all public web origins:
 
 ```text
-https://talivo.org,https://admin.talivo.org
+https://talivo.org,https://www.talivo.org,https://admin.talivo.org
 ```
 
 ## 5) Feedback email delivery (`POST /api/v1/feedback`)
