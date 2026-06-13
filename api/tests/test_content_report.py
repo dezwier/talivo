@@ -1,9 +1,12 @@
 """Content reports: GET /me for current user+concept, POST duplicate guard."""
+import uuid
+
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import Concept, ContentReport, Language, Lemma
+from conftest import _create_user
 
 
 def _ensure_en_language(session: Session) -> None:
@@ -158,3 +161,51 @@ def test_get_me_screenshot_without_image_returns_404(
         headers=headers,
     )
     assert r_shot.status_code == 404
+
+
+def test_user_report_ignores_supplied_concept_id(
+    client: TestClient, test_user: tuple
+):
+    reporter, headers = test_user
+    suffix = uuid.uuid4().hex[:8]
+
+    with Session(engine) as session:
+        target = _create_user(
+            session,
+            f"reported_user_{suffix}",
+            f"reported_user_{suffix}@example.com",
+        )
+        concept = Concept(user_id=reporter.id, term=f"user_report_card_{suffix}")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+        target_id = target.id
+        concept_id = concept.id
+
+    response = client.post(
+        "/api/v1/content-reports",
+        data={
+            "report_target_type": "user",
+            "reported_user_id": str(target_id),
+            "concept_id": str(concept_id),
+            "reason_code": "harassment_or_abuse",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 201
+    report_id = response.json()["id"]
+
+    with Session(engine) as session:
+        report = session.get(ContentReport, report_id)
+        assert report is not None
+        assert report.report_target_type == "user"
+        assert report.concept_id is None
+        assert report.reported_user_id == target_id
+
+    card_lookup = client.get(
+        "/api/v1/content-reports/me",
+        params={"concept_id": concept_id},
+        headers=headers,
+    )
+    assert card_lookup.status_code == 200
+    assert card_lookup.text.strip() == "null"

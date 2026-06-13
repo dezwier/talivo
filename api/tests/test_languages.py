@@ -214,3 +214,42 @@ def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
     )
     assert response.status_code == 400
     assert "not enabled" in response.json()["detail"].lower()
+
+
+def test_register_rejects_disabled_learning_language(client: TestClient):
+    reset_cache_for_tests()
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
+            session.add(Language(code="fr", name="French"))
+            session.commit()
+        admin = User(
+            username=f"lang_reg_admin_{suffix}",
+            email=f"lang_reg_admin_{suffix}@example.com",
+            password=User.hash_password("password123"),
+            lang_native="en",
+            lang_learning="",
+            is_admin=True,
+        )
+        session.add(admin)
+        session.commit()
+        session.refresh(admin)
+        apply_patch(
+            session,
+            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+            admin_user_id=admin.id,
+        )
+    reset_cache_for_tests()
+
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "username": f"disabled_lang_{suffix}",
+            "email": f"disabled_lang_{suffix}@example.com",
+            "password": "password123",
+            "native_language": "en",
+            "learning_language": "fr",
+        },
+    )
+    assert response.status_code == 400
+    assert "not enabled" in response.json()["detail"].lower()

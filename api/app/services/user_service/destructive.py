@@ -17,7 +17,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Dict
 
-from sqlalchemy import delete, update
+from sqlalchemy import update
 from sqlmodel import Session, select
 
 from app.models.models import (
@@ -74,18 +74,22 @@ def _detach_user_from_shared_content(session: Session, user_id: int) -> None:
     session.flush()
 
 
-def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
-    """Remove moderation rows that reference this user (owned_by is NOT NULL in DB).
-
-    Uses a bulk DELETE and flush so SQLAlchemy never tries to SET NULL on
-    owned_by_user_id when the user row is deleted later.
-    """
+def _detach_content_reports_for_user(session: Session, user_id: int) -> None:
+    """Preserve moderation rows while removing FKs to a deleted user."""
     session.exec(
-        delete(ContentReport).where(
-            (ContentReport.reported_by_user_id == user_id)
-            | (ContentReport.owned_by_user_id == user_id)
-            | (ContentReport.reported_user_id == user_id)
-        )
+        update(ContentReport)
+        .where(ContentReport.reported_by_user_id == user_id)
+        .values(reported_by_user_id=None)
+    )
+    session.exec(
+        update(ContentReport)
+        .where(ContentReport.owned_by_user_id == user_id)
+        .values(owned_by_user_id=None)
+    )
+    session.exec(
+        update(ContentReport)
+        .where(ContentReport.reported_user_id == user_id)
+        .values(reported_user_id=None)
     )
     session.flush()
 
@@ -154,8 +158,7 @@ def delete_user_account(session: Session, user_id: int) -> None:
 
     firebase_uid = (user.firebase_uid or "").strip() or None
 
-    # Must run before detaching/deleting user: owned_by_user_id is NOT NULL in Postgres.
-    _delete_content_reports_for_user(session, user_id)
+    _detach_content_reports_for_user(session, user_id)
     _detach_user_from_shared_content(session, user_id)
 
     user_lemma_scripts = session.exec(

@@ -15,7 +15,7 @@ class ContentReport(SQLModel, table=True):
     lemma_target_id: Optional[int] = Field(default=None, foreign_key="lemma.id")
     report_target_type: str = Field(default="card", max_length=16)
     reported_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
-    reported_by_user_id: int = Field(foreign_key="user.id")
+    reported_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
     owned_by_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
     reason_text: Optional[str] = None
     reason_code: str = Field(max_length=64)

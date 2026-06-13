@@ -234,8 +234,8 @@ class ContentReportAdminItem(BaseModel):
     priority: Optional[int] = None
     created_at: datetime
     image_url: Optional[str] = None
-    reported_by_user_id: int
-    owned_by_user_id: int
+    reported_by_user_id: Optional[int] = None
+    owned_by_user_id: Optional[int] = None
 
 
 class ContentReportListResponse(BaseModel):
