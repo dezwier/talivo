@@ -128,6 +128,8 @@ def test_get_languages_respects_enabled_language_override(client: TestClient):
     with Session(engine) as session:
         if session.exec(select(Language).where(Language.code == "fr")).first() is None:
             session.add(Language(code="fr", name="French"))
+        if session.exec(select(Language).where(Language.code == "de")).first() is None:
+            session.add(Language(code="de", name="German"))
             session.commit()
         admin = User(
             username=f"lang_cfg_{uuid.uuid4().hex[:8]}",
@@ -142,7 +144,7 @@ def test_get_languages_respects_enabled_language_override(client: TestClient):
         session.refresh(admin)
         apply_patch(
             session,
-            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en", "fr"]},
             admin_user_id=admin.id,
         )
     reset_cache_for_tests()
@@ -150,7 +152,7 @@ def test_get_languages_respects_enabled_language_override(client: TestClient):
     response = client.get("/api/v1/languages")
     assert response.status_code == 200
     codes = {lang["code"] for lang in response.json()["languages"]}
-    assert codes == {"en"}
+    assert codes == {"en", "fr"}
 
 
 def test_admin_languages_catalog_lists_all_languages(client: TestClient):
@@ -164,9 +166,12 @@ def test_admin_languages_catalog_lists_all_languages(client: TestClient):
     with Session(engine) as session:
         admin = session.exec(select(User).where(User.is_admin == True)).first()  # noqa: E712
         assert admin is not None
+        if session.exec(select(Language).where(Language.code == "de")).first() is None:
+            session.add(Language(code="de", name="German"))
+            session.commit()
         apply_patch(
             session,
-            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en", "fr"]},
             admin_user_id=admin.id,
         )
     reset_cache_for_tests()
@@ -176,10 +181,11 @@ def test_admin_languages_catalog_lists_all_languages(client: TestClient):
     catalog_codes = {row["code"] for row in catalog.json()["languages"]}
     assert "en" in catalog_codes
     assert "fr" in catalog_codes
+    assert "de" in catalog_codes
 
     public = client.get("/api/v1/languages")
     public_codes = {row["code"] for row in public.json()["languages"]}
-    assert public_codes == {"en"}
+    assert public_codes == {"en", "fr"}
 
 
 def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
@@ -202,7 +208,7 @@ def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
         session.refresh(admin)
         apply_patch(
             session,
-            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en", "fr"]},
             admin_user_id=admin.id,
         )
     reset_cache_for_tests()
@@ -210,7 +216,7 @@ def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
     response = client.patch(
         "/api/v1/auth/update-languages",
         headers=headers,
-        json={"lang_learning": "fr"},
+        json={"lang_learning": "de"},
     )
     assert response.status_code == 400
     assert "not enabled" in response.json()["detail"].lower()

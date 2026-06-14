@@ -16,11 +16,11 @@ class LanguageService {
     } on ApiException catch (e) {
       // Log error for debugging
       debugPrint('Error fetching languages: ${e.message}');
-      return [];
+      rethrow;
     } catch (e) {
       // Log unexpected errors
       debugPrint('Unexpected error fetching languages: $e');
-      return [];
+      rethrow;
     }
   }
 }

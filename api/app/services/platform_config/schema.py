@@ -8,7 +8,10 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlmodel import Session
 
 from app.models.enums import ExerciseType
-from app.services.language_availability_service import validate_enabled_language_codes
+from app.services.language_availability_service import (
+    MIN_ENABLED_LANGUAGE_CODES,
+    validate_enabled_language_codes,
+)
 from app.services.platform_config.exercise_defaults import EXERCISE_FLOW_NAMES
 from app.services.platform_config.registry import PlatformConfigKey, meta_for_key
 
@@ -61,13 +64,15 @@ class ExerciseFlowsConfig(BaseModel):
 
 
 class EnabledLanguageCodesConfig(BaseModel):
-    codes: list[str] = Field(..., min_length=1)
+    codes: list[str] = Field(..., min_length=MIN_ENABLED_LANGUAGE_CODES)
 
     @field_validator("codes")
     @classmethod
     def validate_codes(cls, v: list[str]) -> list[str]:
-        if not v:
-            raise ValueError("enabled_language_codes must not be empty")
+        if len(v) < MIN_ENABLED_LANGUAGE_CODES:
+            raise ValueError(
+                f"enabled_language_codes must include at least {MIN_ENABLED_LANGUAGE_CODES} languages"
+            )
         return v
 
 

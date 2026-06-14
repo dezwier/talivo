@@ -266,12 +266,12 @@ def test_enabled_language_codes_patch_and_reset(client: TestClient):
     patch_resp = client.patch(
         "/api/v1/admin/platform-config",
         headers=headers,
-        json={"updates": {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]}},
+        json={"updates": {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en", "fr"]}},
     )
     assert patch_resp.status_code == 200
     reset_cache_for_tests()
     with Session(engine) as session:
-        assert get_enabled_language_codes(session) == frozenset({"en"})
+        assert get_enabled_language_codes(session) == frozenset({"en", "fr"})
 
     revert = client.patch(
         "/api/v1/admin/platform-config",
@@ -294,6 +294,21 @@ def test_enabled_language_codes_rejects_unknown_code():
             apply_patch(
                 session,
                 {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["zz"]},
+                admin_user_id=admin_id,
+            )
+
+
+def test_enabled_language_codes_rejects_single_language():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+        session.commit()
+        with pytest.raises(ValueError, match="at least 2 languages"):
+            apply_patch(
+                session,
+                {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
                 admin_user_id=admin_id,
             )
 

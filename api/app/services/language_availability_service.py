@@ -5,6 +5,8 @@ from sqlmodel import Session, select
 
 from app.models.language import Language
 
+MIN_ENABLED_LANGUAGE_CODES = 2
+
 
 def all_language_codes(session: Session) -> frozenset[str]:
     """All language codes in the catalog."""
@@ -26,8 +28,10 @@ def get_enabled_language_codes(session: Session) -> frozenset[str]:
 def normalize_enabled_language_codes(codes: list[str]) -> list[str]:
     """Dedupe, lowercase, and sort language codes."""
     normalized = sorted({code.strip().lower() for code in codes if code and code.strip()})
-    if not normalized:
-        raise ValueError("enabled_language_codes must not be empty")
+    if len(normalized) < MIN_ENABLED_LANGUAGE_CODES:
+        raise ValueError(
+            f"enabled_language_codes must include at least {MIN_ENABLED_LANGUAGE_CODES} languages"
+        )
     return normalized
 
 

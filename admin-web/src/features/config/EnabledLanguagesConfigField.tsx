@@ -16,6 +16,8 @@ type LanguageCatalogResponse = {
   languages: LanguageCatalogRow[]
 }
 
+const MIN_ENABLED_LANGUAGE_COUNT = 2
+
 async function fetchLanguagesCatalog(): Promise<LanguageCatalogResponse> {
   return apiFetch<LanguageCatalogResponse>('/api/v1/admin/languages/catalog')
 }
@@ -77,8 +79,8 @@ export function EnabledLanguagesConfigField({
     const base = draft ?? effective
     const isOn = base.includes(code)
     const next = isOn ? base.filter((c) => c !== code) : [...base, code]
-    if (next.length === 0) {
-      onSaveErr('At least one language must stay enabled.')
+    if (next.length < MIN_ENABLED_LANGUAGE_COUNT) {
+      onSaveErr(`At least ${MIN_ENABLED_LANGUAGE_COUNT} languages must stay enabled.`)
       return
     }
     onSaveErr('')
@@ -155,7 +157,13 @@ export function EnabledLanguagesConfigField({
         <button
           type="button"
           className="btn primary"
-          disabled={!changed || saveMutation.isPending || isLoading || catalog.length === 0}
+          disabled={
+            !changed ||
+            saveMutation.isPending ||
+            isLoading ||
+            catalog.length === 0 ||
+            enabled.length < MIN_ENABLED_LANGUAGE_COUNT
+          }
           onClick={onSaveLanguages}
         >
           {saveMutation.isPending ? 'Saving…' : 'Save languages'}
