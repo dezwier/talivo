@@ -64,7 +64,7 @@ class ExerciseFlowsConfig(BaseModel):
 
 
 class EnabledLanguageCodesConfig(BaseModel):
-    codes: list[str] = Field(..., min_length=MIN_ENABLED_LANGUAGE_CODES)
+    codes: list[str]
 
     @field_validator("codes")
     @classmethod

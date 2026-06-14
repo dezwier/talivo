@@ -290,10 +290,13 @@ def test_enabled_language_codes_rejects_unknown_code():
     reset_cache_for_tests()
     with Session(engine) as session:
         _, admin_id = _admin_headers(session)
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+            session.commit()
         with pytest.raises(ValueError, match="Unknown language code"):
             apply_patch(
                 session,
-                {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["zz"]},
+                {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en", "zz"]},
                 admin_user_id=admin_id,
             )
 
