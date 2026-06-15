@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import logging
 
+from sqlalchemy import delete
 from sqlmodel import Session, select
 
 from app.models.concept_topic import ConceptTopic
 from app.models.models import (
     Concept,
+    ContentReport,
     Exercise,
     GrammarBreakdown,
     GrammarCatalogLemma,
@@ -79,6 +81,15 @@ def _delete_concept_cascade(
         select(Lemma).where(Lemma.concept_id == concept_id)
     ).all()
     lemma_ids = [lemma.id for lemma in lemmas]
+
+    report_filter = ContentReport.concept_id == concept_id
+    if lemma_ids:
+        report_filter = (
+            report_filter
+            | ContentReport.lemma_source_id.in_(lemma_ids)  # type: ignore[attr-defined]
+            | ContentReport.lemma_target_id.in_(lemma_ids)  # type: ignore[attr-defined]
+        )
+    session.exec(delete(ContentReport).where(report_filter))
 
     if lemma_ids:
         for grammar_tag in session.exec(

@@ -21,6 +21,9 @@ from sqlalchemy import delete, update
 from sqlmodel import Session, select
 
 from app.models.models import (
+    AdminCronRun,
+    AdminCronRunLog,
+    AppSetting,
     Concept,
     ConceptCreationLog,
     ConceptTopic,
@@ -71,21 +74,40 @@ def _detach_user_from_shared_content(session: Session, user_id: int) -> None:
         .where(UserTopic.share_requested_by_user_id == user_id)
         .values(share_requested_by_user_id=None)
     )
+    session.exec(
+        update(AppSetting)
+        .where(AppSetting.updated_by_user_id == user_id)
+        .values(updated_by_user_id=None)
+    )
     session.flush()
 
 
 def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
-    """Remove moderation rows that reference this user (owned_by is NOT NULL in DB).
-
-    Uses a bulk DELETE and flush so SQLAlchemy never tries to SET NULL on
-    owned_by_user_id when the user row is deleted later.
-    """
+    """Remove moderation rows with restrictive user FKs for this account."""
     session.exec(
         delete(ContentReport).where(
             (ContentReport.reported_by_user_id == user_id)
             | (ContentReport.owned_by_user_id == user_id)
             | (ContentReport.reported_user_id == user_id)
         )
+    )
+    session.flush()
+
+
+def _delete_admin_cron_runs_for_user(session: Session, user_id: int) -> None:
+    run_ids = [
+        row.id
+        for row in session.exec(
+            select(AdminCronRun).where(AdminCronRun.admin_user_id == user_id)
+        ).all()
+    ]
+    if not run_ids:
+        return
+    session.exec(
+        delete(AdminCronRunLog).where(AdminCronRunLog.run_id.in_(run_ids))  # type: ignore[attr-defined]
+    )
+    session.exec(
+        delete(AdminCronRun).where(AdminCronRun.id.in_(run_ids))  # type: ignore[attr-defined]
     )
     session.flush()
 
@@ -154,9 +176,10 @@ def delete_user_account(session: Session, user_id: int) -> None:
 
     firebase_uid = (user.firebase_uid or "").strip() or None
 
-    # Must run before detaching/deleting user: owned_by_user_id is NOT NULL in Postgres.
+    # Must run before deleting user rows so restrictive report FKs cannot block deletion.
     _delete_content_reports_for_user(session, user_id)
     _detach_user_from_shared_content(session, user_id)
+    _delete_admin_cron_runs_for_user(session, user_id)
 
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)

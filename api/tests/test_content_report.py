@@ -118,6 +118,87 @@ def test_get_me_and_post_duplicate(client: TestClient, test_user: tuple):
     assert body2["reason_code"] == "other"
 
 
+def test_deleting_reported_concept_removes_card_report(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+
+    with Session(engine) as session:
+        _ensure_en_language(session)
+        concept = Concept(user_id=user.id, term="reported_delete")
+        session.add(concept)
+        session.flush()
+        src = Lemma(concept_id=concept.id, language_code="en")
+        tgt = Lemma(concept_id=concept.id, language_code="nl")
+        session.add(src)
+        session.add(tgt)
+        session.commit()
+        session.refresh(concept)
+        session.refresh(src)
+        session.refresh(tgt)
+        cid, sid, tid = concept.id, src.id, tgt.id
+
+    report = client.post(
+        "/api/v1/content-reports",
+        data={
+            "concept_id": str(cid),
+            "lemma_source_id": str(sid),
+            "lemma_target_id": str(tid),
+            "reason_code": "spam",
+        },
+        headers=headers,
+    )
+    assert report.status_code == 201
+    report_id = report.json()["id"]
+
+    delete_resp = client.delete(f"/api/v1/concepts/{cid}", headers=headers)
+    assert delete_resp.status_code == 204
+
+    with Session(engine) as session:
+        assert session.get(ContentReport, report_id) is None
+        assert session.get(Concept, cid) is None
+        assert session.get(Lemma, sid) is None
+        assert session.get(Lemma, tid) is None
+
+
+def test_post_report_for_orphaned_concept_allows_null_owner(
+    client: TestClient, test_user: tuple
+):
+    _, headers = test_user
+
+    with Session(engine) as session:
+        _ensure_en_language(session)
+        concept = Concept(user_id=None, term="orphan_report")
+        session.add(concept)
+        session.flush()
+        src = Lemma(concept_id=concept.id, language_code="en")
+        tgt = Lemma(concept_id=concept.id, language_code="nl")
+        session.add(src)
+        session.add(tgt)
+        session.commit()
+        session.refresh(concept)
+        session.refresh(src)
+        session.refresh(tgt)
+        cid, sid, tid = concept.id, src.id, tgt.id
+
+    response = client.post(
+        "/api/v1/content-reports",
+        data={
+            "concept_id": str(cid),
+            "lemma_source_id": str(sid),
+            "lemma_target_id": str(tid),
+            "reason_code": "incorrect_or_misleading",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 201
+
+    with Session(engine) as session:
+        row = session.get(ContentReport, response.json()["id"])
+        assert row is not None
+        assert row.owned_by_user_id is None
+
+
 def test_get_me_screenshot_without_image_returns_404(
     client: TestClient, test_user: tuple
 ):

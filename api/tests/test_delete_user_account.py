@@ -1,11 +1,21 @@
 """Account deletion keeps shared concepts and clears audit FKs."""
 import uuid
+from datetime import datetime
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.models import Concept, ContentReport, Lemma, User, UserLemmaScript
+from app.models.models import (
+    AdminCronRun,
+    AdminCronRunLog,
+    AppSetting,
+    Concept,
+    ContentReport,
+    Lemma,
+    User,
+    UserLemmaScript,
+)
 from app.services.user_service import delete_user_account
 from conftest import _create_user
 from tests.lessons.helpers import _create_concept_unit, _ensure_learning_language_and_script
@@ -104,6 +114,62 @@ def test_delete_user_account_removes_content_reports_owned_by_user(
         assert session.get(User, owner_id) is None
         assert session.get(ContentReport, report_id) is None
         assert session.get(Concept, concept_id) is not None
+
+
+def test_delete_user_account_cleans_admin_platform_and_cron_refs(
+    client: TestClient,
+):
+    suffix = uuid.uuid4().hex[:8]
+    run_id = f"run-{suffix}"
+    with Session(engine) as session:
+        admin = _create_user(
+            session, f"del_admin_{suffix}", f"del_admin_{suffix}@example.com"
+        )
+        admin.is_admin = True
+        session.add(admin)
+        session.add(
+            AppSetting(
+                key=f"test_setting_{suffix}",
+                value_json="1",
+                updated_at=datetime.utcnow(),
+                updated_by_user_id=admin.id,
+            )
+        )
+        session.add(
+            AdminCronRun(
+                id=run_id,
+                job_type="lemma_prefill",
+                status="completed",
+                max_items=1,
+                matched_concept_count=0,
+                admin_user_id=admin.id,
+                started_at=datetime.utcnow(),
+                finished_at=datetime.utcnow(),
+            )
+        )
+        session.flush()
+        session.add(
+            AdminCronRunLog(
+                run_id=run_id,
+                line="done",
+                created_at=datetime.utcnow(),
+            )
+        )
+        session.commit()
+        admin_id = admin.id
+
+    with Session(engine) as session:
+        delete_user_account(session, admin_id)
+
+    with Session(engine) as session:
+        assert session.get(User, admin_id) is None
+        setting = session.get(AppSetting, f"test_setting_{suffix}")
+        assert setting is not None
+        assert setting.updated_by_user_id is None
+        assert session.get(AdminCronRun, run_id) is None
+        assert session.exec(
+            select(AdminCronRunLog).where(AdminCronRunLog.run_id == run_id)
+        ).first() is None
 
 
 def test_delete_account_endpoint_succeeds_with_concept_audit_refs(
