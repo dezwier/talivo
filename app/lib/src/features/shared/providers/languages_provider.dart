@@ -54,14 +54,23 @@ class LanguagesProvider extends ChangeNotifier {
 
     try {
       final languages = await LanguageService.getLanguages();
-      _languages = languages;
-      _errorMessage = null;
-      _isInitialized = true;
-      _cachedAt = DateTime.now();
+      if (languages.isEmpty) {
+        _errorMessage = 'Could not load languages. Please try again.';
+        if (_languages.isEmpty) {
+          _isInitialized = false;
+          _cachedAt = null;
+        }
+      } else {
+        _languages = languages;
+        _errorMessage = null;
+        _isInitialized = true;
+        _cachedAt = DateTime.now();
+      }
     } catch (e) {
       _errorMessage = 'Failed to load languages: ${e.toString()}';
       if (_languages.isEmpty) {
         _isInitialized = false;
+        _cachedAt = null;
       }
     } finally {
       _loadInFlight = false;

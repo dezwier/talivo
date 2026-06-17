@@ -76,6 +76,8 @@ async def send_friend_request(
     row = _get_row(session, current_user.id, target_user_id)
     if row and row.relationship_type == "blocked":
         raise HTTPException(status_code=409, detail="Cannot send friend request while blocked")
+    if row and row.relationship_type == "friend":
+        return _to_response(target_user_id, row)
     if row is None:
         p1, p2 = _pair(current_user.id, target_user_id)
         row = UserUser(

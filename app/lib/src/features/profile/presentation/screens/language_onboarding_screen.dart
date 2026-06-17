@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_language_dropdown.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 
@@ -13,7 +14,8 @@ class LanguageOnboardingScreen extends StatefulWidget {
   const LanguageOnboardingScreen({super.key});
 
   @override
-  State<LanguageOnboardingScreen> createState() => _LanguageOnboardingScreenState();
+  State<LanguageOnboardingScreen> createState() =>
+      _LanguageOnboardingScreenState();
 }
 
 class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
@@ -30,7 +32,8 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
   }
 
   void _onLanguagesChanged() {
-    final languages = Provider.of<LanguagesProvider>(context, listen: false).languages;
+    final languages =
+        Provider.of<LanguagesProvider>(context, listen: false).languages;
     setState(() => _applyLanguages(languages));
   }
 
@@ -40,7 +43,9 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
       final enList = languages.where((l) => l.code == 'en').toList();
       _native = enList.isEmpty ? languages.first : enList.first;
     }
-    if (_learning != null && _native != null && _learning!.code == _native!.code) {
+    if (_learning != null &&
+        _native != null &&
+        _learning!.code == _native!.code) {
       _learning = null;
     }
   }
@@ -78,6 +83,21 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
     }
   }
 
+  Future<void> _onRetryLanguages() async {
+    await Provider.of<LanguagesProvider>(context, listen: false).refresh(
+      force: true,
+    );
+  }
+
+  Future<void> _onLogout() async {
+    final notifications = Provider.of<UserNotificationStore>(
+      context,
+      listen: false,
+    );
+    await Provider.of<AuthProvider>(context, listen: false).logout();
+    notifications.clear();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -85,7 +105,9 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
     final languagesProvider = context.watch<LanguagesProvider>();
     final activityProvider = context.watch<LanguageActivityProvider>();
     final languages = languagesProvider.languages;
-    final isLoading = auth.isLoading;
+    final isLoading = auth.isLoading || languagesProvider.isLoading;
+    final cannotLoadLanguages =
+        languages.isEmpty && !languagesProvider.isLoading;
 
     return Scaffold(
       body: SafeArea(
@@ -105,49 +127,83 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 58),
-                  AuthLanguageDropdown(
-                    label: l10n.authLanguageOnboardingNativeQuestion,
-                    hint: l10n.authSelectNativeLanguage,
-                    value: _native,
-                    onChanged: (lang) {
-                      if (lang == null) return;
-                      setState(() {
-                        _native = lang;
-                        if (_learning?.code == lang.code) {
-                          _learning = null;
-                        }
-                      });
-                    },
-                    languages: languages,
-                    isLoading: isLoading,
-                  ),
-                  const SizedBox(height: 30),
-                  AuthLanguageDropdown(
-                    label: l10n.authLanguageOnboardingLearningQuestion,
-                    hint: l10n.authSelectLearningLanguage,
-                    value: _learning,
-                    onChanged: (lang) => setState(() => _learning = lang),
-                    languages: languages,
-                    isLoading: isLoading,
-                    sortMetrics: activityProvider.sortMetrics,
-                  ),
-                  const SizedBox(height: 48),
-                  SizedBox(
-                    height: 48,
-                    child: FilledButton(
-                      onPressed: !isLoading && _canSubmit ? _onContinue : null,
-                      child: isLoading
-                          ? SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Theme.of(context).colorScheme.onPrimary,
-                              ),
-                            )
-                          : Text(l10n.commonContinueButton),
+                  if (cannotLoadLanguages) ...[
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          languagesProvider.errorMessage ??
+                              'Could not load languages. Please check your connection and retry.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 24),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _onLogout,
+                            icon: const Icon(Icons.logout),
+                            label: Text(l10n.profileLogout),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _onRetryLanguages,
+                            icon: const Icon(Icons.refresh),
+                            label: Text(l10n.commonRetry),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    AuthLanguageDropdown(
+                      label: l10n.authLanguageOnboardingNativeQuestion,
+                      hint: l10n.authSelectNativeLanguage,
+                      value: _native,
+                      onChanged: (lang) {
+                        if (lang == null) return;
+                        setState(() {
+                          _native = lang;
+                          if (_learning?.code == lang.code) {
+                            _learning = null;
+                          }
+                        });
+                      },
+                      languages: languages,
+                      isLoading: isLoading,
+                    ),
+                    const SizedBox(height: 30),
+                    AuthLanguageDropdown(
+                      label: l10n.authLanguageOnboardingLearningQuestion,
+                      hint: l10n.authSelectLearningLanguage,
+                      value: _learning,
+                      onChanged: (lang) => setState(() => _learning = lang),
+                      languages: languages,
+                      isLoading: isLoading,
+                      sortMetrics: activityProvider.sortMetrics,
+                    ),
+                    const SizedBox(height: 48),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed:
+                            !isLoading && _canSubmit ? _onContinue : null,
+                        child: isLoading
+                            ? SizedBox(
+                                height: 24,
+                                width: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Theme.of(context).colorScheme.onPrimary,
+                                ),
+                              )
+                            : Text(l10n.commonContinueButton),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

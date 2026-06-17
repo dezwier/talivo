@@ -252,6 +252,14 @@ def test_user_relationships_friend_request_flow(client: TestClient, test_user):
     assert r2.status_code == 200
     assert r2.json()["relationship_type"] == "friend"
 
+    duplicate = client.post(
+        "/api/v1/user-relationships/friend-request",
+        headers=headers_a,
+        json={"target_user_id": bid},
+    )
+    assert duplicate.status_code == 200
+    assert duplicate.json()["relationship_type"] == "friend"
+
     friends = client.get("/api/v1/user-relationships/friends/me", headers=headers_a)
     assert friends.status_code == 200
     assert bid in friends.json()
