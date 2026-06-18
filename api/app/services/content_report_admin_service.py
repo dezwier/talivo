@@ -122,7 +122,12 @@ def list_content_reports_admin(
     rows = session.exec(stmt).all()
     out: List[Tuple[ContentReport, str]] = []
     for report, concept_term, reported_username in rows:
-        term = concept_term or (f"@{reported_username}" if reported_username else "(user)")
+        if concept_term:
+            term = concept_term
+        elif report.report_target_type == "user":
+            term = f"@{reported_username}" if reported_username else "(deleted user)"
+        else:
+            term = "(deleted card)"
         out.append((report, term))
     return out, total
 
