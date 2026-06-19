@@ -1,9 +1,13 @@
 """Content reports: GET /me for current user+concept, POST duplicate guard."""
+import uuid
+
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import Concept, ContentReport, Language, Lemma
+from app.services.user_service import delete_user_account
+from conftest import _create_user
 
 
 def _ensure_en_language(session: Session) -> None:
@@ -116,6 +120,65 @@ def test_get_me_and_post_duplicate(client: TestClient, test_user: tuple):
     body2 = r_get2.json()
     assert body2["status"] == "new"
     assert body2["reason_code"] == "other"
+
+
+def test_post_report_for_retained_concept_after_owner_deleted(
+    client: TestClient, test_user: tuple
+):
+    """Retained shared cards with no surviving owner can still be reported."""
+    _, reporter_headers = test_user
+    suffix = uuid.uuid4().hex[:8]
+
+    with Session(engine) as session:
+        _ensure_en_language(session)
+        owner = _create_user(
+            session,
+            f"report_deleted_owner_{suffix}",
+            f"report_deleted_owner_{suffix}@example.com",
+        )
+        concept = Concept(
+            user_id=owner.id,
+            updated_by_user_id=owner.id,
+            term=f"orphan_report_{suffix}",
+        )
+        session.add(concept)
+        session.flush()
+        src = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            updated_by_user_id=owner.id,
+        )
+        tgt = Lemma(
+            concept_id=concept.id,
+            language_code="nl",
+            updated_by_user_id=owner.id,
+        )
+        session.add(src)
+        session.add(tgt)
+        session.commit()
+        concept_id, src_id, tgt_id, owner_id = concept.id, src.id, tgt.id, owner.id
+
+    with Session(engine) as session:
+        delete_user_account(session, owner_id)
+
+    response = client.post(
+        "/api/v1/content-reports",
+        data={
+            "concept_id": str(concept_id),
+            "lemma_source_id": str(src_id),
+            "lemma_target_id": str(tgt_id),
+            "reason_code": "incorrect_or_misleading",
+        },
+        headers=reporter_headers,
+    )
+
+    assert response.status_code == 201
+    report_id = response.json()["id"]
+    with Session(engine) as session:
+        row = session.get(ContentReport, report_id)
+        assert row is not None
+        assert row.concept_id == concept_id
+        assert row.owned_by_user_id is None
 
 
 def test_get_me_screenshot_without_image_returns_404(

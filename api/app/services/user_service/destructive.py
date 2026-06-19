@@ -75,10 +75,10 @@ def _detach_user_from_shared_content(session: Session, user_id: int) -> None:
 
 
 def _delete_content_reports_for_user(session: Session, user_id: int) -> None:
-    """Remove moderation rows that reference this user (owned_by is NOT NULL in DB).
+    """Remove moderation rows that reference this user.
 
-    Uses a bulk DELETE and flush so SQLAlchemy never tries to SET NULL on
-    owned_by_user_id when the user row is deleted later.
+    Uses a bulk DELETE and flush so SQLAlchemy never leaves report rows pointing
+    at the user row that is deleted later.
     """
     session.exec(
         delete(ContentReport).where(
@@ -154,7 +154,7 @@ def delete_user_account(session: Session, user_id: int) -> None:
 
     firebase_uid = (user.firebase_uid or "").strip() or None
 
-    # Must run before detaching/deleting user: owned_by_user_id is NOT NULL in Postgres.
+    # Must run before detaching/deleting user so report user FKs do not block deletion.
     _delete_content_reports_for_user(session, user_id)
     _detach_user_from_shared_content(session, user_id)
 
