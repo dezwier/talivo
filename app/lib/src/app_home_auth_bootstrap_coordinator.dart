@@ -71,7 +71,11 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
       _wasNeedsLanguageSetup = false;
       _clearStartupPreloadTimers();
       _currentIndex = 3;
-      Provider.of<SplashHoldProvider>(context, listen: false).reset();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          Provider.of<SplashHoldProvider>(context, listen: false).reset();
+        }
+      });
     } else if (currentUserId != null) {
       _previousUserIdForLogout = currentUserId;
       // Reset so the next logout can immediately mark splash ready again.

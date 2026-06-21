@@ -553,9 +553,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         _markSplashDismissedTrace(splashHold);
         _markInitialTabInteractiveTrace();
         _scheduleInitialTabIfNeeded(auth);
+        _syncLoginLogoutTransitions(auth);
         _markSplashReadyWhenLoggedOut(auth);
         _markSplashReadyWhenLoggedIn(auth);
-        _syncLoginLogoutTransitions(auth);
         if (!auth.isLoggedIn) {
           if (_grammarCatalogRequestedLearning != null ||
               _grammarCatalogHasFeatures != false) {
