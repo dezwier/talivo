@@ -28,6 +28,8 @@ from app.models.models import (
     Exercise,
     FlashcardExportLog,
     AiImageCaptionUsageLog,
+    AdminCronRun,
+    AppSetting,
     Lemma,
     Lesson,
     Subscription,
@@ -70,6 +72,21 @@ def _detach_user_from_shared_content(session: Session, user_id: int) -> None:
         update(UserTopic)
         .where(UserTopic.share_requested_by_user_id == user_id)
         .values(share_requested_by_user_id=None)
+    )
+    session.flush()
+
+
+def _detach_user_from_retained_audit_rows(session: Session, user_id: int) -> None:
+    """Clear nullable audit FKs on retained admin/config rows."""
+    session.exec(
+        update(AppSetting)
+        .where(AppSetting.updated_by_user_id == user_id)
+        .values(updated_by_user_id=None)
+    )
+    session.exec(
+        update(AdminCronRun)
+        .where(AdminCronRun.admin_user_id == user_id)
+        .values(admin_user_id=None)
     )
     session.flush()
 
@@ -154,9 +171,10 @@ def delete_user_account(session: Session, user_id: int) -> None:
 
     firebase_uid = (user.firebase_uid or "").strip() or None
 
-    # Must run before detaching/deleting user: owned_by_user_id is NOT NULL in Postgres.
+    # Must run before deleting the user: report actor/target FKs still reference user.id.
     _delete_content_reports_for_user(session, user_id)
     _detach_user_from_shared_content(session, user_id)
+    _detach_user_from_retained_audit_rows(session, user_id)
 
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)

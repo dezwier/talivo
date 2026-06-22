@@ -383,7 +383,7 @@ class AdminCronRunResponse(BaseModel):
     status: AdminCronRunStatus
     max_items: int
     matched_concept_count: int = Field(..., ge=0)
-    admin_user_id: int
+    admin_user_id: Optional[int] = None
     exit_code: Optional[int] = None
     stats: Optional[dict] = None
     cancel_requested: bool = False

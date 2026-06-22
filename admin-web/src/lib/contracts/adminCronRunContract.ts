@@ -34,7 +34,7 @@ export type AdminCronRunResponse = {
   status: AdminCronRunStatus
   max_items: number
   matched_concept_count: number
-  admin_user_id: number
+  admin_user_id: number | null
   exit_code: number | null
   stats: Record<string, unknown> | null
   cancel_requested: boolean
