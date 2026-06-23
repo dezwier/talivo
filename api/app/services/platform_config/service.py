@@ -115,6 +115,13 @@ _LEITNER_REVIEW_BIN_KEYS = (
     PlatformConfigKey.LEITNER_REVIEW_BIN_6_HOURS,
     PlatformConfigKey.LEITNER_REVIEW_BIN_7_HOURS,
 )
+_LEITNER_REVIEW_ORDER_KEYS = (
+    *_LEITNER_REVIEW_BIN_KEYS,
+    PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS,
+)
+_LEITNER_REVIEW_ORDER_KEY_STRINGS = {
+    key.value for key in _LEITNER_REVIEW_ORDER_KEYS
+}
 
 
 def get_gemini_grammar_article_model() -> str:
@@ -225,6 +232,55 @@ def _serialize_for_storage(value: Any) -> str:
     return json.dumps(value, separators=(",", ":"), sort_keys=True)
 
 
+def _effective_value_after_updates(
+    session: Session,
+    key: PlatformConfigKey,
+    normalized_updates: dict[str, Any],
+    deleted_keys: set[str],
+) -> Any:
+    key_str = key.value
+    if key_str in normalized_updates:
+        return normalized_updates[key_str]
+    meta = meta_for_key(key_str)
+    if key_str in deleted_keys:
+        return _default_for(meta)
+    row = session.get(AppSetting, key_str)
+    if row is None:
+        return _default_for(meta)
+    try:
+        return json.loads(row.value_json)
+    except json.JSONDecodeError:
+        _logger.warning("Invalid JSON in app_setting for key=%s", key_str)
+        return _default_for(meta)
+
+
+def _validate_leitner_review_order(
+    session: Session,
+    normalized_updates: dict[str, Any],
+    deleted_keys: set[str],
+) -> None:
+    touched_keys = set(normalized_updates) | deleted_keys
+    if not (touched_keys & _LEITNER_REVIEW_ORDER_KEY_STRINGS):
+        return
+
+    values = [
+        int(
+            _effective_value_after_updates(
+                session, key, normalized_updates, deleted_keys
+            )
+        )
+        for key in _LEITNER_REVIEW_ORDER_KEYS
+    ]
+    for bin_number, (previous, current) in enumerate(
+        zip(values, values[1:]), start=2
+    ):
+        if current < previous:
+            raise ValueError(
+                "Leitner review intervals must not decrease "
+                f"(bin {bin_number - 1}={previous}h, bin {bin_number}={current}h)"
+            )
+
+
 def list_for_admin(session: Session) -> list[dict[str, Any]]:
     """Build admin list with default, effective, and override metadata."""
     overrides = _load_overrides_from_db(session)
@@ -288,15 +344,24 @@ def apply_patch(
         return list_for_admin(session)
 
     now = _utcnow_naive()
+    normalized_updates: dict[str, Any] = {}
+    deleted_keys: set[str] = set()
     for key, value in updates.items():
         meta_for_key(key)  # raises KeyError for unknown keys
         if value is None:
-            row = session.get(AppSetting, key)
-            if row is not None:
-                session.delete(row)
+            deleted_keys.add(key)
             continue
 
-        normalized = validate_config_value(key, value, session=session)
+        normalized_updates[key] = validate_config_value(key, value, session=session)
+
+    _validate_leitner_review_order(session, normalized_updates, deleted_keys)
+
+    for key in deleted_keys:
+        row = session.get(AppSetting, key)
+        if row is not None:
+            session.delete(row)
+
+    for key, normalized in normalized_updates.items():
         row = session.get(AppSetting, key)
         payload = _serialize_for_storage(normalized)
         if row is None:

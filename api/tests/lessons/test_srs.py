@@ -129,7 +129,7 @@ def test_srs_uses_configured_schedule_and_does_not_retroactively_recalculate(
         apply_patch(
             session,
             {
-                PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS.value: 100,
+                PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS.value: 400,
                 PlatformConfigKey.LEITNER_GRADUATION_BIN.value: 8,
             },
             admin_user_id=user.id,
@@ -169,7 +169,7 @@ def test_srs_uses_configured_schedule_and_does_not_retroactively_recalculate(
         assert updated.graduated_at is not None
         assert updated.last_review_time is not None
         assert updated.next_review_at is not None
-        assert updated.next_review_at - updated.last_review_time == timedelta(hours=100)
+        assert updated.next_review_at - updated.last_review_time == timedelta(hours=400)
 
         untouched = session.exec(
             select(UserLemmaScript).where(

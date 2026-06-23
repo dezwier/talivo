@@ -65,6 +65,36 @@ def test_leitner_defaults_and_interval_lookup():
     assert get_leitner_review_interval_hours_for_bin(10) == 672 + 2 * 336
 
 
+def test_leitner_schedule_rejects_decreasing_bin_8():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        with pytest.raises(ValueError, match="must not decrease"):
+            apply_patch(
+                session,
+                {PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS.value: 100},
+                admin_user_id=admin_id,
+            )
+
+
+def test_admin_patch_rejects_decreasing_leitner_schedule(client: TestClient):
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        headers, _ = _admin_headers(session)
+
+    response = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={
+            "updates": {
+                PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS.value: 100,
+            }
+        },
+    )
+    assert response.status_code == 400
+    assert "must not decrease" in response.json()["detail"]
+
+
 def test_db_override_wins_and_delete_restores_default():
     reset_cache_for_tests()
     with Session(engine) as session:
