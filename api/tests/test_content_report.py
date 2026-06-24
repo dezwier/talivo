@@ -118,6 +118,45 @@ def test_get_me_and_post_duplicate(client: TestClient, test_user: tuple):
     assert body2["reason_code"] == "other"
 
 
+def test_post_card_report_allows_orphaned_concept(
+    client: TestClient, test_user: tuple
+):
+    """Card reports still save when retained shared content has no owner user FK."""
+    _, headers = test_user
+
+    with Session(engine) as session:
+        _ensure_en_language(session)
+        concept = Concept(user_id=None, term="orphan_report")
+        session.add(concept)
+        session.flush()
+        src = Lemma(concept_id=concept.id, language_code="en")
+        tgt = Lemma(concept_id=concept.id, language_code="nl")
+        session.add(src)
+        session.add(tgt)
+        session.commit()
+        session.refresh(concept)
+        session.refresh(src)
+        session.refresh(tgt)
+        cid, sid, tid = concept.id, src.id, tgt.id
+
+    response = client.post(
+        "/api/v1/content-reports",
+        data={
+            "concept_id": str(cid),
+            "lemma_source_id": str(sid),
+            "lemma_target_id": str(tid),
+            "reason_code": "incorrect_or_misleading",
+        },
+        headers=headers,
+    )
+
+    assert response.status_code == 201
+    with Session(engine) as session:
+        row = session.get(ContentReport, response.json()["id"])
+        assert row is not None
+        assert row.owned_by_user_id is None
+
+
 def test_get_me_screenshot_without_image_returns_404(
     client: TestClient, test_user: tuple
 ):

@@ -10,6 +10,7 @@ from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.models import (
     Concept,
+    ContentReport,
     GrammarBreakdown,
     GrammarCatalog,
     GrammarCatalogLemma,
@@ -132,6 +133,51 @@ def test_delete_concept_removes_grammar_dependencies(
         assert session.exec(
             select(GrammarBreakdown).where(GrammarBreakdown.lemma_id == lemma_id)
         ).first() is None
+
+
+def test_delete_concept_detaches_content_reports(
+    client: TestClient,
+    test_user: tuple,
+):
+    """DELETE concept preserves moderation reports while clearing deleted FK targets."""
+    user, headers = test_user
+
+    with Session(engine) as session:
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+            session.flush()
+
+        concept = Concept(user_id=user.id, term="reported delete")
+        session.add(concept)
+        session.flush()
+        lemma = Lemma(concept_id=concept.id, language_code="en")
+        session.add(lemma)
+        session.flush()
+        report = ContentReport(
+            concept_id=concept.id,
+            lemma_source_id=lemma.id,
+            reported_by_user_id=user.id,
+            owned_by_user_id=user.id,
+            reason_code="spam",
+            report_target_type="card",
+        )
+        session.add(report)
+        session.commit()
+        concept_id = concept.id
+        lemma_id = lemma.id
+        report_id = report.id
+
+    response = client.delete(f"/api/v1/concepts/{concept_id}", headers=headers)
+    assert response.status_code == 204
+
+    with Session(engine) as session:
+        assert session.get(Concept, concept_id) is None
+        assert session.get(Lemma, lemma_id) is None
+        row = session.get(ContentReport, report_id)
+        assert row is not None
+        assert row.concept_id is None
+        assert row.lemma_source_id is None
+        assert row.owned_by_user_id == user.id
 
 
 def test_delete_concept_with_lemma_script_and_word_succeeds(

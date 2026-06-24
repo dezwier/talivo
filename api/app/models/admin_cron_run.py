@@ -15,7 +15,7 @@ class AdminCronRun(SQLModel, table=True):
     status: str = Field(index=True, max_length=32)
     max_items: int
     matched_concept_count: int = Field(default=0, ge=0)
-    admin_user_id: int = Field(foreign_key="user.id")
+    admin_user_id: Optional[int] = Field(default=None, foreign_key="user.id")
     exit_code: Optional[int] = None
     stats_json: Optional[str] = None
     filters_json: Optional[str] = None

@@ -1,11 +1,20 @@
 """Account deletion keeps shared concepts and clears audit FKs."""
+from datetime import datetime
 import uuid
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.models import Concept, ContentReport, Lemma, User, UserLemmaScript
+from app.models.models import (
+    AdminCronRun,
+    AppSetting,
+    Concept,
+    ContentReport,
+    Lemma,
+    User,
+    UserLemmaScript,
+)
 from app.services.user_service import delete_user_account
 from conftest import _create_user
 from tests.lessons.helpers import _create_concept_unit, _ensure_learning_language_and_script
@@ -65,7 +74,7 @@ def test_delete_user_account_keeps_concepts_and_clears_user_fks(client: TestClie
         )
 
 
-def test_delete_user_account_removes_content_reports_owned_by_user(
+def test_delete_user_account_anonymizes_content_reports_owned_by_user(
     client: TestClient,
 ):
     suffix = uuid.uuid4().hex[:8]
@@ -89,21 +98,90 @@ def test_delete_user_account_removes_content_reports_owned_by_user(
                 report_target_type="card",
             )
         )
+        session.add(
+            ContentReport(
+                concept_id=concept_id,
+                reported_by_user_id=owner.id,
+                owned_by_user_id=reporter.id,
+                reason_code="other",
+                report_target_type="card",
+            )
+        )
         session.commit()
         owner_id = owner.id
-        report = session.exec(
+        owned_report = session.exec(
             select(ContentReport).where(ContentReport.owned_by_user_id == owner_id)
         ).first()
-        assert report is not None
-        report_id = report.id
+        filed_report = session.exec(
+            select(ContentReport).where(ContentReport.reported_by_user_id == owner_id)
+        ).first()
+        assert owned_report is not None
+        assert filed_report is not None
+        owned_report_id = owned_report.id
+        filed_report_id = filed_report.id
+        reporter_id = reporter.id
 
     with Session(engine) as session:
         delete_user_account(session, owner_id)
 
     with Session(engine) as session:
         assert session.get(User, owner_id) is None
-        assert session.get(ContentReport, report_id) is None
+        owned_report = session.get(ContentReport, owned_report_id)
+        assert owned_report is not None
+        assert owned_report.owned_by_user_id is None
+        assert owned_report.reported_by_user_id == reporter_id
+        filed_report = session.get(ContentReport, filed_report_id)
+        assert filed_report is not None
+        assert filed_report.reported_by_user_id is None
+        assert filed_report.owned_by_user_id == reporter_id
         assert session.get(Concept, concept_id) is not None
+
+
+def test_delete_user_account_anonymizes_admin_audit_refs(client: TestClient):
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        admin = _create_user(
+            session, f"del_admin_{suffix}", f"del_admin_{suffix}@example.com"
+        )
+        admin.is_admin = True
+        session.add(admin)
+        session.flush()
+        session.add(
+            AppSetting(
+                key=f"setting_{suffix}",
+                value_json="true",
+                updated_at=datetime.utcnow(),
+                updated_by_user_id=admin.id,
+            )
+        )
+        session.add(
+            AdminCronRun(
+                id=f"run-{suffix}",
+                job_type="prefill_missing_images",
+                status="completed",
+                max_items=1,
+                matched_concept_count=0,
+                admin_user_id=admin.id,
+                started_at=datetime.utcnow(),
+                finished_at=datetime.utcnow(),
+            )
+        )
+        session.commit()
+        admin_id = admin.id
+        setting_key = f"setting_{suffix}"
+        run_id = f"run-{suffix}"
+
+    with Session(engine) as session:
+        delete_user_account(session, admin_id)
+
+    with Session(engine) as session:
+        assert session.get(User, admin_id) is None
+        setting = session.get(AppSetting, setting_key)
+        assert setting is not None
+        assert setting.updated_by_user_id is None
+        run = session.get(AdminCronRun, run_id)
+        assert run is not None
+        assert run.admin_user_id is None
 
 
 def test_delete_account_endpoint_succeeds_with_concept_audit_refs(
