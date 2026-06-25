@@ -44,7 +44,7 @@ describe('buildPlatformConfigUpdates', () => {
       label: 'Enabled language codes',
       type: 'json',
       group: 'languages',
-      default: ['en', 'es', 'fr'],
+      default: null,
       effective: ['en', 'es', 'fr'],
     }),
   ]
@@ -56,6 +56,7 @@ describe('buildPlatformConfigUpdates', () => {
         { daily_free_concept_limit: '25' },
         {},
         ['fr', 'en'],
+        ['en', 'es', 'fr'],
       ),
     ).toEqual({
       daily_free_concept_limit: 25,
@@ -64,8 +65,16 @@ describe('buildPlatformConfigUpdates', () => {
   })
 
   it('allows language-only edits to be saved globally', () => {
-    expect(buildPlatformConfigUpdates(items, {}, {}, ['es'])).toEqual({
+    expect(buildPlatformConfigUpdates(items, {}, {}, ['es'], ['en', 'es', 'fr'])).toEqual({
       enabled_language_codes: ['es'],
+    })
+  })
+
+  it('resets the override when a global save enables the full catalog', () => {
+    expect(
+      buildPlatformConfigUpdates(items, {}, {}, ['es', 'fr', 'en'], ['en', 'es', 'fr']),
+    ).toEqual({
+      enabled_language_codes: null,
     })
   })
 })

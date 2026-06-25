@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useCallback, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
 import {
@@ -61,6 +61,7 @@ export function ConfigTab() {
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [exerciseDraft, setExerciseDraft] = useState<Record<string, string>>({})
   const [languagesDraft, setLanguagesDraft] = useState<string[] | undefined>(undefined)
+  const [languageCatalogCodes, setLanguageCatalogCodes] = useState<string[]>([])
   const [saveErr, setSaveErr] = useState<string | null>(null)
   const [saveOk, setSaveOk] = useState<string | null>(null)
 
@@ -81,6 +82,15 @@ export function ConfigTab() {
   }, [items])
 
   const exerciseItem = items.find((i) => i.key === 'exercise_flows')
+
+  const onLanguageCatalogCodesChange = useCallback((next: string[]) => {
+    setLanguageCatalogCodes((current) => {
+      if (current.length === next.length && current.every((code, idx) => code === next[idx])) {
+        return current
+      }
+      return next
+    })
+  }, [])
 
   const saveMutation = useMutation({
     mutationFn: (updates: Record<string, unknown>) => patchPlatformConfig(updates),
@@ -124,7 +134,13 @@ export function ConfigTab() {
     setSaveErr(null)
     setSaveOk(null)
     try {
-      const updates = buildPlatformConfigUpdates(items, draft, exerciseDraft, languagesDraft)
+      const updates = buildPlatformConfigUpdates(
+        items,
+        draft,
+        exerciseDraft,
+        languagesDraft,
+        languageCatalogCodes,
+      )
       if (Object.keys(updates).length === 0) {
         setSaveErr('No changes to save.')
         return
@@ -228,6 +244,7 @@ export function ConfigTab() {
                       onReset={() => onResetKey(item.key)}
                       onSaveOk={setSaveOk}
                       onSaveErr={setSaveErr}
+                      onCatalogCodesChange={onLanguageCatalogCodesChange}
                     />
                   )
                 }

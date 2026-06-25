@@ -1,3 +1,4 @@
+import { useEffect, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LanguageFlagImage } from './LanguageFlagImage'
 import { adminQueryKeys } from '../../lib/adminQueryKeys'
@@ -35,6 +36,7 @@ type Props = {
   onReset: () => Promise<void>
   onSaveOk: (message: string) => void
   onSaveErr: (message: string) => void
+  onCatalogCodesChange?: (codes: string[]) => void
 }
 
 export function EnabledLanguagesConfigField({
@@ -44,6 +46,7 @@ export function EnabledLanguagesConfigField({
   onReset,
   onSaveOk,
   onSaveErr,
+  onCatalogCodesChange,
 }: Props) {
   const queryClient = useQueryClient()
   const { data, isLoading, error } = useQuery({
@@ -63,8 +66,8 @@ export function EnabledLanguagesConfigField({
     },
   })
 
-  const catalog = data?.languages ?? []
-  const catalogCodes = catalog.map((lang) => lang.code)
+  const catalog = useMemo(() => data?.languages ?? [], [data?.languages])
+  const catalogCodes = useMemo(() => catalog.map((lang) => lang.code), [catalog])
   const effective = effectiveCodes(item)
   const enabled = draft ?? effective
   const enabledSet = new Set(enabled)
@@ -72,6 +75,10 @@ export function EnabledLanguagesConfigField({
     draft !== undefined &&
     (draft.length !== effective.length ||
       !draft.every((code) => effective.includes(code)))
+
+  useEffect(() => {
+    onCatalogCodesChange?.(catalogCodes)
+  }, [catalogCodes, onCatalogCodesChange])
 
   function toggleLanguage(code: string) {
     if (saveMutation.isPending || isLoading) return

@@ -2,11 +2,6 @@ import type { PlatformConfigItem } from '../../lib/contracts/adminPlatformConfig
 
 export const EXERCISE_FLOW_KEYS = ['new', 'learned', 'practice_swipe', 'drawer_single'] as const
 
-function stringArrayValue(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((code): code is string => typeof code === 'string')
-}
-
 export function buildEnabledLanguageCodesValue(
   enabledCodes: string[],
   allLanguageCodes: string[],
@@ -25,6 +20,7 @@ export function buildPlatformConfigUpdates(
   draft: Record<string, string>,
   exerciseDraft: Record<string, string>,
   languagesDraft: string[] | undefined,
+  languageCatalogCodes: string[] = [],
 ): Record<string, unknown> {
   const updates: Record<string, unknown> = {}
 
@@ -55,10 +51,9 @@ export function buildPlatformConfigUpdates(
   }
 
   if (languagesDraft !== undefined) {
-    const languageItem = items.find((i) => i.key === 'enabled_language_codes')
     updates.enabled_language_codes = buildEnabledLanguageCodesValue(
       languagesDraft,
-      stringArrayValue(languageItem?.default),
+      languageCatalogCodes,
     )
   }
 
