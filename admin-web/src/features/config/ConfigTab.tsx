@@ -7,10 +7,8 @@ import {
   type PlatformConfigGroup,
   type PlatformConfigItem,
 } from '../../lib/contracts/adminPlatformConfigContract'
-import {
-  buildEnabledLanguageCodesValue,
-  EnabledLanguagesConfigField,
-} from './EnabledLanguagesConfigField'
+import { EnabledLanguagesConfigField } from './EnabledLanguagesConfigField'
+import { buildPlatformConfigUpdates, EXERCISE_FLOW_KEYS } from './platformConfigUpdates'
 
 const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   quotas: 'Quotas',
@@ -29,8 +27,6 @@ const GROUP_ORDER: PlatformConfigGroup[] = [
   'srs',
   'exercise',
 ]
-
-const EXERCISE_FLOW_KEYS = ['new', 'learned', 'practice_swipe', 'drawer_single'] as const
 
 function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : 'Failed'
@@ -55,56 +51,6 @@ function inputPlaceholder(item: PlatformConfigItem): string | undefined {
   return undefined
 }
 
-function stringArrayValue(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((code): code is string => typeof code === 'string')
-}
-
-export function buildPlatformConfigUpdates(
-  items: PlatformConfigItem[],
-  draft: Record<string, string>,
-  exerciseDraft: Record<string, string>,
-  languagesDraft: string[] | undefined,
-): Record<string, unknown> {
-  const updates: Record<string, unknown> = {}
-
-  for (const item of items) {
-    if (item.key === 'exercise_flows' || item.key === 'enabled_language_codes') continue
-    if (!(item.key in draft)) continue
-    const raw = draft[item.key].trim()
-    if (item.type === 'int') {
-      updates[item.key] = parseInt(raw, 10)
-    } else if (item.type === 'float') {
-      updates[item.key] = parseFloat(raw)
-    } else {
-      updates[item.key] = raw
-    }
-  }
-
-  const exerciseItem = items.find((i) => i.key === 'exercise_flows')
-  if (exerciseItem && Object.keys(exerciseDraft).length > 0) {
-    const base =
-      typeof exerciseItem.effective === 'object' && exerciseItem.effective !== null
-        ? { ...(exerciseItem.effective as Record<string, unknown>) }
-        : {}
-    for (const flow of EXERCISE_FLOW_KEYS) {
-      if (!(flow in exerciseDraft)) continue
-      base[flow] = JSON.parse(exerciseDraft[flow])
-    }
-    updates.exercise_flows = base
-  }
-
-  if (languagesDraft !== undefined) {
-    const languageItem = items.find((i) => i.key === 'enabled_language_codes')
-    updates.enabled_language_codes = buildEnabledLanguageCodesValue(
-      languagesDraft,
-      stringArrayValue(languageItem?.default),
-    )
-  }
-
-  return updates
-}
-
 export function ConfigTab() {
   const queryClient = useQueryClient()
   const { data, isLoading, error } = useQuery({
@@ -118,7 +64,7 @@ export function ConfigTab() {
   const [saveErr, setSaveErr] = useState<string | null>(null)
   const [saveOk, setSaveOk] = useState<string | null>(null)
 
-  const items = data?.items ?? []
+  const items = useMemo(() => data?.items ?? [], [data?.items])
   const hasDraft =
     Object.keys(draft).length > 0 ||
     Object.keys(exerciseDraft).length > 0 ||

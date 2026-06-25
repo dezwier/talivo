@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { buildEnabledLanguageCodesValue } from './EnabledLanguagesConfigField'
-import { buildPlatformConfigUpdates } from './ConfigTab'
+import {
+  buildEnabledLanguageCodesValue,
+  buildPlatformConfigUpdates,
+} from './platformConfigUpdates'
 import type { PlatformConfigItem } from '../../lib/contracts/adminPlatformConfigContract'
 
 function configItem(overrides: Partial<PlatformConfigItem>): PlatformConfigItem {
