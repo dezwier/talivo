@@ -16,6 +16,19 @@ type LanguageCatalogResponse = {
   languages: LanguageCatalogRow[]
 }
 
+export function buildEnabledLanguageCodesValue(
+  enabledCodes: string[],
+  allLanguageCodes: string[],
+): string[] | null {
+  const normalizedEnabled = [...new Set(enabledCodes)].sort()
+  const normalizedAll = [...new Set(allLanguageCodes)].sort()
+  const allSelected =
+    normalizedAll.length > 0 &&
+    normalizedEnabled.length === normalizedAll.length &&
+    normalizedAll.every((code) => normalizedEnabled.includes(code))
+  return allSelected ? null : normalizedEnabled
+}
+
 async function fetchLanguagesCatalog(): Promise<LanguageCatalogResponse> {
   return apiFetch<LanguageCatalogResponse>('/api/v1/admin/languages/catalog')
 }
@@ -86,12 +99,8 @@ export function EnabledLanguagesConfigField({
   }
 
   function onSaveLanguages() {
-    const allSelected =
-      catalogCodes.length > 0 &&
-      catalogCodes.every((code) => enabled.includes(code)) &&
-      enabled.length === catalogCodes.length
     saveMutation.mutate({
-      enabled_language_codes: allSelected ? null : [...enabled].sort(),
+      enabled_language_codes: buildEnabledLanguageCodesValue(enabled, catalogCodes),
     })
   }
 
