@@ -78,6 +78,11 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
     }
   }
 
+  Future<void> _retryLoadLanguages() async {
+    await Provider.of<LanguagesProvider>(context, listen: false)
+        .refresh(force: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -85,7 +90,9 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
     final languagesProvider = context.watch<LanguagesProvider>();
     final activityProvider = context.watch<LanguageActivityProvider>();
     final languages = languagesProvider.languages;
-    final isLoading = auth.isLoading;
+    final isSaving = auth.isLoading;
+    final isCatalogLoading = languagesProvider.isLoading && languages.isEmpty;
+    final catalogUnavailable = !isCatalogLoading && languages.isEmpty;
 
     return Scaffold(
       body: SafeArea(
@@ -105,53 +112,124 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 58),
-                  AuthLanguageDropdown(
-                    label: l10n.authLanguageOnboardingNativeQuestion,
-                    hint: l10n.authSelectNativeLanguage,
-                    value: _native,
-                    onChanged: (lang) {
-                      if (lang == null) return;
-                      setState(() {
-                        _native = lang;
-                        if (_learning?.code == lang.code) {
-                          _learning = null;
-                        }
-                      });
-                    },
-                    languages: languages,
-                    isLoading: isLoading,
-                  ),
-                  const SizedBox(height: 30),
-                  AuthLanguageDropdown(
-                    label: l10n.authLanguageOnboardingLearningQuestion,
-                    hint: l10n.authSelectLearningLanguage,
-                    value: _learning,
-                    onChanged: (lang) => setState(() => _learning = lang),
-                    languages: languages,
-                    isLoading: isLoading,
-                    sortMetrics: activityProvider.sortMetrics,
-                  ),
-                  const SizedBox(height: 48),
-                  SizedBox(
-                    height: 48,
-                    child: FilledButton(
-                      onPressed: !isLoading && _canSubmit ? _onContinue : null,
-                      child: isLoading
-                          ? SizedBox(
-                              height: 24,
-                              width: 24,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Theme.of(context).colorScheme.onPrimary,
-                              ),
-                            )
-                          : Text(l10n.commonContinueButton),
+                  if (isCatalogLoading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 44),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (catalogUnavailable)
+                    _LanguageCatalogUnavailable(
+                      message: languagesProvider.errorMessage == null
+                          ? 'No languages are available right now. Please try again.'
+                          : l10n.offlineReconnectAndRetry,
+                      retryLabel: l10n.commonRetry,
+                      onRetry: _retryLoadLanguages,
+                      isLoading: languagesProvider.isLoading,
+                    )
+                  else ...[
+                    AuthLanguageDropdown(
+                      label: l10n.authLanguageOnboardingNativeQuestion,
+                      hint: l10n.authSelectNativeLanguage,
+                      value: _native,
+                      onChanged: (lang) {
+                        if (lang == null) return;
+                        setState(() {
+                          _native = lang;
+                          if (_learning?.code == lang.code) {
+                            _learning = null;
+                          }
+                        });
+                      },
+                      languages: languages,
+                      isLoading: isSaving,
                     ),
-                  ),
+                    const SizedBox(height: 30),
+                    AuthLanguageDropdown(
+                      label: l10n.authLanguageOnboardingLearningQuestion,
+                      hint: l10n.authSelectLearningLanguage,
+                      value: _learning,
+                      onChanged: (lang) => setState(() => _learning = lang),
+                      languages: languages,
+                      isLoading: isSaving,
+                      sortMetrics: activityProvider.sortMetrics,
+                    ),
+                    const SizedBox(height: 48),
+                    SizedBox(
+                      height: 48,
+                      child: FilledButton(
+                        onPressed:
+                            !isSaving && _canSubmit ? _onContinue : null,
+                        child: isSaving
+                            ? SizedBox(
+                                height: 24,
+                                width: 24,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color:
+                                      Theme.of(context).colorScheme.onPrimary,
+                                ),
+                              )
+                            : Text(l10n.commonContinueButton),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LanguageCatalogUnavailable extends StatelessWidget {
+  final String message;
+  final String retryLabel;
+  final VoidCallback onRetry;
+  final bool isLoading;
+
+  const _LanguageCatalogUnavailable({
+    required this.message,
+    required this.retryLabel,
+    required this.onRetry,
+    required this.isLoading,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      color: scheme.errorContainer.withValues(alpha: 0.35),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.cloud_off_outlined,
+              color: scheme.onErrorContainer,
+              size: 32,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              style: Theme.of(context).textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: isLoading ? null : onRetry,
+              icon: isLoading
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.refresh),
+              label: Text(retryLabel),
+            ),
+          ],
         ),
       ),
     );

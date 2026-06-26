@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/data/language_service.dart';
 
+typedef LanguageLoader = Future<List<Language>> Function();
+
 /// Provider that manages the enabled teaching languages list from GET /languages.
 class LanguagesProvider extends ChangeNotifier {
+  final LanguageLoader _languageLoader;
   List<Language> _languages = [];
   bool _isLoading = false;
   String? _errorMessage;
@@ -16,7 +19,8 @@ class LanguagesProvider extends ChangeNotifier {
 
   static const Duration cacheTtl = Duration(minutes: 60);
 
-  LanguagesProvider() {
+  LanguagesProvider({LanguageLoader? languageLoader})
+      : _languageLoader = languageLoader ?? LanguageService.getLanguages {
     unawaited(refresh());
   }
 
@@ -53,7 +57,7 @@ class LanguagesProvider extends ChangeNotifier {
     }
 
     try {
-      final languages = await LanguageService.getLanguages();
+      final languages = await _languageLoader();
       _languages = languages;
       _errorMessage = null;
       _isInitialized = true;
