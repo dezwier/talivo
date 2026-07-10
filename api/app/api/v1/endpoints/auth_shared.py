@@ -5,9 +5,10 @@ from fastapi import HTTPException, status
 from sqlmodel import Session, select
 
 from app.core.security import create_access_token
-from app.models.models import Language, User, UserAuthIdentity
+from app.models.models import User, UserAuthIdentity
 from app.schemas.auth import AuthResponse, UserResponse
 from app.services.firebase_auth import get_firebase_user_providers
+from app.services.language_availability_service import assert_language_enabled
 from app.services.subscription_service import is_user_subscriber
 
 
@@ -58,20 +59,33 @@ def ensure_valid_language_codes(
     session: Session,
     lang_native: str,
     lang_learning: str,
-) -> None:
-    native_lang_row = session.exec(select(Language).where(Language.code == lang_native)).first()
-    if not native_lang_row:
+) -> tuple[str, str]:
+    try:
+        normalized_native = assert_language_enabled(
+            session,
+            lang_native,
+            field="native_language",
+        )
+    except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid language code: {lang_native}",
-        )
+            detail=str(exc),
+        ) from exc
+
+    normalized_learning = ""
     if lang_learning:
-        learning_lang_row = session.exec(select(Language).where(Language.code == lang_learning)).first()
-        if not learning_lang_row:
+        try:
+            normalized_learning = assert_language_enabled(
+                session,
+                lang_learning,
+                field="learning_language",
+            )
+        except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid language code: {lang_learning}",
-            )
+                detail=str(exc),
+            ) from exc
+    return normalized_native, normalized_learning
 
 
 def generate_unique_username(session: Session, email: str, fallback_prefix: str = "user") -> str:

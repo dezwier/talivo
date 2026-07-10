@@ -73,7 +73,11 @@ async def login_firebase(
     default_lang = "en"
     lang_native = (body.native_language or "").strip() or default_lang
     lang_learning = (body.learning_language or "").strip()
-    ensure_valid_language_codes(session, lang_native, lang_learning)
+    lang_native, lang_learning = ensure_valid_language_codes(
+        session,
+        lang_native,
+        lang_learning,
+    )
 
     username = generate_unique_username(session, email, fallback_prefix="user")
     user_email = email or f"firebase_{uid}@placeholder.local"
@@ -146,14 +150,18 @@ async def register(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already exists")
 
     learning_lang_code = register_data.learning_language or ""
-    ensure_valid_language_codes(session, register_data.native_language, learning_lang_code)
+    lang_native, learning_lang_code = ensure_valid_language_codes(
+        session,
+        register_data.native_language,
+        learning_lang_code,
+    )
 
     hashed_password = User.hash_password(register_data.password)
     new_user = User(
         username=register_data.username,
         email=register_data.email,
         password=hashed_password,
-        lang_native=register_data.native_language,
+        lang_native=lang_native,
         lang_learning=learning_lang_code,
         full_name=register_data.full_name,
         image_url=None,
@@ -225,7 +233,11 @@ async def login_google(
     default_lang = "en"
     lang_native = (body.native_language or "").strip() or default_lang
     lang_learning = (body.learning_language or "").strip()
-    ensure_valid_language_codes(session, lang_native, lang_learning)
+    lang_native, lang_learning = ensure_valid_language_codes(
+        session,
+        lang_native,
+        lang_learning,
+    )
 
     username = generate_unique_username(session, email, fallback_prefix="user")
     user_email = email or f"google_{sub}@placeholder.local"
@@ -289,7 +301,11 @@ async def login_apple(
     default_lang = "en"
     lang_native = (body.native_language or "").strip() or default_lang
     lang_learning = (body.learning_language or "").strip()
-    ensure_valid_language_codes(session, lang_native, lang_learning)
+    lang_native, lang_learning = ensure_valid_language_codes(
+        session,
+        lang_native,
+        lang_learning,
+    )
 
     username = generate_unique_username(session, email, fallback_prefix="apple_user")
     user_email = email or f"apple_{sub}@placeholder.local"
