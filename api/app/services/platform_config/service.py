@@ -115,6 +115,9 @@ _LEITNER_REVIEW_BIN_KEYS = (
     PlatformConfigKey.LEITNER_REVIEW_BIN_6_HOURS,
     PlatformConfigKey.LEITNER_REVIEW_BIN_7_HOURS,
 )
+_LEITNER_REVIEW_SEQUENCE_KEYS = _LEITNER_REVIEW_BIN_KEYS + (
+    PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS,
+)
 
 
 def get_gemini_grammar_article_model() -> str:
@@ -193,7 +196,7 @@ def get_leitner_review_interval_hours_for_bin(bin_number: int) -> int:
     if bin_number <= len(intervals):
         return intervals[bin_number - 1]
     bin_8_hours = get_leitner_review_bin_8_plus_hours()
-    step_hours = bin_8_hours - intervals[-1]
+    step_hours = max(0, bin_8_hours - intervals[-1])
     extra_bins = bin_number - len(intervals)
     return bin_8_hours + (extra_bins - 1) * step_hours
 
@@ -223,6 +226,40 @@ def reset_cache_for_tests() -> None:
 
 def _serialize_for_storage(value: Any) -> str:
     return json.dumps(value, separators=(",", ":"), sort_keys=True)
+
+
+def _validate_leitner_review_sequence(
+    session: Session,
+    normalized_updates: dict[str, Any],
+) -> None:
+    if not any(
+        key.value in normalized_updates for key in _LEITNER_REVIEW_SEQUENCE_KEYS
+    ):
+        return
+
+    overrides = _load_overrides_from_db(session)
+    intervals: list[int] = []
+    for enum_key in _LEITNER_REVIEW_SEQUENCE_KEYS:
+        key = enum_key.value
+        if key in normalized_updates:
+            value = (
+                _default_for(meta_for_key(key))
+                if normalized_updates[key] is None
+                else normalized_updates[key]
+            )
+        elif key in overrides:
+            value = overrides[key]
+        else:
+            value = _default_for(meta_for_key(key))
+        intervals.append(int(value))
+
+    for index in range(1, len(intervals)):
+        previous = intervals[index - 1]
+        current = intervals[index]
+        if current < previous:
+            key = _LEITNER_REVIEW_SEQUENCE_KEYS[index].value
+            previous_key = _LEITNER_REVIEW_SEQUENCE_KEYS[index - 1].value
+            raise ValueError(f"{key} must be >= {previous_key} ({previous})")
 
 
 def list_for_admin(session: Session) -> list[dict[str, Any]]:
@@ -287,16 +324,24 @@ def apply_patch(
     if not updates:
         return list_for_admin(session)
 
-    now = _utcnow_naive()
+    normalized_updates: dict[str, Any] = {}
     for key, value in updates.items():
         meta_for_key(key)  # raises KeyError for unknown keys
         if value is None:
+            normalized_updates[key] = None
+            continue
+        normalized_updates[key] = validate_config_value(key, value, session=session)
+
+    _validate_leitner_review_sequence(session, normalized_updates)
+
+    now = _utcnow_naive()
+    for key, normalized in normalized_updates.items():
+        if normalized is None:
             row = session.get(AppSetting, key)
             if row is not None:
                 session.delete(row)
             continue
 
-        normalized = validate_config_value(key, value, session=session)
         row = session.get(AppSetting, key)
         payload = _serialize_for_storage(normalized)
         if row is None:

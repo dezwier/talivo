@@ -1,4 +1,5 @@
 """Platform configuration service and admin API."""
+from datetime import datetime
 import uuid
 
 import pytest
@@ -63,6 +64,67 @@ def test_leitner_defaults_and_interval_lookup():
     assert get_leitner_review_interval_hours_for_bin(8) == 672
     assert get_leitner_review_interval_hours_for_bin(9) == 672 + 336
     assert get_leitner_review_interval_hours_for_bin(10) == 672 + 2 * 336
+
+
+def test_validate_rejects_decreasing_leitner_review_intervals():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        with pytest.raises(
+            ValueError,
+            match="leitner_review_bin_8_plus_hours must be >= leitner_review_bin_7_hours",
+        ):
+            apply_patch(
+                session,
+                {
+                    PlatformConfigKey.LEITNER_REVIEW_BIN_7_HOURS.value: 336,
+                    PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS.value: 100,
+                },
+                admin_user_id=admin_id,
+            )
+
+
+def test_legacy_decreasing_leitner_review_intervals_do_not_go_negative():
+    reset_cache_for_tests()
+    key = PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS.value
+    with Session(engine) as session:
+        original = session.get(AppSetting, key)
+        original_payload = original.value_json if original is not None else None
+        original_updated_at = original.updated_at if original is not None else None
+        original_updated_by = (
+            original.updated_by_user_id if original is not None else None
+        )
+
+        try:
+            if original is None:
+                session.add(
+                    AppSetting(
+                        key=key,
+                        value_json="100",
+                        updated_at=datetime.utcnow(),
+                    )
+                )
+            else:
+                original.value_json = "100"
+                session.add(original)
+            session.commit()
+            reset_cache_for_tests()
+
+            assert get_leitner_review_interval_hours_for_bin(8) == 100
+            assert get_leitner_review_interval_hours_for_bin(9) == 100
+            assert get_leitner_review_interval_hours_for_bin(10) == 100
+        finally:
+            row = session.get(AppSetting, key)
+            if original_payload is None:
+                if row is not None:
+                    session.delete(row)
+            elif row is not None:
+                row.value_json = original_payload
+                row.updated_at = original_updated_at  # type: ignore[assignment]
+                row.updated_by_user_id = original_updated_by
+                session.add(row)
+            session.commit()
+            reset_cache_for_tests()
 
 
 def test_db_override_wins_and_delete_restores_default():

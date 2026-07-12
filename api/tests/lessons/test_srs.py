@@ -129,6 +129,7 @@ def test_srs_uses_configured_schedule_and_does_not_retroactively_recalculate(
         apply_patch(
             session,
             {
+                PlatformConfigKey.LEITNER_REVIEW_BIN_7_HOURS.value: 50,
                 PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS.value: 100,
                 PlatformConfigKey.LEITNER_GRADUATION_BIN.value: 8,
             },
@@ -185,6 +186,7 @@ def test_srs_uses_configured_schedule_and_does_not_retroactively_recalculate(
         apply_patch(
             session,
             {
+                PlatformConfigKey.LEITNER_REVIEW_BIN_7_HOURS.value: None,
                 PlatformConfigKey.LEITNER_REVIEW_BIN_8_PLUS_HOURS.value: None,
                 PlatformConfigKey.LEITNER_GRADUATION_BIN.value: None,
             },

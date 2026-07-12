@@ -28,7 +28,6 @@ extension _LearnScreenStateFilterPrefsCoordinator on _LearnScreenState {
 
     final allTopicIds = topics.map((t) => t.id).toSet();
     if (allTopicIds.isEmpty) {
-      _topicFilterPrefsAppliedKey = sessionKey;
       return;
     }
 
