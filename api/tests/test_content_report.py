@@ -4,6 +4,7 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import Concept, ContentReport, Language, Lemma
+from app.services.concept_service.deletion import delete_concept_and_associated_resources
 
 
 def _ensure_en_language(session: Session) -> None:
@@ -158,3 +159,47 @@ def test_get_me_screenshot_without_image_returns_404(
         headers=headers,
     )
     assert r_shot.status_code == 404
+
+
+def test_delete_concept_preserves_content_report(client: TestClient, test_user: tuple):
+    """Deleting reported content keeps the moderation row with detached content FKs."""
+    user, headers = test_user
+
+    with Session(engine) as session:
+        _ensure_en_language(session)
+        concept = Concept(user_id=user.id, term="reported_then_deleted")
+        session.add(concept)
+        session.flush()
+        src = Lemma(concept_id=concept.id, language_code="en")
+        tgt = Lemma(concept_id=concept.id, language_code="nl")
+        session.add(src)
+        session.add(tgt)
+        session.commit()
+        session.refresh(concept)
+        session.refresh(src)
+        session.refresh(tgt)
+        cid, sid, tid = concept.id, src.id, tgt.id
+
+    response = client.post(
+        "/api/v1/content-reports",
+        data={
+            "concept_id": str(cid),
+            "lemma_source_id": str(sid),
+            "lemma_target_id": str(tid),
+            "reason_code": "spam",
+        },
+        headers=headers,
+    )
+    assert response.status_code == 201
+    report_id = response.json()["id"]
+
+    with Session(engine) as session:
+        delete_concept_and_associated_resources(session, cid)
+
+    with Session(engine) as session:
+        assert session.get(Concept, cid) is None
+        report = session.get(ContentReport, report_id)
+        assert report is not None
+        assert report.concept_id is None
+        assert report.lemma_source_id is None
+        assert report.lemma_target_id is None

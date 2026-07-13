@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import logging
 
+from sqlalchemy import update
 from sqlmodel import Session, select
 
 from app.models.concept_topic import ConceptTopic
 from app.models.models import (
     Concept,
+    ContentReport,
     Exercise,
     GrammarBreakdown,
     GrammarCatalogLemma,
@@ -56,6 +58,16 @@ def _delete_concept_cascade(
     concept = session.get(Concept, concept_id)
     if not concept:
         raise ValueError(f"Concept with id {concept_id} not found")
+
+    session.exec(
+        update(ContentReport)
+        .where(ContentReport.concept_id == concept_id)
+        .values(
+            concept_id=None,
+            lemma_source_id=None,
+            lemma_target_id=None,
+        )
+    )
 
     # Best-effort image cleanup; ignore filesystem errors so DB cleanup proceeds.
     image_path = get_concept_image_path(concept_id)
