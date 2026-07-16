@@ -142,7 +142,7 @@ def test_get_languages_respects_enabled_language_override(client: TestClient):
         session.refresh(admin)
         apply_patch(
             session,
-            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en", "fr"]},
             admin_user_id=admin.id,
         )
     reset_cache_for_tests()
@@ -150,7 +150,7 @@ def test_get_languages_respects_enabled_language_override(client: TestClient):
     response = client.get("/api/v1/languages")
     assert response.status_code == 200
     codes = {lang["code"] for lang in response.json()["languages"]}
-    assert codes == {"en"}
+    assert codes == {"en", "fr"}
 
 
 def test_admin_languages_catalog_lists_all_languages(client: TestClient):
@@ -166,7 +166,7 @@ def test_admin_languages_catalog_lists_all_languages(client: TestClient):
         assert admin is not None
         apply_patch(
             session,
-            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en", "fr"]},
             admin_user_id=admin.id,
         )
     reset_cache_for_tests()
@@ -179,7 +179,7 @@ def test_admin_languages_catalog_lists_all_languages(client: TestClient):
 
     public = client.get("/api/v1/languages")
     public_codes = {row["code"] for row in public.json()["languages"]}
-    assert public_codes == {"en"}
+    assert public_codes == {"en", "fr"}
 
 
 def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
@@ -188,7 +188,9 @@ def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
     with Session(engine) as session:
         if session.exec(select(Language).where(Language.code == "fr")).first() is None:
             session.add(Language(code="fr", name="French"))
-            session.commit()
+        if session.exec(select(Language).where(Language.code == "de")).first() is None:
+            session.add(Language(code="de", name="German"))
+        session.commit()
         admin = User(
             username=f"lang_auth_{uuid.uuid4().hex[:8]}",
             email=f"lang_auth_{uuid.uuid4().hex[:8]}@example.com",
@@ -202,7 +204,7 @@ def test_update_languages_rejects_disabled_code(client: TestClient, test_user):
         session.refresh(admin)
         apply_patch(
             session,
-            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+            {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en", "de"]},
             admin_user_id=admin.id,
         )
     reset_cache_for_tests()

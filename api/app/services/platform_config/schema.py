@@ -61,14 +61,7 @@ class ExerciseFlowsConfig(BaseModel):
 
 
 class EnabledLanguageCodesConfig(BaseModel):
-    codes: list[str] = Field(..., min_length=1)
-
-    @field_validator("codes")
-    @classmethod
-    def validate_codes(cls, v: list[str]) -> list[str]:
-        if not v:
-            raise ValueError("enabled_language_codes must not be empty")
-        return v
+    codes: list[str] = Field(..., min_length=2)
 
 
 def validate_config_value(

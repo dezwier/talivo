@@ -5,6 +5,8 @@ from sqlmodel import Session, select
 
 from app.models.language import Language
 
+MIN_ENABLED_LANGUAGE_COUNT = 2
+
 
 def all_language_codes(session: Session) -> frozenset[str]:
     """All language codes in the catalog."""
@@ -20,14 +22,19 @@ def get_enabled_language_codes(session: Session) -> frozenset[str]:
     all_codes = all_language_codes(session)
     if override is None:
         return all_codes
-    return frozenset(override) & all_codes
+    enabled = frozenset(override) & all_codes
+    if len(enabled) < MIN_ENABLED_LANGUAGE_COUNT <= len(all_codes):
+        return all_codes
+    return enabled
 
 
 def normalize_enabled_language_codes(codes: list[str]) -> list[str]:
     """Dedupe, lowercase, and sort language codes."""
     normalized = sorted({code.strip().lower() for code in codes if code and code.strip()})
-    if not normalized:
-        raise ValueError("enabled_language_codes must not be empty")
+    if len(normalized) < MIN_ENABLED_LANGUAGE_COUNT:
+        raise ValueError(
+            f"At least {MIN_ENABLED_LANGUAGE_COUNT} languages must stay enabled"
+        )
     return normalized
 
 

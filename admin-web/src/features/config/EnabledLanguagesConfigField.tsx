@@ -77,8 +77,8 @@ export function EnabledLanguagesConfigField({
     const base = draft ?? effective
     const isOn = base.includes(code)
     const next = isOn ? base.filter((c) => c !== code) : [...base, code]
-    if (next.length === 0) {
-      onSaveErr('At least one language must stay enabled.')
+    if (next.length < 2) {
+      onSaveErr('At least two languages must stay enabled.')
       return
     }
     onSaveErr('')

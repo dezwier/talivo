@@ -266,12 +266,16 @@ def test_enabled_language_codes_patch_and_reset(client: TestClient):
     patch_resp = client.patch(
         "/api/v1/admin/platform-config",
         headers=headers,
-        json={"updates": {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]}},
+        json={
+            "updates": {
+                PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en", "fr"]
+            }
+        },
     )
     assert patch_resp.status_code == 200
     reset_cache_for_tests()
     with Session(engine) as session:
-        assert get_enabled_language_codes(session) == frozenset({"en"})
+        assert get_enabled_language_codes(session) == frozenset({"en", "fr"})
 
     revert = client.patch(
         "/api/v1/admin/platform-config",
@@ -293,9 +297,38 @@ def test_enabled_language_codes_rejects_unknown_code():
         with pytest.raises(ValueError, match="Unknown language code"):
             apply_patch(
                 session,
-                {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["zz"]},
+                {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en", "zz"]},
                 admin_user_id=admin_id,
             )
+
+
+def test_enabled_language_codes_rejects_single_language():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        with pytest.raises(ValueError, match="at least 2"):
+            apply_patch(
+                session,
+                {PlatformConfigKey.ENABLED_LANGUAGE_CODES.value: ["en"]},
+                admin_user_id=admin_id,
+            )
+
+
+def test_enabled_language_codes_fails_open_for_legacy_single_code(monkeypatch):
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+        if session.exec(select(Language).where(Language.code == "fr")).first() is None:
+            session.add(Language(code="fr", name="French"))
+        session.commit()
+        monkeypatch.setattr(
+            "app.services.platform_config.get_raw",
+            lambda _key: ["en"],
+        )
+        enabled = get_enabled_language_codes(session)
+        assert "en" in enabled
+        assert "fr" in enabled
 
 
 def test_admin_list_shows_all_codes_as_effective_when_default(client: TestClient):
