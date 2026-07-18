@@ -31,6 +31,7 @@ extension LearnControllerFilters on LearnController {
       _filterController.setTotalConceptsWithoutTopic(null);
       return;
     }
+    final generation = _userStateGeneration;
     final visible = <String>[];
     final native = user.langNative;
     if (native.isNotEmpty) visible.add(native);
@@ -45,6 +46,7 @@ extension LearnControllerFilters on LearnController {
         pageSize: 1,
         visibleLanguageCodes: visible,
       );
+      if (!_isCurrentUserState(generation, user.id)) return;
       _filterController.setTotalConceptsWithoutTopic(
         result['total_concepts_without_topic'] as int?,
       );

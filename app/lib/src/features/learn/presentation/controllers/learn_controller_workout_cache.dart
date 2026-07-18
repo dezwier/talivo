@@ -15,6 +15,7 @@ extension LearnControllerWorkoutCache on LearnController {
     final learningScripts =
         _filterController.getEffectiveLearningScriptCodes() ?? const <String>[];
     return [
+      _userStateGeneration.toString(),
       userId,
       learningLanguage,
       nativeLanguage,
@@ -313,14 +314,15 @@ extension LearnControllerWorkoutCache on LearnController {
     final cardsToLearn = _stateController.cardsToLearn;
     _syncWorkoutCacheScope();
 
-    if (_authProvider.currentUser == null ||
-        _stateController.learningLanguage == null) {
+    final user = _authProvider.currentUser;
+    if (user == null || _stateController.learningLanguage == null) {
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
       _stateController.setErrorMessage(
           'Please set your learning language in Profile settings');
       return;
     }
+    final generation = _userStateGeneration;
 
     if (isRefresh) {
       _stateController.setRefreshing(true);
@@ -357,6 +359,7 @@ extension LearnControllerWorkoutCache on LearnController {
         requestedMode: requestedMode,
         cardsToLearn: cardsToLearn,
       );
+      if (!_isCurrentUserState(generation, user.id)) return;
       if (loaded != null) {
         _stateController.setLoading(false);
         _stateController.setRefreshing(false);
@@ -391,6 +394,7 @@ extension LearnControllerWorkoutCache on LearnController {
         _lessonController.clearPerformance();
       }
     } catch (e) {
+      if (!_isCurrentUserState(generation, user.id)) return;
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
       // On error during refresh, keep old concepts if we had them
@@ -420,7 +424,7 @@ extension LearnControllerWorkoutCache on LearnController {
     );
   }
 
-  Future<void> generateWorkout({
+  Future<bool> generateWorkout({
     required int cardsToLearn,
     required String cardMode,
     bool preferCached = false,
@@ -429,6 +433,9 @@ extension LearnControllerWorkoutCache on LearnController {
     // breaks pull-to-refresh and post-lesson hub refresh — SRS/due counts update on the server
     // but the in-memory workout stays stale (same cards, wrong due counter).
 
+    final user = _authProvider.currentUser;
+    if (user == null) return false;
+    final generation = _userStateGeneration;
     final requestedScenario = _resolveScenarioFromRequestedMode(cardMode);
     _stateController.setActiveLessonScenario(requestedScenario);
     _stateController.setCardsToLearn(cardsToLearn);
@@ -440,6 +447,7 @@ extension LearnControllerWorkoutCache on LearnController {
       final inFlight = _prefetchInFlight[cacheKey];
       if (inFlight != null) {
         await inFlight;
+        if (!_isCurrentUserState(generation, user.id)) return false;
       }
       final cached =
           _getWorkoutCache(cardMode: cardMode, cardsToLearn: cardsToLearn);
@@ -449,7 +457,7 @@ extension LearnControllerWorkoutCache on LearnController {
           cardMode: cardMode,
           cardsToLearn: cardsToLearn,
         );
-        return;
+        return _stateController.exercises.isNotEmpty;
       }
     }
     await loadNewCards(
@@ -457,6 +465,8 @@ extension LearnControllerWorkoutCache on LearnController {
       cardMode: cardMode,
       useCache: false,
     );
+    return _isCurrentUserState(generation, user.id) &&
+        _stateController.exercises.isNotEmpty;
   }
 
   bool canStartLessonFromCurrentWorkout({

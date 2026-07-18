@@ -34,6 +34,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   Timer? _searchDebounceTimer;
 
   int? _previousUserId;
+  int _userStateGeneration = 0;
   int? _initializedUserId;
   Future<void>? _initializeInFlight;
   String? _workoutCacheScopeKey;
@@ -79,17 +80,7 @@ class LearnController extends ChangeNotifier implements FilterState {
         currentUserId != null &&
         previousUserId == currentUserId &&
         learningBefore != learningAfter) {
-      _clearWorkoutCache();
-      _stateController.clearConceptsAndExercises();
-      _stateController.resetLessonState();
-      _stateController.setCounts(
-        totalConceptsCount: 0,
-        filteredConceptsCount: 0,
-        conceptsWithBothLanguagesCount: 0,
-        conceptsWithoutCardsCount: 0,
-        dueCardsCount: 0,
-      );
-      _lessonController.clearPerformance();
+      _clearUserScopedState();
     }
 
     if (previousUserId == null && currentUserId != null) {
@@ -105,6 +96,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   }
 
   void _clearUserScopedState() {
+    _userStateGeneration++;
     _clearWorkoutCache();
     _stateController.clearConceptsAndExercises();
     _stateController.resetLessonState();
@@ -115,7 +107,16 @@ class LearnController extends ChangeNotifier implements FilterState {
       conceptsWithoutCardsCount: 0,
       dueCardsCount: 0,
     );
+    _stateController.setLoading(false);
+    _stateController.setRefreshing(false);
+    _stateController.setErrorMessage(null);
+    _filterController.setTotalConceptsWithoutTopic(null);
     _lessonController.clearPerformance();
+  }
+
+  bool _isCurrentUserState(int generation, int userId) {
+    return generation == _userStateGeneration &&
+        _authProvider.currentUser?.id == userId;
   }
 
   void _updateUserDependentState() {
@@ -535,12 +536,14 @@ class LearnController extends ChangeNotifier implements FilterState {
   Future<bool> generateSingleConceptLesson({
     required int conceptId,
   }) async {
-    if (_authProvider.currentUser == null ||
-        _stateController.learningLanguage == null) {
+    final user = _authProvider.currentUser;
+    final learningLanguage = _stateController.learningLanguage;
+    if (user == null || learningLanguage == null) {
       _stateController.setErrorMessage(
           'Please set your learning language in Profile settings');
       return false;
     }
+    final generation = _userStateGeneration;
 
     _stateController.setRefreshing(true);
     _stateController.setLoading(false);
@@ -548,9 +551,9 @@ class LearnController extends ChangeNotifier implements FilterState {
 
     try {
       final result = await LearnService.getNewCards(
-        userId: _authProvider.currentUser!.id,
-        language: _stateController.learningLanguage!,
-        nativeLanguage: _authProvider.currentUser!.langNative,
+        userId: user.id,
+        language: learningLanguage,
+        nativeLanguage: user.langNative,
         maxN: 1,
         includeWithUserLemma: false,
         includeWithoutUserLemma: true,
@@ -559,6 +562,7 @@ class LearnController extends ChangeNotifier implements FilterState {
         learningScriptCodes:
             _filterController.getEffectiveLearningScriptCodes(),
       );
+      if (!_isCurrentUserState(generation, user.id)) return false;
 
       _stateController.setRefreshing(false);
       _stateController.setLoading(false);
@@ -599,6 +603,7 @@ class LearnController extends ChangeNotifier implements FilterState {
         cardMode: 'new',
         lessonFlow: 'drawer_single',
       );
+      if (!_isCurrentUserState(generation, user.id)) return false;
 
       if (exercisesResult['success'] != true) {
         _stateController.setExercises([]);
@@ -635,6 +640,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       _stateController.setErrorMessage(null);
       return exercises.isNotEmpty;
     } catch (e) {
+      if (!_isCurrentUserState(generation, user.id)) return false;
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
       _stateController.setExercises([]);

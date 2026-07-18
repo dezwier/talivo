@@ -458,12 +458,14 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                             _controller.startLesson();
                             return;
                           }
-                          await _controller.generateWorkout(
+                          final generated = await _controller.generateWorkout(
                             cardsToLearn: cardsToLearn,
                             cardMode: cardMode,
                             preferCached: true,
                           );
-                          _controller.startLesson();
+                          if (generated) {
+                            _controller.startLesson();
+                          }
                         },
                   onGetCurrentSettingsReady: (getCurrentSettings) {
                     _getCurrentWidgetSettings = getCurrentSettings;
