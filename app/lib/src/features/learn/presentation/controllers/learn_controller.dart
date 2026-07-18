@@ -615,6 +615,7 @@ class LearnController extends ChangeNotifier implements FilterState {
 
       final exercisesList = exercisesResult['exercises'] as List<dynamic>?;
       final hasAudibleVolume = await _hasAudibleDeviceVolume();
+      if (!_isCurrentUserState(generation, user.id)) return false;
       final filteredExercisesList = _filterAudioExercisesByVolume(
         exercisesList: exercisesList,
         hasAudibleVolume: hasAudibleVolume,
