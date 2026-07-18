@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/domain/exercise.dart';
+import 'package:archipelago/src/features/learn/domain/exercise_performance.dart';
 import 'package:archipelago/src/features/learn/domain/exercise_type.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/learn_controller.dart';
@@ -116,6 +117,28 @@ void main() {
         ),
         isFalse,
       );
+    });
+
+    test('clearing user-scoped state drops an active lesson and performance',
+        () {
+      final exercise = Exercise(
+        id: 'interactive-1',
+        type: ExerciseType.matchInfoImage,
+        concept: {'id': 1},
+      );
+      controller.debugSeedDisplayedWorkoutForTest(exercises: [exercise]);
+      controller.startLesson();
+      controller.startExerciseTracking(exercise);
+      controller.completeExerciseTracking(
+        exercise,
+        ExerciseOutcome.succeeded,
+      );
+
+      controller.debugClearUserScopedStateForTest();
+
+      expect(controller.isLessonActive, isFalse);
+      expect(controller.exercises, isEmpty);
+      expect(controller.exercisePerformances, isEmpty);
     });
   });
 }

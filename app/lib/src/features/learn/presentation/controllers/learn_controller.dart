@@ -96,17 +96,26 @@ class LearnController extends ChangeNotifier implements FilterState {
       _clearWorkoutCache();
       resetFiltersToDefault();
     }
-    if (previousUserId != null &&
-        currentUserId != null &&
-        previousUserId != currentUserId) {
-      _clearWorkoutCache();
-    }
-    if (previousUserId != null && currentUserId == null) {
-      _clearWorkoutCache();
+    if (previousUserId != null && previousUserId != currentUserId) {
+      _clearUserScopedState();
     }
 
     _previousUserId = currentUserId;
     notifyListeners();
+  }
+
+  void _clearUserScopedState() {
+    _clearWorkoutCache();
+    _stateController.clearConceptsAndExercises();
+    _stateController.resetLessonState();
+    _stateController.setCounts(
+      totalConceptsCount: 0,
+      filteredConceptsCount: 0,
+      conceptsWithBothLanguagesCount: 0,
+      conceptsWithoutCardsCount: 0,
+      dueCardsCount: 0,
+    );
+    _lessonController.clearPerformance();
   }
 
   void _updateUserDependentState() {
@@ -655,6 +664,9 @@ class LearnController extends ChangeNotifier implements FilterState {
               : LessonScenario.reviewCards,
     );
   }
+
+  @visibleForTesting
+  void debugClearUserScopedStateForTest() => _clearUserScopedState();
 
   @visibleForTesting
   void debugSeedWorkoutCacheForTest({
