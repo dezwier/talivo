@@ -16,6 +16,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _forceInitialProfileLoad = false;
   bool _forceInitialLearnLoad = false;
   bool _forceInitialCardsLoad = false;
+  bool _learnLessonActive = false;
   _StartupPreloadPhase _startupPreloadPhase = _StartupPreloadPhase.idle;
   bool _startupCycleColdRestart = false;
   bool _didRunColdRestartCycle = false;
@@ -203,6 +204,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     });
   }
 
+  void _onLearnLessonActiveChanged(bool isActive) {
+    if (!mounted || _learnLessonActive == isActive) return;
+    setState(() => _learnLessonActive = isActive);
+  }
+
   void _startStartupLoadingCycle({required bool coldRestart}) {
     if (!mounted) return;
     _clearStartupPreloadTimers();
@@ -331,6 +337,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
         onSingleConceptLessonRequestConsumed:
             _consumeSingleConceptLessonRequest,
+        onLessonActiveChanged: _onLearnLessonActiveChanged,
       ),
       ProfileScreen(
         key: const ValueKey('profile_screen'),

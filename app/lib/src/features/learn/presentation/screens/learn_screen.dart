@@ -58,6 +58,7 @@ class LearnScreen extends StatefulWidget {
   final int? singleConceptLessonRequestId;
   final int singleConceptLessonRequestKey;
   final VoidCallback? onSingleConceptLessonRequestConsumed;
+  final ValueChanged<bool>? onLessonActiveChanged;
 
   const LearnScreen({
     super.key,
@@ -68,6 +69,7 @@ class LearnScreen extends StatefulWidget {
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,
     this.onSingleConceptLessonRequestConsumed,
+    this.onLessonActiveChanged,
   });
 
   @override

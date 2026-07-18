@@ -63,4 +63,41 @@ void main() {
       isTrue,
     );
   });
+
+  test('language setup gate defers a disabled language during active lesson',
+      () {
+    expect(
+      shouldGateUserForLanguageSetup(
+        user: _user(native: 'en', learning: 'fr'),
+        enabledLanguages: [_language('en'), _language('de')],
+        catalogInitialized: true,
+        isLessonActive: true,
+      ),
+      isFalse,
+    );
+  });
+
+  test('language setup gate activates after lesson ends', () {
+    expect(
+      shouldGateUserForLanguageSetup(
+        user: _user(native: 'en', learning: 'fr'),
+        enabledLanguages: [_language('en'), _language('de')],
+        catalogInitialized: true,
+        isLessonActive: false,
+      ),
+      isTrue,
+    );
+  });
+
+  test('incomplete initial language setup is never deferred', () {
+    expect(
+      shouldGateUserForLanguageSetup(
+        user: _user(learning: null),
+        enabledLanguages: [_language('en'), _language('fr')],
+        catalogInitialized: true,
+        isLessonActive: true,
+      ),
+      isTrue,
+    );
+  });
 }

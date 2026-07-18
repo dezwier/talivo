@@ -2,6 +2,11 @@ part of 'learn_screen.dart';
 
 extension _LearnScreenRefreshCoordinator on _LearnScreenState {
   void _onControllerChanged() {
+    final isLessonActive = _controller.isLessonActive;
+    if (_lastReportedLessonActive != isLessonActive) {
+      _lastReportedLessonActive = isLessonActive;
+      widget.onLessonActiveChanged?.call(isLessonActive);
+    }
     if (mounted) {
       _mutateState(() {});
     }

@@ -42,6 +42,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   Timer? _searchLeitnerDebounceTimer;
   int _lastHandledSingleConceptLessonKey = -1;
   bool _isStartingSingleConceptLesson = false;
+  bool _lastReportedLessonActive = false;
   LessonScenario? _lastFinishedLessonScenario;
   Future<void>? _postLessonSyncInFlight;
   List<Map<String, dynamic>> _learningScriptOptions = [];
