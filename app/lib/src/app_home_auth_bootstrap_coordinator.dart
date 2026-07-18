@@ -64,6 +64,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
       _forceInitialProfileLoad = false;
       _forceInitialLearnLoad = false;
       _forceInitialCardsLoad = false;
+      _learnLessonActive = false;
       _startupPreloadPhase = _StartupPreloadPhase.idle;
       _startupCycleColdRestart = false;
       _didSetSplashReadyForLoggedOut = false;
