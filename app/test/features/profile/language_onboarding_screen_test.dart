@@ -44,7 +44,7 @@ class _TestAuthProvider extends AuthProvider {
 class _TestLanguagesProvider extends LanguagesProvider {
   _TestLanguagesProvider(this.enabledLanguages);
 
-  final List<Language> enabledLanguages;
+  List<Language> enabledLanguages;
 
   @override
   List<Language> get languages => enabledLanguages;
@@ -57,12 +57,53 @@ class _TestLanguagesProvider extends LanguagesProvider {
 
   @override
   Future<void> refresh({bool force = false}) async {}
+
+  void replaceLanguages(List<Language> languages) {
+    enabledLanguages = languages;
+    notifyListeners();
+  }
+}
+
+Future<void> _pumpOnboarding(
+  WidgetTester tester, {
+  required _TestAuthProvider auth,
+  required _TestLanguagesProvider languages,
+}) async {
+  await tester.pumpWidget(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: auth),
+        ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
+        ChangeNotifierProvider<LanguageActivityProvider>(
+          create: (_) => LanguageActivityProvider(auth),
+        ),
+      ],
+      child: const MaterialApp(
+        locale: Locale('en'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: LanguageOnboardingScreen(),
+      ),
+    ),
+  );
+  await tester.pump();
+}
+
+List<DropdownButtonFormField<Language?>> _dropdowns(WidgetTester tester) {
+  return tester
+      .widgetList<DropdownButtonFormField<Language?>>(
+        find.byType(DropdownButtonFormField<Language?>),
+      )
+      .toList();
 }
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('preserves enabled saved language during forced reselection',
       (tester) async {
-    SharedPreferences.setMockInitialValues({});
     final auth = _TestAuthProvider(
       _user(native: 'lt', learning: 'de'),
     );
@@ -74,32 +115,51 @@ void main() {
     addTearDown(auth.dispose);
     addTearDown(languages.dispose);
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider<AuthProvider>.value(value: auth),
-          ChangeNotifierProvider<LanguagesProvider>.value(value: languages),
-          ChangeNotifierProvider<LanguageActivityProvider>(
-            create: (_) => LanguageActivityProvider(auth),
-          ),
-        ],
-        child: const MaterialApp(
-          locale: Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: LanguageOnboardingScreen(),
-        ),
-      ),
+    await _pumpOnboarding(
+      tester,
+      auth: auth,
+      languages: languages,
     );
-    await tester.pump();
 
-    final dropdowns = tester
-        .widgetList<DropdownButtonFormField<Language?>>(
-          find.byType(DropdownButtonFormField<Language?>),
-        )
-        .toList();
+    var dropdowns = _dropdowns(tester);
     expect(dropdowns, hasLength(2));
     expect(dropdowns.first.initialValue?.code, 'lt');
     expect(dropdowns.last.initialValue, isNull);
+
+    final refreshedLanguages = [
+      _language('en'),
+      _language('lt'),
+      _language('fr'),
+    ];
+    languages.replaceLanguages(refreshedLanguages);
+    await tester.pump();
+
+    dropdowns = _dropdowns(tester);
+    expect(dropdowns.first.initialValue, same(refreshedLanguages[1]));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('preserves learning language when saved native is disabled',
+      (tester) async {
+    final auth = _TestAuthProvider(
+      _user(native: 'lt', learning: 'en'),
+    );
+    final languages = _TestLanguagesProvider([
+      _language('en'),
+      _language('fr'),
+    ]);
+    addTearDown(auth.dispose);
+    addTearDown(languages.dispose);
+
+    await _pumpOnboarding(
+      tester,
+      auth: auth,
+      languages: languages,
+    );
+
+    final dropdowns = _dropdowns(tester);
+    expect(dropdowns, hasLength(2));
+    expect(dropdowns.first.initialValue, isNull);
+    expect(dropdowns.last.initialValue?.code, 'en');
   });
 }
