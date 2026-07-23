@@ -36,9 +36,23 @@ class _LanguageOnboardingScreenState extends State<LanguageOnboardingScreen> {
 
   void _applyLanguages(List<Language> languages) {
     if (languages.isEmpty) return;
+    final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
     if (_native == null) {
-      final enList = languages.where((l) => l.code == 'en').toList();
-      _native = enList.isEmpty ? languages.first : enList.first;
+      final savedNative =
+          languages.where((language) => language.code == user?.langNative);
+      final english = languages.where((language) => language.code == 'en');
+      _native = savedNative.isNotEmpty
+          ? savedNative.first
+          : english.isNotEmpty
+              ? english.first
+              : languages.first;
+    }
+    if (_learning == null) {
+      final savedLearning =
+          languages.where((language) => language.code == user?.langLearning);
+      if (savedLearning.isNotEmpty) {
+        _learning = savedLearning.first;
+      }
     }
     if (_learning != null && _native != null && _learning!.code == _native!.code) {
       _learning = null;
