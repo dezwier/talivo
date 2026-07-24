@@ -40,6 +40,7 @@ def test_concept_image_overwrite_and_url_cache_bust(tmp_path, monkeypatch):
 def test_publish_concept_image_to_web_api_posts_with_api_key(tmp_path, monkeypatch):
     monkeypatch.setattr(config.settings, "assets_publish_base_url", "https://api.example.com")
     monkeypatch.setattr(config.settings, "api_client_secret", "secret-key")
+    monkeypatch.setattr(config.settings, "assets_publish_secret", "publish-secret")
 
     mock_resp = MagicMock()
     mock_resp.raise_for_status = MagicMock()
@@ -50,6 +51,7 @@ def test_publish_concept_image_to_web_api_posts_with_api_key(tmp_path, monkeypat
     args, kwargs = post.call_args
     assert args[0] == "https://api.example.com/api/v1/concept-image/upload/99"
     assert kwargs["headers"]["X-API-Key"] == "secret-key"
+    assert kwargs["headers"]["X-Assets-Publish-Key"] == "publish-secret"
     assert kwargs["files"]["file"][0] == "99.jpg"
     assert kwargs["files"]["file"][1] == b"jpeg-bytes"
 
@@ -59,6 +61,7 @@ def test_persist_concept_image_publish_only_when_local_not_writable(tmp_path, mo
     monkeypatch.setattr(
         config.settings, "assets_publish_base_url", "https://api.example.com"
     )
+    monkeypatch.setattr(config.settings, "assets_publish_secret", "publish-secret")
     reset_assets_directory_cache()
 
     mock_resp = MagicMock()

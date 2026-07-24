@@ -114,6 +114,15 @@ class Settings(BaseSettings):
             "assets_publish_base_url",
         ),
     )
+    # Shared secret for worker→web concept-image publish (header X-Assets-Publish-Key).
+    # Distinct from API_CLIENT_SECRET so the mobile app cannot impersonate workers.
+    assets_publish_secret: str = Field(
+        default="",
+        validation_alias=AliasChoices(
+            "ASSETS_PUBLISH_SECRET",
+            "assets_publish_secret",
+        ),
+    )
 
     # Redis URL for job queue (set REDIS_URL on Railway; leave empty for local in-process queue)
     redis_url: str = ""
@@ -193,6 +202,7 @@ class Settings(BaseSettings):
         "apple_shared_secret",
         "apple_bundle_id",
         "api_client_secret",
+        "assets_publish_secret",
         "sentry_dsn",
         "feedback_to_email",
         "feedback_from_email",

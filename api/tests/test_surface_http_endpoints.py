@@ -23,19 +23,21 @@ def _minimal_jpeg_bytes() -> bytes:
     return buf.getvalue()
 
 
-def test_concept_image_delete_unknown_returns_404(client: TestClient):
-    r = client.delete("/api/v1/concept-image/999999999")
+def test_concept_image_delete_unknown_returns_404(client: TestClient, auth_headers):
+    r = client.delete("/api/v1/concept-image/999999999", headers=auth_headers)
     assert r.status_code == 404
 
 
-def test_concept_image_upload_unknown_returns_404(client: TestClient):
+def test_concept_image_upload_unknown_returns_404(client: TestClient, auth_headers):
     files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
-    r = client.post("/api/v1/concept-image/upload/999999999", files=files)
+    r = client.post(
+        "/api/v1/concept-image/upload/999999999", files=files, headers=auth_headers
+    )
     assert r.status_code == 404
 
 
 def test_concept_image_upload_happy_path(client: TestClient, test_user):
-    user, _ = test_user
+    user, headers = test_user
     with Session(engine) as session:
         concept = Concept(user_id=user.id, term=f"img_{uuid.uuid4().hex[:8]}")
         session.add(concept)
@@ -44,7 +46,9 @@ def test_concept_image_upload_happy_path(client: TestClient, test_user):
         cid = concept.id
 
     files = {"file": ("x.jpg", _minimal_jpeg_bytes(), "image/jpeg")}
-    r = client.post(f"/api/v1/concept-image/upload/{cid}", files=files)
+    r = client.post(
+        f"/api/v1/concept-image/upload/{cid}", files=files, headers=headers
+    )
     assert r.status_code == 200
     assert r.headers.get("content-type", "").startswith("image/")
 

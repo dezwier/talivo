@@ -436,15 +436,15 @@ def get_image_path_from_url(image_url: str) -> Optional[Path]:
         image_url: The image URL (e.g., "/assets/123.jpg" or "/assets/123.jpg?v=…")
         
     Returns:
-        Path to the image file, or None if URL format is not supported
+        Path to the image file, or None if URL format is not supported / escapes assets root
     """
+    from app.utils.assets_utils import resolve_local_asset_path
+
     if not image_url or not image_url.startswith("/assets/"):
         return None
 
     path_part = image_url.split("?", 1)[0]
-    image_filename = path_part.replace("/assets/", "")
-    root = ensure_concept_assets_directory()
-    return root / image_filename
+    return resolve_local_asset_path(path_part)
 
 
 def _assets_publish_base() -> str:
@@ -488,8 +488,13 @@ def publish_concept_image_to_web_api(concept_id: int, image_bytes: bytes) -> Non
     base = _assets_publish_base()
     if not base:
         return
+    publish_secret = (settings.assets_publish_secret or "").strip()
+    if not publish_secret:
+        raise InfrastructureError(
+            "ASSETS_PUBLISH_SECRET must be set to publish concept images to the web API"
+        )
     url = f"{base}/api/v1/concept-image/upload/{concept_id}"
-    headers: dict[str, str] = {}
+    headers: dict[str, str] = {"X-Assets-Publish-Key": publish_secret}
     secret = (settings.api_client_secret or "").strip()
     if secret:
         headers["X-API-Key"] = secret
@@ -647,9 +652,23 @@ def get_user_image_path(username: str) -> Path:
         
     Returns:
         Path to the image file
+
+    Raises:
+        ValidationError: If username would escape the users/ assets directory
     """
+    from app.utils.username import is_valid_username
+
+    if not is_valid_username(username):
+        raise ValidationError("Invalid username for profile image path")
+
     assets_dir = ensure_assets_directory(subdirectories=["users"])
-    return assets_dir / "users" / f"{username}.jpg"
+    users_root = (assets_dir / "users").resolve()
+    image_path = (users_root / f"{username}.jpg").resolve()
+    try:
+        image_path.relative_to(users_root)
+    except ValueError as exc:
+        raise ValidationError("Invalid username for profile image path") from exc
+    return image_path
 
 
 def save_user_image(username: str, image_bytes: bytes) -> Path:

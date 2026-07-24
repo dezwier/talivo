@@ -2,7 +2,16 @@
 Endpoint for generating images for concepts.
 """
 import asyncio
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    status,
+    UploadFile,
+    File,
+    Form,
+)
 from typing import List, Optional
 from fastapi.responses import FileResponse
 from sqlmodel import Session
@@ -19,6 +28,7 @@ from app.services.concept_service import (
     get_daily_ai_image_caption_count,
     get_daily_ai_image_caption_limit,
     log_ai_image_caption_for_quota,
+    user_can_edit_concept,
 )
 from app.services.llm_service import call_gemini_image_caption
 from app.services.subscription_service import is_user_subscriber
@@ -40,6 +50,38 @@ router = APIRouter(prefix="/concept-image", tags=["concept-image"])
 
 def _is_admin(user: User) -> bool:
     return getattr(user, "is_admin", False)
+
+
+def _authorize_concept_image_mutation(
+    *,
+    session: Session,
+    concept_id: int,
+    current_user: Optional[User],
+    assets_publish_key: Optional[str],
+) -> Optional[User]:
+    """Allow mutation for concept editors, or worker publish with dedicated secret.
+
+    The mobile client API key alone is not sufficient — anyone with the app
+    binary can present it. Worker→web publish must send ``X-Assets-Publish-Key``.
+    """
+    if current_user is not None:
+        if not user_can_edit_concept(session, concept_id, current_user.id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Not authorized to modify this concept's image",
+            )
+        return current_user
+
+    expected = (getattr(settings, "assets_publish_secret", "") or "").strip()
+    provided = (assets_publish_key or "").strip()
+    if expected and provided and provided == expected:
+        return None
+
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 def _enforce_ai_image_caption_quota(
@@ -97,19 +139,12 @@ async def upload_concept_image_with_id(
     file: UploadFile = File(...),
     session: Session = Depends(get_session),
     current_user: Optional[User] = Depends(get_current_user_optional),
+    x_assets_publish_key: Optional[str] = Header(None, alias="X-Assets-Publish-Key"),
 ):
     """
     Upload an image file for a specific concept ID (path parameter version).
-    
-    This is a convenience endpoint that accepts concept_id as a path parameter.
-    
-    Args:
-        concept_id: The concept ID
-        file: The image file to upload
-        session: Database session
-        
-    Returns:
-        The uploaded image file
+
+    Requires a concept editor JWT, or worker publish via ``X-Assets-Publish-Key``.
     """
     # Verify concept exists
     concept = get_concept_by_id(session, concept_id)
@@ -118,7 +153,14 @@ async def upload_concept_image_with_id(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Concept with ID {concept_id} not found"
         )
-    
+
+    actor = _authorize_concept_image_mutation(
+        session=session,
+        concept_id=concept_id,
+        current_user=current_user,
+        assets_publish_key=x_assets_publish_key,
+    )
+
     # Read the file content
     file_content = await file.read()
     
@@ -135,8 +177,8 @@ async def upload_concept_image_with_id(
     if photo_created_at is not None:
         concept.photo_created_at = photo_created_at
         concept.updated_at = datetime.now(timezone.utc)
-        if current_user is not None:
-            concept.updated_by_user_id = current_user.id
+        if actor is not None:
+            concept.updated_by_user_id = actor.id
         session.add(concept)
         session.commit()
         session.refresh(concept)
@@ -357,21 +399,13 @@ async def generate_captions_from_images(
 @router.delete("/{concept_id}")
 async def delete_concept_images(
     concept_id: int,
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
-    Delete all images for a specific concept.
-    
-    This endpoint:
-    1. Deletes all image records from the database for the concept
-    2. Deletes the image files from the assets directory
-    
-    Args:
-        concept_id: The concept ID
-        session: Database session
-        
-    Returns:
-        Dict with success status and message
+    Delete the image for a specific concept.
+
+    Requires an authenticated user with edit access to the concept.
     """
     # Verify concept exists
     concept = get_concept_by_id(session, concept_id)
@@ -380,7 +414,13 @@ async def delete_concept_images(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Concept with ID {concept_id} not found"
         )
-    
+
+    if not user_can_edit_concept(session, concept_id, current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to modify this concept's image",
+        )
+
     # Delete image file if it exists (path is concept_id.jpg; no DB field to clear)
     image_path = get_concept_image_path(concept_id)
     deleted_files = 0
