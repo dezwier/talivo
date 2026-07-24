@@ -90,6 +90,10 @@ async def get_dictionary(
         request: DictionaryFilterRequest containing filter_config, page, page_size, and sort_by
         current_user: Optional authenticated user; when set, user_lemma_script data uses this user's ID
     """
+    # Never trust client-supplied filter_config.user_id (IDOR: private card listing).
+    # Authenticated callers are scoped to themselves; anonymous callers see nothing.
+    request.filter_config.user_id = current_user.id if current_user is not None else None
+
     # Validate and parse parameters
     validate_request_parameters(request.sort_by, request.page, request.page_size)
     

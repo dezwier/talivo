@@ -263,9 +263,7 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
 
     Used by the "reset my data" flow. Single transaction.
     """
-    from app.services.concept_service import (
-        delete_concept_and_associated_resources_no_commit,
-    )
+    from app.services.concept_service.deletion import delete_concept_owned_resources_only
     from app.services.image_service import delete_user_image_file
 
     user = session.get(User, user_id)
@@ -308,10 +306,41 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(log)
 
+    # Prefer deleting private cards; retain cards other learners still use so a
+    # "reset my data" action cannot wipe their SRS / progress rows.
+
     for concept in session.exec(
         select(Concept).where(Concept.user_id == user_id)
     ).all():
-        delete_concept_and_associated_resources_no_commit(session, concept.id)
+        concept_id = concept.id
+        lemma_ids = [
+            lemma.id
+            for lemma in session.exec(
+                select(Lemma).where(Lemma.concept_id == concept_id)
+            ).all()
+            if lemma.id is not None
+        ]
+        other_progress = None
+        if lemma_ids:
+            other_progress = session.exec(
+                select(UserLemmaScript.id).where(
+                    UserLemmaScript.lemma_id.in_(lemma_ids),  # type: ignore[attr-defined]
+                    UserLemmaScript.user_id != user_id,
+                )
+            ).first()
+        if other_progress is not None:
+            if concept.updated_by_user_id == user_id:
+                concept.updated_by_user_id = None
+            concept.user_id = None
+            session.add(concept)
+            for lemma in session.exec(
+                select(Lemma).where(Lemma.concept_id == concept_id)
+            ).all():
+                if lemma.updated_by_user_id == user_id:
+                    lemma.updated_by_user_id = None
+                    session.add(lemma)
+            continue
+        delete_concept_owned_resources_only(session, concept_id)
 
     # Topics: delete topics where this user is the only owner; then remove all UserTopic for user.
     owned_topic_ids = [

@@ -46,7 +46,7 @@ def test_dictionary_post_includes_entry_kind_and_lemma_word(
     client: TestClient,
     test_user,
 ):
-    user, _ = test_user
+    user, headers = test_user
     unique_suffix = uuid.uuid4().hex[:8]
     unique_term = f"woord_{unique_suffix}"
     language_code = "en"
@@ -114,6 +114,7 @@ def test_dictionary_post_includes_entry_kind_and_lemma_word(
 
     response = client.post(
         "/api/v1/dictionary",
+        headers=headers,
         json={
             "filter_config": {
                 "user_id": user.id,

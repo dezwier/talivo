@@ -20,6 +20,7 @@ from app.services.concept_service import (
     log_flashcard_export,
     user_this_week_utc_range,
 )
+from app.services.filter_service_visibility import concept_dictionary_visible_for_user
 from app.services.flashcard_html_export_service import build_sides, export_flashcards
 
 logger = logging.getLogger(__name__)
@@ -110,9 +111,18 @@ async def export_flashcards_pdf(
 
     concepts: list[tuple[Concept, list[Lemma]]] = []
     for concept_id in request.concept_ids:
-        concept = session.get(Concept, concept_id)
+        concept = session.exec(
+            select(Concept).where(
+                Concept.id == concept_id,
+                concept_dictionary_visible_for_user(current_user.id),
+            )
+        ).first()
         if not concept:
-            logger.warning("Concept %d not found, skipping", concept_id)
+            logger.warning(
+                "Concept %d not found or not visible to user %s, skipping",
+                concept_id,
+                current_user.id,
+            )
             continue
         statement = select(Lemma).where(Lemma.concept_id == concept_id)
         lemmas = list(session.exec(statement).all())
