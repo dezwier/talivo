@@ -75,7 +75,10 @@ def ensure_valid_language_codes(
 
 
 def generate_unique_username(session: Session, email: str, fallback_prefix: str = "user") -> str:
-    base_username = (email.split("@")[0] if email else fallback_prefix).replace(".", "_")[:30] or "user"
+    from app.utils.username import sanitize_username_base
+
+    raw_local = email.split("@")[0] if email else fallback_prefix
+    base_username = sanitize_username_base(raw_local, fallback=fallback_prefix)
     username = base_username
     n = 0
     while session.exec(select(User).where(User.username == username)).first():

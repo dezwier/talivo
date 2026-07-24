@@ -2,7 +2,9 @@
 from datetime import datetime
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, EmailStr, Field, ConfigDict
+from pydantic import BaseModel, EmailStr, Field, ConfigDict, field_validator
+
+from app.utils.username import USERNAME_PATTERN
 
 
 class DailyCountBucket(BaseModel):
@@ -120,13 +122,24 @@ class UserAdminListResponse(BaseModel):
 class UserAdminUpdateRequest(BaseModel):
     """Partial update for a user row in the admin User tab."""
 
-    username: Optional[str] = Field(None, min_length=3, max_length=50)
+    username: Optional[str] = Field(
+        None, min_length=3, max_length=50, pattern=USERNAME_PATTERN
+    )
     email: Optional[EmailStr] = None
     full_name: Optional[str] = Field(None, max_length=200)
     lang_native: Optional[str] = Field(None, max_length=8)
     lang_learning: Optional[str] = Field(None, max_length=8)
     is_admin: Optional[bool] = None
     is_subscriber: Optional[bool] = None
+
+    @field_validator("username")
+    @classmethod
+    def _reject_path_segments(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return value
+        if ".." in value or "/" in value or "\\" in value:
+            raise ValueError("Username must not contain path separators")
+        return value.strip()
 
 
 class LanguageCountRow(BaseModel):

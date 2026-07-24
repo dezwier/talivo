@@ -1,5 +1,7 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import Optional
+
+from app.utils.username import USERNAME_PATTERN
 
 
 class LoginRequest(BaseModel):
@@ -10,12 +12,26 @@ class LoginRequest(BaseModel):
 
 class RegisterRequest(BaseModel):
     """Registration request schema."""
-    username: str = Field(..., min_length=3, max_length=50, description="Username")
+    username: str = Field(
+        ...,
+        min_length=3,
+        max_length=50,
+        pattern=USERNAME_PATTERN,
+        description="Username",
+    )
     email: EmailStr = Field(..., description="Email address")
     password: str = Field(..., min_length=6, description="Password (minimum 6 characters)")
     native_language: str = Field(..., max_length=2, description="Native language code (e.g., 'en', 'fr')")
     learning_language: Optional[str] = Field(None, max_length=2, description="Learning language code (e.g., 'en', 'fr')")
     full_name: Optional[str] = Field(None, max_length=200, description="User's full name")
+
+    @field_validator("username")
+    @classmethod
+    def _reject_path_segments(cls, value: str) -> str:
+        # Pattern blocks most unsafe forms; reject explicit traversal markers too.
+        if ".." in value or "/" in value or "\\" in value:
+            raise ValueError("Username must not contain path separators")
+        return value.strip()
 
 
 class UserResponse(BaseModel):
@@ -102,12 +118,27 @@ class UpdateDailyGoalRequest(BaseModel):
 
 class UpdateProfileRequest(BaseModel):
     """Update user profile request schema."""
-    username: Optional[str] = Field(None, min_length=3, max_length=50, description="Username")
+    username: Optional[str] = Field(
+        None,
+        min_length=3,
+        max_length=50,
+        pattern=USERNAME_PATTERN,
+        description="Username",
+    )
     email: Optional[EmailStr] = Field(None, description="Email address")
     current_password: Optional[str] = Field(None, description="Current password (required if password is provided)")
     password: Optional[str] = Field(None, min_length=6, description="New password (minimum 6 characters)")
     full_name: Optional[str] = Field(None, max_length=200, description="User's full name")
     timezone: Optional[str] = Field(None, max_length=64, description="IANA timezone (e.g. Europe/Brussels) for daily quota")
+
+    @field_validator("username")
+    @classmethod
+    def _reject_path_segments(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return value
+        if ".." in value or "/" in value or "\\" in value:
+            raise ValueError("Username must not contain path separators")
+        return value.strip()
 
 
 class FirebaseLoginRequest(BaseModel):
