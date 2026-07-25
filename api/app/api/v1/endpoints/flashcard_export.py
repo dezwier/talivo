@@ -87,7 +87,10 @@ async def export_flashcards_pdf(
             detail="languages_back cannot be empty",
         )
 
-    # Free users: enforce weekly export quota (1 per week)
+    # Free users: check weekly export quota (1 per week) up front, but only
+    # consume a slot after the export succeeds. Logging before concept load /
+    # PDF generation burned the weekly quota on 404/500 failures.
+    log_quota_on_success = False
     if not is_user_subscriber(session, current_user.id) and not getattr(
         current_user, "is_admin", False
     ):
@@ -102,8 +105,7 @@ async def export_flashcards_pdf(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Weekly export limit reached ({limit} per week). Resets at {resets_at_str}.",
             )
-        log_flashcard_export(session, current_user.id)
-        session.commit()
+        log_quota_on_success = True
 
     language_front = request.languages_front[0]
     language_back = request.languages_back[0]
@@ -156,6 +158,10 @@ async def export_flashcards_pdf(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Export failed",
         ) from e
+
+    if log_quota_on_success:
+        log_flashcard_export(session, current_user.id)
+        session.commit()
 
     return Response(
         content=body_bytes,
