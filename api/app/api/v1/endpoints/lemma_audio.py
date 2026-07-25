@@ -4,20 +4,23 @@ Endpoint for generating audio recordings for lemmas.
 import asyncio
 import base64
 import logging
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import FileResponse
 from sqlmodel import Session, select
 
 from app.core.database import get_session
-from app.models.models import Lemma
+from app.core.exceptions import ValidationError
+from app.core.security import get_current_user, get_current_user_optional
+from app.models.models import Concept, Lemma, User
 from app.schemas.lemma import GenerateAudioRequest, GenerateAudioForConceptRequest
 from app.services.audio_service import (
     generate_and_store_lemma_audio,
     get_audio_file_path,
     language_has_tts_support,
 )
-from app.core.exceptions import ValidationError
+from app.services.concept_service import user_can_edit_concept
 from app.services.lemma_script_service import get_default_script_text_for_lemma
 
 logger = logging.getLogger(__name__)
@@ -37,20 +40,40 @@ def _lazy_generation_lock(lemma_id: int) -> asyncio.Lock:
     return lock
 
 
+def _require_authenticated_user(current_user: Optional[User]) -> User:
+    if current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return current_user
+
+
+def _require_concept_editor(
+    session: Session, concept_id: int, current_user: User
+) -> None:
+    if not user_can_edit_concept(session, concept_id, current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Not authorized to modify this concept's audio",
+        )
+
+
 @router.post("/generate")
 async def generate_lemma_audio(
     request: GenerateAudioRequest,
-    session: Session = Depends(get_session)
+    session: Session = Depends(get_session),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
     Ensure audio exists for a lemma and return its bytes.
 
     - Fast path: file already exists and `force` is false → return it directly,
-      no TTS, no `X-TTS-Input-Text-Base64` header.
-    - Otherwise: generate via Google Cloud TTS (using `term`/`description`/
-      `language_code` overrides when supplied, falling back to lemma defaults),
-      store the file, return the bytes plus an `X-TTS-Input-Text-Base64` header
-      with the text TTS spoke.
+      no TTS, no auth required, no `X-TTS-Input-Text-Base64` header.
+    - Write path (missing file or `force`): requires JWT. `force` additionally
+      requires concept edit permission so clients cannot overwrite shared audio
+      with arbitrary TTS text using only the app API key.
     """
     lemma = session.get(Lemma, request.lemma_id)
     if not lemma:
@@ -66,6 +89,17 @@ async def generate_lemma_audio(
             media_type="audio/mpeg",
             filename=audio_path.name,
         )
+
+    # Any path that can write/overwrite audio requires a real user session.
+    # The mobile client API key alone is not sufficient — it ships in the app.
+    actor = _require_authenticated_user(current_user)
+    if request.force:
+        if lemma.concept_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Lemma has no concept",
+            )
+        _require_concept_editor(session, lemma.concept_id, actor)
 
     async with _lazy_generation_lock(request.lemma_id):
         # Re-check after the lock — a concurrent request may have just generated.
@@ -100,7 +134,9 @@ async def generate_lemma_audio(
             )
 
         try:
-            tts_input_text = generate_and_store_lemma_audio(session, lemma, term_override=request.term)
+            tts_input_text = generate_and_store_lemma_audio(
+                session, lemma, term_override=request.term
+            )
         except ValidationError as exc:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
@@ -121,11 +157,23 @@ async def generate_lemma_audio(
 async def generate_audio_for_concept(
     request: GenerateAudioForConceptRequest,
     session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Generate audio for all lemmas of a concept. Used after lemma jobs complete
     so the web process (which has the volume) writes audio during the create flow.
+
+    Requires a concept editor JWT — the client API key alone must not be enough
+    to trigger bulk TTS / overwrite shared audio assets.
     """
+    concept = session.get(Concept, request.concept_id)
+    if not concept:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Concept with ID {request.concept_id} not found",
+        )
+    _require_concept_editor(session, request.concept_id, current_user)
+
     lemmas = session.exec(
         select(Lemma).where(Lemma.concept_id == request.concept_id).order_by(Lemma.id)
     ).all()
@@ -154,4 +202,3 @@ async def generate_audio_for_concept(
         "total": len(lemmas),
         "errors": errors if errors else None,
     }
-

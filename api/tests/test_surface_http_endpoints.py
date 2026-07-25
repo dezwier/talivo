@@ -140,15 +140,24 @@ def test_lemma_audio_generate_returns_existing_file(client: TestClient, test_use
     assert "audio" in r.headers.get("content-type", "")
 
 
-def test_lemma_audio_generate_for_concept_empty(client: TestClient):
+def test_lemma_audio_generate_for_concept_requires_auth(client: TestClient):
     r = client.post(
         "/api/v1/lemma-audio/generate-for-concept",
         json={"concept_id": 999999999},
     )
-    assert r.status_code == 200
-    body = r.json()
-    assert body["generated"] == 0
-    assert "No lemmas" in body["message"]
+    assert r.status_code in (401, 403)
+
+
+def test_lemma_audio_generate_for_concept_unknown_returns_404(
+    client: TestClient, test_user
+):
+    _, headers = test_user
+    r = client.post(
+        "/api/v1/lemma-audio/generate-for-concept",
+        headers=headers,
+        json={"concept_id": 999999999},
+    )
+    assert r.status_code == 404
 
 
 def test_flashcard_export_quota_requires_auth(client: TestClient):
