@@ -17,7 +17,10 @@ from app.models.enums import TopicShareStatus, TopicVisibility, TopicWordType
 from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
 from app.schemas.topic import CreateTopicRequest, TopicResponse, UpdateTopicRequest
-from app.services.concept_service import delete_concept_and_associated_resources_no_commit
+from app.services.concept_service import (
+    delete_concept_and_associated_resources_no_commit,
+    user_can_edit_concept,
+)
 from app.services.subscription_service import is_user_subscriber
 from app.services.topic_quota_service import get_owned_topic_count, get_topic_islands_limit
 
@@ -192,11 +195,27 @@ async def delete_topic(
 
     if delete_cards:
         for concept_id in concept_ids:
+            # Cards shared across topics must not be hard-deleted — that would
+            # remove them from other decks and wipe other learners' SRS.
+            other_topic_link = session.exec(
+                select(ConceptTopic).where(
+                    ConceptTopic.concept_id == concept_id,
+                    ConceptTopic.topic_id != topic_id,
+                )
+            ).first()
+            if other_topic_link is not None:
+                continue
+            if not user_can_edit_concept(session, concept_id, current_user.id):
+                continue
             delete_concept_and_associated_resources_no_commit(session, concept_id)
 
-    if not delete_cards:
-        for concept_topic in concept_topics:
-            session.delete(concept_topic)
+    # Detach remaining concept links for this topic (multi-topic cards, cards
+    # the caller cannot edit, or delete_cards=false).
+    remaining_links = session.exec(
+        select(ConceptTopic).where(ConceptTopic.topic_id == topic_id)
+    ).all()
+    for concept_topic in remaining_links:
+        session.delete(concept_topic)
     user_topics = session.exec(select(UserTopic).where(UserTopic.topic_id == topic_id)).all()
     for user_topic in user_topics:
         session.delete(user_topic)
