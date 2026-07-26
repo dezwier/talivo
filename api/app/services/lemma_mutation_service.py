@@ -12,7 +12,11 @@ from sqlmodel import Session, select
 from app.models.models import Concept, Lemma, User
 from app.schemas.concept import CreateConceptJobResponse, CreateConceptRequest
 from app.schemas.lemma import CreateLemmaRequest, LemmaResponse, UpdateLemmaRequest
-from app.services.concept_service import create_concept_response, user_can_edit_concept
+from app.services.concept_service import (
+    create_concept_response,
+    user_can_edit_concept,
+    user_can_generate_lemma_for_concept,
+)
 from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
 from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
 from app.services import job_queue as jq
@@ -238,8 +242,13 @@ async def enqueue_lemma_generation_for_concept(
     request: CreateConceptRequest,
     session: Session,
     redis,
+    current_user: User,
 ) -> CreateConceptJobResponse:
-    """Enqueue async lemma generation jobs for an existing concept."""
+    """Enqueue async lemma generation jobs for an existing concept.
+
+    Requires an authenticated user. Client-supplied ``user_id`` is ignored;
+    lookup is scoped to the caller and generation requires lemma ACL.
+    """
     term_stripped = request.term.strip()
     if not term_stripped:
         raise HTTPException(
@@ -256,7 +265,16 @@ async def enqueue_lemma_generation_for_concept(
     language_codes = [lang.lower() for lang in request.languages]
     validate_language_codes(session, language_codes)
 
-    concept = find_concept_by_term(session, term_stripped, request.user_id)
+    # Never trust client user_id — attackers used it to target other users' cards.
+    # Prefer the caller's own concept; do not fall back to arbitrary users' cards.
+    concept = find_concept_by_term(session, term_stripped, current_user.id)
+    if concept is not None and concept.user_id != current_user.id:
+        # find_concept_by_term may fall back to another user's card when the
+        # caller has no match — reject unless they have lemma-generate ACL.
+        if not user_can_generate_lemma_for_concept(
+            session, concept.id, current_user.id
+        ):
+            concept = None
     if not concept:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -264,6 +282,11 @@ async def enqueue_lemma_generation_for_concept(
                 f"No concept found with term '{term_stripped}'. "
                 "Please create the concept first."
             ),
+        )
+    if not user_can_generate_lemma_for_concept(session, concept.id, current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Concept does not belong to you",
         )
 
     logger.info(

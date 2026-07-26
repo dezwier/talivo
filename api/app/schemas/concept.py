@@ -87,7 +87,10 @@ class CreateConceptRequest(BaseModel):
     """Request schema for creating a concept with lemmas."""
     term: str = Field(..., min_length=1, description="The term to create a concept for")
     topic_ids: Optional[List[int]] = Field(None, description="List of topic IDs for the concept")
-    user_id: Optional[int] = Field(None, description="User ID who created the concept")
+    user_id: Optional[int] = Field(
+        None,
+        description="Ignored; server uses the authenticated user for concept lookup",
+    )
     core_meaning_en: Optional[str] = Field(None, description="Core meaning in English")
     excluded_senses: Optional[List[str]] = Field(default=[], description="List of excluded senses")
     languages: List[str] = Field(..., min_items=1, description="List of language codes to generate lemmas for")
