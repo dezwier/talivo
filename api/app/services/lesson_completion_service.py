@@ -3,7 +3,7 @@ Lesson completion service for completing lessons and updating SRS.
 """
 from sqlmodel import Session, select
 from typing import Dict
-from datetime import datetime
+from datetime import datetime, timezone
 import logging
 from sqlalchemy.exc import IntegrityError
 
@@ -12,6 +12,13 @@ from app.schemas.lesson import CompleteLessonRequest, CompleteLessonResponse
 from app.services.srs_service import update_srs_for_lesson_script
 
 logger = logging.getLogger(__name__)
+
+
+def _as_naive_utc(value: datetime) -> datetime:
+    """Normalize datetimes to naive UTC for DB storage and SRS comparisons."""
+    if value.tzinfo is None:
+        return value
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def complete_lesson_logic(
@@ -61,8 +68,8 @@ def complete_lesson_logic(
     if not valid_exercises:
         raise ValueError("No valid exercises provided (only discovery/summary exercises)")
     
-    lesson_start_time = min(ex.start_time for ex in valid_exercises)
-    lesson_end_time = max(ex.end_time for ex in valid_exercises)
+    lesson_start_time = _as_naive_utc(min(ex.start_time for ex in valid_exercises))
+    lesson_end_time = _as_naive_utc(max(ex.end_time for ex in valid_exercises))
     
     # Validate learning language exists in languages table
     from app.models.models import Language
@@ -176,8 +183,8 @@ def complete_lesson_logic(
             lesson_id=lesson.id,
             exercise_type=exercise_data.exercise_type,
             result=exercise_data.result,
-            start_time=exercise_data.start_time,
-            end_time=exercise_data.end_time
+            start_time=_as_naive_utc(exercise_data.start_time),
+            end_time=_as_naive_utc(exercise_data.end_time),
         )
         session.add(exercise)
         created_exercises_count += 1
@@ -211,7 +218,7 @@ def complete_lesson_logic(
             units_to_update.add((exercise_data.lemma_id, exercise_data.script_id))
 
     # Update SRS for each user lemma-script row using configured bin intervals.
-    completion_time = datetime.utcnow()
+    completion_time = _as_naive_utc(datetime.now(timezone.utc))
 
     try:
         for unit_key in units_to_update:
@@ -220,10 +227,13 @@ def complete_lesson_logic(
                 if request.kind == "practice":
                     # Dedicated practice mode never mutates SRS.
                     continue
+                next_review_at = user_lemma_script.next_review_at
+                if next_review_at is not None:
+                    next_review_at = _as_naive_utc(next_review_at)
                 if (
                     request.kind == "learned"
-                    and user_lemma_script.next_review_at is not None
-                    and user_lemma_script.next_review_at > completion_time
+                    and next_review_at is not None
+                    and next_review_at > completion_time
                 ):
                     # Practice cards (not yet due) should not advance or regress SRS bins/times.
                     continue
