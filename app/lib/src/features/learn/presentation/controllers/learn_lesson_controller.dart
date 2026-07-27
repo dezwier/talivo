@@ -14,17 +14,23 @@ class LearnLessonController extends ChangeNotifier {
 
   // Track DB update future so we can wait for it when user clicks "Done"
   Future<void>? _dbUpdateFuture;
+  bool _lastSyncSucceeded = true;
+  String? _lastSyncError;
 
   // Getters
   List<ExercisePerformance> get exercisePerformances =>
       List.unmodifiable(_exercisePerformances);
   Future<void>? get dbUpdateFuture => _dbUpdateFuture;
+  bool get lastSyncSucceeded => _lastSyncSucceeded;
+  String? get lastSyncError => _lastSyncError;
 
   /// Clear all performance tracking data
   void clearPerformance() {
     _exercisePerformances.clear();
     _exerciseStartTimes.clear();
     _dbUpdateFuture = null;
+    _lastSyncSucceeded = true;
+    _lastSyncError = null;
     notifyListeners();
   }
 
@@ -138,6 +144,14 @@ class LearnLessonController extends ChangeNotifier {
   /// Set the DB update future (used when syncing lesson to backend)
   void setDbUpdateFuture(Future<void> future) {
     _dbUpdateFuture = future;
+    _lastSyncSucceeded = true;
+    _lastSyncError = null;
+  }
+
+  /// Record whether the most recent lesson sync succeeded.
+  void setLastSyncResult({required bool succeeded, String? error}) {
+    _lastSyncSucceeded = succeeded;
+    _lastSyncError = error;
   }
 
   /// Clear the DB update future

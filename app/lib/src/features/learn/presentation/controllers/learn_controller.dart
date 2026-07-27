@@ -175,6 +175,8 @@ class LearnController extends ChangeNotifier implements FilterState {
   // Performance tracking getters
   List<ExercisePerformance> get exercisePerformances =>
       _lessonController.exercisePerformances;
+  bool get lastLessonSyncSucceeded => _lessonController.lastSyncSucceeded;
+  String? get lastLessonSyncError => _lessonController.lastSyncError;
 
   // FilterState interface implementation — only the three interface members
   // live here; everything else is in `_LearnControllerFilters`.
@@ -252,7 +254,22 @@ class LearnController extends ChangeNotifier implements FilterState {
         _lessonController.exercisePerformances.isNotEmpty) {
       final future = _syncLessonToBackend();
       _lessonController.setDbUpdateFuture(future);
+    } else {
+      _lessonController.setLastSyncResult(succeeded: true);
     }
+  }
+
+  /// Retry a failed lesson sync while keeping local performances.
+  Future<bool> retryLessonSync() async {
+    if (_authProvider.currentUser == null ||
+        _lessonController.exercisePerformances.isEmpty) {
+      _lessonController.setLastSyncResult(succeeded: true);
+      return true;
+    }
+    final future = _syncLessonToBackend();
+    _lessonController.setDbUpdateFuture(future);
+    await future;
+    return _lessonController.lastSyncSucceeded;
   }
 
   Future<void> _syncLessonToBackend() async {
@@ -267,29 +284,46 @@ class LearnController extends ChangeNotifier implements FilterState {
       );
 
       if (result['success'] == true) {
+        _lessonController.setLastSyncResult(succeeded: true);
         // Success - lesson synced to backend
         // Notify that lesson is completed so calendar can refresh
         _lessonCompletionNotifier.notifyLessonCompleted();
+        return;
       }
+
+      _lessonController.setLastSyncResult(
+        succeeded: false,
+        error: result['message'] as String? ?? 'Failed to save lesson progress',
+      );
     } catch (e) {
-      // Network or other error - log but don't block user
-      // Error syncing lesson, but user can continue
+      // Network or other error — keep performances so the user can retry.
+      _lessonController.setLastSyncResult(
+        succeeded: false,
+        error: 'Failed to save lesson progress',
+      );
     }
   }
 
-  Future<void> dismissLesson({bool saveProgress = false}) async {
+  Future<bool> dismissLesson({bool saveProgress = false}) async {
     unawaited(LemmaAudioService.stop());
+    var saved = true;
     if (saveProgress &&
         _authProvider.currentUser != null &&
         _lessonController.exercisePerformances.isNotEmpty) {
       // Save partial progress to backend
       await _syncLessonToBackend();
+      saved = _lessonController.lastSyncSucceeded;
+      if (!saved) {
+        // Keep performances and lesson UI state so the caller can retry/warn.
+        return false;
+      }
     }
 
     _stateController.setShowReportCard(false);
     _stateController.setLessonActive(false);
     _stateController.setCurrentLessonIndex(0);
     _lessonController.clearPerformance();
+    return saved;
   }
 
   void dismissReportCard() {

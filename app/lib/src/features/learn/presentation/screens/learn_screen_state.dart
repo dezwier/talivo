@@ -251,7 +251,23 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       if (result == true) {
         // Save progress
         _lastFinishedLessonScenario = finishedScenario;
-        await _controller.dismissLesson(saveProgress: true);
+        final saved = await _controller.dismissLesson(saveProgress: true);
+        if (!saved) {
+          if (mounted) {
+            final messenger = ScaffoldMessenger.of(context);
+            messenger.hideCurrentSnackBar();
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  _controller.lastLessonSyncError ??
+                      'Could not save lesson progress. Try again when online.',
+                ),
+                duration: const Duration(seconds: 5),
+              ),
+            );
+          }
+          return;
+        }
         await _refreshAfterLessonSync();
       } else {
         // Discard progress — do not invalidate or refetch workouts.

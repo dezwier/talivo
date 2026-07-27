@@ -12,6 +12,27 @@ extension _LearnScreenStateLessonLifecycleCoordinator on _LearnScreenState {
   Future<void> _handleReportCardDone() async {
     await _controller.waitForDbUpdate();
 
+    if (!_controller.lastLessonSyncSucceeded) {
+      // One automatic retry before surfacing the failure.
+      final retried = await _controller.retryLessonSync();
+      if (!retried) {
+        if (!mounted) return;
+        final messenger = ScaffoldMessenger.of(context);
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              _controller.lastLessonSyncError ??
+                  'Could not save lesson progress. Check your connection and tap Done to retry.',
+            ),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+        // Keep the report card open so the user can retry without losing local results.
+        return;
+      }
+    }
+
     _controller.dismissReportCard();
 
     await _refreshAfterLessonSync();
