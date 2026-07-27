@@ -28,7 +28,7 @@ def complete_lesson_logic(
     3. Creates Exercise records for all exercises (excluding discovery/summary) linked to the lesson
     4. Gets or creates UserLemmaScript records for each lesson unit (lemma+script)
     5. Updates UserLemmaScript SRS fields based on exercise results
-    6. Commits all changes in transactions
+    6. Commits lesson, exercises, and SRS updates in a single transaction
     
     Args:
         session: Database session
@@ -181,62 +181,77 @@ def complete_lesson_logic(
         )
         session.add(exercise)
         created_exercises_count += 1
-    
-    # Commit lesson and exercise records together
+
+    # Flush so SRS helpers can query exercises/lesson IDs in this same transaction.
+    # Do NOT commit yet — lesson rows + SRS must land atomically (or not at all).
     try:
-        session.commit()
+        session.flush()
         logger.info(
-            f"Created lesson {lesson.id} with {created_exercises_count} exercises for user {request.user_id}"
+            "Prepared lesson %s with %s exercises for user %s",
+            lesson.id,
+            created_exercises_count,
+            request.user_id,
         )
     except Exception as e:
         session.rollback()
-        logger.error(f"Error creating lesson and exercises for user {request.user_id}: {str(e)}")
-        raise ValueError(f"Failed to create lesson and exercises: {str(e)}")
-    
+        logger.error(
+            "Error preparing lesson and exercises for user %s: %s",
+            request.user_id,
+            str(e),
+        )
+        raise ValueError(f"Failed to create lesson and exercises: {str(e)}") from e
+
     # Update SRS for all affected user lemma-script rows based on exercises in this lesson
     updated_user_lemmas_count = 0
     units_to_update = set()
-    
+
     # Collect all lemma_ids that had exercises created
     for exercise_data in request.exercises:
         if exercise_data.exercise_type not in ['discovery', 'summary']:
             units_to_update.add((exercise_data.lemma_id, exercise_data.script_id))
-    
+
     # Update SRS for each user lemma-script row using configured bin intervals.
     completion_time = datetime.utcnow()
-    
-    for unit_key in units_to_update:
-        user_lemma_script = user_lemma_script_map.get(unit_key)
-        if user_lemma_script:
-            if request.kind == "practice":
-                # Dedicated practice mode never mutates SRS.
-                continue
-            if (
-                request.kind == "learned"
-                and user_lemma_script.next_review_at is not None
-                and user_lemma_script.next_review_at > completion_time
-            ):
-                # Practice cards (not yet due) should not advance or regress SRS bins/times.
-                continue
-            update_srs_for_lesson_script(
-                session=session,
-                user_lemma_script=user_lemma_script,
-                lesson_id=lesson.id,
-            )
-            updated_user_lemmas_count += 1
-    
-    # Commit SRS updates
+
     try:
+        for unit_key in units_to_update:
+            user_lemma_script = user_lemma_script_map.get(unit_key)
+            if user_lemma_script:
+                if request.kind == "practice":
+                    # Dedicated practice mode never mutates SRS.
+                    continue
+                if (
+                    request.kind == "learned"
+                    and user_lemma_script.next_review_at is not None
+                    and user_lemma_script.next_review_at > completion_time
+                ):
+                    # Practice cards (not yet due) should not advance or regress SRS bins/times.
+                    continue
+                update_srs_for_lesson_script(
+                    session=session,
+                    user_lemma_script=user_lemma_script,
+                    lesson_id=lesson.id,
+                )
+                updated_user_lemmas_count += 1
+
+        # Single commit: lesson + exercises + SRS together.
         session.commit()
         logger.info(
-            f"Lesson completed for user {request.user_id}: "
-            f"{created_exercises_count} exercises created, "
-            f"{updated_user_lemmas_count} user lemma-script rows updated"
+            "Lesson completed for user %s: "
+            "%s exercises created, "
+            "%s user lemma-script rows updated",
+            request.user_id,
+            created_exercises_count,
+            updated_user_lemmas_count,
         )
     except Exception as e:
         session.rollback()
-        logger.error(f"Error updating SRS for user {request.user_id}: {str(e)}")
-        raise ValueError(f"Failed to update SRS: {str(e)}")
+        logger.error(
+            "Error completing lesson (exercises+SRS) for user %s: %s",
+            request.user_id,
+            str(e),
+        )
+        raise ValueError(f"Failed to complete lesson: {str(e)}") from e
 
     if request.kind in ("learned", "new"):
         from app.services.cards_due_notification_service import sync_user_due_cards_state

@@ -334,3 +334,80 @@ def test_complete_lesson_learned_not_due_does_not_mutate_srs(
         assert len(lesson_rows) >= 1
 
 
+def test_complete_lesson_rolls_back_when_srs_update_fails(
+    client: TestClient,
+    auth_headers: dict,
+    test_user,
+):
+    """Lesson + exercises must not persist if SRS update fails mid-completion.
+
+    Regression for dual-commit: previously exercises were committed before SRS,
+    so an SRS failure left orphan lesson history without progress updates.
+    """
+    from unittest.mock import patch
+
+    user, _ = test_user
+    now = datetime.utcnow()
+
+    with Session(engine) as session:
+        _ensure_learning_language_and_script(session, user.id)
+        _, lemma_id = _create_concept_unit(
+            session,
+            user.id,
+            term=f"AtomicLesson_{uuid.uuid4().hex[:6]}",
+            with_user_lemma_script=False,
+        )
+        lessons_before = len(
+            session.exec(select(Lesson).where(Lesson.user_id == user.id)).all()
+        )
+
+    with patch(
+        "app.services.lesson_completion_service.update_srs_for_lesson_script",
+        side_effect=RuntimeError("simulated SRS failure"),
+    ):
+        response = client.post(
+            "/api/v1/lessons/complete",
+            headers=auth_headers,
+            json={
+                "user_id": user.id,
+                "kind": "new",
+                "exercises": [
+                    {
+                        "lemma_id": lemma_id,
+                        "script_id": 1,
+                        "exercise_type": "match_info_image",
+                        "result": "success",
+                        "start_time": now.isoformat() + "Z",
+                        "end_time": (now + timedelta(seconds=10)).isoformat() + "Z",
+                    }
+                ],
+                "user_lemmas": [],
+            },
+        )
+
+    assert response.status_code == 400
+    assert "Failed to complete lesson" in response.json()["detail"]
+
+    with Session(engine) as session:
+        lessons_after = session.exec(
+            select(Lesson).where(Lesson.user_id == user.id)
+        ).all()
+        uls = session.exec(
+            select(UserLemmaScript).where(
+                UserLemmaScript.user_id == user.id,
+                UserLemmaScript.lemma_id == lemma_id,
+                UserLemmaScript.script_id == 1,
+            )
+        ).first()
+        exercises = session.exec(
+            select(Exercise).where(
+                Exercise.lesson_id.in_(
+                    select(Lesson.id).where(Lesson.user_id == user.id)
+                )
+            )
+        ).all()
+
+        assert len(lessons_after) == lessons_before
+        assert uls is None
+        assert exercises == []
+
