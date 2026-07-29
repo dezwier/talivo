@@ -67,6 +67,10 @@ extension LearnControllerFilters on LearnController {
     Set<String>? learningScriptCodes,
   }) {
     final hadDisplayedWorkout = _stateController.exercises.isNotEmpty;
+    // Filter changes (auto topic expand, prefs clamp, etc.) must not wipe an
+    // in-progress lesson or report-card performances before they sync.
+    final preserveInProgressLesson = _stateController.isLessonActive ||
+        _stateController.showReportCard;
     _filterController.batchUpdateFilters(
       topicIds: topicIds,
       showLemmasWithoutTopic: showLemmasWithoutTopic,
@@ -81,7 +85,7 @@ extension LearnControllerFilters on LearnController {
       learningScriptCodes: learningScriptCodes,
     );
     _clearWorkoutCache();
-    if (hadDisplayedWorkout) {
+    if (hadDisplayedWorkout && !preserveInProgressLesson) {
       _stateController.clearConceptsAndExercises();
       _stateController.resetLessonState();
       _lessonController.clearPerformance();
