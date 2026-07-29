@@ -15,7 +15,6 @@ from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicShareStatus
 from app.models.models import Concept, Topic, User
 from app.models.user_topic import UserTopic
-from app.services.filter_service_visibility import concept_dictionary_visible_for_user
 
 
 def user_can_edit_topic(session: Session, topic_id: int, user_id: int) -> bool:
@@ -58,18 +57,13 @@ def user_can_edit_concept(session: Session, concept_id: int, user_id: int) -> bo
 def user_can_generate_lemma_for_concept(
     session: Session, concept_id: int, user_id: int
 ) -> bool:
-    """True if the user may generate lemmas for a concept visible in their dictionary."""
-    if user_can_edit_concept(session, concept_id, user_id):
-        return True
-    return (
-        session.exec(
-            select(1).where(
-                Concept.id == concept_id,
-                concept_dictionary_visible_for_user(user_id),
-            )
-        ).first()
-        is not None
-    )
+    """True if the user may generate or overwrite lemmas for a concept.
+
+    Lemma generation mutates shared card content (and may charge the owner's
+    quota), so dictionary visibility alone is not enough — the caller must be
+    able to edit the concept (owner, admin, or topic editor).
+    """
+    return user_can_edit_concept(session, concept_id, user_id)
 
 
 def validate_user_can_assign_to_topics(
