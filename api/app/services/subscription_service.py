@@ -5,6 +5,7 @@ from sqlmodel import Session, select
 from typing import Iterable, Optional
 from datetime import datetime, timezone, timedelta
 
+from app.core.exceptions import ConflictError
 from app.models.subscription import Subscription
 
 
@@ -126,6 +127,27 @@ def revoke_user_subscriber_access(session: Session, user_id: int) -> None:
             session.add(row)
 
 
+def _require_store_subscription_available(
+    session: Session,
+    *,
+    store: str,
+    store_subscription_id: str,
+    user_id: int,
+) -> Optional[Subscription]:
+    """Return the row for this store id if present; raise if owned by another user."""
+    existing_for_token = session.exec(
+        select(Subscription).where(
+            Subscription.store == store,
+            Subscription.store_subscription_id == store_subscription_id,
+        )
+    ).first()
+    if existing_for_token is not None and existing_for_token.user_id != user_id:
+        raise ConflictError(
+            "This purchase is already linked to another account"
+        )
+    return existing_for_token
+
+
 def upsert_google_play_subscription(
     session: Session,
     user_id: int,
@@ -138,15 +160,25 @@ def upsert_google_play_subscription(
     Create or update a Google Play subscription row for the user.
     Caller must commit. When called from POST /auth/subscription, expires_at_utc and status
     come from Google Play API verification. If expires_at_utc is None (e.g. tests), uses now + 31 days.
+
+    Purchase tokens are bound to a single account: registering a token already linked
+    to a different user raises ConflictError.
     """
     now = datetime.now(timezone.utc)
     expiry = expires_at_utc if expires_at_utc is not None else now + timedelta(days=31)
-    existing = session.exec(
-        select(Subscription).where(
-            Subscription.user_id == user_id,
-            Subscription.store == "google_play",
-        )
-    ).first()
+    existing = _require_store_subscription_available(
+        session,
+        store="google_play",
+        store_subscription_id=purchase_token,
+        user_id=user_id,
+    )
+    if existing is None:
+        existing = session.exec(
+            select(Subscription).where(
+                Subscription.user_id == user_id,
+                Subscription.store == "google_play",
+            )
+        ).first()
     if existing:
         existing.store_subscription_id = purchase_token
         existing.product_id = product_id
@@ -185,15 +217,25 @@ def upsert_app_store_subscription(
     """
     Create or update an App Store subscription row for the user.
     Caller must commit. If expires_at_utc is None (e.g. tests), uses now + 31 days.
+
+    original_transaction_id values are bound to a single account: registering one
+    already linked to a different user raises ConflictError.
     """
     now = datetime.now(timezone.utc)
     expiry = expires_at_utc if expires_at_utc is not None else now + timedelta(days=31)
-    existing = session.exec(
-        select(Subscription).where(
-            Subscription.user_id == user_id,
-            Subscription.store == "app_store",
-        )
-    ).first()
+    existing = _require_store_subscription_available(
+        session,
+        store="app_store",
+        store_subscription_id=original_transaction_id,
+        user_id=user_id,
+    )
+    if existing is None:
+        existing = session.exec(
+            select(Subscription).where(
+                Subscription.user_id == user_id,
+                Subscription.store == "app_store",
+            )
+        ).first()
     if existing:
         existing.store_subscription_id = original_transaction_id
         existing.product_id = product_id

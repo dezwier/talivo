@@ -16,6 +16,12 @@ class Subscription(SQLModel, table=True):
     __tablename__ = "subscription"
     __table_args__ = (
         UniqueConstraint("user_id", "store", name="uq_subscription_user_store"),
+        # Bind each store purchase id to at most one account (blocks token sharing).
+        UniqueConstraint(
+            "store",
+            "store_subscription_id",
+            name="uq_subscription_store_subscription_id",
+        ),
     )
 
     id: Optional[int] = Field(default=None, primary_key=True)
