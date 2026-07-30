@@ -35,7 +35,7 @@ class TopicResponse(BaseModel):
     user_shared: Optional[bool] = None
     user_topic_owner: Optional[bool] = None
     user_share_status: Optional[str] = None
-    # True when current user is the first owner (min user_id among UserTopic.owner=True) for this topic.
+    # True when current user is the topic creator (owner with no share requester).
     user_is_first_topic_owner: Optional[bool] = None
     created_at: Optional[datetime] = None
 

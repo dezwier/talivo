@@ -71,7 +71,7 @@ def test_older_co_owner_cannot_become_first_owner_and_delete_topic(client: TestC
     listed = client.get("/api/v1/topics", headers=_auth_headers(co_owner_id))
     assert listed.status_code == 200
     topic_payload = next(t for t in listed.json()["topics"] if t["id"] == topic_id)
-    assert topic_payload["is_first_owner"] is False
+    assert topic_payload["user_is_first_topic_owner"] is False
     assert topic_payload["created_by_user_id"] == creator_id
 
     delete_as_co = client.delete(
