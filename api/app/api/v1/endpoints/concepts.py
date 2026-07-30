@@ -18,7 +18,7 @@ from app.services.card_setup_service import build_setup_status
 from app.core.config import ADMIN_EFFECTIVE_DAILY_QUOTA
 from app.services.subscription_service import is_user_subscriber
 from app.services.concept_service import (
-    delete_concept_and_associated_resources,
+    delete_concept_for_editor,
     create_concept_with_topics,
     update_concept_logic,
     user_can_edit_concept,
@@ -279,35 +279,29 @@ async def delete_concept(
     session: Session = Depends(get_session)
 ):
     """
-    Delete a concept and all its associated lemmas, user progress rows, and image files.
-    This will delete:
-    - All UserLemmaScript rows that reference lemmas for this concept
-    - All Lemmas for this concept
-    - The concept's image file (if it exists)
-    - The Concept itself
+    Delete a concept (or unlink it from topics the caller can edit).
+
+    Concept owners / admins hard-delete the card and all associated lemmas,
+    user progress, and image files. Co-owners who only share some of the
+    card's topics only lose those topic links — other topics and SRS stay.
     """
-    # Verify concept exists and user can delete it (owner or has edit access via shared topic)
-    concept = get_concept_by_id(session, concept_id)
-    if not concept:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Concept not found"
+    try:
+        delete_concept_for_editor(
+            session,
+            concept_id=concept_id,
+            editor_user_id=current_user.id,
         )
-    
-    if not user_can_edit_concept(session, concept_id, current_user.id):
+    except PermissionError as e:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Cannot delete another user's concept"
-        )
-    
-    try:
-        delete_concept_and_associated_resources(session, concept_id)
+            detail=str(e),
+        ) from e
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(e)
-        )
-    
+            detail=str(e),
+        ) from e
+
     return None
 
 

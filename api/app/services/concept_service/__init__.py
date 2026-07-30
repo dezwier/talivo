@@ -34,6 +34,7 @@ from .crud import (
 from .deletion import (
     delete_concept_and_associated_resources,
     delete_concept_and_associated_resources_no_commit,
+    delete_concept_for_editor,
     delete_concept_owned_resources_only,
 )
 from .quotas import (
@@ -73,6 +74,7 @@ __all__ = [
     # deletion
     "delete_concept_and_associated_resources",
     "delete_concept_and_associated_resources_no_commit",
+    "delete_concept_for_editor",
     "delete_concept_owned_resources_only",
     # quotas
     "get_daily_ai_image_caption_count",

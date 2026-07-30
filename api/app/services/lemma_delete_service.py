@@ -3,7 +3,14 @@
 from fastapi import HTTPException, status
 from sqlmodel import Session, select
 
-from app.models.models import Exercise, Lemma, UserLemmaScript
+from app.models.models import (
+    Exercise,
+    GrammarCatalogLemma,
+    Lemma,
+    LemmaScript,
+    LemmaWord,
+    UserLemmaScript,
+)
 from app.services.concept_service import user_can_edit_concept
 from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
 
@@ -17,6 +24,10 @@ def delete_lemma_for_editor(
     """
     Delete a lemma and associated user-lemma-script / exercise links; grammar breakdown rows.
     Raises HTTPException on missing lemma or forbidden editor.
+
+    LemmaScript / LemmaWord / GrammarCatalogLemma use lemma_id in a composite PK;
+    those rows must be deleted before Lemma or SQLAlchemy raises AssertionError
+    while trying to null FK columns that are part of the PK.
     """
     lemma = session.get(Lemma, lemma_id)
     if not lemma:
@@ -47,6 +58,21 @@ def delete_lemma_for_editor(
         session.delete(user_lemma_script)
 
     delete_all_breakdowns_for_lemma(session, lemma_id)
+
+    for grammar_tag in session.exec(
+        select(GrammarCatalogLemma).where(GrammarCatalogLemma.lemma_id == lemma_id)
+    ).all():
+        session.delete(grammar_tag)
+
+    for lemma_script in session.exec(
+        select(LemmaScript).where(LemmaScript.lemma_id == lemma_id)
+    ).all():
+        session.delete(lemma_script)
+
+    for lemma_word in session.exec(
+        select(LemmaWord).where(LemmaWord.lemma_id == lemma_id)
+    ).all():
+        session.delete(lemma_word)
 
     session.delete(lemma)
     session.commit()

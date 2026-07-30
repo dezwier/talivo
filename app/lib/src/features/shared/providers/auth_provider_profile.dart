@@ -378,9 +378,12 @@ extension AuthProviderProfile on AuthProvider {
 
   void syncTimezone() {
     if (_currentUser == null) return;
+    final requestedUserId = _currentUser!.id;
     final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
     AuthProfileApi.updateUserProfile(timezone: 'offset:$offsetMinutes')
         .then((result) {
+      // Ignore stale responses after logout / account switch.
+      if (_currentUser?.id != requestedUserId) return;
       if (result['success'] == true && result['user'] != null) {
         _currentUser = result['user'] as User;
         _saveUser(_currentUser!);

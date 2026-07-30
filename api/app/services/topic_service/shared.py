@@ -39,19 +39,36 @@ def owner_membership_effective_clause():
 
 
 def get_first_owner_id_for_topic(session: Session, topic_id: int) -> Optional[int]:
-    """Return the first owner user_id for a topic (min user_id among owners), or None."""
-    row = session.exec(
+    """Return the topic creator's user_id, or None.
+
+    The creator is the owner row with ``share_requested_by_user_id IS NULL``
+    (topic creation always writes that shape). Co-owners keep
+    ``share_requested_by_user_id`` set to the sharer, so they must not become
+    "first owner" merely because their user_id is lower than the creator's.
+
+    Falls back to ``min(user_id)`` among effective owners only when no creator
+    row remains (legacy / corrupt data).
+    """
+    creator = session.exec(
+        select(func.min(UserTopic.user_id)).where(
+            UserTopic.topic_id == topic_id,
+            UserTopic.owner == True,  # noqa: E712
+            UserTopic.share_requested_by_user_id.is_(None),
+        )
+    ).first()
+    if creator is not None:
+        return creator
+    return session.exec(
         select(func.min(UserTopic.user_id)).where(
             UserTopic.topic_id == topic_id,
             UserTopic.owner == True,  # noqa: E712
             owner_membership_effective_clause(),
         )
     ).first()
-    return row
 
 
 def user_is_first_owner(session: Session, topic_id: int, user_id: int) -> bool:
-    """True iff user_id is the first owner (min user_id among owners for topic)."""
+    """True iff user_id is the topic creator (first owner)."""
     first = get_first_owner_id_for_topic(session, topic_id)
     return first is not None and first == user_id
 
@@ -194,16 +211,31 @@ def precompute_topic_list_data(
             if tid not in user_state_map:
                 user_state_map[tid] = (False, False, False, False, TopicShareStatus.NONE.value)
 
-    owner_rows = session.exec(
+    # Prefer the true creator (owner with no share requester), not min(user_id)
+    # among co-owners — otherwise an older co-owner account usurps delete/share.
+    creator_rows = session.exec(
         select(UserTopic.topic_id, func.min(UserTopic.user_id).label("first_owner_id"))
         .where(
             UserTopic.topic_id.in_(topic_ids),
             UserTopic.owner == True,  # noqa: E712
-            owner_membership_effective_clause(),
+            UserTopic.share_requested_by_user_id.is_(None),
         )
         .group_by(UserTopic.topic_id)
     ).all()
-    topic_to_creator_id = {tid: uid for tid, uid in owner_rows}
+    topic_to_creator_id = {tid: uid for tid, uid in creator_rows}
+    missing_creator_topic_ids = [tid for tid in topic_ids if tid not in topic_to_creator_id]
+    if missing_creator_topic_ids:
+        fallback_rows = session.exec(
+            select(UserTopic.topic_id, func.min(UserTopic.user_id).label("first_owner_id"))
+            .where(
+                UserTopic.topic_id.in_(missing_creator_topic_ids),
+                UserTopic.owner == True,  # noqa: E712
+                owner_membership_effective_clause(),
+            )
+            .group_by(UserTopic.topic_id)
+        ).all()
+        for tid, uid in fallback_rows:
+            topic_to_creator_id[tid] = uid
 
     is_first_owner_map: dict = {}
     if current_user:

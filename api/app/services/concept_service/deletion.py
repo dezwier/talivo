@@ -164,3 +164,77 @@ def delete_concept_owned_resources_only(session: Session, concept_id: int) -> No
     _delete_concept_cascade(
         session, concept_id, commit=False, include_user_progress=False
     )
+
+
+def delete_concept_for_editor(
+    session: Session,
+    *,
+    concept_id: int,
+    editor_user_id: int,
+) -> str:
+    """Delete a concept for an authorized editor, or unlink from editable topics.
+
+    Concept owners and admins always hard-delete (including all learners' SRS).
+
+    Co-owners who only have edit access via some of the concept's topics must
+    not wipe cards that also live in topics they cannot edit. In that case we
+    only remove ConceptTopic links for topics the editor can edit.
+
+    Returns:
+        ``"deleted"`` or ``"unlinked"``.
+
+    Raises:
+        ValueError: concept missing.
+        PermissionError: editor cannot edit the concept at all.
+    """
+    from app.models.models import Concept, User
+    from app.services.concept_service.acl import user_can_edit_concept, user_can_edit_topic
+
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        raise ValueError(f"Concept with id {concept_id} not found")
+
+    if not user_can_edit_concept(session, concept_id, editor_user_id):
+        raise PermissionError("Cannot delete another user's concept")
+
+    editor = session.get(User, editor_user_id)
+    is_admin = editor is not None and getattr(editor, "is_admin", False)
+    is_concept_owner = concept.user_id == editor_user_id
+
+    topic_ids = [
+        ct.topic_id
+        for ct in session.exec(
+            select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
+        ).all()
+    ]
+    editable_topic_ids = [
+        tid for tid in topic_ids if user_can_edit_topic(session, tid, editor_user_id)
+    ]
+    blocked_topic_ids = [tid for tid in topic_ids if tid not in editable_topic_ids]
+
+    if is_admin or is_concept_owner or not blocked_topic_ids:
+        _delete_concept_cascade(
+            session, concept_id, commit=True, include_user_progress=True
+        )
+        return "deleted"
+
+    if not editable_topic_ids:
+        raise PermissionError("Cannot delete another user's concept")
+
+    for concept_topic in session.exec(
+        select(ConceptTopic).where(
+            ConceptTopic.concept_id == concept_id,
+            ConceptTopic.topic_id.in_(editable_topic_ids),  # type: ignore[attr-defined]
+        )
+    ).all():
+        session.delete(concept_topic)
+    session.commit()
+    logger.info(
+        "Unlinked concept %s from topics %s for editor %s "
+        "(retained associations: %s)",
+        concept_id,
+        editable_topic_ids,
+        editor_user_id,
+        blocked_topic_ids,
+    )
+    return "unlinked"

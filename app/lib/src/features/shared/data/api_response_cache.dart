@@ -152,6 +152,10 @@ class ApiResponseCache {
   }
 
   /// Replaces or inserts a concept in the cached dictionary list payload.
+  ///
+  /// If there is no existing dictionary cache, this is a no-op. Inventing a
+  /// one-item cache would be treated as a complete dictionary on cold start
+  /// and hide every other card until a manual refresh.
   Future<void> upsertDictionaryConcept(
     int? userId,
     Map<String, dynamic> itemJson,
@@ -161,38 +165,32 @@ class ApiResponseCache {
     final id = conceptId is int ? conceptId : conceptId.toInt();
     if (id <= 0) return;
     try {
-      Map<String, dynamic> decoded;
       final raw = await get('dictionary', userId);
       if (raw == null || raw.isEmpty) {
-        decoded = {
-          'items': <dynamic>[itemJson],
-          'page': 1,
-          'total': 1,
-          'has_next': false,
-        };
-      } else {
-        decoded = jsonDecode(raw) as Map<String, dynamic>? ?? <String, dynamic>{};
-        final items = (decoded['items'] as List<dynamic>?) ?? <dynamic>[];
-        final index = items.indexWhere((entry) {
-          if (entry is! Map<String, dynamic>) return false;
-          final cid = entry['concept_id'];
-          if (cid is int) return cid == id;
-          if (cid is num) return cid.toInt() == id;
-          return false;
-        });
-        if (index >= 0) {
-          items[index] = itemJson;
-        } else {
-          items.insert(0, itemJson);
-          final total = decoded['total'];
-          if (total is int) {
-            decoded['total'] = total + 1;
-          } else if (total is num) {
-            decoded['total'] = total.toInt() + 1;
-          }
-        }
-        decoded['items'] = items;
+        return;
       }
+      final decoded =
+          jsonDecode(raw) as Map<String, dynamic>? ?? <String, dynamic>{};
+      final items = (decoded['items'] as List<dynamic>?) ?? <dynamic>[];
+      final index = items.indexWhere((entry) {
+        if (entry is! Map<String, dynamic>) return false;
+        final cid = entry['concept_id'];
+        if (cid is int) return cid == id;
+        if (cid is num) return cid.toInt() == id;
+        return false;
+      });
+      if (index >= 0) {
+        items[index] = itemJson;
+      } else {
+        items.insert(0, itemJson);
+        final total = decoded['total'];
+        if (total is int) {
+          decoded['total'] = total + 1;
+        } else if (total is num) {
+          decoded['total'] = total.toInt() + 1;
+        }
+      }
+      decoded['items'] = items;
       await set('dictionary', userId, jsonEncode(decoded));
     } catch (error, stackTrace) {
       debugPrint(
