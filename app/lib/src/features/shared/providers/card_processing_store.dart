@@ -206,6 +206,31 @@ class CardProcessingStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Clears all in-memory create/edit state (call on logout / account switch).
+  void clearAll() {
+    final hadState = _editInProgress.isNotEmpty ||
+        _refreshingAfterGeneration.isNotEmpty ||
+        _batchConceptIds.isNotEmpty ||
+        _currentlyGeneratingConceptId != null ||
+        _pendingOrder.isNotEmpty ||
+        _pendingSnapshots.isNotEmpty ||
+        _chromeByConceptId.isNotEmpty ||
+        _lemmaPayloadByConceptId.isNotEmpty ||
+        _recentlyTouched.isNotEmpty ||
+        _awaitingRefreshPin.isNotEmpty;
+    _editInProgress.clear();
+    _refreshingAfterGeneration.clear();
+    _batchConceptIds = {};
+    _currentlyGeneratingConceptId = null;
+    _pendingOrder.clear();
+    _pendingSnapshots.clear();
+    _chromeByConceptId.clear();
+    _lemmaPayloadByConceptId.clear();
+    _recentlyTouched.clear();
+    _awaitingRefreshPin.clear();
+    if (hadState) notifyListeners();
+  }
+
   /// Clears pin/processing state so a deleted concept cannot reappear from cache.
   void forgetConcept(int conceptId) {
     var changed = false;

@@ -164,15 +164,28 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
   void _registerSessionExpiredHandler() {
     DateTime? lastSessionExpiredSnackAt;
-    ApiClient.onSessionExpired = () {
+    ApiClient.onSessionExpired = (failedAccessToken) {
       // Defer: 401 during another widget's build would call setState during build.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
         final ctx = context;
+        final currentToken = await TokenStorage.getToken();
+        // A stale 401 from a prior JWT must not log out a newer session.
+        if (failedAccessToken != null &&
+            currentToken != null &&
+            failedAccessToken != currentToken) {
+          return;
+        }
+        if (!mounted) return;
         final auth = Provider.of<AuthProvider>(ctx, listen: false);
+        if (!auth.isLoggedIn && currentToken == null) {
+          return;
+        }
         final skipSnackBecauseAccountDeleted =
             auth.shouldSuppressSessionExpiredSnack;
-        auth.logout();
+        await auth.logout();
+        if (!mounted) return;
+        _clearSessionScopedStores(ctx);
         setState(() => _currentIndex = 3);
         if (skipSnackBecauseAccountDeleted) {
           return;
@@ -190,6 +203,15 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             .showSnackBar(SnackBar(content: Text(message)));
       });
     };
+  }
+
+  void _clearSessionScopedStores(BuildContext ctx) {
+    try {
+      Provider.of<UserNotificationStore>(ctx, listen: false).clear();
+    } catch (_) {}
+    try {
+      Provider.of<CardProcessingStore>(ctx, listen: false).clearAll();
+    } catch (_) {}
   }
 
   void _goToProfileTab() {

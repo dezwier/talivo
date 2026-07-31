@@ -21,6 +21,8 @@ class UserNotificationStore extends ChangeNotifier {
   bool _isLoading = false;
   bool _isRefreshingInBackground = false;
   Future<void>? _inFlightRefresh;
+  int? _inFlightRefreshUserId;
+  int _fetchGeneration = 0;
   final Set<int> _seenForBadgeIds = {};
 
   List<UserNotificationItem> get items => List.unmodifiable(_items);
@@ -39,6 +41,11 @@ class UserNotificationStore extends ChangeNotifier {
       _items.clear();
       _seenForBadgeIds.clear();
       _activeUserId = userId;
+      // Invalidate any in-flight refresh belonging to another account.
+      _fetchGeneration++;
+      _inFlightRefresh = null;
+      _inFlightRefreshUserId = null;
+      _isRefreshingInBackground = false;
     }
     try {
       final raw = await ApiResponseCache.instance.get(
@@ -47,6 +54,7 @@ class UserNotificationStore extends ChangeNotifier {
         ttl: _cacheTtl,
       );
       if (raw == null) return;
+      if (_activeUserId != userId) return;
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return;
       final list = decoded['notifications'] as List<dynamic>? ?? [];
@@ -84,6 +92,10 @@ class UserNotificationStore extends ChangeNotifier {
     if (_activeUserId != null && _activeUserId != authenticatedUserId) {
       _items.clear();
       _seenForBadgeIds.clear();
+      _fetchGeneration++;
+      _inFlightRefresh = null;
+      _inFlightRefreshUserId = null;
+      _isRefreshingInBackground = false;
     }
     _activeUserId = authenticatedUserId;
   }
@@ -91,11 +103,20 @@ class UserNotificationStore extends ChangeNotifier {
   /// Non-blocking refresh; concurrent calls share one in-flight request.
   Future<void> refreshInBackground({int? authenticatedUserId}) {
     _bindAuthenticatedUser(authenticatedUserId);
-    if (_inFlightRefresh != null) return _inFlightRefresh!;
+    final uid = _activeUserId;
+    if (_inFlightRefresh != null && _inFlightRefreshUserId == uid) {
+      return _inFlightRefresh!;
+    }
+    // Different user (or no in-flight): start a new fetch; stale completion is ignored.
+    final generation = ++_fetchGeneration;
     _isRefreshingInBackground = true;
     notifyListeners();
-    _inFlightRefresh = _fetchAndApply().whenComplete(() {
+    _inFlightRefreshUserId = uid;
+    _inFlightRefresh = _fetchAndApply(generation: generation, userId: uid)
+        .whenComplete(() {
+      if (generation != _fetchGeneration) return;
       _inFlightRefresh = null;
+      _inFlightRefreshUserId = null;
       _isRefreshingInBackground = false;
       notifyListeners();
       AppIconBadgeService.update(unreadCount);
@@ -109,7 +130,7 @@ class UserNotificationStore extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      await refreshInBackground();
+      await refreshInBackground(authenticatedUserId: authenticatedUserId);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -117,9 +138,15 @@ class UserNotificationStore extends ChangeNotifier {
     }
   }
 
-  Future<void> _fetchAndApply() async {
+  Future<void> _fetchAndApply({
+    required int generation,
+    required int? userId,
+  }) async {
     try {
       final result = await NotificationsService.getNotifications();
+      if (generation != _fetchGeneration || _activeUserId != userId) {
+        return;
+      }
       _items
         ..clear()
         ..addAll(result.items.where((e) => !e.isCardRelated));
@@ -147,10 +174,12 @@ class UserNotificationStore extends ChangeNotifier {
 
   /// Clear in-memory state (e.g. on logout). Disk cache for the user is cleared by [AuthProvider.logout].
   void clear() {
+    _fetchGeneration++;
     _items.clear();
     _seenForBadgeIds.clear();
     _activeUserId = null;
     _inFlightRefresh = null;
+    _inFlightRefreshUserId = null;
     _isLoading = false;
     _isRefreshingInBackground = false;
     notifyListeners();
@@ -172,6 +201,7 @@ class UserNotificationStore extends ChangeNotifier {
     if (index < 0) return;
     final prev = _items[index];
     if (prev.read) return;
+    final userIdAtStart = _activeUserId;
 
     _items[index] = UserNotificationItem(
       id: prev.id,
@@ -196,8 +226,11 @@ class UserNotificationStore extends ChangeNotifier {
     await _persistItems();
 
     final ok = await NotificationsService.markRead(id);
+    if (_activeUserId != userIdAtStart) return;
     if (!ok) {
-      _items[index] = prev;
+      final rollbackIndex = _items.indexWhere((e) => e.id == id);
+      if (rollbackIndex < 0) return;
+      _items[rollbackIndex] = prev;
       notifyListeners();
       AppIconBadgeService.update(unreadCount);
       await _persistItems();

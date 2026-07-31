@@ -12,21 +12,23 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
+    final requestedUserId = _currentUser!.id;
     _mutateAuthState(() {
       _isLoading = true;
     });
 
     try {
       final result = await AuthProfileApi.updateUserLanguages(
-        _currentUser!.id,
+        requestedUserId,
         langNative,
         langLearning,
       );
 
-      if (result['success'] == true) {
-        final user = result['user'] as User;
-        _currentUser = user;
-        await _saveUser(user);
+      if (result['success'] == true && result['user'] != null) {
+        await _applyUserIfSessionMatches(
+          result['user'] as User,
+          requestedUserId,
+        );
       }
 
       _mutateAuthState(() {
@@ -56,6 +58,7 @@ extension AuthProviderProfile on AuthProvider {
     if (_currentUser == null) {
       return {'success': false, 'message': 'No user logged in'};
     }
+    final requestedUserId = _currentUser!.id;
     try {
       final result = await AuthProfileApi.updatePushPreferences(
         pushCardCreationEnabled: pushCardCreationEnabled,
@@ -67,11 +70,13 @@ extension AuthProviderProfile on AuthProvider {
         dailyReminderMinutes: dailyReminderMinutes,
       );
       if (result['success'] == true && result['user'] != null) {
-        final user = result['user'] as User;
-        _mutateAuthState(() {
-          _currentUser = user;
-        });
-        await _saveUser(user);
+        final applied = await _applyUserIfSessionMatches(
+          result['user'] as User,
+          requestedUserId,
+        );
+        if (applied) {
+          _mutateAuthState(() {});
+        }
       }
       return result;
     } catch (e) {
@@ -89,20 +94,22 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
+    final requestedUserId = _currentUser!.id;
     _mutateAuthState(() {
       _isLoading = true;
     });
 
     try {
       final result = await AuthProfileApi.updateLeitnerConfig(
-        _currentUser!.id,
+        requestedUserId,
         intervalStartHours,
       );
 
-      if (result['success'] == true) {
-        final user = result['user'] as User;
-        _currentUser = user;
-        await _saveUser(user);
+      if (result['success'] == true && result['user'] != null) {
+        await _applyUserIfSessionMatches(
+          result['user'] as User,
+          requestedUserId,
+        );
       }
 
       _mutateAuthState(() {
@@ -128,6 +135,7 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
+    final requestedUserId = _currentUser!.id;
     _mutateAuthState(() {
       _isLoading = true;
     });
@@ -135,10 +143,11 @@ extension AuthProviderProfile on AuthProvider {
     try {
       final result = await AuthProfileApi.uploadUserProfileImage(imageFile);
 
-      if (result['success'] == true) {
-        final user = result['user'] as User;
-        _currentUser = user;
-        await _saveUser(user);
+      if (result['success'] == true && result['user'] != null) {
+        await _applyUserIfSessionMatches(
+          result['user'] as User,
+          requestedUserId,
+        );
       }
 
       _mutateAuthState(() {
@@ -273,20 +282,22 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
+    final requestedUserId = _currentUser!.id;
     _mutateAuthState(() {
       _isLoading = true;
     });
 
     try {
       final result = await AuthProfileApi.updateDailyGoal(
-        _currentUser!.id,
+        requestedUserId,
         dailyGoal,
       );
 
-      if (result['success'] == true) {
-        final user = result['user'] as User;
-        _currentUser = user;
-        await _saveUser(user);
+      if (result['success'] == true && result['user'] != null) {
+        await _applyUserIfSessionMatches(
+          result['user'] as User,
+          requestedUserId,
+        );
       }
 
       _mutateAuthState(() {
@@ -319,13 +330,14 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
+    final requestedUserId = _currentUser!.id;
     _mutateAuthState(() {
       _isLoading = true;
     });
 
     try {
       final result = await AuthProfileApi.updateUserProfile(
-        userId: _currentUser!.id,
+        userId: requestedUserId,
         username: username,
         email: email,
         password: password,
@@ -334,10 +346,11 @@ extension AuthProviderProfile on AuthProvider {
         timezone: timezone,
       );
 
-      if (result['success'] == true) {
-        final user = result['user'] as User;
-        _currentUser = user;
-        await _saveUser(user);
+      if (result['success'] == true && result['user'] != null) {
+        await _applyUserIfSessionMatches(
+          result['user'] as User,
+          requestedUserId,
+        );
       }
 
       _mutateAuthState(() {
@@ -378,12 +391,16 @@ extension AuthProviderProfile on AuthProvider {
 
   void syncTimezone() {
     if (_currentUser == null) return;
+    final requestedUserId = _currentUser!.id;
     final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
     AuthProfileApi.updateUserProfile(timezone: 'offset:$offsetMinutes')
-        .then((result) {
+        .then((result) async {
       if (result['success'] == true && result['user'] != null) {
-        _currentUser = result['user'] as User;
-        _saveUser(_currentUser!);
+        // Ignore stale responses after logout / account switch.
+        await _applyUserIfSessionMatches(
+          result['user'] as User,
+          requestedUserId,
+        );
       }
     }).catchError((_) {});
   }
@@ -400,6 +417,7 @@ extension AuthProviderProfile on AuthProvider {
     if (_currentUser == null) {
       return {'success': false, 'message': 'No user logged in'};
     }
+    final requestedUserId = _currentUser!.id;
     try {
       final result = await AuthProfileApi.registerSubscription(
         store: store,
@@ -407,10 +425,13 @@ extension AuthProviderProfile on AuthProvider {
         productId: productId,
       );
       if (result['success'] == true && result['user'] != null) {
-        final user = result['user'] as User;
-        _currentUser = user;
-        await _saveUser(user);
-        _mutateAuthState(() {});
+        final applied = await _applyUserIfSessionMatches(
+          result['user'] as User,
+          requestedUserId,
+        );
+        if (applied) {
+          _mutateAuthState(() {});
+        }
       }
       return result;
     } catch (e) {

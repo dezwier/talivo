@@ -19,8 +19,10 @@ class ApiClient {
   ApiClient._internal();
 
   /// When set, invoked on any 401 response before throwing [AuthenticationException].
+  /// The argument is the Bearer token that failed (if any) so handlers can ignore stale
+  /// 401s after a newer login replaced [TokenStorage].
   /// Register from app (e.g. in [TalivoApp] state) to clear auth, show "Session expired", and navigate to login.
-  static void Function()? onSessionExpired;
+  static void Function(String? failedAccessToken)? onSessionExpired;
 
   /// When > 0, 401 responses do not invoke [onSessionExpired] (e.g. account deletion: JWT invalid while UI tears down).
   static int _sessionExpiredSuppressCount = 0;
@@ -65,12 +67,26 @@ class ApiClient {
     return headers;
   }
 
-  Never _handleError(http.Response response, {bool skipSessionExpiredOn401 = false}) {
+  static String? _bearerFromHeaders(Map<String, String> headers) {
+    final auth = headers['Authorization'] ?? headers['authorization'];
+    if (auth == null) return null;
+    const prefix = 'Bearer ';
+    if (auth.length <= prefix.length || !auth.startsWith(prefix)) return null;
+    final token = auth.substring(prefix.length).trim();
+    return token.isEmpty ? null : token;
+  }
+
+  Never _handleError(
+    http.Response response, {
+    bool skipSessionExpiredOn401 = false,
+    String? failedAccessToken,
+  }) {
     return handleApiHttpError(
       response,
       skipSessionExpiredOn401: skipSessionExpiredOn401,
       onSessionExpired: onSessionExpired,
       sessionExpiredSuppressCount: _sessionExpiredSuppressCount,
+      failedAccessToken: failedAccessToken,
     );
   }
 
@@ -165,6 +181,7 @@ class ApiClient {
           skipAuth: skipAuth,
           authTokenOverride: authTokenOverride,
         );
+        final requestAccessToken = _bearerFromHeaders(headers);
 
         final response = await _dispatch(method, uri, headers, body);
 
@@ -174,7 +191,11 @@ class ApiClient {
             requireJsonContentType: requireJsonContentType,
           );
         }
-        _handleError(response, skipSessionExpiredOn401: skipAuth);
+        _handleError(
+          response,
+          skipSessionExpiredOn401: skipAuth,
+          failedAccessToken: requestAccessToken,
+        );
       } on ApiException {
         rethrow;
       } catch (e) {
@@ -313,6 +334,7 @@ class ApiClient {
         skipAuth: skipAuth,
         authTokenOverride: authTokenOverride,
       );
+      final requestAccessToken = _bearerFromHeaders(headers);
       headers.remove('Content-Type');
 
       final request = http.MultipartRequest('POST', uri)
@@ -345,7 +367,11 @@ class ApiClient {
           return {'success': true};
         }
       }
-      _handleError(response, skipSessionExpiredOn401: skipAuth);
+      _handleError(
+        response,
+        skipSessionExpiredOn401: skipAuth,
+        failedAccessToken: requestAccessToken,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {
@@ -471,11 +497,16 @@ class ApiClient {
         skipAuth: skipAuth,
         authTokenOverride: authTokenOverride,
       );
+      final requestAccessToken = _bearerFromHeaders(headers);
       final response = await _dispatch(method, uri, headers, body);
       if (response.statusCode >= 200 && response.statusCode < 300) {
         return response;
       }
-      _handleError(response, skipSessionExpiredOn401: skipAuth);
+      _handleError(
+        response,
+        skipSessionExpiredOn401: skipAuth,
+        failedAccessToken: requestAccessToken,
+      );
     } on ApiException {
       rethrow;
     } catch (e) {

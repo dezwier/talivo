@@ -71,6 +71,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
       _wasNeedsLanguageSetup = false;
       _clearStartupPreloadTimers();
       _currentIndex = 3;
+      _clearSessionScopedStores(context);
       Provider.of<SplashHoldProvider>(context, listen: false).reset();
     } else if (currentUserId != null) {
       _previousUserIdForLogout = currentUserId;

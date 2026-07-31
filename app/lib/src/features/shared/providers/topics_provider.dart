@@ -8,18 +8,22 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
 
 /// Provider that manages topics list and loading state.
-/// Automatically reloads topics when user logs in/out (not on auth init).
+/// Automatically reloads topics when the authenticated user changes.
 class TopicsProvider extends ChangeNotifier {
   final AuthProvider _authProvider;
   List<Topic> _topics = [];
   bool _isLoading = false;
   String? _errorMessage;
-  bool? _previousLoggedIn;
+  int? _previousUserId;
+  bool _hasSeenAuthUserId = false;
   Completer<void>? _firstLoadCompleter;
   bool _firstLoadCompleted = false;
+  int _loadGeneration = 0;
 
   TopicsProvider(this._authProvider) {
     _authProvider.addListener(_onAuthChanged);
+    _previousUserId = _authProvider.currentUser?.id;
+    _hasSeenAuthUserId = true;
     // Load topics initially (single load on app start)
     _loadTopics();
   }
@@ -40,22 +44,29 @@ class TopicsProvider extends ChangeNotifier {
     }
   }
 
+  bool _isStillForUser(int? userId, int generation) {
+    return generation == _loadGeneration &&
+        _authProvider.currentUser?.id == userId;
+  }
+
   void _onAuthChanged() {
-    // Only reload when login state actually changes (not when auth finishes initialising)
-    final isLoggedIn = _authProvider.isLoggedIn;
-    if (_previousLoggedIn != null && _previousLoggedIn == isLoggedIn) {
+    final currentUserId = _authProvider.currentUser?.id;
+    if (_hasSeenAuthUserId && _previousUserId == currentUserId) {
       return;
     }
-    _previousLoggedIn = isLoggedIn;
+    _hasSeenAuthUserId = true;
+    _previousUserId = currentUserId;
     _loadTopics();
   }
 
   Future<void> _loadTopics({bool skipCache = false}) async {
     final userId = _authProvider.currentUser?.id;
+    final generation = ++_loadGeneration;
     _firstLoadCompleter ??= Completer<void>();
 
     if (!skipCache) {
       final cached = await ApiResponseCache.instance.get('topics', userId);
+      if (!_isStillForUser(userId, generation)) return;
       if (cached != null) {
         try {
           final list = jsonDecode(cached) as List<dynamic>?;
@@ -69,7 +80,7 @@ class TopicsProvider extends ChangeNotifier {
             notifyListeners();
             _completeFirstLoad();
             // Background refresh from API; replace when done
-            _fetchTopicsAndReplace(userId: userId);
+            _fetchTopicsAndReplace(userId: userId, generation: generation);
             return;
           }
         } catch (_) {
@@ -84,6 +95,7 @@ class TopicsProvider extends ChangeNotifier {
 
     try {
       final topics = await TopicService.getTopics(userId: userId);
+      if (!_isStillForUser(userId, generation)) return;
       _topics = topics;
       _errorMessage = null;
       if (userId != null || topics.isNotEmpty) {
@@ -91,21 +103,28 @@ class TopicsProvider extends ChangeNotifier {
         await ApiResponseCache.instance.set('topics', userId, payload);
       }
     } catch (e) {
+      if (!_isStillForUser(userId, generation)) return;
       _errorMessage = toFriendlyNetworkMessage(
         e,
         fallback: 'Could not load topics. Please try again.',
       );
       _topics = [];
     } finally {
-      _isLoading = false;
-      notifyListeners();
-      _completeFirstLoad();
+      if (_isStillForUser(userId, generation)) {
+        _isLoading = false;
+        notifyListeners();
+        _completeFirstLoad();
+      }
     }
   }
 
-  Future<void> _fetchTopicsAndReplace({int? userId}) async {
+  Future<void> _fetchTopicsAndReplace({
+    required int? userId,
+    required int generation,
+  }) async {
     try {
       final topics = await TopicService.getTopics(userId: userId);
+      if (!_isStillForUser(userId, generation)) return;
       _topics = topics;
       _errorMessage = null;
       if (userId != null || topics.isNotEmpty) {
@@ -115,7 +134,9 @@ class TopicsProvider extends ChangeNotifier {
     } catch (_) {
       // Keep existing _topics; optional: set _errorMessage
     }
-    notifyListeners();
+    if (_isStillForUser(userId, generation)) {
+      notifyListeners();
+    }
   }
 
   /// Manually refresh topics (e.g., after creating a new topic). Always loads from API.
@@ -129,4 +150,3 @@ class TopicsProvider extends ChangeNotifier {
     super.dispose();
   }
 }
-

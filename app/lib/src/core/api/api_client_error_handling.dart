@@ -27,18 +27,21 @@ String parseApiErrorResponse(http.Response response) {
 /// Maps HTTP status to typed [ApiException]s and optional session-expired callback.
 ///
 /// [skipSessionExpiredOn401] when true (e.g. login with skipAuth): do not call [onSessionExpired].
+/// [failedAccessToken] is the Bearer token used for the failing request (if any), so callers
+/// can ignore stale 401s after a newer login.
 Never handleApiHttpError(
   http.Response response, {
   required bool skipSessionExpiredOn401,
-  required void Function()? onSessionExpired,
+  required void Function(String? failedAccessToken)? onSessionExpired,
   required int sessionExpiredSuppressCount,
+  String? failedAccessToken,
 }) {
   final errorMessage = parseApiErrorResponse(response);
 
   switch (response.statusCode) {
     case 401:
       if (!skipSessionExpiredOn401 && sessionExpiredSuppressCount == 0) {
-        onSessionExpired?.call();
+        onSessionExpired?.call(failedAccessToken);
       }
       throw AuthenticationException(errorMessage);
     case 403:

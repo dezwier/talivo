@@ -58,6 +58,18 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
     _updateUserDependentState();
 
+    final userIdChanged = previousUserId != currentUserId;
+    if (userIdChanged) {
+      // Drop prior-account rows immediately; in-flight fetches are ignored below.
+      _stateController.clearItems();
+      _stateController.setErrorMessage(null);
+      _stateController.resetPagination();
+      _stateController.setLoading(currentUserId != null);
+      _stateController.setRefreshing(false);
+      _stateController.setLoadingMore(false);
+      _optimisticRowsToRestore = [];
+    }
+
     if (previousUserId == null && currentUserId != null) {
       beginInitialization();
       resetFiltersToDefault();
@@ -65,7 +77,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     }
     _previousUserId = currentUserId;
 
-    final userIdChanged = previousUserId != currentUserId;
     final languageOnlyChange = !userIdChanged &&
         currentUserId != null &&
         (previousNative != _sourceLanguageCode ||
@@ -76,6 +87,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       notifyListeners();
     }
   }
+
+  bool _isStillCurrentUser(int? userId) =>
+      _authProvider.currentUser?.id == userId;
 
   void _updateUserDependentState() {
     final user = _authProvider.currentUser;
@@ -360,6 +374,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
           showLoading &&
           _searchController.searchQuery.trim().isEmpty) {
         final hydrated = await _hydrateFromDictionaryCache(userId);
+        if (!_isStillCurrentUser(userId)) return;
         if (hydrated) {
           didCompleteFromCache = true;
           onComplete?.call();
@@ -371,7 +386,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       }
 
       final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
+        userId: userId,
         page: 1,
         pageSize: DictionaryStateController.pageSize,
         sortBy: _stateController.getSortByParameter(),
@@ -389,6 +404,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         learningStatus: _filterController.getEffectiveLearningStatus(),
       );
 
+      if (!_isStillCurrentUser(userId)) return;
+
       _applyDictionaryPayload(result);
 
       if (isRefresh) {
@@ -398,10 +415,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       }
       _stateController.setErrorMessage(null);
       await _writeDictionaryCache(userId, result);
+      if (!_isStillCurrentUser(userId)) return;
       if (!didCompleteFromCache) {
         onComplete?.call();
       }
     } catch (e) {
+      if (!_isStillCurrentUser(userId)) return;
       _stateController
           .setErrorMessage('Error loading dictionary: ${e.toString()}');
       if (isRefresh) {
@@ -411,6 +430,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       }
       onComplete?.call();
     }
+    if (!_isStillCurrentUser(userId)) return;
     notifyListeners();
   }
 
@@ -453,13 +473,14 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       return;
     }
 
+    final userId = _authProvider.currentUser?.id;
     _stateController.setLoadingMore(true);
     notifyListeners();
 
     try {
       final nextPage = _stateController.currentPage + 1;
       final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
+        userId: userId,
         page: nextPage,
         pageSize: DictionaryStateController.pageSize,
         sortBy: _stateController.getSortByParameter(),
@@ -476,6 +497,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
         learningStatus: _filterController.getEffectiveLearningStatus(),
       );
+
+      if (!_isStillCurrentUser(userId)) return;
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;
       final newItems = itemsData
@@ -500,10 +523,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       }
       _stateController.setLoadingMore(false);
     } catch (e) {
+      if (!_isStillCurrentUser(userId)) return;
       _stateController.setLoadingMore(false);
       _stateController
           .setErrorMessage('Error loading more dictionary: ${e.toString()}');
     }
+    if (!_isStillCurrentUser(userId)) return;
     notifyListeners();
   }
 
@@ -515,13 +540,15 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       _filterController.setTotalConceptsWithoutTopic(null);
       return;
     }
+    final userId = user.id;
     try {
       final result = await _dictionaryService.getDictionary(
-        userId: user.id,
+        userId: userId,
         page: 1,
         pageSize: 1,
         visibleLanguageCodes: visible,
       );
+      if (!_isStillCurrentUser(userId)) return;
       _filterController.setTotalConceptsWithoutTopic(
         result['total_concepts_without_topic'] as int?,
       );
@@ -574,6 +601,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     int conceptId, {
     DictionaryConceptChrome? stableChrome,
   }) async {
+    final userId = _authProvider.currentUser?.id;
     try {
       PairedDictionaryItem? existingItem;
       for (final item in _stateController.pairedItems) {
@@ -586,10 +614,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       final result = await _dictionaryService.getConceptById(
         conceptId: conceptId,
         visibleLanguageCodes: _filterController.visibleLanguageCodes,
-        userId: _authProvider.currentUser?.id,
+        userId: userId,
         nativeLanguageCode:
             _authProvider.currentUser?.langNative.trim().toLowerCase(),
       );
+      if (!_isStillCurrentUser(userId)) return false;
       final itemJson = result['item'] as Map<String, dynamic>?;
       if (itemJson == null) {
         return false;
@@ -643,10 +672,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       } else {
         _stateController.prependItem(updated);
       }
+      if (!_isStillCurrentUser(userId)) return false;
       await DictionaryLocalConceptSync.onConceptUpdatedFromApi(
-        userId: _authProvider.currentUser?.id,
+        userId: userId,
         itemJson: itemJson,
       );
+      if (!_isStillCurrentUser(userId)) return false;
       notifyListeners();
       return true;
     } catch (error, stackTrace) {
@@ -701,12 +732,13 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   Future<void> _performSearch() async {
+    final userId = _authProvider.currentUser?.id;
     _stateController.setErrorMessage(null);
     notifyListeners();
 
     try {
       final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
+        userId: userId,
         page: 1,
         pageSize: DictionaryStateController.pageSize,
         sortBy: _stateController.getSortByParameter(),
@@ -721,6 +753,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
         learningStatus: _filterController.getEffectiveLearningStatus(),
       );
+
+      if (!_isStillCurrentUser(userId)) return;
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;
       final items = itemsData
@@ -741,9 +775,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       );
       _stateController.setErrorMessage(null);
     } catch (e) {
+      if (!_isStillCurrentUser(userId)) return;
       _stateController
           .setErrorMessage('Error searching dictionary: ${e.toString()}');
     }
+    if (!_isStillCurrentUser(userId)) return;
     notifyListeners();
   }
 }

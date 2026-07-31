@@ -48,11 +48,14 @@ class LanguageActivityProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final counts = await StatisticsService.getLanguageActivity();
-      _counts = counts;
+      if (_authProvider.currentUser?.id != userId) return;
 
       final summaryResult = await StatisticsService.getLanguageSummaryStats(
         userId: userId,
       );
+      if (_authProvider.currentUser?.id != userId) return;
+
+      _counts = counts;
       if (summaryResult['success'] == true) {
         final stats = (summaryResult['data'] as SummaryStats).languageStats;
         _sortMetrics = sortMetricsFromLanguageStats(
@@ -66,8 +69,10 @@ class LanguageActivityProvider extends ChangeNotifier {
         };
       }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (_authProvider.currentUser?.id == userId) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 

@@ -71,4 +71,13 @@ class AuthProvider extends ChangeNotifier {
     fn();
     notifyListeners();
   }
+
+  /// Applies a profile API [user] only when the session is still [requestedUserId].
+  /// Prevents in-flight updates from restoring a prior account after logout/switch.
+  Future<bool> _applyUserIfSessionMatches(User user, int requestedUserId) async {
+    if (_currentUser?.id != requestedUserId) return false;
+    _currentUser = user;
+    await _saveUser(user);
+    return true;
+  }
 }
