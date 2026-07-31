@@ -168,11 +168,11 @@ def ensure_firebase_uid_for_email_password(email: str, password: str) -> str:
         )
         return user_record.uid
     except auth.EmailAlreadyExistsError:
+        # Never overwrite an existing Firebase password here. Admin SDK password
+        # resets are not gated on knowing the prior password, so a local login
+        # for a case-variant / colliding email could hijack the Firebase account
+        # used by POST /auth/firebase.
         user_record = auth.get_user_by_email(email_clean)
-        try:
-            auth.update_user(user_record.uid, password=password)
-        except Exception:
-            pass  # Keep existing password if update fails
         return user_record.uid
     except Exception as e:
         logger.warning("Firebase ensure user failed: %s", e)

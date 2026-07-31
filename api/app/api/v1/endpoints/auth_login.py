@@ -141,7 +141,12 @@ async def register(
     if existing_user:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Username already exists")
 
-    existing_email = session.exec(select(User).where(User.email == register_data.email)).first()
+    # Emails are case-insensitive for login/Firebase; normalize so case variants
+    # cannot bypass the unique email check and collide on Firebase Auth.
+    email_normalized = str(register_data.email).strip().lower()
+    existing_email = session.exec(
+        select(User).where(func.lower(User.email) == email_normalized)
+    ).first()
     if existing_email:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already exists")
 
@@ -151,7 +156,7 @@ async def register(
     hashed_password = User.hash_password(register_data.password)
     new_user = User(
         username=register_data.username,
-        email=register_data.email,
+        email=email_normalized,
         password=hashed_password,
         lang_native=register_data.native_language,
         lang_learning=learning_lang_code,

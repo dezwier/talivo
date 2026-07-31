@@ -224,12 +224,13 @@ async def update_profile(
         user.username = update_data.username
 
     if update_data.email is not None and update_data.email.lower() != user.email.lower():
+        email_normalized = str(update_data.email).strip().lower()
         existing_email = session.exec(
-            select(User).where(func.lower(User.email) == update_data.email.lower())
+            select(User).where(func.lower(User.email) == email_normalized)
         ).first()
         if existing_email:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already exists")
-        user.email = update_data.email
+        user.email = email_normalized
 
     if update_data.full_name is not None:
         user.full_name = update_data.full_name
