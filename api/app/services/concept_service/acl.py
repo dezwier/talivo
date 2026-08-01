@@ -1,9 +1,10 @@
 """
 Authorization helpers for concepts and topics.
 
-Edit access for a topic = the user is a UserTopic owner whose share has either
-not been requested by another user, or has been ACCEPTED. Edit access for a
-concept = ownership, admin, or edit access on at least one of its topics.
+Edit access for a topic = the user is a UserTopic owner with share_status
+``none`` (direct creator) or ``accepted`` (co-owner). Pending/declined/
+cancelled invites never grant edit. Edit access for a concept = ownership,
+admin, or edit access on at least one of its topics.
 """
 from __future__ import annotations
 
@@ -26,9 +27,12 @@ def user_can_edit_topic(session: Session, topic_id: int, user_id: int) -> bool:
                 UserTopic.topic_id == topic_id,
                 UserTopic.user_id == user_id,
                 UserTopic.owner == True,  # noqa: E712
-                (
-                    (UserTopic.share_requested_by_user_id.is_(None))
-                    | (UserTopic.share_status == TopicShareStatus.ACCEPTED.value)
+                # Pending invites never grant edit, even if requester FK was cleared.
+                UserTopic.share_status.in_(
+                    [
+                        TopicShareStatus.NONE.value,
+                        TopicShareStatus.ACCEPTED.value,
+                    ]
                 ),
             )
         ).first()

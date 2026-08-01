@@ -32,9 +32,15 @@ def require_first_topic_owner(session: Session, topic_id: int, user_id: int, det
 
 
 def owner_membership_effective_clause():
-    """Owner membership counts only for direct owners or accepted shares."""
-    return (UserTopic.share_requested_by_user_id.is_(None)) | (
-        UserTopic.share_status == TopicShareStatus.ACCEPTED.value
+    """Owner membership counts only for direct owners or accepted shares.
+
+    Pending/declined/cancelled invites must never count — even if
+    ``share_requested_by_user_id`` was cleared (e.g. requester account deleted).
+    Direct creators use ``share_status=none``; co-owners must be ``accepted``.
+    """
+    return or_(
+        UserTopic.share_status == TopicShareStatus.NONE.value,
+        UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
     )
 
 

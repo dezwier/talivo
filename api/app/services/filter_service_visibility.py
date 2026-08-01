@@ -43,9 +43,11 @@ def apply_user_id_filter(query, user_id: Optional[int], only_own_concepts: bool 
             or_(
                 and_(
                     UserTopic.owner == True,  # noqa: E712
-                    or_(
-                        UserTopic.share_requested_by_user_id.is_(None),
-                        UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                    UserTopic.share_status.in_(
+                        [
+                            TopicShareStatus.NONE.value,
+                            TopicShareStatus.ACCEPTED.value,
+                        ]
                     ),
                 ),
                 and_(
@@ -95,9 +97,11 @@ def concept_dictionary_visible_for_user(user_id_column):
                 or_(
                     and_(
                         UserTopic.owner == True,  # noqa: E712
-                        or_(
-                            UserTopic.share_requested_by_user_id.is_(None),
-                            UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                        UserTopic.share_status.in_(
+                            [
+                                TopicShareStatus.NONE.value,
+                                TopicShareStatus.ACCEPTED.value,
+                            ]
                         ),
                     ),
                     and_(

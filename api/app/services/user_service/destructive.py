@@ -15,11 +15,13 @@ Concept-deletion routines are imported lazily to avoid an import cycle with
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict
+from datetime import datetime
+from typing import Any, Dict, List
 
-from sqlalchemy import delete, update
+from sqlalchemy import delete, or_, update
 from sqlmodel import Session, select
 
+from app.models.enums import TopicShareStatus
 from app.models.models import (
     Concept,
     ConceptCreationLog,
@@ -47,12 +49,54 @@ from app.models.user_lemma_script import UserLemmaScript
 logger = logging.getLogger(__name__)
 
 
+def _cancel_pending_shares_requested_by(session: Session, user_id: int) -> None:
+    """Cancel outbound pending topic invites before clearing requester FKs.
+
+    Pending co-owner rows already have ``owner=True``. If we only null
+    ``share_requested_by_user_id``, ACL treats the invitee as a direct owner.
+    """
+    pending = session.exec(
+        select(UserTopic).where(
+            UserTopic.share_requested_by_user_id == user_id,
+            UserTopic.share_status == TopicShareStatus.PENDING.value,
+        )
+    ).all()
+    now = datetime.utcnow()
+    for user_topic in pending:
+        user_topic.shared = False
+        user_topic.owner = False
+        user_topic.share_status = TopicShareStatus.CANCELLED.value
+        user_topic.share_responded_at = now
+        session.add(user_topic)
+    if pending:
+        session.flush()
+
+
+def _delete_user_lessons_and_linked_exercises(session: Session, user_id: int) -> List[Lesson]:
+    """Delete every exercise on the user's lessons, then return those lessons.
+
+    Concept/lemma deletion may null ``Exercise.user_lemma_script_id`` while
+    keeping the row on the lesson. Progress cleanup must delete by lesson id,
+    not only via remaining UserLemmaScript rows, or lesson deletes fail on the
+    required ``exercise.lesson_id`` FK.
+    """
+    lessons = session.exec(select(Lesson).where(Lesson.user_id == user_id)).all()
+    lesson_ids = [lesson.id for lesson in lessons if lesson.id is not None]
+    if lesson_ids:
+        for exercise in session.exec(
+            select(Exercise).where(Exercise.lesson_id.in_(lesson_ids))  # type: ignore[attr-defined]
+        ).all():
+            session.delete(exercise)
+    return list(lessons)
+
+
 def _detach_user_from_shared_content(session: Session, user_id: int) -> None:
     """Clear user FKs on shared UGC so the account row can be deleted.
 
     Concepts and lemmas are retained for other learners; only personal rows
     (progress, logs, reports filed by this user, etc.) are removed elsewhere.
     """
+    _cancel_pending_shares_requested_by(session, user_id)
     session.exec(
         update(Concept)
         .where(Concept.updated_by_user_id == user_id)
@@ -100,28 +144,24 @@ def delete_user_data(session: Session, user_id: int) -> Dict[str, Any]:
     if not user:
         raise ValueError(f"User with id {user_id} not found")
 
-    user_lemma_scripts = session.exec(
-        select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
-    ).all()
-
-    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
-
+    lessons = session.exec(select(Lesson).where(Lesson.user_id == user_id)).all()
+    lesson_ids = [lesson.id for lesson in lessons if lesson.id is not None]
     exercises_deleted = 0
-    if user_lemma_script_ids:
+    if lesson_ids:
         exercises = session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[attr-defined]
+            select(Exercise).where(Exercise.lesson_id.in_(lesson_ids))  # type: ignore[attr-defined]
         ).all()
         exercises_deleted = len(exercises)
         for exercise in exercises:
             session.delete(exercise)
 
+    user_lemma_scripts = session.exec(
+        select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
+    ).all()
     user_lemma_scripts_deleted = len(user_lemma_scripts)
     for user_lemma_script in user_lemma_scripts:
         session.delete(user_lemma_script)
 
-    lessons = session.exec(
-        select(Lesson).where(Lesson.user_id == user_id)
-    ).all()
     lessons_deleted = len(lessons)
     for lesson in lessons:
         session.delete(lesson)
@@ -158,22 +198,15 @@ def delete_user_account(session: Session, user_id: int) -> None:
     _delete_content_reports_for_user(session, user_id)
     _detach_user_from_shared_content(session, user_id)
 
+    lessons = _delete_user_lessons_and_linked_exercises(session, user_id)
+
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
-    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
-    if user_lemma_script_ids:
-        for exercise in session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[attr-defined]
-        ).all():
-            session.delete(exercise)
-
     for user_lemma_script in user_lemma_scripts:
         session.delete(user_lemma_script)
 
-    for lesson in session.exec(
-        select(Lesson).where(Lesson.user_id == user_id)
-    ).all():
+    for lesson in lessons:
         session.delete(lesson)
 
     for ut in session.exec(
@@ -272,22 +305,18 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     if not user:
         raise ValueError(f"User with id {user_id} not found")
 
+    # Cancel outbound pending invites before topic ownership checks / cleanup.
+    _cancel_pending_shares_requested_by(session, user_id)
+
+    lessons = _delete_user_lessons_and_linked_exercises(session, user_id)
+
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
     ).all()
-    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts]
-    if user_lemma_script_ids:
-        for exercise in session.exec(
-            select(Exercise).where(Exercise.user_lemma_script_id.in_(user_lemma_script_ids))  # type: ignore[attr-defined]
-        ).all():
-            session.delete(exercise)
-
     for user_lemma_script in user_lemma_scripts:
         session.delete(user_lemma_script)
 
-    for lesson in session.exec(
-        select(Lesson).where(Lesson.user_id == user_id)
-    ).all():
+    for lesson in lessons:
         session.delete(lesson)
 
     for notif in session.exec(
@@ -313,13 +342,19 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     ).all():
         delete_concept_and_associated_resources_no_commit(session, concept.id)
 
-    # Topics: delete topics where this user is the only owner; then remove all UserTopic for user.
+    # Topics: delete topics where this user is the only *effective* owner; then
+    # remove all UserTopic for user. Pending invites must not block cleanup or
+    # inherit the topic.
     owned_topic_ids = [
         ut.topic_id
         for ut in session.exec(
             select(UserTopic).where(
                 UserTopic.user_id == user_id,
                 UserTopic.owner == True,  # noqa: E712
+                or_(
+                    UserTopic.share_status == TopicShareStatus.NONE.value,
+                    UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                ),
             )
         ).all()
     ]
@@ -329,6 +364,10 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
                 UserTopic.topic_id == topic_id,
                 UserTopic.owner == True,  # noqa: E712
                 UserTopic.user_id != user_id,
+                or_(
+                    UserTopic.share_status == TopicShareStatus.NONE.value,
+                    UserTopic.share_status == TopicShareStatus.ACCEPTED.value,
+                ),
             )
         ).first()
         if other_owner is None:
