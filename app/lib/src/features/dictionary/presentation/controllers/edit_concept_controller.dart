@@ -88,6 +88,10 @@ class EditConceptController extends ChangeNotifier {
   final List<LanguageLemmaEditState> languageLemmaStates = [];
   late final List<String> _languagesToEdit;
   bool _isDisposed = false;
+  /// False until editable topics from [item] have been hydrated into
+  /// [selectedTopics] (or we know there are none to wait for). Prevents a save
+  /// while TopicsProvider is still loading from wiping every topic assignment.
+  bool _selectedTopicsHydrated = false;
 
   EditConceptController({
     required this.item,
@@ -202,10 +206,23 @@ class EditConceptController extends ChangeNotifier {
     final userTopics = _getUserTopics();
     selectedTopics =
         userTopics.where((topic) => topicIds.contains(topic.id)).toList();
+
+    final editableOriginalIds = topicIds
+        .where((id) => userTopics.any((topic) => topic.id == id))
+        .toSet();
+    if (editableOriginalIds.isEmpty) {
+      // Nothing editable to wait for once the provider is idle (or card has no
+      // topics). While still loading, keep waiting so a later populate hydrates.
+      _selectedTopicsHydrated =
+          !topicsProvider.isLoading || item.topics.isEmpty;
+    } else {
+      _selectedTopicsHydrated = selectedTopics.isNotEmpty;
+    }
   }
 
   void _onAuthChanged() {
     // Re-initialize selected topics when auth changes
+    _selectedTopicsHydrated = false;
     _initializeSelectedTopics();
     _updateTopics();
   }
@@ -242,11 +259,15 @@ class EditConceptController extends ChangeNotifier {
   bool get isLoadingTopics => topicsProvider.isLoading;
 
   void _onTopicsChanged() {
-    // Re-initialize selected topics to ensure they're still valid
-    // (remove any that are no longer in the available topics)
-    final userTopics = _getUserTopics();
-    selectedTopics
-        .removeWhere((selected) => !userTopics.any((t) => t.id == selected.id));
+    if (!_selectedTopicsHydrated) {
+      // TopicsProvider finished (or progressed) after edit opened empty — hydrate
+      // from the card instead of only pruning an empty selection.
+      _initializeSelectedTopics();
+    } else {
+      final userTopics = _getUserTopics();
+      selectedTopics.removeWhere(
+          (selected) => !userTopics.any((t) => t.id == selected.id));
+    }
     _updateTopics();
   }
 
@@ -312,6 +333,11 @@ class EditConceptController extends ChangeNotifier {
   Future<bool> updateConcept() async {
     if (termController.text.trim().isEmpty) {
       errorMessage = 'Term cannot be empty';
+      notifyListeners();
+      return false;
+    }
+    if (!_selectedTopicsHydrated && item.topics.isNotEmpty) {
+      errorMessage = 'Topics are still loading. Try again in a moment.';
       notifyListeners();
       return false;
     }
