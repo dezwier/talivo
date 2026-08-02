@@ -152,8 +152,15 @@ def get_firebase_user_providers(uid: str) -> list[str]:
 
 def ensure_firebase_uid_for_email_password(email: str, password: str) -> str:
     """
-    Create or get a Firebase user with the given email and password (for lazy migration).
-    Returns the Firebase UID. Raises ValueError if Firebase is not configured or operation fails.
+    Create a Firebase user with the given email and password (for lazy migration).
+
+    Returns the new Firebase UID. Raises ValueError if Firebase is not configured,
+    the email already exists in Firebase, or the operation fails.
+
+    Important: never bind to / overwrite a pre-existing Firebase account for this
+    email. An attacker can register the victim's email in Firebase first; linking
+    that UID (or resetting its password via Admin SDK) would hand them the
+    victim's app session via POST /auth/firebase.
     """
     from firebase_admin import auth
     _get_firebase_app()
@@ -167,16 +174,31 @@ def ensure_firebase_uid_for_email_password(email: str, password: str) -> str:
             email_verified=True,
         )
         return user_record.uid
-    except auth.EmailAlreadyExistsError:
-        user_record = auth.get_user_by_email(email_clean)
-        try:
-            auth.update_user(user_record.uid, password=password)
-        except Exception:
-            pass  # Keep existing password if update fails
-        return user_record.uid
+    except auth.EmailAlreadyExistsError as e:
+        raise ValueError(
+            "Firebase user already exists for this email; refusing automatic link"
+        ) from e
     except Exception as e:
         logger.warning("Firebase ensure user failed: %s", e)
         raise ValueError(f"Could not create Firebase user: {e}") from e
+
+
+def update_firebase_user_email(uid: str, email: str) -> None:
+    """Update the email on an existing Firebase Auth user. Raises ValueError on failure."""
+    from firebase_admin import auth
+    _get_firebase_app()
+    email_clean = (email or "").strip().lower()
+    if not uid or not str(uid).strip():
+        raise ValueError("Firebase uid required")
+    if not email_clean:
+        raise ValueError("Email required")
+    try:
+        auth.update_user(str(uid).strip(), email=email_clean)
+    except auth.EmailAlreadyExistsError as e:
+        raise ValueError("Email already exists") from e
+    except Exception as e:
+        logger.warning("Firebase update email failed for uid=%s: %s", uid, e)
+        raise ValueError(f"Could not update Firebase email: {e}") from e
 
 
 def delete_firebase_user(uid: str) -> None:

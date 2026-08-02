@@ -21,6 +21,7 @@ from app.schemas.auth import (
     UpdateUserLanguagesRequest,
 )
 from app.schemas.common import AvailabilityResponse
+from app.services.firebase_auth import update_firebase_user_email
 from app.services.image_service import delete_user_image_file, process_user_profile_image, save_user_image
 from app.services.language_availability_service import assert_language_enabled
 from app.services.user_service import delete_all_user_data_keep_account, delete_user_account, delete_user_data
@@ -224,12 +225,38 @@ async def update_profile(
         user.username = update_data.username
 
     if update_data.email is not None and update_data.email.lower() != user.email.lower():
+        email_normalized = str(update_data.email).strip().lower()
         existing_email = session.exec(
-            select(User).where(func.lower(User.email) == update_data.email.lower())
+            select(User).where(func.lower(User.email) == email_normalized)
         ).first()
         if existing_email:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already exists")
-        user.email = update_data.email
+        # Keep Firebase Auth in sync so the old mailbox cannot reset the password
+        # for this UID, and so the newly displayed email can actually sign in.
+        if user.firebase_uid:
+            try:
+                update_firebase_user_email(user.firebase_uid, email_normalized)
+            except ValueError as exc:
+                detail = str(exc)
+                if "already exists" in detail.lower():
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Email already exists",
+                    ) from exc
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Could not update authentication email",
+                ) from exc
+        user.email = email_normalized
+        firebase_identity = session.exec(
+            select(UserAuthIdentity).where(
+                UserAuthIdentity.user_id == user.id,
+                UserAuthIdentity.provider == "firebase",
+            )
+        ).first()
+        if firebase_identity is not None:
+            firebase_identity.email = email_normalized
+            session.add(firebase_identity)
 
     if update_data.full_name is not None:
         user.full_name = update_data.full_name
