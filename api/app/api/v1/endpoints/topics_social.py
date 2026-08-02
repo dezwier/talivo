@@ -6,6 +6,7 @@ from sqlmodel import Session, select
 from app.services.topic_service.shared import (
     build_topic_response,
     require_topic,
+    user_can_view_topic,
     user_owns_topic,
 )
 from app.core.database import get_session
@@ -26,6 +27,11 @@ async def toggle_like_topic(
 ):
     """Toggle like status for a topic."""
     topic = require_topic(session, topic_id)
+    # Match GET /topics/{id}: private topics must not be readable or likable
+    # by outsiders (liking previously created a UserTopic row and returned
+    # the full topic payload, including name/description).
+    if not user_can_view_topic(session, topic, current_user):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Topic not found")
 
     user_topic = session.exec(
         select(UserTopic).where(UserTopic.user_id == current_user.id, UserTopic.topic_id == topic_id)
