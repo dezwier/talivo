@@ -21,6 +21,7 @@ from app.services.concept_service import (
     get_daily_concept_limit,
     log_concept_creation_for_quota,
     user_can_edit_concept,
+    user_can_view_concept,
 )
 from app.services.grammar_breakdown_service import (
     breakdown_dicts_to_api_items,
@@ -116,6 +117,14 @@ async def get_grammar_breakdown_exists(
     ),
 ):
     """Return whether a cached breakdown exists for this lemma + language (no quota consumed)."""
+    lemma = session.get(Lemma, lemma_id)
+    if not lemma:
+        return ExistsResponse(exists=False)
+    if not user_can_view_concept(session, lemma.concept_id, current_user.id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Lemma with ID {lemma_id} not found",
+        )
     lang = (explanation_language or current_user.lang_native or "").strip().lower()
     if not lang:
         return ExistsResponse(exists=False)
@@ -158,6 +167,13 @@ async def get_grammar_breakdown(
 
     lemma = session.get(Lemma, lemma_id)
     if not lemma:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Lemma with ID {lemma_id} not found",
+        )
+    # Dictionary-visible concepts only — otherwise private phrase text / translations
+    # (and refresh=true cache deletion) are exposed to any authenticated caller.
+    if not user_can_view_concept(session, lemma.concept_id, current_user.id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Lemma with ID {lemma_id} not found",

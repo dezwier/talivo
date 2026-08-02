@@ -55,11 +55,13 @@ def user_can_edit_concept(session: Session, concept_id: int, user_id: int) -> bo
     return any(user_can_edit_topic(session, tid, user_id) for tid in topic_ids)
 
 
-def user_can_generate_lemma_for_concept(
-    session: Session, concept_id: int, user_id: int
-) -> bool:
-    """True if the user may generate lemmas for a concept visible in their dictionary."""
-    if user_can_edit_concept(session, concept_id, user_id):
+def user_can_view_concept(session: Session, concept_id: int, user_id: int) -> bool:
+    """True if the concept is visible to the user (own, shared/editable, or public subscribed)."""
+    concept = session.get(Concept, concept_id)
+    if not concept:
+        return False
+    user = session.get(User, user_id)
+    if user is not None and getattr(user, "is_admin", False):
         return True
     return (
         session.exec(
@@ -70,6 +72,15 @@ def user_can_generate_lemma_for_concept(
         ).first()
         is not None
     )
+
+
+def user_can_generate_lemma_for_concept(
+    session: Session, concept_id: int, user_id: int
+) -> bool:
+    """True if the user may generate lemmas for a concept visible in their dictionary."""
+    if user_can_edit_concept(session, concept_id, user_id):
+        return True
+    return user_can_view_concept(session, concept_id, user_id)
 
 
 def validate_user_can_assign_to_topics(
