@@ -134,13 +134,61 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
 
   void _mutateState(VoidCallback fn) => setState(fn);
 
+  void _collectLemmaMutations({
+    required bool phraseChanged,
+    required List<String> autoGenerateLanguages,
+    required List<ManualLemmaUpdate> manualLemmaUpdates,
+  }) {
+    for (final state in _controller.languageLemmaStates) {
+      if (state.hasMissingScriptText) {
+        if (!autoGenerateLanguages.contains(state.languageCode)) {
+          autoGenerateLanguages.add(state.languageCode);
+        }
+        continue;
+      }
+      if (phraseChanged && state.autogenerate) {
+        autoGenerateLanguages.add(state.languageCode);
+        continue;
+      }
+      if (!state.autogenerate && state.phraseChanged) {
+        final phrase = state.defaultScriptState.textController.text.trim();
+        final scriptTexts = <Map<String, String>>[];
+        for (final scriptState in state.scriptStates) {
+          final text = scriptState.textController.text.trim();
+          if (text.isEmpty) continue;
+          scriptTexts.add({
+            'script_code': scriptState.scriptCode,
+            'text': text,
+          });
+        }
+        if (phrase.isNotEmpty) {
+          manualLemmaUpdates.add(
+            ManualLemmaUpdate(
+              languageCode: state.languageCode,
+              phrase: phrase,
+              cardId: state.cardId,
+              scriptTexts: scriptTexts,
+            ),
+          );
+        }
+      }
+    }
+  }
+
   Future<void> _handleSave() async {
     final originalTerm = (widget.item.conceptTerm ?? '').trim();
     final newTerm = _controller.termController.text.trim();
     final phraseChanged = newTerm != originalTerm;
     setState(() => _isApplyingChanges = true);
+    // Snapshot lemma intents before any await. A late API reload used to wipe
+    // languageLemmaStates mid-save; collecting first keeps user edits.
     final autoGenerateLanguages = <String>[];
     final manualLemmaUpdates = <ManualLemmaUpdate>[];
+    _collectLemmaMutations(
+      phraseChanged: phraseChanged,
+      autoGenerateLanguages: autoGenerateLanguages,
+      manualLemmaUpdates: manualLemmaUpdates,
+    );
     final success = await _controller.updateConcept();
     if (!success) {
       if (mounted) {
@@ -161,41 +209,6 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
           final message = imageResult['message'] as String? ??
               AppLocalizations.of(context)!.createImageUploadFailed;
           throw Exception(message);
-        }
-      }
-
-      for (final state in _controller.languageLemmaStates) {
-        if (state.hasMissingScriptText) {
-          if (!autoGenerateLanguages.contains(state.languageCode)) {
-            autoGenerateLanguages.add(state.languageCode);
-          }
-          continue;
-        }
-        if (phraseChanged && state.autogenerate) {
-          autoGenerateLanguages.add(state.languageCode);
-          continue;
-        }
-        if (!state.autogenerate && state.phraseChanged) {
-          final phrase = state.defaultScriptState.textController.text.trim();
-          final scriptTexts = <Map<String, String>>[];
-          for (final scriptState in state.scriptStates) {
-            final text = scriptState.textController.text.trim();
-            if (text.isEmpty) continue;
-            scriptTexts.add({
-              'script_code': scriptState.scriptCode,
-              'text': text,
-            });
-          }
-          if (phrase.isNotEmpty) {
-            manualLemmaUpdates.add(
-              ManualLemmaUpdate(
-                languageCode: state.languageCode,
-                phrase: phrase,
-                cardId: state.cardId,
-                scriptTexts: scriptTexts,
-              ),
-            );
-          }
         }
       }
     } catch (e) {

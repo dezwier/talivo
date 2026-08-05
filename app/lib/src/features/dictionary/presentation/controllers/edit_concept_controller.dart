@@ -174,6 +174,15 @@ class EditConceptController extends ChangeNotifier {
     }
   }
 
+  /// True when the user has toggled autogenerate off or edited lemma text.
+  /// Background reload must not dispose controllers or wipe those edits.
+  bool get _languageStatesAreDirty {
+    for (final state in languageLemmaStates) {
+      if (!state.autogenerate || state.phraseChanged) return true;
+    }
+    return false;
+  }
+
   Future<void> _reloadLanguageStatesFromApi() async {
     try {
       final lemmas = await DictionaryService.instance.getLemmasOnly(
@@ -183,11 +192,16 @@ class EditConceptController extends ChangeNotifier {
         includeHiddenScripts: true,
       );
       if (_isDisposed || lemmas.isEmpty) return;
+      // User may have unchecked Autogenerate / edited text while this awaited.
+      // Replacing state would dispose live TextEditingControllers and reset
+      // autogenerate to true, losing edits (and risking a disposed-controller crash).
+      if (_languageStatesAreDirty) return;
       final cards = lemmas
           .whereType<Map<String, dynamic>>()
           .map(DictionaryCard.fromJson)
           .toList();
       if (cards.isEmpty) return;
+      if (_languageStatesAreDirty) return;
       _setLanguageStatesFromCards(cards, notify: true);
     } catch (_) {
       // Keep local state from initial item if fetch fails.
