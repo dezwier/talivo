@@ -211,6 +211,9 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       return;
     }
     final inputs = <CardCreateInput>[];
+    // Parallel to [inputs]: source slot indexes so partial success can clear
+    // only cards that were created and leave failed slots intact.
+    final inputSlotIndexes = <int>[];
     for (var i = 0;
         i < _slotControllers.length && i < _controller.slotCount;
         i++) {
@@ -221,6 +224,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       if (slot.cachedExifMetadata?.photoCreatedAt != null) {
         photoCreatedAt = slot.cachedExifMetadata!.photoCreatedAt;
       }
+      inputSlotIndexes.add(i);
       inputs.add(CardCreateInput(
         term: term,
         description: _slotControllers[i].description.text.trim().isEmpty
@@ -318,11 +322,27 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
       }
       widget.onNavigateToCards?.call();
     }
-    _controller.clearAllSlots();
-    for (final sc in _slotControllers) {
-      sc.term.clear();
-      sc.description.clear();
-      sc.attribution.clear();
+    final createdCount = conceptIds.length;
+    final isPartialFailure = result.warningMessage != null &&
+        createdCount > 0 &&
+        createdCount < inputs.length;
+    if (isPartialFailure) {
+      // Keep uncreated cards' captions/images; only clear what succeeded.
+      for (var i = 0; i < createdCount && i < inputSlotIndexes.length; i++) {
+        final idx = inputSlotIndexes[i];
+        if (idx < 0 || idx >= _slotControllers.length) continue;
+        _slotControllers[idx].term.clear();
+        _slotControllers[idx].description.clear();
+        _slotControllers[idx].attribution.clear();
+        _controller.setSlotImage(idx, null);
+      }
+    } else {
+      _controller.clearAllSlots();
+      for (final sc in _slotControllers) {
+        sc.term.clear();
+        sc.description.clear();
+        sc.attribution.clear();
+      }
     }
     if (mounted) setState(() {});
   }

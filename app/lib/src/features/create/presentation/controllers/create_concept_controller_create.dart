@@ -203,6 +203,8 @@ extension CreateConceptControllerCreate on CreateConceptController {
       conceptIds: conceptIds,
       languageVisibility: languageVisibility.isNotEmpty ? languageVisibility : null,
       languagesToShow: languagesToShow.isNotEmpty ? languagesToShow : null,
+      // Surface mid-batch failures so the UI does not wipe uncreated slots.
+      warningMessage: failureMessage,
       cardsCreatedToday: cardsCreatedToday,
       cardsRemainingToday: cardsRemainingToday,
     );
