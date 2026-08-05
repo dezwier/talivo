@@ -154,7 +154,13 @@ async def update_topic(
         topic.visibility = new_visibility
         user_topics = session.exec(select(UserTopic).where(UserTopic.topic_id == topic.id)).all()
         for user_topic in user_topics:
-            if new_visibility == TopicVisibility.PUBLIC and user_topic.shared:
+            # Cancel accepted shares AND pending invites. Pending rows keep
+            # shared=False, so a shared-only check left invitees able to accept
+            # co-ownership on a newly public topic.
+            if new_visibility == TopicVisibility.PUBLIC and (
+                user_topic.shared
+                or user_topic.share_status == TopicShareStatus.PENDING.value
+            ):
                 user_topic.shared = False
                 user_topic.owner = False
                 user_topic.share_status = TopicShareStatus.CANCELLED.value

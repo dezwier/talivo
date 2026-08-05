@@ -234,6 +234,18 @@ async def accept_topic_share(
     ).first()
     if not user_topic or user_topic.share_status != TopicShareStatus.PENDING.value:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No pending share request found")
+    # Shares are private-topic only; refuse if the topic was published meanwhile.
+    if topic.visibility != TopicVisibility.PRIVATE:
+        user_topic.shared = False
+        user_topic.owner = False
+        user_topic.share_status = TopicShareStatus.CANCELLED.value
+        user_topic.share_responded_at = datetime.utcnow()
+        session.add(user_topic)
+        session.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This topic is no longer private; the share invite was cancelled",
+        )
 
     requester_id = user_topic.share_requested_by_user_id
     granted_owner = bool(user_topic.owner)
