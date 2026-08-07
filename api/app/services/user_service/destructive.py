@@ -262,6 +262,11 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     """Delete everything tied to the user except the account itself.
 
     Used by the "reset my data" flow. Single transaction.
+
+    Keeps login identity (user row, auth identities), device tokens, and
+    subscriptions so the account remains usable. Clears learning progress,
+    social graph, trophies, grammar history, moderation rows, and created
+    content — matching the user-facing "Delete all my data" policy.
     """
     from app.services.concept_service import (
         delete_concept_and_associated_resources_no_commit,
@@ -271,6 +276,9 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     user = session.get(User, user_id)
     if not user:
         raise ValueError(f"User with id {user_id} not found")
+
+    # owned_by_user_id is NOT NULL — remove report rows before concept wipe.
+    _delete_content_reports_for_user(session, user_id)
 
     user_lemma_scripts = session.exec(
         select(UserLemmaScript).where(UserLemmaScript.user_id == user_id)
@@ -307,6 +315,37 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
         select(FlashcardExportLog).where(FlashcardExportLog.user_id == user_id)
     ).all():
         session.delete(log)
+
+    for log in session.exec(
+        select(AiImageCaptionUsageLog).where(
+            AiImageCaptionUsageLog.user_id == user_id
+        )
+    ).all():
+        session.delete(log)
+
+    for row in session.exec(
+        select(UserGrammar).where(UserGrammar.user_id == user_id)
+    ).all():
+        session.delete(row)
+
+    for row in session.exec(
+        select(UserGrammarReadEvent).where(UserGrammarReadEvent.user_id == user_id)
+    ).all():
+        session.delete(row)
+
+    for row in session.exec(
+        select(UserUser).where(
+            (UserUser.user_id1 == user_id)
+            | (UserUser.user_id2 == user_id)
+            | (UserUser.action_user_id == user_id)
+        )
+    ).all():
+        session.delete(row)
+
+    for trophy in session.exec(
+        select(Trophy).where(Trophy.user_id == user_id)
+    ).all():
+        session.delete(trophy)
 
     for concept in session.exec(
         select(Concept).where(Concept.user_id == user_id)
@@ -349,10 +388,20 @@ def delete_all_user_data_keep_account(session: Session, user_id: int) -> None:
     ).all():
         session.delete(ut)
 
+    # Clear share-request attribution on other users' topic rows.
+    session.exec(
+        update(UserTopic)
+        .where(UserTopic.share_requested_by_user_id == user_id)
+        .values(share_requested_by_user_id=None)
+    )
+
     if user.image_url:
         delete_user_image_file(user.image_url)
     user.full_name = None
     user.image_url = None
+    user.trophy_write_count = 0
+    user.trophy_learn_count = 0
+    user.trophy_graduate_count = 0
     session.add(user)
 
     session.commit()
