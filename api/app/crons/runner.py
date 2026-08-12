@@ -141,6 +141,9 @@ def _run_lemma_prefill(params: dict[str, Any]) -> int:
         languages=langs,
         topics=topics,
         dry_run=bool(p.get("dry_run", False)),
+        # Match admin cron: never full-replace lemmas that become complete mid-run,
+        # and pass replace_existing=False so gap-fill cannot wipe user text.
+        skip_existing_lemmas=True,
     )
 
 

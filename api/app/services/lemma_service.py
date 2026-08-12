@@ -14,6 +14,7 @@ from app.models.enums import LemmaEntryKind, LemmaGender
 from app.utils.text_utils import normalize_lemma_term, ensure_capitalized, ensure_description_capitalized
 from app.services.lemma_script_service import (
     build_default_script_text_subquery,
+    build_lemma_script_payloads,
     upsert_lemma_scripts,
     validate_and_collect_script_texts,
 )
@@ -33,6 +34,91 @@ logger = logging.getLogger(__name__)
 def _schedule_grammar_breakdown_prefill_after_commit(lemma_id: Optional[int]) -> None:
     if lemma_id is not None and lemma_id > 0:
         schedule_grammar_breakdown_prefill(lemma_id)
+
+
+def _blank(value: Optional[str]) -> bool:
+    return value is None or str(value).strip() == ""
+
+
+def _gap_fill_script_texts(
+    session: Session,
+    lemma_id: int,
+    script_texts: Dict[str, str],
+) -> Dict[str, str]:
+    """Keep existing non-empty script rows; only fill missing/blank scripts."""
+    existing_rows = build_lemma_script_payloads(
+        session,
+        [lemma_id],
+        visible_only=False,
+    ).get(lemma_id, [])
+    existing_by_code = {
+        str(row.get("script_code") or "").strip().lower(): str(row.get("text") or "").strip()
+        for row in existing_rows
+        if str(row.get("script_code") or "").strip()
+    }
+    merged: Dict[str, str] = {}
+    for code, text in script_texts.items():
+        if _blank(existing_by_code.get(code)):
+            merged[code] = text
+    return merged
+
+
+def _gap_fill_existing_lemma_from_llm_data(
+    session: Session,
+    *,
+    existing_lemma: Lemma,
+    llm_data: Dict[str, Any],
+    script_texts: Dict[str, str],
+    touch_user_id: Optional[int],
+    schedule_grammar_breakdown_prefill_enabled: bool,
+) -> Lemma:
+    """
+    Fill only missing lemma fields/scripts. Never overwrite user text, IPA,
+    description, entry_kind, or source when already present.
+    """
+    if existing_lemma.id is None:
+        raise InfrastructureError("Cannot gap-fill lemma without an id")
+
+    changed = False
+    if _blank(existing_lemma.ipa):
+        new_ipa = llm_data.get("ipa")
+        if not _blank(new_ipa):
+            existing_lemma.ipa = new_ipa
+            changed = True
+    if _blank(existing_lemma.description):
+        new_description = llm_data.get("description")
+        if not _blank(new_description):
+            existing_lemma.description = new_description
+            changed = True
+
+    scripts_to_write = _gap_fill_script_texts(session, existing_lemma.id, script_texts)
+    if scripts_to_write:
+        upsert_lemma_scripts(session, existing_lemma.id, scripts_to_write)
+        changed = True
+
+    if not changed:
+        return existing_lemma
+
+    existing_lemma.status = "active"
+    existing_lemma.updated_at = datetime.utcnow()
+    existing_lemma.updated_by_user_id = touch_user_id
+    try:
+        session.add(existing_lemma)
+        session.commit()
+        session.refresh(existing_lemma)
+        logger.info(
+            "Lemma gap-filled for concept %d, language %s (lemma_id=%s)",
+            existing_lemma.concept_id,
+            existing_lemma.language_code,
+            existing_lemma.id,
+        )
+        if schedule_grammar_breakdown_prefill_enabled:
+            _schedule_grammar_breakdown_prefill_after_commit(existing_lemma.id)
+        return existing_lemma
+    except Exception as e:
+        session.rollback()
+        logger.error("Failed to gap-fill lemma: %s", str(e))
+        raise InfrastructureError(f"Failed to update lemma: {str(e)}") from e
 
 ALLOWED_ENTRY_KINDS = {item.value for item in LemmaEntryKind}
 ALLOWED_GENDERS = {item.value for item in LemmaGender}
@@ -325,7 +411,18 @@ def create_or_update_lemma_from_llm_data(
         ).first()
         
         if existing_lemma:
-            # Update existing lemma with new data
+            if not replace_existing:
+                # Prefill / non-destructive path: only fill blanks; keep user text.
+                return _gap_fill_existing_lemma_from_llm_data(
+                    session,
+                    existing_lemma=existing_lemma,
+                    llm_data=llm_data,
+                    script_texts=script_texts,
+                    touch_user_id=touch_user_id,
+                    schedule_grammar_breakdown_prefill_enabled=schedule_grammar_breakdown_prefill_enabled,
+                )
+
+            # Full replace: overwrite existing lemma with new LLM data
             existing_lemma.ipa = llm_data.get('ipa')
             existing_lemma.description = llm_data.get('description')
             existing_lemma.entry_kind = LemmaEntryKind(llm_data["entry_kind"])
@@ -392,8 +489,25 @@ def create_or_update_lemma_from_llm_data(
                 logger.error("Failed to create lemma: %s", str(e))
                 raise InfrastructureError(f"Failed to create lemma: {str(e)}") from e
     
-    # For concepts without topic_id, use the original logic (delete and insert)
-    # Delete existing lemmas if replace_existing is True
+    # For concepts without topics: delete+insert only when replace_existing.
+    # When False, gap-fill any existing lemma for this concept+language instead of
+    # inserting a duplicate (which can fail uniqueness / orphan SRS rows).
+    existing_for_language = session.exec(
+        select(Lemma).where(
+            Lemma.concept_id == concept_id,
+            Lemma.language_code == language_code,
+        )
+    ).all()
+    if not replace_existing and existing_for_language:
+        return _gap_fill_existing_lemma_from_llm_data(
+            session,
+            existing_lemma=existing_for_language[0],
+            llm_data=llm_data,
+            script_texts=script_texts,
+            touch_user_id=touch_user_id,
+            schedule_grammar_breakdown_prefill_enabled=schedule_grammar_breakdown_prefill_enabled,
+        )
+
     if replace_existing:
         if default_term:
             # Check for existing lemmas with same concept_id, language_code, and term (case-insensitive)
@@ -409,12 +523,7 @@ def create_or_update_lemma_from_llm_data(
             ).all()
         else:
             # If no term, check by concept_id and language_code only
-            existing_lemmas = session.exec(
-                select(Lemma).where(
-                    Lemma.concept_id == concept_id,
-                    Lemma.language_code == language_code
-                )
-            ).all()
+            existing_lemmas = existing_for_language
         
         for existing_lemma in existing_lemmas:
             if existing_lemma.id is not None:

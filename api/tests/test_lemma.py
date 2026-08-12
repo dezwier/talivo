@@ -533,6 +533,67 @@ def test_create_or_update_lemma_strips_leading_article_from_word_text(test_user)
         assert lemma_word.article == "het"
 
 
+def test_create_or_update_lemma_replace_existing_false_preserves_user_text(test_user):
+    """Prefill path (replace_existing=False) must not wipe user lemma text/source."""
+    user, _ = test_user
+    with Session(engine) as session:
+        _ensure_language_has_latin_default_script(session, "nl")
+        # Treat latin as pronunciation so completeness helpers stay consistent.
+        latin_id = session.exec(select(Script.id).where(Script.code == "latin")).one()
+        ls = session.get(LanguageScript, ("nl", latin_id))
+        assert ls is not None
+        ls.is_pronunciation = True
+        session.add(ls)
+
+        topic = Topic(name="User lemma preserve")
+        session.add(topic)
+        session.flush()
+        concept = Concept(user_id=user.id, term="Custom phrase")
+        session.add(concept)
+        session.flush()
+        session.add(ConceptTopic(concept_id=concept.id, topic_id=topic.id))
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="nl",
+            ipa=None,
+            description=None,
+            status="active",
+            source="user",
+            updated_by_user_id=user.id,
+        )
+        session.add(lemma)
+        session.flush()
+        session.add(
+            LemmaScript(lemma_id=lemma.id, script_id=latin_id, text="Mijn eigen zin")
+        )
+        session.commit()
+        lemma_id = lemma.id
+
+        updated = create_or_update_lemma_from_llm_data(
+            session=session,
+            concept_id=concept.id,
+            language_code="nl",
+            llm_data={
+                "ipa": "/ˈziːn/",
+                "description": "LLM description that must not replace user ownership.",
+                "entry_kind": "sentence",
+                "lemma_word": None,
+                "scripts": [
+                    {"script_code": "latin", "text": "LLM overschrijft dit niet"},
+                ],
+            },
+            replace_existing=False,
+            updated_by_user_id=None,
+        )
+
+        assert updated.id == lemma_id
+        assert updated.source == "user"
+        assert get_default_script_text_for_lemma(session, lemma_id) == "Mijn eigen zin"
+        assert "ˈziːn" in (updated.ipa or "")
+        assert (updated.description or "").startswith("LLM description")
+
+
 def test_get_pronunciation_script_text_for_lemma_uses_marked_script(test_user):
     user, _ = test_user
     with Session(engine) as session:

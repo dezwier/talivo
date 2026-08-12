@@ -377,7 +377,7 @@ def count_prefill_candidates(
     *,
     language_filter: set[str] | None,
     concept_ids_allowlist: set[int] | None,
-    skip_existing_lemmas: bool = False,
+    skip_existing_lemmas: bool = True,
 ) -> int:
     """Count lemma prefill work items after admin concept + language filters."""
     candidates = _candidate_rows(
@@ -459,7 +459,7 @@ def run(
     cost_stats: LemmaGenerationRunStats | None = None,
     concept_ids_allowlist: set[int] | None = None,
     run_context: PrefillRunContext | None = None,
-    skip_existing_lemmas: bool = False,
+    skip_existing_lemmas: bool = True,
 ) -> dict[str, Any]:
     ctx = run_context or PrefillRunContext()
     candidates = _candidate_rows(
@@ -572,9 +572,9 @@ def run(
         # does not hold a stale connection across 60s+ external requests.
         session.rollback()
 
-        if skip_existing_lemmas and _lemma_is_complete_for_prefill(
-            session, concept_id, language_code
-        ):
+        # Always re-check after candidate selection / prior LLM work: another writer
+        # (or an earlier item in this run) may have completed the lemma.
+        if _lemma_is_complete_for_prefill(session, concept_id, language_code):
             stats["skipped"] += 1
             logger.info(
                 "lemma_prefill skipped concept_id=%s language=%s: complete lemma exists",
@@ -693,7 +693,7 @@ def run_prefill_job(
     concept_ids_allowlist: set[int] | None = None,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
-    skip_existing_lemmas: bool = False,
+    skip_existing_lemmas: bool = True,
 ) -> int:
     if languages is not None and len(languages) == 0:
         print("ERROR: languages list must be non-empty when provided", file=sys.stderr)

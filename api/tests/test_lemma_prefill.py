@@ -1,14 +1,17 @@
 """Tests for lemma_prefill candidate selection."""
+import inspect
 import uuid
 from unittest.mock import patch
 
 from sqlmodel import Session
 
 from app.core.database import engine
+from app.crons import runner as cron_runner
 from app.crons.jobs.lemma_prefill import (
     _candidate_rows,
     _language_priority_order,
     run,
+    run_prefill_job,
 )
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
@@ -101,3 +104,11 @@ def test_run_respects_concept_allowlist_and_cancel():
                 concept_ids_allowlist={2},
             )
     assert stats["candidates"] == 1
+
+
+def test_scheduled_lemma_prefill_enables_skip_existing_lemmas():
+    """Railway/cron runner must not full-replace lemmas (admin path already sets this)."""
+    source = inspect.getsource(cron_runner._run_lemma_prefill)
+    assert "skip_existing_lemmas=True" in source
+    assert run_prefill_job.__kwdefaults__ is not None
+    assert run_prefill_job.__kwdefaults__["skip_existing_lemmas"] is True
