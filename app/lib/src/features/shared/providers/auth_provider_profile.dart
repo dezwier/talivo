@@ -12,10 +12,8 @@ extension AuthProviderProfile on AuthProvider {
       };
     }
 
-    _mutateAuthState(() {
-      _isLoading = true;
-    });
-
+    // Do not flip global [_isLoading] — language switches already freeze Cards/Learn
+    // and a global spinner churns unrelated listeners for the whole PATCH.
     try {
       final result = await AuthProfileApi.updateUserLanguages(
         _currentUser!.id,
@@ -25,18 +23,14 @@ extension AuthProviderProfile on AuthProvider {
 
       if (result['success'] == true) {
         final user = result['user'] as User;
-        _currentUser = user;
+        _mutateAuthState(() {
+          _currentUser = user;
+        });
         await _saveUser(user);
       }
 
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
       return result;
     } catch (e) {
-      _mutateAuthState(() {
-        _isLoading = false;
-      });
       return {
         'success': false,
         'message': 'Error updating languages: ${e.toString()}',

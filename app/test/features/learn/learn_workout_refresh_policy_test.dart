@@ -50,12 +50,12 @@ void main() {
       expect(config.clearDisplayedWorkout, isFalse);
     });
 
-    test('language switch invalidates all and prefetches all modes', () {
+    test('language switch invalidates all and prefetches learned only', () {
       final config = LearnWorkoutRefreshPolicy.configFor(
         LearnWorkoutRefreshTrigger.languageSwitch,
       );
       expect(config.invalidateAll, isTrue);
-      expect(config.modesToPrefetch, LearnWorkoutRefreshPolicy.allModes);
+      expect(config.modesToPrefetch, ['learned']);
     });
 
     test('pull down invalidates all and prefetches all modes', () {

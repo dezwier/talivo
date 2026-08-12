@@ -126,7 +126,9 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
       if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) {
         return;
       }
-      await _controller.refresh();
+      // Cache-first: unfreeze as soon as pair cache (or network page) is ready;
+      // concept-count stays off this critical path.
+      await _controller.loadForLanguageSwitch();
     } finally {
       if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
         _updateDictionaryScreenState(() {

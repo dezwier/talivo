@@ -30,9 +30,10 @@ class LearnWorkoutRefreshPolicy {
   }) {
     switch (trigger) {
       case LearnWorkoutRefreshTrigger.languageSwitch:
+        // Only warm the default hub mode; new/practice load on demand when selected.
         return const LearnWorkoutRefreshConfig(
           invalidateAll: true,
-          modesToPrefetch: allModes,
+          modesToPrefetch: ['learned'],
         );
       case LearnWorkoutRefreshTrigger.coldStart:
         return const LearnWorkoutRefreshConfig(
