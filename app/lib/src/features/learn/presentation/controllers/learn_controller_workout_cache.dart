@@ -353,10 +353,18 @@ extension LearnControllerWorkoutCache on LearnController {
         return;
       }
 
+      // Capture scope before awaits so logout / language / filter changes cannot
+      // apply a stale workout (prefetch already guards this; foreground did not).
+      final scopeAtStart = _workoutCacheScopeKey;
       final loaded = await _fetchWorkout(
         requestedMode: requestedMode,
         cardsToLearn: cardsToLearn,
       );
+      if (scopeAtStart != _workoutCacheScopeKey) {
+        _stateController.setLoading(false);
+        _stateController.setRefreshing(false);
+        return;
+      }
       if (loaded != null) {
         _stateController.setLoading(false);
         _stateController.setRefreshing(false);

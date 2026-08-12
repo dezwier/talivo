@@ -79,34 +79,50 @@ class LearnController extends ChangeNotifier implements FilterState {
         currentUserId != null &&
         previousUserId == currentUserId &&
         learningBefore != learningAfter) {
-      _clearWorkoutCache();
-      _stateController.clearConceptsAndExercises();
-      _stateController.resetLessonState();
-      _stateController.setCounts(
-        totalConceptsCount: 0,
-        filteredConceptsCount: 0,
-        conceptsWithBothLanguagesCount: 0,
-        conceptsWithoutCardsCount: 0,
-        dueCardsCount: 0,
-      );
-      _lessonController.clearPerformance();
+      _resetSessionOwnedWorkoutState();
     }
 
     if (previousUserId == null && currentUserId != null) {
       _clearWorkoutCache();
       resetFiltersToDefault();
     }
+    // IndexedStack keeps LearnScreen (and this controller) alive across auth.
+    // Drop displayed workout/lesson/performances so the next account cannot see
+    // or complete the previous user's cards.
     if (previousUserId != null &&
         currentUserId != null &&
         previousUserId != currentUserId) {
-      _clearWorkoutCache();
+      _resetSessionOwnedWorkoutState();
+      resetFiltersToDefault();
     }
     if (previousUserId != null && currentUserId == null) {
-      _clearWorkoutCache();
+      _resetSessionOwnedWorkoutState();
+      resetFiltersToDefault();
     }
 
     _previousUserId = currentUserId;
     notifyListeners();
+  }
+
+  /// Clears cache + in-memory workout/lesson owned by the prior auth/language session.
+  void _resetSessionOwnedWorkoutState() {
+    _clearWorkoutCache();
+    _stateController.clearConceptsAndExercises();
+    _stateController.resetLessonState();
+    _stateController.setCounts(
+      totalConceptsCount: 0,
+      filteredConceptsCount: 0,
+      conceptsWithBothLanguagesCount: 0,
+      conceptsWithoutCardsCount: 0,
+      dueCardsCount: 0,
+    );
+    _stateController.setErrorMessage(null);
+    _lessonController.clearPerformance();
+  }
+
+  @visibleForTesting
+  void debugResetSessionOwnedWorkoutStateForTest() {
+    _resetSessionOwnedWorkoutState();
   }
 
   void _updateUserDependentState() {

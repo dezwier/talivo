@@ -39,10 +39,14 @@ extension _LearnScreenStateListeners on _LearnScreenState {
       final languagesChanged = transition.languagesChangedForSameUser;
 
       await _controller.refreshUser();
-      // Only init when we have no lesson data yet (avoids 2nd/3rd init when auth notifies again on restart).
-      // Skip when languages changed: [_runLanguageSwitchRefresh] reloads everything (avoids racing duplicate inits).
-      if (_controller.concepts.isEmpty &&
-          _controller.totalConceptsCount == 0 &&
+      // Re-init after login / account switch when the controller has no workout yet
+      // (auth clear drops prior-account concepts). Skip language-only changes:
+      // [_runLanguageSwitchRefresh] owns that reload.
+      final needsFreshSessionInit = transition.wasLoggedOut ||
+          transition.userSwitched ||
+          (_controller.concepts.isEmpty &&
+              _controller.totalConceptsCount == 0);
+      if (needsFreshSessionInit &&
           !languagesChanged &&
           _hasPerformedInitialLoad) {
         unawaited(() async {

@@ -117,5 +117,23 @@ void main() {
         isFalse,
       );
     });
+
+    test('auth/session reset clears displayed workout and performances', () {
+      controller.debugSeedDisplayedWorkoutForTest(
+        exercises: [sampleExercise(id: 7)],
+      );
+      controller.startLesson();
+      expect(controller.exercises, isNotEmpty);
+      expect(controller.isLessonActive, isTrue);
+
+      controller.debugResetSessionOwnedWorkoutStateForTest();
+
+      expect(controller.exercises, isEmpty);
+      expect(controller.concepts, isEmpty);
+      expect(controller.isLessonActive, isFalse);
+      expect(controller.totalConceptsCount, 0);
+      expect(controller.dueCardsCount, 0);
+      expect(controller.exercisePerformances, isEmpty);
+    });
   });
 }
