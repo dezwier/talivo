@@ -18,6 +18,7 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
+import 'package:archipelago/src/features/shared/data/token_storage.dart';
 import 'package:archipelago/src/features/topics/presentation/coordinators/default_filter_sheet_topic_actions_delegate.dart';
 import 'package:archipelago/src/features/topics/presentation/helpers/topic_dictionary_user_id.dart';
 
@@ -222,10 +223,12 @@ class DictionaryScreenHandlersHelper {
           Provider.of<CardProcessingStore>(context, listen: false);
       processingStore.recordInPlaceActivity(item.conceptId);
       processingStore.addEditInProgress(item.conceptId);
+      final authToken = await TokenStorage.getToken();
       runEditGenerationInBackground(
         result: savedResult,
         conceptId: item.conceptId,
         userId: item.userId,
+        authToken: authToken,
       ).whenComplete(() {
         processingStore.removeEditInProgress(item.conceptId);
         if (context.mounted) {

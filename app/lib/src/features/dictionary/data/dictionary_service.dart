@@ -206,6 +206,7 @@ class DictionaryService {
     List<Map<String, String>> scriptTexts = const [],
     String? ipa,
     String? description,
+    String? authToken,
   }) async {
     final body = <String, dynamic>{
       'concept_id': conceptId,
@@ -230,8 +231,11 @@ class DictionaryService {
           normalizedDescriptionText(description.trim()) ?? description.trim();
     }
 
-    final card =
-        await _apiClient.post('/lemmas', body: body) as Map<String, dynamic>;
+    final card = await _apiClient.post(
+      '/lemmas',
+      body: body,
+      authTokenOverride: authToken,
+    ) as Map<String, dynamic>;
     final newId = card['id'];
     if (newId is int && newId > 0) {
       await GrammarBreakdownService.invalidateForLemma(lemmaId: newId);
@@ -248,6 +252,7 @@ class DictionaryService {
     List<Map<String, String>>? scriptTexts,
     String? ipa,
     String? description,
+    String? authToken,
   }) async {
     final body = <String, dynamic>{};
     if (translation != null) {
@@ -274,8 +279,11 @@ class DictionaryService {
       body['ipa'] = normalizeIpa(ipa);
     }
 
-    final card = await _apiClient.put('/lemmas/$cardId', body: body)
-        as Map<String, dynamic>;
+    final card = await _apiClient.put(
+      '/lemmas/$cardId',
+      body: body,
+      authTokenOverride: authToken,
+    ) as Map<String, dynamic>;
     await GrammarBreakdownService.invalidateForLemma(lemmaId: cardId);
     return card;
   }

@@ -1,14 +1,17 @@
 part of 'create_concept_controller.dart';
 
 extension CreateConceptControllerLemma on CreateConceptController {
-  /// Handle post-creation tasks in the background (image upload, lemma generation)
-  void _handlePostCreationTasks(int conceptId) {
+  /// Handle post-creation tasks in the background (image upload, lemma generation).
+  /// Captures the initiating session token so logout/account-switch cannot orphan
+  /// the upload against a missing or wrong TokenStorage value.
+  void _handlePostCreationTasks(int conceptId, {String? authToken}) {
     if (_selectedImage != null) {
       final imageData = _selectedImage!;
       FlashcardService.uploadConceptImage(
         conceptId: conceptId,
         bytes: imageData.bytes,
         filename: imageData.filename,
+        authToken: authToken,
       ).then((uploadResult) {
         if (uploadResult['success'] != true) {
           // Image upload failed - could show a notification here if needed
@@ -22,9 +25,10 @@ extension CreateConceptControllerLemma on CreateConceptController {
       FlashcardService.generateCardsForConcepts(
         conceptIds: [conceptId],
         languages: _selectedLanguages,
+        authToken: authToken,
       ).then((lemmaResult) {
         if (lemmaResult['success'] == true) {
-          _pollCardSetupStatus([conceptId]);
+          _pollCardSetupStatus(conceptIds: [conceptId], authToken: authToken);
         } else {
           _notifyLemmaGenerationComplete(conceptId);
         }
@@ -71,7 +75,10 @@ extension CreateConceptControllerLemma on CreateConceptController {
     _notifyCreateConceptListeners();
   }
 
-  void _pollCardSetupStatus(List<int> conceptIds) {
+  void _pollCardSetupStatus({
+    required List<int> conceptIds,
+    String? authToken,
+  }) {
     if (conceptIds.isEmpty) return;
     _isLemmaGenerationInProgress = true;
     _notifyCreateConceptListeners();
@@ -102,6 +109,7 @@ extension CreateConceptControllerLemma on CreateConceptController {
           try {
             statusData = await ApiClient().get(
               '/concepts/$conceptId/card-setup-status',
+              authTokenOverride: authToken,
             ) as Map<String, dynamic>?;
           } on ApiException catch (e) {
             if (e.statusCode == 404) {
@@ -145,7 +153,12 @@ extension CreateConceptControllerLemma on CreateConceptController {
           _notifyLemmaGenerationCompleteForAll(conceptIds);
           if (anySucceeded) {
             for (final id in conceptIds) {
-              unawaited(LemmaAudioService.generateAudioForConcept(id));
+              unawaited(
+                LemmaAudioService.generateAudioForConcept(
+                  id,
+                  authToken: authToken,
+                ),
+              );
             }
           }
           return;

@@ -13,6 +13,15 @@ class ManualLemmaUpdate {
     required this.cardId,
     this.scriptTexts = const [],
   });
+
+  ManualLemmaUpdate copyWith({int? cardId}) {
+    return ManualLemmaUpdate(
+      languageCode: languageCode,
+      phrase: phrase,
+      cardId: cardId ?? this.cardId,
+      scriptTexts: scriptTexts,
+    );
+  }
 }
 
 class EditResult {
@@ -41,10 +50,46 @@ class EditResult {
   });
 }
 
+/// Persists manual lemma phrase/script edits before the edit drawer reports success.
+/// Returns updates with resolved [cardId]s for any newly created lemmas.
+Future<List<ManualLemmaUpdate>> persistManualLemmaUpdates({
+  required int conceptId,
+  required List<ManualLemmaUpdate> manualLemmaUpdates,
+  String? authToken,
+}) async {
+  final persisted = <ManualLemmaUpdate>[];
+  for (final manual in manualLemmaUpdates) {
+    int lemmaId = manual.cardId ?? 0;
+    if (lemmaId == 0) {
+      final created = await DictionaryService.instance.createCard(
+        conceptId: conceptId,
+        languageCode: manual.languageCode,
+        translation: manual.phrase,
+        scriptTexts: manual.scriptTexts,
+        authToken: authToken,
+      );
+      lemmaId = (created['id'] as int?) ?? 0;
+    } else {
+      await DictionaryService.instance.updateCard(
+        cardId: lemmaId,
+        translation: manual.phrase,
+        scriptTexts: manual.scriptTexts,
+        authToken: authToken,
+      );
+    }
+    if (lemmaId == 0) {
+      throw Exception('Failed to save lemma for ${manual.languageCode}');
+    }
+    persisted.add(manual.copyWith(cardId: lemmaId));
+  }
+  return persisted;
+}
+
 Future<void> runEditGenerationInBackground({
   required EditResult result,
   required int conceptId,
   required int? userId,
+  String? authToken,
 }) async {
   if (!result.hadLemmaMutations) return;
   for (final languageCode in result.autoGenerateLanguages) {
@@ -54,6 +99,7 @@ Future<void> runEditGenerationInBackground({
         description: result.updatedDescription,
         attribution: result.updatedAttribution,
         conceptId: conceptId,
+        authToken: authToken,
       );
       if (generateResult['success'] != true) continue;
       final generationData = generateResult['data'] as Map<String, dynamic>?;
@@ -78,6 +124,7 @@ Future<void> runEditGenerationInBackground({
           lemmaId: lemmaId,
           term: lemmaTerm,
           languageCode: languageCode,
+          authToken: authToken,
         );
       } catch (_) {
         // Background regen — skip this lemma if TTS gen fails, keep the loop.
@@ -89,22 +136,8 @@ Future<void> runEditGenerationInBackground({
       String? generatedDescription;
       String? generatedIpa;
 
-      if (lemmaId == 0) {
-        final created = await DictionaryService.instance.createCard(
-          conceptId: conceptId,
-          languageCode: manual.languageCode,
-          translation: manual.phrase,
-          scriptTexts: manual.scriptTexts,
-        );
-        lemmaId = (created['id'] as int?) ?? 0;
-      } else {
-        await DictionaryService.instance.updateCard(
-          cardId: lemmaId,
-          translation: manual.phrase,
-          scriptTexts: manual.scriptTexts,
-        );
-      }
-
+      // Phrase/scripts should already be persisted in [persistManualLemmaUpdates]
+      // before success; resolve id if missing, then refresh IPA/description/audio.
       if (lemmaId == 0) {
         final resolved = await _resolveBackgroundLemmaId(
           conceptId: conceptId,
@@ -120,6 +153,7 @@ Future<void> runEditGenerationInBackground({
       final ipaResult = await LemmaService.generateIpaFromPhrase(
         phrase: manual.phrase,
         targetLanguage: manual.languageCode,
+        authToken: authToken,
       );
       if (ipaResult['success'] == true) {
         generatedIpa =
@@ -130,6 +164,7 @@ Future<void> runEditGenerationInBackground({
           await LemmaService.generateDescriptionFromPhrase(
         phrase: manual.phrase,
         targetLanguage: manual.languageCode,
+        authToken: authToken,
       );
       if (descriptionResult['success'] == true) {
         generatedDescription = (descriptionResult['data']
@@ -142,6 +177,7 @@ Future<void> runEditGenerationInBackground({
           cardId: lemmaId,
           ipa: generatedIpa,
           description: generatedDescription,
+          authToken: authToken,
         );
       }
 
@@ -151,6 +187,7 @@ Future<void> runEditGenerationInBackground({
           term: manual.phrase,
           description: generatedDescription,
           languageCode: manual.languageCode,
+          authToken: authToken,
         );
       } catch (_) {
         // Background regen — skip this lemma if TTS gen fails, keep the loop.

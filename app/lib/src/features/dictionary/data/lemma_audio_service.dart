@@ -90,6 +90,7 @@ class LemmaAudioService {
     String? languageCode,
     bool useTermOverride = false,
     bool force = false,
+    String? authToken,
   }) async {
     final normalizedTerm = term?.trim();
     final shouldSendTermOverride =
@@ -102,6 +103,7 @@ class LemmaAudioService {
     final response = await ApiClient().postBytesWithHeaders(
       '/lemma-audio/generate',
       body: body,
+      authTokenOverride: authToken,
     );
     final ttsInputBase64 = response.headers['x-tts-input-text-base64'];
     String? ttsInputText;
@@ -189,6 +191,7 @@ class LemmaAudioService {
     String? description,
     String? languageCode,
     bool useTermOverride = false,
+    String? authToken,
   }) async {
     await _fetchAudio(
       lemmaId: lemmaId,
@@ -197,16 +200,21 @@ class LemmaAudioService {
       languageCode: languageCode,
       useTermOverride: useTermOverride,
       force: true,
+      authToken: authToken,
     );
   }
 
   /// Fire-and-forget bulk TTS generation for every lemma of a concept.
   /// Called after lemma jobs complete during the create flow.
-  static Future<void> generateAudioForConcept(int conceptId) async {
+  static Future<void> generateAudioForConcept(
+    int conceptId, {
+    String? authToken,
+  }) async {
     try {
       await ApiClient().post(
         '/lemma-audio/generate-for-concept',
         body: {'concept_id': conceptId},
+        authTokenOverride: authToken,
       );
     } catch (e, st) {
       if (kDebugMode) {

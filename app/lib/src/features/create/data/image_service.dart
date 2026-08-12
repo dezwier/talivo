@@ -18,6 +18,7 @@ class ImageService {
     File? imageFile,
     List<int>? bytes,
     String? filename,
+    String? authToken,
   }) async {
     try {
       final Map<String, dynamic> files;
@@ -34,6 +35,7 @@ class ImageService {
       await ApiClient().postMultipart(
         '/concept-image/upload/$conceptId',
         files: files,
+        authTokenOverride: authToken,
       );
       await ConceptImageCache.evictConcept(conceptId);
       final uploadedBytes = bytes ??

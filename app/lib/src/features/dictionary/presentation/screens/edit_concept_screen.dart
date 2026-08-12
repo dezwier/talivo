@@ -26,6 +26,7 @@ import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/create/data/concept_service.dart';
 import 'package:archipelago/src/features/create/data/flashcard_service.dart';
 import 'package:archipelago/src/features/create/data/lemma_service.dart';
+import 'package:archipelago/src/features/shared/data/token_storage.dart';
 import 'package:archipelago/src/utils/exif_utils.dart';
 part 'edit_concept_background.dart';
 part 'edit_concept_screen_ui.dart';
@@ -140,7 +141,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     final phraseChanged = newTerm != originalTerm;
     setState(() => _isApplyingChanges = true);
     final autoGenerateLanguages = <String>[];
-    final manualLemmaUpdates = <ManualLemmaUpdate>[];
+    var manualLemmaUpdates = <ManualLemmaUpdate>[];
     final success = await _controller.updateConcept();
     if (!success) {
       if (mounted) {
@@ -149,12 +150,14 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
       return;
     }
     try {
+      final authToken = await TokenStorage.getToken();
       if (_controller.pendingImageSelection != null) {
         final pending = _controller.pendingImageSelection!;
         final imageResult = await FlashcardService.uploadConceptImage(
           conceptId: widget.item.conceptId,
           bytes: pending.bytes,
           filename: pending.filename,
+          authToken: authToken,
         );
         if (imageResult['success'] != true) {
           if (!context.mounted) return;
@@ -197,6 +200,16 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
             );
           }
         }
+      }
+
+      // Persist phrase/script edits before reporting success so logout cannot
+      // drop the user's typed lemmas after the drawer closes.
+      if (manualLemmaUpdates.isNotEmpty) {
+        manualLemmaUpdates = await persistManualLemmaUpdates(
+          conceptId: widget.item.conceptId,
+          manualLemmaUpdates: manualLemmaUpdates,
+          authToken: authToken,
+        );
       }
     } catch (e) {
       if (!context.mounted) return;

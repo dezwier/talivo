@@ -68,7 +68,9 @@ extension CreateConceptControllerCreate on CreateConceptController {
     _isCreatingConcept = false;
     _notifyCreateConceptListeners();
 
-    _handlePostCreationTasks(conceptId);
+    // Bind background image/lemma work to this session before any later logout.
+    final authToken = await TokenStorage.getToken();
+    _handlePostCreationTasks(conceptId, authToken: authToken);
 
     final languageVisibility = <String, bool>{};
     final languagesToShow = <String>[];
@@ -121,6 +123,7 @@ extension CreateConceptControllerCreate on CreateConceptController {
     String? failureMessage;
     int? cardsCreatedToday;
     int? cardsRemainingToday;
+    final sessionToken = await TokenStorage.getToken();
 
     for (final input in validInputs) {
       final term = input.term.trim();
@@ -154,6 +157,7 @@ extension CreateConceptControllerCreate on CreateConceptController {
           conceptId: conceptId,
           bytes: input.image!.bytes,
           filename: input.image!.filename,
+          authToken: sessionToken,
         ).catchError((_) => <String, dynamic>{});
       }
     }
@@ -172,9 +176,10 @@ extension CreateConceptControllerCreate on CreateConceptController {
       final lemmaResult = await FlashcardService.generateCardsForConcepts(
         conceptIds: conceptIds,
         languages: _selectedLanguages,
+        authToken: sessionToken,
       );
       if (lemmaResult['success'] == true) {
-        _pollCardSetupStatus(conceptIds);
+        _pollCardSetupStatus(conceptIds: conceptIds, authToken: sessionToken);
       } else {
         _notifyLemmaGenerationCompleteForAll(conceptIds);
       }

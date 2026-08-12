@@ -17,6 +17,7 @@ class LemmaService {
   static Future<Map<String, dynamic>> generateIpaFromPhrase({
     required String phrase,
     required String targetLanguage,
+    String? authToken,
   }) async {
     final trimmedPhrase = phrase.trim();
     if (trimmedPhrase.isEmpty) {
@@ -32,6 +33,7 @@ class LemmaService {
           'phrase': trimmedPhrase,
           'target_language': targetLanguage.toLowerCase(),
         },
+        authTokenOverride: authToken,
       ) as Map<String, dynamic>;
       return {
         'success': true,
@@ -60,6 +62,7 @@ class LemmaService {
   static Future<Map<String, dynamic>> generateDescriptionFromPhrase({
     required String phrase,
     required String targetLanguage,
+    String? authToken,
   }) async {
     final trimmedPhrase = phrase.trim();
     if (trimmedPhrase.isEmpty) {
@@ -75,6 +78,7 @@ class LemmaService {
           'phrase': trimmedPhrase,
           'target_language': targetLanguage.toLowerCase(),
         },
+        authTokenOverride: authToken,
       ) as Map<String, dynamic>;
       final normalizedDescription =
           normalizedDescriptionText(data['description'] as String?);
@@ -112,6 +116,7 @@ class LemmaService {
     String? description,
     String? attribution,
     int? conceptId,
+    String? authToken,
   }) async {
     try {
       final body = <String, dynamic>{
@@ -130,7 +135,11 @@ class LemmaService {
         body['concept_id'] = conceptId;
       }
       
-      final data = await ApiClient().post('/lemma/generate', body: body) as Map<String, dynamic>;
+      final data = await ApiClient().post(
+        '/lemma/generate',
+        body: body,
+        authTokenOverride: authToken,
+      ) as Map<String, dynamic>;
       
       // Check if this is a job response (new async format)
       final jobId = data['job_id'] as String?;
@@ -302,6 +311,7 @@ class LemmaService {
   static Future<Map<String, dynamic>> generateCardsForConcepts({
     required List<int> conceptIds,
     required List<String> languages,
+    String? authToken,
   }) async {
     if (conceptIds.isEmpty) {
       return {
@@ -323,7 +333,11 @@ class LemmaService {
         'languages': languages.map((lang) => lang.toLowerCase()).toList(),
       };
       
-      final data = await ApiClient().post('/lemmas/generate', body: body) as Map<String, dynamic>;
+      final data = await ApiClient().post(
+        '/lemmas/generate',
+        body: body,
+        authTokenOverride: authToken,
+      ) as Map<String, dynamic>;
       
       // Check if this is a job response (new async format)
       final jobIds = data['job_ids'] as List<dynamic>?;

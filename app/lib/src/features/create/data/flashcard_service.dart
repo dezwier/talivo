@@ -122,10 +122,12 @@ class FlashcardService {
   static Future<Map<String, dynamic>> generateCardsForConcepts({
     required List<int> conceptIds,
     required List<String> languages,
+    String? authToken,
   }) =>
       LemmaService.generateCardsForConcepts(
         conceptIds: conceptIds,
         languages: languages,
+        authToken: authToken,
       );
 
   // Image operations
@@ -134,12 +136,14 @@ class FlashcardService {
     File? imageFile,
     List<int>? bytes,
     String? filename,
+    String? authToken,
   }) =>
       ImageService.uploadConceptImage(
         conceptId: conceptId,
         imageFile: imageFile,
         bytes: bytes,
         filename: filename,
+        authToken: authToken,
       );
 
   static Future<Map<String, dynamic>> generateImagePreview({
