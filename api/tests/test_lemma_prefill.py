@@ -5,12 +5,31 @@ from unittest.mock import patch
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.crons.jobs.lemma_prefill import _candidate_rows, run
+from app.crons.jobs.lemma_prefill import (
+    _candidate_rows,
+    _language_priority_order,
+    run,
+)
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
 from app.models.topic import Topic
 from conftest import _create_user
+
+
+def test_language_priority_order_follows_first_queue_appearance():
+    rows = [
+        (10, "am", 5, 5, 0),
+        (11, "am", 4, 4, 0),
+        (20, "tr", 3, 3, 1),
+        (21, "af", 2, 2, 0),
+        (22, "tr", 1, 1, 0),
+    ]
+    assert _language_priority_order(rows) == [
+        ("am", 2, 5, 0),
+        ("tr", 2, 3, 1),
+        ("af", 1, 2, 0),
+    ]
 
 
 def test_candidate_rows_topic_filter_limits_to_selected_topics():

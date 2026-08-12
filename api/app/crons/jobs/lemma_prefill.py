@@ -399,19 +399,53 @@ def count_prefill_candidates(
     )
 
 
-def _print_language_breakdown(rows: list[tuple[int, str, int, int, int]]) -> None:
+def _language_priority_order(
+    rows: list[tuple[int, str, int, int, int]],
+) -> list[tuple[str, int, int, int]]:
+    """
+    Languages in generation order: first appearance in the already-prioritized
+    candidate queue (direct users → public topic name → public users → ids).
+
+    Returns (language_code, candidate_count, first_direct_users, first_public_users).
+    """
     lang_counts: Counter[str] = Counter()
-    for _cid, lang, _total, _direct, _public in rows:
+    first_metrics: dict[str, tuple[int, int]] = {}
+    order: list[str] = []
+    for _cid, lang, _total, direct_users, public_users in rows:
         lang_counts[lang] += 1
-    if not lang_counts:
+        if lang not in first_metrics:
+            first_metrics[lang] = (int(direct_users), int(public_users))
+            order.append(lang)
+    return [
+        (lang, lang_counts[lang], first_metrics[lang][0], first_metrics[lang][1])
+        for lang in order
+    ]
+
+
+def _print_language_breakdown(rows: list[tuple[int, str, int, int, int]]) -> None:
+    ranked = _language_priority_order(rows)
+    if not ranked:
         print("Candidates per language: (none)", flush=True)
         logger.info("lemma_prefill candidates_per_language: empty")
         return
-    print("Candidates per language:", flush=True)
-    payload: dict[str, int] = {}
-    for lang, count in sorted(lang_counts.items(), key=lambda x: (-x[1], x[0])):
-        payload[lang] = count
-        print(f"  {lang}: {count}", flush=True)
+    print(
+        "Candidates per language (generation order — direct users, then public "
+        "topic name, then public-deck users):",
+        flush=True,
+    )
+    payload: dict[str, dict[str, int]] = {}
+    for rank, (lang, count, direct_users, public_users) in enumerate(ranked, start=1):
+        payload[lang] = {
+            "rank": rank,
+            "count": count,
+            "first_direct_users": direct_users,
+            "first_public_users": public_users,
+        }
+        print(
+            f"  {rank}. {lang}: {count} "
+            f"(first candidate direct={direct_users} public={public_users})",
+            flush=True,
+        )
     logger.info("lemma_prefill candidates_per_language: %s", payload)
 
 
