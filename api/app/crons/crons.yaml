@@ -50,10 +50,10 @@ jobs:
       dry_run: false
 
   - id: lemma_prefill
-    enabled: false
-    schedule: "0 8 * * 0"
+    enabled: true
+    schedule: "15 0 * * *"
     params:
-      max_items: 100
+      max_items: 200
       languages: null
       topics: null
       dry_run: false
