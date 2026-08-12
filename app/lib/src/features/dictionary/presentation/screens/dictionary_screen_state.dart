@@ -325,6 +325,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         if (widget.topicId == null) {
           await _ensureCardsFilterSheetPrefsApplied();
         }
+        // Lock visibility to current native/learning before the first fetch so
+        // we never hydrate a previous learning-language disk cache / all-langs payload.
+        _syncLanguageVisibilityToUser(forceReset: true);
         _controller.initialize(onFirstLoadComplete: () {
           if (!mounted) return;
           setState(() => _initialLoadCompleted = true);
@@ -451,6 +454,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     bool didHandleLanguageSwitch = false;
     if (isNowLoggedIn && languagesChanged) {
       _cardsFilterPrefsAppliedKey = null;
+      // Prefer profile codes even when the catalog is still empty so we never
+      // leave Cards on a previous learning language (and its disk cache).
       final visibleCodes = _buildVisibleCodesForUser(currentUser);
       if (visibleCodes.isNotEmpty) {
         didHandleLanguageSwitch = true;
@@ -513,7 +518,11 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _dataHelper.loadLanguages();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final synced = _syncLanguageVisibilityToUser();
       _controller.endInitialization();
+      if (synced && _initialLoadCompleted) {
+        unawaited(_controller.refresh());
+      }
     });
   }
 
@@ -609,6 +618,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   void showFilteringMenu(BuildContext context) {
+    _syncLanguageVisibilityToUser();
     final learning = _controller.targetLanguageCode;
     final peekRows = (learning != null && learning.isNotEmpty)
         ? (FilterSheetResourceCache.instance.peekLanguageScripts(learning) ??
@@ -640,6 +650,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           (learning != null && learning.isNotEmpty) ? scriptCodes : null,
       onApplied: () async {
         _clearUiDismissedConceptIds();
+        // Re-assert native/learning in case a language switch raced the filter.
+        _syncLanguageVisibilityToUser();
         await _persistCardsFilterPrefs();
       },
     );

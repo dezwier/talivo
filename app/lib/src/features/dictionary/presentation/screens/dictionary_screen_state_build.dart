@@ -26,9 +26,8 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       listenable: Listenable.merge([_controller, _hubListSpacing]),
       builder: (context, _) {
         final isLoggedIn = _controller.currentUser != null;
-        final mergedItems = isLoggedIn
-            ? _mergedDisplayItems(processingStore)
-            : null;
+        final mergedItems =
+            isLoggedIn ? _mergedDisplayItems(processingStore) : null;
         // When logged out, show body immediately with dummy card (no loading).
         // When logged in, show empty/loading until OUR initial load has completed; never show items from any other load.
         if (isLoggedIn && !_initialLoadCompleted) {
@@ -116,9 +115,9 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           onFlashcardStackModePressed:
               compact && isLoggedIn ? _toggleCardsFlashcardTestingMode : null,
           itemBuilder: (item, _) => _buildDictionaryItem(
-                item,
-                isTutorialAnchor: _isFirstHubListItem(item),
-              ),
+            item,
+            isTutorialAnchor: _isFirstHubListItem(item),
+          ),
         );
       },
     );
@@ -180,16 +179,26 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
         : (testingActive
             ? DictionaryFlashcardFacePair.testing
             : DictionaryFlashcardFacePair.learning);
+    // Never fall back to every lemma language on the item — that surfaces prior
+    // learning languages when visibility was briefly empty after filter/nav.
+    final sourceTrimmed = (effectiveSourceCode ?? '').trim();
+    final targetTrimmed = (effectiveTargetCode ?? '').trim();
+    final fallbackPair = <String>[
+      if (sourceTrimmed.isNotEmpty) sourceTrimmed,
+      if (targetTrimmed.isNotEmpty &&
+          targetTrimmed.toLowerCase() != sourceTrimmed.toLowerCase())
+        targetTrimmed,
+    ];
     final languagesToShowResolved = isDummyItem
         ? ['en', 'it'] // Dummy: hardcoded English and Italian lemmas
-        : (effectiveLanguagesToShow.isNotEmpty
-            ? _orderedLanguagesForHubItem(
-                base: effectiveLanguagesToShow,
-                testingMode: testingActive,
-                sourceCode: effectiveSourceCode,
-                targetCode: effectiveTargetCode,
-              )
-            : item.cards.map((c) => c.languageCode).toList());
+        : _orderedLanguagesForHubItem(
+            base: effectiveLanguagesToShow.isNotEmpty
+                ? effectiveLanguagesToShow
+                : fallbackPair,
+            testingMode: testingActive,
+            sourceCode: effectiveSourceCode,
+            targetCode: effectiveTargetCode,
+          );
 
     final rowPadding = dictionaryCardRowPadding();
     final isLemmaGenerationInProgress =
@@ -224,9 +233,9 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       learnEnabled: learnEnabled,
       learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
       onLearnPressed: () => SingleConceptLessonNotifier().request(
-            item.conceptId,
-            context: context,
-          ),
+        item.conceptId,
+        context: context,
+      ),
       onLearnBlockedMessage: () => _learnBlockedMessage(item),
       reportEnabled: reportEnabled,
       reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,
@@ -238,15 +247,13 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           isDummyItem ? null : _handleGenerateMissingLemmaForLanguage,
       currentUserId: _controller.currentUser?.id,
       tutorialCardKey: isTutorialAnchor ? _tutorialFirstCardKey : null,
-      tutorialConceptInfoKey:
-          isTutorialAnchor ? _tutorialConceptInfoKey : null,
+      tutorialConceptInfoKey: isTutorialAnchor ? _tutorialConceptInfoKey : null,
       tutorialLemmasKey: isTutorialAnchor ? _tutorialLemmasKey : null,
       useHubScrollableFaces: !isDummyItem,
       flashcardFacePair: facePair,
       enableHorizontalFlipDrag: kDictionaryCardHorizontalFlipDragEnabled,
-      onRefreshConcept: isDummyItem || isPendingItem
-          ? null
-          : _refreshConceptInPlace,
+      onRefreshConcept:
+          isDummyItem || isPendingItem ? null : _refreshConceptInPlace,
       isLemmaGenerationInProgress: isLemmaGenerationInProgress,
       cardOuterPaddingOverride: EdgeInsets.zero,
     );

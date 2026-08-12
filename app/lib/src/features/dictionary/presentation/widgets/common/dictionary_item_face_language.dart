@@ -26,7 +26,17 @@ extension _DictionaryItemFaceLanguage on _DictionaryItemWidgetState {
       return isFront ? orderedVisibleCodes[1] : orderedVisibleCodes.first;
     }
 
-    // Defensive fallback for unexpected states (e.g. empty visibility list).
+    // Prefer profile native/learning over arbitrary lemma languages on the item
+    // (mixed prior learning languages when visibility was empty).
+    final target = (widget.targetLanguageCode ?? '').trim().toLowerCase();
+    final source = (widget.sourceLanguageCode ?? '').trim().toLowerCase();
+    if (isFront) {
+      if (target.isNotEmpty) return target;
+      if (source.isNotEmpty) return source;
+    } else {
+      if (source.isNotEmpty) return source;
+      if (target.isNotEmpty) return target;
+    }
     final cardCodes = widget.item.cards
         .map((card) => card.languageCode.trim().toLowerCase())
         .where((code) => code.isNotEmpty)

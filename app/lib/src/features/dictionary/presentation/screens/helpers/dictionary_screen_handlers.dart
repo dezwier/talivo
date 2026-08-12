@@ -56,7 +56,7 @@ class DictionaryScreenHandlersHelper {
   }) async {
     await controller.refreshTotalConceptsWithoutTopic();
     if (!context.mounted) return;
-    final langs = [...controller.visibleLanguageCodes]..sort();
+    final langs = [...controller.requestVisibleLanguageCodes]..sort();
     showHydratingFilterSheet(
       context: context,
       filterState: controller,
@@ -70,14 +70,14 @@ class DictionaryScreenHandlersHelper {
             showLemmasWithoutTopic ?? controller.showLemmasWithoutTopic;
         final nextLearningStatus =
             learningStatus ?? controller.selectedLearningStatus;
-        final pendingScripts =
-            pendingScriptCodes?.codes;
+        final pendingScripts = pendingScriptCodes?.codes;
         final scriptChanged = pendingScripts != null &&
             !setEquals(
               Set<String>.from(pendingScripts),
               controller.selectedLearningScriptCodes,
             );
-        final hasChanges = !setEquals(nextTopicIds, controller.selectedTopicIds) ||
+        final hasChanges = !setEquals(
+                nextTopicIds, controller.selectedTopicIds) ||
             nextShowWithoutTopic != controller.showLemmasWithoutTopic ||
             !setEquals(nextLearningStatus, controller.selectedLearningStatus) ||
             scriptChanged;
@@ -120,7 +120,7 @@ class DictionaryScreenHandlersHelper {
             search: controller.searchQuery.trim().isNotEmpty
                 ? controller.searchQuery.trim()
                 : null,
-            visibleLanguageCodes: controller.visibleLanguageCodes,
+            visibleLanguageCodes: controller.requestVisibleLanguageCodes,
             topicIds: pending.topicIds.toList(),
             includeWithoutTopic: pending.showLemmasWithoutTopic,
             hasImages: controller.getEffectiveHasImages(),
@@ -264,8 +264,8 @@ class DictionaryScreenHandlersHelper {
           AppLocalizations.of(context)!.topicsTranslationDeletedSuccess,
         );
       } else {
-        AppSnackbar.showError(context,
-            controller.errorMessage ?? 'Failed to delete translation');
+        AppSnackbar.showError(
+            context, controller.errorMessage ?? 'Failed to delete translation');
       }
     }
   }
