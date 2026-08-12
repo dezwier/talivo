@@ -99,7 +99,8 @@ void main() {
       expect(controller.exercises.single.concept['id'], 99);
     });
 
-    test('invalidateAllWorkouts clears cache so lesson cannot start from stale data',
+    test(
+        'invalidateAllWorkouts clears cache so lesson cannot start from stale data',
         () {
       controller.debugSeedWorkoutCacheForTest(
         cardMode: 'learned',
@@ -109,6 +110,31 @@ void main() {
 
       controller.invalidateAllWorkouts();
 
+      expect(
+        controller.canStartLessonFromCurrentWorkout(
+          cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+          cardMode: 'learned',
+        ),
+        isFalse,
+      );
+    });
+
+    test('clearDisplayedStateForLanguageSwitch clears exercises and counts',
+        () {
+      controller.debugSeedDisplayedWorkoutForTest(
+        exercises: [sampleExercise(id: 1)],
+      );
+      controller.debugSeedWorkoutCacheForTest(
+        cardMode: 'learned',
+        cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+        exercises: [sampleExercise(id: 1)],
+      );
+
+      controller.clearDisplayedStateForLanguageSwitch();
+
+      expect(controller.exercises, isEmpty);
+      expect(controller.totalConceptsCount, 0);
+      expect(controller.filteredConceptsCount, 0);
       expect(
         controller.canStartLessonFromCurrentWorkout(
           cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,

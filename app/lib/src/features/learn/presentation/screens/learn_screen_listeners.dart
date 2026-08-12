@@ -38,30 +38,35 @@ extension _LearnScreenStateListeners on _LearnScreenState {
     if (authProvider.isLoggedIn) {
       final languagesChanged = transition.languagesChangedForSameUser;
 
-      await _controller.refreshUser();
-      // Only init when we have no lesson data yet (avoids 2nd/3rd init when auth notifies again on restart).
-      // Skip when languages changed: [_runLanguageSwitchRefresh] reloads everything (avoids racing duplicate inits).
-      if (_controller.concepts.isEmpty &&
-          _controller.totalConceptsCount == 0 &&
-          !languagesChanged &&
-          _hasPerformedInitialLoad) {
-        unawaited(() async {
-          if (!mounted) return;
-          final topicsProvider =
-              Provider.of<TopicsProvider>(context, listen: false);
-          await _prepareLearnFiltersBeforeWorkoutLoad(topicsProvider);
-          if (!mounted) return;
-          _initializeController();
-        }());
-      }
-
-      // When same user changes native/learning language (app bar or profile), reload learn filters,
-      // Leitner, then background-prefetch workouts (see [_runLanguageSwitchRefresh]).
-      // Run even when Learn tab is not visible; data will be ready when they open Learn.
+      // Freeze before any await so the hub never paints a cleared empty state.
       if (transition.sameUser && languagesChanged && mounted) {
-        await _runLanguageSwitchRefresh(
-          _languageSwitchCoordinator.beginSwitch(),
-        );
+        final switchToken = _languageSwitchCoordinator.beginSwitch();
+        _beginLanguageSwitchUiFreeze();
+        _controller.clearDisplayedStateForLanguageSwitch();
+        await _controller.refreshUser();
+        if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) {
+          _previousUserId = currentUserId;
+          _previousLangNative = currentUser?.langNative;
+          _previousLangLearning = currentUser?.langLearning;
+          return;
+        }
+        await _runLanguageSwitchRefresh(switchToken);
+      } else {
+        await _controller.refreshUser();
+        // Only init when we have no lesson data yet (avoids 2nd/3rd init when auth notifies again on restart).
+        if (_controller.concepts.isEmpty &&
+            _controller.totalConceptsCount == 0 &&
+            !languagesChanged &&
+            _hasPerformedInitialLoad) {
+          unawaited(() async {
+            if (!mounted) return;
+            final topicsProvider =
+                Provider.of<TopicsProvider>(context, listen: false);
+            await _prepareLearnFiltersBeforeWorkoutLoad(topicsProvider);
+            if (!mounted) return;
+            _initializeController();
+          }());
+        }
       }
     } else {
       // User logged out - clear Leitner distribution and allow re-init on next login
@@ -80,51 +85,57 @@ extension _LearnScreenStateListeners on _LearnScreenState {
     _previousLangLearning = currentUser?.langLearning;
   }
 
+  void _beginLanguageSwitchUiFreeze() {
+    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    _mutateState(() {
+      _isLanguageSwitchInProgress = true;
+      _learnHubLessonActionsPending = true;
+      _lockGrammarButtonVisibility = true;
+      _frozenIsLoggedOut = !authProvider.isLoggedIn;
+      _frozenCanShowGrammarButton =
+          authProvider.isLoggedIn && widget.hasGrammarCatalogFeatures;
+      _frozenErrorMessage = _controller.errorMessage;
+      _frozenShowReportCard = _controller.showReportCard;
+      _frozenIsLessonActive = _controller.isLessonActive;
+      _frozenLearnStartSnapshot = LearnStartSnapshot.fromState(
+        controller: _controller,
+        leitnerDistribution: _leitnerDistribution,
+        isLoadingLeitner: _isLoadingLeitner,
+      );
+      _isLoadingLeitner = true;
+      // Drop script rows from the previous learning language so prefs clamp /
+      // prefs apply use options for the new language only.
+      _learningScriptOptions = [];
+    });
+  }
+
   Future<void> _runLanguageSwitchRefresh(int switchToken) async {
     // Clear script selection when language changes to avoid stale codes from previous language.
     _controller.batchUpdateFilters(learningScriptCodes: <String>{});
-    if (mounted) {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      _mutateState(() {
-        _isLanguageSwitchInProgress = true;
-        _learnHubLessonActionsPending = true;
-        _lockGrammarButtonVisibility = true;
-        _frozenIsLoggedOut = !authProvider.isLoggedIn;
-        _frozenCanShowGrammarButton =
-            authProvider.isLoggedIn && widget.hasGrammarCatalogFeatures;
-        _frozenErrorMessage = _controller.errorMessage;
-        _frozenShowReportCard = _controller.showReportCard;
-        _frozenIsLessonActive = _controller.isLessonActive;
-        _frozenLearnStartSnapshot = LearnStartSnapshot.fromState(
-          controller: _controller,
-          leitnerDistribution: _leitnerDistribution,
-          isLoadingLeitner: _isLoadingLeitner,
-        );
-        _isLoadingLeitner = true;
-        // Keep _leitnerDistribution so the card stays the same until new data is loaded
-        // Drop script rows from the previous learning language so prefs clamp / prefs apply
-        // use options for the new language only.
-        _learningScriptOptions = [];
-      });
-    }
     var didCompleteSwitchLoad = false;
     try {
       final topicsProvider =
           Provider.of<TopicsProvider>(context, listen: false);
-      await _loadTopics(topicsProvider);
-      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
+      // Skip prefs here — script rows are empty; apply once after scripts load.
+      await _loadTopics(topicsProvider, applyFilterPrefs: false);
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken))
+        return;
+
       await _loadLearningScriptsForFilter();
-      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
-      // [_loadTopics] may have applied prefs while script rows were still empty; re-apply
-      // now that [_learningScriptOptions] matches the new language so script selection is restored.
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken))
+        return;
+
       _topicFilterPrefsAppliedKey = null;
       await _ensureLearnFilterSheetPrefsApplied(
         topicsProvider.topics,
         validScriptCodes: _scriptCodesForPrefsClamp(),
       );
-      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken))
+        return;
+
       await _loadLeitnerDistribution();
-      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
+      if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken))
+        return;
       // While still frozen, refresh snapshot so the chart shows the new language's bins.
       if (mounted && _languageSwitchCoordinator.isCurrent(switchToken)) {
         _mutateState(() {
@@ -241,7 +252,10 @@ extension _LearnScreenStateListeners on _LearnScreenState {
     _isStartingSingleConceptLesson = false;
   }
 
-  Future<void> _loadTopics(TopicsProvider topicsProvider) async {
+  Future<void> _loadTopics(
+    TopicsProvider topicsProvider, {
+    bool applyFilterPrefs = true,
+  }) async {
     if (!mounted) return;
     _mutateState(() {
       _topics = topicsProvider.topics;
@@ -258,7 +272,9 @@ extension _LearnScreenStateListeners on _LearnScreenState {
     final sessionKey = _prefsSessionKey();
 
     if (_controller.selectedTopicIds.isEmpty) {
-      if (sessionKey != null && _topicFilterPrefsAppliedKey != sessionKey) {
+      if (applyFilterPrefs &&
+          sessionKey != null &&
+          _topicFilterPrefsAppliedKey != sessionKey) {
         await _ensureLearnFilterSheetPrefsApplied(
           _topics,
           validScriptCodes: _scriptCodesForPrefsClamp(),
@@ -272,6 +288,10 @@ extension _LearnScreenStateListeners on _LearnScreenState {
       }
       // Empty selection after prefs were applied can mean "no topic" only.
       if (sessionKey != null && _topicFilterPrefsAppliedKey == sessionKey) {
+        return;
+      }
+      if (!applyFilterPrefs) {
+        // Language switch: leave selection empty until prefs apply after scripts.
         return;
       }
       _controller.batchUpdateFilters(topicIds: allTopicIds);

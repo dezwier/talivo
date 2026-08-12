@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
@@ -599,6 +600,66 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   Future<void> refresh() async {
     await _loadConceptCountTotal();
     return _loadUserAndDictionary(reset: true, isRefresh: true);
+  }
+
+  /// Language-switch load: prefer pair-scoped disk cache so Cards can unfreeze
+  /// immediately; always refresh from the network in the background when cached.
+  ///
+  /// Returns `true` when the list was hydrated from cache (critical path done).
+  /// Returns `false` when there was no cache and the network dictionary page
+  /// was awaited (concept-count stays off the critical path).
+  Future<bool> loadForLanguageSwitch() async {
+    _updateUserDependentState();
+    final userId = _authProvider.currentUser?.id;
+    final hydrated = await _hydrateFromDictionaryCache(userId);
+    if (hydrated) {
+      notifyListeners();
+      unawaited(_reloadDictionaryInBackgroundAfterLanguageSwitch());
+      return true;
+    }
+    unawaited(_loadConceptCountTotal());
+    await _loadUserAndDictionary(reset: true, isRefresh: true);
+    return false;
+  }
+
+  Future<void> _reloadDictionaryInBackgroundAfterLanguageSwitch() async {
+    final expectedLearning = (_targetLanguageCode ?? '').trim().toLowerCase();
+    final expectedNative = (_sourceLanguageCode ?? '').trim().toLowerCase();
+    final userId = _authProvider.currentUser?.id;
+    try {
+      final result = await _dictionaryService.getDictionary(
+        userId: userId,
+        page: 1,
+        pageSize: DictionaryStateController.pageSize,
+        sortBy: _stateController.getSortByParameter(),
+        alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
+        search: _searchController.searchQuery.trim().isNotEmpty
+            ? _searchController.searchQuery.trim()
+            : null,
+        visibleLanguageCodes: requestVisibleLanguageCodes,
+        topicIds: _filterController.getEffectiveTopicIds(),
+        includeWithoutTopic: _filterController.showLemmasWithoutTopic,
+        hasImages: _filterController.getEffectiveHasImages(),
+        hasAudio: _filterController.getEffectiveHasAudio(),
+        isComplete: _filterController.getEffectiveIsComplete(),
+        leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
+        learningStatus: _filterController.getEffectiveLearningStatus(),
+      );
+      final learningNow = (_targetLanguageCode ?? '').trim().toLowerCase();
+      final nativeNow = (_sourceLanguageCode ?? '').trim().toLowerCase();
+      if (learningNow != expectedLearning || nativeNow != expectedNative) {
+        return;
+      }
+      _applyDictionaryPayload(result);
+      await _writeDictionaryCache(userId, result);
+      unawaited(_loadConceptCountTotal());
+      notifyListeners();
+    } catch (error, stackTrace) {
+      debugPrint(
+        'Background dictionary reload after language switch failed: '
+        '$error\n$stackTrace',
+      );
+    }
   }
 
   /// Refreshes a single concept item in-place so only that card updates.
