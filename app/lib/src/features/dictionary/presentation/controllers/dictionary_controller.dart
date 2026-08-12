@@ -124,6 +124,31 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   List<String> get languageCodes => _filterController.languageCodes;
   List<String> get visibleLanguageCodes =>
       _filterController.visibleLanguageCodes;
+
+  /// Visible languages for API / sorting. Never empty when the user has
+  /// native/learning set — empty visible codes make the API return lemmas in
+  /// every language, which Cards then flashes as mixed prior learning languages.
+  List<String> get requestVisibleLanguageCodes {
+    final fromFilter = _filterController.visibleLanguageCodes
+        .map((c) => c.trim())
+        .where((c) => c.isNotEmpty)
+        .toList(growable: false);
+    if (fromFilter.isNotEmpty) return fromFilter;
+    final out = <String>[];
+    final src = _sourceLanguageCode?.trim();
+    final tgt = _targetLanguageCode?.trim();
+    if (src != null && src.isNotEmpty) out.add(src);
+    if (tgt != null && tgt.isNotEmpty && tgt != src) out.add(tgt);
+    return out;
+  }
+
+  String get _dictionaryCacheName {
+    final learning = (_targetLanguageCode ?? '').trim().toLowerCase();
+    final native = (_sourceLanguageCode ?? '').trim().toLowerCase();
+    if (learning.isEmpty && native.isEmpty) return 'dictionary';
+    return 'dictionary_${native}_$learning';
+  }
+
   int? get totalConceptCount => _filterController.totalConceptCount;
   int? get totalConceptsWithoutTopic =>
       _filterController.totalConceptsWithoutTopic;
@@ -282,7 +307,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
     _stateController.setItems(items);
     _stateController.applySorting(
-      _filterController.visibleLanguageCodes,
+      requestVisibleLanguageCodes,
       sourceLanguageCode: _sourceLanguageCode,
       targetLanguageCode: _targetLanguageCode,
     );
@@ -297,13 +322,23 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
   Future<bool> _hydrateFromDictionaryCache(int? userId) async {
     final cachedPayload =
-        await ApiResponseCache.instance.get('dictionary', userId);
+        await ApiResponseCache.instance.get(_dictionaryCacheName, userId);
     if (cachedPayload == null || cachedPayload.isEmpty) {
       return false;
     }
     try {
       final decoded = jsonDecode(cachedPayload) as Map<String, dynamic>?;
       if (decoded == null || decoded.isEmpty) return false;
+      final cachedLearning =
+          (decoded['lang_learning'] as String?)?.trim().toLowerCase() ?? '';
+      final cachedNative =
+          (decoded['lang_native'] as String?)?.trim().toLowerCase() ?? '';
+      final currentLearning = (_targetLanguageCode ?? '').trim().toLowerCase();
+      final currentNative = (_sourceLanguageCode ?? '').trim().toLowerCase();
+      // Reject legacy unscoped payloads and any pair that is not current.
+      if (cachedLearning != currentLearning || cachedNative != currentNative) {
+        return false;
+      }
       _applyDictionaryPayload(decoded);
       _stateController.setLoading(false);
       _stateController.setRefreshing(false);
@@ -379,7 +414,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         search: _searchController.searchQuery.trim().isNotEmpty
             ? _searchController.searchQuery.trim()
             : null,
-        visibleLanguageCodes: _filterController.visibleLanguageCodes,
+        visibleLanguageCodes: requestVisibleLanguageCodes,
         topicIds: _filterController.getEffectiveTopicIds(),
         includeWithoutTopic: _filterController.showLemmasWithoutTopic,
         hasImages: _filterController.getEffectiveHasImages(),
@@ -424,7 +459,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       return null;
     }
     return frontFaceLanguageForAlphabeticalSort(
-      visibleLanguageCodesInOrder: _filterController.visibleLanguageCodes,
+      visibleLanguageCodesInOrder: requestVisibleLanguageCodes,
       sourceLanguageCode: _sourceLanguageCode,
       targetLanguageCode: _targetLanguageCode,
     );
@@ -434,6 +469,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       int? userId, Map<String, dynamic> result) async {
     try {
       final payload = jsonEncode({
+        'lang_learning': _targetLanguageCode,
+        'lang_native': _sourceLanguageCode,
         'items': result['items'],
         'page': result['page'],
         'total': result['total'],
@@ -442,7 +479,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
           'total_concepts_without_topic':
               result['total_concepts_without_topic'],
       });
-      await ApiResponseCache.instance.set('dictionary', userId, payload);
+      await ApiResponseCache.instance
+          .set(_dictionaryCacheName, userId, payload);
     } catch (error, stackTrace) {
       debugPrint('Failed to write dictionary cache: $error\n$stackTrace');
     }
@@ -467,7 +505,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         search: _searchController.searchQuery.trim().isNotEmpty
             ? _searchController.searchQuery.trim()
             : null,
-        visibleLanguageCodes: _filterController.visibleLanguageCodes,
+        visibleLanguageCodes: requestVisibleLanguageCodes,
         topicIds: _filterController.getEffectiveTopicIds(),
         includeWithoutTopic: _filterController.showLemmasWithoutTopic,
         hasImages: _filterController.getEffectiveHasImages(),
@@ -485,7 +523,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
       _stateController.addItems(newItems);
       _stateController.applySorting(
-        _filterController.visibleLanguageCodes,
+        requestVisibleLanguageCodes,
         sourceLanguageCode: _sourceLanguageCode,
         targetLanguageCode: _targetLanguageCode,
       );
@@ -510,7 +548,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   /// Loads how many of the user's cards have no topic (for filter sheet).
   Future<void> refreshTotalConceptsWithoutTopic() async {
     final user = _authProvider.currentUser;
-    final visible = _filterController.visibleLanguageCodes;
+    final visible = requestVisibleLanguageCodes;
     if (user == null || visible.isEmpty) {
       _filterController.setTotalConceptsWithoutTopic(null);
       return;
@@ -585,7 +623,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       final stableBase = stableChrome?.toPairedItem();
       final result = await _dictionaryService.getConceptById(
         conceptId: conceptId,
-        visibleLanguageCodes: _filterController.visibleLanguageCodes,
+        visibleLanguageCodes: requestVisibleLanguageCodes,
         userId: _authProvider.currentUser?.id,
         nativeLanguageCode:
             _authProvider.currentUser?.langNative.trim().toLowerCase(),
@@ -613,7 +651,8 @@ class DictionaryController extends ChangeNotifier implements FilterState {
             .withLemmaPayloadFrom(updated)
             .mergeConceptMetadataFrom(updated);
       } else {
-        final assetPath = DictionaryConceptChrome.assetPathForConcept(conceptId);
+        final assetPath =
+            DictionaryConceptChrome.assetPathForConcept(conceptId);
         if ((updated.imageUrl ?? updated.imagePath1 ?? '').trim().isEmpty &&
             ConceptImageCache.getMemoryImageBytes(assetPath) != null) {
           updated = PairedDictionaryItem(
@@ -712,7 +751,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         sortBy: _stateController.getSortByParameter(),
         alphabeticalSortLanguage: _alphabeticalSortLanguageForRequest(),
         search: _searchController.searchQuery.trim(),
-        visibleLanguageCodes: _filterController.visibleLanguageCodes,
+        visibleLanguageCodes: requestVisibleLanguageCodes,
         topicIds: _filterController.getEffectiveTopicIds(),
         includeWithoutTopic: _filterController.showLemmasWithoutTopic,
         hasImages: _filterController.getEffectiveHasImages(),
@@ -730,7 +769,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
       _stateController.setItems(items);
       _stateController.applySorting(
-        _filterController.visibleLanguageCodes,
+        requestVisibleLanguageCodes,
         sourceLanguageCode: _sourceLanguageCode,
         targetLanguageCode: _targetLanguageCode,
       );
