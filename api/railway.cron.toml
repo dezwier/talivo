@@ -2,7 +2,8 @@
 # In Railway dashboard: cron service → Settings → Config file path → api/railway.cron.toml
 #
 # Platform cronSchedule must be at least as frequent as your finest schedule
-# in app/crons/crons.yaml. */15 matches notifications (*/15) and trophies (00:15).
+# in app/crons/crons.yaml. */15 matches notifications (*/15); daily jobs such as
+# trophies and lemma_prefill still only run when their YAML schedule matches.
 
 [build]
 builder = "DOCKERFILE"

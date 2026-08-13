@@ -1,15 +1,18 @@
 """Tests for lemma_prefill candidate selection."""
 import uuid
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from sqlmodel import Session
 
+from app.core.config import settings
 from app.core.database import engine
 from app.crons.jobs.lemma_prefill import (
     _candidate_rows,
     _language_priority_order,
     run,
+    run_prefill_job,
 )
+from app.schemas.lemma import GenerateLemmasBatchResponse
 from app.models.concept import Concept
 from app.models.concept_topic import ConceptTopic
 from app.models.enums import TopicVisibility
@@ -101,3 +104,34 @@ def test_run_respects_concept_allowlist_and_cancel():
                 concept_ids_allowlist={2},
             )
     assert stats["candidates"] == 1
+
+
+def test_run_prefill_job_aborts_without_gemini_key(monkeypatch):
+    monkeypatch.setattr(settings, "google_gemini_api_key", "")
+    with patch("app.crons.jobs.lemma_prefill.run") as run_mock:
+        assert run_prefill_job(max_items=5) == 1
+    run_mock.assert_not_called()
+
+
+def test_run_stops_after_max_items_failed_generations():
+    rows = [(i, "en", 1, 1, 0) for i in range(1, 12)]
+    empty = GenerateLemmasBatchResponse(lemmas=[], total_token_usage=None)
+    fake_session = MagicMock()
+    fake_session.exec.return_value.first.return_value = ("contribution", None, None)
+    with patch("app.crons.jobs.lemma_prefill._candidate_rows", return_value=rows):
+        with patch(
+            "app.crons.jobs.lemma_prefill.run_batch_lemma_generation_sync",
+            return_value=empty,
+        ) as generate:
+            with patch("app.crons.jobs.lemma_prefill.GENERATION_ATTEMPTS", 1):
+                stats = run(
+                    fake_session,
+                    max_items=3,
+                    language_filter={"en"},
+                    topic_filter=None,
+                    dry_run=False,
+                )
+    assert stats["errors"] == 3
+    assert stats["filled"] == 0
+    assert stats["processed"] == 3
+    assert generate.call_count == 3
