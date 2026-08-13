@@ -1428,6 +1428,25 @@ class AppLocalizationsLt extends AppLocalizations {
   String get profileLogout => 'Atsijungti';
 
   @override
+  String profileDeleteLanguageProgressTitle(Object language) {
+    return 'Ištrinti $language pažangą?';
+  }
+
+  @override
+  String profileDeleteLanguageProgressBody(Object language) {
+    return 'Bus ištrinti jūsų $language mokymosi įrašai. Jūsų sukurtos kortelės nebus ištrintos. Šio veiksmo atšaukti negalima.';
+  }
+
+  @override
+  String profileDeleteLanguageProgressSuccess(Object language) {
+    return '$language mokymosi pažanga ištrinta';
+  }
+
+  @override
+  String get profileDeleteLanguageProgressFailed =>
+      'Nepavyko ištrinti mokymosi pažangos';
+
+  @override
   String get profileNewPassword => 'Naujas slaptažodis';
 
   @override

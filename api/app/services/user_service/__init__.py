@@ -24,6 +24,7 @@ from .destructive import (
     delete_all_user_data_keep_account,
     delete_user_account,
     delete_user_data,
+    delete_user_lemma_progress_for_language,
 )
 from .leaderboard import (
     get_cards_learned_leaderboard_data,
@@ -54,6 +55,7 @@ __all__ = [
     "delete_all_user_data_keep_account",
     "delete_user_account",
     "delete_user_data",
+    "delete_user_lemma_progress_for_language",
     # leaderboard
     "get_cards_learned_leaderboard_data",
     "get_cards_learned_leaderboard_data_by_language",

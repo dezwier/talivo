@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/services/lesson_completion_notifier.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
@@ -90,6 +91,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     // Refresh statistics when a lesson is completed
     // This updates the calendar chart
     _controller.loadStatistics(isRefresh: true);
+  }
+
+  Future<bool> _deleteLanguageProgress(String languageCode) async {
+    final result = await _controller.deleteLanguageProgress(languageCode);
+    if (!mounted) return false;
+    if (result['success'] == true) {
+      await Provider.of<LanguageActivityProvider>(context, listen: false)
+          .refresh();
+      return true;
+    }
+    return false;
   }
 
   Future<void> _hydrateAndRefreshNotifications() async {
@@ -650,6 +662,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               practiceDaily: _controller.practiceDaily,
                               usePublicEndpoint: false,
                               filterState: _controller.filterState,
+                              onDeleteLanguageProgress: _deleteLanguageProgress,
                             ),
                           ),
                         ],

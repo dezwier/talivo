@@ -15,6 +15,7 @@ from app.schemas.filter import (
     StatsSummaryRequest,
 )
 from app.schemas.user_lemma_script import (
+    DeleteLanguageProgressResponse,
     LanguageActivityResponse,
     LanguagePracticeData,
     LeitnerDistributionResponse,
@@ -22,6 +23,7 @@ from app.schemas.user_lemma_script import (
     SummaryStatsResponse,
 )
 from app.services.filter_service import get_visible_language_codes
+from app.services.lemma_service import validate_language_codes
 from app.services.user_lemma_stats_service import (
     CardsMadeStrategy,
     build_language_activity_counts,
@@ -29,6 +31,7 @@ from app.services.user_lemma_stats_service import (
     build_summary_stats_response,
     merge_time_by_language_and_date,
 )
+from app.services.user_service import delete_user_lemma_progress_for_language
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +51,33 @@ async def get_language_activity(
     """
     counts = build_language_activity_counts(session, user_id=current_user.id)
     return LanguageActivityResponse(counts=counts)
+
+
+@router.delete(
+    "/progress/{language_code}",
+    response_model=DeleteLanguageProgressResponse,
+)
+async def delete_language_progress(
+    language_code: str,
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    """Delete the current user's lemma progress for one language.
+
+    Removes ``user_lemma_script`` rows (and exercises that reference them) for
+    this authenticated user and ``language_code`` only. Shared lemmas, concepts,
+    other languages, and other users' progress are not deleted.
+    """
+    validate_language_codes(session, [language_code])
+    result = delete_user_lemma_progress_for_language(
+        session, current_user.id, language_code
+    )
+    return DeleteLanguageProgressResponse(
+        success=True,
+        language_code=result["language_code"],
+        user_lemma_scripts_deleted=result["user_lemma_scripts_deleted"],
+        exercises_deleted=result["exercises_deleted"],
+    )
 
 
 @router.post("/public/{user_id}/summary", response_model=SummaryStatsResponse)

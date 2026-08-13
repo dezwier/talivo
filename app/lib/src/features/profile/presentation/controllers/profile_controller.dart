@@ -18,6 +18,7 @@ class ProfileController extends ChangeNotifier {
   final AuthProvider _authProvider;
   final TopicsProvider _topicsProvider;
   final LanguagesProvider _languagesProvider;
+
   /// When set, stats are only scheduled on topic change when this tab is current (avoids cascade when Topics tab refreshes).
   final ValueNotifier<bool>? _isCurrentTabNotifier;
 
@@ -49,6 +50,7 @@ class ProfileController extends ChangeNotifier {
   bool _isLoadingStatistics = false;
   bool _loadStatisticsScheduled = false;
   bool _hasStartedInitialLoad = false;
+
   /// When the last stats load completed; used to skip redundant schedule from _onTopicsChanged.
   DateTime? _lastStatisticsLoadCompletedAt;
 
@@ -106,16 +108,16 @@ class ProfileController extends ChangeNotifier {
     final previousUserId = _previousUserId;
     final currentUser = _authProvider.currentUser;
     final currentUserId = currentUser?.id;
-    
+
     if (_authProvider.isLoggedIn) {
       // If user changed (different user ID), reset filters to default
       if (previousUserId != currentUserId) {
-        const maxBins = 20; // Effective max for filter UI (Fibonacci has no cap)
+        const maxBins =
+            20; // Effective max for filter UI (Fibonacci has no cap)
         _filterState.resetFiltersToDefault(maxBins);
       }
-      
-      _syncFilterStateFromTopics();
 
+      _syncFilterStateFromTopics();
     } else {
       // Clear statistics when logged out
       _summaryStats = null;
@@ -126,7 +128,7 @@ class ProfileController extends ChangeNotifier {
       _hasStartedInitialLoad = false;
       notifyListeners();
     }
-    
+
     _previousUserId = currentUserId;
   }
 
@@ -138,7 +140,8 @@ class ProfileController extends ChangeNotifier {
     if (!_authProvider.isLoggedIn) return;
     // Skip if we completed a load very recently (e.g. topics finished after first callback)
     if (_lastStatisticsLoadCompletedAt != null &&
-        DateTime.now().difference(_lastStatisticsLoadCompletedAt!) < const Duration(seconds: 2)) {
+        DateTime.now().difference(_lastStatisticsLoadCompletedAt!) <
+            const Duration(seconds: 2)) {
       return;
     }
     _loadStatisticsScheduled = true;
@@ -223,28 +226,43 @@ class ProfileController extends ChangeNotifier {
     await _loadTrophies(force: true);
   }
 
-  Future<void> loadStatistics({bool isRefresh = false, bool loadLeitner = true}) async {
+  /// Delete lemma progress for [languageCode] (this user only), then refresh stats.
+  Future<Map<String, dynamic>> deleteLanguageProgress(
+      String languageCode) async {
+    final result = await StatisticsService.deleteLanguageProgress(languageCode);
+    if (result['success'] == true) {
+      await loadStatistics(isRefresh: true, loadLeitner: false);
+    }
+    return result;
+  }
+
+  Future<void> loadStatistics(
+      {bool isRefresh = false, bool loadLeitner = true}) async {
     final currentUser = _authProvider.currentUser;
     if (currentUser == null) return;
     // Prevent duplicate concurrent loads (allow explicit refresh)
     if (_isLoadingStatistics && !isRefresh) return;
 
     if (!isRefresh) {
-      final cached = await ApiResponseCache.instance.get('profile', currentUser.id);
+      final cached =
+          await ApiResponseCache.instance.get('profile', currentUser.id);
       if (cached != null) {
         try {
           final map = jsonDecode(cached) as Map<String, dynamic>?;
           if (map != null) {
             if (map['summary_stats'] != null) {
-              _summaryStats = SummaryStats.fromJson(map['summary_stats'] as Map<String, dynamic>);
+              _summaryStats = SummaryStats.fromJson(
+                  map['summary_stats'] as Map<String, dynamic>);
             }
             if (map['practice_daily'] != null) {
-              _practiceDaily = PracticeDaily.fromJson(map['practice_daily'] as Map<String, dynamic>);
+              _practiceDaily = PracticeDaily.fromJson(
+                  map['practice_daily'] as Map<String, dynamic>);
             }
             _statsError = null;
             _isLoadingStatistics = false;
             notifyListeners();
-            _fetchProfileStatsAndReplace(currentUser.id, loadLeitner: loadLeitner);
+            _fetchProfileStatsAndReplace(currentUser.id,
+                loadLeitner: loadLeitner);
             return;
           }
         } catch (_) {
@@ -270,7 +288,8 @@ class ProfileController extends ChangeNotifier {
         _summaryStats = summaryResult['data'] as SummaryStats;
         _statsError = null;
       } else {
-        _statsError = summaryResult['message'] as String? ?? 'Failed to load statistics';
+        _statsError =
+            summaryResult['message'] as String? ?? 'Failed to load statistics';
         if (isRefresh &&
             (_statsError!.contains('Authentication required') ||
                 _statsError!.contains('Invalid authentication'))) {
@@ -330,7 +349,8 @@ class ProfileController extends ChangeNotifier {
     }
   }
 
-  Future<void> _fetchProfileStatsAndReplace(int userId, {bool loadLeitner = true}) async {
+  Future<void> _fetchProfileStatsAndReplace(int userId,
+      {bool loadLeitner = true}) async {
     final currentUser = _authProvider.currentUser;
     if (currentUser == null || currentUser.id != userId) return;
     try {
@@ -341,7 +361,8 @@ class ProfileController extends ChangeNotifier {
         _summaryStats = summaryResult['data'] as SummaryStats;
         _statsError = null;
       }
-      final practiceDailyResult = await StatisticsService.getPracticeDaily(userId: currentUser.id);
+      final practiceDailyResult =
+          await StatisticsService.getPracticeDaily(userId: currentUser.id);
       if (practiceDailyResult['success'] == true) {
         _practiceDaily = practiceDailyResult['data'] as PracticeDaily;
       }
@@ -372,7 +393,8 @@ class ProfileController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _writeProfileCache(int userId, SummaryStats? summaryStats, PracticeDaily? practiceDaily) async {
+  Future<void> _writeProfileCache(int userId, SummaryStats? summaryStats,
+      PracticeDaily? practiceDaily) async {
     try {
       final payload = jsonEncode({
         if (summaryStats != null) 'summary_stats': summaryStats.toJson(),
@@ -439,8 +461,10 @@ class ProfileController extends ChangeNotifier {
     } catch (e) {
       _isUploadingImage = false;
       notifyListeners();
-      return {'success': false, 'message': 'Failed to pick image: ${e.toString()}'};
+      return {
+        'success': false,
+        'message': 'Failed to pick image: ${e.toString()}'
+      };
     }
   }
 }
-

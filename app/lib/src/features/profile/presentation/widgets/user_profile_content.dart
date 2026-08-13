@@ -43,6 +43,7 @@ class UserProfileContent extends StatelessWidget {
   final VoidCallback? onReportUserTap;
   final bool isAddFriendDisabled;
   final IconData addFriendIcon;
+  final Future<bool> Function(String languageCode)? onDeleteLanguageProgress;
 
   const UserProfileContent({
     super.key,
@@ -70,6 +71,7 @@ class UserProfileContent extends StatelessWidget {
     this.onReportUserTap,
     this.isAddFriendDisabled = false,
     this.addFriendIcon = Icons.person_add_alt_1_outlined,
+    this.onDeleteLanguageProgress,
   });
 
   @override
@@ -109,7 +111,8 @@ class UserProfileContent extends StatelessWidget {
               onAddFriendTap: user.id == currentUser.id ? null : onAddFriendTap,
               onAddFriendDisabledTap:
                   user.id == currentUser.id ? null : onAddFriendDisabledTap,
-              onReportUserTap: user.id == currentUser.id ? null : onReportUserTap,
+              onReportUserTap:
+                  user.id == currentUser.id ? null : onReportUserTap,
               isAddFriendDisabled:
                   user.id == currentUser.id ? false : isAddFriendDisabled,
               addFriendIcon: addFriendIcon,
@@ -122,6 +125,9 @@ class UserProfileContent extends StatelessWidget {
                 activityCounts: activityCounts,
                 orderedLanguageCodes: orderedSummaryLanguageCodes,
                 horizontalMargin: horizontalMargin ?? 0,
+                onDeleteLanguageProgress: isOwnProfile && !isReadOnly
+                    ? onDeleteLanguageProgress
+                    : null,
               ),
               const SizedBox(height: 16),
             ] else

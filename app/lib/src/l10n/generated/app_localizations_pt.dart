@@ -1430,6 +1430,25 @@ class AppLocalizationsPt extends AppLocalizations {
   String get profileLogout => 'Sair';
 
   @override
+  String profileDeleteLanguageProgressTitle(Object language) {
+    return 'Excluir o progresso de $language?';
+  }
+
+  @override
+  String profileDeleteLanguageProgressBody(Object language) {
+    return 'Isso excluirá seus registros de aprendizagem de $language. Os cartões que você criou não serão excluídos. Esta ação não pode ser desfeita.';
+  }
+
+  @override
+  String profileDeleteLanguageProgressSuccess(Object language) {
+    return 'Progresso de aprendizagem de $language excluído';
+  }
+
+  @override
+  String get profileDeleteLanguageProgressFailed =>
+      'Falha ao excluir o progresso de aprendizagem';
+
+  @override
   String get profileNewPassword => 'Nova Senha';
 
   @override

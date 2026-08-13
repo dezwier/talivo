@@ -599,6 +599,31 @@
   "profileCommunity": "Community",
   "profileLink": "Link",
   "profileLogout": "Logout",
+  "profileDeleteLanguageProgressTitle": "Delete {language} progress?",
+  "@profileDeleteLanguageProgressTitle": {
+    "placeholders": {
+      "language": {
+        "type": "Object"
+      }
+    }
+  },
+  "profileDeleteLanguageProgressBody": "This will delete your learning records for {language}. Cards you created will not be deleted. This cannot be undone.",
+  "@profileDeleteLanguageProgressBody": {
+    "placeholders": {
+      "language": {
+        "type": "Object"
+      }
+    }
+  },
+  "profileDeleteLanguageProgressSuccess": "Learning progress for {language} deleted",
+  "@profileDeleteLanguageProgressSuccess": {
+    "placeholders": {
+      "language": {
+        "type": "Object"
+      }
+    }
+  },
+  "profileDeleteLanguageProgressFailed": "Failed to delete learning progress",
   "profileNewPassword": "New Password",
   "profilePleaseWaitUsernameCheck": "Please wait for username availability check",
   "profileScreenDescription": "Track your learning progress and statistics. View your daily practice, calendar, and manage your account settings.",

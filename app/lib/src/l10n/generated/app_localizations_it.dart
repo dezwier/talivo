@@ -1440,6 +1440,25 @@ class AppLocalizationsIt extends AppLocalizations {
   String get profileLogout => 'Esci';
 
   @override
+  String profileDeleteLanguageProgressTitle(Object language) {
+    return 'Eliminare i progressi di $language?';
+  }
+
+  @override
+  String profileDeleteLanguageProgressBody(Object language) {
+    return 'Questo eliminerà i tuoi record di apprendimento per $language. Le carte che hai creato non verranno eliminate. L\'operazione non può essere annullata.';
+  }
+
+  @override
+  String profileDeleteLanguageProgressSuccess(Object language) {
+    return 'Progressi di apprendimento per $language eliminati';
+  }
+
+  @override
+  String get profileDeleteLanguageProgressFailed =>
+      'Impossibile eliminare i progressi di apprendimento';
+
+  @override
   String get profileNewPassword => 'Nuova parola d\'ordine';
 
   @override
