@@ -2,18 +2,18 @@
 
 ## Android and iOS: same behavior
 
-- **In-app:** Always (cards made/edited/generated, 10+ cards due). Stored in `user_notification`; shown in the bell.
-- **Push (app closed or in background):** Only when the relevant setting is on (Card creation, Cards due, Daily reminder). The app registers the device token on both Android and iOS; the backend sends to all stored tokens. No platform-specific logic.
+- **In-app and push share one Settings toggle per type.** Turning off e.g. “Cards due for review” suppresses both the bell entry and the FCM push for that type. Daily reminder is push-only (no in-app row).
+- **Push (app closed or in background):** Sent only when the matching setting is on. The app registers the device token on both Android and iOS; the backend sends to all stored tokens. No platform-specific logic.
 
 **iOS push delivery** requires an Apple Developer account and an APNs key uploaded in [Firebase Console](https://console.firebase.google.com/) (Project settings → Cloud Messaging → Apple app configuration). Until that is done, in-app notifications work on iOS as on Android; push will start being delivered once APNs is configured.
 
-**Web:** Push is disabled (the app does not register a token on web). Only in-app notifications are used.
+**Web:** Push is disabled (the app does not register a token on web). Only in-app notifications are used (still gated by the same Settings toggles).
 
 ## Current setup
 
 - The app uses the Firebase push implementation (`push_notification_service_firebase.dart`).
 - When you’re logged in (on Android or iOS), the app registers your device token with the backend. Web does not register.
-- The backend sends FCM pushes when: cards are ready / 10+ cards due / daily reminder (if the user has the corresponding setting enabled).
+- The backend creates in-app rows and/or sends FCM pushes for: cards due, trophies, sharing, friend requests, daily reminder (push-only) — each only if the corresponding setting is enabled.
 
 ## To get push when the app is closed or in background
 
@@ -35,8 +35,10 @@
 
 5. **In the app**
    - Log in at least once so the device token is sent to the backend (Android/iOS only).
-   - In Settings → Push notification, enable the options you want (Card creation, Cards due, Daily reminder).
+   - In Settings → Notifications, enable the options you want (Cards due, Daily reminder, trophies, sharing, friend requests).
 
 ## Implementation
 
 `lib/src/features/shared/providers/auth_provider.dart` imports the Firebase implementation directly via `push_notification_service_firebase.dart`. If Firebase needs to be temporarily disabled, reintroduce a no-op stub and switch the import in `auth_provider.dart`.
+
+Preference mapping lives in `api/app/services/notification_preference_service.py` and is applied when creating notifications, listing `GET /notifications`, and computing push badge counts.

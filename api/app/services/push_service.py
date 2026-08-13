@@ -48,14 +48,21 @@ def _get_unread_notification_badge_count(session: Session, user_id: int) -> int:
     """
     Count unread in-app notifications for icon badge usage.
     Daily reminder is push-only and is therefore not part of this count.
+    Respects Settings toggles (same prefs as push / in-app delivery).
     """
+    from app.models.user import User
     from app.models.user_notification import UserNotification
+    from app.services.notification_preference_service import count_unread_allowed
+
+    user = session.get(User, user_id)
+    if not user:
+        return 0
     rows = session.exec(
-        select(UserNotification.id)
+        select(UserNotification)
         .where(UserNotification.user_id == user_id)
         .where(UserNotification.read == False)  # noqa: E712
     ).all()
-    return len(rows)
+    return count_unread_allowed(user, rows)
 
 
 def send_push_to_tokens(
@@ -254,12 +261,17 @@ def send_topic_sharing_notification(
     data_type: str,
     actor_username: Optional[str] = None,
 ) -> None:
-    """Create in-app sharing notification and optionally send push (per user setting)."""
+    """Create in-app sharing notification and send push when the sharing setting is on.
+
+    One Settings toggle gates both channels.
+    """
     from app.models.user import User
     from app.models.user_notification import UserNotification
 
     recipient = session.get(User, recipient_user_id)
     if not recipient:
+        return
+    if not getattr(recipient, "push_sharing_enabled", False):
         return
 
     session.add(
@@ -272,8 +284,6 @@ def send_topic_sharing_notification(
     )
     session.commit()
 
-    if not getattr(recipient, "push_sharing_enabled", False):
-        return
     tokens = get_device_tokens(session, recipient_user_id)
     if not tokens:
         return

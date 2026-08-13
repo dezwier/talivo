@@ -635,7 +635,7 @@
   "settingsSavedSuccessfully": "Settings saved successfully",
   "settingsProfileDescription": "Tap to change your profile photo.",
   "settingsTitle": "Settings",
-  "settingsNotificationsTitle": "Push notifications",
+  "settingsNotificationsTitle": "Notifications",
   "settingsNotificationsCardsDue": "Cards due for review",
   "settingsNotificationsCardsDueMessage": "Cards are due for review in {language}",
   "@settingsNotificationsCardsDueMessage": {

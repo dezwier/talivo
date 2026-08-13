@@ -49,8 +49,10 @@ def _resolve_user_tz(tz_name: str | None):
 def run_cards_due_notifications(session: Session) -> int:
     """
     For each user with a learning language: detect 9→10 due-cards transition.
-    When last_known_due_cards_count was 9 and current count >= 10: create in-app notification,
-    send push if push_cards_due_enabled, and set last_known_due_cards_count = current.
+    When last_known_due_cards_count was 9 and current count >= 10 and
+    push_cards_due_enabled: create in-app notification, send push, and set
+    last_known_due_cards_count = current. When the setting is off, only update
+    the last-known count (no in-app row, no push).
     Returns number of users notified.
     """
     users = session.exec(select(User)).all()
@@ -83,28 +85,29 @@ def run_cards_due_notifications(session: Session) -> int:
                     dismiss_stale_cards_due_notifications(session, user.id, current)
 
             if crossed_threshold:
-                if not has_unread_cards_due_notification(session, user.id):
-                    session.add(
-                        UserNotification(
-                            user_id=user.id,
-                            type=UserNotificationType.CARDS_DUE,
-                            topic_id=None,
-                            actor_user_id=None,
-                        )
-                    )
+                # One Settings toggle gates both in-app and push for cards due.
                 if getattr(user, "push_cards_due_enabled", False):
+                    if not has_unread_cards_due_notification(session, user.id):
+                        session.add(
+                            UserNotification(
+                                user_id=user.id,
+                                type=UserNotificationType.CARDS_DUE,
+                                topic_id=None,
+                                actor_user_id=None,
+                            )
+                        )
                     message = build_cards_due_push_message(session, user, current)
                     send_cards_due_push(session, user.id, message=message)
+                    notified += 1
+                    logger.info(
+                        "Sent cards-due notification (9→10) to user_id=%s (count=%s, dismissed=%s)",
+                        user.id,
+                        current,
+                        dismissed,
+                    )
                 user.last_known_due_cards_count = current
                 session.add(user)
                 session.commit()
-                notified += 1
-                logger.info(
-                    "Sent cards-due notification (9→10) to user_id=%s (count=%s, dismissed=%s)",
-                    user.id,
-                    current,
-                    dismissed,
-                )
             else:
                 user.last_known_due_cards_count = current
                 session.add(user)

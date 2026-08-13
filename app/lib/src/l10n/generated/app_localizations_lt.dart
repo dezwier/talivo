@@ -1547,7 +1547,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get settingsTitle => 'Nustatymai';
 
   @override
-  String get settingsNotificationsTitle => 'Stumdomieji pranešimai';
+  String get settingsNotificationsTitle => 'Pranešimai';
 
   @override
   String get settingsNotificationsCardsDue => 'Kortelės laukia peržiūros';

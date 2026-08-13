@@ -1565,7 +1565,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsTitle => 'Einstellungen';
 
   @override
-  String get settingsNotificationsTitle => 'Push-Benachrichtigungen';
+  String get settingsNotificationsTitle => 'Benachrichtigungen';
 
   @override
   String get settingsNotificationsCardsDue => 'Karten müssen überprüft werden';

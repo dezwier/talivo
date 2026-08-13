@@ -635,7 +635,7 @@
   "settingsSavedSuccessfully": "Impostazioni salvate con successo",
   "settingsProfileDescription": "Tocca per cambiare la foto del tuo profilo.",
   "settingsTitle": "Impostazioni",
-  "settingsNotificationsTitle": "Notifiche push",
+  "settingsNotificationsTitle": "Notifiche",
   "settingsNotificationsCardsDue": "Carte in attesa di revisione",
   "settingsNotificationsCardsDueMessage": "La revisione delle schede è prevista tra {language}",
   "@settingsNotificationsCardsDueMessage": {

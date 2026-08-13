@@ -11,6 +11,7 @@ from app.services.cards_due_notification_service import dismiss_stale_cards_due_
 from app.services.platform_config import get_cards_due_notify_threshold
 from app.services.lesson_generation_service import get_due_cards_count
 from app.services.notification_enrichment_service import notifications_to_response
+from app.services.notification_preference_service import filter_notifications_by_prefs
 from app.schemas.common import OkResponse
 from app.schemas.notification import UserNotificationsResponse
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -21,7 +22,10 @@ async def get_notifications(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
-    """List current user's notifications. Read-only; cards_due rows are created by cron, not here."""
+    """List current user's notifications. Read-only; cards_due rows are created by cron, not here.
+
+    Settings toggles gate both push and in-app: disabled types are omitted here.
+    """
     cards_due_count = get_due_cards_count(session, current_user.id)
     dismiss_stale_cards_due_notifications(session, current_user.id, cards_due_count)
     session.commit()
@@ -36,6 +40,8 @@ async def get_notifications(
         notifications = [
             n for n in notifications if n.type != UserNotificationType.CARDS_DUE
         ]
+
+    notifications = filter_notifications_by_prefs(current_user, notifications)
 
     result = notifications_to_response(session, notifications)
     return UserNotificationsResponse(notifications=result, cards_due_count=cards_due_count)
