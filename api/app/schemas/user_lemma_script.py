@@ -11,6 +11,14 @@ class LanguageActivityResponse(BaseModel):
     counts: Dict[str, int]
 
 
+class DeleteLanguageProgressResponse(BaseModel):
+    """Result of deleting the current user's lemma progress for one language."""
+    success: bool = True
+    language_code: str
+    user_lemma_scripts_deleted: int
+    exercises_deleted: int
+
+
 class LanguageStat(BaseModel):
     """Statistics for a single language."""
     language_code: str

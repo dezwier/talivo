@@ -1,9 +1,11 @@
 """
 Destructive user-data operations.
 
-Three flavors:
+Four flavors:
 - :func:`delete_user_data` — wipes practice data only (exercises, user-lemma
   scripts, lessons), keeps the account and shared resources.
+- :func:`delete_user_lemma_progress_for_language` — wipes ``UserLemmaScript``
+  rows (and their exercises) for one user and one language only.
 - :func:`delete_user_account` — full account removal; concepts and lemmas are
   kept, with creator/audit user FKs cleared first.
 - :func:`delete_all_user_data_keep_account` — wipes everything *but* the
@@ -139,6 +141,66 @@ def delete_user_data(session: Session, user_id: int) -> Dict[str, Any]:
         "exercises_deleted": exercises_deleted,
         "user_lemma_scripts_deleted": user_lemma_scripts_deleted,
         "lessons_deleted": lessons_deleted,
+    }
+
+
+def delete_user_lemma_progress_for_language(
+    session: Session,
+    user_id: int,
+    language_code: str,
+) -> Dict[str, Any]:
+    """Delete ``UserLemmaScript`` rows (and their exercises) for one user+language.
+
+    Shared lemmas, concepts, other languages, and other users' progress are kept.
+    """
+    language_code = (language_code or "").strip().lower()
+    user = session.get(User, user_id)
+    if not user:
+        raise ValueError(f"User with id {user_id} not found")
+    if not language_code:
+        raise ValueError("language_code is required")
+
+    user_lemma_scripts = session.exec(
+        select(UserLemmaScript)
+        .join(Lemma, Lemma.id == UserLemmaScript.lemma_id)
+        .where(
+            UserLemmaScript.user_id == user_id,
+            Lemma.language_code == language_code,
+        )
+    ).all()
+
+    user_lemma_script_ids = [ul.id for ul in user_lemma_scripts if ul.id is not None]
+
+    exercises_deleted = 0
+    if user_lemma_script_ids:
+        exercises = session.exec(
+            select(Exercise).where(
+                Exercise.user_lemma_script_id.in_(user_lemma_script_ids)  # type: ignore[attr-defined]
+            )
+        ).all()
+        exercises_deleted = len(exercises)
+        for exercise in exercises:
+            session.delete(exercise)
+
+    user_lemma_scripts_deleted = len(user_lemma_scripts)
+    for user_lemma_script in user_lemma_scripts:
+        session.delete(user_lemma_script)
+
+    session.commit()
+
+    logger.info(
+        "Deleted user lemma progress for user_id=%s language=%s: "
+        "%s exercises, %s user_lemma_script rows",
+        user_id,
+        language_code,
+        exercises_deleted,
+        user_lemma_scripts_deleted,
+    )
+
+    return {
+        "language_code": language_code,
+        "exercises_deleted": exercises_deleted,
+        "user_lemma_scripts_deleted": user_lemma_scripts_deleted,
     }
 
 

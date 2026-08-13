@@ -58,6 +58,7 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/user-lemma-stats/summary", "post"),
     ("/api/v1/user-lemma-stats/exercises-daily", "post"),
     ("/api/v1/user-lemma-stats/leitner-distribution", "post"),
+    ("/api/v1/user-lemma-stats/progress/{language_code}", "delete"),
     # Media / export / social surface (regression: routes must stay registered)
     ("/api/v1/concept-image/upload/{concept_id}", "post"),
     ("/api/v1/concept-image/generate-caption", "post"),

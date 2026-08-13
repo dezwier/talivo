@@ -1445,6 +1445,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get profileLogout => 'Abmelden';
 
   @override
+  String profileDeleteLanguageProgressTitle(Object language) {
+    return '$language-Fortschritt löschen?';
+  }
+
+  @override
+  String profileDeleteLanguageProgressBody(Object language) {
+    return 'Dadurch werden deine Lernfortschritte für $language gelöscht. Von dir erstellte Karten bleiben erhalten. Dies kann nicht rückgängig gemacht werden.';
+  }
+
+  @override
+  String profileDeleteLanguageProgressSuccess(Object language) {
+    return 'Lernfortschritt für $language gelöscht';
+  }
+
+  @override
+  String get profileDeleteLanguageProgressFailed =>
+      'Lernfortschritt konnte nicht gelöscht werden';
+
+  @override
   String get profileNewPassword => 'Neues Passwort';
 
   @override

@@ -1425,6 +1425,25 @@ class AppLocalizationsNl extends AppLocalizations {
   String get profileLogout => 'Uitloggen';
 
   @override
+  String profileDeleteLanguageProgressTitle(Object language) {
+    return '$language-voortgang verwijderen?';
+  }
+
+  @override
+  String profileDeleteLanguageProgressBody(Object language) {
+    return 'Dit verwijdert je leerrecords voor $language. Kaarten die je hebt gemaakt blijven behouden. Dit kan niet ongedaan worden gemaakt.';
+  }
+
+  @override
+  String profileDeleteLanguageProgressSuccess(Object language) {
+    return 'Leervoortgang voor $language verwijderd';
+  }
+
+  @override
+  String get profileDeleteLanguageProgressFailed =>
+      'Leervoortgang verwijderen mislukt';
+
+  @override
   String get profileNewPassword => 'Nieuw wachtwoord';
 
   @override

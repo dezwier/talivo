@@ -1424,6 +1424,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileLogout => 'Logout';
 
   @override
+  String profileDeleteLanguageProgressTitle(Object language) {
+    return 'Delete $language progress?';
+  }
+
+  @override
+  String profileDeleteLanguageProgressBody(Object language) {
+    return 'This will delete your learning records for $language. Cards you created will not be deleted. This cannot be undone.';
+  }
+
+  @override
+  String profileDeleteLanguageProgressSuccess(Object language) {
+    return 'Learning progress for $language deleted';
+  }
+
+  @override
+  String get profileDeleteLanguageProgressFailed =>
+      'Failed to delete learning progress';
+
+  @override
   String get profileNewPassword => 'New Password';
 
   @override

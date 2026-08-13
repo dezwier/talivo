@@ -2658,6 +2658,30 @@ abstract class AppLocalizations {
   /// **'Logout'**
   String get profileLogout;
 
+  /// No description provided for @profileDeleteLanguageProgressTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {language} progress?'**
+  String profileDeleteLanguageProgressTitle(Object language);
+
+  /// No description provided for @profileDeleteLanguageProgressBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This will delete your learning records for {language}. Cards you created will not be deleted. This cannot be undone.'**
+  String profileDeleteLanguageProgressBody(Object language);
+
+  /// No description provided for @profileDeleteLanguageProgressSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Learning progress for {language} deleted'**
+  String profileDeleteLanguageProgressSuccess(Object language);
+
+  /// No description provided for @profileDeleteLanguageProgressFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete learning progress'**
+  String get profileDeleteLanguageProgressFailed;
+
   /// No description provided for @profileNewPassword.
   ///
   /// In en, this message translates to:
