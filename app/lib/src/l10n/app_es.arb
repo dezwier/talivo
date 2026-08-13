@@ -635,7 +635,7 @@
   "settingsSavedSuccessfully": "Configuración guardada exitosamente",
   "settingsProfileDescription": "Toca para cambiar tu foto de perfil.",
   "settingsTitle": "Ajustes",
-  "settingsNotificationsTitle": "Notificaciones push",
+  "settingsNotificationsTitle": "Notificaciones",
   "settingsNotificationsCardsDue": "Tarjetas pendientes de revisión",
   "settingsNotificationsCardsDueMessage": "Las tarjetas deben revisarse en {language}",
   "@settingsNotificationsCardsDueMessage": {

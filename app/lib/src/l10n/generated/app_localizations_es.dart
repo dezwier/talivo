@@ -1555,7 +1555,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsTitle => 'Ajustes';
 
   @override
-  String get settingsNotificationsTitle => 'Notificaciones push';
+  String get settingsNotificationsTitle => 'Notificaciones';
 
   @override
   String get settingsNotificationsCardsDue => 'Tarjetas pendientes de revisión';

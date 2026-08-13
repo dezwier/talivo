@@ -635,7 +635,7 @@
   "settingsSavedSuccessfully": "Instellingen opgeslagen",
   "settingsProfileDescription": "Tik om je profielfoto te wijzigen.",
   "settingsTitle": "Instellingen",
-  "settingsNotificationsTitle": "Pushmeldingen",
+  "settingsNotificationsTitle": "Meldingen",
   "settingsNotificationsCardsDue": "Kaarten klaar om te herhalen",
   "settingsNotificationsCardsDueMessage": "Kaarten wachten op herhaling in het {language}",
   "@settingsNotificationsCardsDueMessage": {

@@ -1540,7 +1540,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTitle => 'Settings';
 
   @override
-  String get settingsNotificationsTitle => 'Push notifications';
+  String get settingsNotificationsTitle => 'Notifications';
 
   @override
   String get settingsNotificationsCardsDue => 'Cards due for review';

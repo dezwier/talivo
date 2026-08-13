@@ -1559,7 +1559,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsTitle => 'Impostazioni';
 
   @override
-  String get settingsNotificationsTitle => 'Notifiche push';
+  String get settingsNotificationsTitle => 'Notifiche';
 
   @override
   String get settingsNotificationsCardsDue => 'Carte in attesa di revisione';

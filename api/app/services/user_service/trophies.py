@@ -193,10 +193,15 @@ def award_trophies_for_period(
                         language_code=lang_code,
                     )
                     session.add(trophy)
-                    if options.send_notifications or options.send_push:
+                    trophy_pref_on = bool(
+                        getattr(user, "push_trophy_enabled", True)
+                    )
+                    notify_in_app = options.send_notifications and trophy_pref_on
+                    notify_push = options.send_push and trophy_pref_on
+                    if notify_in_app or notify_push:
                         # so trophy.id is set for notification/push payload
                         session.flush()
-                    if options.send_notifications:
+                    if notify_in_app:
                         session.add(
                             UserNotification(
                                 user_id=user_id,
@@ -211,7 +216,7 @@ def award_trophies_for_period(
                     else:
                         user.trophy_graduate_count += 1
                     session.add(user)
-                    if options.send_push:
+                    if notify_push:
                         send_trophy_awarded_push(
                             session, user_id, trophy.id, category, period_type
                         )

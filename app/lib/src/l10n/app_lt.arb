@@ -635,7 +635,7 @@
   "settingsSavedSuccessfully": "Nustatymai išsaugoti",
   "settingsProfileDescription": "Palieskite, kad pakeistumėte profilio nuotrauką.",
   "settingsTitle": "Nustatymai",
-  "settingsNotificationsTitle": "Stumdomieji pranešimai",
+  "settingsNotificationsTitle": "Pranešimai",
   "settingsNotificationsCardsDue": "Kortelės laukia peržiūros",
   "settingsNotificationsCardsDueMessage": "Kortelės laukia peržiūros {language} kalba",
   "@settingsNotificationsCardsDueMessage": {

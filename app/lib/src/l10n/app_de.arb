@@ -635,7 +635,7 @@
   "settingsSavedSuccessfully": "Einstellungen erfolgreich gespeichert",
   "settingsProfileDescription": "Tippen Sie hier, um Ihr Profilfoto zu ändern.",
   "settingsTitle": "Einstellungen",
-  "settingsNotificationsTitle": "Push-Benachrichtigungen",
+  "settingsNotificationsTitle": "Benachrichtigungen",
   "settingsNotificationsCardsDue": "Karten müssen überprüft werden",
   "settingsNotificationsCardsDueMessage": "Die Überprüfung der Karten ist im {language} fällig.",
   "@settingsNotificationsCardsDueMessage": {

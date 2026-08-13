@@ -1550,7 +1550,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsTitle => 'Configurações';
 
   @override
-  String get settingsNotificationsTitle => 'Notificações push';
+  String get settingsNotificationsTitle => 'Notificações';
 
   @override
   String get settingsNotificationsCardsDue => 'Cartões devidos para revisão';
