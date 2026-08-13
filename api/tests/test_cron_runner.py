@@ -1,0 +1,47 @@
+"""Tests for the shared cron runner schedule matching."""
+from datetime import datetime, timezone
+from unittest.mock import patch
+
+from app.crons.config import load_cron_config
+from app.crons.runner import cron_matches_now, run_scheduled_pass
+
+
+def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
+    job = next(j for j in load_cron_config().jobs if j.id == "lemma_prefill")
+    assert job.enabled
+    assert job.schedule == "15 0 * * *"
+
+
+def test_daily_schedule_matches_only_0015_utc():
+    schedule = "15 0 * * *"
+    utc = timezone.utc
+    assert cron_matches_now(schedule, datetime(2026, 8, 13, 0, 15, tzinfo=utc))
+    assert not cron_matches_now(schedule, datetime(2026, 8, 13, 0, 0, tzinfo=utc))
+    assert not cron_matches_now(schedule, datetime(2026, 8, 13, 0, 30, tzinfo=utc))
+    for hour in range(1, 24):
+        assert not cron_matches_now(schedule, datetime(2026, 8, 13, hour, 15, tzinfo=utc))
+
+
+def test_quarter_hour_schedule_matches_each_fifteen_minutes():
+    schedule = "*/15 * * * *"
+    utc = timezone.utc
+    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 0, tzinfo=utc))
+    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 15, tzinfo=utc))
+    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 30, tzinfo=utc))
+    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 45, tzinfo=utc))
+    assert not cron_matches_now(schedule, datetime(2026, 8, 13, 8, 7, tzinfo=utc))
+
+
+def test_scheduled_pass_runs_lemma_prefill_only_at_0015_utc():
+    utc = timezone.utc
+    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
+        run_scheduled_pass(datetime(2026, 8, 13, 8, 15, tzinfo=utc))
+    assert [call.args[0].id for call in run_job.call_args_list] == ["notifications"]
+
+    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
+        run_scheduled_pass(datetime(2026, 8, 13, 0, 15, tzinfo=utc))
+    assert [call.args[0].id for call in run_job.call_args_list] == [
+        "notifications",
+        "trophies",
+        "lemma_prefill",
+    ]

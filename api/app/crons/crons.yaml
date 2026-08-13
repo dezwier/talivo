@@ -4,6 +4,8 @@
 # job granularity. For */30 jobs below, use cronSchedule = "*/30 * * * *" on the platform.
 # If you add jobs that need specific minutes, use a platform cron that runs at least
 # as often as the finest schedule below (currently every 15 minutes).
+# The platform tick is not the job schedule: each job below still has to match
+# `schedule` in UTC (e.g. lemma_prefill is once daily at 00:15, not every 15 minutes).
 
 jobs:
   - id: notifications

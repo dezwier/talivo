@@ -522,7 +522,14 @@ def run(
             stats["cancelled"] = True
             print("Cancelled by request.", flush=True)
             break
-        if stats["filled"] >= max_items and not dry_run:
+        if not dry_run and stats["filled"] >= max_items:
+            break
+        if not dry_run and stats["errors"] >= max_items:
+            logger.warning(
+                "lemma_prefill stopping after %s failed generations (max_items=%s)",
+                stats["errors"],
+                max_items,
+            )
             break
         if dry_run and stats["dry_run_list_len"] >= max_items:
             break
@@ -700,6 +707,14 @@ def run_prefill_job(
         return 1
     if topics is not None and len(topics) == 0:
         print("ERROR: topics list must be non-empty when provided", file=sys.stderr)
+        return 1
+    if not dry_run and not (settings.google_gemini_api_key or "").strip():
+        print(
+            "ERROR: GOOGLE_GEMINI_API_KEY is not configured; skipping lemma_prefill",
+            file=sys.stderr,
+            flush=True,
+        )
+        logger.error("lemma_prefill aborted: Google Gemini API key not configured")
         return 1
     filter_set: set[str] | None = None
     if languages is not None:

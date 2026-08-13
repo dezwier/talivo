@@ -2877,7 +2877,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsNotificationsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Push notifications'**
+  /// **'Notifications'**
   String get settingsNotificationsTitle;
 
   /// No description provided for @settingsNotificationsCardsDue.
