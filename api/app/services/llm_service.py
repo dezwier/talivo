@@ -4,6 +4,7 @@ LLM service for API calls.
 import base64
 import json
 import logging
+import re
 import time
 import requests
 from typing import Any, Optional
@@ -18,6 +19,12 @@ logger = logging.getLogger(__name__)
 # Values are USD per 1,000,000 tokens. Output rate applies to both visible output and
 # thinking/reasoning tokens ("Output price (including thinking tokens)" on that page).
 _GEMINI_LONG_CONTEXT_THRESHOLD = 200_000
+_GEMINI_API_KEY_IN_URL_RE = re.compile(r"([?&]key=)[^&\s]+", re.IGNORECASE)
+
+
+def redact_gemini_error_text(text: str) -> str:
+    """Strip Gemini API keys from request URLs before logging or raising."""
+    return _GEMINI_API_KEY_IN_URL_RE.sub(r"\1[redacted]", text)
 
 
 def _gemini_standard_text_rates_usd_per_million(
@@ -343,6 +350,7 @@ def call_gemini_api(
                     error_msg += f" - {error_data}"
                 except Exception:
                     error_msg += f" - Status: {e.response.status_code}"
+            error_msg = redact_gemini_error_text(error_msg)
             logger.error(error_msg)
             raise Exception(error_msg) from e
 
