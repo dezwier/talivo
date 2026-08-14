@@ -5,6 +5,7 @@ import { LearnTab } from './features/learn/LearnTab'
 import { ReportTab } from './features/report/ReportTab'
 import { UserTab } from './features/user/UserTab'
 import { ConfigTab } from './features/config/ConfigTab'
+import { OpsTab } from './features/ops/OpsTab'
 import {
   clearStoredToken,
   getStoredToken,
@@ -19,7 +20,7 @@ import {
   type ThemePreference,
 } from './lib/theme'
 
-type Tab = 'cards' | 'learn' | 'user' | 'report' | 'config'
+type Tab = 'cards' | 'learn' | 'user' | 'report' | 'config' | 'ops'
 
 function App() {
   const [token, setToken] = useState<string | null>(() => getStoredToken())
@@ -30,6 +31,7 @@ function App() {
     user: false,
     report: false,
     config: false,
+    ops: false,
   })
 
   function goToTab(next: Tab) {
@@ -176,6 +178,13 @@ function App() {
           >
             Config
           </button>
+          <button
+            type="button"
+            className={tab === 'ops' ? 'tab active' : 'tab'}
+            onClick={() => goToTab('ops')}
+          >
+            Ops
+          </button>
         </nav>
         <div className="top-bar-end">
           <div className="theme-toggle-wrap">
@@ -223,6 +232,11 @@ function App() {
         {visited.config && (
           <div className="tab-panel" hidden={tab !== 'config'}>
             <ConfigTab />
+          </div>
+        )}
+        {visited.ops && (
+          <div className="tab-panel" hidden={tab !== 'ops'}>
+            <OpsTab />
           </div>
         )}
       </main>

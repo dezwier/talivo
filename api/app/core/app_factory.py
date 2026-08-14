@@ -210,8 +210,16 @@ def create_app() -> FastAPI:
 
     @app.get("/health")
     async def health():
+        from app.core.request_metrics import snapshot as request_snapshot
+
         queue_mode = "redis" if getattr(app.state, "arq_redis", None) is not None else "in_process"
-        return {"status": "healthy", "queue_mode": queue_mode}
+        counts = request_snapshot()
+        return {
+            "status": "healthy",
+            "queue_mode": queue_mode,
+            "json_n": counts["json_n"],
+            "assets_n": counts["assets_n"],
+        }
 
     @app.get("/ready")
     async def ready():

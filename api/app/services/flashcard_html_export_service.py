@@ -482,12 +482,15 @@ async def export_flashcards(
     # 1) Headless Chromium print-to-PDF (vector text, sharp at any zoom)
     pdf_bytes = await _html_to_pdf_print(sides, arrange_for_a4=arrange_for_a4, title_card=title_card)
     if pdf_bytes is not None:
+        logger.info("flashcard export backend=playwright")
         return (pdf_bytes, "application/pdf", "flashcards.pdf")
 
     # 2) WeasyPrint HTML→PDF (may differ from browser rendering)
     pdf_bytes = _html_to_pdf_weasyprint(html_string, page_size_a4=arrange_for_a4)
     if pdf_bytes is not None:
+        logger.info("flashcard export backend=weasyprint")
         return (pdf_bytes, "application/pdf", "flashcards.pdf")
 
-    # 3) Return HTML
+    # 3) Return HTML (production Railpack image has no Chromium / WeasyPrint)
+    logger.info("flashcard export backend=html")
     return (html_string.encode("utf-8"), "text/html; charset=utf-8", "flashcards.html")

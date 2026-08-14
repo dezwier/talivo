@@ -2368,3 +2368,159 @@ select {
     padding: 0.9rem 1rem 1rem;
   }
 }
+
+/* —— Ops tab —— */
+.ops-tab {
+  width: 100%;
+  max-width: none;
+  padding: 0 0 2.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ops-updated {
+  font-size: 0.82rem;
+}
+
+.ops-ok {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.ops-hints {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ops-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.55rem 0.75rem;
+  padding: 0.65rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  border: 1px solid transparent;
+}
+
+.ops-hint-severity {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.12rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.ops-hint--info {
+  color: var(--link);
+  background: color-mix(in srgb, var(--link) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--link) 30%, var(--border));
+}
+
+.ops-hint--warning {
+  color: #d97706;
+  background: color-mix(in srgb, #d97706 12%, var(--surface));
+  border-color: color-mix(in srgb, #d97706 35%, var(--border));
+}
+
+:root[data-theme='dark'] .ops-hint--warning {
+  color: #fbbf24;
+}
+
+.ops-hint--error {
+  color: var(--error);
+  background: color-mix(in srgb, var(--error) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--error) 35%, var(--border));
+}
+
+.ops-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 960px) {
+  .ops-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ops-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 1rem;
+}
+
+.ops-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.ops-metric-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--muted-2);
+}
+
+.ops-metric-value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ops-metric-note {
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.ops-index-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ops-index-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.ops-index-list code {
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.ops-index-ok {
+  color: var(--success);
+}
+
+.ops-index-missing {
+  color: var(--error);
+}
+
+.ops-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .ops-metrics {
+    grid-template-columns: 1fr;
+  }
+}
+
