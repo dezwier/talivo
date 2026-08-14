@@ -120,8 +120,9 @@ def _hints(
                 "code": "redis_disconnected",
                 "severity": "warning",
                 "message": (
-                    "Redis is not connected; queue counts are unavailable. "
-                    "Generate jobs may run in-process on the API."
+                    "The waiting-job numbers are blank because the job inbox is not connected. "
+                    "Heavy generate work may run on the same server as the app, which can make "
+                    "the app feel slow. This is expected on a local machine, not in production."
                 ),
             }
         )
@@ -132,8 +133,9 @@ def _hints(
                 "code": "scale_user_worker",
                 "severity": severity,
                 "message": (
-                    f"{user_waiting} job(s) waiting on the user queue. "
-                    "If this stays up, scale the user worker, not the API."
+                    f"{user_waiting} learner generate job(s) are waiting in line. "
+                    "If that number stays up for several minutes, add another user worker "
+                    "in Railway — not another copy of the API."
                 ),
             }
         )
@@ -143,8 +145,8 @@ def _hints(
                 "code": "admin_cron_waiting",
                 "severity": "info",
                 "message": (
-                    f"{admin_waiting} admin cron job(s) waiting. "
-                    "Inspect the Cards cron panel if a batch is stuck."
+                    f"{admin_waiting} admin batch job(s) are waiting. "
+                    "If a prefill you started on the Cards tab seems stuck, open that cron panel."
                 ),
             }
         )
@@ -161,8 +163,9 @@ def _hints(
                 "code": "pool_pressure",
                 "severity": "warning",
                 "message": (
-                    "This API process is using most of its DB pool. "
-                    "Investigate slow queries; do not add an API replica yet."
+                    "This server is using most of its database connections. "
+                    "That usually means some requests are slow, not that you need more API copies. "
+                    "Check the speed table further down this page."
                 ),
             }
         )
@@ -173,8 +176,8 @@ def _hints(
                 "code": "missing_lemma_indexes",
                 "severity": "error",
                 "message": (
-                    "Lemma indexes from migration 153 are missing "
-                    f"({', '.join(missing)}). Confirm alembic upgrade on deploy."
+                    "Dictionary lookup shortcuts are missing, so word lookup can get slow as "
+                    "the catalog grows. A deploy probably skipped the database update step."
                 ),
             }
         )
