@@ -38,7 +38,8 @@ void main() {
       expect(card.lemmaWord!.exampleSentence, 'Het huis is groot.');
     });
 
-    test('synthesizes script_texts from lemma script_name when rows lack text', () {
+    test('synthesizes script_texts from lemma script_name when rows lack text',
+        () {
       final card = DictionaryCard.fromJson({
         'id': 1,
         'concept_id': 2,
@@ -102,7 +103,8 @@ void main() {
   });
 
   group('LanguageLemmaWidget word rendering', () {
-    testWidgets('shows IPA metadata line and example below description', (tester) async {
+    testWidgets('shows IPA metadata line and example below description',
+        (tester) async {
       final card = DictionaryCard(
         id: 1,
         conceptId: 2,
@@ -144,7 +146,8 @@ void main() {
       final exampleTextWidget = tester.widget<Text>(exampleTextFinder);
       expect(exampleTextWidget.style?.fontStyle, FontStyle.italic);
 
-      final descriptionTop = tester.getTopLeft(find.text('A building for people.')).dy;
+      final descriptionTop =
+          tester.getTopLeft(find.text('A building for people.')).dy;
       final exampleTop = tester.getTopLeft(exampleTextFinder).dy;
       expect(exampleTop, greaterThan(descriptionTop));
     });
@@ -155,6 +158,7 @@ void main() {
         conceptId: 3,
         languageCode: 'ja',
         translation: 'neko',
+        entryKind: 'word',
         scriptTexts: [
           DictionaryCardScriptText(
             scriptCode: 'jpan',
@@ -200,5 +204,107 @@ void main() {
         isFalse,
       );
     });
+
+    testWidgets('keeps word scripts on one line with a dot when they fit',
+        (tester) async {
+      final title = await _pumpWordScripts(
+        tester,
+        nativeText: 'ねこ',
+        latinText: 'neko',
+        width: 800,
+      );
+
+      expect(title.contains('ねこ'), isTrue);
+      expect(title.contains('Neko'), isTrue);
+      expect(title.contains('·'), isTrue);
+      expect(title.contains('\n'), isFalse);
+      expect(
+        tester
+            .widgetList<RichText>(find.byType(RichText))
+            .any((widget) => widget.overflow == TextOverflow.ellipsis),
+        isFalse,
+      );
+    });
+
+    testWidgets('stacks word scripts on new lines instead of ellipsizing',
+        (tester) async {
+      final title = await _pumpWordScripts(
+        tester,
+        nativeText: 'あいうえおかきくけこさしすせそ',
+        latinText: 'aiueokakikukekosashisuseso',
+        width: 160,
+      );
+
+      expect(title.contains('あいうえおかきくけこさしすせそ'), isTrue);
+      expect(title.contains('Aiueokakikukekosashisuseso'), isTrue);
+      expect(title.contains('\n'), isTrue);
+      expect(title.contains('·'), isFalse);
+      expect(
+        tester
+            .widgetList<RichText>(find.byType(RichText))
+            .any((widget) => widget.overflow == TextOverflow.ellipsis),
+        isFalse,
+      );
+    });
   });
+}
+
+Future<String> _pumpWordScripts(
+  WidgetTester tester, {
+  required String nativeText,
+  required String latinText,
+  required double width,
+}) async {
+  final card = DictionaryCard(
+    id: 3,
+    conceptId: 4,
+    languageCode: 'ja',
+    translation: latinText,
+    entryKind: 'word',
+    scriptTexts: [
+      DictionaryCardScriptText(
+        scriptCode: 'jpan',
+        scriptName: 'Japanese',
+        scriptType: 'native',
+        isDefault: true,
+        learningOrder: 1,
+        text: nativeText,
+      ),
+      DictionaryCardScriptText(
+        scriptCode: 'latn',
+        scriptName: 'Latin',
+        scriptType: 'romanization',
+        isDefault: false,
+        learningOrder: 2,
+        text: latinText,
+      ),
+    ],
+  );
+
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: width,
+            height: 400,
+            child: LanguageLemmaWidget(
+              card: card,
+              languageCode: 'ja',
+              showAudio: false,
+              showGrammarTags: false,
+              showDescription: false,
+              showExtraInfo: false,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  return _richTextPlainTexts(tester).firstWhere(
+    (text) => text.contains(nativeText),
+    orElse: () => '',
+  );
 }

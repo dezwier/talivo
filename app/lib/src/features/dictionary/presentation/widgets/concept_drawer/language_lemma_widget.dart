@@ -281,10 +281,6 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     final isWordLemma = !isPlaceholder && entryKindNorm == 'word';
     final isPhraseOrSentence = !isPlaceholder &&
         (entryKindNorm == 'phrase' || entryKindNorm == 'sentence');
-    final effectiveForceSecondaryInline =
-        isWordLemma ? true : widget.forceSecondaryInline;
-    final effectiveForceSecondaryOnNewLine =
-        isWordLemma ? false : widget.forceSecondaryOnNewLine;
     final wordMetadataLine = isWordLemma
         ? dictionaryCardWordMetadataLine(
             widget.card.lemmaWord,
@@ -458,82 +454,27 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
                                 languageCode: widget.languageCode,
                                 centeredLayout: isCenteredLayout,
                               )
-                            : Text.rich(
-                                TextSpan(
-                                  children: [
-                                    ...buildLemmaTitleRichChildren(
-                                      context,
-                                      isPlaceholder: isPlaceholder,
-                                      displayTitleStyle: displayTitleStyle,
-                                      applyLearningDbFontSizingToTitle:
-                                          applyLearningDbFontSizingToTitle,
-                                      useFullCardScriptRowsForTitle:
-                                          useFullCardScriptRowsForTitle,
-                                      learningFontSizingContext:
-                                          learningFontSizingContext,
-                                      displayScriptTexts: scriptTexts,
-                                      metaScriptTexts: scriptTextsMeta,
-                                      displayPrimaryText: normalizedPrimaryText,
-                                      displaySecondaryScriptTexts:
-                                          normalizedSecondaryTexts,
-                                      isPhraseOrSentence: isPhraseOrSentence,
-                                      forceSecondaryInline:
-                                          effectiveForceSecondaryInline,
-                                      forceSecondaryOnNewLine:
-                                          effectiveForceSecondaryOnNewLine,
-                                      titlePrimaryColor:
-                                          widget.titlePrimaryColor,
-                                      titleSecondaryColor:
-                                          widget.titleSecondaryColor,
-                                    ),
-                                    if (inlineLemmaAudio) ...[
-                                      const WidgetSpan(
-                                        alignment: PlaceholderAlignment.middle,
-                                        child: SizedBox(width: 6),
-                                      ),
-                                      WidgetSpan(
-                                        alignment: PlaceholderAlignment.middle,
-                                        child: SizedBox(
-                                          width: syncedAudioIconSize,
-                                          height: syncedAudioIconSize,
-                                          child: Center(
-                                            child: Transform.translate(
-                                              offset: const Offset(0, -2),
-                                              child: LemmaAudioPlayer(
-                                                lemmaId: widget.card.id,
-                                                audioPath:
-                                                    widget.card.audioPath,
-                                                term: widget.card.translation,
-                                                description:
-                                                    widget.card.description,
-                                                languageCode:
-                                                    widget.card.languageCode,
-                                                onAudioUrlUpdated:
-                                                    widget.onAudioUrlUpdated,
-                                                iconSize: syncedAudioIconSize,
-                                                alwaysShowVolumeIcon: true,
-                                                enableForceRefreshOnLongPress:
-                                                    isAdminUser,
-                                                autoPlay:
-                                                    widget.lemmaAudioAutoPlay,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                textHeightBehavior:
-                                    kScriptAwareRichTextHeightBehavior,
-                                textAlign: isCenteredLayout
-                                    ? TextAlign.center
-                                    : TextAlign.start,
-                                maxLines: isWordLemma ? 1 : null,
-                                softWrap: !isWordLemma,
-                                overflow: isWordLemma
-                                    ? TextOverflow.ellipsis
-                                    : TextOverflow.visible,
+                            : buildDisplayedLemmaTitle(
+                                context,
+                                isPlaceholder: isPlaceholder,
+                                isWordLemma: isWordLemma,
+                                isPhraseOrSentence: isPhraseOrSentence,
+                                isCenteredLayout: isCenteredLayout,
+                                isAdminUser: isAdminUser,
+                                inlineLemmaAudio: inlineLemmaAudio,
+                                syncedAudioIconSize: syncedAudioIconSize,
+                                displayTitleStyle: displayTitleStyle,
+                                applyLearningDbFontSizingToTitle:
+                                    applyLearningDbFontSizingToTitle,
+                                useFullCardScriptRowsForTitle:
+                                    useFullCardScriptRowsForTitle,
+                                learningFontSizingContext:
+                                    learningFontSizingContext,
+                                displayScriptTexts: scriptTexts,
+                                metaScriptTexts: scriptTextsMeta,
+                                displayPrimaryText: normalizedPrimaryText,
+                                displaySecondaryScriptTexts:
+                                    normalizedSecondaryTexts,
                               ),
                       )
                     : const SizedBox.shrink(),
@@ -712,4 +653,3 @@ class LanguageLemmaWidgetState extends State<LanguageLemmaWidget>
     );
   }
 }
-

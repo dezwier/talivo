@@ -193,6 +193,177 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
     );
   }
 
+  static const double _kLemmaTitleFlagTrailingGap = 8;
+  static const double _kLemmaTitleAudioLeadingGap = 6;
+  static const double _kLemmaTitleFitSlack = 1;
+
+  double lemmaTitleFlagSize(TextStyle? displayTitleStyle) {
+    final baseSize =
+        (displayTitleStyle ?? getTitleTextStyle(context)).fontSize ?? 22;
+    return (baseSize * 1).clamp(16.0, 34.0);
+  }
+
+  bool wordLemmaInlineTitleFits(
+    BuildContext context, {
+    required List<InlineSpan> scriptSpans,
+    required double maxWidth,
+    required double leadingChromeWidth,
+    required double trailingChromeWidth,
+  }) {
+    if (!maxWidth.isFinite || maxWidth <= 0) return true;
+    if (scriptSpans.isEmpty) return true;
+    final painter = TextPainter(
+      text: TextSpan(children: scriptSpans),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      maxLines: 1,
+    )..layout();
+    final total = painter.width +
+        leadingChromeWidth +
+        trailingChromeWidth +
+        _kLemmaTitleFitSlack;
+    painter.dispose();
+    return total <= maxWidth;
+  }
+
+  Widget buildDisplayedLemmaTitle(
+    BuildContext context, {
+    required bool isPlaceholder,
+    required bool isWordLemma,
+    required bool isPhraseOrSentence,
+    required bool isCenteredLayout,
+    required bool isAdminUser,
+    required bool inlineLemmaAudio,
+    required double syncedAudioIconSize,
+    required TextStyle? displayTitleStyle,
+    required bool applyLearningDbFontSizingToTitle,
+    required bool useFullCardScriptRowsForTitle,
+    required LearningFontSizingContext? learningFontSizingContext,
+    required List<DictionaryCardScriptText> displayScriptTexts,
+    required List<DictionaryCardScriptText> metaScriptTexts,
+    required String displayPrimaryText,
+    required List<String> displaySecondaryScriptTexts,
+  }) {
+    List<InlineSpan> titleChildren({
+      required bool forceSecondaryInline,
+      required bool forceSecondaryOnNewLine,
+      bool includeLeadingFlag = true,
+    }) {
+      return buildLemmaTitleRichChildren(
+        context,
+        isPlaceholder: isPlaceholder,
+        displayTitleStyle: displayTitleStyle,
+        applyLearningDbFontSizingToTitle: applyLearningDbFontSizingToTitle,
+        useFullCardScriptRowsForTitle: useFullCardScriptRowsForTitle,
+        learningFontSizingContext: learningFontSizingContext,
+        displayScriptTexts: displayScriptTexts,
+        metaScriptTexts: metaScriptTexts,
+        displayPrimaryText: displayPrimaryText,
+        displaySecondaryScriptTexts: displaySecondaryScriptTexts,
+        isPhraseOrSentence: isPhraseOrSentence,
+        forceSecondaryInline: forceSecondaryInline,
+        forceSecondaryOnNewLine: forceSecondaryOnNewLine,
+        titlePrimaryColor: widget.titlePrimaryColor,
+        titleSecondaryColor: widget.titleSecondaryColor,
+        includeLeadingFlag: includeLeadingFlag,
+      );
+    }
+
+    List<InlineSpan> audioChildren() {
+      if (!inlineLemmaAudio) return const [];
+      return [
+        const WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: SizedBox(width: _kLemmaTitleAudioLeadingGap),
+        ),
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: SizedBox(
+            width: syncedAudioIconSize,
+            height: syncedAudioIconSize,
+            child: Center(
+              child: Transform.translate(
+                offset: const Offset(0, -2),
+                child: LemmaAudioPlayer(
+                  lemmaId: widget.card.id,
+                  audioPath: widget.card.audioPath,
+                  term: widget.card.translation,
+                  description: widget.card.description,
+                  languageCode: widget.card.languageCode,
+                  onAudioUrlUpdated: widget.onAudioUrlUpdated,
+                  iconSize: syncedAudioIconSize,
+                  alwaysShowVolumeIcon: true,
+                  enableForceRefreshOnLongPress: isAdminUser,
+                  autoPlay: widget.lemmaAudioAutoPlay,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
+
+    Widget richText({
+      required bool forceSecondaryInline,
+      required bool forceSecondaryOnNewLine,
+    }) {
+      return Text.rich(
+        TextSpan(
+          children: [
+            ...titleChildren(
+              forceSecondaryInline: forceSecondaryInline,
+              forceSecondaryOnNewLine: forceSecondaryOnNewLine,
+            ),
+            ...audioChildren(),
+          ],
+        ),
+        textHeightBehavior: kScriptAwareRichTextHeightBehavior,
+        textAlign: isCenteredLayout ? TextAlign.center : TextAlign.start,
+        overflow: TextOverflow.visible,
+      );
+    }
+
+    if (!isWordLemma) {
+      return richText(
+        forceSecondaryInline: widget.forceSecondaryInline,
+        forceSecondaryOnNewLine: widget.forceSecondaryOnNewLine,
+      );
+    }
+
+    if (widget.forceSecondaryOnNewLine || displaySecondaryScriptTexts.isEmpty) {
+      return richText(
+        forceSecondaryInline: displaySecondaryScriptTexts.isEmpty
+            ? widget.forceSecondaryInline
+            : false,
+        forceSecondaryOnNewLine: widget.forceSecondaryOnNewLine,
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final flagSize = lemmaTitleFlagSize(displayTitleStyle);
+        final fits = wordLemmaInlineTitleFits(
+          context,
+          scriptSpans: titleChildren(
+            forceSecondaryInline: true,
+            forceSecondaryOnNewLine: false,
+            includeLeadingFlag: false,
+          ),
+          maxWidth: constraints.maxWidth,
+          leadingChromeWidth: flagSize + _kLemmaTitleFlagTrailingGap,
+          trailingChromeWidth: inlineLemmaAudio
+              ? _kLemmaTitleAudioLeadingGap + syncedAudioIconSize
+              : 0,
+        );
+        return richText(
+          forceSecondaryInline: fits,
+          forceSecondaryOnNewLine: !fits,
+        );
+      },
+    );
+  }
+
   List<InlineSpan> buildLemmaTitleRichChildren(
     BuildContext context, {
     required bool isPlaceholder,
@@ -209,12 +380,12 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
     required bool forceSecondaryOnNewLine,
     required Color? titlePrimaryColor,
     required Color? titleSecondaryColor,
+    bool includeLeadingFlag = true,
   }) {
     final useTengwar =
         widget.languageCode.toLowerCase() == 'ev' && !isPlaceholder;
     final baseTitleStyle = getTitleTextStyle(context);
-    final syncedFlagSize =
-        ((displayTitleStyle ?? baseTitleStyle).fontSize ?? 22) * 1;
+    final syncedFlagSize = lemmaTitleFlagSize(displayTitleStyle);
     final dotStyle = displayTitleStyle?.copyWith(
           fontSize: baseTitleStyle.fontSize,
           color:
@@ -230,19 +401,20 @@ extension LanguageLemmaWidgetTitle on LanguageLemmaWidgetState {
       displaySecondaryScriptTexts: displaySecondaryScriptTexts,
     );
     final children = <InlineSpan>[
-      WidgetSpan(
-        alignment: PlaceholderAlignment.middle,
-        child: Padding(
-          padding: const EdgeInsets.only(right: 8.0),
-          child: Transform.translate(
-            offset: const Offset(0, -3),
-            child: LanguageFlagWidget(
-              languageCode: widget.languageCode,
-              size: syncedFlagSize.clamp(16.0, 34.0),
+      if (includeLeadingFlag)
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsets.only(right: _kLemmaTitleFlagTrailingGap),
+            child: Transform.translate(
+              offset: const Offset(0, -3),
+              child: LanguageFlagWidget(
+                languageCode: widget.languageCode,
+                size: syncedFlagSize,
+              ),
             ),
           ),
         ),
-      ),
     ];
     for (var i = 0; i < rows.length; i++) {
       final row = rows[i];
