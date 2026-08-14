@@ -21,6 +21,7 @@ redis
 arq
 playwright
 boto3
+sentry-sdk
 firebase-admin
 PyYAML
 croniter
