@@ -12,10 +12,11 @@ from app.schemas.auth import UserResponse
 from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame, UsersResponse
 from app.schemas.trophy import TrophyResponse, TrophiesResponse
 from app.services.user_service import (
+    count_users,
     get_all_users,
-    get_all_users_sorted_by_username,
     get_users_by_ids,
     get_user_stats_data,
+    list_users_sorted_by_username,
     process_user_stats,
     get_cards_made_leaderboard_data,
     get_cards_learned_leaderboard_data,
@@ -141,19 +142,19 @@ async def get_all_users_list(
     Returns all users with pagination support.
     When offset and limit are provided, they override page/page_size for slicing.
     """
-    # Get all users, sorted by username
-    all_users = get_all_users_sorted_by_username(session)
-    total = len(all_users)
     if offset is not None and limit is not None:
         start_idx = offset
-        end_idx = min(offset + limit, total)
         page_size = limit
         page = (offset // limit) + 1 if limit else 1
     else:
         start_idx = (page - 1) * page_size
-        end_idx = start_idx + page_size
+    total = count_users(session)
+    paginated_users = list_users_sorted_by_username(
+        session,
+        offset=start_idx,
+        limit=page_size,
+    )
     total_pages = (total + page_size - 1) // page_size if total > 0 else 0
-    paginated_users = all_users[start_idx:end_idx]
     subscriber_ids = get_subscriber_user_ids(session, [u.id for u in paginated_users])
 
     # Create leaderboard entries (using rank as index)

@@ -11,12 +11,26 @@ flowchart LR
   flutterApp[Flutter app]
   adminWeb[Admin web]
   fastapi[FastAPI API]
+  assets["API /assets volume"]
+  redis[Redis]
+  worker[ARQ user worker]
+  adminWorker[ARQ admin worker]
+  cron[Cron runner]
   db[(PostgreSQL)]
 
   flutterApp -->|HTTP JSON| fastapi
   adminWeb -->|HTTP JSON| fastapi
   fastapi --> db
+  fastapi --> redis
+  fastapi --> assets
+  worker --> redis
+  worker --> db
+  adminWorker --> redis
+  adminWorker --> db
+  cron --> db
 ```
+
+Images and audio are served from the API process today (`ASSETS_PATH` + `/assets`). Redis backs the ARQ job queue, shared rate limits, and platform-config version bumps. See [scaling-railway.md](./scaling-railway.md) and [railway-heavy-jobs-setup.md](./railway-heavy-jobs-setup.md).
 
 ## Repository Surfaces
 
@@ -80,7 +94,8 @@ Current direction:
 ## FastAPI Structure
 
 Primary entry points:
-- `api/app/main.py`: app startup, middleware, error handlers, router inclusion
+- `api/app/main.py`: thin ASGI export (`create_app()`)
+- `api/app/core/app_factory.py`: lifespan, middleware, static `/assets`, router mount
 - `api/app/api/v1/__init__.py`: v1 route aggregation
 
 Core layout:

@@ -1,6 +1,8 @@
 """
 Dictionary endpoints for retrieving paired dictionary items.
 """
+from collections import defaultdict
+
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
 from sqlalchemy import func, or_
@@ -10,7 +12,6 @@ from app.models.models import Concept, Lemma, User
 from app.schemas.concept import DictionaryResponse
 from app.schemas.filter import (
     DictionaryFilterRequest,
-    FilterConfig,
     TopicCountsRequest,
     TopicCountsResponse,
 )
@@ -28,6 +29,7 @@ from app.services.lemma_script_service import build_lemma_script_payloads
 from app.services.lemma_script_service import build_default_script_text_subquery
 from app.services.filter_service import (
     build_filtered_query,
+    count_concepts_per_topic,
     count_concepts_without_topic,
     get_visible_language_codes,
 )
@@ -54,24 +56,19 @@ async def get_topic_counts(
     """
     if not request.visible_language_codes:
         return TopicCountsResponse(counts={})
-    visible_languages = ",".join(request.visible_language_codes)
-    counts = {}
+    grouped: dict[int | None, list[int]] = defaultdict(list)
     for item in request.items:
-        filter_config = FilterConfig(
-            user_id=item.user_id,
-            visible_languages=visible_languages,
-            topic_ids=str(item.topic_id),
-            include_without_topic=False,
+        grouped[item.user_id].append(item.topic_id)
+    counts: dict[str, int] = {}
+    for user_id, topic_ids in grouped.items():
+        part = count_concepts_per_topic(
+            session,
+            topic_ids=topic_ids,
+            user_id=user_id,
+            visible_language_codes=request.visible_language_codes,
         )
-        concept_query = build_filtered_query(filter_config)
-        concept_subquery = concept_query.subquery()
-        concept_id_col = _concept_id_column_or_none(concept_subquery)
-        if concept_id_col is not None:
-            total_count_query = select(func.count(func.distinct(concept_id_col)))
-        else:
-            total_count_query = select(func.count()).select_from(concept_subquery)
-        total = session.exec(total_count_query).one()
-        counts[str(item.topic_id)] = total
+        for topic_id, total in part.items():
+            counts[str(topic_id)] = total
     return TopicCountsResponse(counts=counts)
 
 

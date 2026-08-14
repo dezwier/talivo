@@ -20,6 +20,38 @@ def test_get_users_list_returns_200(client: TestClient):
     assert isinstance(data["entries"], list)
 
 
+def test_get_users_list_paginates_in_sql(client: TestClient):
+    with Session(engine) as session:
+        for i in range(3):
+            suffix = uuid.uuid4().hex[:8]
+            session.add(
+                User(
+                    username=f"list_page_{suffix}",
+                    email=f"list_page_{suffix}@example.com",
+                    password=User.hash_password("password123"),
+                    lang_native="en",
+                    lang_learning="en",
+                )
+            )
+        session.commit()
+
+    first = client.get("/api/v1/users/list", params={"page": 1, "page_size": 1})
+    assert first.status_code == 200
+    first_data = first.json()
+    assert len(first_data["entries"]) == 1
+    assert first_data["total"] >= 3
+    assert first_data["page_size"] == 1
+
+    second = client.get(
+        "/api/v1/users/list",
+        params={"offset": 1, "limit": 1},
+    )
+    assert second.status_code == 200
+    second_data = second.json()
+    assert len(second_data["entries"]) == 1
+    assert second_data["entries"][0]["user"]["id"] != first_data["entries"][0]["user"]["id"]
+
+
 def test_get_leaderboard_cards_made_returns_200(client: TestClient):
     """GET /api/v1/users/leaderboard/cards-made returns 200."""
     response = client.get(

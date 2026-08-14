@@ -109,3 +109,32 @@ def test_dismiss_stale_cards_due_notifications_keeps_active_notifications():
         assert dismissed == 0
         session.refresh(notification)
         assert notification.read is False
+
+
+def test_cards_due_cron_skips_users_without_learning_language():
+    from app.crons.jobs.notifications import run_cards_due_notifications
+    from conftest import _create_user
+
+    with Session(engine) as session:
+        skipped = _create_user(
+            session, "cron_skip_nolang", "cron_skip_nolang@example.com"
+        )
+        skipped.lang_learning = ""
+        session.add(skipped)
+        learning = _create_user(
+            session, "cron_scan_en", "cron_scan_en@example.com"
+        )
+        learning.lang_learning = "en"
+        session.add(learning)
+        session.commit()
+        skipped_id = skipped.id
+        learning_id = learning.id
+
+        notified = run_cards_due_notifications(session)
+
+        skipped_row = session.get(User, skipped_id)
+        learning_row = session.get(User, learning_id)
+        assert notified == 0
+        assert skipped_row.last_known_due_cards_count is None
+        assert learning_row.last_known_due_cards_count == 0
+

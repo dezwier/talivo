@@ -38,6 +38,14 @@ Configure Railway (or your orchestrator) so that:
 - **Liveness** uses `/health`.
 - **Readiness** uses `/ready` so traffic only goes to replicas that can reach the DB.
 
+## Production checks (Railway)
+
+Verified 2026-08-14 on project `reliable-spontaneity` / production:
+
+- **Cron drift:** service `cron-jobs` still deploys `startCommand = python -m app.services.trophy_cron` on `5 0 * * *`. That module does not exist. Canonical config is [`api/railway.cron.toml`](../api/railway.cron.toml): `python -m app.crons.runner` every 15 minutes. Until the Railway start command/schedule match that file, notifications, trophies, and lemma_prefill do not run as the repo intends. Update the dashboard (or rely on the config file without an overriding start command); do not leave both.
+- **API image:** FastAPI backend builds with **Railpack**, not [`api/Dockerfile`](../api/Dockerfile). Playwright Chromium from the Dockerfile is therefore **not** in the live API image. Flashcard PDF export that needs a browser will fail or must use HTML-only fallback until the API is built with the Dockerfile or Playwright is installed in the Railpack image.
+- **Assets:** volume is mounted at `/data/assets` on the FastAPI service (1 replica).
+
 ## Future: assets and egress
 
 - Today, images and audio are served from the API (`ASSETS_PATH` and `/assets`). This uses API CPU and Railway egress.

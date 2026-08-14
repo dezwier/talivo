@@ -14,7 +14,6 @@ from sentry_sdk.integrations.fastapi import FastApiIntegration
 from app.api.v1 import api_router
 from app.core.api_key_middleware import APIKeyMiddleware
 from app.core.config import settings
-from app.core.database import init_db
 from app.core.exceptions import (
     AuthenticationError,
     AuthorizationError,
@@ -75,7 +74,7 @@ OPENAPI_TAGS = [
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     configure_firebase_credentials_from_env()
-    init_db()
+    # Schema is owned by Alembic (`alembic upgrade head` on deploy). Tests call init_db().
 
     if settings.redis_url:
         from arq.connections import create_pool, RedisSettings

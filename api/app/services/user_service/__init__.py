@@ -14,10 +14,12 @@ Every public name is re-exported here so existing
 changes; new code is encouraged to import from the submodule it needs.
 """
 from .admin_listing import (
+    count_users,
     get_all_users,
     get_all_users_sorted_by_username,
     get_user_stats_data,
     get_users_by_ids,
+    list_users_sorted_by_username,
     process_user_stats,
 )
 from .destructive import (
@@ -46,10 +48,12 @@ from .trophies import (
 
 __all__ = [
     # admin_listing
+    "count_users",
     "get_all_users",
     "get_all_users_sorted_by_username",
     "get_user_stats_data",
     "get_users_by_ids",
+    "list_users_sorted_by_username",
     "process_user_stats",
     # destructive
     "delete_all_user_data_keep_account",

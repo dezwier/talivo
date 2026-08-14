@@ -37,7 +37,7 @@ def get_session():
 
 
 def init_db():
-    """Initialize database tables."""
+    """Create tables from SQLModel metadata. Used by tests; production uses Alembic."""
     SQLModel.metadata.create_all(engine)
 
 

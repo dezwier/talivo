@@ -20,16 +20,17 @@ The `scripts/check_hotspots.py` guard now tracks both single-file and combined-l
 
 | Library | Combined lines | Guard max |
 |---|---:|---:|
-| `dictionary_item_library` | ~3976 | 4100 |
-| `learn_screen_library` | ~1882 | 1950 |
+| `dictionary_item_library` | ~4006 | 4100 |
+| `learn_screen_library` | ~1859 | 1950 |
 
 ### Large file guards
 
 | File | Current lines (approx.) | Guard max |
 |---|---:|---:|
-| `api/app/api/v1/endpoints/admin.py` | ~1102 | 1200 |
-| `api/app/services/admin_cron_run_service.py` | ~932 | 980 |
+| `api/app/api/v1/endpoints/admin.py` | ~939 | 1200 |
+| `api/app/services/admin_cron_run_service.py` | ~657 | 980 |
 | `api/app/services/image_service.py` | ~791 | 850 |
+| `app/lib/src/features/dictionary/presentation/controllers/dictionary_controller.dart` | ~849 | 900 |
 | `app/lib/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_section.dart` | ~841 | 900 |
 | `app/lib/src/features/learn/presentation/screens/learn_screen_state.dart` | ~702 | 1200 |
 | `app/lib/src/features/dictionary/presentation/screens/dictionary_screen_state.dart` | ~681 | 900 |
