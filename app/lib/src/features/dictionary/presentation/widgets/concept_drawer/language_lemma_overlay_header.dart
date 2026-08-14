@@ -122,94 +122,114 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
       if (hasWordMeta) wordMetadataLine,
     ].join(' · ');
 
+    final overlayTitleLines = (langNorm == 'ev'
+            ? displayTitleLines.map(transcribeToTengwar)
+            : displayTitleLines)
+        .toList(growable: false);
+    final overlayTitleStyle = titleStyle.copyWith(
+      fontFamily: langNorm == 'ev' ? 'TengwarAnnatar' : 'tt_ramilas',
+    );
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment:
           centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       children: [
-        Text.rich(
-          TextSpan(
-            children: [
-              if (includeFlag) ...[
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: Transform.translate(
-                      offset: const Offset(0, -3),
-                      child: LanguageFlagWidget(
-                        languageCode: languageCode,
-                        size: overlayFlagSize,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final joinInline = !isWordLemma
+                ? false
+                : _overlayWordScriptsFitInline(
+                    context,
+                    lines: overlayTitleLines,
+                    style: overlayTitleStyle,
+                    maxWidth: constraints.maxWidth,
+                    leadingChromeWidth: includeFlag ? overlayFlagSize + 8 : 0,
+                    trailingChromeWidth:
+                        showAudioButton && card.id != 0 ? 18 : 0,
+                  );
+            return Text.rich(
               TextSpan(
-                text: (langNorm == 'ev'
-                        ? displayTitleLines.map(transcribeToTengwar)
-                        : displayTitleLines)
-                    .join(isWordLemma ? '  ·  ' : '\n'),
-                style: titleStyle.copyWith(
-                  fontFamily:
-                      langNorm == 'ev' ? 'TengwarAnnatar' : 'tt_ramilas',
-                ),
-              ),
-              if (secondaryDisplayTitle != null) ...[
-                TextSpan(
-                  text: '  ·  ',
-                  style: titleStyle.copyWith(
-                    fontFamily: 'tt_ramilas',
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.72),
-                  ),
-                ),
-                if (includeFlag)
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 8.0),
-                      child: Transform.translate(
-                        offset: const Offset(0, -3),
-                        child: LanguageFlagWidget(
-                          languageCode: secondaryLanguageCode!,
-                          size: overlayFlagSize,
+                children: [
+                  if (includeFlag) ...[
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 8.0),
+                        child: Transform.translate(
+                          offset: const Offset(0, -3),
+                          child: LanguageFlagWidget(
+                            languageCode: languageCode,
+                            size: overlayFlagSize,
+                          ),
                         ),
                       ),
                     ),
+                  ],
+                  TextSpan(
+                    text: overlayTitleLines.join(
+                      joinInline ? '  ·  ' : '\n',
+                    ),
+                    style: overlayTitleStyle,
                   ),
-                TextSpan(
-                  text: secondaryLangNorm == 'ev'
-                      ? transcribeToTengwar(secondaryDisplayTitle)
-                      : secondaryDisplayTitle,
-                  style: titleStyle.copyWith(
-                    fontFamily: secondaryLangNorm == 'ev'
-                        ? 'TengwarAnnatar'
-                        : 'tt_ramilas',
-                  ),
-                ),
-              ],
-              if (showAudioButton && card.id != 0) ...[
-                const TextSpan(text: ' '),
-                WidgetSpan(
-                  alignment: PlaceholderAlignment.middle,
-                  child: LemmaAudioPlayer(
-                    lemmaId: card.id,
-                    audioPath: card.audioPath,
-                    term: card.translation,
-                    description: card.description,
-                    languageCode: card.languageCode,
-                    iconSize: 18.0,
-                    alwaysShowVolumeIcon: true,
-                    autoPlay: autoPlayAudio,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          textAlign: centered ? TextAlign.center : TextAlign.start,
+                  if (secondaryDisplayTitle != null) ...[
+                    TextSpan(
+                      text: '  ·  ',
+                      style: titleStyle.copyWith(
+                        fontFamily: 'tt_ramilas',
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.72),
+                      ),
+                    ),
+                    if (includeFlag)
+                      WidgetSpan(
+                        alignment: PlaceholderAlignment.middle,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 8.0),
+                          child: Transform.translate(
+                            offset: const Offset(0, -3),
+                            child: LanguageFlagWidget(
+                              languageCode: secondaryLanguageCode!,
+                              size: overlayFlagSize,
+                            ),
+                          ),
+                        ),
+                      ),
+                    TextSpan(
+                      text: secondaryLangNorm == 'ev'
+                          ? transcribeToTengwar(secondaryDisplayTitle)
+                          : secondaryDisplayTitle,
+                      style: titleStyle.copyWith(
+                        fontFamily: secondaryLangNorm == 'ev'
+                            ? 'TengwarAnnatar'
+                            : 'tt_ramilas',
+                      ),
+                    ),
+                  ],
+                  if (showAudioButton && card.id != 0) ...[
+                    const TextSpan(text: ' '),
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: LemmaAudioPlayer(
+                        lemmaId: card.id,
+                        audioPath: card.audioPath,
+                        term: card.translation,
+                        description: card.description,
+                        languageCode: card.languageCode,
+                        iconSize: 18.0,
+                        alwaysShowVolumeIcon: true,
+                        autoPlay: autoPlayAudio,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              textAlign: centered ? TextAlign.center : TextAlign.start,
+              overflow: TextOverflow.visible,
+            );
+          },
         ),
         if (metaText.isNotEmpty) ...[
           const SizedBox(height: 1),
@@ -236,4 +256,26 @@ class LanguageLemmaOverlayHeader extends StatelessWidget {
       ],
     );
   }
+}
+
+bool _overlayWordScriptsFitInline(
+  BuildContext context, {
+  required List<String> lines,
+  required TextStyle style,
+  required double maxWidth,
+  required double leadingChromeWidth,
+  required double trailingChromeWidth,
+}) {
+  if (lines.length <= 1) return true;
+  if (!maxWidth.isFinite || maxWidth <= 0) return true;
+  final painter = TextPainter(
+    text: TextSpan(text: lines.join('  ·  '), style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
+    maxLines: 1,
+  )..layout();
+  final total = painter.width + leadingChromeWidth + trailingChromeWidth + 1;
+  painter.dispose();
+  return total <= maxWidth;
 }
