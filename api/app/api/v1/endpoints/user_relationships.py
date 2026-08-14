@@ -12,6 +12,7 @@ from app.models.models import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.user_user import UserUser
 from app.schemas.auth import UserResponse
+from app.services.object_storage import public_asset_url
 from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse
 from app.schemas.user_relationship import (
     UserRelationshipActionRequest,
@@ -334,7 +335,7 @@ async def get_my_friends_list(
                     lang_learning=user.lang_learning,
                     created_at=user.created_at.isoformat(),
                     full_name=user.full_name,
-                    image_url=user.image_url,
+                    image_url=public_asset_url(user.image_url),
                     leitner_interval_start=user.leitner_interval_start,
                     daily_goal=user.daily_goal,
                     is_subscriber=user.id in subscriber_ids,

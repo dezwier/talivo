@@ -14,6 +14,7 @@ from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
 from app.schemas.auth import UserResponse as AuthUserResponse
 from app.schemas.topic import TopicResponse
+from app.services.object_storage import public_asset_url
 from app.services.subscription_service import get_subscriber_user_ids, is_user_subscriber
 
 
@@ -237,7 +238,7 @@ def precompute_topic_list_data(
                 lang_learning=user.lang_learning,
                 created_at=user.created_at.isoformat(),
                 full_name=user.full_name,
-                image_url=user.image_url,
+                image_url=public_asset_url(user.image_url),
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
                 is_subscriber=user.id in subscriber_ids,
@@ -332,7 +333,7 @@ def build_topic_response(
         created_by_user_id = get_first_owner_id_for_topic(session, topic.id)
         creator = session.get(User, created_by_user_id) if created_by_user_id else None
         created_by_username = creator.username if creator else None
-        created_by_image_url = getattr(creator, "image_url", None) if creator else None
+        created_by_image_url = public_asset_url(getattr(creator, "image_url", None)) if creator else None
         created_by_user = None
         if creator:
             created_by_user = AuthUserResponse(
@@ -343,7 +344,7 @@ def build_topic_response(
                 lang_learning=creator.lang_learning,
                 created_at=creator.created_at.isoformat(),
                 full_name=creator.full_name,
-                image_url=creator.image_url,
+                image_url=public_asset_url(creator.image_url),
                 leitner_interval_start=creator.leitner_interval_start,
                 daily_goal=creator.daily_goal,
                 is_subscriber=is_user_subscriber(session, creator.id),

@@ -114,6 +114,14 @@ class Settings(BaseSettings):
             "assets_publish_base_url",
         ),
     )
+    # Public CDN origin for media URLs (no trailing slash), e.g. https://media.talivo.org
+    assets_base_url: str = ""
+    # S3-compatible object storage (Cloudflare R2). Empty = volume-only.
+    aws_access_key_id: str = ""
+    aws_secret_access_key: str = ""
+    aws_endpoint_url: str = ""
+    aws_s3_bucket: str = ""
+    aws_region: str = "auto"
 
     # Redis URL for job queue (set REDIS_URL on Railway; leave empty for local in-process queue)
     redis_url: str = ""

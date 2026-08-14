@@ -238,7 +238,10 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           sourceCard: _item.sourceCard,
           targetCard: _item.targetCard,
           imagePath1: _item.imagePath1,
-          imageUrl: '/assets/${_item.conceptId}.jpg',
+          imageUrl: ConceptImageCache.conceptImageUrl(
+            _item.conceptId,
+            preferred: _item.imageUrl,
+          ),
           conceptTerm: _item.conceptTerm,
           conceptDescription: _item.conceptDescription,
           photoCreatedAt: exifMeta.photoCreatedAt,
@@ -353,7 +356,10 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         sourceCard: _item.sourceCard,
         targetCard: _item.targetCard,
         imagePath1: _item.imagePath1,
-        imageUrl: '/assets/${_item.conceptId}.jpg',
+        imageUrl: ConceptImageCache.conceptImageUrl(
+          _item.conceptId,
+          preferred: _item.imageUrl,
+        ),
         conceptTerm: _item.conceptTerm,
         conceptDescription: _item.conceptDescription,
         photoCreatedAt: _item.photoCreatedAt,

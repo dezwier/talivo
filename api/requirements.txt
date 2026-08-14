@@ -20,7 +20,7 @@ passlib[bcrypt]
 redis
 arq
 playwright
-sentry-sdk[fastapi]
+boto3
 firebase-admin
 PyYAML
 croniter

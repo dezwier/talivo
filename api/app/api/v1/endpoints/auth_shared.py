@@ -8,6 +8,7 @@ from app.core.security import create_access_token
 from app.models.models import Language, User, UserAuthIdentity
 from app.schemas.auth import AuthResponse, UserResponse
 from app.services.firebase_auth import get_firebase_user_providers
+from app.services.object_storage import public_asset_url
 from app.services.subscription_service import is_user_subscriber
 
 
@@ -21,7 +22,7 @@ def user_to_response(session: Session, user: User) -> UserResponse:
         lang_learning=user.lang_learning,
         created_at=user.created_at.isoformat(),
         full_name=user.full_name,
-        image_url=user.image_url,
+        image_url=public_asset_url(user.image_url),
         leitner_interval_start=user.leitner_interval_start,
         daily_goal=user.daily_goal,
         is_subscriber=is_user_subscriber(session, user.id),
