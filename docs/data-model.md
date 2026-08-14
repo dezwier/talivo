@@ -41,6 +41,7 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
   - `description`: Concept description
   - `attribution`: Optional e.g. photo credit
   - `photo_created_at`: When the photo was taken (EXIF or manual)
+  - `image_mtime`: Unix seconds when the concept JPEG exists in R2; null = no image
   - `created_at`, `updated_at`
 - **Relationships**:
   - Belongs to User (required)
@@ -55,6 +56,7 @@ See [ERD.md](../api/ERD.md) for the visual diagram.
   - `language_code`: Language code (FK to Language)
   - `ipa`: International Phonetic Alphabet pronunciation
   - `description`: Description in the target language
+  - `audio_mtime`: Unix seconds when the lemma MP3 exists in R2; null = no audio
   - `term`: canonical term derived from the default script text
 - **Relationships**:
   - Belongs to Concept

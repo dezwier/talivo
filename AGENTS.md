@@ -52,6 +52,14 @@ utility), or `controller` (persistent state) over inventing a new suffix.
 - Models are barrel-re-exported via `api/app/models/models.py`; import from
   there in new code.
 
+## Media (R2)
+
+Bytes live in Cloudflare R2; Postgres `concept.image_mtime` / `lemma.audio_mtime`
+is the index. Phones load `https://media.talivo.org`. When R2 is on, do not
+read or write `/data/assets`, glob the volume, or mount `/assets`. Do not add
+a second API replica until that volume is unmounted. Contract and scaling:
+[`docs/media-r2.md`](docs/media-r2.md).
+
 ## Tests
 
 - Flutter: `cd app && flutter analyze && flutter test` and `flutter test integration_test/` (CI uses `flutter analyze --no-fatal-infos` until info-level lint debt is cleared)

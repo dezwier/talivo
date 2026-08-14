@@ -11,7 +11,7 @@ flowchart LR
   flutterApp[Flutter app]
   adminWeb[Admin web]
   fastapi[FastAPI API]
-  assets["API /assets volume"]
+  r2[R2 CDN]
   redis[Redis]
   worker[ARQ user worker]
   adminWorker[ARQ admin worker]
@@ -20,17 +20,20 @@ flowchart LR
 
   flutterApp -->|HTTP JSON| fastapi
   adminWeb -->|HTTP JSON| fastapi
+  flutterApp -->|jpg / mp3| r2
   fastapi --> db
   fastapi --> redis
-  fastapi --> assets
+  fastapi -->|put on generate| r2
   worker --> redis
   worker --> db
+  worker -->|put on generate| r2
   adminWorker --> redis
   adminWorker --> db
+  adminWorker -->|put on generate| r2
   cron --> db
 ```
 
-Images and audio are served from the API process today (`ASSETS_PATH` + `/assets`). Redis backs the ARQ job queue, shared rate limits, and platform-config version bumps. See [scaling-railway.md](./scaling-railway.md) and [railway-heavy-jobs-setup.md](./railway-heavy-jobs-setup.md).
+Media: bytes in Cloudflare R2, index in Postgres (`image_mtime` / `audio_mtime`). FastAPI does not serve `/assets` when R2 is on; phones load `https://media.talivo.org`. See [media-r2.md](./media-r2.md). Redis backs the ARQ job queue, shared rate limits, and platform-config version bumps. See [scaling-railway.md](./scaling-railway.md) and [railway-heavy-jobs-setup.md](./railway-heavy-jobs-setup.md).
 
 ## Repository Surfaces
 
@@ -95,7 +98,7 @@ Current direction:
 
 Primary entry points:
 - `api/app/main.py`: thin ASGI export (`create_app()`)
-- `api/app/core/app_factory.py`: lifespan, middleware, static `/assets`, router mount
+- `api/app/core/app_factory.py`: lifespan, middleware, optional `/assets` (disk only when R2 is unset), router mount
 - `api/app/api/v1/__init__.py`: v1 route aggregation
 
 Core layout:

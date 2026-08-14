@@ -53,20 +53,21 @@ Verified 2026-08-14 on project `reliable-spontaneity` / production:
 - **Start command:** `alembic upgrade head && uvicorn ...`. Repo Alembic head is `154_media_mtime` (`concept.image_mtime` / `lemma.audio_mtime`). Production was `153_lemma_concept_lang_idx` as of 2026-08-14; re-check via `GET /api/v1/admin/ops` → `lemma_indexes` after deploys.
 - **Healthcheck:** path `/ready`, timeout 30s.
 - **Assets:** R2 is the source of truth. Volume still mounted at `/data/assets` until the post-deploy verify in **Assets (R2)** below; then unmount it.
-- **Connection math:** 1 API replica + 1 user worker + 1 admin worker, each `pool_size=10` / `max_overflow=20` → **up to 90** connections, plus short-lived cron. Postgres `max_connections` is **500** (verified 2026-08-14). Do not add an API replica until this still has headroom.
+- **Connection math:** 1 API replica + 1 user worker + 1 admin worker, each `pool_size=10` / `max_overflow=20` → **up to 90** connections, plus short-lived cron. Postgres `max_connections` is **500** (verified 2026-08-14). A second API replica is allowed only after `/data/assets` is unmounted (see [media-r2.md](./media-r2.md)).
 - **Sentry:** `SENTRY_DSN` is set on FastAPI.
 
 ## Assets (R2)
 
-- Concept images and lemma audio live in **Cloudflare R2**. API JSON returns `https://media.talivo.org/assets/...` using Postgres `concept.image_mtime` / `lemma.audio_mtime` (null = no media). FastAPI does **not** mount `/assets` when R2 is configured.
-- After a deploy is green (JSON URLs on the CDN, Ops `assets_n` stays low, new uploads appear in the bucket): **unmount** the `/data/assets` volume from FastAPI. Then a second API replica is allowed. Re-check connection math: 2 APIs × 30 + 2 workers × 30 vs `max_connections` 500.
-- Local pytest / unset R2 credentials still use the volume + `/assets`. `ASSETS_PUBLISH_BASE_URL` is only the worker fallback when R2 is unset.
-- Extra **user workers** are fine whenever Ops shows a waiting generate line. Do not add an API replica until the volume is unmounted.
+Canonical write-up: **[media-r2.md](./media-r2.md)**. Short version:
+
+- Bytes in Cloudflare R2; Postgres `concept.image_mtime` / `lemma.audio_mtime` is the index. JSON URLs are `https://media.talivo.org/assets/...?v={mtime}`. FastAPI does **not** mount `/assets` when R2 is on. Code does **not** depend on `/data/assets`.
+- The Railway volume may still be attached until ops unmounts it. After JSON URLs on the CDN look right, Ops `assets_n` stays low, and new uploads appear only in the bucket: **unmount** `/data/assets`, then a second API replica is allowed. Math: 2 APIs × 30 + 2 workers × 30 = 120 vs `max_connections` 500.
+- Extra **user workers** are fine whenever Ops shows a waiting generate line (no volume required).
+- Local pytest / unset R2 credentials still use disk + `/assets`. `ASSETS_PUBLISH_BASE_URL` is only the worker fallback when R2 is unset.
 
 ## Troubleshooting: "Can't locate revision" on deploy
 
 If the API service crashes on deploy with **"FAILED: Can't locate revision identified by '059_add_lv_ee'"** (or any revision), the cause is usually a **volume mounted at `/app`**.
 
 - The container runs `alembic upgrade head` from `/app`. If a Railway **volume** is mounted at **`/app`**, it replaces the image’s `/app` (including `alembic/versions/`), so migration files are missing and Alembic fails.
-- **Fix**: For the **API** service, do **not** mount a volume at `/app`. If you need persistent storage (e.g. for assets), mount the volume at a **subpath** such as `/app/data` or `/data`, and set `ASSETS_PATH` to that path (e.g. `/app/data` or `/data`). That way app code and `alembic/versions/` stay from the image.
-- In Railway: open the API service → **Settings** → **Volumes**. If the mount path is `/app`, change it to `/app/data` (or `/data`) and set the `ASSETS_PATH` variable to the same path. Redeploy.
+- **Fix**: For the **API** service, do **not** mount a volume at `/app`. Media is in R2 ([media-r2.md](./media-r2.md)); do not remount `/data/assets` for new work. If you ever need a volume for something else, mount it at a **subpath** such as `/data`, never `/app`, so `alembic/versions/` stays from the image.
