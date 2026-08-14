@@ -14,6 +14,7 @@ from app.models.models import Lemma, User
 from app.models.user_lemma_script import UserLemmaScript
 from app.schemas.leaderboard import UserLanguageStat, UserWithStatsResponse
 from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.object_storage import public_asset_url
 from app.services.subscription_service import get_subscriber_user_ids
 
 
@@ -164,7 +165,7 @@ def process_user_stats(
             lang_learning=user.lang_learning,
             created_at=user.created_at.isoformat(),
             full_name=user.full_name,
-            image_url=user.image_url,
+            image_url=public_asset_url(user.image_url),
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
             is_subscriber=user.id in subscriber_ids,

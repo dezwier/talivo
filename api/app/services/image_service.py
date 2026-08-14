@@ -17,6 +17,12 @@ _EXIF_DATETIME_ORIGINAL = 36867
 _EXIF_DATETIME = 306
 
 from app.core.config import settings
+from app.services.object_storage import (
+    asset_path_from_url,
+    mirror_asset_best_effort,
+    object_storage_enabled,
+    public_asset_url,
+)
 from app.services.platform_config import get_gemini_image_model
 from app.utils.assets_utils import ensure_assets_directory, ensure_concept_assets_directory
 from app.models.models import Concept, Topic
@@ -406,7 +412,7 @@ def get_concept_image_url(concept_id: int) -> Optional[str]:
     if not path.exists():
         return None
     mtime = int(path.stat().st_mtime)
-    return f"/assets/{concept_id}.jpg?v={mtime}"
+    return public_asset_url(f"/assets/{concept_id}.jpg", version=mtime)
 
 
 def concept_has_on_disk_image(concept_id: int) -> bool:
@@ -438,10 +444,10 @@ def get_image_path_from_url(image_url: str) -> Optional[Path]:
     Returns:
         Path to the image file, or None if URL format is not supported
     """
-    if not image_url or not image_url.startswith("/assets/"):
+    path_part = asset_path_from_url(image_url)
+    if not path_part:
         return None
 
-    path_part = image_url.split("?", 1)[0]
     image_filename = path_part.replace("/assets/", "")
     root = ensure_concept_assets_directory()
     return root / image_filename
@@ -519,10 +525,17 @@ def persist_concept_image(concept_id: int, image_bytes: bytes) -> Path:
         image_path = save_concept_image(concept_id, image_bytes)
     except InfrastructureError as exc:
         local_error = exc
-        if not publish_base:
+        mirrored = False
+        if object_storage_enabled():
+            mirrored = mirror_asset_best_effort(
+                f"/assets/{concept_id}.jpg",
+                image_bytes,
+                "image/jpeg",
+            )
+        if not publish_base and not mirrored:
             raise
         logger.warning(
-            "Local concept image save failed for concept_id=%s (%s); publishing to web API only",
+            "Local concept image save failed for concept_id=%s (%s); using object storage and/or web publish",
             concept_id,
             exc,
         )
@@ -533,10 +546,12 @@ def persist_concept_image(concept_id: int, image_bytes: bytes) -> Path:
                 f"Published concept {concept_id} image but web API /assets/{concept_id}.jpg "
                 "is still missing"
             )
-    if image_path is None and publish_base:
+    if image_path is None and (publish_base or object_storage_enabled()):
         return get_concept_image_path(concept_id)
-    if image_path is None and local_error is not None:
-        raise local_error
+    if image_path is None:
+        if local_error is not None:
+            raise local_error
+        raise InfrastructureError(f"Failed to persist concept image {concept_id}")
     return image_path
 
 
@@ -573,7 +588,8 @@ def save_concept_image(concept_id: int, image_bytes: bytes) -> Path:
     except Exception as e:
         logger.error(f"Failed to save image to {image_path}: {str(e)}")
         raise InfrastructureError(f"Failed to save image: {str(e)}")
-    
+
+    mirror_asset_best_effort(f"/assets/{concept_id}.jpg", image_bytes, "image/jpeg")
     return image_path
 
 
@@ -680,7 +696,8 @@ def save_user_image(username: str, image_bytes: bytes) -> Path:
     except Exception as e:
         logger.error(f"Failed to save user image to {image_path}: {str(e)}")
         raise InfrastructureError(f"Failed to save image: {str(e)}")
-    
+
+    mirror_asset_best_effort(f"/assets/users/{username}.jpg", image_bytes, "image/jpeg")
     return image_path
 
 

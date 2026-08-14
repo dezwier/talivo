@@ -276,9 +276,9 @@ export function OpsTab() {
             <span className="config-field-label">Traffic since last deploy</span>
           </header>
           <Guide
-            why="A rough count of what this server has handled since it last started. It is not a health score and it is not “users online.”"
-            good="Any mix is fine. After a fresh deploy both numbers start at 0."
-            bad="Nothing here is “bad” by itself. If files dwarf app calls for a long time, images and audio are a large part of the load (a CDN comes later)."
+            why="A rough count of what this server has handled since it last started. It is not a health score and it is not “users online.” After images and audio move to a CDN, the files number here should stay low — phones load pictures from the CDN, not from this API."
+            good="Any mix is fine. After a fresh deploy both numbers start at 0. With a CDN, files served by this API should grow much slower than app requests."
+            bad="Nothing here is “bad” by itself. If files still dwarf app calls after a CDN is on, phones may still be hitting /assets on this server (old app, or ASSETS_BASE_URL unset)."
           />
           <div className="ops-metrics">
             <Metric
@@ -289,7 +289,7 @@ export function OpsTab() {
             <Metric
               label="Files served"
               value={fmt(data.traffic.assets_n)}
-              note="Pictures and audio. Resets on deploy."
+              note="Pictures and audio served by this API. After a CDN, this should stay low. Resets on deploy."
             />
           </div>
         </article>

@@ -37,7 +37,15 @@ class LemmaAudioService {
   static bool isLemmaCurrentlyPlaying(int lemmaId) =>
       _activeLemmaId == lemmaId;
 
-  static String _audioPathFor(int lemmaId) => '/assets/audio/$lemmaId.mp3';
+  static String audioPathFor(int lemmaId, {String? preferred}) {
+    final trimmed = preferred?.trim() ?? '';
+    if (trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('/assets/')) {
+      return trimmed;
+    }
+    return '/assets/audio/$lemmaId.mp3';
+  }
 
   /// Plays the lemma's audio. Always fetches via `POST /lemma-audio/generate`
   /// (skip-if-exists on the server unless [forceRegenerate]) and plays the
@@ -71,12 +79,12 @@ class LemmaAudioService {
     );
     await _play(audio.bytes, lemmaId);
     if (trimmed.isEmpty) {
-      onAudioBackfilled?.call(_audioPathFor(lemmaId));
+      onAudioBackfilled?.call(audioPathFor(lemmaId, preferred: audioPath));
     }
     return audio.ttsInputText == null && audio.termOverrideSent == null
         ? null
         : (
-            audioUrl: _audioPathFor(lemmaId),
+            audioUrl: audioPathFor(lemmaId, preferred: audioPath),
             ttsInputText: audio.ttsInputText,
             termOverrideSent: audio.termOverrideSent,
           );

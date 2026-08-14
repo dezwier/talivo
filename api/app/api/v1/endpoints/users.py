@@ -9,6 +9,7 @@ from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
 from app.schemas.auth import UserResponse
+from app.services.object_storage import public_asset_url
 from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame, UsersResponse
 from app.schemas.trophy import TrophyResponse, TrophiesResponse
 from app.services.user_service import (
@@ -47,7 +48,7 @@ async def get_user_by_id(
         lang_learning=user.lang_learning,
         created_at=user.created_at.isoformat(),
         full_name=user.full_name,
-        image_url=user.image_url,
+        image_url=public_asset_url(user.image_url),
         leitner_interval_start=user.leitner_interval_start,
         daily_goal=user.daily_goal,
         is_subscriber=user.id in subscriber_ids,
@@ -168,7 +169,7 @@ async def get_all_users_list(
             lang_learning=user.lang_learning,
             created_at=user.created_at.isoformat(),
             full_name=user.full_name,
-            image_url=user.image_url,
+            image_url=public_asset_url(user.image_url),
             leitner_interval_start=user.leitner_interval_start,
             daily_goal=user.daily_goal,
             is_subscriber=user.id in subscriber_ids,
@@ -257,7 +258,7 @@ async def get_cards_made_leaderboard(
                 lang_learning=user.lang_learning,
                 created_at=user.created_at.isoformat(),
                 full_name=user.full_name,
-                image_url=user.image_url,
+                image_url=public_asset_url(user.image_url),
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
                 is_subscriber=user.id in subscriber_ids,
@@ -332,7 +333,7 @@ def _build_leaderboard_response(
                 lang_learning=user.lang_learning,
                 created_at=user.created_at.isoformat(),
                 full_name=user.full_name,
-                image_url=user.image_url,
+                image_url=public_asset_url(user.image_url),
                 leitner_interval_start=user.leitner_interval_start,
                 daily_goal=user.daily_goal,
                 is_subscriber=user.id in subscriber_ids,

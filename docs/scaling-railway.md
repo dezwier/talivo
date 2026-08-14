@@ -58,8 +58,9 @@ Verified 2026-08-14 on project `reliable-spontaneity` / production:
 
 ## Future: assets and egress
 
-- Today, images and audio are served from the API (`ASSETS_PATH` and `/assets`). This uses API CPU and Railway egress.
-- When you grow, plan to store assets in **object storage** (e.g. Cloudflare R2, S3) and serve via a CDN. You can introduce an `ASSETS_BASE_URL` (or similar) for public URLs and keep the API as fallback or remove `/assets` from the API later.
+- Images and audio can live in **object storage** (Cloudflare R2) and be served via a CDN. Set `ASSETS_BASE_URL` (public origin) plus `AWS_S3_BUCKET` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_ENDPOINT_URL` on FastAPI **and** both workers. New files dual-write to the Railway volume and R2; API JSON then returns absolute CDN URLs. Copy existing files once with `python scripts/copy_assets_to_object_storage.py` on the API box (`railway ssh`). Keep `/assets` on the API as fallback until you drop dual-write.
+- **Do not add a second API replica until media is on the CDN.** Replicas cannot share the current volume. Extra **user workers** are fine whenever Ops shows a waiting generate line.
+- Set the same R2 vars on workers so generate jobs upload straight to the bucket. `ASSETS_PUBLISH_BASE_URL` remains the fallback when R2 is unset.
 
 ## Troubleshooting: "Can't locate revision" on deploy
 

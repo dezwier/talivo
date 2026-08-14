@@ -18,6 +18,11 @@ from app.services.lemma_script_service import (
     get_pronunciation_script_text_for_lemma,
 )
 from app.core.exceptions import InfrastructureError, ValidationError
+from app.services.object_storage import (
+    asset_path_from_url,
+    mirror_asset_best_effort,
+    public_asset_url,
+)
 from app.utils.assets_utils import ensure_assets_directory
 from app.utils.text_utils import strip_emojis
 
@@ -476,7 +481,9 @@ def get_lemma_audio_url(lemma_id: int) -> Optional[str]:
         URL like "/assets/audio/{lemma_id}.mp3" if file exists, else None
     """
     path = get_audio_file_path(lemma_id)
-    return f"/assets/audio/{lemma_id}.mp3" if path.exists() else None
+    if not path.exists():
+        return None
+    return public_asset_url(f"/assets/audio/{lemma_id}.mp3")
 
 
 def get_lemma_ids_with_audio() -> Set[int]:
@@ -507,10 +514,11 @@ def get_audio_file_path_from_url(audio_url: str) -> Optional[Path]:
     Returns:
         Path to the audio file, or None if URL format is not supported
     """
-    if not audio_url or not audio_url.startswith("/assets/audio/"):
+    path_part = asset_path_from_url(audio_url)
+    if not path_part or not path_part.startswith("/assets/audio/"):
         return None
-    
-    audio_filename = audio_url.replace("/assets/audio/", "")
+
+    audio_filename = path_part.replace("/assets/audio/", "")
     assets_dir = ensure_assets_directory(
         subdirectories=["audio"],
         allow_local_fallback=False,
@@ -582,6 +590,11 @@ def generate_and_store_lemma_audio(
     except Exception as e:
         logger.error("Failed to save audio file for lemma %s: %s", lemma.id, e)
         raise InfrastructureError(f"Failed to save audio file: {str(e)}")
+    mirror_asset_best_effort(
+        f"/assets/audio/{lemma.id}.mp3",
+        audio_bytes,
+        "audio/mpeg",
+    )
     # Path is lemma_id.mp3; no DB URL stored
     return text_to_speak
 
