@@ -2,7 +2,7 @@
 
 Superseded. Canonical contract: **[media-r2.md](./media-r2.md)**.
 
-Production media is **Cloudflare R2** + Postgres mtimes. FastAPI does not serve `/assets` when R2 is on. Code does not depend on `/data/assets`. Unmount that volume after a green deploy, then a second API replica is allowed.
+`/data/assets` was **unmounted** from FastAPI (2026-08-14). The unused volume `archipelago-volume` still exists as a leftover copy; deleting it is optional.
 
 Do **not** attach a worker volume for images. Workers put straight to R2.
 
