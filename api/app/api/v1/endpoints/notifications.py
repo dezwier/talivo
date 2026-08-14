@@ -9,7 +9,7 @@ from app.models.models import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.services.cards_due_notification_service import dismiss_stale_cards_due_notifications
 from app.services.platform_config import get_cards_due_notify_threshold
-from app.services.lesson_generation_service import get_due_cards_count
+from app.services.due_cards_count_service import get_due_cards_count
 from app.services.notification_enrichment_service import notifications_to_response
 from app.services.notification_preference_service import filter_notifications_by_prefs
 from app.schemas.common import OkResponse

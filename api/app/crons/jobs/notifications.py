@@ -5,6 +5,7 @@ creates in-app notification and optionally sends push. Each 9→10 crossing gets
   python -m app.crons.jobs.notifications
 """
 import logging
+import time
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 
@@ -19,12 +20,14 @@ from app.services.cards_due_notification_service import (
     has_unread_cards_due_notification,
 )
 from app.services.platform_config import get_cards_due_notify_threshold
-from app.services.lesson_generation_service import get_due_cards_count
+from app.services.due_cards_count_service import get_due_cards_count
 from app.services.push_service import (
     send_cards_due_push,
     send_daily_reminder_push,
     can_send_daily_reminder_push,
 )
+
+_COMMIT_BATCH_SIZE = 50
 
 logger = logging.getLogger(__name__)
 DAILY_REMINDER_WINDOW_MINUTES = 15
@@ -55,13 +58,26 @@ def run_cards_due_notifications(session: Session) -> int:
     the last-known count (no in-app row, no push).
     Returns number of users notified.
     """
-    users = session.exec(select(User)).all()
+    started = time.perf_counter()
+    users = session.exec(
+        select(User).where(
+            User.lang_learning.isnot(None),  # type: ignore[union-attr]
+            User.lang_learning != "",
+        )
+    ).all()
     notified = 0
+    scanned = 0
+    pending = 0
+
+    def _flush_batch() -> None:
+        nonlocal pending
+        if pending:
+            session.commit()
+            pending = 0
+
     for user in users:
         try:
-            if not user.lang_learning:
-                continue
-
+            scanned += 1
             current = get_due_cards_count(session, user.id)
             dismissed = dismiss_stale_cards_due_notifications(session, user.id, current)
             last = getattr(user, "last_known_due_cards_count", None)
@@ -69,7 +85,9 @@ def run_cards_due_notifications(session: Session) -> int:
             if last is None:
                 user.last_known_due_cards_count = current
                 session.add(user)
-                session.commit()
+                pending += 1
+                if pending >= _COMMIT_BATCH_SIZE:
+                    _flush_batch()
                 continue
 
             threshold = get_cards_due_notify_threshold()
@@ -107,14 +125,24 @@ def run_cards_due_notifications(session: Session) -> int:
                     )
                 user.last_known_due_cards_count = current
                 session.add(user)
-                session.commit()
+                pending += 1
             else:
                 user.last_known_due_cards_count = current
                 session.add(user)
-                session.commit()
+                pending += 1
+            if pending >= _COMMIT_BATCH_SIZE:
+                _flush_batch()
         except Exception as e:
             logger.warning("Cards-due notification failed for user_id=%s: %s", user.id, e)
             session.rollback()
+            pending = 0
+    _flush_batch()
+    logger.info(
+        "Cards-due notifications: scanned=%s notified=%s duration_s=%.3f",
+        scanned,
+        notified,
+        time.perf_counter() - started,
+    )
     return notified
 
 
@@ -124,6 +152,7 @@ def run_daily_reminder_notifications(session: Session) -> int:
     [target, target+15m) window once per local day. This tolerates small scheduler drift.
     Returns number of users notified.
     """
+    started = time.perf_counter()
     notified = 0
     total_users = 0
     sent_user_ids: list[int] = []
@@ -231,7 +260,7 @@ def run_daily_reminder_notifications(session: Session) -> int:
         error_user_ids,
     )
     logger.info(
-        "Daily reminder summary: users=%s sent=%s skipped=%s errors=%s",
+        "Daily reminder summary: users=%s sent=%s skipped=%s errors=%s duration_s=%.3f",
         total_users,
         len(sent_user_ids),
         (
@@ -242,6 +271,7 @@ def run_daily_reminder_notifications(session: Session) -> int:
             + len(skipped_other_user_ids)
         ),
         len(error_user_ids),
+        time.perf_counter() - started,
     )
     return notified
 

@@ -41,6 +41,7 @@ from app.services.grammar_breakdown_service import (
     batch_cached_breakdown_responses_for_dictionary,
 )
 from app.services.platform_config import get_leitner_graduation_bin
+from app.services.due_cards_count_service import get_due_cards_count  # noqa: F401
 
 logger = logging.getLogger(__name__)
 
@@ -670,25 +671,3 @@ def generate_lesson_concepts(
         due_concept_ids=final_due_concept_ids if final_due_concept_ids else None,
         due_cards_count=due_cards_count
     )
-
-
-def get_due_cards_count(session: Session, user_id: int) -> int:
-    """Return the number of cards due for review for this user (learning language, default filter)."""
-    user = session.get(User, user_id)
-    if not user or not user.lang_learning:
-        return 0
-    filter_config = FilterConfig(user_id=user_id)
-    try:
-        resp = generate_lesson_concepts(
-            session=session,
-            user_id=user_id,
-            language=user.lang_learning,
-            native_language=user.lang_native,
-            max_n=1,
-            filter_config=filter_config,
-            include_with_user_lemma=True,
-            include_without_user_lemma=False,
-        )
-        return resp.due_cards_count or 0
-    except Exception:
-        return 0

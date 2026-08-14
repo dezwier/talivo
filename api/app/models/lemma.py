@@ -4,7 +4,7 @@ Lemma model.
 from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime
-from sqlalchemy import Column, String as SAString
+from sqlalchemy import Column, String as SAString, Index
 from app.models.enums import LemmaEntryKind
 
 # Import related models so SQLAlchemy can resolve relationship targets when configuring the mapper.
@@ -22,6 +22,10 @@ if TYPE_CHECKING:
 class Lemma(SQLModel, table=True):
     """Lemma table - language-specific representation of a concept."""
     __tablename__ = "lemma"
+    __table_args__ = (
+        Index("ix_lemma_concept_id_language_code", "concept_id", "language_code"),
+        Index("ix_lemma_language_code", "language_code"),
+    )
     # Text content now lives in lemma_script rows (default script text is canonical).
 
     id: Optional[int] = Field(default=None, primary_key=True)

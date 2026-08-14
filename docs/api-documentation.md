@@ -155,11 +155,16 @@ Many GET endpoints support filtering via query parameters:
 
 ## Rate Limiting
 
-(Currently not implemented, but may be added in the future)
+Implemented in `api/app/core/rate_limit.py` and mounted in `api/app/core/app_factory.py`.
+
+- Default: 300 requests per 60 seconds per authenticated user (`JWT sub`) or IP.
+- Tighter caps apply to expensive paths (lemma generate, audio, feedback, exports).
+- When `REDIS_URL` is set, counters are shared across API replicas. Without Redis, limits are in-memory per replica.
+- Redis errors fail open (the request is allowed) so a Redis outage does not take down the API.
 
 ## CORS
 
-CORS is configured to allow requests from the Flutter app origins. See `api/app/main.py` for configuration.
+CORS origins come from `CORS_ORIGINS` in `api/app/core/config.py` and are applied in `api/app/core/app_factory.py`. Production forbids a wildcard origin.
 
 ## Schema Definitions
 

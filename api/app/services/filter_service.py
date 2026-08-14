@@ -517,6 +517,53 @@ def get_visible_language_codes(filter_config: FilterConfig) -> Optional[List[str
     return parsed["visible_language_codes"]
 
 
+def _concept_id_column_or_none(subquery):
+    """Best-effort lookup for concept id column on a subquery."""
+    for key in ("id", "concept_id"):
+        col = subquery.c.get(key)
+        if col is not None:
+            return col
+    return None
+
+
+def count_concepts_per_topic(
+    session,
+    *,
+    topic_ids: List[int],
+    user_id: Optional[int],
+    visible_language_codes: List[str],
+) -> dict[int, int]:
+    """Count visible concepts per topic in one grouped query."""
+    counts = {topic_id: 0 for topic_id in topic_ids}
+    if not topic_ids:
+        return counts
+    unique_topic_ids = list(dict.fromkeys(topic_ids))
+    filter_config = FilterConfig(
+        user_id=user_id,
+        visible_languages=",".join(visible_language_codes),
+        topic_ids=",".join(str(topic_id) for topic_id in unique_topic_ids),
+        include_without_topic=False,
+    )
+    concept_subquery = build_filtered_query(filter_config).subquery()
+    concept_id_col = _concept_id_column_or_none(concept_subquery)
+    if concept_id_col is None:
+        return counts
+    rows = session.exec(
+        select(
+            ConceptTopic.topic_id,
+            func.count(func.distinct(ConceptTopic.concept_id)),
+        )
+        .where(
+            ConceptTopic.topic_id.in_(unique_topic_ids),
+            ConceptTopic.concept_id.in_(select(concept_id_col).distinct()),
+        )
+        .group_by(ConceptTopic.topic_id)
+    ).all()
+    for topic_id, count in rows:
+        counts[int(topic_id)] = int(count or 0)
+    return counts
+
+
 # Backward compatibility: keep the old function name that takes individual parameters
 def build_base_filtered_query(
     user_id: Optional[int],

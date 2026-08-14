@@ -27,6 +27,28 @@ def get_all_users_sorted_by_username(session: Session) -> List[User]:
     return session.exec(select(User).order_by(User.username)).all()  # type: ignore[attr-defined]
 
 
+def count_users(session: Session) -> int:
+    """Total user rows."""
+    return int(session.exec(select(func.count()).select_from(User)).one() or 0)
+
+
+def list_users_sorted_by_username(
+    session: Session,
+    *,
+    offset: int,
+    limit: int,
+) -> List[User]:
+    """Paginated users ordered by ``username``."""
+    return list(
+        session.exec(
+            select(User)
+            .order_by(User.username)  # type: ignore[attr-defined]
+            .offset(offset)
+            .limit(limit)
+        ).all()
+    )
+
+
 def get_users_by_ids(session: Session, user_ids: List[int]) -> List[User]:
     """Users matching any of ``user_ids``. Empty list shortcut."""
     if not user_ids:

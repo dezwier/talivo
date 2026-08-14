@@ -102,54 +102,67 @@ def complete_lesson_logic(
     # Collect all learning units from exercises (backend calculates SRS from exercises)
     for exercise in request.exercises:
         lesson_units.add((exercise.lemma_id, exercise.script_id))
-    
-    # Get or create UserLemmaScript for each lesson unit
-    for lemma_id, script_id in lesson_units:
-        # Verify lemma exists
-        lemma = session.get(Lemma, lemma_id)
-        if not lemma:
-            raise ValueError(f"Lemma with id {lemma_id} not found")
 
-        lemma_script = session.exec(
-            select(LemmaScript).where(
-                LemmaScript.lemma_id == lemma_id,
-                LemmaScript.script_id == script_id,
-            )
-        ).first()
-        if lemma_script is None:
+    lemma_ids = {lemma_id for lemma_id, _ in lesson_units}
+    script_ids = {script_id for _, script_id in lesson_units}
+
+    lemmas_by_id = {
+        lemma.id: lemma
+        for lemma in session.exec(select(Lemma).where(Lemma.id.in_(lemma_ids))).all()  # type: ignore[attr-defined]
+    }
+    missing_lemma_ids = lemma_ids - set(lemmas_by_id)
+    if missing_lemma_ids:
+        raise ValueError(f"Lemma with id {next(iter(missing_lemma_ids))} not found")
+
+    lemma_scripts = session.exec(
+        select(LemmaScript).where(
+            LemmaScript.lemma_id.in_(lemma_ids),  # type: ignore[attr-defined]
+            LemmaScript.script_id.in_(script_ids),  # type: ignore[attr-defined]
+        )
+    ).all()
+    lemma_script_keys = {(row.lemma_id, row.script_id) for row in lemma_scripts}
+
+    existing_uls = session.exec(
+        select(UserLemmaScript).where(
+            UserLemmaScript.user_id == request.user_id,
+            UserLemmaScript.lemma_id.in_(lemma_ids),  # type: ignore[attr-defined]
+            UserLemmaScript.script_id.in_(script_ids),  # type: ignore[attr-defined]
+        )
+    ).all()
+    user_lemma_script_map = {
+        (row.lemma_id, row.script_id): row for row in existing_uls
+    }
+
+    created_uls: list[UserLemmaScript] = []
+    for lemma_id, script_id in lesson_units:
+        lemma = lemmas_by_id[lemma_id]
+        if (lemma_id, script_id) not in lemma_script_keys:
             raise ValueError(
                 f"LemmaScript not found for lemma_id={lemma_id}, script_id={script_id}"
             )
-        
-        # Verify lemma is in user's learning language
+
         if lemma.language_code.lower() != learning_language:
             logger.warning(
                 f"Lemma {lemma_id} language {lemma.language_code} doesn't match "
                 f"user {request.user_id} learning language {learning_language}"
             )
-            # Continue anyway - the frontend should handle this, but we'll log it
-        
-        # Get or create UserLemmaScript
-        user_lemma_script = session.exec(
-            select(UserLemmaScript).where(
-                UserLemmaScript.user_id == request.user_id,
-                UserLemmaScript.lemma_id == lemma_id,
-                UserLemmaScript.script_id == script_id,
-            )
-        ).first()
 
-        if not user_lemma_script:
-            user_lemma_script = UserLemmaScript(
-                user_id=request.user_id,
-                lemma_id=lemma_id,
-                script_id=script_id,
-                leitner_bin=0,
-                next_review_at=None,
-            )
-            session.add(user_lemma_script)
-            session.flush()  # Flush to get the ID
+        if (lemma_id, script_id) in user_lemma_script_map:
+            continue
+        created = UserLemmaScript(
+            user_id=request.user_id,
+            lemma_id=lemma_id,
+            script_id=script_id,
+            leitner_bin=0,
+            next_review_at=None,
+        )
+        session.add(created)
+        created_uls.append(created)
 
-        user_lemma_script_map[(lemma_id, script_id)] = user_lemma_script
+    if created_uls:
+        session.flush()
+        for created in created_uls:
+            user_lemma_script_map[(created.lemma_id, created.script_id)] = created
     
     # Create Exercise records
     created_exercises_count = 0
@@ -201,10 +214,37 @@ def complete_lesson_logic(
     for exercise_data in request.exercises:
         if exercise_data.exercise_type not in ['discovery', 'summary']:
             units_to_update.add((exercise_data.lemma_id, exercise_data.script_id))
-    
-    # Update SRS for each user lemma-script row using configured bin intervals.
+
     completion_time = datetime.utcnow()
-    
+    uls_ids = [
+        row.id
+        for row in user_lemma_script_map.values()
+        if row.id is not None
+    ]
+    lesson_exercises = session.exec(
+        select(Exercise).where(Exercise.lesson_id == lesson.id)
+    ).all()
+    exercises_by_uls: Dict[int, list] = {}
+    for exercise in lesson_exercises:
+        exercises_by_uls.setdefault(exercise.user_lemma_script_id, []).append(exercise)
+    for rows in exercises_by_uls.values():
+        rows.sort(key=lambda item: item.end_time)
+
+    previous_uls_ids: set[int] = set()
+    if uls_ids:
+        previous_uls_ids = {
+            int(row)
+            for row in session.exec(
+                select(Exercise.user_lemma_script_id)
+                .where(
+                    Exercise.user_lemma_script_id.in_(uls_ids),  # type: ignore[attr-defined]
+                    Exercise.lesson_id < lesson.id,  # type: ignore
+                )
+                .distinct()
+            ).all()
+            if row is not None
+        }
+
     for unit_key in units_to_update:
         user_lemma_script = user_lemma_script_map.get(unit_key)
         if user_lemma_script:
@@ -218,10 +258,15 @@ def complete_lesson_logic(
             ):
                 # Practice cards (not yet due) should not advance or regress SRS bins/times.
                 continue
+            uls_id = user_lemma_script.id
             update_srs_for_lesson_script(
                 session=session,
                 user_lemma_script=user_lemma_script,
                 lesson_id=lesson.id,
+                lesson_exercises=exercises_by_uls.get(uls_id, []) if uls_id is not None else [],
+                has_previous_exercises=(
+                    uls_id in previous_uls_ids if uls_id is not None else False
+                ),
             )
             updated_user_lemmas_count += 1
     
