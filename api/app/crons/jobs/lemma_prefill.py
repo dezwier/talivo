@@ -743,6 +743,7 @@ def run_prefill_job(
     cost_stats = LemmaGenerationRunStats()
     run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line)
     exit_code = 0
+    started = time.monotonic()
     try:
         with Session(engine) as session:
             stats = run(
@@ -756,6 +757,7 @@ def run_prefill_job(
                 run_context=run_context,
                 skip_existing_lemmas=skip_existing_lemmas,
             )
+        duration_s = time.monotonic() - started
         print("=== lemma_prefill: end overview ===", flush=True)
         print(
             f"Candidates={stats.get('candidates', 0)} | Processed={stats.get('processed', 0)} | "
@@ -764,13 +766,15 @@ def run_prefill_job(
             flush=True,
         )
         logger.info(
-            "lemma_prefill done: candidates=%s processed=%s filled=%s errors=%s skipped=%s dry_run_lines=%s",
+            "lemma_prefill done: candidates=%s processed=%s filled=%s errors=%s skipped=%s "
+            "dry_run_lines=%s duration_s=%.3f",
             stats.get("candidates", 0),
             stats.get("processed", 0),
             stats.get("filled", 0),
             stats.get("errors", 0),
             stats.get("skipped", 0),
             stats.get("dry_run_list_len", 0),
+            duration_s,
         )
     except KeyboardInterrupt:
         cost_stats.interrupted = True

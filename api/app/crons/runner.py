@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import time
 from datetime import datetime, timezone
 from typing import Any, Callable
 
@@ -161,8 +162,16 @@ def run_single_job(job: CronJobDef) -> int:
     if handler is None:
         logger.error("Unknown cron job id: %s", job.id)
         return 1
+    started = time.monotonic()
     logger.info("Running cron job %s", job.id)
-    return handler(job.params or {})
+    try:
+        return handler(job.params or {})
+    finally:
+        logger.info(
+            "cron job %s duration_s=%.3f",
+            job.id,
+            time.monotonic() - started,
+        )
 
 
 def run_scheduled_pass(now: datetime | None = None) -> int:
@@ -171,6 +180,8 @@ def run_scheduled_pass(now: datetime | None = None) -> int:
         now = datetime.now(timezone.utc)
     cfg = load_cron_config()
     exit_code = 0
+    started = time.monotonic()
+    ran = 0
     for job in cfg.jobs:
         if not job.enabled:
             logger.debug("Skip disabled job %s", job.id)
@@ -178,9 +189,15 @@ def run_scheduled_pass(now: datetime | None = None) -> int:
         if not cron_matches_now(job.schedule, now):
             logger.debug("Skip job %s (schedule %s does not match %s)", job.id, job.schedule, now.isoformat())
             continue
+        ran += 1
         code = run_single_job(job)
         if code != 0:
             exit_code = code
+    logger.info(
+        "cron scheduled pass jobs_run=%s duration_s=%.3f",
+        ran,
+        time.monotonic() - started,
+    )
     return exit_code
 
 

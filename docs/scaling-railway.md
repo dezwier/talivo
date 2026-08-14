@@ -17,7 +17,7 @@ This doc describes how to scale the API (replicas, worker, DB, and resource limi
 
 - The API uses a connection pool: `pool_size=10`, `max_overflow=20` per process (see `api/app/core/database.py`). So each API replica can use up to **30** connections.
 - Formula: **replicas × 30 + worker connections + headroom** must be **below** PostgreSQL’s `max_connections`.
-- Example: 3 API replicas + 1 worker (e.g. 10 connections) → 3×30 + 10 = 100. Set Postgres `max_connections` to at least **100** (or higher if you run migrations/admin from the same DB). Railway’s default Postgres plans have a fixed `max_connections`; check the plan and reduce `pool_size`/`max_overflow` if needed.
+- Production (2026-08-14): `SHOW max_connections` is **500**. Current topology is 1 API + 2 workers × 30 = **90**, so there is headroom. Do not add an API replica without re-checking this. Reduce `pool_size`/`max_overflow` if a future plan shrinks `max_connections`.
 
 ## Resource limits (Railway)
 
@@ -31,20 +31,30 @@ This doc describes how to scale the API (replicas, worker, DB, and resource limi
 
 | Endpoint   | Use for   | Behavior |
 |-----------|-----------|----------|
-| `GET /health` | Liveness  | Returns 200 and `queue_mode` (no DB check). |
+| `GET /health` | Liveness  | Returns 200, `queue_mode`, and process-local `json_n` / `assets_n` (no DB check). |
 | `GET /ready`  | Readiness | Returns 200 if DB is reachable, 503 otherwise. |
 
-Configure Railway (or your orchestrator) so that:
-- **Liveness** uses `/health`.
-- **Readiness** uses `/ready` so traffic only goes to replicas that can reach the DB.
+Railway supports **one** deploy healthcheck path. Production FastAPI uses **`/ready`** so a new replica is not given traffic until Postgres answers. Use `/health` for cheap liveness/manual checks. Humans use the admin-web **Ops** tab (polls `GET /api/v1/admin/ops`); do not point Railway at `/ops`.
+
+## Observability (cheap)
+
+- **Request duration:** logs `http request path= status= duration_ms= kind=` for dictionary / lesson generate / lesson complete, and for other JSON if `duration_ms` ≥ 250. Asset files are counted, not logged per request.
+- **Queues:** admin `GET /api/v1/admin/ops` (Talivo admin **Ops** tab) returns ARQ waiting counts (`user_waiting` on `arq:queue`, `admin_cron_waiting` on `admin_cron`), pool checkout, `SHOW max_connections`, lemma indexes from migration 153, process-local hot-path p50/p95, and scale `hints`. Scale the **user worker** when `user_waiting` stays up, not the API. Railway still uses `/ready`; Sentry still owns exceptions.
+- **Cron:** runner logs `cron job <id> duration_s=` and `cron scheduled pass jobs_run= duration_s=`. Cards-due notifications already log `scanned=` / `notified=` / `duration_s=`.
+- **Sentry:** API uses `SENTRY_DSN` (`traces_sample_rate=0`). Flutter uses `--dart-define=SENTRY_DSN=...` or `assets/config/sentry_dsn.txt` (disabled when empty / debug).
 
 ## Production checks (Railway)
 
 Verified 2026-08-14 on project `reliable-spontaneity` / production:
 
-- **Cron drift:** service `cron-jobs` still deploys `startCommand = python -m app.services.trophy_cron` on `5 0 * * *`. That module does not exist. Canonical config is [`api/railway.cron.toml`](../api/railway.cron.toml): `python -m app.crons.runner` every 15 minutes. Until the Railway start command/schedule match that file, notifications, trophies, and lemma_prefill do not run as the repo intends. Update the dashboard (or rely on the config file without an overriding start command); do not leave both.
-- **API image:** FastAPI backend builds with **Railpack**, not [`api/Dockerfile`](../api/Dockerfile). Playwright Chromium from the Dockerfile is therefore **not** in the live API image. Flashcard PDF export that needs a browser will fail or must use HTML-only fallback until the API is built with the Dockerfile or Playwright is installed in the Railpack image.
-- **Assets:** volume is mounted at `/data/assets` on the FastAPI service (1 replica).
+- **Cron:** live ticks run `python -m app.crons.runner` on `*/15` (logs: `Running cron job notifications` at :00/:15/:30/:45). Matches [`api/railway.cron.toml`](../api/railway.cron.toml). YAML in [`api/app/crons/crons.yaml`](../api/app/crons/crons.yaml) still decides what runs (notifications every tick; trophies and lemma_prefill at 00:15 UTC). Dashboard GraphQL can still show a stale `trophy_cron` / `5 0 * * *` overlay; ignore it when logs match the runner.
+- **API image:** FastAPI backend builds with **Railpack**, not [`api/Dockerfile`](../api/Dockerfile). Do not point the FastAPI service at `api/railway.toml` (that file forces the Dockerfile and installs Chromium).
+- **Flashcard export:** the Railpack image has the Playwright Python package but **not** Chromium, and WeasyPrint is not a dependency. Production export falls back to **HTML**; the Flutter client already shares `.html`. Keep Chromium off the API box (RAM). Logs: `flashcard export backend=html|playwright|weasyprint`.
+- **Start command:** `alembic upgrade head && uvicorn ...`. Alembic head on production is `153_lemma_concept_lang_idx`; indexes `ix_lemma_concept_id_language_code` and `ix_lemma_language_code` exist (queried 2026-08-14). Re-check via `GET /api/v1/admin/ops` → `lemma_indexes` after deploys.
+- **Healthcheck:** path `/ready`, timeout 30s.
+- **Assets:** volume mounted at `/data/assets` on the FastAPI service (1 replica).
+- **Connection math:** 1 API replica + 1 user worker + 1 admin worker, each `pool_size=10` / `max_overflow=20` → **up to 90** connections, plus short-lived cron. Postgres `max_connections` is **500** (verified 2026-08-14). Do not add an API replica until this still has headroom.
+- **Sentry:** `SENTRY_DSN` is set on FastAPI.
 
 ## Future: assets and egress
 

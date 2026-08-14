@@ -1,4 +1,5 @@
 """Tests for the shared cron runner schedule matching."""
+import logging
 from datetime import datetime, timezone
 from unittest.mock import patch
 
@@ -45,3 +46,12 @@ def test_scheduled_pass_runs_lemma_prefill_only_at_0015_utc():
         "trophies",
         "lemma_prefill",
     ]
+
+
+def test_scheduled_pass_logs_duration(caplog):
+    utc = timezone.utc
+    with patch("app.crons.runner.run_single_job", return_value=0):
+        with caplog.at_level(logging.INFO, logger="app.crons.runner"):
+            run_scheduled_pass(datetime(2026, 8, 13, 8, 15, tzinfo=utc))
+    assert any("cron scheduled pass jobs_run=1" in rec.getMessage() for rec in caplog.records)
+    assert any("duration_s=" in rec.getMessage() for rec in caplog.records)

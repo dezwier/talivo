@@ -1,5 +1,7 @@
-# Force Dockerfile build so pip install -r requirements.txt runs and fastapi is available.
-# Without this, Railway may use Nixpacks and run python main.py without installing deps.
+# Optional Dockerfile build (installs Playwright Chromium for print-to-PDF).
+# Production FastAPI uses Railpack in the Railway dashboard — do not set this
+# file as the service config-as-code path, or deploys will pull Chromium onto
+# the only API box. Cron uses railway.cron.toml instead.
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"

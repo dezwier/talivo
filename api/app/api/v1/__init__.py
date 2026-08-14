@@ -8,6 +8,7 @@ from app.api.v1.endpoints import (
     flashcard_export, lessons,
     user_lemma_script_stats, users, notifications, admin, content_report, user_relationships,
     admin_content_reports,
+    admin_ops,
     auth_login, auth_linking, auth_profile, auth_subscription,
     admin_platform_config,
     feedback,
@@ -44,6 +45,7 @@ api_router.include_router(user_lemma_script_stats.router)
 api_router.include_router(users.router)
 api_router.include_router(notifications.router)
 api_router.include_router(admin.router)
+api_router.include_router(admin_ops.router)
 api_router.include_router(admin_content_reports.router)
 api_router.include_router(admin_platform_config.router)
 api_router.include_router(content_report.router)
