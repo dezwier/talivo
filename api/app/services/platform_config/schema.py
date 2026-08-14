@@ -14,6 +14,11 @@ from app.services.platform_config.registry import PlatformConfigKey, meta_for_ke
 
 _GEMINI_MODEL_RE = re.compile(r"^gemini-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
 _IMAGEN_MODEL_RE = re.compile(r"^imagen-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
+DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview"
+
+
+def is_valid_gemini_model_id(value: str) -> bool:
+    return bool(_GEMINI_MODEL_RE.match((value or "").strip()))
 
 _EMPTY_INHERIT_GEMINI_MODEL_KEYS = frozenset(
     {
@@ -105,10 +110,10 @@ def validate_config_value(
         if enum_key == PlatformConfigKey.GEMINI_MODEL:
             if not s:
                 raise ValueError("gemini_model must not be empty")
-            if not _GEMINI_MODEL_RE.match(s):
+            if not is_valid_gemini_model_id(s):
                 raise ValueError("gemini_model must match gemini-* pattern")
         elif enum_key in _EMPTY_INHERIT_GEMINI_MODEL_KEYS:
-            if s and not _GEMINI_MODEL_RE.match(s):
+            if s and not is_valid_gemini_model_id(s):
                 raise ValueError(f"{key} must match gemini-* pattern or be empty")
         elif enum_key == PlatformConfigKey.GEMINI_IMAGE_MODEL:
             if not s:

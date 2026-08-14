@@ -19,7 +19,9 @@ from app.services.platform_config.registry import (
     meta_for_key,
 )
 from app.services.platform_config.schema import (
+    DEFAULT_GEMINI_MODEL,
     exercise_flows_to_api_dict,
+    is_valid_gemini_model_id,
     validate_config_value,
 )
 
@@ -84,8 +86,24 @@ def get_str(key: str | PlatformConfigKey) -> str:
     return str(get_raw(key)).strip()
 
 
+def _coerce_gemini_model_id(raw: str, *, fallback: str = DEFAULT_GEMINI_MODEL) -> str:
+    candidate = (raw or "").strip()
+    if is_valid_gemini_model_id(candidate):
+        return candidate
+    resolved_fallback = (
+        fallback if is_valid_gemini_model_id(fallback) else DEFAULT_GEMINI_MODEL
+    )
+    if candidate:
+        _logger.warning(
+            "Ignoring invalid Gemini model id %r; using %s",
+            candidate,
+            resolved_fallback,
+        )
+    return resolved_fallback
+
+
 def get_gemini_model() -> str:
-    return get_str(PlatformConfigKey.GEMINI_MODEL) or "gemini-3-flash-preview"
+    return _coerce_gemini_model_id(get_str(PlatformConfigKey.GEMINI_MODEL))
 
 
 def get_gemini_temperature() -> float:
@@ -96,7 +114,7 @@ def get_gemini_grammar_tag_model() -> str:
     """ArticleTag cron model; empty means use Lemma model."""
     override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL)
     if override:
-        return override
+        return _coerce_gemini_model_id(override, fallback=get_gemini_model())
     return get_gemini_model()
 
 
@@ -121,7 +139,7 @@ def get_gemini_grammar_article_model() -> str:
     """Article cron model; empty means gemini-2.5-pro."""
     override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL)
     if override:
-        return override
+        return _coerce_gemini_model_id(override, fallback=_DEFAULT_GRAMMAR_ARTICLE_MODEL)
     return _DEFAULT_GRAMMAR_ARTICLE_MODEL
 
 
@@ -133,7 +151,7 @@ def get_gemini_grammar_breakdown_model() -> str:
     """GrammarBreakdown model; empty means use Lemma model."""
     override = get_str(PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL)
     if override:
-        return override
+        return _coerce_gemini_model_id(override, fallback=get_gemini_model())
     return get_gemini_model()
 
 

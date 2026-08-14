@@ -1,5 +1,6 @@
 """Platform configuration service and admin API."""
 import uuid
+from datetime import datetime, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -108,6 +109,41 @@ def test_validate_rejects_invalid_gemini_model():
                 {PlatformConfigKey.GEMINI_MODEL.value: "gpt-4"},
                 admin_user_id=admin_id,
             )
+
+
+def test_get_gemini_model_falls_back_when_env_value_is_invalid(monkeypatch):
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        row = session.get(AppSetting, PlatformConfigKey.GEMINI_MODEL.value)
+        if row is not None:
+            session.delete(row)
+            session.commit()
+    reset_cache_for_tests()
+    monkeypatch.setattr(settings, "gemini_model", "HHZEmF6wRSbiYf9d0+qcqO")
+    assert get_gemini_model() == "gemini-3-flash-preview"
+
+
+def test_get_gemini_model_falls_back_when_db_override_is_invalid():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        session.add(
+            AppSetting(
+                key=PlatformConfigKey.GEMINI_MODEL.value,
+                value_json='"not-a-gemini-model"',
+                updated_at=datetime.now(timezone.utc).replace(tzinfo=None),
+            )
+        )
+        session.commit()
+    try:
+        reset_cache_for_tests()
+        assert get_gemini_model() == "gemini-3-flash-preview"
+    finally:
+        with Session(engine) as session:
+            row = session.get(AppSetting, PlatformConfigKey.GEMINI_MODEL.value)
+            if row is not None:
+                session.delete(row)
+                session.commit()
+        reset_cache_for_tests()
 
 
 def test_exercise_flows_round_trip():

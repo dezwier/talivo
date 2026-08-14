@@ -1,5 +1,5 @@
 """Gemini usage cost estimates from published Standard text rates."""
-from app.services.llm_service import calculate_gemini_usage_cost_usd
+from app.services.llm_service import calculate_gemini_usage_cost_usd, redact_gemini_error_text
 
 
 def test_cost_breakdown_sums_to_total_gemini_3_flash():
@@ -34,3 +34,14 @@ def test_thoughts_use_output_rate_not_input():
     out_rate = bd["usd_per_million"]["output"]
     assert bd["thoughts_usd"] == 1000 / 1_000_000 * out_rate
     assert bd["output_visible_usd"] == 0.0
+
+
+def test_redact_gemini_error_text_strips_api_key_query_param():
+    raw = (
+        "Gemini API request failed: 400 Client Error: Bad Request for url: "
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        "gemini-3-flash-preview:generateContent?key=AIzaSyEXAMPLEKEY"
+    )
+    redacted = redact_gemini_error_text(raw)
+    assert "AIzaSyEXAMPLEKEY" not in redacted
+    assert "key=[redacted]" in redacted
