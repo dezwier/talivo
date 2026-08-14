@@ -46,12 +46,14 @@ class GrammarTaggedLemma {
     required this.conceptId,
     required this.term,
     required this.languageCode,
+    this.imageUrl,
   });
 
   final int lemmaId;
   final int conceptId;
   final String term;
   final String languageCode;
+  final String? imageUrl;
   String get translation => term;
 
   factory GrammarTaggedLemma.fromJson(Map<String, dynamic> json) {
@@ -60,6 +62,7 @@ class GrammarTaggedLemma {
       conceptId: json['concept_id'] as int,
       term: (json['term'] as String? ?? '').trim(),
       languageCode: (json['language_code'] as String? ?? '').trim(),
+      imageUrl: (json['image_url'] as String?)?.trim(),
     );
   }
 }

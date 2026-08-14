@@ -50,17 +50,18 @@ Verified 2026-08-14 on project `reliable-spontaneity` / production:
 - **Cron:** live ticks run `python -m app.crons.runner` on `*/15` (logs: `Running cron job notifications` at :00/:15/:30/:45). Matches [`api/railway.cron.toml`](../api/railway.cron.toml). YAML in [`api/app/crons/crons.yaml`](../api/app/crons/crons.yaml) still decides what runs (notifications every tick; trophies and lemma_prefill at 00:15 UTC). Dashboard GraphQL can still show a stale `trophy_cron` / `5 0 * * *` overlay; ignore it when logs match the runner.
 - **API image:** FastAPI backend builds with **Railpack**, not [`api/Dockerfile`](../api/Dockerfile). Do not point the FastAPI service at `api/railway.toml` (that file forces the Dockerfile and installs Chromium).
 - **Flashcard export:** the Railpack image has the Playwright Python package but **not** Chromium, and WeasyPrint is not a dependency. Production export falls back to **HTML**; the Flutter client already shares `.html`. Keep Chromium off the API box (RAM). Logs: `flashcard export backend=html|playwright|weasyprint`.
-- **Start command:** `alembic upgrade head && uvicorn ...`. Alembic head on production is `153_lemma_concept_lang_idx`; indexes `ix_lemma_concept_id_language_code` and `ix_lemma_language_code` exist (queried 2026-08-14). Re-check via `GET /api/v1/admin/ops` → `lemma_indexes` after deploys.
+- **Start command:** `alembic upgrade head && uvicorn ...`. Repo Alembic head is `154_media_mtime` (`concept.image_mtime` / `lemma.audio_mtime`). Production was `153_lemma_concept_lang_idx` as of 2026-08-14; re-check via `GET /api/v1/admin/ops` → `lemma_indexes` after deploys.
 - **Healthcheck:** path `/ready`, timeout 30s.
-- **Assets:** volume mounted at `/data/assets` on the FastAPI service (1 replica).
+- **Assets:** R2 is the source of truth. Volume still mounted at `/data/assets` until the post-deploy verify in **Assets (R2)** below; then unmount it.
 - **Connection math:** 1 API replica + 1 user worker + 1 admin worker, each `pool_size=10` / `max_overflow=20` → **up to 90** connections, plus short-lived cron. Postgres `max_connections` is **500** (verified 2026-08-14). Do not add an API replica until this still has headroom.
 - **Sentry:** `SENTRY_DSN` is set on FastAPI.
 
-## Future: assets and egress
+## Assets (R2)
 
-- Images and audio can live in **object storage** (Cloudflare R2) and be served via a CDN. Set `ASSETS_BASE_URL` (public origin) plus `AWS_S3_BUCKET` / `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_ENDPOINT_URL` on FastAPI **and** both workers. New files dual-write to the Railway volume and R2; API JSON then returns absolute CDN URLs. Copy existing files once with `python scripts/copy_assets_to_object_storage.py` on the API box (`railway ssh`). Keep `/assets` on the API as fallback until you drop dual-write.
-- **Do not add a second API replica until media is on the CDN.** Replicas cannot share the current volume. Extra **user workers** are fine whenever Ops shows a waiting generate line.
-- Set the same R2 vars on workers so generate jobs upload straight to the bucket. `ASSETS_PUBLISH_BASE_URL` remains the fallback when R2 is unset.
+- Concept images and lemma audio live in **Cloudflare R2**. API JSON returns `https://media.talivo.org/assets/...` using Postgres `concept.image_mtime` / `lemma.audio_mtime` (null = no media). FastAPI does **not** mount `/assets` when R2 is configured.
+- After a deploy is green (JSON URLs on the CDN, Ops `assets_n` stays low, new uploads appear in the bucket): **unmount** the `/data/assets` volume from FastAPI. Then a second API replica is allowed. Re-check connection math: 2 APIs × 30 + 2 workers × 30 vs `max_connections` 500.
+- Local pytest / unset R2 credentials still use the volume + `/assets`. `ASSETS_PUBLISH_BASE_URL` is only the worker fallback when R2 is unset.
+- Extra **user workers** are fine whenever Ops shows a waiting generate line. Do not add an API replica until the volume is unmounted.
 
 ## Troubleshooting: "Can't locate revision" on deploy
 

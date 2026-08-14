@@ -7,6 +7,10 @@ import base64
 import json
 from pathlib import Path
 from typing import Optional, Set
+import time
+
+from google.oauth2 import service_account
+from sqlmodel import Session, select
 
 from google.oauth2 import service_account
 from sqlmodel import Session
@@ -20,8 +24,11 @@ from app.services.lemma_script_service import (
 from app.core.exceptions import InfrastructureError, ValidationError
 from app.services.object_storage import (
     asset_path_from_url,
-    mirror_asset_best_effort,
+    get_object_bytes,
+    object_exists,
+    object_storage_enabled,
     public_asset_url,
+    put_public_bytes,
 )
 from app.utils.assets_utils import ensure_assets_directory
 from app.utils.text_utils import strip_emojis
@@ -470,26 +477,69 @@ def get_audio_file_path(lemma_id: int) -> Path:
     return audio_dir / f"{lemma_id}.mp3"
 
 
-def get_lemma_audio_url(lemma_id: int) -> Optional[str]:
-    """
-    Get the audio URL for a lemma if the file exists (generated on the fly from id + extension).
-    
-    Args:
-        lemma_id: The lemma ID
-        
-    Returns:
-        URL like "/assets/audio/{lemma_id}.mp3" if file exists, else None
-    """
+def get_lemma_audio_url(lemma_id: int, *, version: Optional[int] = None) -> Optional[str]:
+    """Public audio URL, or None if there is no file."""
+    if object_storage_enabled():
+        mtime = version if version is not None else _read_lemma_audio_mtime(lemma_id)
+        if not mtime:
+            return None
+        return public_asset_url(f"/assets/audio/{lemma_id}.mp3", version=mtime)
     path = get_audio_file_path(lemma_id)
     if not path.exists():
         return None
-    return public_asset_url(f"/assets/audio/{lemma_id}.mp3")
+    return public_asset_url(f"/assets/audio/{lemma_id}.mp3", version=int(path.stat().st_mtime))
+
+
+def _read_lemma_audio_mtime(lemma_id: int) -> Optional[int]:
+    with Session(engine) as session:
+        lemma = session.get(Lemma, lemma_id)
+        return None if lemma is None else lemma.audio_mtime
+
+
+def _stamp_lemma_audio_mtime(
+    lemma_id: int, mtime: int, session: Optional[Session] = None
+) -> None:
+    owns = session is None
+    sess = Session(engine) if owns else session
+    try:
+        lemma = sess.get(Lemma, lemma_id)
+        if lemma is None:
+            return
+        lemma.audio_mtime = mtime
+        sess.add(lemma)
+        if owns:
+            sess.commit()
+        else:
+            sess.flush()
+    finally:
+        if owns:
+            sess.close()
+
+
+def lemma_audio_bytes(lemma_id: int) -> Optional[bytes]:
+    """Existing audio bytes from R2 or disk, or None."""
+    if object_storage_enabled():
+        return get_object_bytes(f"/assets/audio/{lemma_id}.mp3")
+    path = get_audio_file_path(lemma_id)
+    if path.exists():
+        return path.read_bytes()
+    return None
+
+
+def lemma_has_audio(lemma_id: int, lemma: Optional[Lemma] = None) -> bool:
+    if object_storage_enabled():
+        mtime = lemma.audio_mtime if lemma is not None else _read_lemma_audio_mtime(lemma_id)
+        if mtime:
+            return True
+        return object_exists(f"/assets/audio/{lemma_id}.mp3")
+    return get_audio_file_path(lemma_id).exists()
 
 
 def get_lemma_ids_with_audio() -> Set[int]:
-    """
-    Return set of lemma IDs that have an audio file on disk (for has_audio filter).
-    """
+    if object_storage_enabled():
+        with Session(engine) as session:
+            rows = session.exec(select(Lemma.id).where(Lemma.audio_mtime.isnot(None))).all()
+            return {int(row) for row in rows if row is not None}
     assets_dir = ensure_assets_directory(
         subdirectories=["audio"],
         allow_local_fallback=False,
@@ -582,6 +632,13 @@ def generate_and_store_lemma_audio(
     except Exception as e:
         logger.error("Failed to generate audio for lemma %s: %s", lemma.id, e)
         raise
+    mtime = int(time.time())
+    if object_storage_enabled():
+        put_public_bytes(f"/assets/audio/{lemma.id}.mp3", audio_bytes, "audio/mpeg")
+        _stamp_lemma_audio_mtime(lemma.id, mtime, session)
+        lemma.audio_mtime = mtime
+        return text_to_speak
+
     audio_path = get_audio_file_path(lemma.id)
     try:
         with open(audio_path, "wb") as f:
@@ -590,12 +647,8 @@ def generate_and_store_lemma_audio(
     except Exception as e:
         logger.error("Failed to save audio file for lemma %s: %s", lemma.id, e)
         raise InfrastructureError(f"Failed to save audio file: {str(e)}")
-    mirror_asset_best_effort(
-        f"/assets/audio/{lemma.id}.mp3",
-        audio_bytes,
-        "audio/mpeg",
-    )
-    # Path is lemma_id.mp3; no DB URL stored
+    _stamp_lemma_audio_mtime(lemma.id, mtime, session)
+    lemma.audio_mtime = mtime
     return text_to_speak
 
 

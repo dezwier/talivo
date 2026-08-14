@@ -36,8 +36,8 @@ class ConceptImageCache {
     return int.tryParse(match.group(1)!);
   }
 
-  /// Prefer a URL from the API (CDN or relative /assets). Fallback for uploads
-  /// that only return the file bytes.
+  /// Prefer a URL from the API (CDN or relative /assets). Empty if unknown —
+  /// do not invent a Railway `/assets/{id}.jpg` path.
   static String conceptImageUrl(int conceptId, {String? preferred}) {
     final trimmed = preferred?.trim() ?? '';
     if (trimmed.startsWith('http://') ||
@@ -45,7 +45,7 @@ class ConceptImageCache {
         trimmed.startsWith('/assets/')) {
       return trimmed;
     }
-    return '/assets/$conceptId.jpg';
+    return '';
   }
 
   /// Fully resolved URL as used for HTTP (no in-memory `v=` cache buster).

@@ -94,6 +94,14 @@ async def lifespan(app: FastAPI):
         print("[Talivo] Queue: in-process (no REDIS_URL)", flush=True)
 
     app.state.rate_limit_debug = getattr(settings, "rate_limit_debug", False)
+
+    try:
+        from app.services.media_backfill import backfill_media_mtimes
+
+        backfill_media_mtimes()
+    except Exception:
+        logger.warning("Media mtime backfill failed", exc_info=True)
+
     yield
 
     if getattr(app.state, "arq_redis", None) is not None:
@@ -231,8 +239,13 @@ def create_app() -> FastAPI:
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
 
-    assets_dir = get_assets_directory()
-    assets_dir.mkdir(parents=True, exist_ok=True)
-    logger.info(f"Mounting static files from: {assets_dir.resolve()}")
-    app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+    from app.services.object_storage import object_storage_enabled
+
+    if object_storage_enabled():
+        logger.info("R2 media enabled; not mounting /assets StaticFiles")
+    else:
+        assets_dir = get_assets_directory()
+        assets_dir.mkdir(parents=True, exist_ok=True)
+        logger.info(f"Mounting static files from: {assets_dir.resolve()}")
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
     return app

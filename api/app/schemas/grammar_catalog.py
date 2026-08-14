@@ -56,6 +56,7 @@ class GrammarTaggedLemmaResponse(BaseModel):
     concept_id: int
     term: str
     language_code: str
+    image_url: Optional[str] = None
 
 
 class GrammarTaggedLemmasResponse(BaseModel):

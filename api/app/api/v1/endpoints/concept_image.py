@@ -4,7 +4,7 @@ Endpoint for generating images for concepts.
 import asyncio
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from typing import List, Optional
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from sqlmodel import Session
 import logging
 from datetime import datetime, timezone
@@ -23,13 +23,13 @@ from app.services.concept_service import (
 from app.services.llm_service import call_gemini_image_caption
 from app.services.subscription_service import is_user_subscriber
 from app.services.image_service import (
+    save_concept_image,
     process_uploaded_image,
     resize_image_for_caption,
-    save_concept_image,
-    get_concept_image_path,
     build_image_prompt,
     generate_image_with_gemini,
     extract_exif_photo_date,
+    delete_concept_image_file,
 )
 from app.services.concept_service import get_concept_by_id
 
@@ -129,8 +129,7 @@ async def upload_concept_image_with_id(
     image_bytes = process_uploaded_image(file_content)
     
     # Save image for concept (path is concept_id.jpg; no DB URL stored)
-    image_path = save_concept_image(concept_id, image_bytes)
-    image_filename = image_path.name
+    image_path = save_concept_image(concept_id, image_bytes, session=session)
     # Update concept EXIF photo date when present
     if photo_created_at is not None:
         concept.photo_created_at = photo_created_at
@@ -140,12 +139,11 @@ async def upload_concept_image_with_id(
         session.add(concept)
         session.commit()
         session.refresh(concept)
-    
-    # Return the image file
-    return FileResponse(
-        path=str(image_path),
+
+    return Response(
+        content=image_bytes,
         media_type="image/jpeg",
-        filename=image_filename
+        headers={"Content-Disposition": f'inline; filename="{concept_id}.jpg"'},
     )
 
 
@@ -381,18 +379,11 @@ async def delete_concept_images(
             detail=f"Concept with ID {concept_id} not found"
         )
     
-    # Delete image file if it exists (path is concept_id.jpg; no DB field to clear)
-    image_path = get_concept_image_path(concept_id)
-    deleted_files = 0
-    if image_path.exists():
-        try:
-            image_path.unlink()
-            deleted_files = 1
-        except OSError as e:
-            logger.warning("Failed to delete image file %s: %s", image_path, e)
+    # Delete image from R2 and/or disk
+    deleted = delete_concept_image_file(f"/assets/{concept_id}.jpg")
     return {
         "success": True,
-        "message": f"Deleted image for concept {concept_id}" if deleted_files else f"No image found for concept {concept_id}",
-        "deleted_count": 1 if deleted_files else 0,
-        "deleted_files": deleted_files
+        "message": f"Deleted image for concept {concept_id}" if deleted else f"No image found for concept {concept_id}",
+        "deleted_count": 1 if deleted else 0,
+        "deleted_files": 1 if deleted else 0
     }

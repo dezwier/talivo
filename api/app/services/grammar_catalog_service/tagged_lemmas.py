@@ -10,6 +10,7 @@ from app.schemas.grammar_catalog import (
     GrammarTaggedLemmasResponse,
 )
 from app.services.filter_service import apply_user_id_filter
+from app.services.image_service import get_concept_image_url
 from app.services.lemma_script_service import build_default_script_text_subquery
 
 __all__ = ["TAGGED_LEMMAS_ARTICLE_MAX", "build_tagged_lemmas_response"]
@@ -49,6 +50,7 @@ def build_tagged_lemmas_response(
             Lemma.concept_id.label("concept_id"),
             default_text_subquery.c.default_text.label("term"),
             Lemma.language_code.label("language_code"),
+            visible_concepts_subquery.c.image_mtime.label("image_mtime"),
             GrammarCatalogLemma.confidence_score.label("confidence_score"),
             GrammarCatalogLemma.is_primary.label("is_primary"),
         )
@@ -68,6 +70,10 @@ def build_tagged_lemmas_response(
             concept_id=int(r.concept_id),
             term=str(r.term or ""),
             language_code=str(r.language_code or ""),
+            image_url=get_concept_image_url(
+                int(r.concept_id),
+                version=getattr(r, "image_mtime", None),
+            ),
         )
         for r in ordered_rows
     ]

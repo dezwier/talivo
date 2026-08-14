@@ -1,13 +1,25 @@
-"""Public asset URLs and optional S3/R2 dual-write."""
+"""Public asset URLs and R2-only media (disk when R2 is unset)."""
+from datetime import datetime, timezone
 from unittest.mock import MagicMock, patch
 
+from sqlmodel import Session, select
+
 from app.core import config
+from app.core.database import engine
+from app.models.models import Concept, Language, Lemma
 from app.services.audio_service import (
     generate_and_store_lemma_audio,
     get_audio_file_path,
     get_lemma_audio_url,
+    lemma_audio_bytes,
+    lemma_has_audio,
 )
-from app.services.image_service import get_concept_image_url, get_image_path_from_url, save_concept_image
+from app.services.image_service import (
+    get_concept_image_url,
+    get_image_path_from_url,
+    persist_concept_image,
+    save_concept_image,
+)
 from app.services.object_storage import public_asset_url
 from app.utils.assets_utils import reset_assets_directory_cache
 
@@ -48,20 +60,19 @@ def test_get_concept_image_url_prefixes_assets_base_url(tmp_path, monkeypatch):
     assert path.read_bytes() == b"bytes"
 
 
-def test_save_concept_image_mirrors_when_object_storage_configured(tmp_path, monkeypatch):
+def test_save_concept_image_puts_when_object_storage_configured(tmp_path, monkeypatch):
     assets_root = tmp_path / "assets"
     monkeypatch.setenv("ASSETS_PATH", str(assets_root))
     reset_assets_directory_cache()
     monkeypatch.setattr(config.settings, "assets_path", str(assets_root))
-    monkeypatch.setattr(config.settings, "assets_base_url", "")
     monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
     monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
     monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
 
-    with patch("app.services.image_service.mirror_asset_best_effort") as mirror:
+    with patch("app.services.image_service.put_public_bytes") as put:
         save_concept_image(7, b"jpeg")
-        mirror.assert_called_once_with("/assets/7.jpg", b"jpeg", "image/jpeg")
-    assert (assets_root / "7.jpg").read_bytes() == b"jpeg"
+        put.assert_called_once_with("/assets/7.jpg", b"jpeg", "image/jpeg")
+    assert not (assets_root / "7.jpg").exists()
 
 
 def test_save_concept_image_skips_upload_when_storage_unset(tmp_path, monkeypatch):
@@ -89,7 +100,7 @@ def test_lemma_audio_url_prefixes_assets_base_url(tmp_path, monkeypatch):
     path = get_audio_file_path(99)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"mp3")
-    assert get_lemma_audio_url(99) == "https://media.example.com/assets/audio/99.mp3"
+    assert get_lemma_audio_url(99).startswith("https://media.example.com/assets/audio/99.mp3")
 
 
 def test_lemma_audio_url_relative_when_base_unset(tmp_path, monkeypatch):
@@ -102,10 +113,10 @@ def test_lemma_audio_url_relative_when_base_unset(tmp_path, monkeypatch):
     path = get_audio_file_path(98)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"mp3")
-    assert get_lemma_audio_url(98) == "/assets/audio/98.mp3"
+    assert get_lemma_audio_url(98).startswith("/assets/audio/98.mp3")
 
 
-def test_lemma_audio_mirrors_when_object_storage_configured(tmp_path, monkeypatch):
+def test_lemma_audio_puts_when_object_storage_configured(tmp_path, monkeypatch):
     assets_root = tmp_path / "assets"
     monkeypatch.setenv("ASSETS_PATH", str(assets_root))
     reset_assets_directory_cache()
@@ -124,10 +135,12 @@ def test_lemma_audio_mirrors_when_object_storage_configured(tmp_path, monkeypatc
     ), patch(
         "app.services.audio_service.get_pronunciation_script_text_for_lemma",
         return_value="hello",
-    ), patch("app.services.audio_service.mirror_asset_best_effort") as mirror:
+    ), patch("app.services.audio_service.put_public_bytes") as put, patch(
+        "app.services.audio_service._stamp_lemma_audio_mtime"
+    ):
         generate_and_store_lemma_audio(MagicMock(), lemma)
-        mirror.assert_called_once_with("/assets/audio/5.mp3", b"mp3", "audio/mpeg")
-    assert (assets_root / "audio" / "5.mp3").read_bytes() == b"mp3"
+        put.assert_called_once_with("/assets/audio/5.mp3", b"mp3", "audio/mpeg")
+    assert not (assets_root / "audio" / "5.mp3").exists()
 
 
 def test_lemma_audio_skips_upload_when_storage_unset(tmp_path, monkeypatch):
@@ -153,3 +166,149 @@ def test_lemma_audio_skips_upload_when_storage_unset(tmp_path, monkeypatch):
         generate_and_store_lemma_audio(MagicMock(), lemma)
         put.assert_not_called()
     assert (assets_root / "audio" / "6.mp3").read_bytes() == b"mp3"
+
+
+def test_concept_image_url_uses_mtime_when_r2_configured(monkeypatch):
+    monkeypatch.setattr(config.settings, "assets_base_url", "https://media.example.com")
+    monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
+    monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
+    assert get_concept_image_url(42, version=99) == (
+        "https://media.example.com/assets/42.jpg?v=99"
+    )
+    assert get_concept_image_url(42, version=None) is None
+
+
+def test_lemma_audio_url_uses_mtime_when_r2_configured(monkeypatch):
+    monkeypatch.setattr(config.settings, "assets_base_url", "https://media.example.com")
+    monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
+    monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
+    assert get_lemma_audio_url(9, version=3) == (
+        "https://media.example.com/assets/audio/9.mp3?v=3"
+    )
+
+
+def test_has_images_filter_sql_when_r2_configured(monkeypatch):
+    monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
+    monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
+    from sqlmodel import select
+
+    from app.models.models import Concept
+    from app.services.filter_service import apply_has_images_filter
+
+    compiled = str(apply_has_images_filter(select(Concept), 1))
+    assert "image_mtime" in compiled
+
+
+def _enable_r2(monkeypatch, *, base_url: str = "https://media.example.com") -> None:
+    monkeypatch.setattr(config.settings, "assets_base_url", base_url)
+    monkeypatch.setattr(config.settings, "aws_s3_bucket", "media")
+    monkeypatch.setattr(config.settings, "aws_access_key_id", "id")
+    monkeypatch.setattr(config.settings, "aws_secret_access_key", "secret")
+
+
+def test_has_audio_filter_sql_when_r2_configured(monkeypatch):
+    _enable_r2(monkeypatch)
+    from app.services.filter_service import apply_has_audio_filter
+
+    compiled = str(apply_has_audio_filter(select(Concept), 1, ["en"]))
+    assert "audio_mtime" in compiled
+
+
+def test_save_concept_image_stamps_image_mtime(monkeypatch):
+    with Session(engine) as session:
+        concept = Concept(term="stamp-me")
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+        cid = concept.id
+    _enable_r2(monkeypatch)
+    with patch("app.services.image_service.put_public_bytes"):
+        save_concept_image(cid, b"jpeg")
+    with Session(engine) as session:
+        row = session.get(Concept, cid)
+        assert row is not None
+        assert row.image_mtime is not None
+        assert get_concept_image_url(cid, version=row.image_mtime).endswith(
+            f"/assets/{cid}.jpg?v={row.image_mtime}"
+        )
+
+
+def test_persist_concept_image_puts_r2_skips_web_publish(monkeypatch):
+    _enable_r2(monkeypatch)
+    monkeypatch.setattr(
+        config.settings, "assets_publish_base_url", "https://api.example.com"
+    )
+    with patch("app.services.image_service.put_public_bytes") as put, patch(
+        "app.services.image_service.publish_concept_image_to_web_api"
+    ) as publish:
+        persist_concept_image(3, b"jpeg")
+        put.assert_called_once_with("/assets/3.jpg", b"jpeg", "image/jpeg")
+        publish.assert_not_called()
+
+
+def test_lemma_audio_bytes_uses_r2_get(monkeypatch):
+    _enable_r2(monkeypatch)
+    with patch("app.services.audio_service.get_object_bytes", return_value=b"mp3") as get:
+        assert lemma_audio_bytes(4) == b"mp3"
+        get.assert_called_once_with("/assets/audio/4.mp3")
+
+
+def test_lemma_has_audio_heads_r2_when_mtime_missing(monkeypatch):
+    _enable_r2(monkeypatch)
+    lemma = MagicMock(audio_mtime=None)
+    with patch("app.services.audio_service.object_exists", return_value=True) as head:
+        assert lemma_has_audio(4, lemma) is True
+        head.assert_called_once_with("/assets/audio/4.mp3")
+
+
+def test_backfill_stamps_null_mtimes_only(monkeypatch):
+    with Session(engine) as session:
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+            session.commit()
+        c1 = Concept(term="needs-stamp")
+        c2 = Concept(term="already-stamped")
+        session.add(c1)
+        session.add(c2)
+        session.commit()
+        session.refresh(c1)
+        session.refresh(c2)
+        c2.image_mtime = 111
+        l1 = Lemma(concept_id=c1.id, language_code="en", entry_kind="sentence")
+        l2 = Lemma(
+            concept_id=c2.id, language_code="en", entry_kind="sentence", audio_mtime=222
+        )
+        session.add(c2)
+        session.add(l1)
+        session.add(l2)
+        session.commit()
+        session.refresh(l1)
+        session.refresh(l2)
+        ids = (c1.id, c2.id, l1.id, l2.id)
+    _enable_r2(monkeypatch)
+    listings = [
+        (f"assets/{ids[0]}.jpg", datetime(2024, 1, 2, tzinfo=timezone.utc)),
+        (f"assets/{ids[1]}.jpg", datetime(2024, 6, 1, tzinfo=timezone.utc)),
+        (f"assets/audio/{ids[2]}.mp3", datetime(2024, 1, 3, tzinfo=timezone.utc)),
+        (f"assets/audio/{ids[3]}.mp3", datetime(2024, 6, 2, tzinfo=timezone.utc)),
+    ]
+    with patch(
+        "app.services.media_backfill.iter_object_listings", return_value=listings
+    ):
+        from app.services.media_backfill import backfill_media_mtimes
+
+        stats = backfill_media_mtimes()
+    assert stats["concepts_stamped"] == 1
+    assert stats["lemmas_stamped"] == 1
+    with Session(engine) as session:
+        assert session.get(Concept, ids[0]).image_mtime == int(
+            datetime(2024, 1, 2, tzinfo=timezone.utc).timestamp()
+        )
+        assert session.get(Concept, ids[1]).image_mtime == 111
+        assert session.get(Lemma, ids[2]).audio_mtime == int(
+            datetime(2024, 1, 3, tzinfo=timezone.utc).timestamp()
+        )
+        assert session.get(Lemma, ids[3]).audio_mtime == 222

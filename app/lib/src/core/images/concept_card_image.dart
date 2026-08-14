@@ -28,7 +28,7 @@ class ConceptCardImage extends StatelessWidget {
     if (conceptId <= 0) return const SizedBox.shrink();
     final path = (imageUrl != null && imageUrl!.trim().isNotEmpty)
         ? imageUrl!.trim()
-        : DictionaryConceptChrome.assetPathForConcept(conceptId);
+        : null;
     return ConceptImageWidget(
       key: ValueKey<int>(conceptId),
       chrome: DictionaryConceptChrome(

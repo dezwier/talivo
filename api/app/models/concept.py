@@ -24,6 +24,7 @@ class Concept(SQLModel, table=True):
     word_type: Optional[str] = Field(default=None, max_length=32)
     attribution: Optional[str] = None  # e.g. photo credit; shown below image in PDF
     photo_created_at: Optional[datetime] = None  # When the photo was taken (from EXIF or manual)
+    image_mtime: Optional[int] = None  # Unix seconds; null = no concept image
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: Optional[datetime] = None
 

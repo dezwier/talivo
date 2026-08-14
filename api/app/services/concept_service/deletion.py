@@ -32,6 +32,7 @@ from app.models.models import (
 )
 from app.models.user_notification import UserNotification
 from app.services.image_service import get_concept_image_path
+from app.services.object_storage import delete_object, object_storage_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -57,13 +58,16 @@ def _delete_concept_cascade(
     if not concept:
         raise ValueError(f"Concept with id {concept_id} not found")
 
-    # Best-effort image cleanup; ignore filesystem errors so DB cleanup proceeds.
-    image_path = get_concept_image_path(concept_id)
-    if image_path.exists():
-        try:
-            image_path.unlink()
-        except OSError:
-            pass
+    # Best-effort image cleanup; ignore filesystem/R2 errors so DB cleanup proceeds.
+    if object_storage_enabled():
+        delete_object(f"/assets/{concept_id}.jpg")
+    else:
+        image_path = get_concept_image_path(concept_id)
+        if image_path.exists():
+            try:
+                image_path.unlink()
+            except OSError:
+                pass
 
     for concept_topic in session.exec(
         select(ConceptTopic).where(ConceptTopic.concept_id == concept_id)
@@ -79,6 +83,11 @@ def _delete_concept_cascade(
         select(Lemma).where(Lemma.concept_id == concept_id)
     ).all()
     lemma_ids = [lemma.id for lemma in lemmas]
+
+    if object_storage_enabled():
+        for lemma_id in lemma_ids:
+            if lemma_id is not None:
+                delete_object(f"/assets/audio/{lemma_id}.mp3")
 
     if lemma_ids:
         for grammar_tag in session.exec(

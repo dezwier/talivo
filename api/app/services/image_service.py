@@ -11,17 +11,21 @@ from typing import Any, Optional, Set
 from PIL import Image as PILImage, ImageOps
 from sqlmodel import Session, select
 from datetime import datetime, timezone
+import time
 
 # EXIF tag IDs for date/time
 _EXIF_DATETIME_ORIGINAL = 36867
 _EXIF_DATETIME = 306
 
 from app.core.config import settings
+from app.core.database import engine
 from app.services.object_storage import (
     asset_path_from_url,
-    mirror_asset_best_effort,
+    delete_object,
+    object_exists,
     object_storage_enabled,
     public_asset_url,
+    put_public_bytes,
 )
 from app.services.platform_config import get_gemini_image_model
 from app.utils.assets_utils import ensure_assets_directory, ensure_concept_assets_directory
@@ -397,17 +401,18 @@ def get_concept_image_path(concept_id: int) -> Path:
     return assets_dir / f"{concept_id}.jpg"
 
 
-def get_concept_image_url(concept_id: int) -> Optional[str]:
+def get_concept_image_url(concept_id: int, *, version: Optional[int] = None) -> Optional[str]:
     """
-    Get the image URL for a concept if the file exists (generated on the fly from id + extension).
-    
-    Args:
-        concept_id: The concept ID
-        
-    Returns:
-        URL like "/assets/{concept_id}.jpg?v={mtime}" if file exists, else None.
-        The query param busts browser/CDN caches after regenerate/upload overwrites the file.
+    Public image URL for a concept, or None if there is no image.
+
+    When R2 is configured, `version` is concept.image_mtime (looked up if omitted).
+    Otherwise existence and cache-bust come from the local JPEG.
     """
+    if object_storage_enabled():
+        mtime = version if version is not None else _read_concept_image_mtime(concept_id)
+        if not mtime:
+            return None
+        return public_asset_url(f"/assets/{concept_id}.jpg", version=mtime)
     path = get_concept_image_path(concept_id)
     if not path.exists():
         return None
@@ -415,15 +420,63 @@ def get_concept_image_url(concept_id: int) -> Optional[str]:
     return public_asset_url(f"/assets/{concept_id}.jpg", version=mtime)
 
 
+def _read_concept_image_mtime(concept_id: int) -> Optional[int]:
+    with Session(engine) as session:
+        concept = session.get(Concept, concept_id)
+        return None if concept is None else concept.image_mtime
+
+
+def _stamp_concept_image_mtime(
+    concept_id: int, mtime: int, session: Optional[Session] = None
+) -> None:
+    owns = session is None
+    sess = Session(engine) if owns else session
+    try:
+        concept = sess.get(Concept, concept_id)
+        if concept is None:
+            return
+        concept.image_mtime = mtime
+        sess.add(concept)
+        if owns:
+            sess.commit()
+        else:
+            sess.flush()
+    finally:
+        if owns:
+            sess.close()
+
+
+def _clear_concept_image_mtime(concept_id: int, session: Optional[Session] = None) -> None:
+    owns = session is None
+    sess = Session(engine) if owns else session
+    try:
+        concept = sess.get(Concept, concept_id)
+        if concept is None:
+            return
+        concept.image_mtime = None
+        sess.add(concept)
+        if owns:
+            sess.commit()
+        else:
+            sess.flush()
+    finally:
+        if owns:
+            sess.close()
+
+
 def concept_has_on_disk_image(concept_id: int) -> bool:
-    """True when the concept's image file exists under the current assets root."""
+    """True when the concept has an image (R2 index or local file)."""
+    if object_storage_enabled():
+        return _read_concept_image_mtime(concept_id) is not None
     return get_concept_image_path(concept_id).exists()
 
 
 def get_concept_ids_with_images() -> Set[int]:
-    """
-    Return set of concept IDs that have an image file on disk (for has_images filter).
-    """
+    """Concept IDs that have an image (Postgres mtime when R2 is on, else disk glob)."""
+    if object_storage_enabled():
+        with Session(engine) as session:
+            rows = session.exec(select(Concept.id).where(Concept.image_mtime.isnot(None))).all()
+            return {int(row) for row in rows if row is not None}
     assets_dir = ensure_concept_assets_directory()
     result: Set[int] = set()
     for p in assets_dir.glob("*.jpg"):
@@ -479,11 +532,11 @@ def sync_local_concept_image_to_web_api(concept_id: int) -> None:
 
 
 def concept_image_served_to_apps(concept_id: int) -> bool:
-    """
-    True when admin/Flutter can load the concept image.
-
-    With ASSETS_PUBLISH_BASE_URL, checks the web API static path; otherwise local disk.
-    """
+    """True when admin/Flutter can load the concept image."""
+    if object_storage_enabled():
+        return object_exists(f"/assets/{concept_id}.jpg") or (
+            _read_concept_image_mtime(concept_id) is not None
+        )
     if _assets_publish_base():
         return concept_image_available_on_web_api(concept_id)
     return concept_has_on_disk_image(concept_id)
@@ -510,32 +563,24 @@ def publish_concept_image_to_web_api(concept_id: int, image_bytes: bytes) -> Non
     logger.info("Published concept %s image to web API (%s)", concept_id, base)
 
 
-def persist_concept_image(concept_id: int, image_bytes: bytes) -> Path:
-    """
-    Save a concept image locally and/or publish to the web API.
+def persist_concept_image(
+    concept_id: int, image_bytes: bytes, session: Optional[Session] = None
+) -> Path:
+    """Save a concept image to R2 (when configured) or local disk / web publish."""
+    if object_storage_enabled():
+        return save_concept_image(concept_id, image_bytes, session=session)
 
-    When ASSETS_PUBLISH_BASE_URL is set (worker services), bytes are POSTed to the web
-    API upload endpoint so Flutter/admin can read /assets/{id}.jpg from the web volume.
-    Local save is attempted when writable but publish success is sufficient on workers.
-    """
     publish_base = _assets_publish_base()
     image_path: Path | None = None
     local_error: InfrastructureError | None = None
     try:
-        image_path = save_concept_image(concept_id, image_bytes)
+        image_path = save_concept_image(concept_id, image_bytes, session=session)
     except InfrastructureError as exc:
         local_error = exc
-        mirrored = False
-        if object_storage_enabled():
-            mirrored = mirror_asset_best_effort(
-                f"/assets/{concept_id}.jpg",
-                image_bytes,
-                "image/jpeg",
-            )
-        if not publish_base and not mirrored:
+        if not publish_base:
             raise
         logger.warning(
-            "Local concept image save failed for concept_id=%s (%s); using object storage and/or web publish",
+            "Local concept image save failed for concept_id=%s (%s); using web publish",
             concept_id,
             exc,
         )
@@ -546,7 +591,7 @@ def persist_concept_image(concept_id: int, image_bytes: bytes) -> Path:
                 f"Published concept {concept_id} image but web API /assets/{concept_id}.jpg "
                 "is still missing"
             )
-    if image_path is None and (publish_base or object_storage_enabled()):
+    if image_path is None and publish_base:
         return get_concept_image_path(concept_id)
     if image_path is None:
         if local_error is not None:
@@ -560,27 +605,25 @@ def concept_image_write_confirmed(concept_id: int) -> bool:
     return concept_image_served_to_apps(concept_id)
 
 
-def save_concept_image(concept_id: int, image_bytes: bytes) -> Path:
-    """
-    Save image bytes to the assets directory for a concept.
-    
-    Args:
-        concept_id: The concept ID
-        image_bytes: Image bytes to save
-        
-    Returns:
-        Path to the saved image file
-    """
+def save_concept_image(
+    concept_id: int, image_bytes: bytes, session: Optional[Session] = None
+) -> Path:
+    """Persist concept JPEG to R2 (required when configured) or local disk."""
+    mtime = int(time.time())
+    if object_storage_enabled():
+        put_public_bytes(f"/assets/{concept_id}.jpg", image_bytes, "image/jpeg")
+        _stamp_concept_image_mtime(concept_id, mtime, session=session)
+        return Path(f"{concept_id}.jpg")
+
     image_path = get_concept_image_path(concept_id)
-    
-    # Explicitly remove existing file to ensure overwrite
+
     if image_path.exists():
         try:
             image_path.unlink()
             logger.info(f"Removed existing file {image_path} before overwriting")
         except Exception as e:
             logger.warning(f"Failed to remove existing file {image_path}: {str(e)}, will attempt to overwrite anyway")
-    
+
     try:
         with open(image_path, "wb") as f:
             f.write(image_bytes)
@@ -589,37 +632,36 @@ def save_concept_image(concept_id: int, image_bytes: bytes) -> Path:
         logger.error(f"Failed to save image to {image_path}: {str(e)}")
         raise InfrastructureError(f"Failed to save image: {str(e)}")
 
-    mirror_asset_best_effort(f"/assets/{concept_id}.jpg", image_bytes, "image/jpeg")
+    _stamp_concept_image_mtime(concept_id, mtime, session=session)
     return image_path
 
 
 def delete_concept_image_file(image_url: Optional[str]) -> bool:
-    """
-    Delete an image file from the assets directory if it's a local asset.
-    
-    Args:
-        image_url: The image URL (e.g., "/assets/123.jpg")
-        
-    Returns:
-        True if file was deleted, False otherwise
-    """
+    """Delete a concept image from R2 and/or local disk."""
     if not image_url:
         return False
-    
+
+    path_part = asset_path_from_url(image_url)
+    deleted = False
+    if path_part and path_part.startswith("/assets/") and path_part.endswith(".jpg"):
+        stem = path_part.rsplit("/", 1)[-1].removesuffix(".jpg")
+        if stem.isdigit():
+            _clear_concept_image_mtime(int(stem))
+            if object_storage_enabled():
+                deleted = delete_object(path_part) or deleted
+
+    if object_storage_enabled():
+        return deleted
+
     image_path = get_image_path_from_url(image_url)
-    if not image_path:
-        return False
-    
-    if image_path.exists():
+    if image_path and image_path.exists():
         try:
             image_path.unlink()
             logger.info(f"Deleted image file: {image_path}")
-            return True
+            deleted = True
         except Exception as e:
             logger.warning(f"Failed to delete image file {image_path}: {str(e)}")
-            return False
-    
-    return False
+    return deleted
 
 
 def process_user_profile_image(file_content: bytes) -> bytes:
@@ -669,26 +711,20 @@ def get_user_image_path(username: str) -> Path:
 
 
 def save_user_image(username: str, image_bytes: bytes) -> Path:
-    """
-    Save image bytes to the assets/users directory for a user.
-    
-    Args:
-        username: The username
-        image_bytes: Image bytes to save
-        
-    Returns:
-        Path to the saved image file
-    """
+    """Save a profile JPEG to R2 (required when configured) or local disk."""
+    if object_storage_enabled():
+        put_public_bytes(f"/assets/users/{username}.jpg", image_bytes, "image/jpeg")
+        return Path(f"{username}.jpg")
+
     image_path = get_user_image_path(username)
-    
-    # Explicitly remove existing file to ensure overwrite
+
     if image_path.exists():
         try:
             image_path.unlink()
             logger.info(f"Removed existing file {image_path} before overwriting")
         except Exception as e:
             logger.warning(f"Failed to remove existing file {image_path}: {str(e)}, will attempt to overwrite anyway")
-    
+
     try:
         with open(image_path, "wb") as f:
             f.write(image_bytes)
@@ -696,38 +732,27 @@ def save_user_image(username: str, image_bytes: bytes) -> Path:
     except Exception as e:
         logger.error(f"Failed to save user image to {image_path}: {str(e)}")
         raise InfrastructureError(f"Failed to save image: {str(e)}")
-
-    mirror_asset_best_effort(f"/assets/users/{username}.jpg", image_bytes, "image/jpeg")
     return image_path
 
 
 def delete_user_image_file(image_url: Optional[str]) -> bool:
-    """
-    Delete a user image file from the assets directory if it's a local asset.
-    
-    Args:
-        image_url: The image URL (e.g., "/assets/users/username.jpg")
-        
-    Returns:
-        True if file was deleted, False otherwise
-    """
+    """Delete a profile image from R2 and/or local disk."""
     if not image_url:
         return False
-    
+    path_part = asset_path_from_url(image_url)
+    deleted = False
+    if object_storage_enabled() and path_part:
+        deleted = delete_object(path_part) or deleted
+        return deleted
     image_path = get_image_path_from_url(image_url)
-    if not image_path:
-        return False
-    
-    if image_path.exists():
+    if image_path and image_path.exists():
         try:
             image_path.unlink()
             logger.info(f"Deleted user image file: {image_path}")
-            return True
+            deleted = True
         except Exception as e:
             logger.warning(f"Failed to delete user image file {image_path}: {str(e)}")
-            return False
-    
-    return False
+    return deleted
 
 
 def generate_concept_image_logic(
@@ -803,6 +828,6 @@ def generate_concept_image_logic(
         raise InfrastructureError("Image generation returned no data")
     
     # Save image to assets folder (path is concept_id.jpg; no DB URL stored)
-    image_path = persist_concept_image(request.concept_id, image_bytes)
+    image_path = persist_concept_image(request.concept_id, image_bytes, session=session)
     return image_path
 

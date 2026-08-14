@@ -1,0 +1,88 @@
+"""Idempotent R2 → Postgres mtime backfill (null columns only)."""
+from __future__ import annotations
+
+import logging
+import re
+from datetime import datetime, timezone
+from typing import Any
+
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.models.models import Concept, Lemma
+from app.services.object_storage import iter_object_listings, object_storage_enabled
+
+logger = logging.getLogger(__name__)
+
+_CONCEPT_JPG = re.compile(r"^assets/(\d+)\.jpg$")
+_LEMMA_MP3 = re.compile(r"^assets/audio/(\d+)\.mp3$")
+
+
+def _unix(modified: datetime | None) -> int:
+    if modified is None:
+        return int(datetime.now(timezone.utc).timestamp())
+    if modified.tzinfo is None:
+        modified = modified.replace(tzinfo=timezone.utc)
+    return int(modified.timestamp())
+
+
+def backfill_media_mtimes() -> dict[str, Any]:
+    """Fill null image_mtime / audio_mtime from R2 listings. Safe to run on every boot."""
+    if not object_storage_enabled():
+        return {"skipped": True}
+    concept_updates: dict[int, int] = {}
+    lemma_updates: dict[int, int] = {}
+    listed = 0
+    for key, modified in iter_object_listings("assets/"):
+        listed += 1
+        mtime = _unix(modified)
+        jpg = _CONCEPT_JPG.match(key)
+        if jpg:
+            concept_updates[int(jpg.group(1))] = mtime
+            continue
+        mp3 = _LEMMA_MP3.match(key)
+        if mp3:
+            lemma_updates[int(mp3.group(1))] = mtime
+
+    concepts_stamped = 0
+    lemmas_stamped = 0
+    chunk = 500
+    with Session(engine) as session:
+        concept_ids = list(concept_updates)
+        for i in range(0, len(concept_ids), chunk):
+            batch = concept_ids[i : i + chunk]
+            rows = session.exec(
+                select(Concept).where(
+                    Concept.id.in_(batch),
+                    Concept.image_mtime.is_(None),
+                )
+            ).all()
+            for concept in rows:
+                if concept.id is None:
+                    continue
+                concept.image_mtime = concept_updates[concept.id]
+                session.add(concept)
+                concepts_stamped += 1
+        lemma_ids = list(lemma_updates)
+        for i in range(0, len(lemma_ids), chunk):
+            batch = lemma_ids[i : i + chunk]
+            rows = session.exec(
+                select(Lemma).where(
+                    Lemma.id.in_(batch),
+                    Lemma.audio_mtime.is_(None),
+                )
+            ).all()
+            for lemma in rows:
+                if lemma.id is None:
+                    continue
+                lemma.audio_mtime = lemma_updates[lemma.id]
+                session.add(lemma)
+                lemmas_stamped += 1
+        session.commit()
+    stats = {
+        "listed": listed,
+        "concepts_stamped": concepts_stamped,
+        "lemmas_stamped": lemmas_stamped,
+    }
+    logger.info("Media mtime backfill %s", stats)
+    return stats

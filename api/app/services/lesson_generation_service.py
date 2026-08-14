@@ -605,7 +605,7 @@ def generate_lesson_concepts(
             ipa=learning_lemma.ipa,
             notes=learning_lemma.notes,
             audio_path=(
-                get_lemma_audio_url(learning_lemma.id)
+                get_lemma_audio_url(learning_lemma.id, version=learning_lemma.audio_mtime)
                 if learning_lemma.id is not None
                 else None
             ),
@@ -636,7 +636,7 @@ def generate_lesson_concepts(
                 ipa=native_lemma.ipa,
                 notes=native_lemma.notes,
                 audio_path=(
-                    get_lemma_audio_url(native_lemma.id)
+                    get_lemma_audio_url(native_lemma.id, version=native_lemma.audio_mtime)
                     if native_lemma.id is not None
                     else None
                 ),
@@ -646,7 +646,7 @@ def generate_lesson_concepts(
         
         # Get concept image URL (generated on the fly from concept id)
         concept = concept_map.get(learning_lemma.concept_id)
-        image_url = get_concept_image_url(concept.id) if concept else None
+        image_url = get_concept_image_url(concept.id, version=concept.image_mtime) if concept else None
         
         # Include script-level leitner bin for review exercise selection.
         leitner_bin = unit_bin_map.get(unit_key)
