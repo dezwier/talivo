@@ -27,7 +27,7 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
    Do **not** run any worker here.
 3. **Variables**:  
    - Reference the Redis service so the web gets `REDIS_URL` (Railway: Variables → Reference from Redis service).  
-   - Keep all existing vars: `DATABASE_URL`, `GOOGLE_GEMINI_API_KEY`, `SECRET_KEY`, `ASSETS_PATH`, etc.
+   - Keep all existing vars: `DATABASE_URL`, `GOOGLE_GEMINI_API_KEY`, `SECRET_KEY`, R2 vars (see [media-r2.md](./media-r2.md)), etc.
 4. **Migrations**: Keep running them in this service’s start command (as above). Do **not** run migrations in worker services.
 
 ### 3. User worker service
@@ -38,8 +38,8 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
    `arq app.worker.WorkerSettings`  
    So the worker only runs user-facing ARQ jobs on the default queue.
 4. **Variables**:  
-   - Same as the web service: `DATABASE_URL`, `REDIS_URL` (reference from Redis), `GOOGLE_GEMINI_API_KEY`, `ASSETS_PATH`, etc.  
-   - The worker needs DB and Redis to process jobs and (for images) to write assets if using a volume.
+   - Same as the web service: `DATABASE_URL`, `REDIS_URL` (reference from Redis), `GOOGLE_GEMINI_API_KEY`, R2 vars, etc.  
+   - The worker needs DB, Redis, and R2 (same bucket as FastAPI) so generate jobs `put` to the CDN. No volume.
 5. **No migrations** in the worker start command.
 
 ### 4. Admin cron worker service
@@ -61,7 +61,7 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
 
 ### 6. Scaling and cost
 
-- **Web**: 1 replica (or more for HA). Size for normal request load.
+- **Web**: 1 replica until `/data/assets` is unmounted; then 2+ is allowed. Size for normal request load. See [media-r2.md](./media-r2.md).
 - **User worker**: Start with 1 replica; add more if the default queue backs up.
 - **Admin cron worker**: 1 replica is usually enough for batch prefills.
 - **Redis**: Small instance is usually enough. Upgrade if you store a lot of job metadata or admin cron logs.
@@ -69,10 +69,7 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
 
 ### 7. Assets / image storage
 
-- Concept images and lemma audio live in **Cloudflare R2**. API JSON returns CDN URLs from Postgres `image_mtime` / `audio_mtime`. FastAPI does not mount `/assets` when R2 is configured.
-- Set the same R2 vars on FastAPI, the user worker, and the admin cron worker: `ASSETS_BASE_URL`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL`.
-- **Admin image prefill** writes straight to R2 when those vars are set. `ASSETS_PUBLISH_BASE_URL` is only the fallback when R2 is unset.
-- After production is green, unmount `/data/assets` (see [Scaling on Railway](./scaling-railway.md)). Do not add a second API replica until the volume is gone.
+Canonical: **[media-r2.md](./media-r2.md)**. Bytes in R2, index in Postgres. Same R2 vars on FastAPI, user worker, and admin cron worker. `ASSETS_PUBLISH_BASE_URL` only when R2 is unset. Unmount `/data/assets` after a green deploy before adding an API replica.
 
 ### 8. Local development
 
@@ -101,7 +98,7 @@ Set `REDIS_URL=redis://localhost:6379` (or your local Redis) in all three.
 | Admin cron worker | New service, same build; start command: `arq app.worker.AdminCronWorkerSettings`; same env as web (no migrations). |
 | Admin web | New service, root `admin-web/`; Dockerfile + nginx; set `VITE_API_CLIENT_KEY`; add admin URL to API `CORS_ORIGINS`. |
 | Migrations | Run only on web deploy. |
-| Scaling | Web: 1+ replica. User worker: 1 to start. Admin cron worker: 1 for batch prefills. |
+| Scaling | Web: 1 replica until `/data/assets` is unmounted, then 2+ ([media-r2.md](./media-r2.md)). User worker: 1 to start. Admin cron worker: 1 for batch prefills. |
 | Cost | Pay for web + user worker + admin cron worker + Redis (+ DB). |
 
 Result: user-facing jobs and admin batch prefills run only in worker processes; the web API stays responsive for app users.

@@ -11,6 +11,7 @@ This directory contains comprehensive documentation for the Talivo project, incl
 - **[Refactor Hotspots](./refactor-roadmap-hotspots.md)** - Ranked large-file/coupling hotspots
 - **[API Flows](./api-flows.md)** - Sequence diagrams showing frontend-to-backend interactions
 - **[Development Guide](./development.md)** - Setup and development workflows
+- **[Media (R2)](./media-r2.md)** - Concept images / lemma audio: bytes in R2, index in Postgres, no `/data/assets`
 - **[Scaling on Railway](./scaling-railway.md)** - Replicas, worker, DB connections, and resource limits
 - **[App Store / Apple Developer Setup](./app-store-apple-developer-setup.md)** - Bundle ID, App ID, and Sign in with Apple
 - **[Play Store / Android release](./play-store-android-release.md)** - Signing, AAB build, and publishing Talivo to Google Play
@@ -28,6 +29,7 @@ This directory contains comprehensive documentation for the Talivo project, incl
 Use one canonical document per concern to avoid drift and documentation sprawl:
 
 - `architecture.md`: repository structure and layer boundaries
+- `media-r2.md`: object storage, media URLs, volume unmount, API replica gate
 - `api-flows.md`: request/response sequence examples
 - `refactor-boundaries.md`: extraction rules and layer contracts
 - `refactor-roadmap-hotspots.md`: ranked hotspot backlog
@@ -62,6 +64,7 @@ and is synced into app assets with:
 ### Manual Updates Required
 
 - `architecture.md` when folder boundaries or ownership seams change
+- `media-r2.md` when R2 keys, mtime columns, `/assets`, or replica gates change
 - `api-flows.md` when user-visible request sequences change
 - `refactor-roadmap-hotspots.md` when hotspot priorities change
 - `development.md` when setup/dev commands change
