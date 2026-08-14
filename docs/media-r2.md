@@ -5,7 +5,7 @@ Agents: read this before touching image/audio persist, `/assets`, or API replica
 
 ## Does production depend on `/data/assets`?
 
-**No, not in code.** When R2 credentials are set (`object_storage_enabled()`), FastAPI / workers / admin cron:
+**No.** When R2 credentials are set (`object_storage_enabled()`), FastAPI / workers / admin cron:
 
 - **put** bytes to Cloudflare R2
 - **stamp** Postgres (`concept.image_mtime` / `lemma.audio_mtime`)
@@ -14,7 +14,7 @@ Agents: read this before touching image/audio persist, `/assets`, or API replica
 
 Phones load `https://media.talivo.org/assets/...` from JSON. Old app builds that still hit Railway `/assets/{id}.jpg` get **404**.
 
-The Railway volume may still be **attached** until ops unmounts it. That is leftover disk, not a runtime dependency. Unmount after a green deploy (checklist below). Then a second API replica is allowed.
+`/data/assets` was **unmounted** from FastAPI (2026-08-14). The volume `archipelago-volume` still exists on Railway as leftover files; deleting it is optional cleanup, not required. A second API replica is allowed.
 
 Local pytest / unset R2 credentials still use disk + `/assets` (`ASSETS_PATH`). Do not point tests at production R2 (`api/tests/conftest.py` clears AWS keys).
 
@@ -98,13 +98,13 @@ Leave `ASSETS_PATH` unused (or clear it) after the volume is unmounted. Do not s
 
 ## Scaling further
 
-Volume mounts are **not shareable** across API replicas. That is why `/data/assets` blocked a second FastAPI copy. R2 + Postgres removes that constraint.
+Volume mounts are **not shareable** across API replicas. That is why `/data/assets` blocked a second FastAPI copy. It is unmounted; R2 + Postgres is the path.
 
-After unmount (ops, not a code change):
+To add a second API replica:
 
-1. Confirm JSON image/audio URLs are `https://media.talivo.org/...`, Ops `assets_n` stays flat (no Railway `/assets` traffic), and a new upload appears in the **bucket** only.
-2. Unmount `/data/assets` from FastAPI. Clear or ignore `ASSETS_PATH`.
-3. **Then** a second API replica is allowed.
+1. Confirm JSON image/audio URLs are `https://media.talivo.org/...` and Ops `assets_n` stays flat.
+2. Re-check connection math below.
+3. Set FastAPI replicas to 2. Redis must already be on (shared rate limits).
 
 Connection math (`pool_size=10` + `max_overflow=20` = **30** per process; Postgres `max_connections` **500** as of 2026-08-14):
 
@@ -124,7 +124,7 @@ Not this wave (do not add by default): Prometheus, generate quotas, extra API re
 
 - Preserve R2 key paths and JSON CDN URLs unless the task explicitly changes the contract.
 - When R2 is on, do not write `ASSETS_PATH`, glob `/data/assets`, or remount `StaticFiles` at `/assets`.
-- Do not add a second FastAPI replica until the volume is unmounted.
+- Do not remount `/data/assets` on FastAPI. Do not add a second FastAPI replica without re-checking connection math in this doc.
 - Do not run `python scripts/copy_assets_to_object_storage.py` against production unless the task says so (it mutates the bucket).
 - Language flags: git image only.
 - Profile photos: keep storing the relative `/assets/users/...` path; prefix at read.

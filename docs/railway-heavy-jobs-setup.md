@@ -61,7 +61,7 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
 
 ### 6. Scaling and cost
 
-- **Web**: 1 replica until `/data/assets` is unmounted; then 2+ is allowed. Size for normal request load. See [media-r2.md](./media-r2.md).
+- **Web**: 1 replica today; 2+ is allowed now that `/data/assets` is unmounted. Size for normal request load. See [media-r2.md](./media-r2.md).
 - **User worker**: Start with 1 replica; add more if the default queue backs up.
 - **Admin cron worker**: 1 replica is usually enough for batch prefills.
 - **Redis**: Small instance is usually enough. Upgrade if you store a lot of job metadata or admin cron logs.
@@ -69,7 +69,7 @@ When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-p
 
 ### 7. Assets / image storage
 
-Canonical: **[media-r2.md](./media-r2.md)**. Bytes in R2, index in Postgres. Same R2 vars on FastAPI, user worker, and admin cron worker. `ASSETS_PUBLISH_BASE_URL` only when R2 is unset. Unmount `/data/assets` after a green deploy before adding an API replica.
+Canonical: **[media-r2.md](./media-r2.md)**. Bytes in R2, index in Postgres. Same R2 vars on FastAPI, user worker, and admin cron worker. `ASSETS_PUBLISH_BASE_URL` only when R2 is unset. `/data/assets` is unmounted from FastAPI.
 
 ### 8. Local development
 
@@ -98,7 +98,7 @@ Set `REDIS_URL=redis://localhost:6379` (or your local Redis) in all three.
 | Admin cron worker | New service, same build; start command: `arq app.worker.AdminCronWorkerSettings`; same env as web (no migrations). |
 | Admin web | New service, root `admin-web/`; Dockerfile + nginx; set `VITE_API_CLIENT_KEY`; add admin URL to API `CORS_ORIGINS`. |
 | Migrations | Run only on web deploy. |
-| Scaling | Web: 1 replica until `/data/assets` is unmounted, then 2+ ([media-r2.md](./media-r2.md)). User worker: 1 to start. Admin cron worker: 1 for batch prefills. |
+| Scaling | Web: 1 replica today, 2+ allowed ([media-r2.md](./media-r2.md)). User worker: 1 to start. Admin cron worker: 1 for batch prefills. |
 | Cost | Pay for web + user worker + admin cron worker + Redis (+ DB). |
 
 Result: user-facing jobs and admin batch prefills run only in worker processes; the web API stays responsive for app users.

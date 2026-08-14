@@ -56,9 +56,8 @@ utility), or `controller` (persistent state) over inventing a new suffix.
 
 Bytes live in Cloudflare R2; Postgres `concept.image_mtime` / `lemma.audio_mtime`
 is the index. Phones load `https://media.talivo.org`. When R2 is on, do not
-read or write `/data/assets`, glob the volume, or mount `/assets`. Do not add
-a second API replica until that volume is unmounted. Contract and scaling:
-[`docs/media-r2.md`](docs/media-r2.md).
+read or write `/data/assets`, glob the volume, or mount `/assets`. `/data/assets`
+is unmounted from FastAPI. Contract and scaling: [`docs/media-r2.md`](docs/media-r2.md).
 
 ## Tests
 

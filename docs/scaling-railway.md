@@ -52,8 +52,8 @@ Verified 2026-08-14 on project `reliable-spontaneity` / production:
 - **Flashcard export:** the Railpack image has the Playwright Python package but **not** Chromium, and WeasyPrint is not a dependency. Production export falls back to **HTML**; the Flutter client already shares `.html`. Keep Chromium off the API box (RAM). Logs: `flashcard export backend=html|playwright|weasyprint`.
 - **Start command:** `alembic upgrade head && uvicorn ...`. Repo Alembic head is `154_media_mtime` (`concept.image_mtime` / `lemma.audio_mtime`). Production was `153_lemma_concept_lang_idx` as of 2026-08-14; re-check via `GET /api/v1/admin/ops` → `lemma_indexes` after deploys.
 - **Healthcheck:** path `/ready`, timeout 30s.
-- **Assets:** R2 is the source of truth. Volume still mounted at `/data/assets` until the post-deploy verify in **Assets (R2)** below; then unmount it.
-- **Connection math:** 1 API replica + 1 user worker + 1 admin worker, each `pool_size=10` / `max_overflow=20` → **up to 90** connections, plus short-lived cron. Postgres `max_connections` is **500** (verified 2026-08-14). A second API replica is allowed only after `/data/assets` is unmounted (see [media-r2.md](./media-r2.md)).
+- **Assets:** R2 is the source of truth. `/data/assets` was **unmounted** from FastAPI (volume `archipelago-volume` still exists, not deleted). A second API replica is now allowed; re-check connection math below.
+- **Connection math:** 1 API replica + 1 user worker + 1 admin worker, each `pool_size=10` / `max_overflow=20` → **up to 90** connections, plus short-lived cron. Postgres `max_connections` is **500** (verified 2026-08-14). A second API replica is allowed (2×30 + 2×30 = 120). Re-check this before adding more.
 - **Sentry:** `SENTRY_DSN` is set on FastAPI.
 
 ## Assets (R2)
@@ -61,7 +61,7 @@ Verified 2026-08-14 on project `reliable-spontaneity` / production:
 Canonical write-up: **[media-r2.md](./media-r2.md)**. Short version:
 
 - Bytes in Cloudflare R2; Postgres `concept.image_mtime` / `lemma.audio_mtime` is the index. JSON URLs are `https://media.talivo.org/assets/...?v={mtime}`. FastAPI does **not** mount `/assets` when R2 is on. Code does **not** depend on `/data/assets`.
-- The Railway volume may still be attached until ops unmounts it. After JSON URLs on the CDN look right, Ops `assets_n` stays low, and new uploads appear only in the bucket: **unmount** `/data/assets`, then a second API replica is allowed. Math: 2 APIs × 30 + 2 workers × 30 = 120 vs `max_connections` 500.
+- `/data/assets` is **unmounted** from FastAPI (2026-08-14). The unused volume `archipelago-volume` still exists as a leftover copy; do not delete unless you no longer want that backup. A second API replica is allowed. Math: 2 APIs × 30 + 2 workers × 30 = 120 vs `max_connections` 500.
 - Extra **user workers** are fine whenever Ops shows a waiting generate line (no volume required).
 - Local pytest / unset R2 credentials still use disk + `/assets`. `ASSETS_PUBLISH_BASE_URL` is only the worker fallback when R2 is unset.
 
