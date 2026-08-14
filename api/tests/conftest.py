@@ -36,6 +36,10 @@ else:
             pass
     _config.settings.database_url = f"sqlite:///{_test_db}"
 _config.settings.api_client_secret = ""  # So API key middleware skips in tests
+# Keep disk /assets behavior in pytest even if api/.env has R2 credentials.
+_config.settings.aws_s3_bucket = ""
+_config.settings.aws_access_key_id = ""
+_config.settings.aws_secret_access_key = ""
 
 import pytest
 from fastapi.testclient import TestClient

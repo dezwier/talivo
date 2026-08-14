@@ -1,15 +1,17 @@
 # Concept images and audio on Railway
 
-Concept images from the **app** are saved by POSTing to the **web API** upload endpoint (same as Flutter `ImageService.uploadConceptImage`). **Admin image prefill** runs on the **admin cron worker** and must set `ASSETS_PUBLISH_BASE_URL` so each generated image is POSTed to the web API volume.
+Production media lives in **Cloudflare R2** (`ASSETS_BASE_URL=https://media.talivo.org`). FastAPI does not mount `/assets` when R2 is configured. After JSON URLs on the CDN look right, **unmount** `/data/assets` (see [Scaling on Railway](./scaling-railway.md)).
+
+Local pytest / unset R2 credentials still use a volume + `/assets`. `ASSETS_PUBLISH_BASE_URL` is only the admin-cron fallback when R2 is unset.
 
 ## Admin image prefill (admin cron worker)
 
-Set on the **admin cron worker** service:
+Set on the **admin cron worker** (and FastAPI + user worker):
 
-- `ASSETS_PUBLISH_BASE_URL=https://archipelago-production.up.railway.app`
-- `API_CLIENT_SECRET` = same as web
+- `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL`
+- `ASSETS_BASE_URL=https://media.talivo.org`
 
-Without these, prefill logs `· OK` but `/assets/{id}.jpg` stays 404 on the web API.
+Without R2, prefill still needs `ASSETS_PUBLISH_BASE_URL` so JPEGs land on the web volume.
 
 ## Why you might see no concept images or audio in backups
 

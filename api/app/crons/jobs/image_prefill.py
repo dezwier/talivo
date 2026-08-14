@@ -25,7 +25,8 @@ Run from the api/ directory:
 On exit or KeyboardInterrupt, prints a concise summary (counts + cost). Per-image failures
 are logged and the run continues with the next candidate.
 
-Writes to ASSETS_PATH (e.g. Railway volume /data/assets). Does not fall back to repo assets/.
+Writes to R2 when object storage is configured; otherwise ASSETS_PATH
+(e.g. Railway volume /data/assets). Does not fall back to repo assets/.
 
 Locally with ASSETS_PATH=/data/assets in api/.env, the job auto-runs on Railway via SSH
 (``railway run`` does not mount volumes). Or use the wrapper script:
@@ -71,6 +72,7 @@ from app.utils.railway_remote import (
     should_delegate_to_railway_ssh,
     strip_railway_cli_flags,
 )
+from app.services.object_storage import object_storage_enabled
 from app.services.image_service import (
     concept_has_on_disk_image,
     concept_image_served_to_apps,
@@ -94,6 +96,8 @@ class ImagePrefillMisconfiguredError(Exception):
 
 def _require_web_publish_on_railway(*, dry_run: bool) -> None:
     if dry_run or not is_railway_runtime():
+        return
+    if object_storage_enabled():
         return
     if (settings.assets_publish_base_url or "").strip():
         return
@@ -349,18 +353,21 @@ def run(
     if priority_topics is not None:
         header_lines[0] = f"image_prefill — {format_topics_overview(session, priority_topics)}"
     header_lines.append(f"  database: {_db_target_line(settings.database_url)}")
-    try:
-        assets_root = ensure_concept_assets_directory()
-        header_lines.append(f"  assets: {assets_root}")
-    except OSError as exc:
-        header_lines.append(f"  assets: (not writable: {exc})")
-    publish_base = (settings.assets_publish_base_url or "").strip()
-    if publish_base:
-        header_lines.append(f"  publish-to-web: {publish_base}")
-    elif is_railway_runtime():
-        header_lines.append(
-            "  ERROR: ASSETS_PUBLISH_BASE_URL unset — images would only land on this worker"
-        )
+    if object_storage_enabled():
+        header_lines.append("  media: Cloudflare R2")
+    else:
+        try:
+            assets_root = ensure_concept_assets_directory()
+            header_lines.append(f"  assets: {assets_root}")
+        except OSError as exc:
+            header_lines.append(f"  assets: (not writable: {exc})")
+        publish_base = (settings.assets_publish_base_url or "").strip()
+        if publish_base:
+            header_lines.append(f"  publish-to-web: {publish_base}")
+        elif is_railway_runtime():
+            header_lines.append(
+                "  ERROR: ASSETS_PUBLISH_BASE_URL unset — images would only land on this worker"
+            )
     header_lines.append(f"  candidates: {n_candidates}")
     if priority_topics is not None:
         scope = "listed topics only" if topics_only is not None else "prioritize listed topics first"
@@ -458,7 +465,8 @@ def run(
             request = GenerateImageRequest(concept_id=concept_id)
             generated = False
             last_error = "unknown error"
-            image_path = get_concept_image_path(concept_id)
+            use_r2 = object_storage_enabled()
+            image_path = None if use_r2 else get_concept_image_path(concept_id)
             cancelled_mid_item = False
             for attempt in range(1, GENERATION_ATTEMPTS + 1):
                 if ctx.cancelled():
@@ -483,13 +491,18 @@ def run(
                         print("Cancelled by request.", flush=True)
                         cancelled_mid_item = True
                         break
-                    image_path = get_concept_image_path(concept_id)
+                    if not use_r2:
+                        image_path = get_concept_image_path(concept_id)
                     if concept_image_write_confirmed(concept_id):
                         generated = True
                         if cost_stats is not None and token_usage:
                             cost_stats.add_imagen_usage(token_usage)
                         break
-                    last_error = f"file missing at {image_path}"
+                    last_error = (
+                        "image missing after generate"
+                        if use_r2
+                        else f"file missing at {image_path}"
+                    )
                 except Exception as e:
                     last_error = str(e)
                     if attempt < GENERATION_ATTEMPTS:
@@ -587,17 +600,18 @@ def run_prefill_job(
     ):
         logging.getLogger(noisy_logger).setLevel(logging.CRITICAL)
 
-    try:
-        assets_root = ensure_concept_assets_directory()
-    except OSError as e:
-        print(f"ERROR: {e}", file=sys.stderr)
-        print(
-            "Unset ASSETS_PATH in api/.env for local-only assets, or run on Railway:\n"
-            "  ./scripts/run_image_prefill_on_railway.sh\n"
-            "  python -m app.crons.jobs.image_prefill --on-railway",
-            file=sys.stderr,
-        )
-        return 1
+    if not object_storage_enabled():
+        try:
+            ensure_concept_assets_directory()
+        except OSError as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            print(
+                "Unset ASSETS_PATH in api/.env for local-only assets, or run on Railway:\n"
+                "  ./scripts/run_image_prefill_on_railway.sh\n"
+                "  python -m app.crons.jobs.image_prefill --on-railway",
+                file=sys.stderr,
+            )
+            return 1
 
     cost_stats = LemmaGenerationRunStats()
     stats: dict[str, Any] = {

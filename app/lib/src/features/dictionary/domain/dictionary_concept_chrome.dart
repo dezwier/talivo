@@ -1,4 +1,3 @@
-import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 
@@ -57,13 +56,10 @@ class DictionaryConceptChrome {
     PendingCardSnapshot snapshot, {
     bool hasLocalImage = false,
   }) {
-    final assetPath = assetPathForConcept(snapshot.conceptId);
-    final showImage = hasLocalImage ||
-        ConceptImageCache.getMemoryImageBytes(assetPath) != null;
     return DictionaryConceptChrome(
       conceptId: snapshot.conceptId,
       userId: snapshot.userId,
-      imageAssetPath: showImage ? assetPath : null,
+      imageAssetPath: null,
       conceptTerm: snapshot.conceptTerm,
       conceptDescription: snapshot.conceptDescription,
       conceptAttribution: snapshot.conceptAttribution,
@@ -73,17 +69,8 @@ class DictionaryConceptChrome {
   }
 
   factory DictionaryConceptChrome.fromItem(PairedDictionaryItem item) {
-    final existingPath = item.imagePath1 ?? item.imageUrl;
-    final assetPath = existingPath != null && existingPath.trim().isNotEmpty
-        ? (existingPath.startsWith('/assets/')
-            ? existingPath
-            : assetPathForConcept(item.conceptId))
-        : (ConceptImageCache.getMemoryImageBytes(
-                  assetPathForConcept(item.conceptId),
-                ) !=
-                null
-            ? assetPathForConcept(item.conceptId)
-            : null);
+    final existingPath = (item.imagePath1 ?? item.imageUrl)?.trim() ?? '';
+    final assetPath = existingPath.isNotEmpty ? existingPath : null;
     return DictionaryConceptChrome(
       conceptId: item.conceptId,
       userId: item.userId,

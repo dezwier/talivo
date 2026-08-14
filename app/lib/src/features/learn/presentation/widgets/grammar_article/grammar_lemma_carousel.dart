@@ -51,6 +51,7 @@ class GrammarLemmaCarousel extends StatelessWidget {
             child: _GrammarLemmaCard(
               conceptId: lemma.conceptId,
               term: term,
+              imageUrl: lemma.imageUrl,
               captionStyle: captionStyle,
               onTap: null,
             ),
@@ -65,12 +66,14 @@ class _GrammarLemmaCard extends StatelessWidget {
   const _GrammarLemmaCard({
     required this.conceptId,
     required this.term,
+    required this.imageUrl,
     required this.captionStyle,
     required this.onTap,
   });
 
   final int conceptId;
   final String term;
+  final String? imageUrl;
   final TextStyle? captionStyle;
   final VoidCallback? onTap;
 
@@ -80,7 +83,7 @@ class _GrammarLemmaCard extends StatelessWidget {
 
     final item = PairedDictionaryItem(
       conceptId: conceptId,
-      imageUrl: '/assets/$conceptId.jpg',
+      imageUrl: imageUrl,
       cards: const [],
       topics: const [],
     );

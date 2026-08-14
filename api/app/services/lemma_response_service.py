@@ -55,7 +55,7 @@ def build_lemma_response(
         description=lemma.description,
         ipa=lemma.ipa,
         notes=lemma.notes,
-        audio_path=get_lemma_audio_url(lemma.id) if lemma.id is not None else None,
+        audio_path=get_lemma_audio_url(lemma.id, version=lemma.audio_mtime) if lemma.id is not None else None,
         entry_kind=lemma.entry_kind,
         lemma_word=(
             LemmaWordData(

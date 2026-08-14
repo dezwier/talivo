@@ -259,7 +259,7 @@ def create_concept_response(
     if topic_ids is None:
         topic_ids = populate_concept_topic_ids(concept, session)
     concept_dict = ConceptResponse.model_validate(concept).model_dump()
-    concept_dict["image_url"] = get_concept_image_url(concept.id)
+    concept_dict["image_url"] = get_concept_image_url(concept.id, version=concept.image_mtime)
     concept_dict["image_path_1"] = concept_dict["image_url"]
     concept_dict["topic_ids"] = topic_ids
     return ConceptResponse(**concept_dict)

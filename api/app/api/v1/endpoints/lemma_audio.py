@@ -6,7 +6,7 @@ import base64
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlmodel import Session, select
 
 from app.core.database import get_session
@@ -16,7 +16,10 @@ from app.services.audio_service import (
     generate_and_store_lemma_audio,
     get_audio_file_path,
     language_has_tts_support,
+    lemma_audio_bytes,
+    lemma_has_audio,
 )
+from app.services.object_storage import object_storage_enabled
 from app.core.exceptions import ValidationError
 from app.services.lemma_script_service import get_default_script_text_for_lemma
 
@@ -59,22 +62,33 @@ async def generate_lemma_audio(
             detail=f"Lemma with ID {request.lemma_id} not found"
         )
 
-    audio_path = get_audio_file_path(request.lemma_id)
-    if not request.force and audio_path.exists():
-        return FileResponse(
-            path=str(audio_path),
-            media_type="audio/mpeg",
-            filename=audio_path.name,
-        )
+    if not request.force and lemma_has_audio(request.lemma_id, lemma):
+        existing = lemma_audio_bytes(request.lemma_id)
+        if existing:
+            return Response(content=existing, media_type="audio/mpeg")
+        if not object_storage_enabled():
+            audio_path = get_audio_file_path(request.lemma_id)
+            if audio_path.exists():
+                return FileResponse(
+                    path=str(audio_path),
+                    media_type="audio/mpeg",
+                    filename=audio_path.name,
+                )
 
     async with _lazy_generation_lock(request.lemma_id):
         # Re-check after the lock — a concurrent request may have just generated.
-        if not request.force and audio_path.exists():
-            return FileResponse(
-                path=str(audio_path),
-                media_type="audio/mpeg",
-                filename=audio_path.name,
-            )
+        if not request.force and lemma_has_audio(request.lemma_id, lemma):
+            existing = lemma_audio_bytes(request.lemma_id)
+            if existing:
+                return Response(content=existing, media_type="audio/mpeg")
+            if not object_storage_enabled():
+                audio_path = get_audio_file_path(request.lemma_id)
+                if audio_path.exists():
+                    return FileResponse(
+                        path=str(audio_path),
+                        media_type="audio/mpeg",
+                        filename=audio_path.name,
+                    )
 
         default_term = (
             get_default_script_text_for_lemma(session, lemma.id)
@@ -106,15 +120,24 @@ async def generate_lemma_audio(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=str(exc),
             ) from exc
-        audio_path = get_audio_file_path(request.lemma_id)
         tts_input_header = base64.b64encode(tts_input_text.encode("utf-8")).decode("ascii")
-
-    return FileResponse(
-        path=str(audio_path),
-        media_type="audio/mpeg",
-        filename=audio_path.name,
-        headers={"X-TTS-Input-Text-Base64": tts_input_header},
-    )
+        headers = {"X-TTS-Input-Text-Base64": tts_input_header}
+        stored = lemma_audio_bytes(request.lemma_id)
+        if stored:
+            return Response(content=stored, media_type="audio/mpeg", headers=headers)
+        if not object_storage_enabled():
+            audio_path = get_audio_file_path(request.lemma_id)
+            if audio_path.exists():
+                return FileResponse(
+                    path=str(audio_path),
+                    media_type="audio/mpeg",
+                    filename=audio_path.name,
+                    headers=headers,
+                )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Audio was generated but could not be read",
+        )
 
 
 @router.post("/generate-for-concept")

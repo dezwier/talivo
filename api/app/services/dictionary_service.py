@@ -500,7 +500,7 @@ def build_paired_dictionary_items(
                 lemmas=visible_lemmas_list,
                 source_lemma=source_lemma_response,
                 target_lemma=target_lemma_response,
-                image_url=get_concept_image_url(concept.id),
+                image_url=get_concept_image_url(concept.id, version=concept.image_mtime),
                 concept_term=concept.term if concept.term and concept.term.strip() else None,
                 concept_description=concept.description if concept.description and concept.description.strip() else None,
                 concept_attribution=concept.attribution if concept.attribution and concept.attribution.strip() else None,

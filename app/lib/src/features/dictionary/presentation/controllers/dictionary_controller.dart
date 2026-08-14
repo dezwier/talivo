@@ -6,7 +6,6 @@ import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
-import 'package:archipelago/src/core/images/concept_image_cache.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_concept_chrome.dart';
 import 'package:archipelago/src/features/dictionary/domain/dictionary_sort_language.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
@@ -711,30 +710,6 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         updated = stableBase
             .withLemmaPayloadFrom(updated)
             .mergeConceptMetadataFrom(updated);
-      } else {
-        final assetPath =
-            DictionaryConceptChrome.assetPathForConcept(conceptId);
-        if ((updated.imageUrl ?? updated.imagePath1 ?? '').trim().isEmpty &&
-            ConceptImageCache.getMemoryImageBytes(assetPath) != null) {
-          updated = PairedDictionaryItem(
-            conceptId: updated.conceptId,
-            userId: updated.userId,
-            cards: updated.cards,
-            sourceCard: updated.sourceCard,
-            targetCard: updated.targetCard,
-            imagePath1: assetPath,
-            imageUrl: assetPath,
-            conceptTerm: updated.conceptTerm,
-            conceptDescription: updated.conceptDescription,
-            conceptAttribution: updated.conceptAttribution,
-            photoCreatedAt: updated.photoCreatedAt,
-            topicName: updated.topicName,
-            topicId: updated.topicId,
-            topicDescription: updated.topicDescription,
-            topicIcon: updated.topicIcon,
-            topics: updated.topics,
-          );
-        }
       }
       final exists =
           _stateController.pairedItems.any((e) => e.conceptId == conceptId);

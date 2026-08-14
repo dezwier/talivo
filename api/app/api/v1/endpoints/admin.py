@@ -264,7 +264,7 @@ async def admin_concepts_list(
                 ConceptAdminLemmaSummary(**row)
                 for row in lemmas_by_concept.get(concept.id, [])
             ],
-            image_url=get_concept_image_url(concept.id),
+            image_url=get_concept_image_url(concept.id, version=concept.image_mtime),
             topics=[
                 ConceptAdminTopicSummary(**row)
                 for row in topics_by_concept.get(concept.id, [])

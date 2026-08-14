@@ -16,6 +16,7 @@ from app.services.filter_service_visibility import (
 from app.services.image_service import get_concept_ids_with_images
 from app.services.audio_service import get_lemma_ids_with_audio
 from app.services.lemma_script_service import build_default_script_text_subquery
+from app.services.object_storage import object_storage_enabled
 from app.services.platform_config import get_leitner_graduation_bin
 
 
@@ -88,8 +89,14 @@ def count_concepts_without_topic(session, filter_config: FilterConfig) -> int:
 
 
 def apply_has_images_filter(query, has_images: Optional[int]):
-    """Apply has_images filter to concept query (based on image file existence on disk)."""
+    """Apply has_images filter (Postgres mtime when R2 is on, else disk glob)."""
     if has_images is None:
+        return query
+    if object_storage_enabled():
+        if has_images == 1:
+            return query.where(Concept.image_mtime.isnot(None))
+        if has_images == 0:
+            return query.where(Concept.image_mtime.is_(None))
         return query
     ids_with_images = get_concept_ids_with_images()
     if has_images == 1:
@@ -117,12 +124,32 @@ def build_audio_lemma_subquery(visible_language_codes: List[str], lemma_ids_with
 
 
 def apply_has_audio_filter(query, has_audio: Optional[int], visible_language_codes: Optional[List[str]]):
-    """Apply has_audio filter to concept query.
-    
-    Audio is determined by lemma audio file existence on disk. If visible_language_codes
-    is provided, checks that ALL visible languages have audio. Otherwise checks if any lemma has audio.
-    """
+    """Apply has_audio filter (Postgres mtime when R2 is on, else disk glob)."""
     if has_audio is None:
+        return query
+
+    if object_storage_enabled():
+        if visible_language_codes and len(visible_language_codes) > 0:
+            audio_lemma_subquery = (
+                select(Lemma.concept_id)
+                .where(
+                    Lemma.language_code.in_(visible_language_codes),
+                    Lemma.audio_mtime.isnot(None),
+                )
+                .group_by(Lemma.concept_id)
+                .having(
+                    func.count(func.distinct(Lemma.language_code))
+                    == len(visible_language_codes)
+                )
+            )
+        else:
+            audio_lemma_subquery = (
+                select(Lemma.concept_id).where(Lemma.audio_mtime.isnot(None)).distinct()
+            )
+        if has_audio == 1:
+            return query.where(Concept.id.in_(audio_lemma_subquery))
+        if has_audio == 0:
+            return query.where(~Concept.id.in_(audio_lemma_subquery))
         return query
 
     lemma_ids_with_audio = get_lemma_ids_with_audio()

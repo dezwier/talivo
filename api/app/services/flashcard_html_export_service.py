@@ -187,7 +187,7 @@ def build_sides(
             continue
 
         image_base64: Optional[str] = None
-        concept_image_url = get_concept_image_url(concept.id)
+        concept_image_url = get_concept_image_url(concept.id, version=concept.image_mtime)
         if concept_image_url:
             img_data = download_image(concept_image_url)
             if img_data:

@@ -1,13 +1,13 @@
 """S3-compatible object storage (Cloudflare R2) for public media.
 
-Empty credentials keep today's volume + /assets behavior. Dual-write uploads
-are best-effort: a failed put is logged and does not fail the learner request
-when the local file was saved.
+Empty credentials keep today's volume + /assets behavior. When configured,
+puts are required for new media and the volume is not the source of truth.
 """
 from __future__ import annotations
 
 import logging
-from typing import Optional
+from datetime import datetime
+from typing import Iterator, Optional, Tuple
 from urllib.parse import urlparse
 
 from app.core.config import settings
@@ -132,6 +132,56 @@ def put_public_bytes(asset_path: str, data: bytes, content_type: Optional[str] =
         CacheControl=CACHE_CONTROL,
     )
     logger.info("Uploaded %s to object storage (%s bytes)", key, len(data))
+
+
+def get_object_bytes(asset_path: str) -> Optional[bytes]:
+    if not object_storage_enabled():
+        return None
+    key = object_key_from_asset_path(asset_path)
+    try:
+        resp = _s3_client().get_object(Bucket=settings.aws_s3_bucket.strip(), Key=key)
+        body = resp.get("Body")
+        if body is None:
+            return None
+        return body.read()
+    except Exception:
+        return None
+
+
+def delete_object(asset_path: str) -> bool:
+    if not object_storage_enabled():
+        return False
+    key = object_key_from_asset_path(asset_path)
+    try:
+        _s3_client().delete_object(Bucket=settings.aws_s3_bucket.strip(), Key=key)
+        return True
+    except Exception:
+        logger.warning("Object storage delete failed for %s", asset_path, exc_info=True)
+        return False
+
+
+def iter_object_listings(prefix: str = "assets/") -> Iterator[Tuple[str, Optional[datetime]]]:
+    """Yield (key, last_modified) for keys under prefix."""
+    if not object_storage_enabled():
+        return
+    client = _s3_client()
+    bucket = settings.aws_s3_bucket.strip()
+    token: Optional[str] = None
+    while True:
+        kwargs: dict = {"Bucket": bucket, "Prefix": prefix}
+        if token:
+            kwargs["ContinuationToken"] = token
+        resp = client.list_objects_v2(**kwargs)
+        for obj in resp.get("Contents") or []:
+            key = obj.get("Key")
+            if not key:
+                continue
+            yield str(key), obj.get("LastModified")
+        if not resp.get("IsTruncated"):
+            break
+        token = resp.get("NextContinuationToken")
+        if not token:
+            break
 
 
 def mirror_asset_best_effort(

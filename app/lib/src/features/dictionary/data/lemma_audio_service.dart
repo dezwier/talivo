@@ -69,6 +69,11 @@ class LemmaAudioService {
     void Function(String url)? onAudioBackfilled,
   }) async {
     final trimmed = audioPath?.trim() ?? '';
+    if (!forceRegenerate &&
+        (trimmed.startsWith('http://') || trimmed.startsWith('https://'))) {
+      await _playUrl(trimmed, lemmaId);
+      return null;
+    }
     final audio = await _fetchAudio(
       lemmaId: lemmaId,
       term: term,
@@ -125,6 +130,27 @@ class LemmaAudioService {
       ttsInputText: ttsInputText,
       termOverrideSent: shouldSendTermOverride ? normalizedTerm : null,
     );
+  }
+
+  static Future<void> _playUrl(String url, int lemmaId) async {
+    _ensureListener();
+    _resolve();
+
+    final completer = Completer<void>();
+    _completer = completer;
+    _activeLemmaId = lemmaId;
+    playingLemmaIdNotifier.value = lemmaId;
+
+    try {
+      await _player.play(UrlSource(url)).timeout(_playStartTimeout);
+    } catch (e, st) {
+      if (!identical(_completer, completer)) return completer.future;
+      if (kDebugMode) {
+        debugPrint('LemmaAudioService.play url error: $e\n$st');
+      }
+      _resolve(error: e);
+    }
+    return completer.future;
   }
 
   static Future<void> _play(Uint8List bytes, int lemmaId) async {

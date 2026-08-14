@@ -42,6 +42,7 @@ class Lemma(SQLModel, table=True):
     status: Optional[str] = None  # Status of the lemma
     source: Optional[str] = None  # Source of the lemma data
     notes: Optional[str] = None  # Additional notes for the lemma
+    audio_mtime: Optional[int] = None  # Unix seconds; null = no lemma audio
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: Optional[datetime] = None
 
