@@ -5,9 +5,12 @@ class _DictionaryZeroHeightMeasureDelegate extends SingleChildLayoutDelegate {
   @override
   Size getSize(BoxConstraints constraints) => Size(constraints.maxWidth, 0);
 
+  /// Intrinsic height only. Passing the parent's max height would let [Align] /
+  /// [SingleChildScrollView] expand to the lesson [Expanded] region and latch a
+  /// stretched shell that no longer flips.
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      constraints;
+      BoxConstraints(maxWidth: constraints.maxWidth);
 
   @override
   Offset getPositionForChild(Size size, Size childSize) => Offset.zero;
@@ -119,7 +122,18 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
           changed = true;
         }
       }
-      if (changed) _mutateDictionaryItemState(() {});
+      if (changed) {
+        _asymMeasureRetries = 0;
+        _mutateDictionaryItemState(() {});
+        return;
+      }
+      final missingFront = fh == null || fh <= 0;
+      if (missingFront &&
+          _asymMeasureRetries <
+              _DictionaryItemWidgetState._kAsymMeasureMaxRetries) {
+        _asymMeasureRetries++;
+        _scheduleAsymmetricMeasure();
+      }
     });
   }
 

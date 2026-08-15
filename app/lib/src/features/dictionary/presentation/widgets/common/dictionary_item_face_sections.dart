@@ -51,6 +51,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
             compactBackBottomPadding,
           ),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (widget.showConceptInfo &&
@@ -137,9 +138,13 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
         standardBackBottomPadding: standardBackBottomPadding,
         testingImmersionBottomSpacing: testingImmersionBottomSpacing,
       );
+      // Only fill a measured shell. Before measure, a lesson [Expanded] parent
+      // reports leftover viewport height and would stretch the image (and steal
+      // flip taps via the inner [SingleChildScrollView]).
       final compressImageInBoundedHub = widget.useHubScrollableFaces &&
           includeTutorialWrappers &&
-          !useCompactBackImageLayout;
+          !useCompactBackImageLayout &&
+          _hubCardFixedHeight() != null;
       if (compressImageInBoundedHub) {
         return LayoutBuilder(
           builder: (context, constraints) {
@@ -174,6 +179,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                   Flexible(
                     fit: FlexFit.loose,
                     child: SingleChildScrollView(
+                      physics: const NeverScrollableScrollPhysics(),
                       child: textBelowImage,
                     ),
                   ),
@@ -206,6 +212,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                 Flexible(
                   fit: FlexFit.loose,
                   child: SingleChildScrollView(
+                    physics: const NeverScrollableScrollPhysics(),
                     child: textBelowImage,
                   ),
                 ),
@@ -221,6 +228,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
       );
     }
     return Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (widget.showConceptInfo)
@@ -246,26 +254,16 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
     required double imageAspectRatio,
     required Widget textBelowImage,
   }) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final content = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: imageAspectRatio,
-              child: _buildCollectorImage(context),
-            ),
-            textBelowImage,
-          ],
-        );
-        if (!constraints.maxHeight.isFinite) return content;
-        return SingleChildScrollView(
-          child: SizedBox(
-            width: constraints.maxWidth,
-            child: content,
-          ),
-        );
-      },
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(
+          aspectRatio: imageAspectRatio,
+          child: _buildCollectorImage(context),
+        ),
+        textBelowImage,
+      ],
     );
   }
 
@@ -285,6 +283,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
         standardBackBottomPadding,
       ),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (widget.showConceptInfo &&
