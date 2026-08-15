@@ -13,6 +13,12 @@ def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
     assert job.schedule == "15 0 * * *"
 
 
+def test_media_mtime_backfill_yaml_is_disabled():
+    job = next(j for j in load_cron_config().jobs if j.id == "media_mtime_backfill")
+    assert job.enabled is False
+    assert job.schedule == "0 3 * * *"
+
+
 def test_daily_schedule_matches_only_0015_utc():
     schedule = "15 0 * * *"
     utc = timezone.utc

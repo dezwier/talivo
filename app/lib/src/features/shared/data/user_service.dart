@@ -4,99 +4,16 @@ import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/common_widgets/time_frame_selector.dart';
 import 'package:archipelago/src/features/community/domain/leaderboard_entry.dart';
 
-/// User with statistics for leaderboard display
-class UserWithStats {
-  final User user;
-  final String? topLanguage; // Language code with most words
-  final int topLanguageLemmaCount;
-  final int topLanguageWordsCount;
-  final int totalWordsLearned;
-  final List<UserLanguageStat> languageStats;
-
-  UserWithStats({
-    required this.user,
-    this.topLanguage,
-    this.topLanguageLemmaCount = 0,
-    this.topLanguageWordsCount = 0,
-    this.totalWordsLearned = 0,
-    this.languageStats = const [],
-  });
-
-  factory UserWithStats.fromJson(Map<String, dynamic> json) {
-    final userJson = json['user'] as Map<String, dynamic>;
-    final languageStatsJson = json['language_stats'] as List<dynamic>? ?? [];
-    
-    return UserWithStats(
-      user: User.fromJson(userJson),
-      topLanguage: json['top_language'] as String?,
-      topLanguageLemmaCount: json['top_language_lemma_count'] as int? ?? 0,
-      topLanguageWordsCount: json['top_language_words_count'] as int? ?? 0,
-      totalWordsLearned: json['total_words_learned'] as int? ?? 0,
-      languageStats: languageStatsJson
-          .map((stat) => UserLanguageStat.fromJson(stat as Map<String, dynamic>))
-          .toList(),
-    );
-  }
-}
-
-/// Statistics for a user's language
-class UserLanguageStat {
-  final String languageCode;
-  final int lemmaCount;
-  final int uniqueWordsCount;
-
-  UserLanguageStat({
-    required this.languageCode,
-    required this.lemmaCount,
-    required this.uniqueWordsCount,
-  });
-
-  factory UserLanguageStat.fromJson(Map<String, dynamic> json) {
-    return UserLanguageStat(
-      languageCode: json['language_code'] as String,
-      lemmaCount: json['lemma_count'] as int? ?? 0,
-      uniqueWordsCount: json['unique_words_count'] as int? ?? 0,
-    );
-  }
-}
-
 class UserService {
   static Future<User?> getUserById(int userId) async {
     try {
-      final data = await ApiClient().get('/users/$userId') as Map<String, dynamic>;
+      final data =
+          await ApiClient().get('/users/$userId') as Map<String, dynamic>;
       return User.fromJson(data);
     } on ApiException {
       return null;
     } catch (_) {
       return null;
-    }
-  }
-
-  /// Get all users with their statistics, sorted by total words learned.
-  /// Returns a map with 'success' boolean and either 'users' list or 'message' error.
-  static Future<Map<String, dynamic>> getAllUsers() async {
-    try {
-      // Users endpoint doesn't require authentication (public leaderboard)
-      final data = await ApiClient().get('/users') as Map<String, dynamic>;
-      final usersList = data['users'] as List<dynamic>;
-      final users = usersList
-          .map((userJson) => UserWithStats.fromJson(userJson as Map<String, dynamic>))
-          .toList();
-      
-      return {
-        'success': true,
-        'users': users,
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Network error: ${e.toString()}',
-      };
     }
   }
 
@@ -123,9 +40,10 @@ class UserService {
       ) as Map<String, dynamic>;
       final entriesList = data['entries'] as List<dynamic>;
       final entries = entriesList
-          .map((entryJson) => LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
+          .map((entryJson) =>
+              LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
           .toList();
-      
+
       return {
         'success': true,
         'entries': entries,
@@ -173,16 +91,17 @@ class UserService {
       if (languageCodes != null && languageCodes.isNotEmpty) {
         queryParams['language_codes'] = languageCodes.join(',');
       }
-      
+
       final data = await ApiClient().get(
         '/users/leaderboard/cards-made',
         queryParameters: queryParams,
       ) as Map<String, dynamic>;
       final entriesList = data['entries'] as List<dynamic>;
       final entries = entriesList
-          .map((entryJson) => LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
+          .map((entryJson) =>
+              LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
           .toList();
-      
+
       return {
         'success': true,
         'entries': entries,
@@ -237,7 +156,8 @@ class UserService {
       ) as Map<String, dynamic>;
       final entriesList = data['entries'] as List<dynamic>;
       final entries = entriesList
-          .map((entryJson) => LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
+          .map((entryJson) =>
+              LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
           .toList();
 
       return {
@@ -294,7 +214,8 @@ class UserService {
       ) as Map<String, dynamic>;
       final entriesList = data['entries'] as List<dynamic>;
       final entries = entriesList
-          .map((entryJson) => LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
+          .map((entryJson) =>
+              LeaderboardEntry.fromJson(entryJson as Map<String, dynamic>))
           .toList();
 
       return {
@@ -318,4 +239,3 @@ class UserService {
     }
   }
 }
-

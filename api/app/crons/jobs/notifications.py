@@ -20,7 +20,7 @@ from app.services.cards_due_notification_service import (
     has_unread_cards_due_notification,
 )
 from app.services.platform_config import get_cards_due_notify_threshold
-from app.services.due_cards_count_service import get_due_cards_count
+from app.services.due_cards_count_service import get_due_cards_counts_batch
 from app.services.push_service import (
     send_cards_due_push,
     send_daily_reminder_push,
@@ -65,6 +65,7 @@ def run_cards_due_notifications(session: Session) -> int:
             User.lang_learning != "",
         )
     ).all()
+    due_counts = get_due_cards_counts_batch(session)
     notified = 0
     scanned = 0
     pending = 0
@@ -78,7 +79,7 @@ def run_cards_due_notifications(session: Session) -> int:
     for user in users:
         try:
             scanned += 1
-            current = get_due_cards_count(session, user.id)
+            current = due_counts.get(user.id, 0)
             dismissed = dismiss_stale_cards_due_notifications(session, user.id, current)
             last = getattr(user, "last_known_due_cards_count", None)
 
@@ -95,13 +96,6 @@ def run_cards_due_notifications(session: Session) -> int:
                 last <= threshold - 1
                 and current >= threshold
             )
-            if crossed_threshold:
-                # Re-check immediately before notifying (user may have reviewed since count query).
-                current = get_due_cards_count(session, user.id)
-                crossed_threshold = current >= threshold
-                if current < threshold:
-                    dismiss_stale_cards_due_notifications(session, user.id, current)
-
             if crossed_threshold:
                 # One Settings toggle gates both in-app and push for cards due.
                 if getattr(user, "push_cards_due_enabled", False):

@@ -91,7 +91,7 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   children: [
                     const AppLogo(
                       assetPath: 'assets/images/app_logo_transparant.png',
-                      width: 40,
+                      width: 72,
                       height: 40,
                     ),
                     const SizedBox(width: 12),

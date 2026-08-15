@@ -76,6 +76,25 @@ def make_pending_grammar_breakdown_status(
     }
 
 
+def make_pending_lemma_audio_status(
+    *,
+    job_id: str,
+    lemma_id: int,
+    created_at: datetime,
+) -> Dict[str, Any]:
+    return {
+        "job_id": job_id,
+        "status": "pending",
+        "job_type": "lemma_audio",
+        "lemma_id": lemma_id,
+        "created_at": created_at.isoformat(),
+        "started_at": None,
+        "completed_at": None,
+        "result": None,
+        "error": None,
+    }
+
+
 def make_pending_image_status(
     *,
     job_id: str,

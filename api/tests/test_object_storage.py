@@ -312,3 +312,15 @@ def test_backfill_stamps_null_mtimes_only(monkeypatch):
             datetime(2024, 1, 3, tzinfo=timezone.utc).timestamp()
         )
         assert session.get(Lemma, ids[3]).audio_mtime == 222
+
+
+def test_backfill_skips_listing_when_no_null_mtimes(monkeypatch):
+    _enable_r2(monkeypatch)
+    with patch("app.services.media_backfill._any_null_mtime", return_value=False):
+        with patch("app.services.media_backfill.iter_object_listings") as listing:
+            from app.services.media_backfill import backfill_media_mtimes
+
+            stats = backfill_media_mtimes()
+    listing.assert_not_called()
+    assert stats.get("skipped") is True
+    assert stats.get("reason") == "no_null_mtimes"

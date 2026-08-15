@@ -1,8 +1,8 @@
 // ignore_for_file: avoid_print
 //
 // Generates Android adaptive launcher icons with separate light/dark foregrounds.
-// Foreground: T logo on transparent background (no square frame).
-// Background: solid theme color so the system mask shows only the T.
+// Foreground: full Talivo wordmark (T + alivo) on transparent background.
+// Background: solid theme color so the system mask shows the wordmark.
 //
 // Run from app directory: dart run tool/generate_android_launcher_day_night.dart
 

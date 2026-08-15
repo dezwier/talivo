@@ -8,29 +8,26 @@ from typing import Optional
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.models import User
-from app.schemas.auth import UserResponse
-from app.services.object_storage import public_asset_url
-from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame, UsersResponse
+from app.schemas.auth import PublicUserResponse
+from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse, TimeFrame
 from app.schemas.trophy import TrophyResponse, TrophiesResponse
 from app.services.user_service import (
     count_users,
-    get_all_users,
     get_users_by_ids,
-    get_user_stats_data,
     list_users_sorted_by_username,
-    process_user_stats,
     get_cards_made_leaderboard_data,
     get_cards_learned_leaderboard_data,
     get_graduated_leaderboard_data,
     get_time_frame_range,
     get_trophies_for_user,
+    public_user_response,
 )
 from app.services.subscription_service import get_subscriber_user_ids
 
 
 router = APIRouter(prefix="/users", tags=["users"])
 
-@router.get("/{user_id:int}", response_model=UserResponse)
+@router.get("/{user_id:int}", response_model=PublicUserResponse)
 async def get_user_by_id(
     user_id: int,
     session: Session = Depends(get_session),
@@ -40,24 +37,7 @@ async def get_user_by_id(
         from fastapi import HTTPException, status
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
     subscriber_ids = get_subscriber_user_ids(session, [user.id])
-    return UserResponse(
-        id=user.id,
-        username=user.username,
-        email=user.email,
-        lang_native=user.lang_native,
-        lang_learning=user.lang_learning,
-        created_at=user.created_at.isoformat(),
-        full_name=user.full_name,
-        image_url=public_asset_url(user.image_url),
-        leitner_interval_start=user.leitner_interval_start,
-        daily_goal=user.daily_goal,
-        is_subscriber=user.id in subscriber_ids,
-        is_admin=user.is_admin,
-        timezone=user.timezone,
-        trophy_write_count=getattr(user, "trophy_write_count", 0),
-        trophy_learn_count=getattr(user, "trophy_learn_count", 0),
-        trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
-    )
+    return public_user_response(user, is_subscriber=user.id in subscriber_ids)
 
 
 @router.get("/me/trophies", response_model=TrophiesResponse)
@@ -104,31 +84,6 @@ async def get_user_trophies(
     )
 
 
-@router.get("", response_model=UsersResponse)
-async def get_users(
-    session: Session = Depends(get_session)
-):
-    """
-    Get all users with their statistics, sorted by total words learned (descending).
-    
-    Returns users with:
-    - User information
-    - Top language (language with most words)
-    - Lemma and word counts for top language
-    - Total words learned across all languages
-    """
-    # Get all users
-    users = get_all_users(session)
-    
-    # Get all stats for all users
-    stats_results, words_results = get_user_stats_data(session)
-    
-    # Process stats and build responses
-    users_with_stats = process_user_stats(session, users, stats_results, words_results)
-    
-    return UsersResponse(users=users_with_stats)
-
-
 @router.get("/list", response_model=LeaderboardResponse)
 async def get_all_users_list(
     page: int = Query(1, ge=1, description="Page number (1-based)"),
@@ -161,23 +116,8 @@ async def get_all_users_list(
     # Create leaderboard entries (using rank as index)
     leaderboard_entries = []
     for idx, user in enumerate(paginated_users, start=start_idx + 1):
-        user_response = UserResponse(
-            id=user.id,
-            username=user.username,
-            email=user.email,
-            lang_native=user.lang_native,
-            lang_learning=user.lang_learning,
-            created_at=user.created_at.isoformat(),
-            full_name=user.full_name,
-            image_url=public_asset_url(user.image_url),
-            leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal,
-            is_subscriber=user.id in subscriber_ids,
-            is_admin=user.is_admin,
-            timezone=user.timezone,
-            trophy_write_count=getattr(user, "trophy_write_count", 0),
-            trophy_learn_count=getattr(user, "trophy_learn_count", 0),
-            trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
+        user_response = public_user_response(
+            user, is_subscriber=user.id in subscriber_ids
         )
         leaderboard_entries.append(
             LeaderboardEntry(
@@ -250,23 +190,8 @@ async def get_cards_made_leaderboard(
     for user in users:
         count = user_counts.get(user.id, 0)
         if count > 0:
-            user_response = UserResponse(
-                id=user.id,
-                username=user.username,
-                email=user.email,
-                lang_native=user.lang_native,
-                lang_learning=user.lang_learning,
-                created_at=user.created_at.isoformat(),
-                full_name=user.full_name,
-                image_url=public_asset_url(user.image_url),
-                leitner_interval_start=user.leitner_interval_start,
-                daily_goal=user.daily_goal,
-                is_subscriber=user.id in subscriber_ids,
-                is_admin=user.is_admin,
-                timezone=user.timezone,
-                trophy_write_count=getattr(user, "trophy_write_count", 0),
-                trophy_learn_count=getattr(user, "trophy_learn_count", 0),
-                trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
+            user_response = public_user_response(
+                user, is_subscriber=user.id in subscriber_ids
             )
             entries.append({
                 'user': user_response,
@@ -325,23 +250,8 @@ def _build_leaderboard_response(
     for user in users:
         count = user_counts.get(user.id, 0)
         if count > 0:
-            user_response = UserResponse(
-                id=user.id,
-                username=user.username,
-                email=user.email,
-                lang_native=user.lang_native,
-                lang_learning=user.lang_learning,
-                created_at=user.created_at.isoformat(),
-                full_name=user.full_name,
-                image_url=public_asset_url(user.image_url),
-                leitner_interval_start=user.leitner_interval_start,
-                daily_goal=user.daily_goal,
-                is_subscriber=user.id in subscriber_ids,
-                is_admin=user.is_admin,
-                timezone=user.timezone,
-                trophy_write_count=getattr(user, "trophy_write_count", 0),
-                trophy_learn_count=getattr(user, "trophy_learn_count", 0),
-                trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
+            user_response = public_user_response(
+                user, is_subscriber=user.id in subscriber_ids
             )
             entries.append({"user": user_response, "count": count})
     entries.sort(key=lambda x: x["count"], reverse=True)

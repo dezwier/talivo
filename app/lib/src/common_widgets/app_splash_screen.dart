@@ -18,8 +18,8 @@ class AppSplashScreen extends StatelessWidget {
       child: const Center(
         child: AppLogo(
           assetPath: _logoPath,
-          width: 120,
-          height: 96,
+          width: 240,
+          height: 120,
         ),
       ),
     );

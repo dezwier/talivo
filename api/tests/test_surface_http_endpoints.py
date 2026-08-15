@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import uuid
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -138,6 +139,40 @@ def test_lemma_audio_generate_returns_existing_file(client: TestClient, test_use
     )
     assert r.status_code == 200
     assert "audio" in r.headers.get("content-type", "")
+
+
+def test_lemma_audio_generate_miss_enqueues_when_redis(client: TestClient, test_user):
+    user, _ = test_user
+    with Session(engine) as session:
+        concept = Concept(user_id=user.id, term=f"aud_{uuid.uuid4().hex[:8]}")
+        session.add(concept)
+        session.flush()
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            entry_kind="word",
+            description="d",
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        lid = lemma.id
+
+    with patch(
+        "app.api.v1.endpoints.lemma_audio.jq.enqueue_lemma_audio_job",
+        new_callable=AsyncMock,
+        return_value="audio-job-1",
+    ):
+        r = client.post(
+            "/api/v1/lemma-audio/generate",
+            json={"lemma_id": lid, "force": True, "term": "hello"},
+        )
+    assert r.status_code == 202
+    body = r.json()
+    assert body["job_id"] == "audio-job-1"
+    assert body["status"] == "pending"
 
 
 def test_lemma_audio_generate_for_concept_empty(client: TestClient):

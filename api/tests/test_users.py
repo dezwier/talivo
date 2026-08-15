@@ -50,6 +50,20 @@ def test_get_users_list_paginates_in_sql(client: TestClient):
     second_data = second.json()
     assert len(second_data["entries"]) == 1
     assert second_data["entries"][0]["user"]["id"] != first_data["entries"][0]["user"]["id"]
+    assert "email" not in second_data["entries"][0]["user"]
+    assert "is_admin" not in second_data["entries"][0]["user"]
+    assert "push_cards_due_enabled" not in second_data["entries"][0]["user"]
+
+
+def test_get_user_by_id_omits_email(client: TestClient, test_user):
+    user, _ = test_user
+    response = client.get(f"/api/v1/users/{user.id}")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["id"] == user.id
+    assert data["username"] == user.username
+    assert "email" not in data
+    assert "is_admin" not in data
 
 
 def test_get_leaderboard_cards_made_returns_200(client: TestClient):

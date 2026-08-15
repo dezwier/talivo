@@ -47,7 +47,7 @@ class User {
     return User(
       id: json['id'] as int,
       username: json['username'] as String,
-      email: json['email'] as String,
+      email: json['email'] as String? ?? '',
       langNative: json['lang_native'] as String,
       langLearning: _parseLangLearning(json['lang_learning']),
       createdAt: json['created_at'] as String,
@@ -58,12 +58,15 @@ class User {
       isSubscriber: json['is_subscriber'] as bool? ?? false,
       isAdmin: json['is_admin'] as bool? ?? false,
       timezone: json['timezone'] as String?,
-      pushCardCreationEnabled: json['push_card_creation_enabled'] as bool? ?? true,
+      pushCardCreationEnabled:
+          json['push_card_creation_enabled'] as bool? ?? true,
       pushCardsDueEnabled: json['push_cards_due_enabled'] as bool? ?? true,
-      pushDailyReminderEnabled: json['push_daily_reminder_enabled'] as bool? ?? true,
+      pushDailyReminderEnabled:
+          json['push_daily_reminder_enabled'] as bool? ?? true,
       pushTrophyEnabled: json['push_trophy_enabled'] as bool? ?? true,
       pushSharingEnabled: json['push_sharing_enabled'] as bool? ?? true,
-      pushFriendRequestsEnabled: json['push_friend_requests_enabled'] as bool? ?? true,
+      pushFriendRequestsEnabled:
+          json['push_friend_requests_enabled'] as bool? ?? true,
       dailyReminderMinutes: json['daily_reminder_minutes'] as int? ?? 480,
     );
   }
@@ -105,4 +108,3 @@ class User {
     };
   }
 }
-

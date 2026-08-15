@@ -652,22 +652,28 @@ def generate_and_store_lemma_audio(
     return text_to_speak
 
 
-def generate_and_store_lemma_audio_by_id(lemma_id: int) -> None:
+def generate_and_store_lemma_audio_by_id(
+    lemma_id: int, term_override: Optional[str] = None
+) -> Optional[str]:
     """
     Load lemma by id, then generate and store TTS audio. Used from background jobs
-    (e.g. after lemma generation) where no session is available.
+    where no session is available. Returns the spoken text, or None if skipped.
     """
     with Session(engine) as session:
         lemma = session.get(Lemma, lemma_id)
         if not lemma:
             logger.warning("Lemma %s not found, skipping audio generation", lemma_id)
-            return
+            return None
         if not language_has_tts_support(lemma.language_code or ""):
             logger.info(
                 "Skipping audio for lemma %s: TTS not supported for language %s",
                 lemma_id,
                 lemma.language_code,
             )
-            return
-        generate_and_store_lemma_audio(session, lemma)
+            return None
+        spoken = generate_and_store_lemma_audio(
+            session, lemma, term_override=term_override
+        )
+        session.commit()
+        return spoken
 

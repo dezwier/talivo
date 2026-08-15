@@ -14,7 +14,6 @@ from app.models.models import Lemma, User
 from app.models.user_lemma_script import UserLemmaScript
 from app.schemas.leaderboard import UserLanguageStat, UserWithStatsResponse
 from app.services.lemma_script_service import build_default_script_text_subquery
-from app.services.object_storage import public_asset_url
 from app.services.subscription_service import get_subscriber_user_ids
 
 
@@ -106,7 +105,7 @@ def process_user_stats(
     words_results: List,
 ) -> List[UserWithStatsResponse]:
     """Combine stats + words into ``UserWithStatsResponse`` per user, sorted by total words."""
-    from app.schemas.auth import UserResponse
+    from app.services.user_service.public_dto import public_user_response
 
     subscriber_ids = get_subscriber_user_ids(session, [u.id for u in users])
 
@@ -157,20 +156,8 @@ def process_user_stats(
                 top_language_words = words_count
                 top_language_lemmas = lemma_count
 
-        user_response = UserResponse(
-            id=user.id,
-            username=user.username,
-            email=user.email,
-            lang_native=user.lang_native,
-            lang_learning=user.lang_learning,
-            created_at=user.created_at.isoformat(),
-            full_name=user.full_name,
-            image_url=public_asset_url(user.image_url),
-            leitner_interval_start=user.leitner_interval_start,
-            daily_goal=user.daily_goal,
-            is_subscriber=user.id in subscriber_ids,
-            is_admin=user.is_admin,
-            timezone=user.timezone,
+        user_response = public_user_response(
+            user, is_subscriber=user.id in subscriber_ids
         )
 
         users_with_stats.append(

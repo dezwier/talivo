@@ -11,8 +11,7 @@ from app.core.security import get_current_user
 from app.models.models import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.user_user import UserUser
-from app.schemas.auth import UserResponse
-from app.services.object_storage import public_asset_url
+from app.services.user_service.public_dto import public_user_response
 from app.schemas.leaderboard import LeaderboardEntry, LeaderboardResponse
 from app.schemas.user_relationship import (
     UserRelationshipActionRequest,
@@ -327,23 +326,8 @@ async def get_my_friends_list(
     for idx, user in enumerate(paginated_friends, start=start_idx + 1):
         entries.append(
             LeaderboardEntry(
-                user=UserResponse(
-                    id=user.id,
-                    username=user.username,
-                    email=user.email,
-                    lang_native=user.lang_native,
-                    lang_learning=user.lang_learning,
-                    created_at=user.created_at.isoformat(),
-                    full_name=user.full_name,
-                    image_url=public_asset_url(user.image_url),
-                    leitner_interval_start=user.leitner_interval_start,
-                    daily_goal=user.daily_goal,
-                    is_subscriber=user.id in subscriber_ids,
-                    is_admin=user.is_admin,
-                    timezone=user.timezone,
-                    trophy_write_count=getattr(user, "trophy_write_count", 0),
-                    trophy_learn_count=getattr(user, "trophy_learn_count", 0),
-                    trophy_graduate_count=getattr(user, "trophy_graduate_count", 0),
+                user=public_user_response(
+                    user, is_subscriber=user.id in subscriber_ids
                 ),
                 count=0,
                 rank=idx,

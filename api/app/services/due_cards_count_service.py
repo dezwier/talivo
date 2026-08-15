@@ -1,12 +1,13 @@
 """Cheap due-card counts that match generate_lesson_concepts.due_cards_count."""
 from datetime import datetime
 
-from sqlalchemy import and_, func
+from sqlalchemy import and_, case, func, or_
 from sqlmodel import Session, select
 
-from app.models.models import Lemma, LemmaScript, Script, LanguageScript, UserLemmaScript, User
+from app.models.models import Concept, Lemma, LemmaScript, Script, LanguageScript, UserLemmaScript, User
 from app.schemas.filter import FilterConfig
 from app.services.filter_service import build_filtered_query
+from app.services.filter_service_visibility import concept_dictionary_visible_for_user
 from app.services.lemma_script_service import build_default_script_text_subquery
 from app.services.lemma_service import validate_language_codes
 
@@ -104,3 +105,80 @@ def _count_due_cards(session: Session, user: User) -> int:
         )
     ).one()
     return int(count or 0)
+
+
+def get_due_cards_counts_batch(session: Session) -> dict[int, int]:
+    """Due-card counts for every user with a learning language, in one grouped query.
+
+    Semantics match ``get_due_cards_count`` / lesson generation. Users with a
+    learning language and no due rows are present with count 0.
+    """
+    users = session.exec(
+        select(User).where(
+            User.lang_learning.isnot(None),  # type: ignore[union-attr]
+            User.lang_learning != "",
+        )
+    ).all()
+    counts = {int(user.id): 0 for user in users if user.id is not None}
+    if not counts:
+        return counts
+
+    now = datetime.utcnow()
+    default_text = build_default_script_text_subquery()
+    native_code = func.lower(func.coalesce(User.lang_native, User.lang_learning))
+    learning_code = func.lower(User.lang_learning)
+    expected_lang_count = case((native_code == learning_code, 1), else_=2)
+    both_lang_count = (
+        select(func.count(func.distinct(default_text.c.language_code)))
+        .where(
+            default_text.c.concept_id == Lemma.concept_id,
+            or_(
+                default_text.c.language_code == native_code,
+                default_text.c.language_code == learning_code,
+            ),
+        )
+        .correlate(Lemma, User)
+        .scalar_subquery()
+    )
+
+    rows = session.exec(
+        select(
+            UserLemmaScript.user_id,
+            func.count(func.distinct(UserLemmaScript.id)),
+        )
+        .select_from(UserLemmaScript)
+        .join(User, User.id == UserLemmaScript.user_id)
+        .join(Lemma, Lemma.id == UserLemmaScript.lemma_id)
+        .join(Concept, Concept.id == Lemma.concept_id)
+        .join(
+            LemmaScript,
+            and_(
+                LemmaScript.lemma_id == Lemma.id,
+                LemmaScript.script_id == UserLemmaScript.script_id,
+            ),
+        )
+        .join(Script, Script.id == UserLemmaScript.script_id)
+        .join(
+            LanguageScript,
+            and_(
+                LanguageScript.script_id == Script.id,
+                LanguageScript.language_code == learning_code,
+            ),
+        )
+        .where(
+            User.lang_learning.isnot(None),  # type: ignore[union-attr]
+            User.lang_learning != "",
+            Lemma.language_code == learning_code,
+            Script.show_in_app == True,  # noqa: E712
+            LemmaScript.text.isnot(None),
+            LemmaScript.text != "",
+            UserLemmaScript.next_review_at.isnot(None),  # type: ignore[attr-defined]
+            UserLemmaScript.next_review_at < now,  # type: ignore[attr-defined]
+            concept_dictionary_visible_for_user(UserLemmaScript.user_id),
+            both_lang_count == expected_lang_count,
+        )
+        .group_by(UserLemmaScript.user_id)
+    ).all()
+    for user_id, count in rows:
+        counts[int(user_id)] = int(count or 0)
+    return counts

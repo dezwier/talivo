@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/community/domain/leaderboard_entry.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
-import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/features/profile/data/user_relationship_service.dart';
 import 'package:archipelago/src/constants/api_config.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
@@ -31,10 +31,9 @@ class TopicShareContent extends StatefulWidget {
 class _TopicShareContentState extends State<TopicShareContent> {
   late Topic _currentTopic;
   List<SharedWithUser> _sharedWith = [];
-  List<UserWithStats> _allUsers = [];
+  List<User> _allUsers = [];
   bool _loadingSharedWith = true;
   bool _loadingUsers = true;
-  Set<int> _friendIds = <int>{};
   String _searchQuery = '';
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
@@ -84,19 +83,15 @@ class _TopicShareContentState extends State<TopicShareContent> {
   }
 
   Future<void> _loadUsers() async {
-    Set<int> friendIds = <int>{};
-    try {
-      friendIds = await UserRelationshipService.fetchMyFriendIds();
-    } catch (_) {
-      friendIds = <int>{};
-    }
-    final result = await UserService.getAllUsers();
+    final result = await UserRelationshipService.fetchMyFriendsList(
+      offset: 0,
+      limit: 100,
+    );
     if (mounted) {
-      if (result['success'] == true && result['users'] != null) {
-        final users = result['users'] as List<UserWithStats>;
+      if (result['success'] == true && result['entries'] != null) {
+        final entries = result['entries'] as List<LeaderboardEntry>;
         setState(() {
-          _allUsers = users;
-          _friendIds = friendIds;
+          _allUsers = entries.map((e) => e.user).toList();
           _loadingUsers = false;
         });
       } else {
@@ -105,23 +100,22 @@ class _TopicShareContentState extends State<TopicShareContent> {
     }
   }
 
-  bool _userMatchesSearch(UserWithStats u) {
+  bool _userMatchesSearch(User u) {
     if (_searchQuery.isEmpty) return true;
-    final username = u.user.username.toLowerCase();
-    final fullName = (u.user.fullName ?? '').toLowerCase();
+    final username = u.username.toLowerCase();
+    final fullName = (u.fullName ?? '').toLowerCase();
     return username.contains(_searchQuery) || fullName.contains(_searchQuery);
   }
 
-  List<UserWithStats> get _shareableUsers {
+  List<User> get _shareableUsers {
     final activeShareIds = _sharedWith
         .where((u) => u.shareStatus == 'pending' || u.shareStatus == 'accepted')
         .map((u) => u.id)
         .toSet();
     return _allUsers
         .where((u) =>
-            u.user.id != widget.currentUser.id &&
-            _friendIds.contains(u.user.id) &&
-            !activeShareIds.contains(u.user.id) &&
+            u.id != widget.currentUser.id &&
+            !activeShareIds.contains(u.id) &&
             _userMatchesSearch(u))
         .toList();
   }
@@ -166,10 +160,16 @@ class _TopicShareContentState extends State<TopicShareContent> {
       }
       await _loadSharedWith(showLoadingState: false);
       if (mounted) {
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsAccessRemovedFor(_displayName(user)));
+        AppSnackbar.showSuccess(
+            context,
+            AppLocalizations.of(context)!
+                .topicsAccessRemovedFor(_displayName(user)));
       }
     } else {
-      AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.topicsFailedToUnshare);
+      AppSnackbar.showError(
+          context,
+          result['error'] as String? ??
+              AppLocalizations.of(context)!.topicsFailedToUnshare);
     }
   }
 
@@ -180,7 +180,8 @@ class _TopicShareContentState extends State<TopicShareContent> {
     );
     if (!ok || !mounted) return;
     setState(() => _unsharingUserId = user.id);
-    final result = await TopicService.cancelShareRequest(_currentTopic.id, user.id);
+    final result =
+        await TopicService.cancelShareRequest(_currentTopic.id, user.id);
     if (!mounted) return;
     setState(() => _unsharingUserId = null);
     if (result['success'] == true) {
@@ -193,7 +194,8 @@ class _TopicShareContentState extends State<TopicShareContent> {
         AppSnackbar.showSuccess(context, 'Sharing request cancelled');
       }
     } else {
-      AppSnackbar.showError(context, result['error'] as String? ?? 'Failed to cancel request');
+      AppSnackbar.showError(
+          context, result['error'] as String? ?? 'Failed to cancel request');
     }
   }
 
@@ -212,18 +214,18 @@ class _TopicShareContentState extends State<TopicShareContent> {
     }
   }
 
-  Future<void> _shareWith(UserWithStats userWithStats) async {
-    final displayName = _displayNameForUser(userWithStats.user);
+  Future<void> _shareWith(User user) async {
+    final displayName = _displayNameForUser(user);
     final role = await showTopicShareRoleConfirm(
       context,
       displayName: displayName,
     );
     if (!mounted || role == null) return;
 
-    setState(() => _sharingUserId = userWithStats.user.id);
+    setState(() => _sharingUserId = user.id);
     final result = await TopicService.shareTopic(
       _currentTopic.id,
-      targetUserId: userWithStats.user.id,
+      targetUserId: user.id,
       isCoOwner: role,
     );
     if (!mounted) return;
@@ -235,10 +237,14 @@ class _TopicShareContentState extends State<TopicShareContent> {
       }
       await _loadSharedWith(showLoadingState: false);
       if (mounted) {
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.topicsSharedWithUser(userWithStats.user.username));
+        AppSnackbar.showSuccess(context,
+            AppLocalizations.of(context)!.topicsSharedWithUser(user.username));
       }
     } else {
-      AppSnackbar.showError(context, result['error'] as String? ?? AppLocalizations.of(context)!.topicsFailedToShare);
+      AppSnackbar.showError(
+          context,
+          result['error'] as String? ??
+              AppLocalizations.of(context)!.topicsFailedToShare);
     }
   }
 
@@ -305,8 +311,8 @@ class _TopicShareContentState extends State<TopicShareContent> {
                       u.shareStatus == 'pending'
                           ? Icons.schedule
                           : u.isCoOwner
-                          ? Icons.manage_accounts_outlined
-                          : Icons.visibility_outlined,
+                              ? Icons.manage_accounts_outlined
+                              : Icons.visibility_outlined,
                       size: 18,
                       color: Theme.of(context)
                           .colorScheme
@@ -336,7 +342,8 @@ class _TopicShareContentState extends State<TopicShareContent> {
                                 : null)),
                     tooltip: u.shareStatus == 'pending'
                         ? 'Cancel request'
-                        : AppLocalizations.of(context)!.topicsRemoveAccessTooltip,
+                        : AppLocalizations.of(context)!
+                            .topicsRemoveAccessTooltip,
                     padding: EdgeInsets.zero,
                     constraints:
                         const BoxConstraints(minWidth: 36, minHeight: 36),
@@ -405,9 +412,9 @@ class _TopicShareContentState extends State<TopicShareContent> {
         const SizedBox(height: 8),
         if (!_loadingUsers)
           ..._shareableUsers.map((u) {
-            final isSharing = _sharingUserId == u.user.id;
-            final displayName = _displayNameForUser(u.user);
-            final showUsername = u.user.username != displayName;
+            final isSharing = _sharingUserId == u.id;
+            final displayName = _displayNameForUser(u);
+            final showUsername = u.username != displayName;
             return ListTile(
               dense: true,
               visualDensity: VisualDensity.compact,
@@ -416,14 +423,14 @@ class _TopicShareContentState extends State<TopicShareContent> {
                 radius: 14,
                 backgroundColor:
                     Theme.of(context).colorScheme.surfaceContainerHighest,
-                backgroundImage: _getImageUrl(u.user.imageUrl) != null
-                    ? NetworkImage(_getImageUrl(u.user.imageUrl)!)
+                backgroundImage: _getImageUrl(u.imageUrl) != null
+                    ? NetworkImage(_getImageUrl(u.imageUrl)!)
                     : null,
-                child: _getImageUrl(u.user.imageUrl) != null
+                child: _getImageUrl(u.imageUrl) != null
                     ? null
                     : Text(
-                        u.user.username.isNotEmpty
-                            ? u.user.username[0].toUpperCase()
+                        u.username.isNotEmpty
+                            ? u.username[0].toUpperCase()
                             : '?',
                         style: Theme.of(context).textTheme.labelSmall,
                       ),
@@ -440,7 +447,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
                   if (showUsername) ...[
                     const SizedBox(height: 1),
                     Text(
-                      '@${u.user.username}',
+                      '@${u.username}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             fontSize: 12,
                             color: Theme.of(context)
@@ -458,8 +465,7 @@ class _TopicShareContentState extends State<TopicShareContent> {
                 onPressed: isSharing ? null : () => _shareWith(u),
                 tooltip: AppLocalizations.of(context)!.topicsShareTooltip,
                 padding: EdgeInsets.zero,
-                constraints:
-                    const BoxConstraints(minWidth: 36, minHeight: 36),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               ),
             );
           }),
@@ -506,7 +512,10 @@ class TopicShareDrawer extends StatelessWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -541,7 +550,8 @@ class TopicShareDrawer extends StatelessWidget {
           child: Divider(
             height: 1,
             thickness: 1,
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.25),
+            color:
+                Theme.of(context).colorScheme.outline.withValues(alpha: 0.25),
           ),
         ),
         Expanded(

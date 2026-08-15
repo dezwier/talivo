@@ -29,6 +29,7 @@ from app.crons.jobs import (
     grammar_tag_lemmas,
     image_prefill,
     lemma_prefill,
+    media_mtime_backfill,
     notifications,
     trophies,
 )
@@ -145,6 +146,10 @@ def _run_lemma_prefill(params: dict[str, Any]) -> int:
     )
 
 
+def _run_media_mtime_backfill(_params: dict[str, Any]) -> int:
+    return media_mtime_backfill.run()
+
+
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "notifications": _run_notifications,
     "trophies": _run_trophies,
@@ -154,6 +159,7 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "grammar_breakdown_prefill": _run_grammar_breakdown_prefill,
     "lemma_prefill": _run_lemma_prefill,
     "image_prefill": _run_image_prefill,
+    "media_mtime_backfill": _run_media_mtime_backfill,
 }
 
 
@@ -209,7 +215,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--job",
         metavar="ID",
-        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill, lemma_prefill, image_prefill.",
+        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill, lemma_prefill, image_prefill, media_mtime_backfill.",
     )
     args = parser.parse_args(argv)
 
