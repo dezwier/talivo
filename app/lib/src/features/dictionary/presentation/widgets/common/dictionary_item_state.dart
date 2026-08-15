@@ -37,6 +37,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   double? _latchedHubDisplayHeight;
 
   bool _asymMeasurePostFramePending = false;
+  int _asymMeasureRetries = 0;
+  static const int _kAsymMeasureMaxRetries = 8;
 
   /// Tracks [_isBackFaceVisibleForAngle] for edge-triggered IME dismissal + callbacks.
   bool _reportedPhysicalBackFaceVisible = false;
@@ -110,6 +112,7 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _asymBackIntrinsicHeight = null;
       _asymCardExpanded = false;
       _asymComputedBackAspectRatio = null;
+      _asymMeasureRetries = 0;
       _optimisticLearningGrammarBreakdown = null;
       _awaitingAutoGrammarConceptIds.clear();
       final cb = widget.onPhysicalBackFaceVisibleChanged;
@@ -335,9 +338,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
             displayHubH = parentMaxH.isFinite
                 ? math.min(_latchedHubDisplayHeight!, parentMaxH)
                 : _latchedHubDisplayHeight;
-          } else if (parentMaxH.isFinite && parentMaxH > 0) {
-            displayHubH = parentMaxH;
           }
+          // Do not fall back to [parentMaxH]: lesson cards live in an [Expanded]
+          // region, and stretching the shell to leftover height blocks flip taps.
         }
 
         final skipHubIntrinsicFlipSizing = widget.useHubScrollableFaces &&

@@ -114,6 +114,7 @@ Widget dictionaryCardInteractionShell({
         child: Transform(
           alignment: Alignment.center,
           transform: transform,
+          transformHitTests: false,
           child: card,
         ),
       ),
