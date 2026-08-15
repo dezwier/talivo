@@ -99,6 +99,10 @@ List<BoxShadow> dictionaryCardBoxShadow({double flipAngleRadians = 0}) {
 }
 
 /// Flip inset + Y rotation; [card] should already be [dictionaryCardContentWidth] wide.
+///
+/// Hit tests ignore this transform: perspective `rotateY` makes Flutter miss the
+/// visual card. The back-face `rotateY(π)` un-mirror must also set
+/// `transformHitTests: false`, or overlay buttons (settings vs report) swap.
 Widget dictionaryCardInteractionShell({
   required double layoutWidth,
   required double horizontalInset,

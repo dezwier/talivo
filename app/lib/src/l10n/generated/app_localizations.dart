@@ -672,6 +672,12 @@ abstract class AppLocalizations {
   /// **'Edit'**
   String get commonEditButton;
 
+  /// No description provided for @commonManageButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get commonManageButton;
+
   /// No description provided for @commonMinutesShort.
   ///
   /// In en, this message translates to:
@@ -719,6 +725,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Words'**
   String get commonSummaryWords;
+
+  /// No description provided for @commonTips.
+  ///
+  /// In en, this message translates to:
+  /// **'Tips'**
+  String get commonTips;
 
   /// No description provided for @commonTutorialDone.
   ///
@@ -983,6 +995,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Create Topic Deck'**
   String get createCreateTopicIslandTitle;
+
+  /// No description provided for @createNewDeck.
+  ///
+  /// In en, this message translates to:
+  /// **'New Deck'**
+  String get createNewDeck;
 
   /// No description provided for @createAddOwnTopicDeckSubtitle.
   ///
@@ -3137,6 +3155,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Public'**
   String get topicsPublicLabel;
+
+  /// No description provided for @topicsPrivateSharedDecks.
+  ///
+  /// In en, this message translates to:
+  /// **'Private & Shared Decks'**
+  String get topicsPrivateSharedDecks;
 
   /// No description provided for @topicsCommunityDecks.
   ///

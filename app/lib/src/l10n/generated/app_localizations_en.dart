@@ -327,6 +327,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonEditButton => 'Edit';
 
   @override
+  String get commonManageButton => 'Manage';
+
+  @override
   String commonMinutesShort(Object count) {
     return '$count min';
   }
@@ -351,6 +354,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonSummaryWords => 'Words';
+
+  @override
+  String get commonTips => 'Tips';
 
   @override
   String get commonTutorialDone => 'Done';
@@ -502,6 +508,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createCreateTopicIslandTitle => 'Create Topic Deck';
+
+  @override
+  String get createNewDeck => 'New Deck';
 
   @override
   String get createAddOwnTopicDeckSubtitle => 'Create your own topic deck';
@@ -1696,6 +1705,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get topicsPublicLabel => 'Public';
+
+  @override
+  String get topicsPrivateSharedDecks => 'Private & Shared Decks';
 
   @override
   String get topicsCommunityDecks => 'Community decks';

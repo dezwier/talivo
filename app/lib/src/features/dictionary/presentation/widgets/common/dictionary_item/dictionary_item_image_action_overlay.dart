@@ -3,6 +3,16 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Edit / Learn / Report circular action overlay on a dictionary card image.
 class DictionaryItemImageActionOverlay extends StatelessWidget {
+  static const Key editActionKey = ValueKey<String>(
+    'dictionary_item_action_edit',
+  );
+  static const Key learnActionKey = ValueKey<String>(
+    'dictionary_item_action_learn',
+  );
+  static const Key reportActionKey = ValueKey<String>(
+    'dictionary_item_action_report',
+  );
+
   final VoidCallback onDismiss;
   final bool editEnabled;
   final String editDisabledMessage;
@@ -47,6 +57,7 @@ class DictionaryItemImageActionOverlay extends StatelessWidget {
               final theme = Theme.of(context);
 
               Widget circleAction({
+                required Key key,
                 required bool enabled,
                 required String enabledTooltip,
                 required String disabledHint,
@@ -60,27 +71,33 @@ class DictionaryItemImageActionOverlay extends StatelessWidget {
                     : theme.colorScheme.onSurface.withValues(alpha: 0.38);
                 final tip = enabled ? enabledTooltip : disabledHint;
                 return Tooltip(
+                  key: key,
                   message: tip.isNotEmpty ? tip : enabledTooltip,
+                  // Don't compete with the button's own long-press action.
+                  triggerMode: TooltipTriggerMode.manual,
                   child: Semantics(
                     button: true,
                     enabled: enabled,
                     label: tip.isNotEmpty ? tip : enabledTooltip,
                     child: Builder(
                       builder: (buttonContext) {
+                        Future<void> activate() async {
+                          if (enabled) {
+                            await onEnabled(buttonContext);
+                          } else {
+                            onDisabled(buttonContext);
+                          }
+                        }
+
                         return Material(
-                          color: theme.colorScheme.surface
-                              .withValues(alpha: 0.94),
+                          color:
+                              theme.colorScheme.surface.withValues(alpha: 0.94),
                           shape: const CircleBorder(),
                           elevation: 8,
                           shadowColor: Colors.black.withValues(alpha: 0.35),
                           child: InkWell(
-                            onTap: () async {
-                              if (enabled) {
-                                await onEnabled(buttonContext);
-                              } else {
-                                onDisabled(buttonContext);
-                              }
-                            },
+                            onTap: activate,
+                            onLongPress: activate,
                             customBorder: const CircleBorder(),
                             child: SizedBox(
                               width: 52,
@@ -106,6 +123,7 @@ class DictionaryItemImageActionOverlay extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   circleAction(
+                    key: editActionKey,
                     enabled: editEnabled,
                     enabledTooltip: l10n.commonEditButton,
                     disabledHint: editDisabledMessage,
@@ -115,6 +133,7 @@ class DictionaryItemImageActionOverlay extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   circleAction(
+                    key: learnActionKey,
                     enabled: learnEnabled,
                     enabledTooltip: l10n.learnStartLesson,
                     disabledHint: learnDisabledMessage,
@@ -124,6 +143,7 @@ class DictionaryItemImageActionOverlay extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   circleAction(
+                    key: reportActionKey,
                     enabled: reportEnabled,
                     enabledTooltip: l10n.dictionaryLongPressReport,
                     disabledHint: reportDisabledMessage,
