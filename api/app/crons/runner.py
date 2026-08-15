@@ -23,6 +23,7 @@ from typing import Any, Callable
 from croniter import croniter
 
 from app.crons.config import CronJobDef, load_cron_config
+from app.services.scheduled_cron_status_service import record_job_finish, record_job_start
 from app.crons.jobs import (
     grammar_articles,
     grammar_breakdown_prefill,
@@ -184,20 +185,44 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
 }
 
 
+def _safe_record(action: Callable[[], None], *, job_id: str, phase: str) -> None:
+    try:
+        action()
+    except Exception:
+        logger.warning("Could not record cron %s for %s", phase, job_id, exc_info=True)
+
+
 def run_single_job(job: CronJobDef) -> int:
     handler = _JOB_HANDLERS.get(job.id)
-    if handler is None:
-        logger.error("Unknown cron job id: %s", job.id)
-        return 1
     started = time.monotonic()
+    started_at = datetime.now(timezone.utc)
     logger.info("Running cron job %s", job.id)
+    _safe_record(lambda: record_job_start(job.id, started_at), job_id=job.id, phase="start")
+    exit_code = 1
     try:
-        return handler(job.params or {})
+        if handler is None:
+            logger.error("Unknown cron job id: %s", job.id)
+            return 1
+        exit_code = int(handler(job.params or {}))
+        return exit_code
+    except Exception:
+        logger.exception("cron job %s failed", job.id)
+        exit_code = 1
+        return 1
     finally:
-        logger.info(
-            "cron job %s duration_s=%.3f",
-            job.id,
-            time.monotonic() - started,
+        duration_s = time.monotonic() - started
+        logger.info("cron job %s duration_s=%.3f", job.id, duration_s)
+        finished_at = datetime.now(timezone.utc)
+        code = exit_code
+        _safe_record(
+            lambda: record_job_finish(
+                job.id,
+                finished_at=finished_at,
+                exit_code=code,
+                duration_s=duration_s,
+            ),
+            job_id=job.id,
+            phase="finish",
         )
 
 

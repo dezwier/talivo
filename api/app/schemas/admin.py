@@ -439,6 +439,18 @@ class AdminOpsHint(BaseModel):
     message: str
 
 
+class AdminOpsScheduledJob(BaseModel):
+    id: str
+    enabled: bool
+    schedule: str
+    status: Literal["disabled", "ok", "running", "failed", "overdue", "never"]
+    last_started_at: Optional[datetime] = None
+    last_finished_at: Optional[datetime] = None
+    last_ok_at: Optional[datetime] = None
+    last_exit_code: Optional[int] = None
+    last_duration_s: Optional[float] = None
+
+
 class AdminOpsResponse(BaseModel):
     captured_at: datetime
     queue_mode: Literal["redis", "in_process"]
@@ -446,6 +458,7 @@ class AdminOpsResponse(BaseModel):
     pool: AdminOpsPoolSnapshot
     postgres: AdminOpsPostgresSnapshot
     lemma_indexes: Dict[str, bool]
+    scheduled_jobs: List[AdminOpsScheduledJob] = Field(default_factory=list)
     traffic: AdminOpsTraffic
     hot_paths: Dict[str, AdminOpsHotPathStats]
     hints: List[AdminOpsHint]
