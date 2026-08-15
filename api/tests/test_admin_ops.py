@@ -63,6 +63,13 @@ def test_admin_ops_returns_queue_keys(client: TestClient):
     assert "ix_lemma_language_code" in data["lemma_indexes"]
     assert data["lemma_indexes"]["ix_lemma_concept_id_language_code"] is True
     assert data["lemma_indexes"]["ix_lemma_language_code"] is True
+    job_ids = [job["id"] for job in data["scheduled_jobs"]]
+    assert "notifications" in job_ids
+    assert "lemma_prefill" in job_ids
+    notifications = next(job for job in data["scheduled_jobs"] if job["id"] == "notifications")
+    assert notifications["enabled"] is True
+    assert notifications["schedule"] == "*/15 * * * *"
+    assert notifications["status"] in {"ok", "running", "failed", "overdue", "never"}
     assert "redis_disconnected" in _hint_codes(data)
     assert "missing_lemma_indexes" not in _hint_codes(data)
 
@@ -101,6 +108,41 @@ def test_admin_ops_hot_path_stats_after_dictionary(client: TestClient):
     assert stats["p95_ms"] is not None
     assert stats["max_ms"] is not None
     assert data["traffic"]["json_n"] >= 1
+
+
+def test_admin_ops_scheduled_jobs_last_run(client: TestClient):
+    from datetime import datetime, timedelta, timezone
+
+    from app.services.scheduled_cron_status_service import record_job_finish, record_job_start
+
+    reset_for_tests()
+    now = datetime.now(timezone.utc)
+    record_job_start("notifications", now - timedelta(seconds=2))
+    record_job_finish(
+        "notifications",
+        finished_at=now,
+        exit_code=0,
+        duration_s=1.25,
+    )
+    record_job_start("lemma_prefill", now - timedelta(seconds=5))
+    record_job_finish(
+        "lemma_prefill",
+        finished_at=now,
+        exit_code=1,
+        duration_s=8.0,
+    )
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+    data = client.get("/api/v1/admin/ops", headers=headers).json()
+    by_id = {job["id"]: job for job in data["scheduled_jobs"]}
+    assert by_id["notifications"]["status"] == "ok"
+    assert by_id["notifications"]["last_exit_code"] == 0
+    assert by_id["notifications"]["last_duration_s"] == 1.25
+    assert by_id["notifications"]["last_finished_at"] is not None
+    assert by_id["lemma_prefill"]["status"] == "failed"
+    assert by_id["lemma_prefill"]["last_exit_code"] == 1
+    assert by_id["media_mtime_backfill"]["status"] == "disabled"
+    assert "cron_failed" in _hint_codes(data)
 
 
 def test_health_includes_request_counters(client: TestClient):

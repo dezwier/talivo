@@ -4,6 +4,8 @@ import {
   fetchAdminOps,
   type AdminOpsHint,
   type AdminOpsHotPathStats,
+  type AdminOpsScheduledJob,
+  type AdminOpsScheduledJobStatus,
 } from '../../lib/contracts/adminOpsContract'
 
 const HOT_PATH_COPY: Record<
@@ -30,6 +32,54 @@ const HOT_PATH_COPY: Record<
 const INDEX_COPY: Record<string, string> = {
   ix_lemma_concept_id_language_code: 'Find a word by concept and language',
   ix_lemma_language_code: 'List words in a language',
+}
+
+const CRON_COPY: Record<string, { label: string; what: string }> = {
+  notifications: {
+    label: 'Notifications',
+    what: 'Cards-due and daily reminder pushes.',
+  },
+  trophies: {
+    label: 'Trophies',
+    what: 'Awards trophies that became due.',
+  },
+  lemma_prefill: {
+    label: 'Lemma prefill',
+    what: 'Fills missing lemmas on a small daily batch.',
+  },
+  grammar_import: {
+    label: 'Grammar import',
+    what: 'Imports the grammar catalog. Off unless you turn it on.',
+  },
+  grammar_tag_lemmas: {
+    label: 'Grammar tags',
+    what: 'Tags lemmas with grammar features. Off unless you turn it on.',
+  },
+  grammar_articles: {
+    label: 'Grammar articles',
+    what: 'Generates grammar articles. Off unless you turn it on.',
+  },
+  grammar_breakdown_prefill: {
+    label: 'Grammar breakdowns',
+    what: 'Prefills grammar breakdowns. Off unless you turn it on.',
+  },
+  media_mtime_backfill: {
+    label: 'Media timestamps',
+    what: 'One-shot backfill of image/audio timestamps. Off by default.',
+  },
+  image_prefill: {
+    label: 'Image prefill',
+    what: 'Generates missing concept images. Off unless you turn it on.',
+  },
+}
+
+const CRON_STATUS_LABEL: Record<AdminOpsScheduledJobStatus, string> = {
+  disabled: 'Off',
+  ok: 'OK',
+  running: 'Running',
+  failed: 'Failed',
+  overdue: 'Late',
+  never: 'Never',
 }
 
 const SEVERITY_LABEL: Record<AdminOpsHint['severity'], string> = {
@@ -134,6 +184,54 @@ function hotPathTone(path: string, stats: AdminOpsHotPathStats): string {
   return 'ops-tone--good'
 }
 
+function cronStatusClass(status: AdminOpsScheduledJobStatus): string {
+  if (status === 'ok') return 'ops-cron-status ops-cron-status--ok'
+  if (status === 'running') return 'ops-cron-status ops-cron-status--watch'
+  if (status === 'failed' || status === 'overdue') return 'ops-cron-status ops-cron-status--bad'
+  return 'ops-cron-status'
+}
+
+function cronRowClass(status: AdminOpsScheduledJobStatus): string | undefined {
+  if (status === 'ok') return 'ops-tone--good'
+  if (status === 'running') return 'ops-tone--watch'
+  if (status === 'failed' || status === 'overdue') return 'ops-tone--bad'
+  return undefined
+}
+
+function fmtWhen(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  const sec = Math.round((Date.now() - d.getTime()) / 1000)
+  if (sec < 45) return 'just now'
+  if (sec < 3600) return `${Math.max(1, Math.round(sec / 60))} min ago`
+  if (sec < 86400) return `${Math.max(1, Math.round(sec / 3600))} h ago`
+  return `${Math.max(1, Math.round(sec / 86400))} d ago`
+}
+
+function fmtDuration(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined) return '—'
+  if (seconds < 1) return `${Math.round(seconds * 1000)} ms`
+  if (seconds < 60) return `${seconds.toFixed(1)} s`
+  const minutes = Math.floor(seconds / 60)
+  const rest = Math.round(seconds % 60)
+  return rest > 0 ? `${minutes}m ${rest}s` : `${minutes}m`
+}
+
+function cronCardBadge(jobs: AdminOpsScheduledJob[]): { label: string; className: string } {
+  const enabled = jobs.filter((job) => job.enabled)
+  if (enabled.some((job) => job.status === 'failed' || job.status === 'overdue')) {
+    return { label: 'Needs a look', className: 'ops-badge-bad' }
+  }
+  if (enabled.some((job) => job.status === 'running' || job.status === 'never')) {
+    return { label: 'Waiting', className: 'ops-badge-watch' }
+  }
+  if (enabled.length > 0 && enabled.every((job) => job.status === 'ok')) {
+    return { label: 'On time', className: 'config-badge--default' }
+  }
+  return { label: 'Scheduled jobs', className: 'config-badge--default' }
+}
+
 export function OpsTab() {
   const { data, isLoading, error, isFetching, dataUpdatedAt } = useQuery({
     queryKey: adminQueryKeys.ops(),
@@ -161,6 +259,8 @@ export function OpsTab() {
 
   const captured = data.captured_at ? new Date(data.captured_at) : new Date(dataUpdatedAt)
   const indexes = Object.entries(data.lemma_indexes)
+  const scheduledJobs = data.scheduled_jobs ?? []
+  const cronBadge = cronCardBadge(scheduledJobs)
   const hotPaths = Object.entries(data.hot_paths)
   const jobInboxOk = data.queue_mode === 'redis'
   const maxConn = data.postgres.max_connections
@@ -319,6 +419,63 @@ export function OpsTab() {
           </ul>
         </article>
       </div>
+
+      <article className="config-field-card config-field-card--wide">
+        <header className="config-field-header">
+          <span className="config-field-label">Scheduled jobs</span>
+          <span className={`config-badge ${cronBadge.className}`}>{cronBadge.label}</span>
+        </header>
+        <Guide
+          why="Railway starts a short-lived cron container every 15 minutes. The YAML schedule decides which jobs actually run in that tick — notifications every tick, trophies and lemma prefill once a day at 00:15 UTC."
+          good="Enabled jobs say OK, with a last run after their due time. Off is expected for one-shot or unused jobs. Never means this server has not seen a run since we started recording."
+          bad="Late means a job that used to run missed a later tick. Failed means the job ran and returned an error — check Railway cron logs for that job id."
+        />
+        {scheduledJobs.length === 0 ? (
+          <p className="muted">No scheduled jobs were returned with this snapshot.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Job</th>
+                  <th>Schedule</th>
+                  <th>Status</th>
+                  <th>Last run</th>
+                  <th className="ops-num">Duration</th>
+                </tr>
+              </thead>
+              <tbody>
+                {scheduledJobs.map((job) => {
+                  const copy = CRON_COPY[job.id]
+                  const when = job.last_finished_at ?? job.last_started_at
+                  return (
+                    <tr key={job.id} className={cronRowClass(job.status)}>
+                      <td>
+                        <div className="ops-path-label">{copy?.label ?? job.id}</div>
+                        <div className="ops-path-good muted">{copy?.what ?? job.id}</div>
+                      </td>
+                      <td>
+                        <code className="ops-cron-schedule">{job.schedule}</code>
+                        <div className="ops-path-good muted">UTC</div>
+                      </td>
+                      <td>
+                        <span className={cronStatusClass(job.status)}>
+                          {CRON_STATUS_LABEL[job.status]}
+                        </span>
+                        {job.last_exit_code != null && job.last_exit_code !== 0 ? (
+                          <div className="ops-path-good muted">exit {job.last_exit_code}</div>
+                        ) : null}
+                      </td>
+                      <td title={when ?? undefined}>{fmtWhen(when)}</td>
+                      <td className="ops-num">{fmtDuration(job.last_duration_s)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </article>
 
       <article className="config-field-card config-field-card--wide">
         <header className="config-field-header">
