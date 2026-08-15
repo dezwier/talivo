@@ -11,6 +11,7 @@ def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
     job = next(j for j in load_cron_config().jobs if j.id == "lemma_prefill")
     assert job.enabled
     assert job.schedule == "15 0 * * *"
+    assert job.params.get("topics") == ["Vocab A1 - Nouns"]
 
 
 def test_cron_env_enabled_toggle_is_ignored(monkeypatch):
