@@ -65,7 +65,7 @@ def _reset_db_between_tests():
     """Clear schema between tests (SQLite file or PostgreSQL when USE_POSTGRES_FOR_TESTS=1)."""
     import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
     import app.models.admin_cron_run  # noqa: F401
-    import app.models.scheduled_cron_status  # noqa: F401
+    import app.models.scheduled_cron_run  # noqa: F401
     import app.models.app_setting  # noqa: F401
 
     from app.services.platform_config import reset_cache_for_tests

@@ -63,15 +63,10 @@ def test_admin_ops_returns_queue_keys(client: TestClient):
     assert "ix_lemma_language_code" in data["lemma_indexes"]
     assert data["lemma_indexes"]["ix_lemma_concept_id_language_code"] is True
     assert data["lemma_indexes"]["ix_lemma_language_code"] is True
-    job_ids = [job["id"] for job in data["scheduled_jobs"]]
-    assert "notifications" in job_ids
-    assert "lemma_prefill" in job_ids
-    notifications = next(job for job in data["scheduled_jobs"] if job["id"] == "notifications")
-    assert notifications["enabled"] is True
-    assert notifications["schedule"] == "*/15 * * * *"
-    assert notifications["status"] in {"ok", "running", "failed", "overdue", "never"}
+    assert "scheduled_jobs" not in data
     assert "redis_disconnected" in _hint_codes(data)
     assert "missing_lemma_indexes" not in _hint_codes(data)
+    assert "cron_failed" not in _hint_codes(data)
 
 
 def test_admin_ops_queue_counts_from_redis(client: TestClient):
@@ -110,10 +105,10 @@ def test_admin_ops_hot_path_stats_after_dictionary(client: TestClient):
     assert data["traffic"]["json_n"] >= 1
 
 
-def test_admin_ops_scheduled_jobs_last_run(client: TestClient):
+def test_admin_ops_cron_history_last_runs(client: TestClient):
     from datetime import datetime, timedelta, timezone
 
-    from app.services.scheduled_cron_status_service import record_job_finish, record_job_start
+    from app.services.scheduled_cron_run_service import record_job_finish, record_job_start
 
     reset_for_tests()
     now = datetime.now(timezone.utc)
@@ -133,16 +128,26 @@ def test_admin_ops_scheduled_jobs_last_run(client: TestClient):
     )
     with Session(engine) as session:
         headers = _admin_headers(session)
-    data = client.get("/api/v1/admin/ops", headers=headers).json()
-    by_id = {job["id"]: job for job in data["scheduled_jobs"]}
+    ops = client.get("/api/v1/admin/ops", headers=headers).json()
+    assert "scheduled_jobs" not in ops
+    data = client.get("/api/v1/admin/ops/cron-history", headers=headers).json()
+    by_id = {job["id"]: job for job in data["jobs"]}
+    assert "media_mtime_backfill" not in by_id
+    assert by_id["notifications"]["enabled"] is True
     assert by_id["notifications"]["status"] == "ok"
     assert by_id["notifications"]["last_exit_code"] == 0
     assert by_id["notifications"]["last_duration_s"] == 1.25
-    assert by_id["notifications"]["last_finished_at"] is not None
+    assert by_id["notifications"]["ok_n"] == 1
+    assert len(by_id["notifications"]["runs"]) == 1
     assert by_id["lemma_prefill"]["status"] == "failed"
-    assert by_id["lemma_prefill"]["last_exit_code"] == 1
-    assert by_id["media_mtime_backfill"]["status"] == "disabled"
-    assert "cron_failed" in _hint_codes(data)
+    assert by_id["lemma_prefill"]["fail_n"] == 1
+    assert by_id["image_prefill"]["enabled"] is False
+    assert by_id["image_prefill"]["status"] == "never"
+
+
+def test_admin_ops_cron_history_requires_admin(client: TestClient, auth_headers: dict):
+    response = client.get("/api/v1/admin/ops/cron-history", headers=auth_headers)
+    assert response.status_code == 403
 
 
 def test_health_includes_request_counters(client: TestClient):

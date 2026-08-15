@@ -1,7 +1,14 @@
 import { apiFetch } from '../api'
 
 export type PlatformConfigValueType = 'int' | 'float' | 'str' | 'json'
-export type PlatformConfigGroup = 'quotas' | 'ai' | 'notifications' | 'exercise' | 'srs' | 'languages'
+export type PlatformConfigGroup =
+  | 'quotas'
+  | 'ai'
+  | 'notifications'
+  | 'exercise'
+  | 'srs'
+  | 'languages'
+  | 'crons'
 
 export type PlatformConfigItem = {
   key: string

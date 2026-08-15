@@ -1,4 +1,4 @@
-"""Load cron job definitions from YAML with optional overrides."""
+"""Load cron job definitions from YAML with optional DB overlay."""
 
 from __future__ import annotations
 
@@ -44,8 +44,8 @@ def _load_yaml(path: Path) -> dict[str, Any]:
     return data
 
 
-def load_cron_config() -> CronConfig:
-    """Load merged cron config: default crons.yaml, optional CRON_CONFIG_PATH overlay, env toggles."""
+def _load_yaml_jobs() -> list[CronJobDef]:
+    """YAML catalog plus optional CRON_CONFIG_PATH overlay. No DB, no env."""
     if not _DEFAULT_CONFIG_PATH.is_file():
         raise FileNotFoundError(f"Missing default cron config: {_DEFAULT_CONFIG_PATH}")
 
@@ -66,11 +66,53 @@ def load_cron_config() -> CronConfig:
     for item in raw_jobs:
         if not isinstance(item, dict):
             continue
-        job = CronJobDef.model_validate(item)
-        env_key = f"CRON_{job.id.upper().replace('-', '_')}_ENABLED"
-        val = os.environ.get(env_key)
-        if val is not None:
-            job.enabled = val.strip().lower() in ("1", "true", "yes", "on")
-        jobs.append(job)
+        jobs.append(CronJobDef.model_validate(item))
+    return jobs
 
+
+def yaml_jobs_as_config_dict() -> dict[str, dict[str, Any]]:
+    """Platform-config default: `{ job_id: { enabled, schedule, params } }`."""
+    return {
+        job.id: {
+            "enabled": job.enabled,
+            "schedule": job.schedule,
+            "params": dict(job.params or {}),
+        }
+        for job in _load_yaml_jobs()
+    }
+
+
+def _apply_db_overlay(jobs: list[CronJobDef]) -> list[CronJobDef]:
+    try:
+        from app.services.platform_config import get_raw
+        from app.services.platform_config.registry import PlatformConfigKey
+
+        overlay = get_raw(PlatformConfigKey.CRON_JOBS)
+    except Exception:
+        return jobs
+    if not isinstance(overlay, dict):
+        return jobs
+    out: list[CronJobDef] = []
+    for job in jobs:
+        entry = overlay.get(job.id)
+        if not isinstance(entry, dict):
+            out.append(job)
+            continue
+        enabled = entry.get("enabled", job.enabled)
+        schedule = entry.get("schedule", job.schedule)
+        params = entry.get("params", job.params)
+        out.append(
+            CronJobDef(
+                id=job.id,
+                enabled=bool(enabled),
+                schedule=str(schedule),
+                params=dict(params) if isinstance(params, dict) else dict(job.params),
+            )
+        )
+    return out
+
+
+def load_cron_config() -> CronConfig:
+    """Load cron config: YAML defaults, then `app_setting` cron_jobs overlay."""
+    jobs = _apply_db_overlay(_load_yaml_jobs())
     return CronConfig(jobs=jobs)

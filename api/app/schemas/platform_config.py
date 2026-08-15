@@ -11,7 +11,7 @@ class PlatformConfigItemResponse(BaseModel):
     label: str
     description: str
     type: Literal["int", "float", "str", "json"]
-    group: Literal["quotas", "ai", "notifications", "exercise", "srs", "languages"]
+    group: Literal["quotas", "ai", "notifications", "exercise", "srs", "languages", "crons"]
     default: Any
     effective: Any
     resolved_effective: Optional[Any] = None

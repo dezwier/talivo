@@ -9,7 +9,7 @@ from app.core.config import settings
 from app.services.platform_config.exercise_defaults import default_exercise_flows
 
 ConfigValueType = Literal["int", "float", "str", "json"]
-ConfigGroup = Literal["quotas", "ai", "notifications", "exercise", "srs", "languages"]
+ConfigGroup = Literal["quotas", "ai", "notifications", "exercise", "srs", "languages", "crons"]
 
 
 class PlatformConfigKey(str, Enum):
@@ -40,6 +40,7 @@ class PlatformConfigKey(str, Enum):
     LEITNER_REVIEW_BIN_8_PLUS_HOURS = "leitner_review_bin_8_plus_hours"
     LEITNER_GRADUATION_BIN = "leitner_graduation_bin"
     ENABLED_LANGUAGE_CODES = "enabled_language_codes"
+    CRON_JOBS = "cron_jobs"
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,12 @@ class PlatformConfigMeta:
 
 def _settings_default(getter: Callable[[], Any]) -> Callable[[], Any]:
     return getter
+
+
+def _cron_jobs_default() -> dict[str, Any]:
+    from app.crons.config import yaml_jobs_as_config_dict
+
+    return yaml_jobs_as_config_dict()
 
 
 REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
@@ -321,6 +328,18 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         value_type="json",
         group="languages",
         default_factory=lambda: None,
+    ),
+    PlatformConfigKey.CRON_JOBS: PlatformConfigMeta(
+        key=PlatformConfigKey.CRON_JOBS,
+        label="Scheduled cron jobs",
+        description=(
+            "Enable, schedule (UTC cron expression), and params for platform-scheduled jobs. "
+            "Railway ticks every 15 minutes, so a job cannot run more often than that. "
+            "Reset restores YAML defaults from crons.yaml."
+        ),
+        value_type="json",
+        group="crons",
+        default_factory=lambda: _cron_jobs_default(),
     ),
 }
 

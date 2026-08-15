@@ -15,26 +15,6 @@ export type AdminOpsHotPathStats = {
   max_ms: number | null
 }
 
-export type AdminOpsScheduledJobStatus =
-  | 'disabled'
-  | 'ok'
-  | 'running'
-  | 'failed'
-  | 'overdue'
-  | 'never'
-
-export type AdminOpsScheduledJob = {
-  id: string
-  enabled: boolean
-  schedule: string
-  status: AdminOpsScheduledJobStatus
-  last_started_at: string | null
-  last_finished_at: string | null
-  last_ok_at: string | null
-  last_exit_code: number | null
-  last_duration_s: number | null
-}
-
 export type AdminOpsResponse = {
   captured_at: string
   queue_mode: 'redis' | 'in_process'
@@ -55,7 +35,6 @@ export type AdminOpsResponse = {
     process_limit: number | null
   }
   lemma_indexes: Record<string, boolean>
-  scheduled_jobs: AdminOpsScheduledJob[]
   traffic: {
     json_n: number
     assets_n: number
@@ -64,6 +43,40 @@ export type AdminOpsResponse = {
   hints: AdminOpsHint[]
 }
 
+export type AdminOpsCronHistoryStatus = 'ok' | 'running' | 'failed' | 'never'
+
+export type AdminOpsCronRun = {
+  id: string
+  started_at: string
+  finished_at: string | null
+  exit_code: number | null
+  duration_s: number | null
+}
+
+export type AdminOpsCronHistoryJob = {
+  id: string
+  enabled: boolean
+  schedule: string
+  status: AdminOpsCronHistoryStatus
+  last_started_at: string | null
+  last_finished_at: string | null
+  last_exit_code: number | null
+  last_duration_s: number | null
+  ok_n: number
+  fail_n: number
+  runs: AdminOpsCronRun[]
+}
+
+export type AdminOpsCronHistoryResponse = {
+  captured_at: string
+  since: string
+  jobs: AdminOpsCronHistoryJob[]
+}
+
 export async function fetchAdminOps(): Promise<AdminOpsResponse> {
   return apiFetch<AdminOpsResponse>('/api/v1/admin/ops')
+}
+
+export async function fetchAdminOpsCronHistory(): Promise<AdminOpsCronHistoryResponse> {
+  return apiFetch<AdminOpsCronHistoryResponse>('/api/v1/admin/ops/cron-history')
 }

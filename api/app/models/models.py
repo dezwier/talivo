@@ -36,7 +36,7 @@ from app.models.trophy import Trophy
 from app.models.subscription import Subscription
 from app.models.content_report import ContentReport
 from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
-from app.models.scheduled_cron_status import ScheduledCronStatus
+from app.models.scheduled_cron_run import ScheduledCronRun
 from app.models.app_setting import AppSetting
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
@@ -76,7 +76,7 @@ __all__ = [
     'ContentReport',
     'AdminCronRun',
     'AdminCronRunLog',
-    'ScheduledCronStatus',
+    'ScheduledCronRun',
     'AppSetting',
     'UserGrammar',
     'UserGrammarReadEvent',

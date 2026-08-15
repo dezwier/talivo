@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
+from croniter import croniter
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlmodel import Session
 
@@ -76,6 +77,45 @@ class EnabledLanguageCodesConfig(BaseModel):
         return v
 
 
+def validate_cron_jobs_config(value: Any) -> dict[str, dict[str, Any]]:
+    """Validate admin cron_jobs overlay. Unknown ids rejected; missing ids keep YAML defaults."""
+    from app.crons.config import yaml_jobs_as_config_dict
+
+    if not isinstance(value, dict):
+        raise ValueError("cron_jobs must be an object keyed by job id")
+    defaults = yaml_jobs_as_config_dict()
+    extra = sorted(set(value) - set(defaults))
+    if extra:
+        raise ValueError(f"Unknown cron job ids: {', '.join(extra)}")
+    out: dict[str, dict[str, Any]] = {}
+    for job_id, default_entry in defaults.items():
+        raw = value.get(job_id, default_entry)
+        if not isinstance(raw, dict):
+            raise ValueError(f"cron_jobs.{job_id} must be an object")
+        enabled = raw.get("enabled", default_entry["enabled"])
+        if not isinstance(enabled, bool):
+            raise ValueError(f"cron_jobs.{job_id}.enabled must be a boolean")
+        schedule = raw.get("schedule", default_entry["schedule"])
+        if not isinstance(schedule, str) or not schedule.strip():
+            raise ValueError(f"cron_jobs.{job_id}.schedule must be a cron expression")
+        schedule = schedule.strip()
+        try:
+            croniter(schedule)
+        except (ValueError, KeyError) as exc:
+            raise ValueError(
+                f"cron_jobs.{job_id}.schedule is not a valid cron expression"
+            ) from exc
+        params = raw.get("params", default_entry.get("params") or {})
+        if not isinstance(params, dict):
+            raise ValueError(f"cron_jobs.{job_id}.params must be an object")
+        out[job_id] = {
+            "enabled": enabled,
+            "schedule": schedule,
+            "params": params,
+        }
+    return out
+
+
 def validate_config_value(
     key: str,
     value: Any,
@@ -133,6 +173,8 @@ def validate_config_value(
             if session is None:
                 raise ValueError("session is required to validate enabled_language_codes")
             return validate_enabled_language_codes(session, value)
+        if enum_key == PlatformConfigKey.CRON_JOBS:
+            return validate_cron_jobs_config(value)
         raise ValueError(f"Unsupported json key: {key}")
 
     raise ValueError(f"Unsupported value type: {meta.value_type}")
