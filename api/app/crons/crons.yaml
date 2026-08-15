@@ -59,7 +59,8 @@ jobs:
     params:
       max_items: 200
       languages: null
-      topics: null
+      topics:
+        - "Vocab A1 - Nouns"
       dry_run: false
 
   - id: image_prefill
