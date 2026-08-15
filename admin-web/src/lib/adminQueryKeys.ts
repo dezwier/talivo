@@ -170,6 +170,8 @@ export const adminQueryKeys = {
 
   ops: () => ['admin', 'ops'] as const,
 
+  opsCronHistory: () => ['admin', 'ops', 'cron-history'] as const,
+
   languagesCatalog: () => ['admin', 'languages-catalog'] as const,
 
   reportList: (

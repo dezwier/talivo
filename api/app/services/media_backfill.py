@@ -39,8 +39,8 @@ def backfill_media_mtimes() -> dict[str, Any]:
     """Fill null image_mtime / audio_mtime from R2 listings.
 
     Safe to re-run. Skips the bucket listing when every concept/lemma already
-    has an mtime. Invoked by the disabled-by-default ``media_mtime_backfill``
-    cron, not FastAPI lifespan.
+    has an mtime. Invoked via ``python -m app.services.media_backfill``, not
+    FastAPI lifespan.
     """
     if not object_storage_enabled():
         return {"skipped": True}
@@ -102,3 +102,14 @@ def backfill_media_mtimes() -> dict[str, Any]:
     }
     logger.info("Media mtime backfill %s", stats)
     return stats
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    stats = backfill_media_mtimes()
+    logger.info("media backfill done %s", stats)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -8,6 +8,8 @@ import {
   type PlatformConfigItem,
 } from '../../lib/contracts/adminPlatformConfigContract'
 import { EnabledLanguagesConfigField } from './EnabledLanguagesConfigField'
+import { CronJobsConfigField } from './CronJobsConfigField'
+import { cronDraftToPayload, type CronJobsDraft } from './cronJobsDraft'
 
 const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   quotas: 'Quotas',
@@ -16,6 +18,7 @@ const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   srs: 'Leitner SRS',
   exercise: 'Exercise flows',
   languages: 'Languages',
+  crons: 'Crons',
 }
 
 const GROUP_ORDER: PlatformConfigGroup[] = [
@@ -25,6 +28,7 @@ const GROUP_ORDER: PlatformConfigGroup[] = [
   'notifications',
   'srs',
   'exercise',
+  'crons',
 ]
 
 const EXERCISE_FLOW_KEYS = ['new', 'learned', 'practice_swipe', 'drawer_single'] as const
@@ -62,6 +66,7 @@ export function ConfigTab() {
   const [draft, setDraft] = useState<Record<string, string>>({})
   const [exerciseDraft, setExerciseDraft] = useState<Record<string, string>>({})
   const [languagesDraft, setLanguagesDraft] = useState<string[] | undefined>(undefined)
+  const [cronDraft, setCronDraft] = useState<CronJobsDraft | undefined>(undefined)
   const [saveErr, setSaveErr] = useState<string | null>(null)
   const [saveOk, setSaveOk] = useState<string | null>(null)
 
@@ -69,7 +74,8 @@ export function ConfigTab() {
   const hasDraft =
     Object.keys(draft).length > 0 ||
     Object.keys(exerciseDraft).length > 0 ||
-    languagesDraft !== undefined
+    languagesDraft !== undefined ||
+    cronDraft !== undefined
 
   const byGroup = useMemo(() => {
     const map = new Map<PlatformConfigGroup, PlatformConfigItem[]>()
@@ -90,6 +96,7 @@ export function ConfigTab() {
       setDraft({})
       setExerciseDraft({})
       setLanguagesDraft(undefined)
+      setCronDraft(undefined)
       setSaveOk('Saved.')
       setSaveErr(null)
     },
@@ -125,7 +132,7 @@ export function ConfigTab() {
     const updates: Record<string, unknown> = {}
 
     for (const item of items) {
-      if (item.key === 'exercise_flows' || item.key === 'enabled_language_codes') continue
+      if (item.key === 'exercise_flows' || item.key === 'enabled_language_codes' || item.key === 'cron_jobs') continue
       if (!(item.key in draft)) continue
       const raw = draft[item.key].trim()
       if (item.type === 'int') {
@@ -149,6 +156,10 @@ export function ConfigTab() {
       updates.exercise_flows = base
     }
 
+    if (cronDraft) {
+      updates.cron_jobs = cronDraftToPayload(cronDraft)
+    }
+
     return updates
   }
 
@@ -163,7 +174,7 @@ export function ConfigTab() {
       }
       saveMutation.mutate(updates)
     } catch (e: unknown) {
-      setSaveErr(e instanceof Error ? e.message : 'Invalid JSON in exercise flows')
+      setSaveErr(e instanceof Error ? e.message : 'Invalid JSON in exercise flows or cron params')
     }
   }
 
@@ -180,6 +191,7 @@ export function ConfigTab() {
       })
       if (key === 'exercise_flows') setExerciseDraft({})
       if (key === 'enabled_language_codes') setLanguagesDraft(undefined)
+      if (key === 'cron_jobs') setCronDraft(undefined)
       setSaveOk(`Reset ${key} to default.`)
     } catch (e: unknown) {
       setSaveErr(errMessage(e))
@@ -260,6 +272,21 @@ export function ConfigTab() {
                       onReset={() => onResetKey(item.key)}
                       onSaveOk={setSaveOk}
                       onSaveErr={setSaveErr}
+                    />
+                  )
+                }
+
+                if (item.key === 'cron_jobs') {
+                  return (
+                    <CronJobsConfigField
+                      key={item.key}
+                      item={item}
+                      draft={cronDraft}
+                      onDraftChange={(next) => {
+                        setCronDraft(next)
+                        setSaveOk(null)
+                      }}
+                      onReset={() => onResetKey(item.key)}
                     />
                   )
                 }

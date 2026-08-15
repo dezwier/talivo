@@ -351,3 +351,61 @@ def test_admin_list_shows_all_codes_as_effective_when_default(client: TestClient
     assert item["source"] == "default"
     assert "en" in item["effective"]
     assert "fr" in item["effective"]
+
+
+def test_cron_jobs_default_matches_yaml():
+    reset_cache_for_tests()
+    jobs = get_raw(PlatformConfigKey.CRON_JOBS)
+    assert "notifications" in jobs
+    assert jobs["notifications"]["enabled"] is True
+    assert jobs["notifications"]["schedule"] == "*/15 * * * *"
+    assert "media_mtime_backfill" not in jobs
+
+
+def test_cron_jobs_patch_overlay_and_reset(client: TestClient):
+    reset_cache_for_tests()
+    from app.crons.config import load_cron_config
+
+    with Session(engine) as session:
+        headers, _ = _admin_headers(session)
+
+    jobs = get_raw(PlatformConfigKey.CRON_JOBS)
+    jobs["notifications"]["enabled"] = False
+    jobs["lemma_prefill"]["schedule"] = "30 1 * * *"
+    patch_resp = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {PlatformConfigKey.CRON_JOBS.value: jobs}},
+    )
+    assert patch_resp.status_code == 200
+    reset_cache_for_tests()
+    cfg = load_cron_config()
+    by_id = {j.id: j for j in cfg.jobs}
+    assert by_id["notifications"].enabled is False
+    assert by_id["lemma_prefill"].schedule == "30 1 * * *"
+
+    reset_resp = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {PlatformConfigKey.CRON_JOBS.value: None}},
+    )
+    assert reset_resp.status_code == 200
+    reset_cache_for_tests()
+    restored = {j.id: j for j in load_cron_config().jobs}
+    assert restored["notifications"].enabled is True
+    assert restored["lemma_prefill"].schedule == "15 0 * * *"
+
+
+def test_cron_jobs_patch_rejects_unknown_id(client: TestClient):
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        headers, _ = _admin_headers(session)
+    jobs = get_raw(PlatformConfigKey.CRON_JOBS)
+    jobs["not_a_job"] = {"enabled": True, "schedule": "*/15 * * * *", "params": {}}
+    resp = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {PlatformConfigKey.CRON_JOBS.value: jobs}},
+    )
+    assert resp.status_code == 400
+    assert "Unknown cron job" in resp.json()["detail"]

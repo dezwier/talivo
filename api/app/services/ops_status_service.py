@@ -1,4 +1,4 @@
-"""Cheap production snapshot: ARQ queues, DB pool, lemma indexes, cron last-run, hot paths."""
+"""Cheap production snapshot: ARQ queues, DB pool, lemma indexes, hot paths."""
 from __future__ import annotations
 
 import logging
@@ -10,10 +10,6 @@ from sqlalchemy import text
 
 from app.core.database import db_url, engine
 from app.core.request_metrics import hot_path_snapshot, snapshot as request_snapshot
-from app.services.scheduled_cron_status_service import (
-    build_scheduled_jobs_snapshot,
-    scheduled_job_hints,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +112,6 @@ def _hints(
     admin_waiting: Optional[int],
     pool: dict[str, Any],
     lemma_indexes: dict[str, bool],
-    scheduled_jobs: list[dict[str, Any]],
 ) -> list[dict[str, str]]:
     hints: list[dict[str, str]] = []
     if arq_redis is None:
@@ -186,7 +181,6 @@ def _hints(
                 ),
             }
         )
-    hints.extend(scheduled_job_hints(scheduled_jobs))
     return hints
 
 
@@ -195,7 +189,6 @@ async def build_ops_snapshot(arq_redis: Any) -> dict[str, Any]:
     admin_waiting = await _queue_waiting(arq_redis, ADMIN_ARQ_QUEUE)
     pool = _pool_snapshot()
     lemma_indexes = _lemma_indexes()
-    scheduled_jobs = build_scheduled_jobs_snapshot()
     traffic = request_snapshot()
     return {
         "captured_at": datetime.now(timezone.utc),
@@ -211,7 +204,6 @@ async def build_ops_snapshot(arq_redis: Any) -> dict[str, Any]:
             "process_limit": pool.get("process_limit"),
         },
         "lemma_indexes": lemma_indexes,
-        "scheduled_jobs": scheduled_jobs,
         "traffic": traffic,
         "hot_paths": hot_path_snapshot(),
         "hints": _hints(
@@ -220,6 +212,5 @@ async def build_ops_snapshot(arq_redis: Any) -> dict[str, Any]:
             admin_waiting=admin_waiting,
             pool=pool,
             lemma_indexes=lemma_indexes,
-            scheduled_jobs=scheduled_jobs,
         ),
     }

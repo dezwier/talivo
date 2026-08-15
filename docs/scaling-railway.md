@@ -40,7 +40,7 @@ Railway supports **one** deploy healthcheck path. Production FastAPI uses **`/re
 
 - **Request duration:** logs `http request path= status= duration_ms= kind=` for dictionary / lesson generate / lesson complete, and for other JSON if `duration_ms` ≥ 250. Asset files are counted, not logged per request.
 - **Queues:** admin `GET /api/v1/admin/ops` (Talivo admin **Ops** tab) returns ARQ waiting counts (`user_waiting` on `arq:queue`, `admin_cron_waiting` on `admin_cron`), pool checkout, `SHOW max_connections`, lemma indexes from migration 153, process-local hot-path p50/p95, and scale `hints`. Scale the **user worker** when `user_waiting` stays up, not the API. Railway still uses `/ready`; Sentry still owns exceptions.
-- **Cron:** runner logs `cron job <id> duration_s=` and `cron scheduled pass jobs_run= duration_s=`, and upserts last-run rows on `scheduled_cron_status`. Admin `GET /api/v1/admin/ops` includes `scheduled_jobs` (enabled/schedule/last run/status) plus `cron_overdue` / `cron_failed` hints. Cards-due notifications already log `scanned=` / `notified=` / `duration_s=`.
+- **Cron:** runner logs `cron job <id> duration_s=` and `cron scheduled pass jobs_run= duration_s=`, and appends rows to `scheduled_cron_run` (pruned after 7 days). Admin **Ops** tab loads history from `GET /api/v1/admin/ops/cron-history`. Cards-due notifications already log `scanned=` / `notified=` / `duration_s=`.
 - **Sentry:** API uses `SENTRY_DSN` (`traces_sample_rate=0`). Flutter uses `--dart-define=SENTRY_DSN=...` or `assets/config/sentry_dsn.txt` (disabled when empty / debug).
 
 ## Production checks (Railway)

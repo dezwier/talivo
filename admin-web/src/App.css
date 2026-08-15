@@ -2673,6 +2673,115 @@ tr.ops-tone--bad td:first-child .ops-path-label {
   background: color-mix(in srgb, var(--error) 12%, transparent);
 }
 
+.ops-cron-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 960px) {
+  .ops-cron-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ops-cron-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.ops-cron-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+  font-size: 0.78rem;
+}
+
+.ops-cron-empty {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.ops-cron-ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  align-items: center;
+}
+
+.ops-cron-tick {
+  width: 10px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--border);
+}
+
+.ops-cron-tick--ok {
+  background: var(--success);
+}
+
+.ops-cron-tick--bad {
+  background: var(--error);
+}
+
+.ops-cron-tick--running {
+  background: #d97706;
+}
+
+:root[data-theme='dark'] .ops-cron-tick--running {
+  background: #fbbf24;
+}
+
+.config-cron-jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.config-cron-job {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+  gap: 0.65rem 1rem;
+  padding: 0.75rem 0 0.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.config-cron-job:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.config-cron-job-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.config-cron-enable {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.config-cron-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .config-cron-job {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 640px) {
   .ops-metrics {
     grid-template-columns: 1fr;

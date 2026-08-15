@@ -62,11 +62,6 @@ jobs:
       topics: null
       dry_run: false
 
-  - id: media_mtime_backfill
-    enabled: false
-    schedule: "0 3 * * *"
-    params: {}
-
   - id: image_prefill
     enabled: false
     schedule: "0 9 * * 0"

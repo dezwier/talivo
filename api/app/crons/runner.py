@@ -23,7 +23,11 @@ from typing import Any, Callable
 from croniter import croniter
 
 from app.crons.config import CronJobDef, load_cron_config
-from app.services.scheduled_cron_status_service import record_job_finish, record_job_start
+from app.services.scheduled_cron_run_service import (
+    prune_older_than,
+    record_job_finish,
+    record_job_start,
+)
 from app.crons.jobs import (
     grammar_articles,
     grammar_breakdown_prefill,
@@ -31,7 +35,6 @@ from app.crons.jobs import (
     grammar_tag_lemmas,
     image_prefill,
     lemma_prefill,
-    media_mtime_backfill,
     notifications,
     trophies,
 )
@@ -168,10 +171,6 @@ def _run_lemma_prefill(params: dict[str, Any]) -> int:
     )
 
 
-def _run_media_mtime_backfill(_params: dict[str, Any]) -> int:
-    return media_mtime_backfill.run()
-
-
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "notifications": _run_notifications,
     "trophies": _run_trophies,
@@ -181,7 +180,6 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "grammar_breakdown_prefill": _run_grammar_breakdown_prefill,
     "lemma_prefill": _run_lemma_prefill,
     "image_prefill": _run_image_prefill,
-    "media_mtime_backfill": _run_media_mtime_backfill,
 }
 
 
@@ -245,6 +243,10 @@ def run_scheduled_pass(now: datetime | None = None) -> int:
         code = run_single_job(job)
         if code != 0:
             exit_code = code
+    try:
+        prune_older_than(now=now)
+    except Exception:
+        logger.warning("Could not prune scheduled cron history", exc_info=True)
     logger.info(
         "cron scheduled pass jobs_run=%s duration_s=%.3f",
         ran,
@@ -261,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--job",
         metavar="ID",
-        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill, lemma_prefill, image_prefill, media_mtime_backfill.",
+        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill, lemma_prefill, image_prefill.",
     )
     args = parser.parse_args(argv)
 
