@@ -2,21 +2,22 @@
 Single entrypoint for all scheduled jobs.
 
   python -m app.crons.runner
-    Run every enabled job whose cron schedule matches the current minute (UTC).
+    Run every enabled job whose cron schedule falls in this platform tick (UTC).
 
   python -m app.crons.runner --job notifications
     Run one job once (ignores schedule); useful for debugging.
 
 Platform note: Railway `cronSchedule` must invoke this runner at least as often as the
-finest granularity required by jobs in crons.yaml (e.g. */30 for half-hour jobs).
-Schedules in crons.yaml are evaluated in UTC with minute resolution.
+finest granularity required by jobs in crons.yaml (currently */15). YAML schedules are
+UTC. Matching uses a catch-up window equal to that tick so a late container start still
+runs the jobs that belonged to this tick, once.
 """
 from __future__ import annotations
 
 import argparse
 import logging
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 
 from croniter import croniter
@@ -37,14 +38,34 @@ from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
 
 logger = logging.getLogger(__name__)
 
+# Must match `cronSchedule` in api/railway.cron.toml. Railway starts this process on
+# that cadence, but the container is often ready 1+ minutes late. Exact-minute matching
+# then skips daily jobs such as lemma_prefill (`15 0 * * *`).
+PLATFORM_TICK = timedelta(minutes=15)
 
-def cron_matches_now(schedule: str, now: datetime) -> bool:
-    """True if `now` (minute resolution) is a fire time for standard 5-field cron `schedule` (UTC)."""
+
+def _as_naive_utc(now: datetime) -> datetime:
     if now.tzinfo is not None:
-        n = now.astimezone(timezone.utc).replace(second=0, microsecond=0, tzinfo=None)
-    else:
-        n = now.replace(second=0, microsecond=0)
-    return bool(croniter.match(schedule, n))
+        return now.astimezone(timezone.utc).replace(tzinfo=None)
+    return now
+
+
+def cron_matches_now(
+    schedule: str,
+    now: datetime,
+    *,
+    window: timedelta = PLATFORM_TICK,
+) -> bool:
+    """True if `schedule` should fire in the platform tick ending at `now`.
+
+    A job matches when its next fire after `now - window` is at or before `now`.
+    That catches a late */15 start (00:16 still runs `15 0 * * *`) without
+    running the same daily job again at 00:30.
+    """
+    n = _as_naive_utc(now)
+    start = n - window
+    nxt = croniter(schedule, start).get_next(datetime)
+    return start < nxt <= n
 
 
 def _coerce_params(params: dict[str, Any]) -> dict[str, Any]:

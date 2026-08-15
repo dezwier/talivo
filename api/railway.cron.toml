@@ -3,7 +3,8 @@
 #
 # Platform cronSchedule must be at least as frequent as your finest schedule
 # in app/crons/crons.yaml. */15 matches notifications (*/15); daily jobs such as
-# trophies and lemma_prefill still only run when their YAML schedule matches.
+# trophies and lemma_prefill still only run in the 00:15 tick (including a late
+# container start in that same 15-minute window).
 
 [build]
 builder = "DOCKERFILE"
