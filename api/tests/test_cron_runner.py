@@ -19,27 +19,32 @@ def test_media_mtime_backfill_yaml_is_disabled():
     assert job.schedule == "0 3 * * *"
 
 
-def test_daily_schedule_matches_only_0015_utc():
+def test_daily_schedule_matches_0015_tick_including_late_start():
     schedule = "15 0 * * *"
     utc = timezone.utc
     assert cron_matches_now(schedule, datetime(2026, 8, 13, 0, 15, tzinfo=utc))
+    assert cron_matches_now(schedule, datetime(2026, 8, 13, 0, 16, 28, tzinfo=utc))
+    assert cron_matches_now(schedule, datetime(2026, 8, 13, 0, 29, 59, tzinfo=utc))
     assert not cron_matches_now(schedule, datetime(2026, 8, 13, 0, 0, tzinfo=utc))
     assert not cron_matches_now(schedule, datetime(2026, 8, 13, 0, 30, tzinfo=utc))
     for hour in range(1, 24):
         assert not cron_matches_now(schedule, datetime(2026, 8, 13, hour, 15, tzinfo=utc))
 
 
-def test_quarter_hour_schedule_matches_each_fifteen_minutes():
+def test_quarter_hour_schedule_matches_each_tick_including_late_start():
     schedule = "*/15 * * * *"
     utc = timezone.utc
     assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 0, tzinfo=utc))
+    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 1, 15, tzinfo=utc))
     assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 15, tzinfo=utc))
+    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 16, 28, tzinfo=utc))
     assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 30, tzinfo=utc))
     assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 45, tzinfo=utc))
-    assert not cron_matches_now(schedule, datetime(2026, 8, 13, 8, 7, tzinfo=utc))
+    # 08:07 is still inside the 08:00 tick window.
+    assert cron_matches_now(schedule, datetime(2026, 8, 13, 8, 7, tzinfo=utc))
 
 
-def test_scheduled_pass_runs_lemma_prefill_only_at_0015_utc():
+def test_scheduled_pass_runs_lemma_prefill_only_in_0015_tick():
     utc = timezone.utc
     with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
         run_scheduled_pass(datetime(2026, 8, 13, 8, 15, tzinfo=utc))
@@ -52,6 +57,18 @@ def test_scheduled_pass_runs_lemma_prefill_only_at_0015_utc():
         "trophies",
         "lemma_prefill",
     ]
+
+    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
+        run_scheduled_pass(datetime(2026, 8, 13, 0, 16, 28, tzinfo=utc))
+    assert [call.args[0].id for call in run_job.call_args_list] == [
+        "notifications",
+        "trophies",
+        "lemma_prefill",
+    ]
+
+    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
+        run_scheduled_pass(datetime(2026, 8, 13, 0, 30, tzinfo=utc))
+    assert [call.args[0].id for call in run_job.call_args_list] == ["notifications"]
 
 
 def test_scheduled_pass_logs_duration(caplog):
