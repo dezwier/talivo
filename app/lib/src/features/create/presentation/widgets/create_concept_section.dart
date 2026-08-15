@@ -681,26 +681,44 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     return SizedBox(
       width: double.infinity,
       height: buttonHeight,
-      child: ElevatedButton(
-        onPressed: enabled
-            ? () {
-                FocusScope.of(context).unfocus();
-                unawaited(_onCreatePressed(context));
-              }
-            : null,
-        style: ElevatedButton.styleFrom(
-          minimumSize: const Size(0, buttonHeight),
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
-          shape: shape,
-          backgroundColor: backgroundColor,
-          foregroundColor: foregroundColor,
-          disabledForegroundColor: foregroundColor,
-          disabledBackgroundColor: backgroundColor,
-          elevation: 0,
-          shadowColor: Colors.transparent,
-          surfaceTintColor: Colors.transparent,
+      child: Container(
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: colorScheme.outline.withValues(alpha: 0.2),
+            width: 1.0,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.14),
+              blurRadius: 14,
+              spreadRadius: 0.5,
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
-        child: _controller.isCreatingConcept ? progressChild : labelChild,
+        child: ElevatedButton(
+          onPressed: enabled
+              ? () {
+                  FocusScope.of(context).unfocus();
+                  unawaited(_onCreatePressed(context));
+                }
+              : null,
+          style: ElevatedButton.styleFrom(
+            minimumSize: const Size(0, buttonHeight),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+            shape: shape,
+            backgroundColor: backgroundColor,
+            foregroundColor: foregroundColor,
+            disabledForegroundColor: foregroundColor,
+            disabledBackgroundColor: backgroundColor,
+            elevation: 0,
+            shadowColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+          ),
+          child: _controller.isCreatingConcept ? progressChild : labelChild,
+        ),
       ),
     );
   }
