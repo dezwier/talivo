@@ -58,7 +58,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       child: AppBar(
         toolbarHeight: 42,
-        leadingWidth: onLogoPressed != null ? 72 : null,
+        leadingWidth: onLogoPressed != null ? 56 : null,
         leading: onLogoPressed != null
             ? Padding(
                 padding: const EdgeInsets.only(left: 8.0),
@@ -69,9 +69,9 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                       child: AppLogo(
-                        assetPath: 'assets/images/app_logo_transparant.png',
-                        width: 56,
-                        height: 36,
+                        assetPath: 'assets/images/app_logo_mark_transparant.png',
+                        width: 40,
+                        height: 32,
                       ),
                     ),
                   ),
