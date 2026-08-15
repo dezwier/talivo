@@ -12,6 +12,7 @@ import 'package:archipelago/src/features/topics/presentation/widgets/community_d
 import 'package:archipelago/src/features/topics/presentation/widgets/empty_section_placeholder.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
 import 'package:archipelago/src/features/topics/presentation/helpers/topic_dictionary_user_id.dart';
+import 'package:archipelago/src/features/topics/presentation/helpers/topic_decks_browser_cache.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_section_card.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
@@ -54,12 +55,12 @@ class _CommunityDecksDrawerState extends State<CommunityDecksDrawer> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 0),
               child: Row(
                 children: [
                   Expanded(
                     child: Text(
-                      l10n.topicsCommunityDecks,
+                      l10n.navTopicIslands,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
@@ -72,22 +73,86 @@ class _CommunityDecksDrawerState extends State<CommunityDecksDrawer> {
                 ],
               ),
             ),
+            Divider(
+              height: 1,
+              thickness: 1,
+              color:
+                  Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
+            ),
             Expanded(
               child: ListView(
                 controller: widget.scrollController,
-                padding: EdgeInsets.zero,
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                 children: const [
-                  TopicDecksCardSection(
-                    padding: EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  ),
-                  CommunityDecksCardSection(
-                    padding: EdgeInsets.fromLTRB(16, 0, 16, 24),
-                  ),
+                  TopicDecksBrowser(),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Shared Topic Decks browser: private/shared decks, then community decks.
+/// Used by the community Topic Decks tab and the create-screen Manage drawer.
+class TopicDecksBrowser extends StatelessWidget {
+  const TopicDecksBrowser({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TopicDecksSectionHeader(
+          title: l10n.topicsPrivateSharedDecks,
+          icon: Icons.style_outlined,
+        ),
+        const SizedBox(height: 4),
+        const TopicDecksCardSection(),
+        const SizedBox(height: 16),
+        _TopicDecksSectionHeader(
+          title: l10n.topicsCommunityDecks,
+          icon: Icons.public,
+        ),
+        const SizedBox(height: 4),
+        const CommunityDecksCardSection(),
+      ],
+    );
+  }
+}
+
+class _TopicDecksSectionHeader extends StatelessWidget {
+  final String title;
+  final IconData icon;
+
+  const _TopicDecksSectionHeader({
+    required this.title,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0.0, 16.0, 0.0, 12.0),
+      child: Row(
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+          ),
+        ],
       ),
     );
   }
@@ -110,11 +175,6 @@ class TopicDecksCardSection extends StatefulWidget {
 class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
   static const int _initialPageSize = 5;
   static const int _loadMorePageSize = 5;
-  static List<Topic>? _cachedTopicDecks;
-  static int? _cachedPrivateTopicTotal;
-  static int? _cachedPrivateOffset;
-  static bool? _cachedHasMorePrivateTopics;
-  static Map<int, int>? _cachedTopicDeckCounts;
 
   List<Topic> _topicDecks = [];
   int _privateTopicTotal = 0;
@@ -124,29 +184,52 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
   bool _hasMorePrivateTopics = true;
   String? _errorMessage;
   Map<int, int> _topicCardCounts = {};
+  AuthProvider? _authProvider;
+  int? _boundUserId;
+  bool _didBindUser = false;
 
   @override
-  void initState() {
-    super.initState();
-    final topicsCacheReady = _cachedTopicDecks != null &&
-        _cachedPrivateTopicTotal != null &&
-        _cachedPrivateOffset != null &&
-        _cachedHasMorePrivateTopics != null;
-    if (topicsCacheReady) {
-      _topicDecks = List<Topic>.from(_cachedTopicDecks!);
-      _privateTopicTotal = _cachedPrivateTopicTotal!;
-      _privateOffset = _cachedPrivateOffset!;
-      _hasMorePrivateTopics = _cachedHasMorePrivateTopics!;
-      _topicCardCounts = _cachedTopicDeckCounts != null
-          ? Map<int, int>.from(_cachedTopicDeckCounts!)
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (!identical(_authProvider, auth)) {
+      _authProvider?.removeListener(_onAuthChanged);
+      _authProvider = auth;
+      _authProvider!.addListener(_onAuthChanged);
+    }
+    _bindUser(_authProvider!.currentUser?.id);
+  }
+
+  void _onAuthChanged() {
+    _bindUser(_authProvider?.currentUser?.id);
+  }
+
+  void _bindUser(int? userId) {
+    if (_didBindUser && _boundUserId == userId) return;
+    _didBindUser = true;
+    _boundUserId = userId;
+    if (TopicDecksBrowserCache.privateReadyFor(userId)) {
+      _topicDecks = List<Topic>.from(TopicDecksBrowserCache.privateDecks!);
+      _privateTopicTotal = TopicDecksBrowserCache.privateTotal!;
+      _privateOffset = TopicDecksBrowserCache.privateOffset!;
+      _hasMorePrivateTopics = TopicDecksBrowserCache.hasMorePrivate!;
+      _topicCardCounts = TopicDecksBrowserCache.privateCounts != null
+          ? Map<int, int>.from(TopicDecksBrowserCache.privateCounts!)
           : <int, int>{};
       _isLoading = false;
+      if (mounted) setState(() {});
       if (!topicCountsCoverTopics(_topicCardCounts, _topicDecks)) {
         _loadAllCardCounts();
       }
     } else {
       _loadTopicDecks();
     }
+  }
+
+  @override
+  void dispose() {
+    _authProvider?.removeListener(_onAuthChanged);
+    super.dispose();
   }
 
   Future<void> _loadTopicDecks() async {
@@ -163,6 +246,7 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
       await _fetchPrivateTopicDecks(limit: _initialPageSize);
       await _loadAllCardCounts();
       if (!mounted) return;
+      if (!_isBoundToCurrentUser()) return;
       setState(() {
         _isLoading = false;
       });
@@ -215,16 +299,14 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
     }
 
     if (!mounted) return;
+    if (!_isBoundToCurrentUser()) return;
     setState(() {
       _topicDecks = aggregated;
       _privateOffset = offset;
       _privateTopicTotal = total;
       _hasMorePrivateTopics = hasMore;
     });
-    _cachedTopicDecks = List<Topic>.from(_topicDecks);
-    _cachedPrivateOffset = _privateOffset;
-    _cachedPrivateTopicTotal = _privateTopicTotal;
-    _cachedHasMorePrivateTopics = _hasMorePrivateTopics;
+    _writePrivateListCache();
   }
 
   Future<void> _loadMoreTopicDecks() async {
@@ -260,12 +342,13 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
       );
 
       if (!mounted) return;
+      if (!_isBoundToCurrentUser()) return;
       final counts = parseTopicCountsResult(result);
       setState(() {
         _topicCardCounts = counts;
       });
       if (counts.isNotEmpty) {
-        _cachedTopicDeckCounts = Map<int, int>.from(counts);
+        TopicDecksBrowserCache.privateCounts = Map<int, int>.from(counts);
       }
     } catch (_) {
       // Keep prior counts on failure.
@@ -286,13 +369,15 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
       );
 
       if (!mounted) return;
+      if (!_isBoundToCurrentUser()) return;
       final newCounts = parseTopicCountsResult(result);
       if (newCounts.isEmpty) return;
       setState(() {
         _topicCardCounts = Map<int, int>.from(_topicCardCounts)
           ..addAll(newCounts);
       });
-      _cachedTopicDeckCounts = Map<int, int>.from(_topicCardCounts);
+      TopicDecksBrowserCache.privateCounts =
+          Map<int, int>.from(_topicCardCounts);
     } catch (_) {}
   }
 
@@ -318,8 +403,21 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
       updated[index] = updatedTopic;
       _topicDecks = updated;
     });
-    _cachedTopicDecks = List<Topic>.from(_topicDecks);
+    _writePrivateListCache();
     widget.onTopicUpdated?.call(updatedTopic);
+  }
+
+  bool _isBoundToCurrentUser() {
+    return _authProvider?.currentUser?.id == _boundUserId;
+  }
+
+  void _writePrivateListCache() {
+    if (!_isBoundToCurrentUser()) return;
+    TopicDecksBrowserCache.privateOwnerUserId = _boundUserId;
+    TopicDecksBrowserCache.privateDecks = List<Topic>.from(_topicDecks);
+    TopicDecksBrowserCache.privateOffset = _privateOffset;
+    TopicDecksBrowserCache.privateTotal = _privateTopicTotal;
+    TopicDecksBrowserCache.hasMorePrivate = _hasMorePrivateTopics;
   }
 
   @override
@@ -340,8 +438,9 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
                     title: isOnline
                         ? l10n.topicsErrorLoadingItems
                         : l10n.offlinePlaceholderTitle,
-                    message:
-                        isOnline ? (_errorMessage ?? '') : l10n.offlineReconnectAndRetry,
+                    message: isOnline
+                        ? (_errorMessage ?? '')
+                        : l10n.offlineReconnectAndRetry,
                     onRetry: _loadTopicDecks,
                     retryLabel: l10n.commonRetry,
                   ),
@@ -359,8 +458,8 @@ class _TopicDecksCardSectionState extends State<TopicDecksCardSection> {
                       onTopicTap: (topic) => _onTopicTap(topic),
                       onTopicUpdated: _onTopicUpdated,
                       isOwnTopicsSection: true,
-                      total: _topicDecks.length +
-                          (_hasMorePrivateTopics ? 1 : 0),
+                      total:
+                          _topicDecks.length + (_hasMorePrivateTopics ? 1 : 0),
                       hasMore: _hasMorePrivateTopics,
                       onLoadMore: _loadMoreTopicDecks,
                       isLoadingMore: _isLoadingMore,

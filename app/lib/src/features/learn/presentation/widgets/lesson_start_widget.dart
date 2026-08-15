@@ -11,6 +11,7 @@ import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
+import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 
 /// Widget that displays a start screen for the lesson
 class LessonStartWidget extends StatefulWidget {
@@ -346,7 +347,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
               onPressed: onPressed,
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size(double.infinity, buttonHeight),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 shape: baseShape,
                 backgroundColor: backgroundColor,
                 foregroundColor: foregroundColor,
@@ -583,19 +585,9 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                   ),
                 ],
                 const Spacer(),
-                IconButton(
-                  icon: Icon(
-                    Icons.info_outline,
-                    size: 20,
-                    color: colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
+                TipsBadgeButton(
                   onPressed: _startLearnTutorial,
-                  style: IconButton.styleFrom(
-                    padding: const EdgeInsets.all(4),
-                    minimumSize: const Size(32, 32),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  tooltip: AppLocalizations.of(context)!.learnHowToUseLearn,
+                  tooltip: l10n.learnHowToUseLearn,
                 ),
               ],
             ),
@@ -655,7 +647,8 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                                         child: Image.asset(
                                           _learnHubBackgroundAsset,
                                           fit: BoxFit.cover,
-                                          alignment: const Alignment(0.0, -0.55),
+                                          alignment:
+                                              const Alignment(0.0, -0.55),
                                         ),
                                       ),
                                     ),

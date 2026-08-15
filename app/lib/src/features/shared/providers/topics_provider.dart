@@ -4,8 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/features/shared/data/api_response_cache.dart';
-import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/core/api/network_error_message.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/topics/presentation/helpers/topic_decks_browser_cache.dart';
 
 /// Provider that manages topics list and loading state.
 /// Automatically reloads topics when user logs in/out (not on auth init).
@@ -47,6 +48,7 @@ class TopicsProvider extends ChangeNotifier {
       return;
     }
     _previousLoggedIn = isLoggedIn;
+    TopicDecksBrowserCache.clear();
     _loadTopics();
   }
 
@@ -129,4 +131,3 @@ class TopicsProvider extends ChangeNotifier {
     super.dispose();
   }
 }
-

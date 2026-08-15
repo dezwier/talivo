@@ -292,8 +292,9 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
 
         final includeHiddenSizingFaces = widget.prelayoutHiddenSizingFaces;
         final hubHForClamp = _hubCardFixedHeight();
-        final parentMaxH =
-            constraints.maxHeight.isFinite ? constraints.maxHeight : double.infinity;
+        final parentMaxH = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : double.infinity;
         // When the parent already caps height (lesson [Expanded] region), clamp
         // immediately so the first frame before asymmetric measure cannot overflow.
         double? displayHubH;
@@ -371,6 +372,10 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
                 ? Transform(
                     alignment: Alignment.center,
                     transform: Matrix4.identity()..rotateY(math.pi),
+                    // Must match [dictionaryCardInteractionShell]: the outer
+                    // perspective transform ignores hit tests, so this un-mirror
+                    // must too or left/right overlay actions swap on the back.
+                    transformHitTests: false,
                     child: widthAlignedFace(visibleBackFace),
                   )
                 : widthAlignedFace(visibleFrontFace),
@@ -432,16 +437,15 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
           return transformChild;
         }
 
-        final boundedTransformChild =
-            parentMaxH.isFinite && parentMaxH > 0
-                ? SizedBox(
-                    height: parentMaxH,
-                    child: Align(
-                      alignment: Alignment.topCenter,
-                      child: transformChild,
-                    ),
-                  )
-                : transformChild;
+        final boundedTransformChild = parentMaxH.isFinite && parentMaxH > 0
+            ? SizedBox(
+                height: parentMaxH,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: transformChild,
+                ),
+              )
+            : transformChild;
 
         return Column(
           mainAxisSize: MainAxisSize.min,
@@ -507,7 +511,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         final isLeftHalf = tapX <= (_cardWidth / 2);
         _flipByOneFace(turnLeft: isLeftHalf);
       },
-      onLongPress: _longPressEnabled ? _onLongPress : null,
+      onLongPress:
+          _longPressEnabled && !_showActionOverlay ? _onLongPress : null,
       onHorizontalDragStart:
           widget.enableHorizontalFlipDrag ? _onHorizontalDragStart : null,
       onHorizontalDragUpdate:

@@ -37,11 +37,13 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
       final testingImmersionBack = widget.flashcardFacePair.isTestingStack &&
           presentationMode == DictionaryFacePresentationMode.immersion &&
           faceIdentity == 'back';
-      final lessonReproductionBackCompact = widget.dismissKeyboardOnInteraction &&
-          presentationMode == DictionaryFacePresentationMode.reproduction &&
-          faceIdentity == 'back';
-      final useCompactBackImageLayout =
-          compactImageBack || testingImmersionBack || lessonReproductionBackCompact;
+      final lessonReproductionBackCompact =
+          widget.dismissKeyboardOnInteraction &&
+              presentationMode == DictionaryFacePresentationMode.reproduction &&
+              faceIdentity == 'back';
+      final useCompactBackImageLayout = compactImageBack ||
+          testingImmersionBack ||
+          lessonReproductionBackCompact;
       if (useCompactBackImageLayout && asymBackMeasureRestOnly) {
         return Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -156,6 +158,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                 context,
                 imageAspectRatio: imageAspectRatio,
                 textBelowImage: textBelowImage,
+                includeActionOverlay: includeTutorialWrappers,
               );
             }
             final w = constraints.maxWidth;
@@ -174,7 +177,10 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                   SizedBox(
                     width: w,
                     height: imageHeight,
-                    child: _buildCollectorImage(context),
+                    child: _buildCollectorImage(
+                      context,
+                      includeActionOverlay: includeTutorialWrappers,
+                    ),
                   ),
                   Flexible(
                     fit: FlexFit.loose,
@@ -203,7 +209,10 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
                         child: SizedBox(
                           width: iw,
                           height: side,
-                          child: _buildCollectorImage(context),
+                          child: _buildCollectorImage(
+                            context,
+                            includeActionOverlay: includeTutorialWrappers,
+                          ),
                         ),
                       );
                     },
@@ -225,6 +234,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
         context,
         imageAspectRatio: imageAspectRatio,
         textBelowImage: textBelowImage,
+        includeActionOverlay: includeTutorialWrappers,
       );
     }
     return Column(
@@ -253,6 +263,7 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
     BuildContext context, {
     required double imageAspectRatio,
     required Widget textBelowImage,
+    required bool includeActionOverlay,
   }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -260,7 +271,10 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
       children: [
         AspectRatio(
           aspectRatio: imageAspectRatio,
-          child: _buildCollectorImage(context),
+          child: _buildCollectorImage(
+            context,
+            includeActionOverlay: includeActionOverlay,
+          ),
         ),
         textBelowImage,
       ],
@@ -301,10 +315,10 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
               ),
             ),
             SizedBox(
-              height: presentationMode ==
-                      DictionaryFacePresentationMode.explanation
-                  ? 10
-                  : 10,
+              height:
+                  presentationMode == DictionaryFacePresentationMode.explanation
+                      ? 10
+                      : 10,
             ),
             Center(
               child: SizedBox(
@@ -347,10 +361,10 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
               ),
             ),
             SizedBox(
-              height: presentationMode ==
-                      DictionaryFacePresentationMode.explanation
-                  ? 4
-                  : 10,
+              height:
+                  presentationMode == DictionaryFacePresentationMode.explanation
+                      ? 4
+                      : 10,
             ),
           ],
           ..._wrapLemmas(
@@ -448,12 +462,17 @@ extension _DictionaryItemFaceSections on _DictionaryItemWidgetState {
     }
   }
 
-  Widget _buildCollectorImage(BuildContext context) {
+  Widget _buildCollectorImage(
+    BuildContext context, {
+    required bool includeActionOverlay,
+  }) {
     return DictionaryItemCollectorImage(
       chrome: _latchedChrome,
       motionRadians: _rotationAngle,
       onItemUpdated: widget.onItemUpdated,
-      actionOverlay: _showActionOverlay ? _buildImageActionOverlay() : null,
+      actionOverlay: _showActionOverlay && includeActionOverlay
+          ? _buildImageActionOverlay()
+          : null,
     );
   }
 

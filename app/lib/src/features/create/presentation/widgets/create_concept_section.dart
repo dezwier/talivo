@@ -15,6 +15,10 @@ import 'package:archipelago/src/features/learn/presentation/controllers/user_car
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/create_topic_dialog.dart';
+import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
+import 'package:archipelago/src/features/shared/data/topic_service.dart';
+import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
@@ -548,6 +552,61 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     return child;
   }
 
+  Future<void> _openTopicDrawer(Topic topic) async {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
+    final currentUser =
+        Provider.of<AuthProvider>(context, listen: false).currentUser;
+    if (currentUser == null) return;
+    final latestTopic = await TopicService.getTopic(topic.id);
+    if (!mounted) return;
+    showTopicDrawer(
+      context: context,
+      topic: latestTopic ?? topic,
+      currentUser: currentUser,
+      onTopicUpdated: (_) {
+        unawaited(_controller.loadTopics());
+      },
+    );
+  }
+
+  void _openCreateTopicDrawer() {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
+    if (!_controller.isLoggedIn) return;
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    showCreateTopicDialog(
+      context,
+      isSubscriber: auth.currentUser?.isSubscriber ?? false,
+      onOpenPremiumDrawer: () {
+        Navigator.of(context).pop();
+        showPremiumComparisonDrawer(context);
+      },
+    );
+  }
+
+  void _openManageTopicDecks() {
+    final l10n = AppLocalizations.of(context)!;
+    final isOnline =
+        Provider.of<ConnectivityProvider>(context, listen: false).isOnline;
+    if (!isOnline) {
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+      return;
+    }
+    if (!_controller.isLoggedIn) return;
+    showCommunityDecksDrawer(context);
+  }
+
   Widget _buildTopicsCard(BuildContext context) {
     final decoration = BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
@@ -564,68 +623,52 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
         ),
       ],
     );
-    final theme = Theme.of(context);
-    final isOnline = context.watch<ConnectivityProvider>().isOnline;
     return Container(
       width: double.infinity,
       decoration: decoration,
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Topic Decks',
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          CreateTopicChipsRow(
-            controller: _controller,
-            onAddTopicPressed: () {
-              if (!isOnline) {
-                AppSnackbar.showError(
-                  context,
-                  AppLocalizations.of(context)!.offlineReconnectToContinue,
-                );
-                return;
-              }
-              final auth = Provider.of<AuthProvider>(context, listen: false);
-              showCreateTopicDialog(
-                context,
-                isSubscriber: auth.currentUser?.isSubscriber ?? false,
-                onOpenPremiumDrawer: () {
-                  Navigator.of(context).pop();
-                  showPremiumComparisonDrawer(context);
-                },
-              );
-            },
-          ),
-        ],
+      child: CreateTopicChipsRow(
+        topics: _controller.topics,
+        selectedTopicIds:
+            _controller.selectedTopics.map((topic) => topic.id).toSet(),
+        isLoading: _controller.isLoadingTopics,
+        enabled: _controller.isLoggedIn,
+        onTopicPressed: (topic) => _controller.setSelectedTopic(topic),
+        onTopicLongPressed: _openTopicDrawer,
+        onAddTopicPressed: _openCreateTopicDrawer,
+        onManagePressed: _openManageTopicDecks,
       ),
     );
   }
 
   Widget _buildCreateButton(BuildContext context) {
     const buttonHeight = 48.0;
+    const newLessonGreen = Color(0xFF97B68A);
     final n = _controller.slotCount;
     final label = n > 1
         ? AppLocalizations.of(context)!.createCardsButton
         : AppLocalizations.of(context)!.createCardButton;
     final isOnline = context.watch<ConnectivityProvider>().isOnline;
     final enabled = !_controller.isCreatingConcept && isOnline;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
+    final backgroundColor = enabled
+        ? Color.alphaBlend(
+            newLessonGreen.withValues(alpha: 0.38),
+            colorScheme.surface,
+          )
+        : colorScheme.surfaceContainerHighest;
+    final foregroundColor = enabled
+        ? colorScheme.onSurface
+        : colorScheme.onSurface.withValues(alpha: 0.45);
     const shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(10)),
     );
-    const progressChild = SizedBox(
+    final progressChild = SizedBox(
       height: 20,
       width: 20,
       child: CircularProgressIndicator(
         strokeWidth: 2,
-        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+        valueColor: AlwaysStoppedAnimation<Color>(foregroundColor),
       ),
     );
     final labelChild = Text(
@@ -638,39 +681,27 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     return SizedBox(
       width: double.infinity,
       height: buttonHeight,
-      child: isDark
-          ? FilledButton(
-              onPressed: enabled
-                  ? () {
-                      FocusScope.of(context).unfocus();
-                      unawaited(_onCreatePressed(context));
-                    }
-                  : null,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(0, buttonHeight),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
-                shape: shape,
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              ),
-              child: _controller.isCreatingConcept ? progressChild : labelChild,
-            )
-          : ElevatedButton(
-              onPressed: enabled
-                  ? () {
-                      FocusScope.of(context).unfocus();
-                      unawaited(_onCreatePressed(context));
-                    }
-                  : null,
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size(0, buttonHeight),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
-                shape: shape,
-              ),
-              child: _controller.isCreatingConcept ? progressChild : labelChild,
-            ),
+      child: ElevatedButton(
+        onPressed: enabled
+            ? () {
+                FocusScope.of(context).unfocus();
+                unawaited(_onCreatePressed(context));
+              }
+            : null,
+        style: ElevatedButton.styleFrom(
+          minimumSize: const Size(0, buttonHeight),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+          shape: shape,
+          backgroundColor: backgroundColor,
+          foregroundColor: foregroundColor,
+          disabledForegroundColor: foregroundColor,
+          disabledBackgroundColor: backgroundColor,
+          elevation: 0,
+          shadowColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+        ),
+        child: _controller.isCreatingConcept ? progressChild : labelChild,
+      ),
     );
   }
 

@@ -328,6 +328,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get commonEditButton => 'Redaguoti';
 
   @override
+  String get commonManageButton => 'Tvarkyti';
+
+  @override
   String commonMinutesShort(Object count) {
     return '$count min';
   }
@@ -352,6 +355,9 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get commonSummaryWords => 'Žodžiai';
+
+  @override
+  String get commonTips => 'Patarimai';
 
   @override
   String get commonTutorialDone => 'Baigta';
@@ -504,6 +510,9 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get createCreateTopicIslandTitle => 'Sukurti temų salą';
+
+  @override
+  String get createNewDeck => 'Nauja sala';
 
   @override
   String get createAddOwnTopicDeckSubtitle => 'Add your own topic deck';
@@ -1704,6 +1713,9 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get topicsPublicLabel => 'Vieša';
+
+  @override
+  String get topicsPrivateSharedDecks => 'Privačios ir bendrinamos salos';
 
   @override
   String get topicsCommunityDecks => 'Community decks';
