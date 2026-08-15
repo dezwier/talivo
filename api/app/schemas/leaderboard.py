@@ -4,7 +4,7 @@ Leaderboard schemas for community page.
 from pydantic import BaseModel
 from typing import List, Optional
 from enum import Enum
-from app.schemas.auth import UserResponse
+from app.schemas.auth import PublicUserResponse
 
 
 class TimeFrame(str, Enum):
@@ -16,7 +16,7 @@ class TimeFrame(str, Enum):
 
 class LeaderboardEntry(BaseModel):
     """A single entry in the leaderboard."""
-    user: UserResponse
+    user: PublicUserResponse
     count: int  # Number of cards made or words learned
     rank: int  # Rank in the leaderboard (1-based)
 
@@ -39,7 +39,7 @@ class UserLanguageStat(BaseModel):
 
 class UserWithStatsResponse(BaseModel):
     """User with statistics for leaderboard."""
-    user: UserResponse
+    user: PublicUserResponse
     top_language: Optional[str] = None  # Language code with most words
     top_language_lemma_count: int = 0
     top_language_words_count: int = 0

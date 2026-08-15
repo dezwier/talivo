@@ -26,10 +26,26 @@ def _unix(modified: datetime | None) -> int:
     return int(modified.timestamp())
 
 
+def _any_null_mtime() -> bool:
+    with Session(engine) as session:
+        if session.exec(select(Concept.id).where(Concept.image_mtime.is_(None)).limit(1)).first():
+            return True
+        if session.exec(select(Lemma.id).where(Lemma.audio_mtime.is_(None)).limit(1)).first():
+            return True
+    return False
+
+
 def backfill_media_mtimes() -> dict[str, Any]:
-    """Fill null image_mtime / audio_mtime from R2 listings. Safe to run on every boot."""
+    """Fill null image_mtime / audio_mtime from R2 listings.
+
+    Safe to re-run. Skips the bucket listing when every concept/lemma already
+    has an mtime. Invoked by the disabled-by-default ``media_mtime_backfill``
+    cron, not FastAPI lifespan.
+    """
     if not object_storage_enabled():
         return {"skipped": True}
+    if not _any_null_mtime():
+        return {"skipped": True, "reason": "no_null_mtimes"}
     concept_updates: dict[int, int] = {}
     lemma_updates: dict[int, int] = {}
     listed = 0

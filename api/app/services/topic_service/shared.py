@@ -12,7 +12,7 @@ from sqlmodel import Session, select
 from app.models.enums import TopicShareStatus
 from app.models.models import Topic, User
 from app.models.user_topic import UserTopic
-from app.schemas.auth import UserResponse as AuthUserResponse
+from app.services.user_service.public_dto import public_user_response
 from app.schemas.topic import TopicResponse
 from app.services.object_storage import public_asset_url
 from app.services.subscription_service import get_subscriber_user_ids, is_user_subscriber
@@ -230,20 +230,8 @@ def precompute_topic_list_data(
         users = session.exec(select(User).where(User.id.in_(creator_ids))).all()
         subscriber_ids = get_subscriber_user_ids(session, creator_ids)
         for user in users:
-            creators_map[user.id] = AuthUserResponse(
-                id=user.id,
-                username=user.username,
-                email=user.email,
-                lang_native=user.lang_native,
-                lang_learning=user.lang_learning,
-                created_at=user.created_at.isoformat(),
-                full_name=user.full_name,
-                image_url=public_asset_url(user.image_url),
-                leitner_interval_start=user.leitner_interval_start,
-                daily_goal=user.daily_goal,
-                is_subscriber=user.id in subscriber_ids,
-                is_admin=user.is_admin,
-                timezone=user.timezone,
+            creators_map[user.id] = public_user_response(
+                user, is_subscriber=user.id in subscriber_ids
             )
 
     return TopicListPrecomputed(
@@ -336,20 +324,8 @@ def build_topic_response(
         created_by_image_url = public_asset_url(getattr(creator, "image_url", None)) if creator else None
         created_by_user = None
         if creator:
-            created_by_user = AuthUserResponse(
-                id=creator.id,
-                username=creator.username,
-                email=creator.email,
-                lang_native=creator.lang_native,
-                lang_learning=creator.lang_learning,
-                created_at=creator.created_at.isoformat(),
-                full_name=creator.full_name,
-                image_url=public_asset_url(creator.image_url),
-                leitner_interval_start=creator.leitner_interval_start,
-                daily_goal=creator.daily_goal,
-                is_subscriber=is_user_subscriber(session, creator.id),
-                is_admin=creator.is_admin,
-                timezone=creator.timezone,
+            created_by_user = public_user_response(
+                creator, is_subscriber=is_user_subscriber(session, creator.id)
             )
 
     return TopicResponse(

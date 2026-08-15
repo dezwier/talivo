@@ -95,13 +95,6 @@ async def lifespan(app: FastAPI):
 
     app.state.rate_limit_debug = getattr(settings, "rate_limit_debug", False)
 
-    try:
-        from app.services.media_backfill import backfill_media_mtimes
-
-        backfill_media_mtimes()
-    except Exception:
-        logger.warning("Media mtime backfill failed", exc_info=True)
-
     yield
 
     if getattr(app.state, "arq_redis", None) is not None:

@@ -18,6 +18,25 @@ class RegisterRequest(BaseModel):
     full_name: Optional[str] = Field(None, max_length=200, description="User's full name")
 
 
+class PublicUserResponse(BaseModel):
+    """User fields safe to return on public lists, leaderboards, and other profiles."""
+
+    id: int
+    username: str
+    lang_native: str
+    lang_learning: Optional[str] = None
+    created_at: str
+    full_name: Optional[str] = None
+    image_url: Optional[str] = None
+    is_subscriber: bool = False
+    trophy_write_count: int = 0
+    trophy_learn_count: int = 0
+    trophy_graduate_count: int = 0
+
+    class Config:
+        from_attributes = True
+
+
 class UserResponse(BaseModel):
     """User response schema (without password)."""
     id: int

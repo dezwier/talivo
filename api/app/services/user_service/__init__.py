@@ -22,6 +22,7 @@ from .admin_listing import (
     list_users_sorted_by_username,
     process_user_stats,
 )
+from .public_dto import public_user_response
 from .destructive import (
     delete_all_user_data_keep_account,
     delete_user_account,
@@ -55,6 +56,7 @@ __all__ = [
     "get_users_by_ids",
     "list_users_sorted_by_username",
     "process_user_stats",
+    "public_user_response",
     # destructive
     "delete_all_user_data_keep_account",
     "delete_user_account",

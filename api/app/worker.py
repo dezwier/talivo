@@ -17,6 +17,10 @@ from app.core.firebase_bootstrap import configure_firebase_credentials_from_env
 from app.services.lemma_generation_queue import run_lemma_generation
 from app.services.image_service import generate_concept_image_logic, get_concept_image_url
 from app.services.grammar_breakdown_service import get_or_create_breakdown
+from app.services.audio_service import (
+    generate_and_store_lemma_audio_by_id,
+    get_lemma_audio_url,
+)
 from app.services.card_setup_service import on_grammar_breakdown_job_finished, on_lemma_job_finished
 from app.services.job_status_contract import (
     JOB_STATUS_TTL,
@@ -245,6 +249,64 @@ async def grammar_breakdown_task(
         await on_grammar_breakdown_job_finished(redis, concept_id, succeeded=False)
 
 
+async def lemma_audio_task(
+    ctx: dict,
+    job_id: str,
+    lemma_id: int,
+    term_override: Optional[str],
+    force: bool,
+) -> None:
+    """ARQ task: generate lemma TTS and update Redis job status."""
+    redis: ArqRedis = ctx["redis"]
+    key = job_status_key(job_id)
+    started_at = datetime.utcnow()
+    try:
+        raw = await redis.get(key)
+        previous_status = decode_job_status(raw)
+        if previous_status:
+            status_data = dict(previous_status)
+            status_data["status"] = "processing"
+            status_data["started_at"] = started_at.isoformat()
+            await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+        spoken = await asyncio.to_thread(
+            generate_and_store_lemma_audio_by_id, lemma_id, term_override
+        )
+        completed_at = datetime.utcnow()
+        audio_url = get_lemma_audio_url(lemma_id)
+        created_at_str = coalesce_created_at(previous_status, completed_at)
+        status_data = {
+            "job_id": job_id,
+            "status": "completed",
+            "job_type": "lemma_audio",
+            "lemma_id": lemma_id,
+            "created_at": created_at_str,
+            "started_at": started_at.isoformat(),
+            "completed_at": completed_at.isoformat(),
+            "result": {
+                "lemma_id": lemma_id,
+                "audio_url": audio_url,
+                "tts_input_text": spoken,
+            },
+            "error": None,
+        }
+        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+    except Exception as e:
+        logger.exception("lemma_audio_task %s failed", job_id)
+        completed_at = datetime.utcnow()
+        status_data = {
+            "job_id": job_id,
+            "status": "failed",
+            "job_type": "lemma_audio",
+            "lemma_id": lemma_id,
+            "created_at": datetime.utcnow().isoformat(),
+            "started_at": started_at.isoformat(),
+            "completed_at": completed_at.isoformat(),
+            "result": None,
+            "error": str(e),
+        }
+        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+
+
 async def admin_cron_prefill_task(ctx: dict, run_id: str) -> None:
     """ARQ task: execute an admin-triggered prefill run by run_id."""
     from app.services.admin_cron_run_service import execute_admin_cron_run
@@ -255,7 +317,7 @@ async def admin_cron_prefill_task(ctx: dict, run_id: str) -> None:
 class WorkerSettings:
     """ARQ worker settings. Run with: arq app.worker.WorkerSettings"""
     redis_settings = RedisSettings.from_dsn(settings.redis_url or "redis://localhost:6379")
-    functions = [lemma_task, image_task, grammar_breakdown_task]
+    functions = [lemma_task, image_task, grammar_breakdown_task, lemma_audio_task]
 
 
 class AdminCronWorkerSettings:

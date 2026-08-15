@@ -15,6 +15,7 @@ from app.services.job_status_contract import (
     job_status_key,
     make_pending_grammar_breakdown_status,
     make_pending_image_status,
+    make_pending_lemma_audio_status,
     make_pending_lemma_status,
 )
 
@@ -130,6 +131,33 @@ async def enqueue_image_job(
         topic_description,
     )
     logger.info(f"Enqueued image job {job_id} to Redis")
+    return job_id
+
+
+async def enqueue_lemma_audio_job(
+    redis: Any,
+    lemma_id: int,
+    term_override: Optional[str] = None,
+    force: bool = False,
+) -> Optional[str]:
+    """Enqueue lemma TTS. Returns job_id, or None when Redis is unset (caller should run sync)."""
+    if redis is None:
+        return None
+    job_id = str(uuid.uuid4())
+    now = datetime.utcnow()
+    status_data = make_pending_lemma_audio_status(
+        job_id=job_id, lemma_id=lemma_id, created_at=now
+    )
+    key = job_status_key(job_id)
+    await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+    await redis.enqueue_job(
+        "lemma_audio_task",
+        job_id,
+        lemma_id,
+        term_override,
+        force,
+    )
+    logger.info("Enqueued lemma audio job %s lemma_id=%s", job_id, lemma_id)
     return job_id
 
 

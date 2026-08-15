@@ -83,19 +83,6 @@ a {
   color: var(--app-text);
 }
 
-.brand-wordmark {
-  font-family:
-    "Inter",
-    "Segoe UI",
-    system-ui,
-    -apple-system,
-    sans-serif;
-  font-size: 1.25rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  line-height: 1;
-}
-
 .theme-toggle-wrap {
   display: flex;
   align-items: center;

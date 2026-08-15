@@ -34,8 +34,7 @@ class LemmaAudioService {
       ValueNotifier<int?>(null);
 
   /// True iff [lemmaId] is the currently active playback.
-  static bool isLemmaCurrentlyPlaying(int lemmaId) =>
-      _activeLemmaId == lemmaId;
+  static bool isLemmaCurrentlyPlaying(int lemmaId) => _activeLemmaId == lemmaId;
 
   static String audioPathFor(int lemmaId, {String? preferred}) {
     final trimmed = preferred?.trim() ?? '';
@@ -95,7 +94,8 @@ class LemmaAudioService {
           );
   }
 
-  static Future<({Uint8List bytes, String? ttsInputText, String? termOverrideSent})>
+  static Future<
+          ({Uint8List bytes, String? ttsInputText, String? termOverrideSent})>
       _fetchAudio({
     required int lemmaId,
     String? term,
@@ -116,6 +116,24 @@ class LemmaAudioService {
       '/lemma-audio/generate',
       body: body,
     );
+    final contentType = response.headers['content-type'] ?? '';
+    if (response.statusCode == 202 ||
+        contentType.contains('application/json')) {
+      final decoded =
+          jsonDecode(utf8.decode(response.bytes)) as Map<String, dynamic>;
+      final jobId = decoded['job_id'] as String?;
+      if (jobId == null || jobId.isEmpty) {
+        throw StateError('lemma-audio generate returned JSON without job_id');
+      }
+      final audioUrl = await _pollAudioJob(jobId);
+      final urlBytes =
+          await ApiClient().getBytesFromUrl(audioUrl, skipAuth: true);
+      return (
+        bytes: Uint8List.fromList(urlBytes),
+        ttsInputText: null,
+        termOverrideSent: shouldSendTermOverride ? normalizedTerm : null,
+      );
+    }
     final ttsInputBase64 = response.headers['x-tts-input-text-base64'];
     String? ttsInputText;
     if (ttsInputBase64 != null && ttsInputBase64.isNotEmpty) {
@@ -130,6 +148,32 @@ class LemmaAudioService {
       ttsInputText: ttsInputText,
       termOverrideSent: shouldSendTermOverride ? normalizedTerm : null,
     );
+  }
+
+  static Future<String> _pollAudioJob(
+    String jobId, {
+    int maxAttempts = 120,
+    Duration pollInterval = const Duration(milliseconds: 500),
+  }) async {
+    for (int attempt = 0; attempt < maxAttempts; attempt++) {
+      await Future.delayed(pollInterval);
+      final statusData = await ApiClient().get('/lemma-audio/status/$jobId')
+          as Map<String, dynamic>;
+      final jobStatus = statusData['status'] as String?;
+      if (jobStatus == 'completed') {
+        final result = statusData['result'] as Map<String, dynamic>?;
+        final audioUrl = result?['audio_url'] as String?;
+        if (audioUrl != null && audioUrl.isNotEmpty) {
+          return audioUrl;
+        }
+        throw StateError('Audio job completed without audio_url');
+      }
+      if (jobStatus == 'failed') {
+        throw StateError(
+            statusData['error'] as String? ?? 'Audio generation failed');
+      }
+    }
+    throw TimeoutException('Audio generation timed out');
   }
 
   static Future<void> _playUrl(String url, int lemmaId) async {

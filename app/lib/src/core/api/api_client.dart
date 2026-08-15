@@ -65,7 +65,8 @@ class ApiClient {
     return headers;
   }
 
-  Never _handleError(http.Response response, {bool skipSessionExpiredOn401 = false}) {
+  Never _handleError(http.Response response,
+      {bool skipSessionExpiredOn401 = false}) {
     return handleApiHttpError(
       response,
       skipSessionExpiredOn401: skipSessionExpiredOn401,
@@ -368,13 +369,15 @@ class ApiClient {
       );
     } else if (value is ({List<int> bytes, String filename})) {
       request.files.add(
-        http.MultipartFile.fromBytes(field, value.bytes, filename: value.filename),
+        http.MultipartFile.fromBytes(field, value.bytes,
+            filename: value.filename),
       );
     } else if (value is List) {
       for (final item in value) {
         if (item is ({List<int> bytes, String filename})) {
           request.files.add(
-            http.MultipartFile.fromBytes(field, item.bytes, filename: item.filename),
+            http.MultipartFile.fromBytes(field, item.bytes,
+                filename: item.filename),
           );
         }
       }
@@ -400,7 +403,8 @@ class ApiClient {
   }
 
   /// POST and return bytes plus response headers (e.g. Content-Disposition for filename).
-  Future<({List<int> bytes, Map<String, String> headers})> postBytesWithHeaders(
+  Future<({List<int> bytes, Map<String, String> headers, int statusCode})>
+      postBytesWithHeaders(
     String path, {
     dynamic body,
     Map<String, String>? additionalHeaders,
@@ -419,7 +423,11 @@ class ApiClient {
     response.headers.forEach((k, v) {
       headers[k.toLowerCase()] = v;
     });
-    return (bytes: response.bodyBytes, headers: headers);
+    return (
+      bytes: response.bodyBytes,
+      headers: headers,
+      statusCode: response.statusCode,
+    );
   }
 
   /// Perform GET request and return raw bytes (e.g. for images).

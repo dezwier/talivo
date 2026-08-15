@@ -53,7 +53,7 @@ Language **flags** stay in the git image (`api/assets/images/languages`), not R2
 
 URL builder: `ASSETS_BASE_URL` + path + `?v={mtime}`. Existence is the column, never `path.exists()`. Pass mtime from the row already in memory (`get_concept_image_url(..., version=concept.image_mtime)`).
 
-Migration: `154_media_mtime`. Boot (FastAPI lifespan only): `backfill_media_mtimes()` lists the bucket and stamps **null** columns only.
+Migration: `154_media_mtime`. One-shot: `backfill_media_mtimes()` lists the bucket and stamps **null** columns only. Run via `python -m app.crons.runner --job media_mtime_backfill` (cron job is disabled by default). FastAPI lifespan does **not** list R2 on boot.
 
 ## Writes and deletes
 
@@ -90,7 +90,7 @@ Leave `ASSETS_PATH` unused (or clear it) after the volume is unmounted. Do not s
 | Gate + put/get/head/delete/list | `api/app/services/object_storage.py` |
 | Image persist / URLs / delete | `api/app/services/image_service.py` |
 | Audio persist / URLs / bytes | `api/app/services/audio_service.py` |
-| Boot backfill | `api/app/services/media_backfill.py` (called from `app_factory` lifespan) |
+| Boot backfill | `api/app/services/media_backfill.py` (cron `media_mtime_backfill`, not FastAPI lifespan) |
 | Skip `/assets` StaticFiles | `api/app/core/app_factory.py` |
 | SQL has_image / has_audio | `api/app/services/filter_service.py` |
 | Flutter CDN play vs POST generate | `app/lib/src/features/dictionary/data/lemma_audio_service.dart` |

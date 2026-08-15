@@ -6,7 +6,7 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.models.user import User
 from app.schemas.filter import FilterConfig
-from app.services.due_cards_count_service import get_due_cards_count
+from app.services.due_cards_count_service import get_due_cards_count, get_due_cards_counts_batch
 from app.services.lesson_generation_service import generate_lesson_concepts
 from tests.lessons.helpers import (
     _create_concept_unit,
@@ -66,7 +66,9 @@ def test_get_due_cards_count_matches_lesson_generation(test_user):
         db_user = session.get(User, user.id)
         expected = _legacy_due_count(session, db_user)
         actual = get_due_cards_count(session, user.id)
+        batched = get_due_cards_counts_batch(session).get(user.id, 0)
     assert actual == expected
+    assert batched == actual
     assert actual == 2
 
 

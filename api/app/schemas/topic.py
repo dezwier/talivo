@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from typing import List, Optional
 from datetime import datetime
 from app.models.enums import TopicVisibility, TopicWordType
-from app.schemas.auth import UserResponse
+from app.schemas.auth import PublicUserResponse
 
 
 class TopicQuotaResponse(BaseModel):
@@ -24,7 +24,7 @@ class TopicResponse(BaseModel):
     created_by_user_id: int
     created_by_username: Optional[str] = None  # Creator display name for avatar/UI
     created_by_image_url: Optional[str] = None  # Creator avatar URL
-    created_by_user: Optional[UserResponse] = None  # Full creator for profile drawer (same as leaderboard entries)
+    created_by_user: Optional[PublicUserResponse] = None  # Public creator for profile drawer (same as leaderboard entries)
     visibility: TopicVisibility = TopicVisibility.PRIVATE
     word_type: TopicWordType = TopicWordType.SENTENCES
     liked_count: int = 0
