@@ -12,6 +12,7 @@ import 'package:archipelago/firebase_options.dart';
 /// iOS push delivery also requires APNs key in Firebase (Apple Developer).
 class PushNotificationService {
   static bool _initialized = false;
+  static final Map<String, Future<void>> _inFlightByToken = {};
 
   static Future<void> init() async {
     if (_initialized) return;
@@ -57,13 +58,21 @@ class PushNotificationService {
   }
 
   static Future<void> registerTokenWithBackend(String fcmToken) async {
-    try {
-      await ApiClient().post(
-        '/auth/device-token',
-        body: {'token': fcmToken, 'platform': _getPlatform()},
-      );
-    } catch (_) {
-      // Backend may be unreachable or auth expired; ignore
-    }
+    final existing = _inFlightByToken[fcmToken];
+    if (existing != null) return existing;
+    final task = () async {
+      try {
+        await ApiClient().post(
+          '/auth/device-token',
+          body: {'token': fcmToken, 'platform': _getPlatform()},
+        );
+      } catch (_) {
+        // Backend may be unreachable or auth expired; ignore
+      } finally {
+        _inFlightByToken.remove(fcmToken);
+      }
+    }();
+    _inFlightByToken[fcmToken] = task;
+    return task;
   }
 }

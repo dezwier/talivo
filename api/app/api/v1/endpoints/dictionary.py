@@ -5,12 +5,14 @@ from collections import defaultdict
 
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
-from sqlalchemy import func, or_
+from sqlalchemy import func
 from app.core.database import get_session
 from app.core.security import get_current_user_optional
 from app.models.models import Concept, Lemma, User
 from app.schemas.concept import DictionaryResponse
 from app.schemas.filter import (
+    DictionaryFacetCountsRequest,
+    DictionaryFacetCountsResponse,
     DictionaryFilterRequest,
     TopicCountsRequest,
     TopicCountsResponse,
@@ -22,7 +24,6 @@ from app.services.dictionary_service import (
     validate_request_parameters,
     apply_sorting,
     build_paired_dictionary_items,
-    calculate_concepts_with_all_visible_languages,
     preload_grammar_tags_for_lemmas,
 )
 from app.services.lemma_script_service import build_lemma_script_payloads
@@ -72,8 +73,25 @@ async def get_topic_counts(
     return TopicCountsResponse(counts=counts)
 
 
+@router.post("/facet-counts", response_model=DictionaryFacetCountsResponse)
+def get_dictionary_facet_counts(
+    request: DictionaryFacetCountsRequest,
+    session: Session = Depends(get_session),
+):
+    """Cheap without-topic count for the filter sheet. Does not load cards."""
+    visible_language_codes = get_visible_language_codes(request.filter_config)
+    total_concepts_without_topic = None
+    if request.filter_config.user_id is not None and visible_language_codes:
+        total_concepts_without_topic = count_concepts_without_topic(
+            session, request.filter_config
+        )
+    return DictionaryFacetCountsResponse(
+        total_concepts_without_topic=total_concepts_without_topic
+    )
+
+
 @router.post("", response_model=DictionaryResponse)
-async def get_dictionary(
+def get_dictionary(
     request: DictionaryFilterRequest,
     current_user: User | None = Depends(get_current_user_optional),
     session: Session = Depends(get_session)
@@ -147,20 +165,6 @@ async def get_dictionary(
     
     concept_ids = [c.id for c in concepts]
     
-    # Calculate total_concepts_with_term (concepts with term or at least one lemma with term)
-    # This is independent of search/pagination
-    default_text_subquery = build_default_script_text_subquery()
-    total_concepts_with_term_query = select(func.count(Concept.id)).where(
-        or_(
-            Concept.term.isnot(None),
-            Concept.id.in_(
-                select(default_text_subquery.c.concept_id)
-                .distinct()
-            )
-        )
-    )
-    total_concepts_with_term = session.exec(total_concepts_with_term_query).one()
-    
     # Fetch lemmas for these concepts (only visible languages)
     if visible_language_codes:
         visible_default_text_subquery = build_default_script_text_subquery(visible_language_codes)
@@ -231,20 +235,18 @@ async def get_dictionary(
     # Calculate pagination metadata
     has_next = offset + request.page_size < total
     has_previous = request.page > 1
-    
-    # Calculate concepts with all visible languages (only if visible_languages specified)
-    concepts_with_all_visible_languages = None
-    if visible_language_codes and len(visible_language_codes) > 0:
-        concepts_with_all_visible_languages = calculate_concepts_with_all_visible_languages(
-            session=session,
-            filter_config=request.filter_config,
-            visible_language_codes=visible_language_codes
-        )
 
-    # Count concepts without topic (for filter sheet "No topic" chip); only when useful
+    # Full-catalog facet counts are expensive and unused on list pages.
+    # The filter sheet uses POST /dictionary/facet-counts instead.
     total_concepts_without_topic = None
-    if request.filter_config.user_id is not None and visible_language_codes:
-        total_concepts_without_topic = count_concepts_without_topic(session, request.filter_config)
+    if (
+        request.include_facet_counts
+        and request.filter_config.user_id is not None
+        and visible_language_codes
+    ):
+        total_concepts_without_topic = count_concepts_without_topic(
+            session, request.filter_config
+        )
 
     return DictionaryResponse(
         items=paired_items,
@@ -253,7 +255,7 @@ async def get_dictionary(
         page_size=request.page_size,
         has_next=has_next,
         has_previous=has_previous,
-        concepts_with_all_visible_languages=concepts_with_all_visible_languages,
-        total_concepts_with_term=total_concepts_with_term,
+        concepts_with_all_visible_languages=None,
+        total_concepts_with_term=None,
         total_concepts_without_topic=total_concepts_without_topic
     )

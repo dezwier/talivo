@@ -52,6 +52,7 @@ EXPECTED_ROUTE_METHODS = {
     ("/api/v1/concepts/{concept_id}", "put"),
     ("/api/v1/concepts/{concept_id}", "delete"),
     ("/api/v1/dictionary", "post"),
+    ("/api/v1/dictionary/facet-counts", "post"),
     ("/api/v1/lessons/generate", "post"),
     ("/api/v1/lessons/generate-exercises", "post"),
     ("/api/v1/lessons/complete", "post"),

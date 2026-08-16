@@ -166,7 +166,7 @@ async def get_language_summary_stats(
 
 
 @router.post("/leitner-distribution", response_model=LeitnerDistributionResponse)
-async def get_leitner_distribution(
+def get_leitner_distribution(
     request: StatsLeitnerRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),

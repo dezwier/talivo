@@ -630,3 +630,41 @@ def test_lesson_generate_practice_samples_full_pool_when_some_cards_are_due(
     assert len(concepts) == 10
     terms = {c["learning_lemma"]["translation"] for c in concepts}
     assert any(t.startswith("PracticeNotDue") for t in terms)
+
+
+def test_lesson_generate_new_respects_max_n_for_large_pool(
+    client: TestClient,
+    auth_headers: dict,
+    test_user,
+):
+    """Generate hydrates at most max_n cards even when many concepts match."""
+    user, _ = test_user
+    filter_config = {**FILTER_CONFIG, "only_own_concepts": True}
+
+    with Session(engine) as session:
+        _ensure_learning_language_and_script(session, user.id)
+        for idx in range(25):
+            _create_concept_unit(
+                session,
+                user.id,
+                term=f"PoolCard{idx:02d}",
+                with_user_lemma_script=False,
+            )
+
+    response = client.post(
+        "/api/v1/lessons/generate",
+        json={
+            "filter_config": filter_config,
+            "language": "en",
+            "native_language": "en",
+            "max_n": 4,
+            "card_mode": "new",
+        },
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    concepts = data.get("concepts", [])
+    assert len(concepts) == 4
+    assert data.get("filtered_concepts_count") >= 25
+    assert data.get("concepts_without_cards_count") >= 25

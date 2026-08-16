@@ -4,7 +4,6 @@ Helpers for script-aware lemma generation and persistence.
 from typing import Any
 
 from sqlmodel import Session, select
-from sqlalchemy import func
 
 from app.models.models import LanguageScript, Lemma, LemmaScript, Script
 from app.utils.text_utils import ensure_capitalized
@@ -268,7 +267,7 @@ def build_default_script_text_subquery(
         )
         .where(
             LemmaScript.text.isnot(None),
-            func.length(func.trim(LemmaScript.text)) > 0,
+            LemmaScript.text != "",
         )
     )
     if language_codes:
@@ -300,7 +299,7 @@ def build_pronunciation_script_text_subquery(
         )
         .where(
             LemmaScript.text.isnot(None),
-            func.length(func.trim(LemmaScript.text)) > 0,
+            LemmaScript.text != "",
         )
     )
     if language_codes:

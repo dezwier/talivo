@@ -58,6 +58,8 @@ class SharedWithUser {
 }
 
 class TopicService {
+  static final Map<String, Future<List<Topic>>> _getTopicsInFlight = {};
+
   /// Get a single topic by ID. Returns null if not found or on error.
   static Future<Topic?> getTopic(int topicId) async {
     try {
@@ -99,21 +101,30 @@ class TopicService {
   /// The API uses authentication headers to identify the user, not query parameters.
   ///
   /// [onlyOwn] If true, only returns topics created by the current user (requires authentication).
-  static Future<List<Topic>> getTopics({int? userId, bool onlyOwn = false}) async {
-    try {
-      final data = await ApiClient().get(
-        '/topics',
-        queryParameters: onlyOwn ? {'only_own': 'true'} : {},
-      ) as Map<String, dynamic>;
-      final topicsList = data['topics'] as List<dynamic>;
-      return topicsList
-          .map((topic) => Topic.fromJson(topic as Map<String, dynamic>))
-          .toList();
-    } on ApiException {
-      return [];
-    } catch (e) {
-      return [];
-    }
+  static Future<List<Topic>> getTopics({int? userId, bool onlyOwn = false}) {
+    final key = '${userId ?? 0}|${onlyOwn ? 1 : 0}';
+    final existing = _getTopicsInFlight[key];
+    if (existing != null) return existing;
+    final task = () async {
+      try {
+        final data = await ApiClient().get(
+          '/topics',
+          queryParameters: onlyOwn ? {'only_own': 'true'} : {},
+        ) as Map<String, dynamic>;
+        final topicsList = data['topics'] as List<dynamic>;
+        return topicsList
+            .map((topic) => Topic.fromJson(topic as Map<String, dynamic>))
+            .toList();
+      } on ApiException {
+        return <Topic>[];
+      } catch (e) {
+        return <Topic>[];
+      } finally {
+        _getTopicsInFlight.remove(key);
+      }
+    }();
+    _getTopicsInFlight[key] = task;
+    return task;
   }
 
   /// Get a page of topics (for show-more pagination). Returns topics and total count.

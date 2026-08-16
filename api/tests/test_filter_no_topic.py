@@ -243,7 +243,21 @@ def test_dictionary_returns_total_concepts_without_topic(
     )
     assert response.status_code == 200
     data = response.json()
-    assert data.get("total_concepts_without_topic") == 1
+    assert data.get("total_concepts_without_topic") is None
+
+    facet = client.post(
+        "/api/v1/dictionary/facet-counts",
+        headers=headers,
+        json={
+            "filter_config": {
+                "user_id": user_id,
+                "visible_languages": "en",
+                "only_own_concepts": True,
+            },
+        },
+    )
+    assert facet.status_code == 200
+    assert facet.json().get("total_concepts_without_topic") == 1
     terms = {item.get("concept_term") for item in data.get("items", [])}
     assert no_topic_term in terms
 

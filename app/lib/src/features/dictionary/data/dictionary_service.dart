@@ -92,6 +92,31 @@ class DictionaryService {
     };
   }
 
+  /// Cheap without-topic count for the filter sheet. Does not load cards.
+  Future<int?> getFacetCounts({
+    required int userId,
+    required List<String> visibleLanguageCodes,
+  }) async {
+    if (visibleLanguageCodes.isEmpty) return null;
+    final filterConfig = FilterConfig(
+      userId: userId,
+      visibleLanguages: visibleLanguageCodes.join(','),
+    );
+    try {
+      final data = await _apiClient.post(
+        '/dictionary/facet-counts',
+        body: {'filter_config': filterConfig.toJson()},
+      ) as Map<String, dynamic>?;
+      if (data == null) return null;
+      final value = data['total_concepts_without_topic'];
+      if (value is int) return value;
+      if (value is num) return value.toInt();
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Get concept counts for multiple topics in one request. Replaces N× getDictionary(..., pageSize: 1).
   /// [topicUserPairs] is (topicId, userId) pairs; userId is typically topic.createdByUserId.
   /// Returns { 'counts': { 'topicId': count, ... } } or null on error.

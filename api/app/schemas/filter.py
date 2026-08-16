@@ -51,6 +51,18 @@ class DictionaryFilterRequest(BaseModel):
     sort_by: str = "alphabetical"
     # When sort_by is alphabetical: which visible lemma language to sort by (card "front", e.g. learning language).
     alphabetical_sort_language: Optional[str] = None
+    # When True, also compute filter-sheet facet counts (currently without-topic).
+    include_facet_counts: bool = False
+
+
+class DictionaryFacetCountsRequest(BaseModel):
+    """Cheap filter-sheet counts without loading dictionary cards."""
+    filter_config: FilterConfig
+
+
+class DictionaryFacetCountsResponse(BaseModel):
+    """Facet counts for the dictionary/learn filter sheet."""
+    total_concepts_without_topic: Optional[int] = None
 
 
 class TopicCountsItem(BaseModel):
