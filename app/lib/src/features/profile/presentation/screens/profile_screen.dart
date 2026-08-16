@@ -18,6 +18,7 @@ import 'package:archipelago/src/features/profile/data/oauth_web_stub.dart'
 import 'package:archipelago/src/features/profile/presentation/widgets/auth/auth_view.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/user_profile_content.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_loading_content.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/account_settings_sheet.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/language_learners_tab.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_comparison_drawer.dart';
@@ -595,9 +596,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context, authProvider, _) {
         // Show loading while initializing
         if (authProvider.isInitializing) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
+          return const Scaffold(body: ProfileLoadingContent());
         }
 
         // If user is logged in, show profile

@@ -55,7 +55,6 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
 
   late int _selectedYear;
   Map<String, int> _dailyMinutes = {}; // date (YYYY-MM-DD) -> total minutes
-  bool _isLoading = false;
   String? _error;
   OverlayEntry? _dayTooltipEntry;
   Timer? _dayTooltipTimer;
@@ -97,7 +96,6 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
           widget.practiceDaily,
           _selectedYear,
         );
-        _isLoading = false;
         _error = null;
       });
     } else {
@@ -130,7 +128,6 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
           widget.practiceDaily,
           _selectedYear,
         );
-        _isLoading = false;
         _error = null;
       });
     } else if (oldWidget.userId != widget.userId ||
@@ -147,19 +144,8 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
   }
 
   Future<void> _loadCalendarData() async {
-    // Only show loading spinner if we don't have any data yet
-    final isInitialLoad = _dailyMinutes.isEmpty;
-
-    if (isInitialLoad) {
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
-    } else {
-      // Clear error but keep old content visible
-      setState(() {
-        _error = null;
-      });
+    if (_error != null) {
+      setState(() => _error = null);
     }
 
     try {
@@ -195,7 +181,6 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
         if (mounted) {
           setState(() {
             _dailyMinutes = dailyMinutes;
-            _isLoading = false;
           });
         }
       } else {
@@ -205,7 +190,6 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
               practiceDailyResult['message'] ?? 'Failed to load calendar data',
               fallback: 'Could not load calendar data. Please try again.',
             );
-            _isLoading = false;
           });
         }
       }
@@ -216,7 +200,6 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
             e,
             fallback: 'Could not load calendar data. Please try again.',
           );
-          _isLoading = false;
         });
       }
     }
@@ -358,14 +341,7 @@ class ExerciseCalendarCardState extends State<ExerciseCalendarCard> {
               ],
             ),
             const SizedBox(height: 16),
-            if (_isLoading)
-              const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(32.0),
-                  child: CircularProgressIndicator(),
-                ),
-              )
-            else if (_error != null)
+            if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(32.0),
                 child: OfflinePlaceholderCard(

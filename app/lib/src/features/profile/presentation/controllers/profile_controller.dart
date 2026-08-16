@@ -32,7 +32,7 @@ class ProfileController extends ChangeNotifier {
   // Filter state
   final ProfileFilter _filterState = ProfileFilter();
   List<Trophy> _trophies = [];
-  bool _isLoadingTrophies = false;
+  bool _isLoadingTrophies = true;
   int? _lastTrophiesLoadedUserId;
   Future<void>? _trophiesInFlight;
 
@@ -130,6 +130,11 @@ class ProfileController extends ChangeNotifier {
         const maxBins =
             20; // Effective max for filter UI (Fibonacci has no cap)
         _filterState.resetFiltersToDefault(maxBins);
+        _summaryStats = null;
+        _practiceDaily = null;
+        _trophies = [];
+        _isLoadingTrophies = true;
+        _hasStartedInitialLoad = false;
       }
 
       _syncFilterStateFromTopics();
@@ -140,6 +145,7 @@ class ProfileController extends ChangeNotifier {
       _practiceDaily = null;
       _trophies = [];
       _lastTrophiesLoadedUserId = null;
+      _isLoadingTrophies = false;
       _hasStartedInitialLoad = false;
       notifyListeners();
     }
