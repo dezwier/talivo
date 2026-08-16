@@ -4,28 +4,6 @@ part of 'language_learners_tab.dart';
 /// navigation and shared section/search helpers used by both the
 /// leaderboards and friends tabs.
 extension _CommunityFiltersPanel on _CommunityDrawerTabState {
-  Widget _buildSectionTitle(String title, IconData icon) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0.0, 16.0, 0.0, 12.0),
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: 20,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildUserSearchField({
     required TextEditingController controller,
     required FocusNode focusNode,

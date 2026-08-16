@@ -77,6 +77,8 @@ def _reset_db_between_tests():
     reset_admin_cron_run_store_for_tests()
     SQLModel.metadata.drop_all(engine)
     init_db()
+    # File SQLite uses QueuePool; recycle so PRAGMA/inspect see the new schema.
+    engine.dispose()
     reset_cache_for_tests()
     reset_rate_limiter_for_tests()
     yield
