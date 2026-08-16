@@ -102,7 +102,6 @@ extension LearnControllerWorkoutCache on LearnController {
     _stateController.setErrorMessage(null);
     _stateController.resetLessonState();
     _lessonController.clearPerformance();
-    unawaited(refreshTotalConceptsWithoutTopic());
     _prefetchLessonAudioFrom(fromIndex: 0);
   }
 
@@ -169,7 +168,8 @@ extension LearnControllerWorkoutCache on LearnController {
       return;
     }
 
-    final futures = <Future<void>>[];
+    // Serialize generates so a burst of new/learned/practice cannot convoy
+    // on the single API process. Callers already put `learned` first.
     for (final mode in cardModes) {
       final effectiveCardsToLearn = cardsToLearn ?? _cardsToLearnForMode(mode);
       final cacheKey =
@@ -179,7 +179,7 @@ extension LearnControllerWorkoutCache on LearnController {
       }
       final existing = _prefetchInFlight[cacheKey];
       if (existing != null) {
-        futures.add(existing);
+        await existing;
         continue;
       }
       final task = () async {
@@ -206,10 +206,7 @@ extension LearnControllerWorkoutCache on LearnController {
         }
       }();
       _prefetchInFlight[cacheKey] = task;
-      futures.add(task);
-    }
-    if (futures.isNotEmpty) {
-      await Future.wait(futures);
+      await task;
     }
   }
 

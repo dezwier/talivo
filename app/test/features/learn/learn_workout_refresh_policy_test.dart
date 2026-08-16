@@ -41,12 +41,12 @@ void main() {
   });
 
   group('LearnWorkoutRefreshPolicy.configFor', () {
-    test('cold start prefetches all modes without invalidating', () {
+    test('cold start prefetches learned only without invalidating', () {
       final config = LearnWorkoutRefreshPolicy.configFor(
         LearnWorkoutRefreshTrigger.coldStart,
       );
       expect(config.invalidateAll, isFalse);
-      expect(config.modesToPrefetch, LearnWorkoutRefreshPolicy.allModes);
+      expect(config.modesToPrefetch, ['learned']);
       expect(config.clearDisplayedWorkout, isFalse);
     });
 

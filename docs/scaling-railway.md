@@ -7,6 +7,7 @@ This doc describes how to scale the API (replicas, worker, DB, and resource limi
 - In Railway, you can run **multiple replicas** of the API service. Each replica gets its own CPU and memory; the load balancer spreads traffic across them.
 - **Rate limiting**: When `REDIS_URL` is set, rate limits are stored in Redis so all replicas share the same per-user/per-IP limits. Without Redis, each replica has its own in-memory limit (effective limit = limit × number of replicas). So **enable Redis** before scaling to multiple API replicas.
 - **Health and readiness**: Use `GET /health` for liveness and `GET /ready` for readiness. The readiness endpoint checks DB connectivity; configure Railway’s readiness probe to use `/ready` so replicas that cannot reach the DB are not sent traffic.
+- **Sync hot paths:** Dictionary, lesson generate/complete, and Leitner distribution are plain `def` handlers so FastAPI runs them in the thread pool. Do **not** add `--workers` or a second API replica to chase 10s tails until those queries are cheap and the app is not firing a request stampede. If tails remain after that, the next knob is `--workers 2` on the **existing** replica (2 processes × 30 pool = 60 API connections; still well under `max_connections` 500 with two workers).
 
 ## Worker
 

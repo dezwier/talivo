@@ -207,40 +207,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     if (!mounted) return;
     _clearStartupPreloadTimers();
     _startupCycleColdRestart = coldRestart;
+    // Only the visible tab loads now. Cards / Learn / Profile otherwise wait
+    // until the user opens them, so app-open does not stampede the API.
     _setStartupPreloadPhase(_StartupPreloadPhase.initial);
-
-    if (coldRestart) {
-      // Cold session: Learn first, then Cards, then Profile.
-      _scheduleStartupPhaseTransition(
-        delay: const Duration(milliseconds: 700),
-        phase: _StartupPreloadPhase.stage1,
-      );
-      _scheduleStartupPhaseTransition(
-        delay: const Duration(milliseconds: 1400),
-        phase: _StartupPreloadPhase.stage2,
-      );
-      return;
-    }
-
-    // Interactive login: Cards first, then Learn, then Profile.
-    _scheduleStartupPhaseTransition(
-      delay: const Duration(milliseconds: 700),
-      phase: _StartupPreloadPhase.stage1,
-    );
-    _scheduleStartupPhaseTransition(
-      delay: const Duration(milliseconds: 1400),
-      phase: _StartupPreloadPhase.stage2,
-    );
-  }
-
-  void _scheduleStartupPhaseTransition({
-    required Duration delay,
-    required _StartupPreloadPhase phase,
-  }) {
-    final timer = Timer(delay, () {
-      _setStartupPreloadPhase(phase);
-    });
-    _startupLoadTimers.add(timer);
   }
 
   void _setStartupPreloadPhase(_StartupPreloadPhase phase) {
@@ -255,26 +224,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           _forceInitialCardsLoad = false;
           break;
         case _StartupPreloadPhase.initial:
+        case _StartupPreloadPhase.stage1:
+        case _StartupPreloadPhase.stage2:
           _forceInitialProfileLoad = false;
           _forceInitialLearnLoad = _startupCycleColdRestart;
           _forceInitialCardsLoad = !_startupCycleColdRestart;
           _currentIndex = _startupCycleColdRestart ? 2 : 1;
-          break;
-        case _StartupPreloadPhase.stage1:
-          if (_startupCycleColdRestart) {
-            _forceInitialProfileLoad = false;
-            _forceInitialLearnLoad = true;
-            _forceInitialCardsLoad = true;
-          } else {
-            _forceInitialProfileLoad = true;
-            _forceInitialLearnLoad = true;
-            _forceInitialCardsLoad = true;
-          }
-          break;
-        case _StartupPreloadPhase.stage2:
-          _forceInitialProfileLoad = true;
-          _forceInitialLearnLoad = true;
-          _forceInitialCardsLoad = true;
           break;
       }
     });

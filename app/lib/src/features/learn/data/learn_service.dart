@@ -5,26 +5,39 @@ import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 
 /// Service for learning feature - retrieving new cards for learning
 class LearnService {
+  static final Map<String, Future<List<Map<String, dynamic>>>>
+      _scriptsInFlight = {};
+
   /// Get configured script options for a language.
+  /// Concurrent callers for the same language share one in-flight request.
   static Future<List<Map<String, dynamic>>> getLanguageScripts({
     required String languageCode,
-  }) async {
-    try {
-      final data = await ApiClient()
-          .get('/languages/${languageCode.toLowerCase()}/scripts')
-          as Map<String, dynamic>;
-      final scripts = data['scripts'] as List<dynamic>? ?? [];
-      return visibleLanguageScriptRows(
-        scripts
-            .whereType<Map<String, dynamic>>()
-            .map((row) => Map<String, dynamic>.from(row))
-            .toList(),
-      );
-    } on ApiException {
-      return const [];
-    } catch (_) {
-      return const [];
-    }
+  }) {
+    final code = languageCode.trim().toLowerCase();
+    if (code.isEmpty) return Future.value(const []);
+    final existing = _scriptsInFlight[code];
+    if (existing != null) return existing;
+    final task = () async {
+      try {
+        final data = await ApiClient().get('/languages/$code/scripts')
+            as Map<String, dynamic>;
+        final scripts = data['scripts'] as List<dynamic>? ?? [];
+        return visibleLanguageScriptRows(
+          scripts
+              .whereType<Map<String, dynamic>>()
+              .map((row) => Map<String, dynamic>.from(row))
+              .toList(),
+        );
+      } on ApiException {
+        return const [];
+      } catch (_) {
+        return const [];
+      } finally {
+        _scriptsInFlight.remove(code);
+      }
+    }();
+    _scriptsInFlight[code] = task;
+    return task;
   }
 
   /// Get new cards (concepts with/without cards for the user in learning language).

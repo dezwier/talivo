@@ -13,7 +13,7 @@ const HOT_PATH_COPY: Record<
 > = {
   '/api/v1/dictionary': {
     label: 'Dictionary lookup',
-    what: 'Opening a word in the app.',
+    what: 'Loading the cards list (and related /dictionary calls).',
     good: 'Typical under 250 ms. Worry if the slower 5% stays over 1 second.',
   },
   '/api/v1/lessons/complete': {

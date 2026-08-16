@@ -554,15 +554,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       return;
     }
     try {
-      final result = await _dictionaryService.getDictionary(
+      final count = await _dictionaryService.getFacetCounts(
         userId: user.id,
-        page: 1,
-        pageSize: 1,
         visibleLanguageCodes: visible,
       );
-      _filterController.setTotalConceptsWithoutTopic(
-        result['total_concepts_without_topic'] as int?,
-      );
+      _filterController.setTotalConceptsWithoutTopic(count);
       notifyListeners();
     } catch (_) {
       // Keep previous count on failure.

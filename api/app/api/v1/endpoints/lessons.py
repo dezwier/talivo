@@ -90,7 +90,7 @@ async def recompute_srs(
 
 
 @router.post("/complete", response_model=CompleteLessonResponse, status_code=status.HTTP_200_OK)
-async def complete_lesson(
+def complete_lesson(
     request: CompleteLessonRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)
@@ -140,7 +140,7 @@ async def complete_lesson(
 
 
 @router.post("/generate", response_model=NewCardsResponse)
-async def generate_lesson(
+def generate_lesson(
     request: LessonGenerateRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)

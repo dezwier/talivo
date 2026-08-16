@@ -39,8 +39,9 @@ class LearnWorkoutRefreshPolicy {
           modesToPrefetch: ['learned'],
         );
       case LearnWorkoutRefreshTrigger.coldStart:
+        // Only warm the default hub mode; new/practice load on demand.
         return const LearnWorkoutRefreshConfig(
-          modesToPrefetch: allModes,
+          modesToPrefetch: ['learned'],
         );
       case LearnWorkoutRefreshTrigger.pullToRefresh:
         return const LearnWorkoutRefreshConfig(

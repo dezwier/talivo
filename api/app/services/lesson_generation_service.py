@@ -156,6 +156,19 @@ def _prioritize_learning_units_by_script_order(
     )
 
 
+def _subquery_id_column(subquery):
+    """Best-effort lookup for concept id column on a subquery."""
+    for key in ("id", "concept_id"):
+        col = subquery.c.get(key)
+        if col is not None:
+            return col
+    return None
+
+
+def _count_rows(session: Session, subquery) -> int:
+    return int(session.exec(select(func.count()).select_from(subquery)).one() or 0)
+
+
 def generate_lesson_concepts(
     session: Session,
     user_id: int,
@@ -246,31 +259,28 @@ def generate_lesson_concepts(
         user_id, learning_language_code, filter_config.topic_ids, filter_config.include_without_topic, include_with_user_lemma, include_without_user_lemma
     )
 
-    # Build filtered query using filter service
+    # Candidate concept IDs stay in SQL; do not materialize the catalog.
     concept_query = build_filtered_query(filter_config)
-    
-    # Execute query to get filtered concepts
-    filtered_concepts = session.exec(concept_query).all()
-    
-    # Deduplicate concepts by ID (in case join created duplicates)
-    seen_concept_ids = set()
-    unique_concepts = []
-    for concept in filtered_concepts:
-        if concept.id not in seen_concept_ids:
-            seen_concept_ids.add(concept.id)
-            unique_concepts.append(concept)
-    filtered_concepts = unique_concepts
+    filtered_subquery = concept_query.subquery()
+    filtered_id_col = _subquery_id_column(filtered_subquery)
+    if filtered_id_col is None:
+        return NewCardsResponse(
+            concepts=[],
+            native_language=user.lang_native,
+            total_concepts_count=total_concepts_count,
+            filtered_concepts_count=0,
+            concepts_with_both_languages_count=0,
+            concepts_without_cards_count=0,
+        )
 
+    filtered_ids_stmt = select(filtered_id_col.label("concept_id")).distinct()
     if concept_id is not None:
-        filtered_concepts = [concept for concept in filtered_concepts if concept.id == concept_id]
-    
-    concept_ids = [c.id for c in filtered_concepts]
-    
-    # Count 1: Concepts after dictionary filtering
-    filtered_concepts_count = len(filtered_concepts)
+        filtered_ids_stmt = filtered_ids_stmt.where(filtered_id_col == concept_id)
+    filtered_ids_subquery = filtered_ids_stmt.subquery()
+    filtered_concepts_count = _count_rows(session, filtered_ids_subquery)
     logger.info("After dictionary filtering: %s concepts found", filtered_concepts_count)
-    
-    if not concept_ids:
+
+    if filtered_concepts_count == 0:
         return NewCardsResponse(
             concepts=[],
             native_language=user.lang_native,
@@ -279,40 +289,35 @@ def generate_lesson_concepts(
             concepts_with_both_languages_count=0,
             concepts_without_cards_count=0
         )
-    
-    # Get lemmas for these concepts in both native and learning languages
-    default_text_subquery = build_default_script_text_subquery(
+
+    required_language_codes = list(dict.fromkeys(
         [native_language_code, learning_language_code]
+    ))
+    default_text_subquery = build_default_script_text_subquery(
+        required_language_codes
     )
-    lemmas_query = (
-        select(Lemma)
-        .join(default_text_subquery, default_text_subquery.c.lemma_id == Lemma.id)
+    both_languages_subquery = (
+        select(default_text_subquery.c.concept_id)
         .where(
-            Lemma.concept_id.in_(concept_ids),  # type: ignore[attr-defined]
-            Lemma.language_code.in_([native_language_code, learning_language_code]),
+            default_text_subquery.c.concept_id.in_(
+                select(filtered_ids_subquery.c.concept_id)
+            ),
+            default_text_subquery.c.language_code.in_(required_language_codes),
         )
+        .group_by(default_text_subquery.c.concept_id)
+        .having(
+            func.count(func.distinct(default_text_subquery.c.language_code))
+            == len(required_language_codes)
+        )
+        .subquery()
     )
-    all_lemmas = session.exec(lemmas_query).all()
-    
-    # Group lemmas by concept_id and language_code
-    concept_lemmas_map = {}
-    for lemma in all_lemmas:
-        if lemma.concept_id not in concept_lemmas_map:
-            concept_lemmas_map[lemma.concept_id] = {}
-        concept_lemmas_map[lemma.concept_id][lemma.language_code] = lemma
-    
-    # Filter to concepts that have lemmas in both languages
-    concepts_with_both_languages = []
-    for concept in filtered_concepts:
-        lemmas = concept_lemmas_map.get(concept.id, {})
-        if native_language_code in lemmas and learning_language_code in lemmas:
-            concepts_with_both_languages.append(concept)
-    
-    # Count 2: Concepts with lemmas in both languages
-    concepts_with_both_languages_count = len(concepts_with_both_languages)
-    logger.info("Concepts with lemmas in both languages: %s", concepts_with_both_languages_count)
-    
-    if not concepts_with_both_languages:
+    concepts_with_both_languages_count = _count_rows(session, both_languages_subquery)
+    logger.info(
+        "Concepts with lemmas in both languages: %s",
+        concepts_with_both_languages_count,
+    )
+
+    if concepts_with_both_languages_count == 0:
         return NewCardsResponse(
             concepts=[],
             native_language=user.lang_native,
@@ -321,9 +326,8 @@ def generate_lesson_concepts(
             concepts_with_both_languages_count=concepts_with_both_languages_count,
             concepts_without_cards_count=0
         )
-    
-    # Get learning language lemmas for concepts with both languages
-    learning_concept_ids = [c.id for c in concepts_with_both_languages]
+
+    both_language_concept_ids = select(both_languages_subquery.c.concept_id)
 
     # Resolve eligible scripts for this learning language
     script_rows = session.exec(
@@ -433,7 +437,7 @@ def generate_lesson_concepts(
                 ),
             )
             .where(
-                Lemma.concept_id.in_(learning_concept_ids),  # type: ignore[attr-defined]
+                Lemma.concept_id.in_(both_language_concept_ids),  # type: ignore[attr-defined]
                 Lemma.language_code == learning_language_code,
                 LemmaScript.script_id.in_(allowed_script_ids),  # type: ignore[attr-defined]
                 LemmaScript.text.isnot(None),
@@ -472,7 +476,7 @@ def generate_lesson_concepts(
                 ),
             )
             .where(
-                Lemma.concept_id.in_(learning_concept_ids),  # type: ignore[attr-defined]
+                Lemma.concept_id.in_(both_language_concept_ids),  # type: ignore[attr-defined]
                 Lemma.language_code == learning_language_code,
                 LemmaScript.script_id.in_(allowed_script_ids),  # type: ignore[attr-defined]
                 LemmaScript.text.isnot(None),
@@ -572,11 +576,14 @@ def generate_lesson_concepts(
         [lemma.id for lemma in native_lemmas if lemma.id is not None],
     )
     selected_concept_ids = set(eligible_concept_ids)
-    concept_map = {
-        concept.id: concept
-        for concept in concepts_with_both_languages
-        if concept.id in selected_concept_ids
-    }
+    selected_concepts = []
+    if selected_concept_ids:
+        selected_concepts = list(
+            session.exec(
+                select(Concept).where(Concept.id.in_(selected_concept_ids))  # type: ignore[attr-defined]
+            ).all()
+        )
+    concept_map = {concept.id: concept for concept in selected_concepts}
 
     learning_lemma_ids_for_breakdown = [
         unit["lemma"].id for unit in learning_units if unit["lemma"].id is not None

@@ -118,33 +118,51 @@ class GrammarArticle {
 }
 
 class GrammarCatalogService {
+  static final Map<String, Future<List<GrammarCatalogFeature>>> _featuresInFlight =
+      {};
+
+  static String _featuresKey(String learning, String native) =>
+      '${learning.trim().toLowerCase()}|${native.trim().toLowerCase()}';
+
   /// Fetch language-features catalog features for the user's learning language.
   ///
-  /// Returns features sorted by `step` (YAML order).
+  /// Returns features sorted by `step` (YAML order). Concurrent callers for the
+  /// same language pair share one in-flight request.
   static Future<List<GrammarCatalogFeature>> getFeatures({
     required String learningLanguageCode,
     required String nativeLanguageCode,
-  }) async {
-    try {
-      final data = await ApiClient().get(
-        '/grammar-catalog',
-        queryParameters: {
-          'learning_language_code': learningLanguageCode.trim().toLowerCase(),
-          'native_language_code': nativeLanguageCode.trim().toLowerCase(),
-        },
-      ) as Map<String, dynamic>;
+  }) {
+    final key = _featuresKey(learningLanguageCode, nativeLanguageCode);
+    final existing = _featuresInFlight[key];
+    if (existing != null) return existing;
+    final task = () async {
+      try {
+        final data = await ApiClient().get(
+          '/grammar-catalog',
+          queryParameters: {
+            'learning_language_code':
+                learningLanguageCode.trim().toLowerCase(),
+            'native_language_code': nativeLanguageCode.trim().toLowerCase(),
+          },
+        ) as Map<String, dynamic>;
 
-      final featuresJson = data['features'] as List<dynamic>? ?? const [];
-      return featuresJson
-          .map((e) => GrammarCatalogFeature.fromJson(e as Map<String, dynamic>))
-          .toList();
-    } on ApiException {
-      rethrow;
-    } catch (e) {
-      throw ApiException(
-        'Failed to load language features catalog: ${e.toString()}',
-      );
-    }
+        final featuresJson = data['features'] as List<dynamic>? ?? const [];
+        return featuresJson
+            .map((e) =>
+                GrammarCatalogFeature.fromJson(e as Map<String, dynamic>))
+            .toList();
+      } on ApiException {
+        rethrow;
+      } catch (e) {
+        throw ApiException(
+          'Failed to load language features catalog: ${e.toString()}',
+        );
+      } finally {
+        _featuresInFlight.remove(key);
+      }
+    }();
+    _featuresInFlight[key] = task;
+    return task;
   }
 
   /// Fetch the localized grammar article for one catalog feature.

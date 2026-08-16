@@ -39,15 +39,11 @@ extension LearnControllerFilters on LearnController {
     }
     if (visible.isEmpty) visible.add('en');
     try {
-      final result = await DictionaryService.instance.getDictionary(
+      final count = await DictionaryService.instance.getFacetCounts(
         userId: user.id,
-        page: 1,
-        pageSize: 1,
         visibleLanguageCodes: visible,
       );
-      _filterController.setTotalConceptsWithoutTopic(
-        result['total_concepts_without_topic'] as int?,
-      );
+      _filterController.setTotalConceptsWithoutTopic(count);
     } catch (_) {
       // Keep previous count on failure.
     }
