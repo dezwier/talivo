@@ -1,5 +1,4 @@
 import 'package:archipelago/src/features/dictionary/domain/dictionary_card.dart';
-import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_text_helpers.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/language_lemma_widget.dart';
 import 'package:archipelago/src/utils/script_aware_text_spans.dart';
 import 'package:flutter/material.dart';
