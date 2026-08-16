@@ -263,3 +263,85 @@ def test_leitner_distribution_includes_shared_private_topic_for_receiver(client,
     # and to the new-card counter used by Learn counters.
     assert payload["new_concepts_count"] >= 1
     assert any(int(row["bin"]) == 0 and int(row["count"]) >= 1 for row in payload["distribution"])
+
+
+def test_leitner_skips_concept_filter_when_unrestricted():
+    from app.schemas.filter import FilterConfig
+    from app.services.user_lemma_stats_service.summary_leitner import (
+        _concept_filters_active,
+    )
+
+    unrestricted = FilterConfig(user_id=1, visible_languages="lt")
+    assert _concept_filters_active(unrestricted) is False
+
+    with_topics = FilterConfig(user_id=1, topic_ids="1,2")
+    assert _concept_filters_active(with_topics) is True
+
+    with_search = FilterConfig(user_id=1, search="hello")
+    assert _concept_filters_active(with_search) is True
+
+
+def test_unrestricted_leitner_excludes_other_users_private_concepts(client, test_user: tuple):
+    viewer, headers = test_user
+    unique_term = f"private_other_{viewer.id}"
+
+    def _leitner_new_count() -> int:
+        response = client.post(
+            "/api/v1/user-lemma-stats/leitner-distribution",
+            headers=headers,
+            json={"filter_config": {}, "language_code": "en"},
+        )
+        assert response.status_code == 200
+        return int(response.json()["new_concepts_count"])
+
+    with Session(engine) as session:
+        if session.get(Language, "en") is None:
+            session.add(Language(code="en", name="English"))
+            session.commit()
+        if session.get(Script, 1) is None:
+            session.add(Script(id=1, code="latin", name="Latin", type="alphabet"))
+            session.commit()
+        if session.get(LanguageScript, ("en", 1)) is None:
+            session.add(
+                LanguageScript(
+                    language_code="en",
+                    script_id=1,
+                    is_default=True,
+                    learning_order=1,
+                )
+            )
+            session.commit()
+
+    before = _leitner_new_count()
+
+    with Session(engine) as session:
+        owner = _create_user(
+            session,
+            username=f"owner_private_{viewer.id}",
+            email=f"owner_private_{viewer.id}@example.com",
+            password="password123",
+        )
+        owner.lang_native = "en"
+        owner.lang_learning = "en"
+        session.add(owner)
+        session.commit()
+
+        concept = Concept(term=unique_term, user_id=owner.id)
+        session.add(concept)
+        session.commit()
+        session.refresh(concept)
+
+        lemma = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            description=unique_term,
+            status="active",
+            source="test",
+        )
+        session.add(lemma)
+        session.commit()
+        session.refresh(lemma)
+        session.add(LemmaScript(lemma_id=lemma.id, script_id=1, text=unique_term))
+        session.commit()
+
+    assert _leitner_new_count() == before

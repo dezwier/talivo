@@ -20,7 +20,7 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
 @router.get("", response_model=UserNotificationsResponse)
-async def get_notifications(
+def get_notifications(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):

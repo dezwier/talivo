@@ -308,6 +308,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     _controller.prepareForFirstDisplay(
       preserveRows: processingStore.rowsToPreserveOnDictionaryReload(),
     );
+    _controller.enableListFetches();
     _controller.beginInitialization();
     _dataHelper.loadLanguages();
     _dataHelper.loadTopics();

@@ -38,7 +38,7 @@ router = APIRouter(prefix="/grammar-catalog", tags=["grammar-catalog"])
 
 
 @router.get("", response_model=GrammarCatalogListResponse)
-async def get_grammar_catalog_features(
+def get_grammar_catalog_features(
     learning_language_code: str = Query(
         ...,
         min_length=2,

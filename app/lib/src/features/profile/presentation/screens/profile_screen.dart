@@ -88,9 +88,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _onLessonCompleted() {
-    // Refresh statistics when a lesson is completed
-    // This updates the calendar chart
-    _controller.loadStatistics(isRefresh: true);
+    // Learn owns Leitner. Skip Profile calendar/summary until this tab is shown.
+    if (!widget.isCurrentTab) {
+      _controller.markStatisticsStale();
+      return;
+    }
+    _controller.loadStatistics(isRefresh: true, loadLeitner: false);
   }
 
   Future<bool> _deleteLanguageProgress(String languageCode) async {
@@ -583,7 +586,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     if (widget.isCurrentTab || widget.forceInitialLoad) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _controller.startInitialLoadIfNeeded();
+        if (!mounted) return;
+        _controller.startInitialLoadIfNeeded();
+        _controller.reloadStatisticsIfStale();
       });
     }
     return Consumer<AuthProvider>(

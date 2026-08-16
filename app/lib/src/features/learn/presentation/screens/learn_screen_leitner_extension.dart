@@ -2,6 +2,23 @@ part of 'learn_screen.dart';
 
 extension _LearnScreenStateLeitner on _LearnScreenState {
   Future<void> _loadLeitnerDistribution() async {
+    final existing = _leitnerInFlight;
+    if (existing != null) {
+      await existing;
+      return;
+    }
+    final task = _loadLeitnerDistributionBody();
+    _leitnerInFlight = task;
+    try {
+      await task;
+    } finally {
+      if (identical(_leitnerInFlight, task)) {
+        _leitnerInFlight = null;
+      }
+    }
+  }
+
+  Future<void> _loadLeitnerDistributionBody() async {
     final user = _controller.currentUser;
     final learningLanguage = _controller.learningLanguage;
 
@@ -31,10 +48,15 @@ extension _LearnScreenStateLeitner on _LearnScreenState {
     try {
       // Convert LearnController filters to StatisticsService format.
       // Pass bin and learning-status filters so chart and counts reflect current filter.
+      final allTopicIds = _topics.map((t) => t.id).toSet();
+      final selectedTopicIds = _controller.selectedTopicIds;
+      final topicUnrestricted = _controller.showLemmasWithoutTopic &&
+          allTopicIds.isNotEmpty &&
+          selectedTopicIds.containsAll(allTopicIds);
       final result = await StatisticsService.getLeitnerDistribution(
         userId: userId,
         languageCode: learningLanguage,
-        topicIds: _controller.getEffectiveTopicIds(),
+        topicIds: topicUnrestricted ? null : _controller.getEffectiveTopicIds(),
         includeWithoutTopic: _controller.showLemmasWithoutTopic,
         hasImages: _controller.getEffectiveHasImages(),
         hasAudio: _controller.getEffectiveHasAudio(),

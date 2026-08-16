@@ -28,7 +28,6 @@ from app.services.lemma_service import validate_language_codes
 from app.schemas.filter import FilterConfig
 from app.services.filter_service import (
     build_filtered_query,
-    apply_user_id_filter,
 )
 from app.services.image_service import get_concept_image_url
 from app.services.audio_service import get_lemma_audio_url
@@ -247,13 +246,8 @@ def generate_lesson_concepts(
     # Override visible_languages in filter_config to use native and learning languages
     filter_config.visible_languages = ",".join(visible_language_codes)
 
-    # Count 0: Total concepts visible to user (before topic/other filtering)
-    base_visibility_query = apply_user_id_filter(select(Concept), user_id)
-    total_concepts_count = session.exec(
-        select(func.count()).select_from(base_visibility_query.subquery())
-    ).one()
-
-    # Log filter parameters for debugging
+    # Candidate concept IDs stay in SQL; do not materialize the catalog.
+    # Skip a separate unfiltered catalog COUNT; hub counters come from Leitner.
     logger.info(
         "generate_lesson_concepts: user_id=%s, language=%s, topic_ids=%s, include_without_topic=%s, include_with_user_lemma=%s, include_without_user_lemma=%s",
         user_id, learning_language_code, filter_config.topic_ids, filter_config.include_without_topic, include_with_user_lemma, include_without_user_lemma
@@ -267,7 +261,7 @@ def generate_lesson_concepts(
         return NewCardsResponse(
             concepts=[],
             native_language=user.lang_native,
-            total_concepts_count=total_concepts_count,
+            total_concepts_count=0,
             filtered_concepts_count=0,
             concepts_with_both_languages_count=0,
             concepts_without_cards_count=0,
@@ -284,7 +278,7 @@ def generate_lesson_concepts(
         return NewCardsResponse(
             concepts=[],
             native_language=user.lang_native,
-            total_concepts_count=total_concepts_count,
+            total_concepts_count=filtered_concepts_count,
             filtered_concepts_count=filtered_concepts_count,
             concepts_with_both_languages_count=0,
             concepts_without_cards_count=0
@@ -321,7 +315,7 @@ def generate_lesson_concepts(
         return NewCardsResponse(
             concepts=[],
             native_language=user.lang_native,
-            total_concepts_count=total_concepts_count,
+            total_concepts_count=filtered_concepts_count,
             filtered_concepts_count=filtered_concepts_count,
             concepts_with_both_languages_count=concepts_with_both_languages_count,
             concepts_without_cards_count=0
@@ -343,7 +337,7 @@ def generate_lesson_concepts(
         return NewCardsResponse(
             concepts=[],
             native_language=user.lang_native,
-            total_concepts_count=total_concepts_count,
+            total_concepts_count=filtered_concepts_count,
             filtered_concepts_count=filtered_concepts_count,
             concepts_with_both_languages_count=concepts_with_both_languages_count,
             concepts_without_cards_count=0,
@@ -671,7 +665,7 @@ def generate_lesson_concepts(
     return NewCardsResponse(
         concepts=concept_responses,
         native_language=user.lang_native,
-        total_concepts_count=total_concepts_count,
+        total_concepts_count=filtered_concepts_count,
         filtered_concepts_count=filtered_concepts_count,
         concepts_with_both_languages_count=concepts_with_both_languages_count,
         concepts_without_cards_count=concepts_without_cards_count,

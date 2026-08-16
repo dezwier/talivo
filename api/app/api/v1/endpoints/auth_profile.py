@@ -182,7 +182,7 @@ async def check_username(
 
 
 @router.patch("/update-profile", response_model=AuthResponse)
-async def update_profile(
+def update_profile(
     update_data: UpdateProfileRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
@@ -323,7 +323,7 @@ async def update_push_preferences(
 
 
 @router.post("/device-token", status_code=status.HTTP_204_NO_CONTENT)
-async def register_device_token(
+def register_device_token(
     body: RegisterDeviceTokenRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),

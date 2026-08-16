@@ -5,7 +5,6 @@ from collections import defaultdict
 
 from fastapi import APIRouter, Depends
 from sqlmodel import Session, select
-from sqlalchemy import func
 from app.core.database import get_session
 from app.core.security import get_current_user_optional
 from app.models.models import Concept, Lemma, User
@@ -16,9 +15,6 @@ from app.schemas.filter import (
     DictionaryFilterRequest,
     TopicCountsRequest,
     TopicCountsResponse,
-)
-from app.services.grammar_breakdown_service import (
-    batch_cached_breakdown_responses_for_dictionary,
 )
 from app.services.dictionary_service import (
     validate_request_parameters,
@@ -47,7 +43,7 @@ def _concept_id_column_or_none(subquery):
 
 
 @router.post("/topic-counts", response_model=TopicCountsResponse)
-async def get_topic_counts(
+def get_topic_counts(
     request: TopicCountsRequest,
     session: Session = Depends(get_session),
 ):
@@ -114,23 +110,8 @@ def get_dictionary(
     # Build filtered query using FilterConfig
     concept_query = build_filtered_query(request.filter_config)
 
-    # Get total count before pagination (for concepts matching search)
-    # Count distinct concepts to avoid any potential duplicates
-    # At this point, concept_query has all filters applied (may include joins from topic filter)
-    # So we need to count distinct concept IDs
-    concept_subquery = concept_query.subquery()
-    concept_id_col = _concept_id_column_or_none(concept_subquery)
-    if concept_id_col is not None:
-        total_count_query = select(func.count(func.distinct(concept_id_col)))
-    else:
-        total_count_query = select(func.count()).select_from(concept_subquery)
-    total = session.exec(total_count_query).one()
-    
     # Get distinct concept IDs first (needed when ConceptTopic join creates duplicates)
-    # When there's a join (e.g., from topic filter), we need to get distinct Concept.id values
-    # Create a subquery and explicitly select Concept.id with DISTINCT
     concept_ids_subquery = concept_query.subquery()
-    # The subquery contains Concept columns, so 'id' refers to Concept.id
     concept_id_col = _concept_id_column_or_none(concept_ids_subquery)
     if concept_id_col is None:
         concept_query = select(Concept).where(False)
@@ -139,7 +120,6 @@ def get_dictionary(
         concept_query = select(Concept).where(Concept.id.in_(matching_concept_ids))
     
     # Apply sorting (this may add joins for lemma sorting)
-    # Now we can safely use ORDER BY without DISTINCT issues
     concept_query = apply_sorting(
         concept_query,
         request.sort_by,
@@ -147,21 +127,21 @@ def get_dictionary(
         alphabetical_sort_language=request.alphabetical_sort_language,
     )
 
-    # Apply pagination at database level
+    # Paginate with page_size+1 so has_next does not need a full-catalog COUNT.
     offset = (request.page - 1) * request.page_size
-    concept_query = concept_query.offset(offset).limit(request.page_size)
+    concept_query = concept_query.offset(offset).limit(request.page_size + 1)
     
-    # Execute query to get paginated concepts
     concepts = session.exec(concept_query).all()
     
-    # Deduplicate concepts by ID (in case join created duplicates)
     seen_concept_ids = set()
     unique_concepts = []
     for concept in concepts:
         if concept.id not in seen_concept_ids:
             seen_concept_ids.add(concept.id)
             unique_concepts.append(concept)
-    concepts = unique_concepts
+    has_next = len(unique_concepts) > request.page_size
+    concepts = unique_concepts[: request.page_size]
+    total = offset + len(concepts) + (1 if has_next else 0)
     
     concept_ids = [c.id for c in concepts]
     
@@ -208,20 +188,7 @@ def get_dictionary(
         lemma_ids=[lemma.id for lemma in lemmas if lemma.id is not None],
     )
 
-    grammar_breakdown_by_lemma_id = None
-    if (
-        current_user is not None
-        and native_language_code
-        and lemmas
-    ):
-        lemma_ids_for_gb = [lid for lid in (lemma.id for lemma in lemmas) if lid is not None]
-        grammar_breakdown_by_lemma_id = batch_cached_breakdown_responses_for_dictionary(
-            session,
-            lemma_ids_for_gb,
-            native_language_code,
-        )
-
-    # Build response items
+    # List pages do not embed grammar breakdowns; card-open fetches them.
     paired_items = build_paired_dictionary_items(
         concepts,
         concept_lemmas_map,
@@ -229,11 +196,9 @@ def get_dictionary(
         session,
         grammar_tags_by_lemma_id,
         lemma_script_payloads_by_lemma_id,
-        grammar_breakdown_by_lemma_id,
+        None,
     )
 
-    # Calculate pagination metadata
-    has_next = offset + request.page_size < total
     has_previous = request.page > 1
 
     # Full-catalog facet counts are expensive and unused on list pages.

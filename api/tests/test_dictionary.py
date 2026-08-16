@@ -154,11 +154,11 @@ def test_dictionary_post_includes_entry_kind_and_lemma_word(
     assert seeded_lemma["lemma_word"]["example_sentence"] == "De woordzin is kort."
 
 
-def test_dictionary_post_embeds_cached_grammar_breakdown(
+def test_dictionary_post_does_not_embed_grammar_breakdown(
     client: TestClient,
     test_user,
 ):
-    """Authenticated POST /dictionary includes grammar_breakdown on lemmas when cached for lang_native."""
+    """Authenticated POST /dictionary omits grammar_breakdown; card-open fetches it."""
     user, headers = test_user
     unique_suffix = uuid.uuid4().hex[:8]
     unique_term = f"phrase_gb_{unique_suffix}"
@@ -261,9 +261,7 @@ def test_dictionary_post_embeds_cached_grammar_breakdown(
     assert matching_items
     seeded_lemma = matching_items[0]["lemmas"][0]
     gb = seeded_lemma.get("grammar_breakdown")
-    assert gb is not None
-    assert gb["breakdown"][0]["word_group"] == "hello"
-    assert gb["breakdown"][0]["explanation"] == "A cached explanation."
+    assert gb is None
 
 
 def test_dictionary_topic_counts_groups_topics(client: TestClient, test_user):
