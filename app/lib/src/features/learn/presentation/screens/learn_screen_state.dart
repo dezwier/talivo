@@ -450,19 +450,25 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                               );
                             });
                           }
+                          var started = false;
                           if (_controller.canStartLessonFromCurrentWorkout(
                             cardsToLearn: cardsToLearn,
                             cardMode: cardMode,
                           )) {
-                            _controller.startLesson();
-                            return;
+                            started = _controller.startLesson();
+                          } else {
+                            await _controller.generateWorkout(
+                              cardsToLearn: cardsToLearn,
+                              cardMode: cardMode,
+                              preferCached: true,
+                            );
+                            started = _controller.startLesson();
                           }
-                          await _controller.generateWorkout(
-                            cardsToLearn: cardsToLearn,
-                            cardMode: cardMode,
-                            preferCached: true,
-                          );
-                          _controller.startLesson();
+                          if (!started && mounted) {
+                            setState(() {
+                              _lessonStartSnapshotOverride = null;
+                            });
+                          }
                         },
                   onGetCurrentSettingsReady: (getCurrentSettings) {
                     _getCurrentWidgetSettings = getCurrentSettings;

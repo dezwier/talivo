@@ -14,12 +14,15 @@ class LearnWorkoutRefreshPolicy {
   static const allModes = ['learned', 'new', 'practice'];
 
   /// Card modes to invalidate and prefetch after a lesson ends.
+  ///
+  /// `learned` (review) is always included. The yellow review button is enabled
+  /// from a freshly loaded Leitner due-count, which can become > 0 while a
+  /// lesson is in progress. The in-memory review workout is often still the
+  /// empty prefetch from before those cards were due; starting from that cache
+  /// does not activate a lesson.
   static List<String> modesForFinishedScenario(LessonScenario? scenario) {
     if (scenario == LessonScenario.newCards) {
-      return const ['new', 'practice'];
-    }
-    if (scenario == LessonScenario.practiceCards) {
-      return const ['practice'];
+      return allModes;
     }
     return const ['learned', 'practice'];
   }

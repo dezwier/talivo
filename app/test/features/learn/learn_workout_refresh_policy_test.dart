@@ -5,21 +5,21 @@ import 'package:archipelago/src/features/learn/presentation/learn_workout_refres
 
 void main() {
   group('LearnWorkoutRefreshPolicy.modesForFinishedScenario', () {
-    test('new lesson refreshes new and practice', () {
+    test('new lesson refreshes new, practice, and learned', () {
       expect(
         LearnWorkoutRefreshPolicy.modesForFinishedScenario(
           LessonScenario.newCards,
         ),
-        ['new', 'practice'],
+        LearnWorkoutRefreshPolicy.allModes,
       );
     });
 
-    test('practice lesson refreshes practice only', () {
+    test('practice lesson refreshes learned and practice', () {
       expect(
         LearnWorkoutRefreshPolicy.modesForFinishedScenario(
           LessonScenario.practiceCards,
         ),
-        ['practice'],
+        ['learned', 'practice'],
       );
     });
 
@@ -64,6 +64,16 @@ void main() {
       );
       expect(config.invalidateAll, isTrue);
       expect(config.modesToPrefetch, LearnWorkoutRefreshPolicy.allModes);
+    });
+
+    test('lesson finish after new cards also refreshes learned (review)', () {
+      final config = LearnWorkoutRefreshPolicy.configFor(
+        LearnWorkoutRefreshTrigger.lessonFinish,
+        finishedScenario: LessonScenario.newCards,
+      );
+      expect(config.invalidateAll, isFalse);
+      expect(config.modesToPrefetch, LearnWorkoutRefreshPolicy.allModes);
+      expect(config.clearDisplayedWorkout, isTrue);
     });
 
     test('lesson finish clears displayed workout for affected modes', () {
