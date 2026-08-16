@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/features/dictionary/data/lemma_audio_service.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_local_concept_sync.dart';
 import 'package:archipelago/src/features/dictionary/data/dictionary_service.dart';
 import 'package:archipelago/src/features/dictionary/domain/concept_edit_permission.dart';
@@ -57,6 +58,7 @@ class DiscoveryExerciseWidget extends StatefulWidget {
 
 class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
   PairedDictionaryItem? _displayItem;
+  String? _kickedOffAudioForExerciseId;
 
   static void _addLanguageCode(List<String> out, String? raw) {
     final n = raw?.trim().toLowerCase();
@@ -79,11 +81,49 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _kickoffLearningAudio();
+  }
+
+  @override
   void didUpdateWidget(covariant DiscoveryExerciseWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.exercise.id != widget.exercise.id) {
       _displayItem = null;
+      _kickoffLearningAudio();
     }
+  }
+
+  /// Start audio as soon as the exercise is shown, without waiting for the
+  /// dictionary card subtree to mount.
+  void _kickoffLearningAudio() {
+    if (_kickedOffAudioForExerciseId == widget.exercise.id) return;
+    _kickedOffAudioForExerciseId = widget.exercise.id;
+    final learning = widget.exercise.concept['learning_lemma'];
+    if (learning is! Map<String, dynamic>) return;
+    final lemmaId = learning['id'] as int?;
+    if (lemmaId == null || lemmaId == 0) return;
+    unawaited(
+      LemmaAudioService.playLemma(
+        lemmaId: lemmaId,
+        audioPath: learning['audio_path'] as String?,
+        term: learning['translation'] as String?,
+        description: learning['description'] as String?,
+        languageCode: learning['language_code'] as String?,
+        useTermOverride: true,
+        onAudioBackfilled: widget.onLemmaAudioBackfilled == null
+            ? null
+            : (url) {
+                unawaited(
+                  widget.onLemmaAudioBackfilled!(
+                    lemmaId: lemmaId,
+                    audioPath: url,
+                  ),
+                );
+              },
+      ),
+    );
   }
 
   PairedDictionaryItem? _itemFromExercise() {
@@ -113,9 +153,8 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
         conceptId: conceptId,
         visibleLanguageCodes: languagesToShow,
         userId: previousItem?.userId ?? user.id,
-        nativeLanguageCode: (widget.nativeLanguage ?? user.langNative)
-            .trim()
-            .toLowerCase(),
+        nativeLanguageCode:
+            (widget.nativeLanguage ?? user.langNative).trim().toLowerCase(),
       );
       final itemJson = result['item'] as Map<String, dynamic>?;
       if (itemJson == null) return null;
@@ -349,9 +388,9 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
         learnEnabled: showLongPress,
         learnDisabledMessage: learnCardDisabledMessage(l10n, learnAvail),
         onLearnPressed: () => SingleConceptLessonNotifier().request(
-              item.conceptId,
-              context: context,
-            ),
+          item.conceptId,
+          context: context,
+        ),
         onLearnBlockedMessage: () => _learnBlockedMessage(item),
         reportEnabled: showLongPress,
         reportDisabledMessage: l10n.dictionaryLongPressReportDisabled,
@@ -366,9 +405,8 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
             ),
           );
         },
-        onGenerateMissingLemma: showLongPress
-            ? _handleGenerateMissingLemma
-            : null,
+        onGenerateMissingLemma:
+            showLongPress ? _handleGenerateMissingLemma : null,
         currentUserId: uid,
         onRefreshConcept: showLongPress
             ? (conceptId) => _refreshDisplayItem(
@@ -377,7 +415,7 @@ class _DiscoveryExerciseWidgetState extends State<DiscoveryExerciseWidget> {
                   previousItem: item,
                 )
             : null,
-        autoPlayImmersionFaceAudio: widget.autoPlay,
+        autoPlayImmersionFaceAudio: true,
         onLemmaAudioUrlUpdated: widget.onLemmaAudioBackfilled == null
             ? null
             : (lemmaId, audioUrl) {

@@ -64,7 +64,7 @@ When R2 is on:
 - Delete: `delete_object` + clear mtime / `user.image_url`.
 - Workers put straight to the bucket. `ASSETS_PUBLISH_BASE_URL` is **only** the fallback when R2 is unset.
 
-Audio: Flutter plays the CDN URL when `audio_path` is already `https://` and not force-refresh. Otherwise `POST /lemma-audio/generate`: API `head`/`get` R2; on miss, TTS → put → stamp → return bytes.
+Audio: Flutter plays the CDN URL immediately via `UrlSource` when `audio_path` is already `https://` and not force-refresh. Upcoming lesson clips are prefetched into a memory cache (TTS generate for new cards that have no URL yet). Start/stop is serialized so lesson autoplay cannot stall behind the previous clip. Otherwise `POST /lemma-audio/generate`: API `head`/`get` R2; on miss, TTS → put → stamp → return bytes.
 
 Filters (`has_images` / `has_audio`): SQL `image_mtime IS NOT NULL` / `audio_mtime IS NOT NULL` when R2 is on.
 
