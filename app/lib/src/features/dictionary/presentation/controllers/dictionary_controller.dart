@@ -15,6 +15,7 @@ import 'package:archipelago/src/features/dictionary/presentation/controllers/dic
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_filter_controller.dart';
 import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_counts_refresh_notifier.dart';
 import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_search_controller.dart';
+import 'package:archipelago/src/features/dictionary/presentation/controllers/dictionary_request_scope.dart';
 
 /// Main dictionary controller that coordinates between focused sub-controllers.
 /// Maintains backward compatibility with existing DictionaryScreen.
@@ -30,9 +31,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   int? _previousUserId;
   List<PairedDictionaryItem> _optimisticRowsToRestore = [];
 
-  DictionaryController(this._authProvider)
-      : _searchController = DictionarySearchController(),
-        _dictionaryService = DictionaryService.instance {
+  DictionaryController(
+    this._authProvider, {
+    DictionaryService? dictionaryService,
+  })  : _searchController = DictionarySearchController(),
+        _dictionaryService = dictionaryService ?? DictionaryService.instance {
     _stateController = DictionaryStateController();
 
     _filterController = DictionaryFilterController(_authProvider);
@@ -142,11 +145,14 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     return out;
   }
 
-  String get _dictionaryCacheName {
-    final learning = (_targetLanguageCode ?? '').trim().toLowerCase();
-    final native = (_sourceLanguageCode ?? '').trim().toLowerCase();
-    if (learning.isEmpty && native.isEmpty) return 'dictionary';
-    return 'dictionary_${native}_$learning';
+  String get _dictionaryCacheName => _currentDictionaryScope().cacheName;
+
+  DictionaryRequestScope _currentDictionaryScope() {
+    return dictionaryRequestScope(
+      userId: _authProvider.currentUser?.id,
+      learning: _targetLanguageCode,
+      native: _sourceLanguageCode,
+    );
   }
 
   int? get totalConceptCount => _filterController.totalConceptCount;
@@ -405,8 +411,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         }
       }
 
+      final scope = _currentDictionaryScope();
       final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
+        userId: scope.userId,
         page: 1,
         pageSize: DictionaryStateController.pageSize,
         sortBy: _stateController.getSortByParameter(),
@@ -424,6 +431,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         learningStatus: _filterController.getEffectiveLearningStatus(),
       );
 
+      if (!_currentDictionaryScope().sameAs(scope)) {
+        return;
+      }
+
       _applyDictionaryPayload(result);
 
       if (isRefresh) {
@@ -432,7 +443,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         _stateController.setLoading(false);
       }
       _stateController.setErrorMessage(null);
-      await _writeDictionaryCache(userId, result);
+      await _writeDictionaryCache(scope, result);
       if (!didCompleteFromCache) {
         onComplete?.call();
       }
@@ -466,11 +477,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   Future<void> _writeDictionaryCache(
-      int? userId, Map<String, dynamic> result) async {
+      DictionaryRequestScope scope, Map<String, dynamic> result) async {
     try {
       final payload = jsonEncode({
-        'lang_learning': _targetLanguageCode,
-        'lang_native': _sourceLanguageCode,
+        'lang_learning': scope.learning,
+        'lang_native': scope.native,
         'items': result['items'],
         'page': result['page'],
         'total': result['total'],
@@ -480,7 +491,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
               result['total_concepts_without_topic'],
       });
       await ApiResponseCache.instance
-          .set(_dictionaryCacheName, userId, payload);
+          .set(scope.cacheName, scope.userId, payload);
     } catch (error, stackTrace) {
       debugPrint('Failed to write dictionary cache: $error\n$stackTrace');
     }
@@ -496,8 +507,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
 
     try {
       final nextPage = _stateController.currentPage + 1;
+      final scope = _currentDictionaryScope();
       final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
+        userId: scope.userId,
         page: nextPage,
         pageSize: DictionaryStateController.pageSize,
         sortBy: _stateController.getSortByParameter(),
@@ -514,6 +526,12 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
         learningStatus: _filterController.getEffectiveLearningStatus(),
       );
+
+      if (!_currentDictionaryScope().sameAs(scope)) {
+        _stateController.setLoadingMore(false);
+        notifyListeners();
+        return;
+      }
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;
       final newItems = itemsData
@@ -622,12 +640,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   }
 
   Future<void> _reloadDictionaryInBackgroundAfterLanguageSwitch() async {
-    final expectedLearning = (_targetLanguageCode ?? '').trim().toLowerCase();
-    final expectedNative = (_sourceLanguageCode ?? '').trim().toLowerCase();
-    final userId = _authProvider.currentUser?.id;
+    final scope = _currentDictionaryScope();
     try {
       final result = await _dictionaryService.getDictionary(
-        userId: userId,
+        userId: scope.userId,
         page: 1,
         pageSize: DictionaryStateController.pageSize,
         sortBy: _stateController.getSortByParameter(),
@@ -644,13 +660,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
         learningStatus: _filterController.getEffectiveLearningStatus(),
       );
-      final learningNow = (_targetLanguageCode ?? '').trim().toLowerCase();
-      final nativeNow = (_sourceLanguageCode ?? '').trim().toLowerCase();
-      if (learningNow != expectedLearning || nativeNow != expectedNative) {
+      if (!_currentDictionaryScope().sameAs(scope)) {
         return;
       }
       _applyDictionaryPayload(result);
-      await _writeDictionaryCache(userId, result);
+      await _writeDictionaryCache(scope, result);
       unawaited(_loadConceptCountTotal());
       notifyListeners();
     } catch (error, stackTrace) {
@@ -780,8 +794,9 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     notifyListeners();
 
     try {
+      final scope = _currentDictionaryScope();
       final result = await _dictionaryService.getDictionary(
-        userId: _authProvider.currentUser?.id,
+        userId: scope.userId,
         page: 1,
         pageSize: DictionaryStateController.pageSize,
         sortBy: _stateController.getSortByParameter(),
@@ -796,6 +811,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
         leitnerBins: _filterController.getEffectiveLeitnerBinsForUser(),
         learningStatus: _filterController.getEffectiveLearningStatus(),
       );
+
+      if (!_currentDictionaryScope().sameAs(scope)) {
+        return;
+      }
 
       final List<dynamic> itemsData = result['items'] as List<dynamic>;
       final items = itemsData
