@@ -48,7 +48,10 @@ from sqlmodel import Session, SQLModel, select
 from app.main import app
 from app.core.database import engine, init_db
 from app.core.rate_limit import reset_rate_limiter_for_tests
-from app.services.admin_cron_run_service import wait_for_background_admin_cron_threads_for_tests
+from app.services.admin_cron_run_service import (
+    reset_admin_cron_run_store_for_tests,
+    wait_for_background_admin_cron_threads_for_tests,
+)
 
 from app.models.models import User, Language, UserAuthIdentity
 from app.core.security import create_access_token
@@ -64,20 +67,21 @@ def _ensure_env():
 def _reset_db_between_tests():
     """Clear schema between tests (SQLite file or PostgreSQL when USE_POSTGRES_FOR_TESTS=1)."""
     import app.models.models  # noqa: F401 — register tables on SQLModel.metadata
-    import app.models.admin_cron_run  # noqa: F401
     import app.models.scheduled_cron_run  # noqa: F401
     import app.models.app_setting  # noqa: F401
 
     from app.services.platform_config import reset_cache_for_tests
 
-    # Prevent background admin-cron fallback threads from writing into dropped tables.
+    # Prevent background admin-cron fallback threads from racing the next test.
     wait_for_background_admin_cron_threads_for_tests()
+    reset_admin_cron_run_store_for_tests()
     SQLModel.metadata.drop_all(engine)
     init_db()
     reset_cache_for_tests()
     reset_rate_limiter_for_tests()
     yield
     wait_for_background_admin_cron_threads_for_tests()
+    reset_admin_cron_run_store_for_tests()
     reset_cache_for_tests()
     reset_rate_limiter_for_tests()
 
