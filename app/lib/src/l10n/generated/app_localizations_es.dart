@@ -1145,7 +1145,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get langSectionAncient => 'Idiomas antiguos';
 
   @override
-  String get langSectionFictional => 'Idiomas de ficción';
+  String get langSectionFantasy => 'Idiomas de fantasía';
 
   @override
   String get leaderboardCountLabelCards => 'tarjetas';

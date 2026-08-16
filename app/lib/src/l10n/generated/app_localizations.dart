@@ -2172,11 +2172,11 @@ abstract class AppLocalizations {
   /// **'Ancient languages'**
   String get langSectionAncient;
 
-  /// No description provided for @langSectionFictional.
+  /// No description provided for @langSectionFantasy.
   ///
   /// In en, this message translates to:
-  /// **'Fictional languages'**
-  String get langSectionFictional;
+  /// **'Fantasy languages'**
+  String get langSectionFantasy;
 
   /// No description provided for @leaderboardCountLabelCards.
   ///

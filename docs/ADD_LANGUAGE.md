@@ -20,7 +20,7 @@ You provide: **language name** (e.g. "Hindi") and **flag image** (PNG/JPEG). Use
 Create a new Alembic migration in `api/alembic/versions/`:
 
 - Name: `064_add_<language>_language.py` (use next number after the latest migration).
-- In `upgrade()`: insert one row into `languages`: `(code: '<code>', name: '<Name>', category: 'living'|'ancient'|'fictional')`. Living is the default; use `ancient` for historical languages and `fictional` for story languages (not auxlangs like Esperanto).
+- In `upgrade()`: insert one row into `languages`: `(code: '<code>', name: '<Name>', category: 'living'|'ancient'|'fictional')`. Living is the default; use `ancient` for historical languages and `fictional` for story languages (shown in the app as **Fantasy languages**; not auxlangs like Esperanto).
 - In `downgrade()`: `DELETE FROM languages WHERE code = '<code>'`.
 
 Example: see `063_add_hindi_language.py`.
