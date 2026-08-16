@@ -238,6 +238,7 @@ class LearnController extends ChangeNotifier implements FilterState {
     _stateController.setCurrentLessonIndex(0);
     _stateController.setShowReportCard(false);
     _lessonController.clearPerformance();
+    _prefetchLessonAudioFrom(fromIndex: 0);
     return true;
   }
 
@@ -247,6 +248,9 @@ class LearnController extends ChangeNotifier implements FilterState {
       unawaited(LemmaAudioService.stop());
       _stateController
           .setCurrentLessonIndex(_stateController.currentLessonIndex + 1);
+      _prefetchLessonAudioFrom(
+        fromIndex: _stateController.currentLessonIndex,
+      );
     }
   }
 
@@ -643,6 +647,7 @@ class LearnController extends ChangeNotifier implements FilterState {
       _stateController.resetLessonState();
       _lessonController.clearPerformance();
       _stateController.setErrorMessage(null);
+      _prefetchLessonAudioFrom(fromIndex: 0);
       return exercises.isNotEmpty;
     } catch (e) {
       _stateController.setLoading(false);

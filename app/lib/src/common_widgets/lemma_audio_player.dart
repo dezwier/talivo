@@ -45,19 +45,33 @@ class LemmaAudioPlayer extends StatefulWidget {
 class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   bool _isBusy = false;
   bool _hasAutoPlayed = false;
+  bool _autoPlayFinished = false;
+  bool _runPlayActive = false;
+  int _playGen = 0;
   OverlayEntry? _refreshTooltipEntry;
 
   @override
   void initState() {
     super.initState();
+    LemmaAudioService.playingLemmaIdNotifier.addListener(_onPlayingChanged);
+    if (widget.autoPlay) _isBusy = true;
     _maybeAutoPlay();
   }
 
   @override
   void didUpdateWidget(LemmaAudioPlayer oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.lemmaId != oldWidget.lemmaId) {
+      _hasAutoPlayed = false;
+      _autoPlayFinished = false;
+      _isBusy = widget.autoPlay;
+    }
     if (widget.autoPlay && !oldWidget.autoPlay) {
       _hasAutoPlayed = false;
+      _autoPlayFinished = false;
+      _isBusy = true;
+      _maybeAutoPlay();
+    } else if (widget.lemmaId != oldWidget.lemmaId && widget.autoPlay) {
       _maybeAutoPlay();
     }
     if (!widget.autoPlay && oldWidget.autoPlay) {
@@ -67,18 +81,32 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
 
   @override
   void dispose() {
+    LemmaAudioService.playingLemmaIdNotifier.removeListener(_onPlayingChanged);
     _refreshTooltipEntry?.remove();
     _refreshTooltipEntry = null;
     super.dispose();
   }
 
+  void _onPlayingChanged() {
+    if (!mounted || _runPlayActive || !_hasAutoPlayed) return;
+    if (LemmaAudioService.playingLemmaIdNotifier.value == widget.lemmaId) {
+      return;
+    }
+    setState(() {
+      _isBusy = false;
+      _autoPlayFinished = true;
+    });
+  }
+
   void _maybeAutoPlay() {
-    if (!widget.autoPlay || _hasAutoPlayed || _isBusy) return;
+    if (!widget.autoPlay || _hasAutoPlayed) return;
     _hasAutoPlayed = true;
-    // Mark busy synchronously so the first frame draws the disabled state —
-    // skipping `setState` and the post-frame indirection avoids a 1-frame
-    // "enabled flicker" before the autoplay handler kicks in.
     _isBusy = true;
+    // Discovery (and similar) may already have kicked off playback so the
+    // clip starts during card layout. Do not start a second session.
+    if (LemmaAudioService.isLemmaCurrentlyPlaying(widget.lemmaId)) {
+      return;
+    }
     _runPlay();
   }
 
@@ -89,6 +117,8 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
   }
 
   Future<void> _runPlay({bool forceGenerate = false}) async {
+    final gen = ++_playGen;
+    _runPlayActive = true;
     try {
       final generated = await LemmaAudioService.playLemma(
         lemmaId: widget.lemmaId,
@@ -100,13 +130,13 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         forceRegenerate: forceGenerate,
         onAudioBackfilled: widget.onAudioUrlUpdated,
       );
-      if (!mounted) return;
+      if (!mounted || gen != _playGen) return;
       if (forceGenerate && generated != null) {
         _showApiRefreshedTooltip(_ttsInputLabel(generated));
       }
       widget.onPlaybackComplete?.call();
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || gen != _playGen) return;
       if (widget.autoPlay) {
         widget.onPlaybackComplete?.call();
       } else if (forceGenerate) {
@@ -116,7 +146,13 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
         );
       }
     } finally {
-      if (mounted) setState(() => _isBusy = false);
+      _runPlayActive = false;
+      if (mounted && gen == _playGen) {
+        setState(() {
+          _isBusy = false;
+          _autoPlayFinished = true;
+        });
+      }
     }
   }
 
@@ -211,7 +247,8 @@ class _LemmaAudioPlayerState extends State<LemmaAudioPlayer> {
       builder: (context, _) {
         final lemmaActive =
             LemmaAudioService.playingLemmaIdNotifier.value == widget.lemmaId;
-        final busy = _isBusy || lemmaActive;
+        final busy =
+            _isBusy || lemmaActive || (widget.autoPlay && !_autoPlayFinished);
         final iconAlpha = busy ? 0.35 : 0.7;
 
         return Tooltip(
