@@ -8,7 +8,7 @@ router = APIRouter(prefix="/config", tags=["config"])
 
 
 @router.get("/limits", response_model=PublicLimitsResponse)
-async def get_public_limits() -> PublicLimitsResponse:
+def get_public_limits() -> PublicLimitsResponse:
     """Return free and subscriber tier limits for in-app display."""
     return PublicLimitsResponse(
         free=TierLimits(

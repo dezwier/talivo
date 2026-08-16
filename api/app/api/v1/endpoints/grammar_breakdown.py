@@ -124,7 +124,7 @@ async def get_grammar_breakdown_exists(
 
 
 @router.get("/{lemma_id}", response_model=GrammarBreakdownResponse)
-async def get_grammar_breakdown(
+def get_grammar_breakdown(
     lemma_id: int,
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),

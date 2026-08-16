@@ -29,6 +29,7 @@ class DictionaryController extends ChangeNotifier implements FilterState {
   String? _targetLanguageCode;
   int? _previousUserId;
   List<PairedDictionaryItem> _optimisticRowsToRestore = [];
+  bool _listFetchesEnabled = false;
 
   DictionaryController(this._authProvider)
       : _searchController = DictionarySearchController(),
@@ -48,6 +49,11 @@ class DictionaryController extends ChangeNotifier implements FilterState {
     _previousUserId = _authProvider.currentUser?.id;
     _authProvider.addListener(_onAuthChanged);
     _updateUserDependentState();
+  }
+
+  /// Cards tab is visible; list fetches may hit the network.
+  void enableListFetches() {
+    _listFetchesEnabled = true;
   }
 
   void _onAuthChanged() {
@@ -354,6 +360,10 @@ class DictionaryController extends ChangeNotifier implements FilterState {
       bool showLoading = true,
       bool isRefresh = false,
       void Function()? onComplete}) async {
+    if (!_listFetchesEnabled) {
+      onComplete?.call();
+      return;
+    }
     final userId = _authProvider.currentUser?.id;
 
     if (isRefresh) {

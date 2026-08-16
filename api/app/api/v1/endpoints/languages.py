@@ -15,7 +15,7 @@ router = APIRouter(prefix="/languages", tags=["languages"])
 
 
 @router.get("", response_model=LanguagesResponse)
-async def get_languages(
+def get_languages(
     session: Session = Depends(get_session)
 ):
     """Get all available languages."""
@@ -38,7 +38,7 @@ async def get_languages(
 
 
 @router.get("/{language_code}/scripts", response_model=LanguageScriptsResponse)
-async def get_language_scripts(
+def get_language_scripts(
     language_code: str,
     session: Session = Depends(get_session),
 ):

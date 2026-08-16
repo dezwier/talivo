@@ -31,7 +31,7 @@ router = APIRouter(prefix="/topics", tags=["topics"])
 
 
 @router.get("", response_model=TopicsResponse)
-async def get_topics(
+def get_topics(
     only_own: bool = False,
     only_public: bool = False,
     word_type: Optional[TopicWordType] = Query(None, description="Filter public topics by deck kind (words or sentences)"),

@@ -39,7 +39,7 @@ router = APIRouter(prefix="/user-lemma-stats", tags=["user-lemma-script-stats"])
 
 
 @router.get("/language-activity", response_model=LanguageActivityResponse)
-async def get_language_activity(
+def get_language_activity(
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
 ):
@@ -145,7 +145,7 @@ async def get_public_user_exercises_daily(
 
 
 @router.post("/summary", response_model=SummaryStatsResponse)
-async def get_language_summary_stats(
+def get_language_summary_stats(
     request: StatsSummaryRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session),
@@ -185,7 +185,7 @@ def get_leitner_distribution(
 
 
 @router.post("/exercises-daily", response_model=PracticeDailyResponse)
-async def get_exercises_daily(
+def get_exercises_daily(
     request: StatsExercisesDailyRequest,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session)

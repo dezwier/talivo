@@ -50,6 +50,7 @@ class ProfileController extends ChangeNotifier {
   bool _isLoadingStatistics = false;
   bool _loadStatisticsScheduled = false;
   bool _hasStartedInitialLoad = false;
+  bool _statisticsStale = false;
 
   /// When the last stats load completed; used to skip redundant schedule from _onTopicsChanged.
   DateTime? _lastStatisticsLoadCompletedAt;
@@ -81,6 +82,20 @@ class ProfileController extends ChangeNotifier {
     _hasStartedInitialLoad = true;
     _loadTrophies();
     _scheduleLoadStatistics();
+  }
+
+  /// Lesson finished while Profile was in the background. Reload on next visit.
+  void markStatisticsStale() {
+    _statisticsStale = true;
+  }
+
+  /// Reload summary/calendar if a lesson completed while this tab was hidden.
+  void reloadStatisticsIfStale() {
+    if (!_statisticsStale) return;
+    if (!_authProvider.isLoggedIn) return;
+    _statisticsStale = false;
+    _hasStartedInitialLoad = true;
+    loadStatistics(isRefresh: true, loadLeitner: false);
   }
 
   @override

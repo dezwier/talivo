@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 
 /// Service for fetching user statistics.
 class StatisticsService {
+  static final Map<String, Future<Map<String, dynamic>>> _leitnerInFlight = {};
   /// Get language summary statistics (lemmas and exercises per language).
   ///
   /// Returns a map with:
@@ -129,30 +130,41 @@ class StatisticsService {
       'filter_config': filterConfig.toJson(),
       'language_code': languageCode,
     };
+    final inFlightKey = '$userId|$languageCode|${requestBody['filter_config']}';
+    final existing = _leitnerInFlight[inFlightKey];
+    if (existing != null) return existing;
 
+    final Future<Map<String, dynamic>> task = () async {
+      try {
+        final data = await ApiClient()
+                .post('/user-lemma-stats/leitner-distribution', body: requestBody)
+            as Map<String, dynamic>;
+        return {
+          'success': true,
+          'data': LeitnerDistribution.fromJson(data),
+        };
+      } on AuthenticationException {
+        return {
+          'success': false,
+          'message': 'Authentication required. Please log in again.',
+        };
+      } on ApiException catch (e) {
+        return {
+          'success': false,
+          'message': e.message,
+        };
+      } catch (e) {
+        return {
+          'success': false,
+          'message': 'Error fetching Leitner distribution: ${e.toString()}',
+        };
+      }
+    }();
+    _leitnerInFlight[inFlightKey] = task;
     try {
-      final data = await ApiClient()
-              .post('/user-lemma-stats/leitner-distribution', body: requestBody)
-          as Map<String, dynamic>;
-      return {
-        'success': true,
-        'data': LeitnerDistribution.fromJson(data),
-      };
-    } on AuthenticationException {
-      return {
-        'success': false,
-        'message': 'Authentication required. Please log in again.',
-      };
-    } on ApiException catch (e) {
-      return {
-        'success': false,
-        'message': e.message,
-      };
-    } catch (e) {
-      return {
-        'success': false,
-        'message': 'Error fetching Leitner distribution: ${e.toString()}',
-      };
+      return await task;
+    } finally {
+      _leitnerInFlight.remove(inFlightKey);
     }
   }
 
