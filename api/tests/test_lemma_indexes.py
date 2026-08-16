@@ -1,8 +1,9 @@
 """Lemma lookup indexes used by dictionary and lesson generation."""
-from sqlalchemy import inspect, text
+from sqlalchemy import text
 
 from app.core.database import engine
 from app.models.lemma import Lemma
+from app.services.ops_status_service import LEMMA_INDEX_NAMES, _lemma_indexes
 
 
 def test_lemma_model_declares_concept_language_indexes():
@@ -13,10 +14,12 @@ def test_lemma_model_declares_concept_language_indexes():
 
 
 def test_lemma_indexes_exist_on_test_database():
-    inspector = inspect(engine)
-    index_names = {index["name"] for index in inspector.get_indexes("lemma")}
-    assert "ix_lemma_concept_id_language_code" in index_names
-    assert "ix_lemma_language_code" in index_names
+    # Catalog lookup (sqlite_master / pg_indexes), not Inspector.get_indexes():
+    # SQLite QueuePool connections can return empty PRAGMA index_list after
+    # drop_all/create_all even when the indexes exist.
+    present = _lemma_indexes()
+    missing = [name for name in LEMMA_INDEX_NAMES if not present.get(name)]
+    assert missing == []
 
 
 def test_lemma_concept_language_lookup_uses_index():
