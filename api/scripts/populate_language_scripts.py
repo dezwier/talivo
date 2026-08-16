@@ -127,6 +127,11 @@ LANGUAGE_SCRIPT_CODES = {
     "mi": ["latin"],
     "dt": ["latin"],
     "hv": ["latin"],
+    "pi": ["latin_translit", "devanagari"],
+    "oe": ["latin"],
+    "wy": ["latin_translit", "han_traditional"],
+    "bh": ["latin_translit", "hebrew"],
+    "cu": ["latin_translit", "cyrillic"],
 }
 
 DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
@@ -182,6 +187,10 @@ DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
     "bo": "tibetan",
     "sa": "devanagari",
     "ag": "greek",
+    "pi": "devanagari",
+    "wy": "han_traditional",
+    "bh": "hebrew",
+    "cu": "cyrillic",
 }
 
 PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
@@ -237,6 +246,10 @@ PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
     "bo": "tibetan",
     "sa": "devanagari",
     "ag": "greek",
+    "pi": "devanagari",
+    "wy": "han_traditional",
+    "bh": "hebrew",
+    "cu": "cyrillic",
 }
 
 

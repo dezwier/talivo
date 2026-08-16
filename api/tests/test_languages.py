@@ -69,6 +69,15 @@ def test_get_languages_exposes_category_and_no_tts_for_ancient_fictional(
                     category="ancient",
                 )
             )
+        if session.get(Language, "pi") is None:
+            session.add(
+                Language(
+                    code="pi",
+                    name="Pali",
+                    has_gender=True,
+                    category="ancient",
+                )
+            )
         if session.get(Language, "dt") is None:
             session.add(
                 Language(
@@ -88,6 +97,8 @@ def test_get_languages_exposes_category_and_no_tts_for_ancient_fictional(
     by_code = {lang["code"]: lang for lang in response.json()["languages"]}
     assert by_code["sa"]["category"] == "ancient"
     assert by_code["sa"]["has_tts"] is False
+    assert by_code["pi"]["category"] == "ancient"
+    assert by_code["pi"]["has_tts"] is False
     assert by_code["dt"]["category"] == "fictional"
     assert by_code["dt"]["has_tts"] is False
     assert by_code["la"]["category"] == "ancient"

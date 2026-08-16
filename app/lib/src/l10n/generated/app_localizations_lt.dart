@@ -1129,6 +1129,21 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langHv => 'Aukštoji valyrių';
 
   @override
+  String get langPi => 'Pali';
+
+  @override
+  String get langOe => 'Senovės anglų';
+
+  @override
+  String get langWy => 'Klasikinė kinų';
+
+  @override
+  String get langBh => 'Biblijos hebrajų';
+
+  @override
+  String get langCu => 'Senovės bažnytinė slavų';
+
+  @override
   String get langSectionLearning => 'Tavo mokymosi kalba';
 
   @override

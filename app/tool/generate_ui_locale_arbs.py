@@ -133,6 +133,11 @@ LANG_NAMES: dict[str, dict[str, str]] = {
         "langMi": "Māori",
         "langDt": "Dothraki",
         "langHv": "Hochvalyrisch",
+        "langPi": "Pali",
+        "langOe": "Altenglisch",
+        "langWy": "Klassisches Chinesisch",
+        "langBh": "Biblisches Hebräisch",
+        "langCu": "Altkirchenslawisch",
     },
     "es": {
         "langAr": "Árabe (árabe estándar moderno)",
@@ -244,6 +249,11 @@ LANG_NAMES: dict[str, dict[str, str]] = {
         "langMi": "Maorí",
         "langDt": "Dothraki",
         "langHv": "Alto valyrio",
+        "langPi": "Pali",
+        "langOe": "Inglés antiguo",
+        "langWy": "Chino clásico",
+        "langBh": "Hebreo bíblico",
+        "langCu": "Eslavo eclesiástico antiguo",
     },
     "it": {
         "langAr": "Arabo (MSA)",
@@ -355,6 +365,11 @@ LANG_NAMES: dict[str, dict[str, str]] = {
         "langMi": "Māori",
         "langDt": "Dothraki",
         "langHv": "Alto Valyriano",
+        "langPi": "Pali",
+        "langOe": "Inglese antico",
+        "langWy": "Cinese classico",
+        "langBh": "Ebraico biblico",
+        "langCu": "Slavo ecclesiastico antico",
     },
     "pt": {
         "langAr": "Árabe (árabe padrão moderno)",
@@ -466,6 +481,11 @@ LANG_NAMES: dict[str, dict[str, str]] = {
         "langMi": "Maori",
         "langDt": "Dothraki",
         "langHv": "Alto Valiriano",
+        "langPi": "Pali",
+        "langOe": "Inglês antigo",
+        "langWy": "Chinês clássico",
+        "langBh": "Hebraico bíblico",
+        "langCu": "Eslavo eclesiástico antigo",
     },
 }
 
