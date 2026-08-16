@@ -61,6 +61,67 @@ void main() {
       );
     });
 
+    test('empty cached review workout cannot start a lesson', () {
+      controller.debugSeedWorkoutCacheForTest(
+        cardMode: 'learned',
+        cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+        exercises: const [],
+      );
+
+      expect(
+        controller.canStartLessonFromCurrentWorkout(
+          cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+          cardMode: 'learned',
+        ),
+        isFalse,
+      );
+      expect(controller.startLesson(), isFalse);
+      expect(controller.isLessonActive, isFalse);
+    });
+
+    test(
+        'preferCached skips empty review cache so start can refetch due cards',
+        () async {
+      controller.debugSeedWorkoutCacheForTest(
+        cardMode: 'learned',
+        cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+        exercises: const [],
+      );
+
+      await controller.generateWorkout(
+        cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+        cardMode: 'learned',
+        preferCached: true,
+      );
+
+      // Empty cache is a miss; without a logged-in user the fetch reports
+      // the language error instead of silently keeping the empty workout.
+      expect(
+        controller.errorMessage,
+        contains('learning language'),
+      );
+      expect(controller.startLesson(), isFalse);
+    });
+
+    test('preferCached uses non-empty review cache without fetching', () async {
+      controller.debugSeedWorkoutCacheForTest(
+        cardMode: 'learned',
+        cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+        exercises: [sampleExercise(id: 1)],
+      );
+
+      await controller.generateWorkout(
+        cardsToLearn: LessonScenarioRegistry.reviewCards.cardsToLearn,
+        cardMode: 'learned',
+        preferCached: true,
+      );
+
+      expect(controller.errorMessage, isNull);
+      expect(controller.exercises, isNotEmpty);
+      expect(controller.startLesson(), isTrue);
+      expect(controller.isLessonActive, isTrue);
+    });
+
     test('batchUpdateFilters clears stale displayed workout', () {
       controller.debugSeedDisplayedWorkoutForTest(
         exercises: [sampleExercise(id: 1)],

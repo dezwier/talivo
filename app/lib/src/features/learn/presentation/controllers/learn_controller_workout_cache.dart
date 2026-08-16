@@ -443,7 +443,10 @@ extension LearnControllerWorkoutCache on LearnController {
       }
       final cached =
           _getWorkoutCache(cardMode: cardMode, cardsToLearn: cardsToLearn);
-      if (cached != null) {
+      // An empty cached workout is a miss: Leitner can show due cards (yellow
+      // review button) after time passed in another lesson, while the review
+      // cache still holds the empty prefetch from before those cards were due.
+      if (cached != null && cached.exercises.isNotEmpty) {
         _applyWorkoutToState(
           payload: cached,
           cardMode: cardMode,

@@ -228,13 +228,17 @@ class LearnController extends ChangeNotifier implements FilterState {
   // Lesson management methods
   // ============================================================================
 
-  void startLesson() {
-    if (_stateController.exercises.isNotEmpty) {
-      _stateController.setLessonActive(true);
-      _stateController.setCurrentLessonIndex(0);
-      _stateController.setShowReportCard(false);
-      _lessonController.clearPerformance();
+  /// Returns true when a lesson actually started. Empty workouts are a no-op
+  /// so the Learn hub can clear any start-snapshot freeze and retry a fetch.
+  bool startLesson() {
+    if (_stateController.exercises.isEmpty) {
+      return false;
     }
+    _stateController.setLessonActive(true);
+    _stateController.setCurrentLessonIndex(0);
+    _stateController.setShowReportCard(false);
+    _lessonController.clearPerformance();
+    return true;
   }
 
   void nextCard() {
