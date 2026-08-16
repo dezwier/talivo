@@ -1138,7 +1138,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langSectionAncient => 'Oude talen';
 
   @override
-  String get langSectionFictional => 'Fictieve talen';
+  String get langSectionFantasy => 'Fantasietalen';
 
   @override
   String get leaderboardCountLabelCards => 'kaarten';

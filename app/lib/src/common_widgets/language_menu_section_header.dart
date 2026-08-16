@@ -53,6 +53,6 @@ String languageMenuSectionLabel(
     case LanguageMenuSection.ancient:
       return l10n.langSectionAncient;
     case LanguageMenuSection.fictional:
-      return l10n.langSectionFictional;
+      return l10n.langSectionFantasy;
   }
 }

@@ -1141,7 +1141,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langSectionAncient => 'Senovinės kalbos';
 
   @override
-  String get langSectionFictional => 'Fiktyvios kalbos';
+  String get langSectionFantasy => 'Fantastinės kalbos';
 
   @override
   String get leaderboardCountLabelCards => 'kortelės';
