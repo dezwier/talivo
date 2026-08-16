@@ -1126,6 +1126,21 @@ class AppLocalizationsNl extends AppLocalizations {
   String get langHv => 'Hoog-Valyrisch';
 
   @override
+  String get langPi => 'Pali';
+
+  @override
+  String get langOe => 'Oudengels';
+
+  @override
+  String get langWy => 'Klassiek Chinees';
+
+  @override
+  String get langBh => 'Bijbels Hebreeuws';
+
+  @override
+  String get langCu => 'Kerkslavisch';
+
+  @override
   String get langSectionLearning => 'Jouw leertaal';
 
   @override

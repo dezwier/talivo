@@ -18,7 +18,7 @@ def test_language_has_tts_support_true_for_maori():
 
 
 def test_language_has_tts_support_false_without_fallback():
-    for code in ("eo", "ev", "wu", "ia", "la", "sa", "ag", "on", "dt", "hv", "xx"):
+    for code in ("eo", "ev", "wu", "ia", "la", "sa", "ag", "on", "dt", "hv", "pi", "oe", "wy", "bh", "cu", "xx"):
         assert language_has_tts_support(code) is False
 
 

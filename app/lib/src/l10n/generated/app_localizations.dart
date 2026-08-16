@@ -2148,6 +2148,36 @@ abstract class AppLocalizations {
   /// **'High Valyrian'**
   String get langHv;
 
+  /// No description provided for @langPi.
+  ///
+  /// In en, this message translates to:
+  /// **'Pali'**
+  String get langPi;
+
+  /// No description provided for @langOe.
+  ///
+  /// In en, this message translates to:
+  /// **'Old English'**
+  String get langOe;
+
+  /// No description provided for @langWy.
+  ///
+  /// In en, this message translates to:
+  /// **'Literary Chinese'**
+  String get langWy;
+
+  /// No description provided for @langBh.
+  ///
+  /// In en, this message translates to:
+  /// **'Biblical Hebrew'**
+  String get langBh;
+
+  /// No description provided for @langCu.
+  ///
+  /// In en, this message translates to:
+  /// **'Old Church Slavonic'**
+  String get langCu;
+
   /// No description provided for @langSectionLearning.
   ///
   /// In en, this message translates to:

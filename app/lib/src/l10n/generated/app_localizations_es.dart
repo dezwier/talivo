@@ -1133,6 +1133,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get langHv => 'Alto valyrio';
 
   @override
+  String get langPi => 'Pali';
+
+  @override
+  String get langOe => 'Inglés antiguo';
+
+  @override
+  String get langWy => 'Chino clásico';
+
+  @override
+  String get langBh => 'Hebreo bíblico';
+
+  @override
+  String get langCu => 'Eslavo eclesiástico antiguo';
+
+  @override
   String get langSectionLearning => 'Tu idioma de aprendizaje';
 
   @override

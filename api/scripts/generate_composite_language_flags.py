@@ -480,6 +480,125 @@ def high_valyrian_flag() -> Image.Image:
     return out
 
 
+def _try_load_cjk_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidates = (
+        "/System/Library/Fonts/STHeiti Light.ttc",
+        "/System/Library/Fonts/PingFang.ttc",
+        "/System/Library/Fonts/Supplemental/Songti.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+    )
+    for path in candidates:
+        try:
+            return ImageFont.truetype(path, size=size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def pali_flag() -> Image.Image:
+    """Maroon field with a simple lotus (not the Sanskrit wheel)."""
+    maroon = (102, 28, 42, 255)
+    cream = (244, 228, 196, 255)
+    out = Image.new("RGBA", (MAX_W, MAX_H), maroon)
+    draw = ImageDraw.Draw(out)
+    cx, cy = MAX_W / 2, MAX_H * 0.58
+    petals = [
+        (0, -22),
+        (16, -8),
+        (22, 8),
+        (10, 16),
+        (-10, 16),
+        (-22, 8),
+        (-16, -8),
+    ]
+    for dx, dy in petals:
+        draw.ellipse(
+            (cx + dx - 12, cy + dy - 16, cx + dx + 12, cy + dy + 16),
+            fill=cream,
+        )
+    draw.ellipse((cx - 10, cy - 8, cx + 10, cy + 14), fill=maroon)
+    draw.ellipse((cx - 6, cy - 4, cx + 6, cy + 8), fill=cream)
+    return out
+
+
+def old_english_flag() -> Image.Image:
+    """Crimson field with a gold wyvern (not the Union Jack)."""
+    out = Image.new("RGBA", (MAX_W, MAX_H), (122, 22, 22, 255))
+    draw = ImageDraw.Draw(out)
+    gold = (212, 175, 55, 255)
+    # Body and tail
+    draw.polygon(
+        [(36, 48), (78, 34), (96, 42), (78, 54), (42, 58)],
+        fill=gold,
+    )
+    draw.polygon([(36, 50), (18, 62), (38, 56)], fill=gold)
+    # Wing
+    draw.polygon([(62, 38), (70, 14), (92, 28), (74, 40)], fill=gold)
+    # Neck / head
+    draw.polygon([(92, 40), (112, 28), (118, 36), (100, 46)], fill=gold)
+    draw.ellipse((110, 26, 122, 38), fill=gold)
+    return out
+
+
+def literary_chinese_flag() -> Image.Image:
+    """Ink field with a vermillion seal (not a national flag)."""
+    out = Image.new("RGBA", (MAX_W, MAX_H), (28, 24, 20, 255))
+    draw = ImageDraw.Draw(out)
+    vermillion = (178, 34, 34, 255)
+    cream = (244, 228, 196, 255)
+    side = 44
+    x0 = (MAX_W - side) / 2
+    y0 = (MAX_H - side) / 2
+    draw.rounded_rectangle((x0, y0, x0 + side, y0 + side), radius=4, fill=vermillion)
+    font = _try_load_cjk_font(size=max(22, int(MAX_H * 0.38)))
+    text = "文"
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    draw.text(
+        ((MAX_W - tw) / 2, (MAX_H - th) / 2 - bbox[1]),
+        text,
+        fill=cream,
+        font=font,
+    )
+    return out
+
+
+def biblical_hebrew_flag() -> Image.Image:
+    """Parchment field with a menorah (not the Israeli flag)."""
+    out = Image.new("RGBA", (MAX_W, MAX_H), (232, 214, 176, 255))
+    draw = ImageDraw.Draw(out)
+    ink = (72, 42, 18, 255)
+    cx, base = MAX_W / 2, MAX_H * 0.78
+    offsets = (-30, -20, -10, 0, 10, 20, 30)
+    tops = (base - 42, base - 48, base - 52, base - 58, base - 52, base - 48, base - 42)
+    for x_off, top in zip(offsets, tops):
+        x = cx + x_off
+        draw.line([(x, base - 8), (x, top)], fill=ink, width=3)
+        draw.ellipse((x - 3, top - 6, x + 3, top), fill=ink)
+    draw.rectangle((cx - 18, base - 10, cx + 18, base - 6), fill=ink)
+    draw.rectangle((cx - 22, base - 6, cx + 22, base - 2), fill=ink)
+    return out
+
+
+def old_church_slavonic_flag() -> Image.Image:
+    """Byzantine purple with a gold cross (not a modern national flag)."""
+    out = Image.new("RGBA", (MAX_W, MAX_H), (72, 28, 92, 255))
+    draw = ImageDraw.Draw(out)
+    gold = (212, 175, 55, 255)
+    cx, cy = MAX_W / 2, MAX_H / 2 + 2
+    # Orthodox-style cross: three horizontal bars
+    draw.rectangle((cx - 3, cy - 28, cx + 3, cy + 26), fill=gold)
+    draw.rectangle((cx - 18, cy - 22, cx + 18, cy - 16), fill=gold)
+    draw.rectangle((cx - 22, cy - 6, cx + 22, cy), fill=gold)
+    draw.polygon(
+        [(cx - 16, cy + 14), (cx + 16, cy + 22), (cx + 16, cy + 28), (cx - 16, cy + 20)],
+        fill=gold,
+    )
+    return out
+
+
 def save_both(code: str, img: Image.Image) -> None:
     for directory in (APP_FLAGS, API_FLAGS):
         directory.mkdir(parents=True, exist_ok=True)
@@ -506,12 +625,18 @@ def main() -> None:
         ("mi", maori_flag),
         ("dt", dothraki_flag),
         ("hv", high_valyrian_flag),
+        ("pi", pali_flag),
+        ("oe", old_english_flag),
+        ("wy", literary_chinese_flag),
+        ("bh", biblical_hebrew_flag),
+        ("cu", old_church_slavonic_flag),
     ):
         save_both(code, trim_transparent(img_fn()))
 
     skip_iso = {
         "ar", "ca", "eo", "ev", "ia", "bo", "eu", "la",
         "sa", "ag", "on", "mi", "dt", "hv",
+        "pi", "oe", "wy", "bh", "cu",
     }
     for code, iso in SINGLE_FLAGS.items():
         if code in DIAGONAL_COMPOSITES or code in skip_iso:
