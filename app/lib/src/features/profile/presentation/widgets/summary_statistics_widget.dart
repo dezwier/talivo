@@ -8,6 +8,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/learning_language_ordering.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_in_place_placeholder.dart';
 
 class SummaryStatisticsWidget extends StatelessWidget {
   final SummaryStats? summaryStats;
@@ -16,6 +17,8 @@ class SummaryStatisticsWidget extends StatelessWidget {
   final List<String>? orderedLanguageCodes;
   final double horizontalMargin;
   final Future<bool> Function(String languageCode)? onDeleteLanguageProgress;
+  final bool isLoading;
+  final List<String> fallbackLanguageCodes;
 
   const SummaryStatisticsWidget({
     super.key,
@@ -25,6 +28,8 @@ class SummaryStatisticsWidget extends StatelessWidget {
     this.orderedLanguageCodes,
     this.horizontalMargin = 0,
     this.onDeleteLanguageProgress,
+    this.isLoading = false,
+    this.fallbackLanguageCodes = const [],
   });
 
   /// Format number with compact notation (e.g., 1.2k for 1200+)
@@ -63,13 +68,23 @@ class SummaryStatisticsWidget extends StatelessWidget {
         stat.languageCode: stat,
     };
 
-    final orderedLearningCodes = orderedLanguageCodes ??
+    var orderedLearningCodes = orderedLanguageCodes ??
         orderedProfileLanguageCodes(
           sortMetrics: sortMetricsFromLanguageStats(
             summaryStats?.languageStats ?? const <LanguageStat>[],
             activityCounts: activityCounts,
           ),
         );
+
+    if (orderedLearningCodes.isEmpty && isLoading) {
+      orderedLearningCodes = fallbackLanguageCodes
+          .map((code) => code.trim())
+          .where((code) => code.isNotEmpty)
+          .toList(growable: false);
+      if (orderedLearningCodes.isEmpty) {
+        orderedLearningCodes = const [''];
+      }
+    }
 
     if (orderedLearningCodes.isEmpty) {
       return const SizedBox.shrink();
@@ -90,7 +105,7 @@ class SummaryStatisticsWidget extends StatelessWidget {
                 }
               }
               return _SummaryLanguageTile(
-                key: ValueKey(code),
+                key: ValueKey(code.isEmpty ? 'loading' : code),
                 languageCode: code,
                 languageName: languageName,
                 cardsMade: statsByCode[code]?.cardsMade ?? 0,
@@ -99,7 +114,9 @@ class SummaryStatisticsWidget extends StatelessWidget {
                 uniqueWordsCount: statsByCode[code]?.uniqueWordsCount ?? 0,
                 formatCompactNumber: _formatCompactNumber,
                 formatNumberWithDotSeparator: _formatNumberWithDotSeparator,
-                onDeleteLanguageProgress: onDeleteLanguageProgress,
+                onDeleteLanguageProgress:
+                    isLoading ? null : onDeleteLanguageProgress,
+                isLoading: isLoading,
               );
             }(),
             if (i < orderedLearningCodes.length - 1) const SizedBox(height: 8),
@@ -120,6 +137,7 @@ class _SummaryLanguageTile extends StatefulWidget {
   final String Function(int) formatCompactNumber;
   final String Function(int) formatNumberWithDotSeparator;
   final Future<bool> Function(String languageCode)? onDeleteLanguageProgress;
+  final bool isLoading;
 
   const _SummaryLanguageTile({
     super.key,
@@ -132,6 +150,7 @@ class _SummaryLanguageTile extends StatefulWidget {
     required this.formatCompactNumber,
     required this.formatNumberWithDotSeparator,
     this.onDeleteLanguageProgress,
+    this.isLoading = false,
   });
 
   @override
@@ -268,14 +287,18 @@ class _SummaryLanguageTileState extends State<_SummaryLanguageTile> {
                             children: [
                               Align(
                                 alignment: Alignment.center,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: _showTooltip,
-                                  child: LanguageFlagWidget(
-                                    languageCode: widget.languageCode,
-                                    size: 50,
-                                  ),
-                                ),
+                                child: widget.languageCode.isEmpty
+                                    ? const ProfileInPlacePlaceholder.circle(
+                                        size: 50,
+                                      )
+                                    : GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: _showTooltip,
+                                        child: LanguageFlagWidget(
+                                          languageCode: widget.languageCode,
+                                          size: 50,
+                                        ),
+                                      ),
                               ),
                               if (_showLanguageTooltip)
                                 Positioned(
@@ -328,6 +351,7 @@ class _SummaryLanguageTileState extends State<_SummaryLanguageTile> {
                                 value: widget
                                     .formatCompactNumber(widget.cardsMade),
                                 label: l10n.commonSummaryCreated,
+                                isLoading: widget.isLoading,
                               ),
                             ),
                             Expanded(
@@ -336,6 +360,7 @@ class _SummaryLanguageTileState extends State<_SummaryLanguageTile> {
                                 value: widget
                                     .formatCompactNumber(widget.lemmaCount),
                                 label: l10n.commonSummaryLearning,
+                                isLoading: widget.isLoading,
                               ),
                             ),
                             Expanded(
@@ -344,6 +369,7 @@ class _SummaryLanguageTileState extends State<_SummaryLanguageTile> {
                                 value: widget
                                     .formatCompactNumber(widget.graduatedCount),
                                 label: l10n.commonSummaryGraduated,
+                                isLoading: widget.isLoading,
                               ),
                             ),
                             Expanded(
@@ -352,6 +378,7 @@ class _SummaryLanguageTileState extends State<_SummaryLanguageTile> {
                                 value: widget.formatNumberWithDotSeparator(
                                     widget.uniqueWordsCount),
                                 label: l10n.commonSummaryWords,
+                                isLoading: widget.isLoading,
                               ),
                             ),
                           ],
@@ -378,6 +405,7 @@ class _SummaryLanguageTileState extends State<_SummaryLanguageTile> {
     required BuildContext context,
     required String value,
     required String label,
+    required bool isLoading,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -391,17 +419,28 @@ class _SummaryLanguageTileState extends State<_SummaryLanguageTile> {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              value,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
-                    height: 1.0,
-                    fontSize: valueFontSize,
-                  ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
+            SizedBox(
+              height: valueFontSize + 2,
+              child: isLoading
+                  ? Align(
+                      alignment: Alignment.center,
+                      child: ProfileInPlacePlaceholder(
+                        width: 28,
+                        height: valueFontSize - 2,
+                      ),
+                    )
+                  : Text(
+                      value,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(context).colorScheme.primary,
+                            height: 1.0,
+                            fontSize: valueFontSize,
+                          ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
             ),
             SizedBox(height: valueLabelGap),
             Text(

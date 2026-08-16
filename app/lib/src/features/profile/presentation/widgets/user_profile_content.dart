@@ -89,6 +89,11 @@ class UserProfileContent extends StatelessWidget {
           sortMetrics: sortMetrics,
         );
         final hasSummaryLanguageTiles = orderedSummaryLanguageCodes.isNotEmpty;
+        final awaitingStats = summaryStats == null && statsError == null;
+        final fallbackLanguageCodes = <String>[
+          if ((user.langLearning ?? '').trim().isNotEmpty)
+            user.langLearning!.trim(),
+        ];
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -117,7 +122,7 @@ class UserProfileContent extends StatelessWidget {
                   user.id == currentUser.id ? false : isAddFriendDisabled,
               addFriendIcon: addFriendIcon,
             ),
-            if (hasSummaryLanguageTiles) ...[
+            if (hasSummaryLanguageTiles || awaitingStats) ...[
               const SizedBox(height: 16),
               SummaryStatisticsWidget(
                 summaryStats: summaryStats,
@@ -125,6 +130,8 @@ class UserProfileContent extends StatelessWidget {
                 activityCounts: activityCounts,
                 orderedLanguageCodes: orderedSummaryLanguageCodes,
                 horizontalMargin: horizontalMargin ?? 0,
+                isLoading: awaitingStats,
+                fallbackLanguageCodes: fallbackLanguageCodes,
                 onDeleteLanguageProgress: isOwnProfile && !isReadOnly
                     ? onDeleteLanguageProgress
                     : null,

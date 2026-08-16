@@ -61,7 +61,8 @@ class ProfileHeaderCard extends StatelessWidget {
       return imageUrl;
     } else {
       // Otherwise, prepend the API base URL
-      final cleanUrl = imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
+      final cleanUrl =
+          imageUrl.startsWith('/') ? imageUrl.substring(1) : imageUrl;
       return '${ApiConfig.baseUrl}/$cleanUrl';
     }
   }
@@ -102,7 +103,8 @@ class ProfileHeaderCard extends StatelessWidget {
         _buildActionBadgeIconButton(
           context: context,
           icon: addFriendIcon,
-          onPressed: isAddFriendDisabled ? onAddFriendDisabledTap : onAddFriendTap,
+          onPressed:
+              isAddFriendDisabled ? onAddFriendDisabledTap : onAddFriendTap,
           color: isAddFriendDisabled ? disabledIconColor : iconColor,
         ),
       );
@@ -204,7 +206,8 @@ class ProfileHeaderCard extends StatelessWidget {
                               ),
                             ),
                           )
-                        : currentUser.imageUrl != null && currentUser.imageUrl!.isNotEmpty
+                        : currentUser.imageUrl != null &&
+                                currentUser.imageUrl!.isNotEmpty
                             ? ClipOval(
                                 child: Image.network(
                                   _getImageUrl(currentUser.imageUrl!),
@@ -218,24 +221,25 @@ class ProfileHeaderCard extends StatelessWidget {
                                     return Icon(
                                       Icons.person,
                                       size: 48,
-                                      color: Theme.of(context).colorScheme.primary,
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
                                     );
                                   },
-                                  loadingBuilder: (context, child, loadingProgress) {
+                                  loadingBuilder:
+                                      (context, child, loadingProgress) {
                                     if (loadingProgress == null) return child;
-                                    return Container(
-                                      width: 48,
-                                      height: 48,
-                                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                      child: Center(
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          value: loadingProgress.expectedTotalBytes != null
-                                              ? loadingProgress.cumulativeBytesLoaded /
-                                                  loadingProgress.expectedTotalBytes!
-                                              : null,
-                                        ),
-                                      ),
+                                    return const SizedBox(
+                                        width: 48, height: 48);
+                                  },
+                                  frameBuilder: (context, child, frame,
+                                      wasSynchronouslyLoaded) {
+                                    if (wasSynchronouslyLoaded) return child;
+                                    return AnimatedOpacity(
+                                      opacity: frame == null ? 0 : 1,
+                                      duration:
+                                          const Duration(milliseconds: 280),
+                                      curve: Curves.easeOut,
+                                      child: child,
                                     );
                                   },
                                 ),
@@ -314,4 +318,3 @@ class ProfileHeaderCard extends StatelessWidget {
     );
   }
 }
-

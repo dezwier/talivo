@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
 import 'package:archipelago/src/features/profile/domain/trophy.dart';
+import 'package:archipelago/src/features/profile/presentation/widgets/profile_in_place_placeholder.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -12,7 +13,8 @@ class TrophiesContent extends StatelessWidget {
   final bool isLoading;
   final List<String> languageOrder;
   final User? trophyOwner;
-  final void Function(BuildContext context, List<Trophy> group, User owner)? onTrophyGroupTap;
+  final void Function(BuildContext context, List<Trophy> group, User owner)?
+      onTrophyGroupTap;
 
   const TrophiesContent({
     super.key,
@@ -34,12 +36,14 @@ class TrophiesContent extends StatelessWidget {
     return (p < 0 ? 99 : p) * 10 + (c < 0 ? 99 : c);
   }
 
-  static int _languageSortKey(List<Trophy> group, Map<String, int> languageIndexes) {
+  static int _languageSortKey(
+      List<Trophy> group, Map<String, int> languageIndexes) {
     final code = group.first.languageCode ?? '';
     return languageIndexes[code] ?? 9999;
   }
 
-  static List<List<Trophy>> _groupTrophies(List<Trophy> list, List<String> languageOrder) {
+  static List<List<Trophy>> _groupTrophies(
+      List<Trophy> list, List<String> languageOrder) {
     final map = <String, List<Trophy>>{};
     for (final t in list) {
       final lang = t.languageCode ?? '';
@@ -70,7 +74,8 @@ class TrophiesContent extends StatelessWidget {
       'assets/images/trophies/${category}_$periodType.png';
 
   /// Height needed for the scroll area based on largest trophy present.
-  static double _heightForTrophies(List<Trophy> trophies, List<String> languageOrder) {
+  static double _heightForTrophies(
+      List<Trophy> trophies, List<String> languageOrder) {
     if (trophies.isEmpty) return 0;
     const sizeWeek = 60.0, sizeMonth = 75.0, sizeYear = 100.0;
     double maxSize = 0;
@@ -88,12 +93,7 @@ class TrophiesContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (isLoading)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24.0),
-              child: CircularProgressIndicator(),
-            ),
-          )
+          const _TrophiesPlaceholderRow()
         else if (trophies.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8.0),
@@ -116,7 +116,8 @@ class TrophiesContent extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 24),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
-                    children: _groupTrophies(trophies, languageOrder).map((group) {
+                    children:
+                        _groupTrophies(trophies, languageOrder).map((group) {
                       return Padding(
                         padding: const EdgeInsets.only(right: 0.0),
                         child: _TrophyGroupChip(
@@ -124,7 +125,8 @@ class TrophiesContent extends StatelessWidget {
                           assetNameFor: _assetName,
                           owner: trophyOwner,
                           onTap: trophyOwner != null && onTrophyGroupTap != null
-                              ? () => onTrophyGroupTap!(context, group, trophyOwner!)
+                              ? () => onTrophyGroupTap!(
+                                  context, group, trophyOwner!)
                               : null,
                         ),
                       );
@@ -143,7 +145,10 @@ class TrophiesContent extends StatelessWidget {
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                           colors: [
-                            Theme.of(context).colorScheme.surface.withValues(alpha: 0),
+                            Theme.of(context)
+                                .colorScheme
+                                .surface
+                                .withValues(alpha: 0),
                             Theme.of(context).colorScheme.surface,
                           ],
                         ),
@@ -155,6 +160,39 @@ class TrophiesContent extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _TrophiesPlaceholderRow extends StatelessWidget {
+  const _TrophiesPlaceholderRow();
+
+  static const double _chipSize = 60;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: _chipSize + 4 + 20,
+      width: double.infinity,
+      child: Row(
+        children: [
+          for (int i = 0; i < 3; i++) ...[
+            if (i > 0) const SizedBox(width: 12),
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ProfileInPlacePlaceholder(
+                  width: _chipSize,
+                  height: _chipSize,
+                  borderRadius: BorderRadius.circular(_chipSize * 0.2),
+                ),
+                const SizedBox(height: 8),
+                const ProfileInPlacePlaceholder(width: 28, height: 10),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -239,10 +277,13 @@ class _TrophyGroupChip extends StatelessWidget {
     final langCode = first.languageCode;
     final count = group.length;
     final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
-      fontWeight: FontWeight.w400,
-      color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-      fontSize: (size * 0.14).clamp(10.0, 12.0),
-    );
+          fontWeight: FontWeight.w400,
+          color: Theme.of(context)
+              .colorScheme
+              .onSurfaceVariant
+              .withValues(alpha: 0.6),
+          fontSize: (size * 0.14).clamp(10.0, 12.0),
+        );
     final label = Row(
       mainAxisSize: MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
@@ -254,7 +295,12 @@ class _TrophyGroupChip extends StatelessWidget {
         if (langCode != null && langCode.isNotEmpty)
           LanguageFlagWidget(languageCode: langCode, size: 14)
         else
-          Icon(Icons.public, size: 14, color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.6)),
+          Icon(Icons.public,
+              size: 14,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurfaceVariant
+                  .withValues(alpha: 0.6)),
       ],
     );
     final content = Column(
@@ -264,13 +310,17 @@ class _TrophyGroupChip extends StatelessWidget {
         Container(
           constraints: BoxConstraints(maxWidth: size, maxHeight: size),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+            color: Theme.of(context)
+                .colorScheme
+                .surfaceContainerHighest
+                .withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(size * 0.2),
           ),
           child: Image.asset(
             assetNameFor(first.category, first.periodType),
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Icon(Icons.emoji_events_outlined, size: size, color: Theme.of(context).colorScheme.primary),
+            errorBuilder: (_, __, ___) => Icon(Icons.emoji_events_outlined,
+                size: size, color: Theme.of(context).colorScheme.primary),
           ),
         ),
         const SizedBox(height: 4),
@@ -286,7 +336,8 @@ class _TrophyGroupChip extends StatelessWidget {
                 onTap: onTap,
                 borderRadius: BorderRadius.circular(size * 0.2),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                   child: content,
                 ),
               ),
