@@ -15,12 +15,15 @@ class ConceptImageCache {
 
   static final CacheManager _cacheManager = CacheManager(
     Config(
-      'concept_image_cache_v2',
+      // v3: eviction must cover CDN URLs (`media.talivo.org?...v=`), not only
+      // the API host. Bump the store so leftover v2 entries cannot resurface.
+      'concept_image_cache_v3',
       stalePeriod: const Duration(days: 7),
       maxNrOfCacheObjects: 300,
     ),
   );
   static final Map<int, int> _conceptRevisions = <int, int>{};
+  static final Map<int, Set<String>> _cachedUrlsByConceptId = <int, Set<String>>{};
   static final LinkedHashMap<String, Uint8List> _memoryBytesByUrl =
       LinkedHashMap<String, Uint8List>();
   static final LinkedHashMap<int, Uint8List> _memoryBytesByConceptId =
@@ -49,7 +52,13 @@ class ConceptImageCache {
     final conceptId = _extractConceptIdFromUrl(normalizedUrl);
     if (conceptId != null) {
       _touchConcept(conceptId, bytes);
+      (_cachedUrlsByConceptId[conceptId] ??= <String>{}).add(normalizedUrl);
     }
+  }
+
+  static String _stripQuery(String url) {
+    final index = url.indexOf('?');
+    return index < 0 ? url : url.substring(0, index);
   }
 
   static Uint8List? _memoryHitUrl(String key) {
@@ -183,46 +192,82 @@ class ConceptImageCache {
     _touchUrl(baseKey, bytes);
   }
 
+  static bool _skipDiskEviction = false;
+
   static Future<void> _removeFileQuiet(String url) async {
+    if (_skipDiskEviction) return;
     try {
       await _cacheManager.removeFile(url);
     } catch (_) {}
   }
 
+  static void _collectUrlVariants(Set<String> urls, String? rawUrl) {
+    if (rawUrl == null || rawUrl.trim().isEmpty) return;
+    final trimmed = rawUrl.trim();
+    urls.add(trimmed);
+    final resolved = _resolveFullUrl(trimmed);
+    if (resolved == null) return;
+    urls.add(resolved);
+    urls.add(_stripQuery(resolved));
+    final normalized = normalizeUrl(trimmed);
+    if (normalized != null) urls.add(normalized);
+  }
+
+  static Set<String> _urlsToEvictForConcept(
+    int conceptId, {
+    String? previousUrl,
+  }) {
+    final urls = <String>{
+      ...?_cachedUrlsByConceptId.remove(conceptId),
+    };
+    _collectUrlVariants(urls, previousUrl);
+    _collectUrlVariants(urls, '/assets/$conceptId.jpg');
+    _collectUrlVariants(urls, 'https://media.talivo.org/assets/$conceptId.jpg');
+    for (final key in _memoryBytesByUrl.keys.toList()) {
+      if (_extractConceptIdFromUrl(key) == conceptId) {
+        urls.add(key);
+        urls.add(_stripQuery(key));
+      }
+    }
+    return urls;
+  }
+
   static Future<void> evict(String? rawUrl) async {
-    final normalizedUrl = normalizeUrl(rawUrl);
-    if (normalizedUrl == null) return;
-    _memoryBytesByUrl.remove(normalizedUrl);
     final resolved = _resolveFullUrl(rawUrl);
     final conceptId =
         resolved != null ? _extractConceptIdFromUrl(resolved) : null;
-    // Disk cache is keyed by exact URL. After restart, revision is 0 and fetches use the
-    // bare asset URL — that entry must be removed too, not only `?v=` variants.
     if (conceptId != null) {
-      final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
-      if (baseKey != null && baseKey != normalizedUrl) {
-        _memoryBytesByUrl.remove(baseKey);
-        await _removeFileQuiet(baseKey);
-      }
+      await evictConcept(conceptId, previousUrl: rawUrl);
+      return;
     }
+    final normalizedUrl = normalizeUrl(rawUrl);
+    if (normalizedUrl == null) return;
+    _memoryBytesByUrl.remove(normalizedUrl);
     await _removeFileQuiet(normalizedUrl);
   }
 
-  static Future<void> evictConcept(int conceptId) async {
-    final baseKey = _resolveFullUrl('/assets/$conceptId.jpg');
-    if (baseKey == null) return;
-
+  /// Drops memory + disk entries for this concept, including CDN `?v=` URLs.
+  static Future<void> evictConcept(
+    int conceptId, {
+    String? previousUrl,
+  }) async {
     final prevRevision = _revisionForConcept(conceptId);
+    final urls = _urlsToEvictForConcept(
+      conceptId,
+      previousUrl: previousUrl,
+    );
     _conceptRevisions[conceptId] = prevRevision + 1;
     _memoryBytesByConceptId.remove(conceptId);
-    _memoryBytesByUrl.remove(baseKey);
 
-    await _removeFileQuiet(baseKey);
-    if (prevRevision > 0) {
-      final sep = baseKey.contains('?') ? '&' : '?';
-      final prevUrl = '$baseKey${sep}v=$prevRevision';
-      _memoryBytesByUrl.remove(prevUrl);
-      await _removeFileQuiet(prevUrl);
+    for (final url in urls) {
+      _memoryBytesByUrl.remove(url);
+      await _removeFileQuiet(url);
+      if (prevRevision > 0) {
+        final stripped = _stripQuery(url);
+        final prevUrl = '$stripped?v=$prevRevision';
+        _memoryBytesByUrl.remove(prevUrl);
+        await _removeFileQuiet(prevUrl);
+      }
     }
   }
 
@@ -233,9 +278,17 @@ class ConceptImageCache {
 
   @visibleForTesting
   static void debugResetMemory() {
+    _skipDiskEviction = true;
     _memoryBytesByUrl.clear();
     _memoryBytesByConceptId.clear();
     _conceptRevisions.clear();
+    _cachedUrlsByConceptId.clear();
+  }
+
+  @visibleForTesting
+  static void debugRememberBytes(String url, Uint8List bytes) {
+    final key = normalizeUrl(url) ?? url;
+    _rememberBytes(key, bytes);
   }
 
   @visibleForTesting

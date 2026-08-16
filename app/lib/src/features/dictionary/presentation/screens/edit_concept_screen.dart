@@ -155,6 +155,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
           conceptId: widget.item.conceptId,
           bytes: pending.bytes,
           filename: pending.filename,
+          previousImageUrl: widget.item.imageUrl ?? widget.item.imagePath1,
         );
         if (imageResult['success'] != true) {
           if (!context.mounted) return;

@@ -14,7 +14,9 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-CACHE_CONTROL = "public, max-age=31536000, immutable"
+# Long-lived CDN cache; `?v={mtime}` is the bust. Do not mark immutable —
+# the R2 key is overwritten when a card image is replaced.
+CACHE_CONTROL = "public, max-age=31536000"
 
 _client = None
 

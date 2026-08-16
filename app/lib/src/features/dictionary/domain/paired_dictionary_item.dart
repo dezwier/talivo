@@ -46,6 +46,15 @@ class PairedDictionaryItem {
     return imageUrl ?? imagePath1;
   }
 
+  /// Keep [current] when [incoming] is missing so lemma-only payloads do not
+  /// blank the image. Prefer [incoming] whenever the API sends a URL so a new
+  /// `?v=` cache-bust replaces a stale path.
+  static String? preferIncomingImageUrl(String? current, String? incoming) {
+    final next = incoming?.trim();
+    if (next == null || next.isEmpty) return current;
+    return next;
+  }
+
   /// Applies lemma data from [server] while keeping concept-level fields from this item
   /// (image, topics, attribution, photo date) stable for optimistic create UX.
   PairedDictionaryItem withLemmaPayloadFrom(PairedDictionaryItem server) {
@@ -56,8 +65,8 @@ class PairedDictionaryItem {
       cards: server.cards,
       sourceCard: server.sourceCard,
       targetCard: server.targetCard,
-      imagePath1: imagePath1 ?? server.imagePath1,
-      imageUrl: imageUrl ?? server.imageUrl,
+      imagePath1: preferIncomingImageUrl(imagePath1, server.imagePath1),
+      imageUrl: preferIncomingImageUrl(imageUrl, server.imageUrl),
       conceptTerm: conceptTerm ?? server.conceptTerm,
       conceptDescription: conceptDescription ?? server.conceptDescription,
       conceptAttribution: conceptAttribution ?? server.conceptAttribution,
@@ -80,8 +89,8 @@ class PairedDictionaryItem {
       cards: cards,
       sourceCard: sourceCard,
       targetCard: targetCard,
-      imagePath1: imagePath1 ?? source.imagePath1,
-      imageUrl: imageUrl ?? source.imageUrl,
+      imagePath1: preferIncomingImageUrl(imagePath1, source.imagePath1),
+      imageUrl: preferIncomingImageUrl(imageUrl, source.imageUrl),
       conceptTerm: source.conceptTerm ?? conceptTerm,
       conceptDescription: source.conceptDescription ?? conceptDescription,
       conceptAttribution: source.conceptAttribution,

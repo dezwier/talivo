@@ -88,6 +88,15 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   /// Bytes to paint: widget state first, then global memory (survives remounts).
   Uint8List? get _displayBytes => _fetchedImageBytes ?? _warmMemoryBytes();
 
+  String _imageUrlAfterUpload(Map<String, dynamic> uploadResult) {
+    final fromApi = (uploadResult['image_url'] as String?)?.trim();
+    if (fromApi != null && fromApi.isNotEmpty) return fromApi;
+    return ConceptImageCache.conceptImageUrl(
+      _item.conceptId,
+      preferred: _item.imageUrl,
+    );
+  }
+
   void _applyDisplayBytes(Uint8List bytes, {String? forUrl}) {
     _pinBytesInMemoryCache(bytes);
     _fetchedImageBytes = bytes;
@@ -205,12 +214,12 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         conceptId: _item.conceptId,
         bytes: bytes,
         filename: filename,
+        previousImageUrl: _rawImageUrl,
       );
 
       if (!mounted) return;
 
       if (uploadResult['success'] == true) {
-        await ConceptImageCache.evictConcept(_item.conceptId);
         // Read EXIF from bytes (no-op on web; uses temp file on mobile/desktop).
         // Server also extracts EXIF on upload, so date will be set even when client cannot read it.
         final exifMeta = await readExifPhotoMetadataFromBytes(bytes);
@@ -230,18 +239,15 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
 
         if (!mounted) return;
 
-        // Update the item with the new image URL and photo metadata (client EXIF when available)
+        final updatedImageUrl = _imageUrlAfterUpload(uploadResult);
         final updatedItem = PairedDictionaryItem(
           conceptId: _item.conceptId,
           userId: _item.userId,
           cards: _item.cards,
           sourceCard: _item.sourceCard,
           targetCard: _item.targetCard,
-          imagePath1: _item.imagePath1,
-          imageUrl: ConceptImageCache.conceptImageUrl(
-            _item.conceptId,
-            preferred: _item.imageUrl,
-          ),
+          imagePath1: updatedImageUrl,
+          imageUrl: updatedImageUrl,
           conceptTerm: _item.conceptTerm,
           conceptDescription: _item.conceptDescription,
           photoCreatedAt: exifMeta.photoCreatedAt,
@@ -336,6 +342,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         conceptId: _item.conceptId,
         bytes: bytes,
         filename: filename,
+        previousImageUrl: _rawImageUrl,
       );
       if (!mounted) return;
       if (uploadResult['success'] != true) {
@@ -345,21 +352,18 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         return;
       }
 
-      await ConceptImageCache.evictConcept(_item.conceptId);
       widget.onUploadComplete?.call();
       if (!mounted) return;
 
+      final updatedImageUrl = _imageUrlAfterUpload(uploadResult);
       final updatedItem = PairedDictionaryItem(
         conceptId: _item.conceptId,
         userId: _item.userId,
         cards: _item.cards,
         sourceCard: _item.sourceCard,
         targetCard: _item.targetCard,
-        imagePath1: _item.imagePath1,
-        imageUrl: ConceptImageCache.conceptImageUrl(
-          _item.conceptId,
-          preferred: _item.imageUrl,
-        ),
+        imagePath1: updatedImageUrl,
+        imageUrl: updatedImageUrl,
         conceptTerm: _item.conceptTerm,
         conceptDescription: _item.conceptDescription,
         photoCreatedAt: _item.photoCreatedAt,

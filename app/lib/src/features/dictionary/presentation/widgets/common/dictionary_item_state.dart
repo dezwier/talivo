@@ -68,12 +68,15 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _latchedChrome = fresh;
       return;
     }
-    // Keep local image stable during lemma-only refresh; always sync editable
-    // concept metadata (source, date, description, topics) from the item.
+    // Keep local image stable during lemma-only refresh (null incoming);
+    // adopt a new cache-busted URL when the API sends one.
     _latchedChrome = DictionaryConceptChrome(
       conceptId: _latchedChrome.conceptId,
       userId: _latchedChrome.userId ?? fresh.userId,
-      imageAssetPath: _latchedChrome.imageAssetPath ?? fresh.imageAssetPath,
+      imageAssetPath: PairedDictionaryItem.preferIncomingImageUrl(
+        _latchedChrome.imageAssetPath,
+        fresh.imageAssetPath,
+      ),
       conceptTerm: fresh.conceptTerm ?? _latchedChrome.conceptTerm,
       conceptDescription:
           fresh.conceptDescription ?? _latchedChrome.conceptDescription,

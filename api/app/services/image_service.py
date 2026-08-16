@@ -437,10 +437,9 @@ def _stamp_concept_image_mtime(
             return
         concept.image_mtime = mtime
         sess.add(concept)
-        if owns:
-            sess.commit()
-        else:
-            sess.flush()
+        # Always commit. FastAPI's get_session() rolls back on exit, so a
+        # flush-only stamp is lost and JSON keeps serving the old ?v= URL.
+        sess.commit()
     finally:
         if owns:
             sess.close()
@@ -455,10 +454,7 @@ def _clear_concept_image_mtime(concept_id: int, session: Optional[Session] = Non
             return
         concept.image_mtime = None
         sess.add(concept)
-        if owns:
-            sess.commit()
-        else:
-            sess.flush()
+        sess.commit()
     finally:
         if owns:
             sess.close()

@@ -48,6 +48,15 @@ def test_concept_image_upload_happy_path(client: TestClient, test_user):
     r = client.post(f"/api/v1/concept-image/upload/{cid}", files=files)
     assert r.status_code == 200
     assert r.headers.get("content-type", "").startswith("image/")
+    image_url = r.headers.get("x-image-url")
+    assert image_url
+    assert f"/assets/{cid}.jpg?v=" in image_url
+
+    with Session(engine) as session:
+        row = session.get(Concept, cid)
+        assert row is not None
+        assert row.image_mtime is not None
+        assert f"?v={row.image_mtime}" in image_url
 
 
 def test_concept_image_generate_caption_requires_auth(client: TestClient):

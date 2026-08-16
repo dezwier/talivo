@@ -585,4 +585,5 @@ def regenerate_concept_image_admin(concept_id: int) -> Optional[str]:
             session,
             GenerateImageRequest(concept_id=concept_id),
         )
+        session.commit()
     return get_concept_image_url(concept_id)
