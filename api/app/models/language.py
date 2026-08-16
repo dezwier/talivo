@@ -17,6 +17,7 @@ class Language(SQLModel, table=True):
     name: str  # English (British), French, Spanish, etc.
     has_gender: bool = Field(default=False)
     has_multiple_articles: bool = Field(default=False)
+    category: str = Field(default="living", max_length=16)
     
     # Relationships
     lemmas: List["Lemma"] = Relationship(back_populates="language")

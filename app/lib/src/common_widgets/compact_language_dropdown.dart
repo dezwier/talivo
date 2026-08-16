@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/language_menu_section_header.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/learning_language_ordering.dart';
 
@@ -8,7 +10,8 @@ import 'package:archipelago/src/utils/learning_language_ordering.dart';
 /// Single selection only (no "All languages" option).
 class CompactLanguageDropdown extends StatelessWidget {
   static const double _menuItemHeight = 40;
-  static const double _dividerMenuHeight = 18;
+  static const double _sectionHeaderHeight = 32;
+  static const double _sectionHeaderHeightWithDivider = 40;
 
   final String? selectedLanguageCode;
   final List<Language> languages;
@@ -17,18 +20,25 @@ class CompactLanguageDropdown extends StatelessWidget {
   final String? tooltip;
   final bool showLanguageName;
   final double languageNameMaxWidth;
+
   /// When false, hides the trailing drop-down chevron (e.g. app bar flag-only).
   final bool showTrailingChevron;
+
   /// Visual size of the selected flag in the trigger.
   final double triggerFlagSize;
+
   /// Extra padding around the trigger content to increase tap area.
   final EdgeInsetsGeometry triggerPadding;
+
   /// Controls how trigger content is aligned inside its row.
   final MainAxisAlignment triggerMainAxisAlignment;
+
   /// Controls whether trigger row takes full available width.
   final MainAxisSize triggerMainAxisSize;
+
   /// When true, keeps the chevron pinned to the far right in full-width mode.
   final bool endAlignTrailingChevron;
+
   /// Applies form-field-like trigger styling/alignment.
   final bool matchFormFieldTriggerStyle;
 
@@ -46,7 +56,8 @@ class CompactLanguageDropdown extends StatelessWidget {
     this.languageNameMaxWidth = 140,
     this.showTrailingChevron = true,
     this.triggerFlagSize = 20,
-    this.triggerPadding = const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+    this.triggerPadding =
+        const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
     this.triggerMainAxisAlignment = MainAxisAlignment.center,
     this.triggerMainAxisSize = MainAxisSize.min,
     this.endAlignTrailingChevron = false,
@@ -56,16 +67,11 @@ class CompactLanguageDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final orderedItems = sortMetrics != null
-        ? buildLearningLanguageOrderedItems(
-            languages: languages,
-            sortMetrics: sortMetrics!,
-            displayName: (l) => getLanguageDisplayName(context, l),
-          )
-        : (List<Language>.from(languages)
-              ..sort((a, b) => getLanguageDisplayName(context, a)
-                  .compareTo(getLanguageDisplayName(context, b))))
-            .cast<LearningLanguageOrderedItem>();
+    final orderedItems = buildLearningLanguageOrderedItems(
+      languages: languages,
+      sortMetrics: sortMetrics,
+      displayName: (l) => getLanguageDisplayName(context, l),
+    );
 
     final sortedLanguages = orderedItems.whereType<Language>().toList();
 
@@ -99,23 +105,20 @@ class CompactLanguageDropdown extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       onSelected: onSelected,
-      itemBuilder: (BuildContext context) => orderedItems.map<PopupMenuEntry<String>>(
+      itemBuilder: (BuildContext context) =>
+          orderedItems.map<PopupMenuEntry<String>>(
         (item) {
-          if (item is LearningLanguageDividerItem) {
-            final dividerColor = Theme.of(context)
-                .colorScheme
-                .outline
-                .withValues(alpha: 0.28);
+          if (item is LearningLanguageSectionHeader) {
+            final l10n = AppLocalizations.of(context)!;
             return PopupMenuItem<String>(
               enabled: false,
-              height: _dividerMenuHeight,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              child: Container(
-                height: 1,
-                decoration: BoxDecoration(
-                  color: dividerColor,
-                  borderRadius: BorderRadius.circular(999),
-                ),
+              height: item.showDividerAbove
+                  ? _sectionHeaderHeightWithDivider
+                  : _sectionHeaderHeight,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: LanguageMenuSectionHeaderTile(
+                header: item,
+                label: languageMenuSectionLabel(l10n, item),
               ),
             );
           }
@@ -162,11 +165,13 @@ class CompactLanguageDropdown extends StatelessWidget {
           final fixedControlsWidth = showTrailingChevron
               ? 52.0 // flag/icon + gap + arrow + padding
               : 32.0; // flag/icon + padding
-          final computedTextBudget =
-              maxWidth.isFinite ? (maxWidth - fixedControlsWidth) : languageNameMaxWidth;
-          final effectiveTextBudget = computedTextBudget.clamp(0.0, languageNameMaxWidth);
-          final effectiveShowLanguageName =
-              showLanguageName && (!maxWidth.isFinite || effectiveTextBudget >= 38);
+          final computedTextBudget = maxWidth.isFinite
+              ? (maxWidth - fixedControlsWidth)
+              : languageNameMaxWidth;
+          final effectiveTextBudget =
+              computedTextBudget.clamp(0.0, languageNameMaxWidth);
+          final effectiveShowLanguageName = showLanguageName &&
+              (!maxWidth.isFinite || effectiveTextBudget >= 38);
           final leadingContent = Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -213,15 +218,20 @@ class CompactLanguageDropdown extends StatelessWidget {
                   )
                 else
                   leadingContent,
-                if (hasEndChevron && !matchFormFieldTriggerStyle) const Spacer(),
-                if (!hasEndChevron && effectiveShowLanguageName) const SizedBox(width: 2),
+                if (hasEndChevron && !matchFormFieldTriggerStyle)
+                  const Spacer(),
+                if (!hasEndChevron && effectiveShowLanguageName)
+                  const SizedBox(width: 2),
                 if (showTrailingChevron)
                   Icon(
                     Icons.arrow_drop_down,
                     size: 24,
                     color: matchFormFieldTriggerStyle
                         ? IconTheme.of(context).color
-                        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                        : Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.7),
                   ),
               ],
             ),

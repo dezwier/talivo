@@ -335,6 +335,151 @@ def tibetan_flag() -> Image.Image:
     return out
 
 
+def sanskrit_flag() -> Image.Image:
+    """Saffron field with a simple dharma-wheel mark (not the Indian flag)."""
+    saffron = (230, 145, 56, 255)
+    navy = (15, 55, 105, 255)
+    out = Image.new("RGBA", (MAX_W, MAX_H), saffron)
+    draw = ImageDraw.Draw(out)
+    cx, cy = MAX_W / 2, MAX_H / 2
+    r = min(MAX_W, MAX_H) * 0.28
+    draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=navy, width=3)
+    hub = r * 0.18
+    draw.ellipse((cx - hub, cy - hub, cx + hub, cy + hub), fill=navy)
+    for i in range(8):
+        angle = i * pi / 4
+        x1 = cx + hub * 1.4 * cos(angle)
+        y1 = cy + hub * 1.4 * sin(angle)
+        x2 = cx + r * 0.92 * cos(angle)
+        y2 = cy + r * 0.92 * sin(angle)
+        draw.line([(x1, y1), (x2, y2)], fill=navy, width=2)
+    return out
+
+
+def ancient_greek_flag() -> Image.Image:
+    """Navy field, gold meander borders (not the Greek national flag)."""
+    navy = (16, 36, 86, 255)
+    gold = (212, 175, 55, 255)
+    out = Image.new("RGBA", (MAX_W, MAX_H), navy)
+    draw = ImageDraw.Draw(out)
+    step = 8
+    band = 10
+    for y0 in (0, MAX_H - band):
+        x = 0
+        up = True
+        while x < MAX_W:
+            x2 = min(MAX_W, x + step)
+            y1 = y0 if up else y0 + band - 2
+            y2 = y0 + band - 2 if up else y0
+            draw.line([(x, y1), (x2, y2), (x2, y0 if not up else y0 + band - 2)], fill=gold, width=2)
+            x = x2
+            up = not up
+    font = _try_load_serif_font(size=max(18, int(MAX_H * 0.42)))
+    text = "Α"
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    draw.text(
+        ((MAX_W - tw) / 2, (MAX_H - th) / 2 - bbox[1]),
+        text,
+        fill=gold,
+        font=font,
+    )
+    return out
+
+
+def old_norse_flag() -> Image.Image:
+    """Dark field with a geometric raven."""
+    out = Image.new("RGBA", (MAX_W, MAX_H), (18, 24, 32, 255))
+    draw = ImageDraw.Draw(out)
+    silver = (196, 202, 210, 255)
+    cx, cy = MAX_W * 0.48, MAX_H * 0.52
+    body = [
+        (cx - 18, cy),
+        (cx - 4, cy - 10),
+        (cx + 22, cy - 4),
+        (cx + 10, cy + 6),
+        (cx - 6, cy + 12),
+    ]
+    draw.polygon(body, fill=silver)
+    wing = [
+        (cx - 2, cy - 6),
+        (cx + 8, cy - 26),
+        (cx + 28, cy - 18),
+        (cx + 12, cy - 2),
+    ]
+    draw.polygon(wing, fill=silver)
+    draw.ellipse((cx + 18, cy - 8, cx + 26, cy), fill=(18, 24, 32, 255))
+    draw.polygon([(cx + 22, cy - 6), (cx + 34, cy - 4), (cx + 22, cy - 1)], fill=silver)
+    return out
+
+
+def maori_flag() -> Image.Image:
+    """Tino Rangatiratanga: black, white koru, red."""
+    out = Image.new("RGBA", (MAX_W, MAX_H), (199, 12, 12, 255))
+    draw = ImageDraw.Draw(out)
+    draw.rectangle([0, 0, MAX_W, int(MAX_H * 0.48)], fill=(16, 16, 16, 255))
+    # White koru: spiral from the hoist, separating black and red.
+    cx, cy = MAX_W * 0.38, MAX_H * 0.52
+    r_outer = min(MAX_W, MAX_H) * 0.36
+    r_mid = r_outer * 0.62
+    r_inner = r_outer * 0.28
+    draw.ellipse(
+        (cx - r_outer, cy - r_outer, cx + r_outer, cy + r_outer),
+        fill=(255, 255, 255, 255),
+    )
+    draw.ellipse(
+        (cx - r_mid + 6, cy - r_mid, cx + r_mid + 6, cy + r_mid),
+        fill=(16, 16, 16, 255),
+    )
+    draw.ellipse(
+        (cx - r_inner + 8, cy - r_inner + 2, cx + r_inner + 8, cy + r_inner + 2),
+        fill=(255, 255, 255, 255),
+    )
+    return out
+
+
+def dothraki_flag() -> Image.Image:
+    """Burnt red field with a simple horse silhouette."""
+    out = Image.new("RGBA", (MAX_W, MAX_H), (138, 36, 22, 255))
+    draw = ImageDraw.Draw(out)
+    horse = (36, 22, 16, 255)
+    # Body
+    draw.ellipse((38, 38, 92, 62), fill=horse)
+    # Neck and head
+    draw.polygon([(84, 42), (102, 28), (110, 34), (96, 46)], fill=horse)
+    draw.ellipse((104, 28, 114, 38), fill=horse)
+    # Legs
+    draw.rectangle((46, 56, 52, 76), fill=horse)
+    draw.rectangle((58, 56, 64, 78), fill=horse)
+    draw.rectangle((74, 54, 80, 76), fill=horse)
+    draw.rectangle((84, 54, 90, 78), fill=horse)
+    # Mane / tail
+    draw.polygon([(86, 32), (78, 18), (92, 26)], fill=horse)
+    draw.polygon([(40, 46), (18, 50), (40, 54)], fill=horse)
+    return out
+
+
+def high_valyrian_flag() -> Image.Image:
+    """Burgundy field with a gold geometric star (not a franchise mark)."""
+    burgundy = (88, 18, 32, 255)
+    gold = (212, 175, 55, 255)
+    out = Image.new("RGBA", (MAX_W, MAX_H), burgundy)
+    draw = ImageDraw.Draw(out)
+    cx, cy = MAX_W / 2, MAX_H / 2
+    outer_r = min(MAX_W, MAX_H) * 0.32
+    inner_r = outer_r * 0.42
+    points = []
+    for i in range(16):
+        angle = -pi / 2 + i * pi / 8
+        r = outer_r if i % 2 == 0 else inner_r
+        points.append((cx + r * cos(angle), cy + r * sin(angle)))
+    draw.polygon(points, fill=gold)
+    hub = outer_r * 0.16
+    draw.ellipse((cx - hub, cy - hub, cx + hub, cy + hub), fill=burgundy)
+    return out
+
+
 def save_both(code: str, img: Image.Image) -> None:
     for directory in (APP_FLAGS, API_FLAGS):
         directory.mkdir(parents=True, exist_ok=True)
@@ -355,13 +500,21 @@ def main() -> None:
         ("ia", interlingua_flag),
         ("bo", tibetan_flag),
         ("la", latin_spqr_flag),
+        ("sa", sanskrit_flag),
+        ("ag", ancient_greek_flag),
+        ("on", old_norse_flag),
+        ("mi", maori_flag),
+        ("dt", dothraki_flag),
+        ("hv", high_valyrian_flag),
     ):
         save_both(code, trim_transparent(img_fn()))
 
+    skip_iso = {
+        "ar", "ca", "eo", "ev", "ia", "bo", "eu", "la",
+        "sa", "ag", "on", "mi", "dt", "hv",
+    }
     for code, iso in SINGLE_FLAGS.items():
-        if code in DIAGONAL_COMPOSITES or code in {
-            "ar", "ca", "eo", "ev", "ia", "bo", "eu", "la",
-        }:
+        if code in DIAGONAL_COMPOSITES or code in skip_iso:
             continue
         save_both(code, trim_transparent(contain_flag(fetch_flag(iso))))
 

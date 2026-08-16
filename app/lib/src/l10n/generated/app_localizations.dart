@@ -2112,6 +2112,72 @@ abstract class AppLocalizations {
   /// **'Dutch (Netherlands)'**
   String get langNd;
 
+  /// No description provided for @langSa.
+  ///
+  /// In en, this message translates to:
+  /// **'Sanskrit'**
+  String get langSa;
+
+  /// No description provided for @langAg.
+  ///
+  /// In en, this message translates to:
+  /// **'Ancient Greek'**
+  String get langAg;
+
+  /// No description provided for @langOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Old Norse'**
+  String get langOn;
+
+  /// No description provided for @langMi.
+  ///
+  /// In en, this message translates to:
+  /// **'Māori'**
+  String get langMi;
+
+  /// No description provided for @langDt.
+  ///
+  /// In en, this message translates to:
+  /// **'Dothraki'**
+  String get langDt;
+
+  /// No description provided for @langHv.
+  ///
+  /// In en, this message translates to:
+  /// **'High Valyrian'**
+  String get langHv;
+
+  /// No description provided for @langSectionLearning.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning language'**
+  String get langSectionLearning;
+
+  /// No description provided for @langSectionLearningPlural.
+  ///
+  /// In en, this message translates to:
+  /// **'Your learning languages'**
+  String get langSectionLearningPlural;
+
+  /// No description provided for @langSectionLiving.
+  ///
+  /// In en, this message translates to:
+  /// **'Living languages'**
+  String get langSectionLiving;
+
+  /// No description provided for @langSectionAncient.
+  ///
+  /// In en, this message translates to:
+  /// **'Ancient languages'**
+  String get langSectionAncient;
+
+  /// No description provided for @langSectionFictional.
+  ///
+  /// In en, this message translates to:
+  /// **'Fictional languages'**
+  String get langSectionFictional;
+
   /// No description provided for @leaderboardCountLabelCards.
   ///
   /// In en, this message translates to:

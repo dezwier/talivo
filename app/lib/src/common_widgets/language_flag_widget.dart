@@ -17,6 +17,7 @@ const Set<String> _codesWithAssets = {
   'jv', 'mn', 'sr', 'bs', 'ga',
   'kn', 'ml', 'or', 'lo', 'ps', 'sd', 'kk', 'uz', 'az', 'ku', 'mk', 'be', 'mt', 'gd', 'cy',
   'hy', 'ka', 'eu', 'tg', 'ky', 'tk', 'bo', 'ia', 'la',
+  'sa', 'ag', 'on', 'mi', 'dt', 'hv',
 };
 
 /// Shows a language flag PNG from assets/languages/, or a neutral icon if missing.

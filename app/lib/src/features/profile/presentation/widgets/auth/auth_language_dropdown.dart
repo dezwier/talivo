@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/language_menu_section_header.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/learning_language_ordering.dart';
 
@@ -42,16 +44,22 @@ class AuthLanguageDropdown extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       borderSide: BorderSide(color: scheme.primary, width: 2),
     );
-    final orderedItems = sortMetrics != null
-        ? buildLearningLanguageOrderedItems(
-            languages: languages,
-            sortMetrics: sortMetrics!,
-            displayName: (l) => getLanguageDisplayName(context, l),
-          )
-        : (List<Language>.from(languages)
-              ..sort((a, b) => getLanguageDisplayName(context, a)
-                  .compareTo(getLanguageDisplayName(context, b))))
-            .cast<LearningLanguageOrderedItem>();
+    final orderedItems = buildLearningLanguageOrderedItems(
+      languages: languages,
+      sortMetrics: sortMetrics,
+      displayName: (l) => getLanguageDisplayName(context, l),
+    );
+    final l10n = AppLocalizations.of(context)!;
+    final menuChoices = <_AuthLangChoice>[];
+    _AuthLangChoice? selectedChoice;
+    for (final item in orderedItems) {
+      if (item is! Language) continue;
+      final choice = _AuthLangChoice(item, menuChoices.length);
+      menuChoices.add(choice);
+      if (selectedChoice == null && value?.code == item.code) {
+        selectedChoice = choice;
+      }
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -65,21 +73,22 @@ class AuthLanguageDropdown extends StatelessWidget {
               ),
         ),
         const SizedBox(height: 8),
-        DropdownButtonFormField<Language?>(
-          value: value,
+        DropdownButtonFormField<_AuthLangChoice?>(
+          value: selectedChoice,
           decoration: InputDecoration(
             border: outlineBorder,
             enabledBorder: outlineBorder,
             focusedBorder: focusedBorder,
             filled: true,
             fillColor: Theme.of(context).colorScheme.surface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           ),
           hint: Text(hint),
           isExpanded: true,
           isDense: true,
           items: [
-            DropdownMenuItem<Language?>(
+            DropdownMenuItem<_AuthLangChoice?>(
               value: null,
               child: Text(
                 hint,
@@ -91,55 +100,74 @@ class AuthLanguageDropdown extends StatelessWidget {
                 ),
               ),
             ),
-            ...orderedItems.map<DropdownMenuItem<Language?>>(
-              (item) {
-                if (item is LearningLanguageDividerItem) {
-                  return DropdownMenuItem<Language?>(
-                    value: null,
-                    enabled: false,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Container(
-                        height: 1,
-                        decoration: BoxDecoration(
-                          color: scheme.outline.withValues(alpha: isLight ? 0.28 : 0.4),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
+            ...() {
+              var occurrence = 0;
+              return orderedItems.map<DropdownMenuItem<_AuthLangChoice?>>(
+                (item) {
+                  if (item is LearningLanguageSectionHeader) {
+                    return DropdownMenuItem<_AuthLangChoice?>(
+                      value: null,
+                      enabled: false,
+                      child: LanguageMenuSectionHeaderTile(
+                        header: item,
+                        label: languageMenuSectionLabel(l10n, item),
                       ),
+                    );
+                  }
+                  final lang = item as Language;
+                  final choice = _AuthLangChoice(lang, occurrence++);
+                  final isSelected = value?.code == lang.code;
+                  return DropdownMenuItem<_AuthLangChoice?>(
+                    value: choice,
+                    child: Row(
+                      children: [
+                        LanguageFlagWidget(languageCode: lang.code, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            getLanguageDisplayName(context, lang),
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  fontWeight:
+                                      isSelected ? FontWeight.w700 : null,
+                                ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(
+                          Icons.check_rounded,
+                          size: 16,
+                          color:
+                              isSelected ? scheme.primary : Colors.transparent,
+                        ),
+                      ],
                     ),
                   );
-                }
-                final lang = item as Language;
-                final isSelected = value?.code == lang.code;
-                return DropdownMenuItem<Language?>(
-                  value: lang,
-                  child: Row(
-                    children: [
-                      LanguageFlagWidget(languageCode: lang.code, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          getLanguageDisplayName(context, lang),
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontWeight: isSelected ? FontWeight.w700 : null,
-                              ),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: isSelected ? scheme.primary : Colors.transparent,
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
+                },
+              );
+            }(),
           ],
-          onChanged: isLoading ? null : onChanged,
+          onChanged: isLoading ? null : (choice) => onChanged(choice?.language),
         ),
       ],
     );
   }
+}
+
+class _AuthLangChoice {
+  const _AuthLangChoice(this.language, this.occurrence);
+
+  final Language language;
+  final int occurrence;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _AuthLangChoice &&
+      other.occurrence == occurrence &&
+      other.language.code == language.code;
+
+  @override
+  int get hashCode => Object.hash(language.code, occurrence);
 }

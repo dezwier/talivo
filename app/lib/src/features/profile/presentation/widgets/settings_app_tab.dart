@@ -9,6 +9,7 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/utils/language_display_name.dart';
 import 'package:archipelago/src/utils/learning_language_ordering.dart';
 import 'package:archipelago/src/common_widgets/language_flag_widget.dart';
+import 'package:archipelago/src/common_widgets/language_menu_section_header.dart';
 
 /// App settings tab: appearance, app/native/learning language, notifications.
 class SettingsAppTab extends StatelessWidget {
@@ -39,6 +40,7 @@ class SettingsAppTab extends StatelessWidget {
     final m = minutes % 60;
     return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
   }
+
   static int _snapToStep(int minute) => (minute ~/ _minuteStep) * _minuteStep;
 
   @override
@@ -97,15 +99,18 @@ class SettingsAppTab extends StatelessWidget {
         entries: [
           _DensePopupEntry(
             value: ThemeMode.light,
-            child: Text(l10n.settingsAppearanceLight, style: theme.textTheme.bodyMedium),
+            child: Text(l10n.settingsAppearanceLight,
+                style: theme.textTheme.bodyMedium),
           ),
           _DensePopupEntry(
             value: ThemeMode.dark,
-            child: Text(l10n.settingsAppearanceDark, style: theme.textTheme.bodyMedium),
+            child: Text(l10n.settingsAppearanceDark,
+                style: theme.textTheme.bodyMedium),
           ),
           _DensePopupEntry(
             value: ThemeMode.system,
-            child: Text(l10n.settingsAppearanceDevice, style: theme.textTheme.bodyMedium),
+            child: Text(l10n.settingsAppearanceDevice,
+                style: theme.textTheme.bodyMedium),
           ),
         ],
         onSelected: (ThemeMode? value) {
@@ -142,9 +147,8 @@ class SettingsAppTab extends StatelessWidget {
           finePrintStyle: finePrintStyle,
           dropdown: Consumer<AppLocaleProvider>(
             builder: (context, appLocale, _) {
-              final currentCode = appLanguageCode ??
-                  appLocale.locale?.languageCode ??
-                  'en';
+              final currentCode =
+                  appLanguageCode ?? appLocale.locale?.languageCode ?? 'en';
               final appLanguages = [
                 Language(
                   code: 'en',
@@ -261,14 +265,18 @@ class SettingsAppTab extends StatelessWidget {
           finePrintStyle: finePrintStyle,
           dropdown: Consumer<LanguagesProvider>(
             builder: (context, langProvider, _) {
-              final languages = List<Language>.from(langProvider.languages)
-                ..sort((a, b) =>
-                    getLanguageDisplayName(context, a)
-                        .compareTo(getLanguageDisplayName(context, b)));
-              final idx = nativeLanguageCode != null && nativeLanguageCode!.isNotEmpty
-                  ? languages.indexWhere((l) => l.code == nativeLanguageCode)
-                  : -1;
-              final value = idx >= 0 ? languages[idx] : null;
+              final orderedItems = buildLearningLanguageOrderedItems(
+                languages: langProvider.languages,
+                displayName: (l) => getLanguageDisplayName(context, l),
+              );
+              final orderedLanguages =
+                  orderedItems.whereType<Language>().toList();
+              final idx =
+                  nativeLanguageCode != null && nativeLanguageCode!.isNotEmpty
+                      ? orderedLanguages
+                          .indexWhere((l) => l.code == nativeLanguageCode)
+                      : -1;
+              final value = idx >= 0 ? orderedLanguages[idx] : null;
               return _buildDensePopupField<Language>(
                 context: context,
                 outlineBorder: outlineBorder,
@@ -306,28 +314,7 @@ class SettingsAppTab extends StatelessWidget {
                       ),
                     ),
                   ),
-                  ...languages.map(
-                    (lang) => _DensePopupEntry<Language>(
-                      value: lang,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          LanguageFlagWidget(
-                            languageCode: lang.code,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              getLanguageDisplayName(context, lang),
-                              style: theme.textTheme.bodyMedium,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  ..._languageMenuEntries(context, orderedItems),
                 ],
                 onSelected: (Language? lang) async {
                   await onNativeLanguageChanged(lang?.code);
@@ -351,9 +338,12 @@ class SettingsAppTab extends StatelessWidget {
                 sortMetrics: activityProvider.sortMetrics,
                 displayName: (l) => getLanguageDisplayName(context, l),
               );
-              final orderedLanguages = orderedItems.whereType<Language>().toList();
-              final idx = learningLanguageCode != null && learningLanguageCode!.isNotEmpty
-                  ? orderedLanguages.indexWhere((l) => l.code == learningLanguageCode)
+              final orderedLanguages =
+                  orderedItems.whereType<Language>().toList();
+              final idx = learningLanguageCode != null &&
+                      learningLanguageCode!.isNotEmpty
+                  ? orderedLanguages
+                      .indexWhere((l) => l.code == learningLanguageCode)
                   : -1;
               final value = idx >= 0 ? orderedLanguages[idx] : null;
 
@@ -384,40 +374,7 @@ class SettingsAppTab extends StatelessWidget {
                           ),
                         ],
                       ),
-                entries: orderedItems.map((item) {
-                  if (item is LearningLanguageDividerItem) {
-                    return _DensePopupEntry<Language>(
-                      enabled: false,
-                      height: 10,
-                      child: Divider(
-                        color: scheme.outline.withValues(alpha: 0.28),
-                        height: 10,
-                        thickness: 1,
-                      ),
-                    );
-                  }
-                  final lang = item as Language;
-                  return _DensePopupEntry<Language>(
-                    value: lang,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        LanguageFlagWidget(
-                          languageCode: lang.code,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            getLanguageDisplayName(context, lang),
-                            style: theme.textTheme.bodyMedium,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
+                entries: _languageMenuEntries(context, orderedItems),
                 onSelected: (Language? lang) async {
                   await onLearningLanguageChanged(lang?.code);
                 },
@@ -443,7 +400,8 @@ class SettingsAppTab extends StatelessWidget {
           children: [
             Text(
               l10n.settingsNotificationsTitle,
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 4),
             Column(
@@ -462,7 +420,9 @@ class SettingsAppTab extends StatelessWidget {
                         visualDensity: checkboxDensity,
                         materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
-                          if (value != null) await auth.updatePushPreferences(pushCardsDueEnabled: value);
+                          if (value != null)
+                            await auth.updatePushPreferences(
+                                pushCardsDueEnabled: value);
                         },
                       ),
                       Flexible(
@@ -490,7 +450,9 @@ class SettingsAppTab extends StatelessWidget {
                         visualDensity: checkboxDensity,
                         materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
-                          if (value != null) await auth.updatePushPreferences(pushDailyReminderEnabled: value);
+                          if (value != null)
+                            await auth.updatePushPreferences(
+                                pushDailyReminderEnabled: value);
                         },
                       ),
                       Flexible(
@@ -509,25 +471,30 @@ class SettingsAppTab extends StatelessWidget {
                               hour: user.dailyReminderMinutes ~/ 60,
                               minute: user.dailyReminderMinutes % 60,
                             );
-                            final picked = await showTimePicker(context: context, initialTime: initial);
+                            final picked = await showTimePicker(
+                                context: context, initialTime: initial);
                             if (picked != null && context.mounted) {
                               final snapped = TimeOfDay(
                                 hour: picked.hour,
                                 minute: _snapToStep(picked.minute),
                               );
                               await auth.updatePushPreferences(
-                                dailyReminderMinutes: snapped.hour * 60 + snapped.minute,
+                                dailyReminderMinutes:
+                                    snapped.hour * 60 + snapped.minute,
                               );
                             }
                           },
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.schedule, size: 18, color: theme.colorScheme.primary),
+                              Icon(Icons.schedule,
+                                  size: 18, color: theme.colorScheme.primary),
                               const SizedBox(width: 4),
                               Text(
-                                formatDailyReminderMinutes(user.dailyReminderMinutes),
-                                style: smallLabelStyle?.copyWith(color: theme.colorScheme.primary),
+                                formatDailyReminderMinutes(
+                                    user.dailyReminderMinutes),
+                                style: smallLabelStyle?.copyWith(
+                                    color: theme.colorScheme.primary),
                               ),
                             ],
                           ),
@@ -550,7 +517,9 @@ class SettingsAppTab extends StatelessWidget {
                         visualDensity: checkboxDensity,
                         materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
-                          if (value != null) await auth.updatePushPreferences(pushTrophyEnabled: value);
+                          if (value != null)
+                            await auth.updatePushPreferences(
+                                pushTrophyEnabled: value);
                         },
                       ),
                       Flexible(
@@ -579,7 +548,8 @@ class SettingsAppTab extends StatelessWidget {
                         materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
                           if (value != null) {
-                            await auth.updatePushPreferences(pushSharingEnabled: value);
+                            await auth.updatePushPreferences(
+                                pushSharingEnabled: value);
                           }
                         },
                       ),
@@ -598,7 +568,8 @@ class SettingsAppTab extends StatelessWidget {
                 InkWell(
                   onTap: () async {
                     await auth.updatePushPreferences(
-                      pushFriendRequestsEnabled: !user.pushFriendRequestsEnabled,
+                      pushFriendRequestsEnabled:
+                          !user.pushFriendRequestsEnabled,
                     );
                   },
                   child: Row(
@@ -609,7 +580,8 @@ class SettingsAppTab extends StatelessWidget {
                         materialTapTargetSize: MaterialTapTargetSize.padded,
                         onChanged: (value) async {
                           if (value != null) {
-                            await auth.updatePushPreferences(pushFriendRequestsEnabled: value);
+                            await auth.updatePushPreferences(
+                                pushFriendRequestsEnabled: value);
                           }
                         },
                       ),
@@ -630,6 +602,46 @@ class SettingsAppTab extends StatelessWidget {
         );
       },
     );
+  }
+
+  static List<_DensePopupEntry<Language>> _languageMenuEntries(
+    BuildContext context,
+    List<LearningLanguageOrderedItem> orderedItems,
+  ) {
+    final l10n = AppLocalizations.of(context)!;
+    return orderedItems.map((item) {
+      if (item is LearningLanguageSectionHeader) {
+        return _DensePopupEntry<Language>(
+          enabled: false,
+          height: item.showDividerAbove ? 40 : 32,
+          child: LanguageMenuSectionHeaderTile(
+            header: item,
+            label: languageMenuSectionLabel(l10n, item),
+          ),
+        );
+      }
+      final lang = item as Language;
+      return _DensePopupEntry<Language>(
+        value: lang,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LanguageFlagWidget(
+              languageCode: lang.code,
+              size: 18,
+            ),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                getLanguageDisplayName(context, lang),
+                style: Theme.of(context).textTheme.bodyMedium,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      );
+    }).toList();
   }
 
   Widget _buildDensePopupField<T>({
@@ -670,7 +682,9 @@ class SettingsAppTab extends StatelessWidget {
                 Expanded(child: selectedChild),
                 Icon(
                   Icons.arrow_drop_down,
-                  color: enabled ? IconTheme.of(context).color : Theme.of(context).disabledColor,
+                  color: enabled
+                      ? IconTheme.of(context).color
+                      : Theme.of(context).disabledColor,
                 ),
               ],
             ),

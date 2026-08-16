@@ -13,8 +13,12 @@ def test_language_has_tts_support_true_for_english():
     assert language_has_tts_support("en") is True
 
 
+def test_language_has_tts_support_true_for_maori():
+    assert language_has_tts_support("mi") is True
+
+
 def test_language_has_tts_support_false_without_fallback():
-    for code in ("eo", "ev", "wu", "ia", "la", "xx"):
+    for code in ("eo", "ev", "wu", "ia", "la", "sa", "ag", "on", "dt", "hv", "xx"):
         assert language_has_tts_support(code) is False
 
 

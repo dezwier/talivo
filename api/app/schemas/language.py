@@ -9,6 +9,7 @@ class LanguageResponse(BaseModel):
     has_gender: bool
     has_multiple_articles: bool
     has_tts: bool
+    category: str = "living"
 
     class Config:
         from_attributes = True

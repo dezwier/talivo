@@ -40,6 +40,8 @@ def test_get_languages_returns_200_and_list(client: TestClient):
     en = next(lang for lang in data["languages"] if lang["code"] == "en")
     assert en["has_tts"] is True
     assert "has_tts" in en
+    assert en["category"] == "living"
+    assert "category" in en
 
 
 def test_get_languages_marks_artificial_without_tts(client: TestClient):
@@ -51,6 +53,45 @@ def test_get_languages_marks_artificial_without_tts(client: TestClient):
         assert by_code["eo"]["has_tts"] is False
     if "ia" in by_code:
         assert by_code["ia"]["has_tts"] is False
+
+
+def test_get_languages_exposes_category_and_no_tts_for_ancient_fictional(
+    client: TestClient,
+):
+    """New catalog fields: category, and has_tts=false for dead/fictional codes."""
+    with Session(engine) as session:
+        if session.get(Language, "sa") is None:
+            session.add(
+                Language(
+                    code="sa",
+                    name="Sanskrit",
+                    has_gender=True,
+                    category="ancient",
+                )
+            )
+        if session.get(Language, "dt") is None:
+            session.add(
+                Language(
+                    code="dt",
+                    name="Dothraki",
+                    category="fictional",
+                )
+            )
+        if session.get(Language, "la") is None:
+            session.add(
+                Language(code="la", name="Latin", category="ancient")
+            )
+        session.commit()
+
+    response = client.get("/api/v1/languages")
+    assert response.status_code == 200
+    by_code = {lang["code"]: lang for lang in response.json()["languages"]}
+    assert by_code["sa"]["category"] == "ancient"
+    assert by_code["sa"]["has_tts"] is False
+    assert by_code["dt"]["category"] == "fictional"
+    assert by_code["dt"]["has_tts"] is False
+    assert by_code["la"]["category"] == "ancient"
+    assert by_code["en"]["category"] == "living"
 
 
 def test_get_language_scripts_returns_ordered_scripts(client: TestClient):

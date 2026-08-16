@@ -1,14 +1,28 @@
 import 'package:archipelago/src/features/profile/domain/statistics.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
 
-/// Sentinel item used to mark where a divider should be rendered between the
-/// "learning languages" section and the rest.
-class LearningLanguageDividerItem {
-  const LearningLanguageDividerItem();
+/// Labeled menu section in language dropdowns.
+enum LanguageMenuSection {
+  learning,
+  living,
+  ancient,
+  fictional,
 }
 
-/// Either a [Language] or a [LearningLanguageDividerItem]. Consumers render
-/// language items normally and draw a divider where the sentinel appears.
+/// Sentinel item used to render a small labeled section header.
+class LearningLanguageSectionHeader {
+  const LearningLanguageSectionHeader({
+    required this.section,
+    required this.itemCount,
+    this.showDividerAbove = true,
+  });
+
+  final LanguageMenuSection section;
+  final int itemCount;
+  final bool showDividerAbove;
+}
+
+/// Either a [Language] or a [LearningLanguageSectionHeader].
 typedef LearningLanguageOrderedItem = Object;
 
 /// Sort keys for learning-language lists (profile cards, pickers).
@@ -103,39 +117,77 @@ List<String> orderedProfileLanguageCodes({
   return list;
 }
 
-/// Partition [languages] into those with learned > 0 (sorted by metrics desc) and
-/// the rest (sorted by [displayName] asc).
+LanguageMenuSection languageMenuSectionForCategory(String category) {
+  switch (category.toLowerCase()) {
+    case 'ancient':
+      return LanguageMenuSection.ancient;
+    case 'fictional':
+      return LanguageMenuSection.fictional;
+    default:
+      return LanguageMenuSection.living;
+  }
+}
+
+/// Partition [languages] into an optional learning block (learned > 0, sorted
+/// by metrics) followed by living / ancient / fictional groups (A–Z).
+///
+/// Languages in the learning block are listed again in their category.
+/// When [sortMetrics] is null, the learning section is omitted.
 List<LearningLanguageOrderedItem> buildLearningLanguageOrderedItems({
   required List<Language> languages,
-  required Map<String, LanguageLearningSortMetrics> sortMetrics,
+  Map<String, LanguageLearningSortMetrics>? sortMetrics,
   required String Function(Language) displayName,
 }) {
-  final learning = <Language>[];
-  final other = <Language>[];
+  final result = <LearningLanguageOrderedItem>[];
 
-  for (final lang in languages) {
-    final hasLearned = sortMetrics[lang.code]?.hasLearned ?? false;
-    if (hasLearned) {
-      learning.add(lang);
-    } else {
-      other.add(lang);
+  if (sortMetrics != null) {
+    final learning = languages
+        .where((lang) => sortMetrics[lang.code]?.hasLearned ?? false)
+        .toList();
+    learning.sort((a, b) {
+      final ma = sortMetrics[a.code] ?? LanguageLearningSortMetrics.zero;
+      final mb = sortMetrics[b.code] ?? LanguageLearningSortMetrics.zero;
+      final cmp = compareLanguageLearningSortMetrics(ma, mb);
+      if (cmp != 0) return cmp;
+      return displayName(a).compareTo(displayName(b));
+    });
+    if (learning.isNotEmpty) {
+      result.add(
+        LearningLanguageSectionHeader(
+          section: LanguageMenuSection.learning,
+          itemCount: learning.length,
+          showDividerAbove: false,
+        ),
+      );
+      result.addAll(learning);
     }
   }
 
-  learning.sort((a, b) {
-    final ma = sortMetrics[a.code] ?? LanguageLearningSortMetrics.zero;
-    final mb = sortMetrics[b.code] ?? LanguageLearningSortMetrics.zero;
-    final cmp = compareLanguageLearningSortMetrics(ma, mb);
-    if (cmp != 0) return cmp;
-    return displayName(a).compareTo(displayName(b));
-  });
-
-  other.sort((a, b) => displayName(a).compareTo(displayName(b)));
-
-  return [
-    ...learning,
-    if (learning.isNotEmpty && other.isNotEmpty)
-      const LearningLanguageDividerItem(),
-    ...other,
+  const categoryOrder = [
+    LanguageMenuSection.living,
+    LanguageMenuSection.ancient,
+    LanguageMenuSection.fictional,
   ];
+  final byCategory = <LanguageMenuSection, List<Language>>{
+    for (final section in categoryOrder) section: <Language>[],
+  };
+  for (final lang in languages) {
+    byCategory[languageMenuSectionForCategory(lang.category)]!.add(lang);
+  }
+
+  for (final section in categoryOrder) {
+    final group = byCategory[section]!;
+    if (group.isEmpty) continue;
+    group.sort((a, b) => displayName(a).compareTo(displayName(b)));
+    result.add(
+      LearningLanguageSectionHeader(
+        section: section,
+        itemCount: group.length,
+        showDividerAbove: result.isNotEmpty,
+      ),
+    );
+    result.addAll(group);
+  }
+
+  return result;
 }
