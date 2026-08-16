@@ -1118,6 +1118,39 @@ class AppLocalizationsIt extends AppLocalizations {
   String get langNd => 'Olandese (Paesi Bassi)';
 
   @override
+  String get langSa => 'Sanscrito';
+
+  @override
+  String get langAg => 'Greco antico';
+
+  @override
+  String get langOn => 'Norreno';
+
+  @override
+  String get langMi => 'Māori';
+
+  @override
+  String get langDt => 'Dothraki';
+
+  @override
+  String get langHv => 'Alto Valyriano';
+
+  @override
+  String get langSectionLearning => 'La tua lingua di studio';
+
+  @override
+  String get langSectionLearningPlural => 'Le tue lingue di studio';
+
+  @override
+  String get langSectionLiving => 'Lingue vive';
+
+  @override
+  String get langSectionAncient => 'Lingue antiche';
+
+  @override
+  String get langSectionFictional => 'Lingue di finzione';
+
+  @override
   String get leaderboardCountLabelCards => 'carte';
 
   @override

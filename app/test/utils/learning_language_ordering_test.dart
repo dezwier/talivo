@@ -3,6 +3,21 @@ import 'package:archipelago/src/features/shared/domain/language.dart';
 import 'package:archipelago/src/utils/learning_language_ordering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+Language _lang(
+  String code,
+  String name, {
+  String category = 'living',
+}) {
+  return Language(
+    code: code,
+    name: name,
+    hasGender: false,
+    hasMultipleArticles: false,
+    hasTts: true,
+    category: category,
+  );
+}
+
 void main() {
   group('compareLanguageLearningSortMetrics', () {
     test('sorts words learned, then graduated, learning, made', () {
@@ -102,28 +117,117 @@ void main() {
   });
 
   group('buildLearningLanguageOrderedItems', () {
-    test('puts learned > 0 first sorted by metrics, rest alphabetical', () {
-      final languages = [
-        Language(code: 'de', name: 'German', hasGender: false, hasMultipleArticles: false, hasTts: true),
-        Language(code: 'es', name: 'Spanish', hasGender: false, hasMultipleArticles: false, hasTts: true),
-        Language(code: 'fr', name: 'French', hasGender: false, hasMultipleArticles: false, hasTts: true),
-        Language(code: 'it', name: 'Italian', hasGender: false, hasMultipleArticles: false, hasTts: true),
-      ];
+    final languages = [
+      _lang('de', 'German'),
+      _lang('es', 'Spanish'),
+      _lang('fr', 'French'),
+      _lang('it', 'Italian'),
+      _lang('la', 'Latin', category: 'ancient'),
+      _lang('ev', 'Sindarin', category: 'fictional'),
+    ];
+
+    test(
+        'uses singular learning header and repeats languages in their category',
+        () {
       final items = buildLearningLanguageOrderedItems(
         languages: languages,
         sortMetrics: {
           'es': const LanguageLearningSortMetrics(learning: 1, wordsLearned: 5),
-          'fr': const LanguageLearningSortMetrics(learning: 1, wordsLearned: 20),
         },
         displayName: (l) => l.name,
       );
 
-      expect(items.length, 5);
-      expect((items[0] as Language).code, 'fr');
+      expect(items[0], isA<LearningLanguageSectionHeader>());
+      final learningHeader = items[0] as LearningLanguageSectionHeader;
+      expect(learningHeader.section, LanguageMenuSection.learning);
+      expect(learningHeader.itemCount, 1);
+      expect(learningHeader.showDividerAbove, isFalse);
       expect((items[1] as Language).code, 'es');
-      expect(items[2], isA<LearningLanguageDividerItem>());
-      expect((items[3] as Language).code, 'de');
-      expect((items[4] as Language).code, 'it');
+
+      expect(items[2], isA<LearningLanguageSectionHeader>());
+      final livingHeader = items[2] as LearningLanguageSectionHeader;
+      expect(livingHeader.section, LanguageMenuSection.living);
+      expect(livingHeader.showDividerAbove, isTrue);
+      expect(
+        items.whereType<Language>().map((l) => l.code).toList(),
+        ['es', 'fr', 'de', 'it', 'es', 'la', 'ev'],
+      );
+      expect((items[3] as Language).code, 'fr');
+      expect((items[4] as Language).code, 'de');
+      expect((items[5] as Language).code, 'it');
+      expect((items[6] as Language).code, 'es');
+
+      final ancientHeader = items[7] as LearningLanguageSectionHeader;
+      expect(ancientHeader.section, LanguageMenuSection.ancient);
+      expect(ancientHeader.showDividerAbove, isTrue);
+      expect((items[8] as Language).code, 'la');
+
+      final fictionalHeader = items[9] as LearningLanguageSectionHeader;
+      expect(fictionalHeader.section, LanguageMenuSection.fictional);
+      expect((items[10] as Language).code, 'ev');
+    });
+
+    test(
+        'uses plural learning header when two or more languages are in progress',
+        () {
+      final items = buildLearningLanguageOrderedItems(
+        languages: languages,
+        sortMetrics: {
+          'es': const LanguageLearningSortMetrics(learning: 1, wordsLearned: 5),
+          'fr':
+              const LanguageLearningSortMetrics(learning: 1, wordsLearned: 20),
+        },
+        displayName: (l) => l.name,
+      );
+
+      final learningHeader = items[0] as LearningLanguageSectionHeader;
+      expect(learningHeader.section, LanguageMenuSection.learning);
+      expect(learningHeader.itemCount, 2);
+      expect((items[1] as Language).code, 'fr');
+      expect((items[2] as Language).code, 'es');
+      expect((items[3] as LearningLanguageSectionHeader).section,
+          LanguageMenuSection.living);
+    });
+
+    test(
+        'groups by category without a learning section when sortMetrics is null',
+        () {
+      final items = buildLearningLanguageOrderedItems(
+        languages: languages,
+        displayName: (l) => l.name,
+      );
+
+      final headers = items.whereType<LearningLanguageSectionHeader>().toList();
+      expect(
+        headers.map((h) => h.section).toList(),
+        [
+          LanguageMenuSection.living,
+          LanguageMenuSection.ancient,
+          LanguageMenuSection.fictional,
+        ],
+      );
+      expect(headers.first.showDividerAbove, isFalse);
+      expect(headers[1].showDividerAbove, isTrue);
+      expect(items.whereType<Language>().map((l) => l.code).toList(), [
+        'fr',
+        'de',
+        'it',
+        'es',
+        'la',
+        'ev',
+      ]);
+    });
+
+    test('omits empty category sections', () {
+      final items = buildLearningLanguageOrderedItems(
+        languages: [_lang('de', 'German'), _lang('fr', 'French')],
+        displayName: (l) => l.name,
+      );
+
+      expect(
+        items.whereType<LearningLanguageSectionHeader>().map((h) => h.section),
+        [LanguageMenuSection.living],
+      );
     });
   });
 }

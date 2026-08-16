@@ -139,6 +139,7 @@ TTS_LOCALE_BY_LANGUAGE: dict[str, str] = {
     'ky': 'ky-KG',
     'tk': 'tk-TM',
     'bo': 'bo-CN',
+    'mi': 'mi-NZ',
 }
 
 TTS_VOICE_BY_LANGUAGE: dict[str, str] = {
@@ -244,6 +245,7 @@ TTS_VOICE_BY_LANGUAGE: dict[str, str] = {
     'ky': 'ky-KG-Standard-A',
     'tk': 'tk-TM-Standard-A',
     'bo': 'bo-CN-Standard-A',
+    'mi': 'mi-NZ-Standard-A',
 }
 
 

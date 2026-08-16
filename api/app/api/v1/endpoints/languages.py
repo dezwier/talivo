@@ -30,6 +30,7 @@ async def get_languages(
                 has_gender=lang.has_gender,
                 has_multiple_articles=lang.has_multiple_articles,
                 has_tts=language_has_tts_support(lang.code),
+                category=lang.category,
             )
             for lang in languages
         ]

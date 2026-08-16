@@ -1111,6 +1111,39 @@ class AppLocalizationsLt extends AppLocalizations {
   String get langNd => 'Olandų (Nyderlandai)';
 
   @override
+  String get langSa => 'Sanskritas';
+
+  @override
+  String get langAg => 'Senovės graikų';
+
+  @override
+  String get langOn => 'Senoji norvegų';
+
+  @override
+  String get langMi => 'Maorių';
+
+  @override
+  String get langDt => 'Dothraki';
+
+  @override
+  String get langHv => 'Aukštoji valyrių';
+
+  @override
+  String get langSectionLearning => 'Tavo mokymosi kalba';
+
+  @override
+  String get langSectionLearningPlural => 'Tavo mokymosi kalbos';
+
+  @override
+  String get langSectionLiving => 'Gyvosios kalbos';
+
+  @override
+  String get langSectionAncient => 'Senovinės kalbos';
+
+  @override
+  String get langSectionFictional => 'Fiktyvios kalbos';
+
+  @override
   String get leaderboardCountLabelCards => 'kortelės';
 
   @override

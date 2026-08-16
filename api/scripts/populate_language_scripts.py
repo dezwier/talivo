@@ -121,6 +121,12 @@ LANGUAGE_SCRIPT_CODES = {
     "bo": ["latin_translit", "tibetan"],
     "ia": ["latin"],
     "la": ["latin"],
+    "sa": ["latin_translit", "devanagari"],
+    "ag": ["latin_translit", "greek"],
+    "on": ["latin"],
+    "mi": ["latin"],
+    "dt": ["latin"],
+    "hv": ["latin"],
 }
 
 DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
@@ -174,6 +180,8 @@ DEFAULT_SCRIPT_CODE_BY_LANGUAGE = {
     "tg": "cyrillic",
     "ky": "cyrillic",
     "bo": "tibetan",
+    "sa": "devanagari",
+    "ag": "greek",
 }
 
 PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
@@ -227,6 +235,8 @@ PRONUNCIATION_SCRIPT_CODE_BY_LANGUAGE = {
     "tg": "cyrillic",
     "ky": "cyrillic",
     "bo": "tibetan",
+    "sa": "devanagari",
+    "ag": "greek",
 }
 
 

@@ -6,6 +6,7 @@ from app.services.lemma_generation_context import LemmaGenerationContext
 # Map language code (as stored in DB) to full language name.
 LANGUAGE_CODE_TO_NAME = {
     "af": "Afrikaans",
+    "ag": "Ancient Greek (Attic/Koine, polytonic Greek script) — not Modern Greek",
     "am": "Amharic",
     "ar": "Arabic (MSA) — Modern Standard Arabic (فصحى); formal written and broadcast Arabic",
     "eg": "Arabic (Egyptian) — Egyptian Arabic dialect (مصري); everyday spoken Arabic of Egypt",
@@ -22,8 +23,9 @@ LANGUAGE_CODE_TO_NAME = {
     "ca": "Catalan",
     "cy": "Welsh",
     "cs": "Czech",
-    "de": "German",
     "da": "Danish",
+    "dt": "Dothraki (constructed language from Game of Thrones / A Song of Ice and Fire by David J. Peterson, Romanized Latin script)",
+    "de": "German",
     "ee": "Estonian",
     "ev": "Sindarin (Elvish from J.R.R. Tolkien's Lord of the Rings, Romanized Latin script)",
     "el": "Greek",
@@ -43,6 +45,7 @@ LANGUAGE_CODE_TO_NAME = {
     "hi": "Hindi",
     "hk": "Cantonese (Yue Chinese, Hong Kong; traditional Chinese characters)",
     "hr": "Croatian",
+    "hv": "High Valyrian (constructed language from Game of Thrones / A Song of Ice and Fire by David J. Peterson, Romanized Latin script)",
     "hu": "Hungarian",
     "hy": "Armenian",
     "ig": "Igbo",
@@ -64,6 +67,7 @@ LANGUAGE_CODE_TO_NAME = {
     "la": "Latin",
     "lv": "Latvian",
     "mg": "Malagasy",
+    "mi": "Māori (te reo Māori; New Zealand)",
     "mk": "Macedonian",
     "ml": "Malayalam",
     "mn": "Mongolian",
@@ -76,6 +80,7 @@ LANGUAGE_CODE_TO_NAME = {
     "nd": "Dutch (Netherlands)",
     "no": "Norwegian",
     "om": "Oromo",
+    "on": "Old Norse (Old West Norse / Old Icelandic; Latin script with þ ð æ ǫ) — not Modern Icelandic or Norwegian",
     "or": "Odia",
     "pa": "Punjabi",
     "pl": "Polish",
@@ -84,6 +89,7 @@ LANGUAGE_CODE_TO_NAME = {
     "br": "Portuguese (Brazil)",
     "ro": "Romanian",
     "ru": "Russian",
+    "sa": "Sanskrit (संस्कृतम्; Classical Sanskrit, Devanagari) — not Hindi",
     "sd": "Sindhi",
     "he": "Hebrew",
     "sw": "Swahili",
@@ -235,6 +241,8 @@ def build_lemma_static_user_prefix(
     ipa_instruction = (
         "IPA for how the Elvish word/phrase is pronounced (standard IPA symbols)"
         if code == "ev"
+        else "IPA for how the word/phrase is pronounced (standard IPA symbols)"
+        if code in ("dt", "hv")
         else "pronunciation in standard IPA symbols"
     )
     script_lines_str, default_script_code = _format_script_json_lines(scripts)
@@ -572,6 +580,8 @@ def generate_ipa_from_phrase_prompt(phrase: str, target_language: str) -> str:
     ipa_instruction = (
         "Use the pronunciation standard used for Sindarin (Elvish) written in Romanized Latin script."
         if code == "ev"
+        else "Use the pronunciation standard used for this constructed language written in Romanized Latin script (David J. Peterson / Game of Thrones)."
+        if code in ("dt", "hv")
         else "Use standard IPA symbols."
     )
     return f"""You are a language learning assistant.

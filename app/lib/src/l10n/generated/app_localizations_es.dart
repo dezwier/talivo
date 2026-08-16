@@ -1115,6 +1115,39 @@ class AppLocalizationsEs extends AppLocalizations {
   String get langNd => 'Neerlandés (Países Bajos)';
 
   @override
+  String get langSa => 'Sánscrito';
+
+  @override
+  String get langAg => 'Griego antiguo';
+
+  @override
+  String get langOn => 'Nórdico antiguo';
+
+  @override
+  String get langMi => 'Maorí';
+
+  @override
+  String get langDt => 'Dothraki';
+
+  @override
+  String get langHv => 'Alto valyrio';
+
+  @override
+  String get langSectionLearning => 'Tu idioma de aprendizaje';
+
+  @override
+  String get langSectionLearningPlural => 'Tus idiomas de aprendizaje';
+
+  @override
+  String get langSectionLiving => 'Idiomas vivos';
+
+  @override
+  String get langSectionAncient => 'Idiomas antiguos';
+
+  @override
+  String get langSectionFictional => 'Idiomas de ficción';
+
+  @override
   String get leaderboardCountLabelCards => 'tarjetas';
 
   @override
