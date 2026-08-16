@@ -1,4 +1,8 @@
-"""Storage and log-capture primitives for admin cron runs."""
+"""Storage and log-capture primitives for admin cron runs.
+
+Production uses Redis. Local/tests without REDIS_URL use in-process memory.
+Run metadata is not stored in Postgres.
+"""
 
 from __future__ import annotations
 
@@ -7,13 +11,9 @@ import threading
 from datetime import datetime, timezone
 from typing import Any, Callable, Optional
 
-from sqlalchemy import desc, select
-from sqlmodel import Session
-
-from app.models.admin_cron_run import AdminCronRun, AdminCronRunLog
-
 ACTIVE_STATUSES = frozenset({"pending", "running"})
 RUN_TTL_SECONDS = 7 * 24 * 3600
+_SORT_EPOCH = datetime.min.replace(tzinfo=timezone.utc)
 
 
 class _LogCapture:
@@ -87,88 +87,71 @@ class _RunStore:
         raise NotImplementedError
 
 
-class _DbRunStore(_RunStore):
-    def __init__(self, db_engine) -> None:
-        self._lock = threading.Lock()
-        self._engine = db_engine
+class _MemoryRunStore(_RunStore):
+    """In-process store for local/dev and tests when Redis is not configured."""
 
-    def _with_session(self) -> Session:
-        return Session(self._engine)
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._runs: dict[str, dict[str, Any]] = {}
+        self._logs: dict[str, list[str]] = {}
+        self._cancel: set[str] = set()
+        self._active: dict[str, str] = {}
 
     def create_run(self, run: dict[str, Any]) -> None:
-        with self._lock, self._with_session() as session:
-            session.add(AdminCronRun(**run))
-            session.commit()
+        run_id = str(run["id"])
+        with self._lock:
+            self._runs[run_id] = dict(run)
+            self._logs.setdefault(run_id, [])
 
     def update_run(self, run_id: str, **fields: Any) -> None:
-        with self._lock, self._with_session() as session:
-            row = session.get(AdminCronRun, run_id)
+        with self._lock:
+            row = self._runs.get(run_id)
             if row is None:
                 return
-            for key, value in fields.items():
-                setattr(row, key, value)
-            session.add(row)
-            session.commit()
+            row.update(fields)
 
     def get_run(self, run_id: str) -> Optional[dict[str, Any]]:
-        with self._with_session() as session:
-            row = session.get(AdminCronRun, run_id)
-            return None if row is None else _run_row_to_dict(row)
+        with self._lock:
+            row = self._runs.get(run_id)
+            return None if row is None else _normalize_run_dict(dict(row))
 
     def list_runs(self, *, limit: int) -> list[dict[str, Any]]:
-        with self._with_session() as session:
-            rows = session.scalars(
-                select(AdminCronRun).order_by(desc(AdminCronRun.started_at)).limit(limit)
-            ).all()
-            return [_run_row_to_dict(row) for row in rows]
+        with self._lock:
+            runs = [_normalize_run_dict(dict(row)) for row in self._runs.values()]
+        runs.sort(key=lambda row: row.get("started_at") or _SORT_EPOCH, reverse=True)
+        return runs[:limit]
 
     def append_log(self, run_id: str, line: str) -> None:
-        with self._lock, self._with_session() as session:
-            session.add(
-                AdminCronRunLog(
-                    run_id=run_id,
-                    line=line,
-                    created_at=datetime.now(timezone.utc),
-                )
-            )
-            session.commit()
+        with self._lock:
+            self._logs.setdefault(run_id, []).append(line)
 
     def get_logs(self, run_id: str, cursor: int) -> tuple[list[str], int]:
-        with self._with_session() as session:
-            rows = session.scalars(
-                select(AdminCronRunLog)
-                .where(AdminCronRunLog.run_id == run_id, AdminCronRunLog.id > cursor)
-                .order_by(AdminCronRunLog.id)
-            ).all()
-            lines = [row.line for row in rows]
-            next_cursor = rows[-1].id if rows and rows[-1].id is not None else cursor
-            return lines, int(next_cursor)
+        with self._lock:
+            lines = self._logs.get(run_id, [])
+            sliced = list(lines[cursor:])
+        return sliced, cursor + len(sliced)
 
     def request_cancel(self, run_id: str) -> None:
+        with self._lock:
+            self._cancel.add(run_id)
         self.update_run(run_id, cancel_requested=True)
 
     def is_cancel_requested(self, run_id: str) -> bool:
-        with self._with_session() as session:
-            row = session.get(AdminCronRun, run_id)
-            return bool(row and row.cancel_requested)
+        with self._lock:
+            return run_id in self._cancel
 
     def get_active_run_id(self, job_type: str) -> Optional[str]:
-        with self._with_session() as session:
-            row = session.scalars(
-                select(AdminCronRun)
-                .where(
-                    AdminCronRun.job_type == job_type,
-                    AdminCronRun.status.in_(sorted(ACTIVE_STATUSES)),
-                )
-                .order_by(desc(AdminCronRun.started_at))
-            ).first()
-            return None if row is None else row.id
+        with self._lock:
+            return self._active.get(job_type)
 
     def set_active_run(self, job_type: str, run_id: str) -> None:
-        return
+        with self._lock:
+            self._active[job_type] = run_id
 
     def clear_active_run(self, job_type: str, run_id: str) -> None:
-        return
+        with self._lock:
+            if self._active.get(job_type) == run_id:
+                self._active.pop(job_type, None)
 
 
 class _RedisRunStore(_RunStore):
@@ -232,7 +215,7 @@ class _RedisRunStore(_RunStore):
             if raw is None:
                 continue
             runs.append(_normalize_run_dict(json.loads(raw)))
-        runs.sort(key=lambda row: row.get("started_at") or "", reverse=True)
+        runs.sort(key=lambda row: row.get("started_at") or _SORT_EPOCH, reverse=True)
         return runs[:limit]
 
     def append_log(self, run_id: str, line: str) -> None:
@@ -264,25 +247,6 @@ class _RedisRunStore(_RunStore):
         current = self._redis.get(self._active_key(job_type))
         if current == run_id:
             self._redis.delete(self._active_key(job_type))
-
-
-def _run_row_to_dict(row: AdminCronRun) -> dict[str, Any]:
-    stats = json.loads(row.stats_json) if row.stats_json else None
-    filters = json.loads(row.filters_json) if row.filters_json else None
-    return {
-        "id": row.id,
-        "job_type": row.job_type,
-        "status": row.status,
-        "max_items": row.max_items,
-        "matched_concept_count": row.matched_concept_count,
-        "admin_user_id": row.admin_user_id,
-        "exit_code": row.exit_code,
-        "stats": stats,
-        "filters": filters,
-        "cancel_requested": row.cancel_requested,
-        "started_at": row.started_at,
-        "finished_at": row.finished_at,
-    }
 
 
 def _normalize_run_dict(payload: dict[str, Any]) -> dict[str, Any]:

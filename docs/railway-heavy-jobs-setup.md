@@ -8,9 +8,9 @@ This doc describes how to run the API with **separate web and worker services** 
 - **User worker service**: Same codebase, different start command. Consumes the default ARQ queue and runs user-facing lemma generation, image generation, and grammar breakdown jobs.
 - **Admin cron worker service**: Same codebase, dedicated start command. Consumes the `admin_cron` queue only and runs admin-triggered batch prefills (image, lemma, grammar breakdown) without competing with user jobs.
 - **Admin web service** (`admin-web/`): Static React dashboard (nginx). Calls the API over HTTPS; not a backend. See [admin-web/README.md](../admin-web/README.md) for deploy steps and CORS.
-- **Redis**: Job queue and admin cron run metadata/logs. Web and both workers connect to the same Redis (Railway Redis plugin/template).
+- **Redis**: Job queue and admin Cards-tab prefill run metadata/logs (7-day TTL). Web and both workers connect to the same Redis (Railway Redis plugin/template). Those runs are not stored in Postgres.
 
-When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-process** lemma queue and image generation is synchronous (blocking). Admin cron prefills fall back to an in-process thread in non-production environments only; in production, admin prefills require Redis and the admin cron worker.
+When `REDIS_URL` is **not** set (e.g. local dev), the web service uses an **in-process** lemma queue and image generation is synchronous (blocking). Admin Cards prefills use an in-process thread and in-memory run store in non-production only; in production, admin prefills require Redis and the admin cron worker. CLI/`python -m app.crons.jobs.lemma_prefill` does not write run metadata.
 
 ## What to do on Railway
 

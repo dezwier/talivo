@@ -190,6 +190,10 @@ def test_admin_cron_run_image_prefill_allows_has_image_filter_and_counts_missing
         "app.services.admin_concept_service.get_concept_ids_with_images",
         lambda: {with_image_id},
     )
+    monkeypatch.setattr(
+        "app.services.admin_concept_service.concept_has_on_disk_image",
+        lambda concept_id: concept_id == with_image_id,
+    )
 
     with patch("app.crons.jobs.image_prefill.run_prefill_job", return_value=0):
         response = client.post(

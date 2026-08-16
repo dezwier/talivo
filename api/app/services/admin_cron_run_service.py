@@ -28,8 +28,8 @@ from app.services.admin_concept_service import (
 )
 from app.services.admin_cron_run_store import (
     ACTIVE_STATUSES,
-    _DbRunStore,
     _LogCapture,
+    _MemoryRunStore,
     _RedisRunStore,
     _RunStore,
     _StdoutTee,
@@ -90,7 +90,7 @@ def _get_store() -> _RunStore:
             if settings.redis_url:
                 _store = _RedisRunStore(settings.redis_url)
             else:
-                _store = _DbRunStore(engine)
+                _store = _MemoryRunStore()
         return _store
 
 
@@ -98,7 +98,7 @@ def reset_admin_cron_run_store_for_tests(store: Optional[_RunStore] = None) -> N
     """Replace the global store (tests only)."""
     global _store
     with _store_lock:
-        _store = store or _DbRunStore(engine)
+        _store = store or _MemoryRunStore()
 
 
 def _utcnow() -> datetime:
