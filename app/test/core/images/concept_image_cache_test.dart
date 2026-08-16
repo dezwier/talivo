@@ -39,4 +39,18 @@ void main() {
       isNotNull,
     );
   });
+
+  test('evictConcept removes previous CDN url from memory', () async {
+    const cdnUrl = 'https://media.talivo.org/assets/42.jpg?v=10';
+    final bytes = Uint8List.fromList([9, 8, 7]);
+    ConceptImageCache.debugRememberBytes(cdnUrl, bytes);
+
+    expect(ConceptImageCache.getMemoryImageBytes(cdnUrl), isNotNull);
+    expect(ConceptImageCache.getMemoryImageBytesForConcept(42), isNotNull);
+
+    await ConceptImageCache.evictConcept(42, previousUrl: cdnUrl);
+
+    expect(ConceptImageCache.getMemoryImageBytesForConcept(42), isNull);
+    expect(ConceptImageCache.debugMemoryUrlCount, 0);
+  });
 }

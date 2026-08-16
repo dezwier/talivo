@@ -338,7 +338,12 @@ class ApiClient {
             contentType.startsWith('application/octet-stream') ||
             contentType.startsWith('application/pdf') ||
             !contentType.contains('application/json')) {
-          return {'success': true};
+          final imageUrl = response.headers['x-image-url'];
+          return {
+            'success': true,
+            if (imageUrl != null && imageUrl.trim().isNotEmpty)
+              'image_url': imageUrl.trim(),
+          };
         }
         try {
           return jsonDecode(response.body);

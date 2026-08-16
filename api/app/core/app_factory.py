@@ -190,6 +190,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Image-Url"],
     )
     app.add_middleware(RateLimitMiddleware, default_limit=300, default_window=60)
     app.add_middleware(APIKeyMiddleware)

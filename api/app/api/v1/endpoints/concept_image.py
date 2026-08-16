@@ -30,6 +30,7 @@ from app.services.image_service import (
     generate_image_with_gemini,
     extract_exif_photo_date,
     delete_concept_image_file,
+    get_concept_image_url,
 )
 from app.services.concept_service import get_concept_by_id
 
@@ -128,8 +129,11 @@ async def upload_concept_image_with_id(
     # Process the uploaded image
     image_bytes = process_uploaded_image(file_content)
     
-    # Save image for concept (path is concept_id.jpg; no DB URL stored)
-    image_path = save_concept_image(concept_id, image_bytes, session=session)
+    # Save image for concept (path is concept_id.jpg; no DB URL stored).
+    # save_concept_image commits image_mtime so the CDN ?v= bust survives
+    # FastAPI's request-session rollback.
+    save_concept_image(concept_id, image_bytes, session=session)
+    session.refresh(concept)
     # Update concept EXIF photo date when present
     if photo_created_at is not None:
         concept.photo_created_at = photo_created_at
@@ -140,10 +144,14 @@ async def upload_concept_image_with_id(
         session.commit()
         session.refresh(concept)
 
+    image_url = get_concept_image_url(concept_id, version=concept.image_mtime)
     return Response(
         content=image_bytes,
         media_type="image/jpeg",
-        headers={"Content-Disposition": f'inline; filename="{concept_id}.jpg"'},
+        headers={
+            "Content-Disposition": f'inline; filename="{concept_id}.jpg"',
+            **({"X-Image-Url": image_url} if image_url else {}),
+        },
     )
 
 

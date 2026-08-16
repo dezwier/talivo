@@ -18,6 +18,7 @@ class ImageService {
     File? imageFile,
     List<int>? bytes,
     String? filename,
+    String? previousImageUrl,
   }) async {
     try {
       final Map<String, dynamic> files;
@@ -31,11 +32,14 @@ class ImageService {
           'message': 'Either imageFile or bytes and filename must be provided',
         };
       }
-      await ApiClient().postMultipart(
+      final response = await ApiClient().postMultipart(
         '/concept-image/upload/$conceptId',
         files: files,
       );
-      await ConceptImageCache.evictConcept(conceptId);
+      await ConceptImageCache.evictConcept(
+        conceptId,
+        previousUrl: previousImageUrl,
+      );
       final uploadedBytes = bytes ??
           (imageFile != null ? await imageFile.readAsBytes() : null);
       if (uploadedBytes != null && uploadedBytes.isNotEmpty) {
@@ -44,9 +48,13 @@ class ImageService {
           Uint8List.fromList(uploadedBytes),
         );
       }
+      final imageUrl = response is Map<String, dynamic>
+          ? (response['image_url'] as String?)?.trim()
+          : null;
       return {
         'success': true,
         'message': 'Image uploaded successfully',
+        if (imageUrl != null && imageUrl.isNotEmpty) 'image_url': imageUrl,
       };
     } on NetworkException catch (e) {
       String errorMessage = e.message;

@@ -154,6 +154,7 @@ async def image_task(
         )
         with Session(engine) as session:
             image_path = generate_concept_image_logic(session=session, request=request)
+            session.commit()
         completed_at = datetime.utcnow()
         image_url = get_concept_image_url(concept_id) if image_path else None
         created_at_str = coalesce_created_at(previous_status, completed_at)
