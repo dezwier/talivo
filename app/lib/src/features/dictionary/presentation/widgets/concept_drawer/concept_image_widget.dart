@@ -16,6 +16,7 @@ class ConceptImageWidget extends StatefulWidget {
   final DictionaryConceptChrome? chrome;
   final PairedDictionaryItem? item;
   final Function(PairedDictionaryItem)? onItemUpdated;
+
   /// Called after a successful upload (e.g. to refetch concept and show server-extracted EXIF date).
   final VoidCallback? onUploadComplete;
   final double? size;
@@ -51,6 +52,9 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
   Uint8List? _fetchedImageBytes;
   String? _fetchedForImageUrl;
   int? _stableDecodeSide;
+  bool _hasRevealedImage = false;
+
+  static const _imageFadeDuration = Duration(milliseconds: 350);
 
   int get _conceptId => widget.conceptId;
 
@@ -109,6 +113,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     final currentImageUrl = _rawImageUrl;
     if (_conceptId != oldWidget.conceptId) {
       _stableDecodeSide = null;
+      _hasRevealedImage = false;
       _previousImageUrl = currentImageUrl;
       final warmBytes = _warmMemoryBytes();
       if (warmBytes != null) {
@@ -189,19 +194,19 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
 
   Future<void> _reloadFromLibrary() async {
     if (_isLoadingGallery) return;
-    
+
     try {
       // Use full quality to preserve EXIF (photo date, GPS)
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
         imageQuality: 100,
       );
-      
+
       if (image == null) {
         // User cancelled image picker
         return;
       }
-      
+
       setState(() {
         _isLoadingGallery = true;
       });
@@ -257,10 +262,10 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           topicIcon: _item.topicIcon,
           topics: _item.topics,
         );
-        
+
         // Notify parent that item was updated
         widget.onItemUpdated?.call(updatedItem);
-        
+
         // Force image reload by updating the key and cache-bust timestamp
         if (mounted) {
           setState(() {
@@ -272,15 +277,18 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           _applyDisplayBytes(Uint8List.fromList(bytes));
         }
 
-        AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.createImageUploadSuccess);
+        AppSnackbar.showSuccess(
+            context, AppLocalizations.of(context)!.createImageUploadSuccess);
       } else {
-        final errorMessage = uploadResult['message'] as String? ?? AppLocalizations.of(context)!.createImageUploadFailed;
+        final errorMessage = uploadResult['message'] as String? ??
+            AppLocalizations.of(context)!.createImageUploadFailed;
         AppSnackbar.showError(context, errorMessage);
       }
     } catch (e) {
       if (!mounted) return;
 
-      AppSnackbar.showError(context, '${AppLocalizations.of(context)!.createImagePickError}: ${e.toString()}');
+      AppSnackbar.showError(context,
+          '${AppLocalizations.of(context)!.createImagePickError}: ${e.toString()}');
     } finally {
       if (mounted) {
         setState(() {
@@ -294,7 +302,8 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     if (_isGeneratingFromCaption || _isLoadingGallery) return;
     final caption = _item.conceptTerm?.trim() ?? '';
     if (caption.isEmpty) {
-      AppSnackbar.showError(context, AppLocalizations.of(context)!.createCaptionRequired);
+      AppSnackbar.showError(
+          context, AppLocalizations.of(context)!.createCaptionRequired);
       return;
     }
 
@@ -312,7 +321,8 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
           topicParts.add(name.trim());
         }
       }
-      final topicDescription = topicParts.isEmpty ? _item.topicDescription : topicParts.join('; ');
+      final topicDescription =
+          topicParts.isEmpty ? _item.topicDescription : topicParts.join('; ');
 
       final generated = await FlashcardService.generateImagePreview(
         term: caption,
@@ -328,7 +338,8 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       }
 
       final dynamic generatedFile = generated['data'];
-      final List<int> bytes = List<int>.from(await generatedFile.readAsBytes() as List);
+      final List<int> bytes =
+          List<int>.from(await generatedFile.readAsBytes() as List);
       var filename = 'generated_image.jpg';
       final dynamic path = generatedFile.path;
       if (path is String && path.isNotEmpty) {
@@ -384,7 +395,8 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       } else {
         _applyDisplayBytes(uploaded);
       }
-      AppSnackbar.showSuccess(context, AppLocalizations.of(context)!.createImageUploadSuccess);
+      AppSnackbar.showSuccess(
+          context, AppLocalizations.of(context)!.createImageUploadSuccess);
     } catch (e) {
       if (!mounted) return;
       AppSnackbar.showError(context, e.toString());
@@ -411,7 +423,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
         child: Container(
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
-            color: isDisabled 
+            color: isDisabled
                 ? Colors.black.withValues(alpha: 0.2)
                 : Colors.black.withValues(alpha: 0.4),
             borderRadius: BorderRadius.circular(4),
@@ -427,7 +439,7 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
                 )
               : Icon(
                   icon,
-                  color: isDisabled 
+                  color: isDisabled
                       ? Colors.white.withValues(alpha: 0.5)
                       : Colors.white,
                   size: 18,
@@ -437,13 +449,15 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     );
   }
 
-  double _layoutSideFromConstraints(BoxConstraints constraints, double fallback) {
+  double _layoutSideFromConstraints(
+      BoxConstraints constraints, double fallback) {
     final width = constraints.hasBoundedWidth && constraints.maxWidth.isFinite
         ? constraints.maxWidth
         : null;
-    final height = constraints.hasBoundedHeight && constraints.maxHeight.isFinite
-        ? constraints.maxHeight
-        : null;
+    final height =
+        constraints.hasBoundedHeight && constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : null;
     if (width != null && width > 0 && height != null && height > 0) {
       return math.min(width, height);
     }
@@ -466,14 +480,68 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
     return _buildBody(context, layoutSide: fallbackSize);
   }
 
+  Widget _fadeInImageFrame(
+    BuildContext context,
+    Widget child,
+    int? frame,
+    bool wasSynchronouslyLoaded,
+  ) {
+    if (wasSynchronouslyLoaded || _hasRevealedImage) {
+      _hasRevealedImage = true;
+      return child;
+    }
+    return AnimatedOpacity(
+      opacity: frame == null ? 0 : 1,
+      duration: _imageFadeDuration,
+      curve: Curves.easeOut,
+      onEnd: () {
+        if (frame != null) {
+          _hasRevealedImage = true;
+        }
+      },
+      child: child,
+    );
+  }
+
+  Widget _buildOverlayButtons() {
+    return Positioned(
+      top: 8,
+      right: 4,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildOverlayButton(
+            icon: Icons.auto_awesome,
+            onTap: _isLoadingGallery || _isGeneratingFromCaption
+                ? null
+                : _generateFromCaption,
+            isLoading: _isGeneratingFromCaption,
+          ),
+          const SizedBox(width: 4),
+          _buildOverlayButton(
+            icon: Icons.photo_library,
+            onTap: _isLoadingGallery || _isGeneratingFromCaption
+                ? null
+                : _reloadFromLibrary,
+            isLoading: _isLoadingGallery,
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBody(BuildContext context, {required double layoutSide}) {
-    final fullUrl = _fullAssetUrl;
     final bytes = _displayBytes;
     final hasImage = bytes != null;
-    final isLoading = !hasImage && fullUrl != null && fullUrl.isNotEmpty;
-    final shouldShowButtons = widget.showEditButtons &&
-        (!hasImage && !isLoading || _showButtons);
+    final shouldShowButtons =
+        widget.showEditButtons && (!hasImage || _showButtons);
+    final imageBorderRadius =
+        widget.edgeToEdge ? BorderRadius.zero : BorderRadius.circular(8);
+    final outline =
+        Theme.of(context).colorScheme.outline.withValues(alpha: 0.15);
 
+    Widget? imageLayer;
     if (hasImage) {
       // Decode at display width; omit cacheHeight so portrait sources are not squashed.
       const maxDecode = 1024;
@@ -481,156 +549,72 @@ class _ConceptImageWidgetState extends State<ConceptImageWidget> {
       _stableDecodeSide ??=
           math.min(maxDecode, (layoutSide * dpr).ceil()).clamp(1, maxDecode);
       final decodeSide = _stableDecodeSide!;
-      final imageBorderRadius = widget.edgeToEdge
-          ? BorderRadius.zero
-          : BorderRadius.circular(8);
-      final imageContent = Container(
-        decoration: BoxDecoration(
-          borderRadius: imageBorderRadius,
-          border: widget.edgeToEdge
-              ? null
-              : Border.all(
-                  color:
-                      Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
-                  width: 1,
-                ),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Image.memory(
-          bytes,
-          key: ValueKey<int>(_conceptId),
-          fit: BoxFit.cover,
-          width: double.infinity,
-          height: double.infinity,
-          gaplessPlayback: true,
-          cacheWidth: decodeSide,
-          filterQuality: FilterQuality.medium,
-          errorBuilder: (context, error, stackTrace) {
-            return Container(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              child: Icon(
-                Icons.broken_image,
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
-                size: 24,
-              ),
-            );
-          },
-        ),
-      );
-      final imageStack = Stack(
-        fit: widget.edgeToEdge ? StackFit.expand : StackFit.loose,
-        children: [
-          if (widget.edgeToEdge)
-            Positioned.fill(child: imageContent)
-          else if (widget.showEditButtons)
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _showButtons = !_showButtons;
-                });
-              },
-              child: imageContent,
-            )
-          else
-            imageContent,
-          if (shouldShowButtons)
-            Positioned(
-              top: 8,
-              right: 4,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildOverlayButton(
-                    icon: Icons.auto_awesome,
-                    onTap: _isLoadingGallery || _isGeneratingFromCaption
-                        ? null
-                        : _generateFromCaption,
-                    isLoading: _isGeneratingFromCaption,
-                  ),
-                  const SizedBox(width: 4),
-                  _buildOverlayButton(
-                    icon: Icons.photo_library,
-                    onTap: _isLoadingGallery || _isGeneratingFromCaption
-                        ? null
-                        : _reloadFromLibrary,
-                    isLoading: _isLoadingGallery,
-                  ),
-                  const SizedBox(width: 4),
-                ],
-              ),
+      Widget imageContent = Image.memory(
+        bytes,
+        key: ValueKey<int>(_conceptId),
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        gaplessPlayback: true,
+        cacheWidth: decodeSide,
+        filterQuality: FilterQuality.medium,
+        frameBuilder: _fadeInImageFrame,
+        errorBuilder: (context, error, stackTrace) {
+          return Container(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            child: Icon(
+              Icons.broken_image,
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: 0.3),
+              size: 24,
             ),
-        ],
+          );
+        },
       );
-      if (widget.edgeToEdge) {
-        return SizedBox.expand(child: imageStack);
+      if (widget.showEditButtons) {
+        imageContent = GestureDetector(
+          onTap: () {
+            setState(() {
+              _showButtons = !_showButtons;
+            });
+          },
+          child: imageContent,
+        );
       }
-      return SizedBox(
-        width: layoutSide,
-        height: layoutSide,
-        child: imageStack,
-      );
+      imageLayer = imageContent;
     }
 
-    final placeholderBox = Container(
-      decoration: BoxDecoration(
-        borderRadius: widget.edgeToEdge
-            ? BorderRadius.zero
-            : BorderRadius.circular(8),
-        border: widget.edgeToEdge
-            ? null
-            : Border.all(
-                color:
-                    Theme.of(context).colorScheme.outline.withValues(alpha: 0.15),
-                width: 1,
-              ),
-        color: Theme.of(context)
-            .colorScheme
-            .surfaceContainerHighest
-            .withValues(alpha: 0.3),
-      ),
-      child: null,
-    );
-
-    final placeholderStack = Stack(
-      fit: widget.edgeToEdge ? StackFit.expand : StackFit.loose,
+    final stack = Stack(
+      fit: StackFit.expand,
       children: [
-        Positioned.fill(child: placeholderBox),
-          if (widget.showEditButtons)
-            Positioned(
-              top: 8,
-              right: 4,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildOverlayButton(
-                    icon: Icons.auto_awesome,
-                    onTap: _isLoadingGallery || _isGeneratingFromCaption
-                        ? null
-                        : _generateFromCaption,
-                    isLoading: _isGeneratingFromCaption,
-                  ),
-                  const SizedBox(width: 4),
-                  // Gallery button
-                  _buildOverlayButton(
-                    icon: Icons.photo_library,
-                    onTap: _isLoadingGallery || _isGeneratingFromCaption
-                        ? null
-                        : _reloadFromLibrary,
-                    isLoading: _isLoadingGallery,
-                  ),
-                  const SizedBox(width: 4),
-                ],
-              ),
-            ),
+        ColoredBox(
+          color: Theme.of(context)
+              .colorScheme
+              .surfaceContainerHighest
+              .withValues(alpha: 0.3),
+        ),
+        if (imageLayer != null) imageLayer,
+        if (shouldShowButtons) _buildOverlayButtons(),
       ],
     );
+
+    final framed = Container(
+      decoration: BoxDecoration(
+        borderRadius: imageBorderRadius,
+        border: widget.edgeToEdge ? null : Border.all(color: outline, width: 1),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: stack,
+    );
     if (widget.edgeToEdge) {
-      return SizedBox.expand(child: placeholderStack);
+      return SizedBox.expand(child: framed);
     }
     return SizedBox(
       width: layoutSide,
       height: layoutSide,
-      child: placeholderStack,
+      child: framed,
     );
   }
 }

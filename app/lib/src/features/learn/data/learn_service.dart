@@ -14,10 +14,12 @@ class LearnService {
     required String languageCode,
   }) {
     final code = languageCode.trim().toLowerCase();
-    if (code.isEmpty) return Future.value(const []);
+    if (code.isEmpty) {
+      return Future<List<Map<String, dynamic>>>.value(const []);
+    }
     final existing = _scriptsInFlight[code];
     if (existing != null) return existing;
-    final task = () async {
+    final Future<List<Map<String, dynamic>>> task = () async {
       try {
         final data = await ApiClient().get('/languages/$code/scripts')
             as Map<String, dynamic>;
@@ -29,9 +31,9 @@ class LearnService {
               .toList(),
         );
       } on ApiException {
-        return const [];
+        return <Map<String, dynamic>>[];
       } catch (_) {
-        return const [];
+        return <Map<String, dynamic>>[];
       } finally {
         _scriptsInFlight.remove(code);
       }
