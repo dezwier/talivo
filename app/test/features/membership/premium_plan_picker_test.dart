@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 
 import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
 import 'package:archipelago/src/features/membership/presentation/widgets/membership_paywall_cta.dart';
@@ -13,6 +14,24 @@ void main() {
     });
     expect(kPremiumMonthlyProductId, 'talivo_premium_monthly');
     expect(kPremiumYearlyProductId, 'talivo_premium_yearly');
+  });
+
+  test('formatStorePrice uses currencyCode not a hardcoded dollar sign', () {
+    final product = ProductDetails(
+      id: kPremiumMonthlyProductId,
+      title: 'Monthly',
+      description: 'Premium monthly',
+      price: '\$3.99',
+      rawPrice: 4.99,
+      currencyCode: 'EUR',
+      currencySymbol: '\$',
+    );
+    final formatted = SubscriptionPurchaseService.formatStorePrice(product)!;
+    expect(formatted.contains('3.99'), isFalse);
+    expect(
+      formatted.contains('4.99') || formatted.contains('4,99'),
+      isTrue,
+    );
   });
 
   testWidgets('yearly plan is selected by default and monthly can be chosen', (
