@@ -17,6 +17,7 @@ extension AuthProviderSession on AuthProvider {
           _currentUser = user;
           await _saveUser(user);
           syncTimezone();
+          unawaited(_restoreStorePurchases());
         } else {
           _mutateAuthState(() {
             _isLoading = false;
@@ -66,6 +67,7 @@ extension AuthProviderSession on AuthProvider {
           _currentUser = user;
           await _saveUser(user);
           syncTimezone();
+          unawaited(_restoreStorePurchases());
         } else {
           _mutateAuthState(() {
             _isLoading = false;
@@ -113,6 +115,7 @@ extension AuthProviderSession on AuthProvider {
           _currentUser = user;
           await _saveUser(user);
           syncTimezone();
+          unawaited(_restoreStorePurchases());
         } else {
           _mutateAuthState(() {
             _isLoading = false;
@@ -156,6 +159,7 @@ extension AuthProviderSession on AuthProvider {
         _currentUser = user;
         await _saveUser(user);
         syncTimezone();
+        unawaited(_restoreStorePurchases());
       }
 
       _mutateAuthState(() {

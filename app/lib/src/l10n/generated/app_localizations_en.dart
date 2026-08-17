@@ -2023,6 +2023,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumCta => 'Get Premium';
 
   @override
+  String get premiumPlanMonthly => 'Monthly';
+
+  @override
+  String get premiumPlanYearly => 'Yearly';
+
+  @override
+  String get premiumRestorePurchases => 'Restore purchases';
+
+  @override
+  String get premiumPrivacyPolicy => 'Privacy Policy';
+
+  @override
+  String get premiumTermsOfUse => 'Terms of Use';
+
+  @override
+  String get premiumAutoRenewDisclosure =>
+      'Payment is charged to your Apple ID or Google Play account at confirmation. The selected plan renews automatically each month or year unless you cancel at least 24 hours before the period ends. Manage or cancel in your store account settings.';
+
+  @override
+  String get premiumSignInToSubscribe => 'Please sign in to subscribe.';
+
+  @override
+  String get premiumStoreUnavailable =>
+      'Subscriptions are available when the app is installed from the App Store or Play Store.';
+
+  @override
+  String get premiumPurchaseSuccess => 'You now have Premium!';
+
+  @override
+  String get premiumProductsLoading => 'Loading prices…';
+
+  @override
+  String get premiumProductsUnavailable =>
+      'Subscription prices are unavailable right now. Try again later.';
+
+  @override
+  String get premiumPleaseWait => 'Please wait…';
+
+  @override
+  String get premiumPurchaseTimedOut =>
+      'Purchase timed out or cancelled. You can try again.';
+
+  @override
+  String get premiumRestoreNoneFound =>
+      'No subscription to restore was found for this store account.';
+
+  @override
+  String get premiumRestoreSuccess => 'Your Premium subscription was restored.';
+
+  @override
   String get premiumSubscribeComingSoon =>
       'The app launched in spring 2026. Premium features will be opened up in summer 2026.';
 

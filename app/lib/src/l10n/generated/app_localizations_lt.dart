@@ -2031,6 +2031,56 @@ class AppLocalizationsLt extends AppLocalizations {
   String get premiumCta => 'Gauti Premium';
 
   @override
+  String get premiumPlanMonthly => 'Kas mėnesį';
+
+  @override
+  String get premiumPlanYearly => 'Kasmet';
+
+  @override
+  String get premiumRestorePurchases => 'Atkurti pirkimus';
+
+  @override
+  String get premiumPrivacyPolicy => 'Privatumo politika';
+
+  @override
+  String get premiumTermsOfUse => 'Naudojimo sąlygos';
+
+  @override
+  String get premiumAutoRenewDisclosure =>
+      'Mokestis nuskaičiuojamas iš jūsų Apple ID arba Google Play paskyros patvirtinus pirkimą. Pasirinktas planas automatiškai atnaujinamas kas mėnesį arba kasmet, nebent atšaukiate likus bent 24 valandoms iki laikotarpio pabaigos. Valdykite arba atšaukite parduotuvės paskyros nustatymuose.';
+
+  @override
+  String get premiumSignInToSubscribe => 'Prisijunkite, kad prenumeruotumėte.';
+
+  @override
+  String get premiumStoreUnavailable =>
+      'Prenumeratos galimos, kai programėlė įdiegta iš App Store arba Play Store.';
+
+  @override
+  String get premiumPurchaseSuccess => 'Dabar turite Premium!';
+
+  @override
+  String get premiumProductsLoading => 'Įkeliamos kainos…';
+
+  @override
+  String get premiumProductsUnavailable =>
+      'Prenumeratos kainos dabar nepasiekiamos. Bandykite vėliau.';
+
+  @override
+  String get premiumPleaseWait => 'Palaukite…';
+
+  @override
+  String get premiumPurchaseTimedOut =>
+      'Pirkimas baigėsi laiku arba atšauktas. Galite bandyti dar kartą.';
+
+  @override
+  String get premiumRestoreNoneFound =>
+      'Šiai parduotuvės paskyrai nerasta prenumeratos atkurti.';
+
+  @override
+  String get premiumRestoreSuccess => 'Jūsų Premium prenumerata atkurta.';
+
+  @override
   String get premiumSubscribeComingSoon =>
       'Programėlė paleista 2026 m. pavasarį. Premium funkcijos bus atvertos 2026 m. vasarą.';
 

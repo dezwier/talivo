@@ -3744,6 +3744,96 @@ abstract class AppLocalizations {
   /// **'Get Premium'**
   String get premiumCta;
 
+  /// No description provided for @premiumPlanMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get premiumPlanMonthly;
+
+  /// No description provided for @premiumPlanYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get premiumPlanYearly;
+
+  /// No description provided for @premiumRestorePurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get premiumRestorePurchases;
+
+  /// No description provided for @premiumPrivacyPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get premiumPrivacyPolicy;
+
+  /// No description provided for @premiumTermsOfUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of Use'**
+  String get premiumTermsOfUse;
+
+  /// No description provided for @premiumAutoRenewDisclosure.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment is charged to your Apple ID or Google Play account at confirmation. The selected plan renews automatically each month or year unless you cancel at least 24 hours before the period ends. Manage or cancel in your store account settings.'**
+  String get premiumAutoRenewDisclosure;
+
+  /// No description provided for @premiumSignInToSubscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign in to subscribe.'**
+  String get premiumSignInToSubscribe;
+
+  /// No description provided for @premiumStoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions are available when the app is installed from the App Store or Play Store.'**
+  String get premiumStoreUnavailable;
+
+  /// No description provided for @premiumPurchaseSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'You now have Premium!'**
+  String get premiumPurchaseSuccess;
+
+  /// No description provided for @premiumProductsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading prices…'**
+  String get premiumProductsLoading;
+
+  /// No description provided for @premiumProductsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription prices are unavailable right now. Try again later.'**
+  String get premiumProductsUnavailable;
+
+  /// No description provided for @premiumPleaseWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait…'**
+  String get premiumPleaseWait;
+
+  /// No description provided for @premiumPurchaseTimedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase timed out or cancelled. You can try again.'**
+  String get premiumPurchaseTimedOut;
+
+  /// No description provided for @premiumRestoreNoneFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No subscription to restore was found for this store account.'**
+  String get premiumRestoreNoneFound;
+
+  /// No description provided for @premiumRestoreSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Premium subscription was restored.'**
+  String get premiumRestoreSuccess;
+
   /// No description provided for @premiumSubscribeComingSoon.
   ///
   /// In en, this message translates to:

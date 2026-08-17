@@ -1,6 +1,6 @@
 # Talivo Privacy Policy
 
-Last updated: April 9, 2026
+Last updated: August 17, 2026
 
 Talivo ("we", "our", or "the app") is a language learning application that uses your own photos and phrases to create flashcards and supports spaced repetition. This Privacy Policy describes how we collect, use, and protect your information when you use Talivo.
 
@@ -13,12 +13,14 @@ The data controller is learnfromdata.ai. Contact: info@learnfromdata.ai.
 - Learning content: cards, media, text, topics/decks, and progress data.
 - Settings data: language, goals, preferences, and app configuration.
 - Device/session data: auth tokens and local state required to run the app.
+- Purchase data: when you subscribe to Premium, we receive a purchase token, signed transaction, or App Store receipt, plus the store product id and subscription expiry, so we can unlock Premium on your Talivo account.
 
 ## 2. How We Use Data
 
 We use data to:
 - operate accounts and sign-in;
 - provide learning features and synchronization;
+- verify App Store and Google Play subscriptions and keep Premium access in sync;
 - support sharing, moderation, abuse handling, and safety workflows;
 - maintain security and prevent fraud;
 - improve service quality and reliability.
@@ -31,6 +33,7 @@ We do not sell personal data.
 - UGC is shared with other users only through accepted friend relationships and accepted topic-deck sharing.
 - If you choose to publish a community deck, that deck is intentionally public by design.
 - Talivo moderators/admin may access relevant content only for safety, abuse, legal, and support purposes on a need-to-know basis.
+- Subscription verification is performed with Apple and/or Google so they can confirm that a purchase is valid. We do not receive your full payment card details; billing is handled by the store.
 
 ## 4. Retention
 

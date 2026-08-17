@@ -2049,7 +2049,57 @@ class AppLocalizationsEs extends AppLocalizations {
   String get premiumTrophies => 'Competir con la comunidad';
 
   @override
-  String get premiumCta => 'Obtener prima';
+  String get premiumCta => 'Obtener Premium';
+
+  @override
+  String get premiumPlanMonthly => 'Mensual';
+
+  @override
+  String get premiumPlanYearly => 'Anual';
+
+  @override
+  String get premiumRestorePurchases => 'Restaurar compras';
+
+  @override
+  String get premiumPrivacyPolicy => 'Política de privacidad';
+
+  @override
+  String get premiumTermsOfUse => 'Términos de uso';
+
+  @override
+  String get premiumAutoRenewDisclosure =>
+      'El pago se carga a tu cuenta de Apple ID o Google Play al confirmar. El plan elegido se renueva automáticamente cada mes o año salvo que canceles al menos 24 horas antes del fin del periodo. Gestiona o cancela en los ajustes de tu cuenta de la tienda.';
+
+  @override
+  String get premiumSignInToSubscribe => 'Inicia sesión para suscribirte.';
+
+  @override
+  String get premiumStoreUnavailable =>
+      'Las suscripciones están disponibles cuando la app está instalada desde App Store o Play Store.';
+
+  @override
+  String get premiumPurchaseSuccess => '¡Ya tienes Premium!';
+
+  @override
+  String get premiumProductsLoading => 'Cargando precios…';
+
+  @override
+  String get premiumProductsUnavailable =>
+      'Los precios de suscripción no están disponibles ahora. Inténtalo más tarde.';
+
+  @override
+  String get premiumPleaseWait => 'Espera…';
+
+  @override
+  String get premiumPurchaseTimedOut =>
+      'La compra caducó o se canceló. Puedes intentarlo de nuevo.';
+
+  @override
+  String get premiumRestoreNoneFound =>
+      'No se encontró ninguna suscripción para restaurar en esta cuenta de la tienda.';
+
+  @override
+  String get premiumRestoreSuccess => 'Se restauró tu suscripción Premium.';
 
   @override
   String get premiumSubscribeComingSoon =>

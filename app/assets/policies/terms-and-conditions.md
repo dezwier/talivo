@@ -1,4 +1,4 @@
-Last updated: April 9, 2026
+Last updated: August 17, 2026
 
 These Terms and Conditions ("Terms") form a legally binding agreement between you and learnfromdata.ai ("Talivo", "we", "us", or "our") for access to and use of the Talivo mobile app, web app, APIs, and related services (collectively, the "Service").
 
@@ -128,11 +128,13 @@ You may not:
 
 ## 10. Paid Features and Subscriptions
 
-10.1 Some features may require payment or subscription.
+10.1 Some features require a paid Premium subscription. Premium is offered as an auto-renewing monthly plan and an auto-renewing yearly plan, billed through the Apple App Store or Google Play.
 
-10.2 Billing, renewals, cancellation, refunds, and taxes may be handled by Apple App Store, Google Play, or other providers under their terms.
+10.2 Payment is charged to your Apple ID or Google Play account at confirmation of purchase. The selected plan renews automatically each month or year unless you cancel at least 24 hours before the end of the current period. Your account will be charged for renewal within 24 hours prior to the end of the current period.
 
-10.3 We may change pricing, packages, or paid feature scope in the future where lawful and with required notice.
+10.3 You can manage or cancel your subscription in your Apple ID or Google Play account settings. Refunds, taxes, and billing disputes are handled by Apple or Google under their terms.
+
+10.4 We may change pricing, packages, or paid feature scope in the future where lawful and with required notice. Changes to an existing auto-renewing subscription follow the store's rules.
 
 ## 11. Third-Party Services
 

@@ -2030,6 +2030,56 @@ class AppLocalizationsNl extends AppLocalizations {
   String get premiumCta => 'Premium nemen';
 
   @override
+  String get premiumPlanMonthly => 'Maandelijks';
+
+  @override
+  String get premiumPlanYearly => 'Jaarlijks';
+
+  @override
+  String get premiumRestorePurchases => 'Aankopen herstellen';
+
+  @override
+  String get premiumPrivacyPolicy => 'Privacybeleid';
+
+  @override
+  String get premiumTermsOfUse => 'Gebruiksvoorwaarden';
+
+  @override
+  String get premiumAutoRenewDisclosure =>
+      'Betaling wordt bij bevestiging in rekening gebracht op je Apple ID- of Google Play-account. Het gekozen abonnement wordt elke maand of elk jaar automatisch verlengd tenzij je minstens 24 uur voor het einde van de periode opzegt. Beheer of zeg op via de instellingen van je store-account.';
+
+  @override
+  String get premiumSignInToSubscribe => 'Log in om te abonneren.';
+
+  @override
+  String get premiumStoreUnavailable =>
+      'Abonnementen zijn beschikbaar wanneer de app is geïnstalleerd via de App Store of Play Store.';
+
+  @override
+  String get premiumPurchaseSuccess => 'Je hebt nu Premium!';
+
+  @override
+  String get premiumProductsLoading => 'Prijzen laden…';
+
+  @override
+  String get premiumProductsUnavailable =>
+      'Abonnementsprijzen zijn nu niet beschikbaar. Probeer het later opnieuw.';
+
+  @override
+  String get premiumPleaseWait => 'Even geduld…';
+
+  @override
+  String get premiumPurchaseTimedOut =>
+      'Aankoop timed out of geannuleerd. Je kunt het opnieuw proberen.';
+
+  @override
+  String get premiumRestoreNoneFound =>
+      'Er is geen abonnement gevonden om te herstellen voor dit store-account.';
+
+  @override
+  String get premiumRestoreSuccess => 'Je Premium-abonnement is hersteld.';
+
+  @override
   String get premiumSubscribeComingSoon =>
       'De app is gelanceerd in het voorjaar van 2026. Premium-functies worden in de zomer van 2026 beschikbaar gesteld.';
 

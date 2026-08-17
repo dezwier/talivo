@@ -2,18 +2,20 @@
 
 This guide covers the App Store Connect and Apple-side setup needed before iOS subscriptions can work in the app.
 
-## 1) Create the subscription product
+## 1) Create the subscription products
 
 In App Store Connect:
 
 1. Open your app.
 2. Go to `Subscriptions`.
-3. Create a subscription group (for example: `Premium`).
-4. Create a product with id `premium_monthly`.
-5. Add localization, price, and availability.
-6. Mark the subscription as ready for submission.
+3. Create **one** subscription group (for example: `Premium`) so monthly and yearly are upgrades/downgrades, not stacked subs.
+4. Create two auto-renewing products in that group:
+   - id `premium_monthly` — 1 month, euro list price **€4.99**
+   - id `premium_yearly` — 1 year, euro list price **€39.99**
+5. Add localization, availability, and review screenshot/notes.
+6. Mark both as ready for submission. First IAP ships **with** a new app binary.
 
-The Flutter client uses `premium_monthly` as the store product id, so keep that id aligned.
+The Flutter client queries both ids (`kPremiumMonthlyProductId` / `kPremiumYearlyProductId` in `app/lib/src/features/membership/data/subscription_purchase_service.dart`). Keep the store ids aligned.
 
 ## 2) Ensure paid agreements are active
 
@@ -30,37 +32,44 @@ In App Store Connect:
 
 1. Go to `Users and Access` -> `Sandbox` -> `Testers`.
 2. Create at least one sandbox Apple ID.
-3. On test device, sign out of production media account if needed and use sandbox flow during purchase prompt.
+3. On the test device, use **Settings → App Store → Sandbox Account** (or the purchase prompt) with that tester. Do not use your production Apple ID.
 
-## 4) Configure backend credentials for receipt verification
+## 4) Configure backend credentials
 
-This project verifies Apple subscriptions server-side using App Store receipt validation.
+The API verifies StoreKit 2 **JWS** locally (Apple Root CA - G3) and still accepts classic **verifyReceipt** payloads.
 
-Set these API environment variables:
+Set these API environment variables on Railway (FastAPI):
 
-- `APPLE_SHARED_SECRET`: App-specific shared secret from App Store Connect (Subscriptions settings).
-- `APPLE_BUNDLE_ID`: iOS bundle id (for example `ai.learnfromdata.talivo`).
+- `APPLE_BUNDLE_ID`: iOS bundle id (`ai.learnfromdata.talivo`).
+- `APPLE_SHARED_SECRET`: App-specific shared secret from App Store Connect (needed only for verifyReceipt fallback).
 
 Optional but recommended:
 
 - Keep `APPLE_CLIENT_ID` set for Sign in with Apple auth verification (already used by auth flow).
 
-## 5) Build and test through TestFlight/internal distribution
+## 5) What the app does
 
-Recommended validation flow:
+1. Lifetime `purchaseStream` listener (started after login) registers `purchased` / `restored` transactions with `POST /api/v1/auth/subscription` (`store: app_store`).
+2. `completePurchase` runs only after a successful backend response.
+3. Paywall shows store-localized monthly/yearly prices, Restore purchases, Privacy Policy, Terms of Use, and auto-renew copy.
+4. On launch (signed-in user), the app calls restore so renewals can refresh `expires_at_utc`.
 
-1. Install an iOS build with in-app purchases enabled.
-2. Sign in with a non-premium account.
-3. Open account settings -> subscribe -> premium drawer.
-4. Complete sandbox purchase.
-5. Confirm backend marks user as subscriber (`is_subscriber = true`).
+## 6) Build and test through TestFlight
+
+1. Install an iOS build that includes this IAP code.
+2. Sign in with a non-premium Talivo account.
+3. Open Profile → Account → Premium.
+4. Complete a sandbox purchase for monthly or yearly.
+5. Confirm the API marks the user as subscriber (`is_subscriber = true`).
+6. Reinstall / Restore purchases and confirm Premium returns.
 
 ## Quick checklist
 
-- [ ] `premium_monthly` exists in App Store Connect and is active
-- [ ] Subscription group configured
+- [ ] `premium_monthly` and `premium_yearly` exist in the same subscription group
+- [ ] Euro prices €4.99 / €39.99 (other storefronts are converted by Apple)
 - [ ] Paid agreement, tax, and banking completed
 - [ ] Sandbox tester account created
-- [ ] `APPLE_SHARED_SECRET` configured in API runtime
 - [ ] `APPLE_BUNDLE_ID` configured in API runtime
-- [ ] iOS sandbox purchase upgrades user to premium
+- [ ] `APPLE_SHARED_SECRET` configured for receipt fallback
+- [ ] TestFlight sandbox purchase upgrades the user to premium
+- [ ] Restore purchases works
