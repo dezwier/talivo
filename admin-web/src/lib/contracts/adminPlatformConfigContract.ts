@@ -9,6 +9,7 @@ export type PlatformConfigGroup =
   | 'srs'
   | 'languages'
   | 'crons'
+  | 'app'
 
 export type PlatformConfigItem = {
   key: string

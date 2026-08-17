@@ -2291,4 +2291,14 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get offlinePlaceholderTitle => 'Geen verbinding';
+
+  @override
+  String get forceUpdateTitle => 'Update vereist';
+
+  @override
+  String get forceUpdateBody =>
+      'Deze versie van Talivo wordt niet meer ondersteund. Update om verder te gaan.';
+
+  @override
+  String get forceUpdateCta => 'Updaten';
 }

@@ -1,10 +1,16 @@
 """Public configuration endpoints (non-secret product limits)."""
 from fastapi import APIRouter
 
+from app.schemas.app_version import AppVersionConfigResponse
 from app.schemas.public_limits import PublicLimitsResponse, TierLimits
-from app.services.platform_config import PlatformConfigKey, get_int
+from app.services.platform_config import PlatformConfigKey, get_int, get_str
 
 router = APIRouter(prefix="/config", tags=["config"])
+
+_IOS_STORE_URL = "https://apps.apple.com/app/id6760356077"
+_ANDROID_STORE_URL = (
+    "https://play.google.com/store/apps/details?id=ai.learnfromdata.talivo"
+)
 
 
 @router.get("/limits", response_model=PublicLimitsResponse)
@@ -23,4 +29,15 @@ def get_public_limits() -> PublicLimitsResponse:
             topic_islands_limit=None,
             ai_image_caption_limit=get_int(PlatformConfigKey.AI_IMAGE_CAPTION_LIMIT_SUBSCRIBER),
         ),
+    )
+
+
+@router.get("/app-version", response_model=AppVersionConfigResponse)
+def get_app_version_config() -> AppVersionConfigResponse:
+    """Minimum and latest app versions used to force store updates."""
+    return AppVersionConfigResponse(
+        min_app_version=get_str(PlatformConfigKey.MIN_APP_VERSION),
+        latest_app_version=get_str(PlatformConfigKey.LATEST_APP_VERSION),
+        ios_store_url=_IOS_STORE_URL,
+        android_store_url=_ANDROID_STORE_URL,
     )

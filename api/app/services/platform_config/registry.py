@@ -9,7 +9,7 @@ from app.core.config import settings
 from app.services.platform_config.exercise_defaults import default_exercise_flows
 
 ConfigValueType = Literal["int", "float", "str", "json"]
-ConfigGroup = Literal["quotas", "ai", "notifications", "exercise", "srs", "languages", "crons"]
+ConfigGroup = Literal["quotas", "ai", "notifications", "exercise", "srs", "languages", "crons", "app"]
 
 
 class PlatformConfigKey(str, Enum):
@@ -41,6 +41,8 @@ class PlatformConfigKey(str, Enum):
     LEITNER_GRADUATION_BIN = "leitner_graduation_bin"
     ENABLED_LANGUAGE_CODES = "enabled_language_codes"
     CRON_JOBS = "cron_jobs"
+    MIN_APP_VERSION = "min_app_version"
+    LATEST_APP_VERSION = "latest_app_version"
 
 
 @dataclass(frozen=True)
@@ -340,6 +342,30 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         value_type="json",
         group="crons",
         default_factory=lambda: _cron_jobs_default(),
+    ),
+    PlatformConfigKey.MIN_APP_VERSION: PlatformConfigMeta(
+        key=PlatformConfigKey.MIN_APP_VERSION,
+        label="Minimum app version",
+        description=(
+            "Clients below this version are blocked until they update. "
+            "Use x.y.z (no build number). Raise this only after the version is live "
+            "on both stores."
+        ),
+        value_type="str",
+        group="app",
+        default_factory=lambda: "1.3.0",
+    ),
+    PlatformConfigKey.LATEST_APP_VERSION: PlatformConfigMeta(
+        key=PlatformConfigKey.LATEST_APP_VERSION,
+        label="Latest app version",
+        description=(
+            "Required store version for Android and as an iOS fallback. "
+            "iOS also reads the live App Store version and forces an update when "
+            "that is newer. Set this to the live store version after release."
+        ),
+        value_type="str",
+        group="app",
+        default_factory=lambda: "1.3.0",
     ),
 }
 

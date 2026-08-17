@@ -943,5 +943,8 @@
   },
   "offlineReconnectToContinue": "Maak opnieuw verbinding om door te gaan.",
   "offlineReconnectAndRetry": "Maak opnieuw verbinding en probeer opnieuw.",
-  "offlinePlaceholderTitle": "Geen verbinding"
+  "offlinePlaceholderTitle": "Geen verbinding",
+  "forceUpdateTitle": "Update vereist",
+  "forceUpdateBody": "Deze versie van Talivo wordt niet meer ondersteund. Update om verder te gaan.",
+  "forceUpdateCta": "Updaten"
 }

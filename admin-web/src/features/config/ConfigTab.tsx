@@ -19,9 +19,11 @@ const GROUP_LABELS: Record<PlatformConfigGroup, string> = {
   exercise: 'Exercise flows',
   languages: 'Languages',
   crons: 'Crons',
+  app: 'App',
 }
 
 const GROUP_ORDER: PlatformConfigGroup[] = [
+  'app',
   'languages',
   'quotas',
   'ai',

@@ -10,7 +10,9 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/app_router.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
+import 'package:archipelago/src/features/shared/presentation/widgets/force_update_gate.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/features/shared/providers/force_update_provider.dart';
 import 'package:archipelago/src/features/shared/providers/user_notification_store.dart';
 
 class TalivoApp extends StatefulWidget {
@@ -34,7 +36,13 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       try {
-        Provider.of<LanguagesProvider>(context, listen: false).startForegroundPolling();
+        Provider.of<LanguagesProvider>(context, listen: false)
+            .startForegroundPolling();
+      } catch (_) {}
+      try {
+        unawaited(
+          Provider.of<ForceUpdateProvider>(context, listen: false).refresh(),
+        );
       } catch (_) {}
     });
   }
@@ -59,6 +67,15 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
         } catch (error, stackTrace) {
           debugPrint(
             'Failed to refresh languages on resume: $error\n$stackTrace',
+          );
+        }
+        try {
+          unawaited(
+            Provider.of<ForceUpdateProvider>(context, listen: false).refresh(),
+          );
+        } catch (error, stackTrace) {
+          debugPrint(
+            'Failed to refresh force-update check on resume: $error\n$stackTrace',
           );
         }
         try {
@@ -117,7 +134,9 @@ class _TalivoAppState extends State<TalivoApp> with WidgetsBindingObserver {
                       );
                 return MediaQuery(
                   data: mediaQuery.copyWith(textScaler: textScaler),
-                  child: child ?? const SizedBox.shrink(),
+                  child: ForceUpdateGate(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 );
               },
               theme: ThemeData(

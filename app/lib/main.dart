@@ -18,6 +18,7 @@ import 'package:archipelago/src/features/shared/providers/pending_cards_refresh_
 import 'package:archipelago/src/features/shared/providers/connectivity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/language_activity_provider.dart';
 import 'package:archipelago/src/features/shared/providers/languages_provider.dart';
+import 'package:archipelago/src/features/shared/providers/force_update_provider.dart';
 import 'package:archipelago/src/features/shared/providers/splash_hold_provider.dart';
 import 'package:archipelago/src/features/shared/providers/theme_mode_provider.dart';
 import 'package:archipelago/src/features/shared/providers/topics_provider.dart';
@@ -92,6 +93,7 @@ void main() async {
       ),
       ChangeNotifierProvider(create: (_) => LessonCompletionNotifier()),
       ChangeNotifierProvider(create: (_) => SplashHoldProvider()),
+      ChangeNotifierProvider(create: (_) => ForceUpdateProvider()),
       ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
     ],
     child: const FilterSheetTopicCountsRefreshScope(

@@ -2290,4 +2290,14 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get offlinePlaceholderTitle => 'Nėra ryšio';
+
+  @override
+  String get forceUpdateTitle => 'Būtina atnaujinti';
+
+  @override
+  String get forceUpdateBody =>
+      'Ši Talivo versija nebepalaikoma. Atnaujinkite, kad tęstumėte.';
+
+  @override
+  String get forceUpdateCta => 'Atnaujinti';
 }

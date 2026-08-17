@@ -15,6 +15,13 @@ from app.services.platform_config.registry import PlatformConfigKey, meta_for_ke
 
 _GEMINI_MODEL_RE = re.compile(r"^gemini-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
 _IMAGEN_MODEL_RE = re.compile(r"^imagen-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
+_APP_VERSION_RE = re.compile(r"^\d+\.\d+(\.\d+)*$")
+_APP_VERSION_KEYS = frozenset(
+    {
+        PlatformConfigKey.MIN_APP_VERSION,
+        PlatformConfigKey.LATEST_APP_VERSION,
+    }
+)
 DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview"
 
 
@@ -160,6 +167,11 @@ def validate_config_value(
                 raise ValueError("gemini_image_model must not be empty")
             if not _IMAGEN_MODEL_RE.match(s):
                 raise ValueError("gemini_image_model must match imagen-* pattern")
+        elif enum_key in _APP_VERSION_KEYS:
+            if not s:
+                raise ValueError(f"{key} must not be empty")
+            if not _APP_VERSION_RE.match(s):
+                raise ValueError(f"{key} must be a version like 1.3.0")
         return s
 
     if meta.value_type == "json":

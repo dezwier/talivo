@@ -943,5 +943,8 @@
   },
   "offlineReconnectToContinue": "Prisijunkite, kad tęstumėte.",
   "offlineReconnectAndRetry": "Prisijunkite ir bandykite dar kartą.",
-  "offlinePlaceholderTitle": "Nėra ryšio"
+  "offlinePlaceholderTitle": "Nėra ryšio",
+  "forceUpdateTitle": "Būtina atnaujinti",
+  "forceUpdateBody": "Ši Talivo versija nebepalaikoma. Atnaujinkite, kad tęstumėte.",
+  "forceUpdateCta": "Atnaujinti"
 }

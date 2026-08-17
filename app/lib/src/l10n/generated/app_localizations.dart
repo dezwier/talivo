@@ -4205,6 +4205,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No connection'**
   String get offlinePlaceholderTitle;
+
+  /// No description provided for @forceUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update required'**
+  String get forceUpdateTitle;
+
+  /// No description provided for @forceUpdateBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of Talivo is no longer supported. Please update to continue.'**
+  String get forceUpdateBody;
+
+  /// No description provided for @forceUpdateCta.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get forceUpdateCta;
 }
 
 class _AppLocalizationsDelegate
