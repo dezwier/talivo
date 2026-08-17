@@ -11,8 +11,8 @@ void main() {
       kPremiumMonthlyProductId,
       kPremiumYearlyProductId,
     });
-    expect(kPremiumMonthlyProductId, 'premium_monthly');
-    expect(kPremiumYearlyProductId, 'premium_yearly');
+    expect(kPremiumMonthlyProductId, 'talivo_premium_monthly');
+    expect(kPremiumYearlyProductId, 'talivo_premium_yearly');
   });
 
   testWidgets('yearly plan is selected by default and monthly can be chosen', (

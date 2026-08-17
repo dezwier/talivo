@@ -10,8 +10,8 @@ In App Store Connect:
 2. Go to `Subscriptions`.
 3. Create **one** subscription group (for example: `Premium`) so monthly and yearly are upgrades/downgrades, not stacked subs.
 4. Create two auto-renewing products in that group:
-   - id `premium_monthly` — 1 month, euro list price **€4.99**
-   - id `premium_yearly` — 1 year, euro list price **€39.99**
+   - id `talivo_premium_monthly` — 1 month, euro list price **€4.99**
+   - id `talivo_premium_yearly` — 1 year, euro list price **€39.99**
 5. Add localization, availability, and review screenshot/notes.
 6. Mark both as ready for submission. First IAP ships **with** a new app binary.
 
@@ -65,7 +65,7 @@ Optional but recommended:
 
 ## Quick checklist
 
-- [ ] `premium_monthly` and `premium_yearly` exist in the same subscription group
+- [ ] `talivo_premium_monthly` and `talivo_premium_yearly` exist in the same subscription group
 - [ ] Euro prices €4.99 / €39.99 (other storefronts are converted by Apple)
 - [ ] Paid agreement, tax, and banking completed
 - [ ] Sandbox tester account created

@@ -36,7 +36,7 @@ def test_verify_app_store_subscription_falls_back_to_sandbox(monkeypatch):
                 "receipt": {"bundle_id": "ai.learnfromdata.talivo"},
                 "latest_receipt_info": [
                     {
-                        "product_id": "premium_monthly",
+                        "product_id": "talivo_premium_monthly",
                         "expires_date_ms": str(future_ms),
                         "original_transaction_id": "orig-tx-1",
                         "is_in_billing_retry_period": "0",
@@ -51,12 +51,12 @@ def test_verify_app_store_subscription_falls_back_to_sandbox(monkeypatch):
 
     info = service.verify_app_store_subscription(
         purchase_token="receipt-base64",
-        expected_product_id="premium_monthly",
+        expected_product_id="talivo_premium_monthly",
     )
 
     assert len(calls) == 2
     assert info.status == "active"
-    assert info.product_id == "premium_monthly"
+    assert info.product_id == "talivo_premium_monthly"
     assert info.original_transaction_id == "orig-tx-1"
 
 
@@ -71,7 +71,7 @@ def test_verify_app_store_subscription_handles_expired(monkeypatch):
                 "receipt": {"bundle_id": "ai.learnfromdata.talivo"},
                 "latest_receipt_info": [
                     {
-                        "product_id": "premium_monthly",
+                        "product_id": "talivo_premium_monthly",
                         "expires_date_ms": str(past_ms),
                         "original_transaction_id": "orig-tx-exp",
                     }
@@ -131,7 +131,7 @@ def test_verify_jws_transaction_active(monkeypatch):
         leaf_cert,
         {
             "bundleId": "ai.learnfromdata.talivo",
-            "productId": "premium_yearly",
+            "productId": "talivo_premium_yearly",
             "originalTransactionId": "orig-jws-1",
             "expiresDate": future_ms,
         },
@@ -139,7 +139,7 @@ def test_verify_jws_transaction_active(monkeypatch):
     monkeypatch.setattr(service.settings, "apple_bundle_id", "ai.learnfromdata.talivo")
     info = service.verify_jws_transaction(token, trusted_root=root_cert)
     assert info.status == "active"
-    assert info.product_id == "premium_yearly"
+    assert info.product_id == "talivo_premium_yearly"
     assert info.original_transaction_id == "orig-jws-1"
 
 
@@ -151,7 +151,7 @@ def test_verify_jws_transaction_bundle_mismatch(monkeypatch):
         leaf_cert,
         {
             "bundleId": "com.other.app",
-            "productId": "premium_monthly",
+            "productId": "talivo_premium_monthly",
             "originalTransactionId": "orig-jws-2",
             "expiresDate": future_ms,
         },
@@ -172,7 +172,7 @@ def test_verify_jws_transaction_expired(monkeypatch):
         leaf_cert,
         {
             "bundleId": "ai.learnfromdata.talivo",
-            "productId": "premium_monthly",
+            "productId": "talivo_premium_monthly",
             "originalTransactionId": "orig-jws-exp",
             "expiresDate": past_ms,
         },
@@ -211,7 +211,7 @@ def test_verify_app_store_subscription_routes_jws(monkeypatch):
         leaf_cert,
         {
             "bundleId": "ai.learnfromdata.talivo",
-            "productId": "premium_monthly",
+            "productId": "talivo_premium_monthly",
             "originalTransactionId": "orig-route",
             "expiresDate": future_ms,
         },
@@ -220,14 +220,14 @@ def test_verify_app_store_subscription_routes_jws(monkeypatch):
     monkeypatch.setattr(service, "_load_apple_root_ca", lambda: root_cert)
     info = service.verify_app_store_subscription(purchase_token=token)
     assert info.status == "active"
-    assert info.product_id == "premium_monthly"
+    assert info.product_id == "talivo_premium_monthly"
 
 
 def test_choose_receipt_item_prefers_known_yearly():
     items = [
         {"product_id": "something_else", "expires_date_ms": "9"},
-        {"product_id": "premium_yearly", "expires_date_ms": "8"},
-        {"product_id": "premium_monthly", "expires_date_ms": "7"},
+        {"product_id": "talivo_premium_yearly", "expires_date_ms": "8"},
+        {"product_id": "talivo_premium_monthly", "expires_date_ms": "7"},
     ]
     chosen = service._choose_receipt_item(items, expected_product_id=None)
-    assert chosen["product_id"] == "premium_yearly"
+    assert chosen["product_id"] == "talivo_premium_yearly"

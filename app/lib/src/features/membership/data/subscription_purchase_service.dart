@@ -3,10 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 /// Store product id for the monthly premium subscription.
-const String kPremiumMonthlyProductId = 'premium_monthly';
+const String kPremiumMonthlyProductId = 'talivo_premium_monthly';
 
 /// Store product id for the yearly premium subscription.
-const String kPremiumYearlyProductId = 'premium_yearly';
+const String kPremiumYearlyProductId = 'talivo_premium_yearly';
 
 /// Product ids that unlock the same Premium entitlement.
 const Set<String> kPremiumProductIds = {
