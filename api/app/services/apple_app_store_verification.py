@@ -26,7 +26,7 @@ from app.core.config import settings
 _PRODUCTION_VERIFY_RECEIPT_URL = "https://buy.itunes.apple.com/verifyReceipt"
 _SANDBOX_VERIFY_RECEIPT_URL = "https://sandbox.itunes.apple.com/verifyReceipt"
 
-KNOWN_PREMIUM_PRODUCT_IDS = frozenset({"premium_monthly", "premium_yearly"})
+KNOWN_PREMIUM_PRODUCT_IDS = frozenset({"talivo_premium_monthly", "talivo_premium_yearly"})
 
 _APPLE_ROOT_CA_G3_PATH = Path(__file__).resolve().parent / "certs" / "AppleRootCA-G3.pem"
 

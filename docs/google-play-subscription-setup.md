@@ -54,12 +54,12 @@ Without this, you won’t be able to create subscription products.
 2. Go to **Monetize** → **Subscriptions** (or **Products** → **Subscriptions**).
 3. Click **Create subscription** (repeat so you have two products).
 4. Fill in:
-   - **Product ID** – `premium_monthly` or `premium_yearly`. These IDs are permanent and must match the Flutter constants.
+   - **Product ID** – `talivo_premium_monthly` or `talivo_premium_yearly`. These IDs are permanent and must match the Flutter constants.
    - **Name** and **Description** – Shown in the Play checkout.
    - **Price** – euro list price **€4.99** / month and **€39.99** / year.
 5. Save and activate **both** subscriptions.
 
-Create **two subscription products** with those ids (not one subscription with two base plans). The Flutter client queries `premium_monthly` and `premium_yearly` the same way as iOS. Putting both in Play as separate products avoids Android offer-token purchase params.
+Create **two subscription products** with those ids (not one subscription with two base plans). The Flutter client queries `talivo_premium_monthly` and `talivo_premium_yearly` the same way as iOS. Putting both in Play as separate products avoids Android offer-token purchase params.
 
 You can add more later (for example a family plan). For a single Premium tier, monthly + yearly is enough.
 
@@ -117,8 +117,8 @@ The app sends: “User X bought subscription; here is the purchase token and pro
 
 **Endpoint:** **POST /api/v1/auth/subscription** (authenticated with your app JWT).
 
-**Body:** `{ "store": "google_play", "purchase_token": "...", "product_id": "premium_monthly" }`  
-(`product_id` is the Play product id: `premium_monthly` or `premium_yearly`. Both unlock the same Premium entitlement.)
+**Body:** `{ "store": "google_play", "purchase_token": "...", "product_id": "talivo_premium_monthly" }`  
+(`product_id` is the Play product id: `talivo_premium_monthly` or `talivo_premium_yearly`. Both unlock the same Premium entitlement.)
 
 The backend:
 
@@ -133,7 +133,7 @@ If verification fails (invalid/expired token, wrong package, or API error), the 
 
 ## Step 7: Add in-app billing to the Flutter app (implemented)
 
-The app uses **`in_app_purchase`**. After login it starts a lifetime purchase listener. The Premium drawer lets the user pick monthly or yearly, then starts the Play billing sheet. Product ids are **`premium_monthly`** and **`premium_yearly`** in `app/lib/src/features/membership/data/subscription_purchase_service.dart`.
+The app uses **`in_app_purchase`**. After login it starts a lifetime purchase listener. The Premium drawer lets the user pick monthly or yearly, then starts the Play billing sheet. Product ids are **`talivo_premium_monthly`** and **`talivo_premium_yearly`** in `app/lib/src/features/membership/data/subscription_purchase_service.dart`.
 
 On `purchased` / `restored` the app:
 
@@ -165,7 +165,7 @@ So the order is:
 
 - [ ] App exists in Play Console  
 - [ ] Payments profile and agreements accepted  
-- [ ] Subscription products `premium_monthly` (€4.99) and `premium_yearly` (€39.99) created and active  
+- [ ] Subscription products `talivo_premium_monthly` (€4.99) and `talivo_premium_yearly` (€39.99) created and active  
 - [ ] License testers added  
 - [ ] Google Play Android Developer API enabled, service account created and JSON key stored  
 - [ ] Service account granted access in Play Console (API access)  

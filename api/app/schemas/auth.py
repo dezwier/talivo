@@ -100,7 +100,7 @@ class RegisterSubscriptionRequest(BaseModel):
     """Register a store subscription (e.g. after Google Play purchase)."""
     store: str = Field(..., description="google_play | app_store")
     purchase_token: str = Field(..., min_length=1, description="Purchase token (Google) or transaction ID (Apple)")
-    product_id: str = Field(default="premium", max_length=64, description="Product ID from the store (e.g. premium_monthly)")
+    product_id: str = Field(default="premium", max_length=64, description="Product ID from the store (e.g. talivo_premium_monthly)")
 
 
 class UpdateUserLanguagesRequest(BaseModel):
