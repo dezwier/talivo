@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:intl/intl.dart';
 
 /// Store product id for the monthly premium subscription.
 const String kPremiumMonthlyProductId = 'talivo_premium_monthly';
@@ -69,17 +70,54 @@ class SubscriptionPurchaseService {
   }
 
   /// Load monthly and yearly product details. Missing ids are omitted.
+  ///
+  /// Each id is queried on its own so one incomplete App Store product does not
+  /// hide the other. Price is formatted from [ProductDetails.currencyCode] and
+  /// [ProductDetails.rawPrice] so a wrong `$` prefix cannot override EUR.
   static Future<Map<String, ProductDetails>> getProductDetails() async {
     final available = await isAvailable();
     if (!available) return {};
-    final response = await _inAppPurchase.queryProductDetails(kPremiumProductIds);
     final byId = <String, ProductDetails>{};
-    for (final product in response.productDetails) {
-      if (kPremiumProductIds.contains(product.id)) {
-        byId[product.id] = product;
+    for (final productId in kPremiumProductIds) {
+      final response = await _inAppPurchase.queryProductDetails({productId});
+      for (final product in response.productDetails) {
+        final mappedId = _canonicalProductId(product.id);
+        if (mappedId != null) {
+          byId[mappedId] = product;
+        }
+        debugPrint(
+          'IAP product id=${product.id} currency=${product.currencyCode} '
+          'raw=${product.rawPrice} display=${product.price}',
+        );
+      }
+      if (response.notFoundIDs.isNotEmpty) {
+        debugPrint('IAP not found: ${response.notFoundIDs}');
       }
     }
     return byId;
+  }
+
+  static String? _canonicalProductId(String id) {
+    final normalized = id.trim();
+    for (final known in kPremiumProductIds) {
+      if (normalized == known) return known;
+    }
+    return null;
+  }
+
+  /// Localized store price using the store currency, not a hardcoded symbol.
+  static String? formatStorePrice(ProductDetails? product) {
+    if (product == null) return null;
+    final code = product.currencyCode.trim().toUpperCase();
+    if (code.isNotEmpty) {
+      try {
+        return NumberFormat.simpleCurrency(name: code).format(product.rawPrice);
+      } catch (_) {
+        // Fall through to the store-provided display string.
+      }
+    }
+    final display = product.price.trim();
+    return display.isEmpty ? null : display;
   }
 
   /// Start the purchase flow for [productId]. Completes after backend registration.

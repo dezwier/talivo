@@ -170,8 +170,8 @@ class PremiumPaywallCta extends StatelessWidget {
         else
           PremiumPlanPicker(
             selectedProductId: selectedProductId,
-            monthlyPrice: monthly?.price,
-            yearlyPrice: yearly?.price,
+            monthlyPrice: SubscriptionPurchaseService.formatStorePrice(monthly),
+            yearlyPrice: SubscriptionPurchaseService.formatStorePrice(yearly),
             enabled: !isBusy,
             onSelected: onSelectPlan,
           ),
