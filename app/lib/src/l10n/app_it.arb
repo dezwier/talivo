@@ -943,5 +943,8 @@
   },
   "offlineReconnectToContinue": "Riconnettiti per continuare.",
   "offlineReconnectAndRetry": "Riconnettiti e riprova.",
-  "offlinePlaceholderTitle": "Nessuna connessione"
+  "offlinePlaceholderTitle": "Nessuna connessione",
+  "forceUpdateTitle": "Aggiornamento obbligatorio",
+  "forceUpdateBody": "Questa versione di Talivo non è più supportata. Aggiorna per continuare.",
+  "forceUpdateCta": "Aggiorna"
 }
