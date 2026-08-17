@@ -2062,6 +2062,58 @@ class AppLocalizationsDe extends AppLocalizations {
   String get premiumCta => 'Holen Sie sich Premium';
 
   @override
+  String get premiumPlanMonthly => 'Monatlich';
+
+  @override
+  String get premiumPlanYearly => 'Jährlich';
+
+  @override
+  String get premiumRestorePurchases => 'Käufe wiederherstellen';
+
+  @override
+  String get premiumPrivacyPolicy => 'Datenschutzrichtlinie';
+
+  @override
+  String get premiumTermsOfUse => 'Nutzungsbedingungen';
+
+  @override
+  String get premiumAutoRenewDisclosure =>
+      'Die Zahlung wird bei Bestätigung über Ihre Apple-ID oder Ihr Google-Play-Konto abgebucht. Der gewählte Plan verlängert sich automatisch monatlich oder jährlich, sofern Sie nicht mindestens 24 Stunden vor Periodenende kündigen. Verwalten oder kündigen Sie in den Kontoeinstellungen des Stores.';
+
+  @override
+  String get premiumSignInToSubscribe =>
+      'Bitte melden Sie sich an, um zu abonnieren.';
+
+  @override
+  String get premiumStoreUnavailable =>
+      'Abonnements sind verfügbar, wenn die App aus dem App Store oder Play Store installiert ist.';
+
+  @override
+  String get premiumPurchaseSuccess => 'Sie haben jetzt Premium!';
+
+  @override
+  String get premiumProductsLoading => 'Preise werden geladen…';
+
+  @override
+  String get premiumProductsUnavailable =>
+      'Abonnementpreise sind gerade nicht verfügbar. Versuchen Sie es später erneut.';
+
+  @override
+  String get premiumPleaseWait => 'Bitte warten…';
+
+  @override
+  String get premiumPurchaseTimedOut =>
+      'Kauf abgelaufen oder abgebrochen. Sie können es erneut versuchen.';
+
+  @override
+  String get premiumRestoreNoneFound =>
+      'Für dieses Store-Konto wurde kein Abonnement zum Wiederherstellen gefunden.';
+
+  @override
+  String get premiumRestoreSuccess =>
+      'Ihr Premium-Abo wurde wiederhergestellt.';
+
+  @override
   String get premiumSubscribeComingSoon =>
       'Die App startete im Frühjahr 2026. Premium-Funktionen werden im Sommer 2026 freigeschaltet.';
 

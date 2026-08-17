@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/profile/data/auth_oauth_actions.dart';
 import 'package:archipelago/src/features/profile/data/auth_profile_api.dart';
@@ -46,6 +49,35 @@ class AuthProvider extends ChangeNotifier {
     } finally {
       _isInitializing = false;
       notifyListeners();
+      _startStorePurchaseListener();
+    }
+  }
+
+  void _startStorePurchaseListener() {
+    SubscriptionPurchaseService.startListening(
+      onVerifiedPurchase: ({
+        required String store,
+        required String purchaseToken,
+        required String productId,
+      }) async {
+        final result = await registerSubscriptionFromPurchase(
+          store: store,
+          purchaseToken: purchaseToken,
+          productId: productId,
+        );
+        return result['success'] == true;
+      },
+    );
+    if (_currentUser != null) {
+      unawaited(_restoreStorePurchases());
+    }
+  }
+
+  Future<void> _restoreStorePurchases() async {
+    try {
+      await SubscriptionPurchaseService.restorePurchases();
+    } catch (_) {
+      // Restore is best-effort; unfinished transactions still arrive on the listener.
     }
   }
 

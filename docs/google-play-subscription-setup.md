@@ -52,16 +52,16 @@ Without this, you won’t be able to create subscription products.
 
 1. In Play Console, open your app.
 2. Go to **Monetize** → **Subscriptions** (or **Products** → **Subscriptions**).
-3. Click **Create subscription**.
+3. Click **Create subscription** (repeat so you have two products).
 4. Fill in:
-   - **Product ID** – e.g. `premium_monthly`. This is a permanent ID; you’ll use it in code. (Our backend uses an internal `product_id` like `premium`; you can map Play’s `premium_monthly` to that.)
+   - **Product ID** – `premium_monthly` or `premium_yearly`. These IDs are permanent and must match the Flutter constants.
    - **Name** and **Description** – Shown in the Play checkout.
-   - **Price** – Set the price (or use a default and adjust in the pricing table).
-5. Save and activate the subscription.
+   - **Price** – euro list price **€4.99** / month and **€39.99** / year.
+5. Save and activate **both** subscriptions.
 
-You can create more than one (e.g. `premium_monthly` and `premium_yearly`). For a single “premium” tier, one product is enough.
+Create **two subscription products** with those ids (not one subscription with two base plans). The Flutter client queries `premium_monthly` and `premium_yearly` the same way as iOS. Putting both in Play as separate products avoids Android offer-token purchase params.
 
-**Optional:** Create a **base plan** (e.g. monthly recurrence). Google’s UI will guide you; for a simple monthly subscription, one base plan is fine.
+You can add more later (for example a family plan). For a single Premium tier, monthly + yearly is enough.
 
 ---
 
@@ -117,8 +117,8 @@ The app sends: “User X bought subscription; here is the purchase token and pro
 
 **Endpoint:** **POST /api/v1/auth/subscription** (authenticated with your app JWT).
 
-**Body:** `{ "store": "google_play", "purchase_token": "...", "product_id": "premium" }`  
-(`product_id` is your internal id, e.g. `premium`; the app can send the Play product ID like `premium_monthly` and the backend accepts it.)
+**Body:** `{ "store": "google_play", "purchase_token": "...", "product_id": "premium_monthly" }`  
+(`product_id` is the Play product id: `premium_monthly` or `premium_yearly`. Both unlock the same Premium entitlement.)
 
 The backend:
 
@@ -133,16 +133,15 @@ If verification fails (invalid/expired token, wrong package, or API error), the 
 
 ## Step 7: Add in-app billing to the Flutter app (implemented)
 
-The app uses **`in_app_purchase`** and the membership "Become a member" button starts the purchase flow. The subscription product ID is set in `app/lib/src/features/membership/data/subscription_purchase_service.dart` as **`kPremiumSubscriptionProductId`** (default: `premium_monthly`). If your product in Play Console has a different ID, change that constant.
+The app uses **`in_app_purchase`**. After login it starts a lifetime purchase listener. The Premium drawer lets the user pick monthly or yearly, then starts the Play billing sheet. Product ids are **`premium_monthly`** and **`premium_yearly`** in `app/lib/src/features/membership/data/subscription_purchase_service.dart`.
 
-1. ~~In `pubspec.yaml`, add a dependency~~ Done: `in_app_purchase` is already added.
-2. In the app:
-   - **Initialize** the in-app purchase plugin (e.g. when the app starts, after login if needed).
-   - **Load products** – request product details for your subscription product ID(s) (e.g. `premium_monthly`).
-   - **Purchase flow** – when the user taps “Subscribe”, call the plugin’s purchase method with the product ID. The plugin opens the Play billing UI.
-   - **Listen for purchase updates** – when a purchase completes (or is pending), get the **purchase token** (and product ID) from the purchase object.
-   - **Send to backend** – call your new endpoint (e.g. `POST /me/subscription`) with the purchase token and product ID, plus the user’s auth token.
-   - **Refresh user state** – after a successful response, refresh the current user (or set `isSubscriber` from the response) so the UI shows premium immediately.
+On `purchased` / `restored` the app:
+
+1. Sends the purchase token to **POST /api/v1/auth/subscription**.
+2. Calls **`completePurchase`** only after HTTP 200 (this acknowledges the Play purchase; without it Google may refund).
+3. Refreshes `isSubscriber` from the response.
+
+**Restore purchases** replays existing Play subscriptions for the signed-in store account.
 
 Use the **license tester** account on the device so the purchase doesn’t charge real money.
 
@@ -166,13 +165,11 @@ So the order is:
 
 - [ ] App exists in Play Console  
 - [ ] Payments profile and agreements accepted  
-- [ ] Subscription product(s) created and active  
+- [ ] Subscription products `premium_monthly` (€4.99) and `premium_yearly` (€39.99) created and active  
 - [ ] License testers added  
 - [ ] Google Play Android Developer API enabled, service account created and JSON key stored  
 - [ ] Service account granted access in Play Console (API access)  
 - [ ] Backend: set `GOOGLE_PLAY_CREDENTIALS_JSON` and `GOOGLE_PLAY_PACKAGE_NAME`; POST /auth/subscription verifies with Google and stores real expiry  
-- [ ] Flutter: billing + purchase flow + send token to backend + refresh user (implemented)  
+- [ ] Flutter: billing + purchase/restore + completePurchase after backend 200 (implemented)  
 - [ ] Test with license tester account  
-- [ ] When ready: upload build to Internal testing, then to Production (or testing track) when you’re ready to release  
-
-If you tell me which step you’re on (e.g. “I’m at Step 3” or “I want to implement the backend endpoint”), I can give you the exact clicks or code next (e.g. backend endpoint + Google verification call, or Flutter purchase flow).
+- [ ] When ready: upload build to Internal testing, then to Production (or testing track) when you’re ready to release

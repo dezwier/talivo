@@ -2060,6 +2060,57 @@ class AppLocalizationsIt extends AppLocalizations {
   String get premiumCta => 'Ottieni Premium';
 
   @override
+  String get premiumPlanMonthly => 'Mensile';
+
+  @override
+  String get premiumPlanYearly => 'Annuale';
+
+  @override
+  String get premiumRestorePurchases => 'Ripristina acquisti';
+
+  @override
+  String get premiumPrivacyPolicy => 'Informativa sulla privacy';
+
+  @override
+  String get premiumTermsOfUse => 'Termini di utilizzo';
+
+  @override
+  String get premiumAutoRenewDisclosure =>
+      'Il pagamento viene addebitato sul tuo Apple ID o account Google Play alla conferma. Il piano scelto si rinnova automaticamente ogni mese o anno a meno che non annulli almeno 24 ore prima della fine del periodo. Gestisci o annulla nelle impostazioni dell\'account dello store.';
+
+  @override
+  String get premiumSignInToSubscribe => 'Accedi per abbonarti.';
+
+  @override
+  String get premiumStoreUnavailable =>
+      'Gli abbonamenti sono disponibili quando l\'app è installata da App Store o Play Store.';
+
+  @override
+  String get premiumPurchaseSuccess => 'Ora hai Premium!';
+
+  @override
+  String get premiumProductsLoading => 'Caricamento prezzi…';
+
+  @override
+  String get premiumProductsUnavailable =>
+      'I prezzi dell\'abbonamento non sono disponibili in questo momento. Riprova più tardi.';
+
+  @override
+  String get premiumPleaseWait => 'Attendi…';
+
+  @override
+  String get premiumPurchaseTimedOut =>
+      'Acquisto scaduto o annullato. Puoi riprovare.';
+
+  @override
+  String get premiumRestoreNoneFound =>
+      'Nessun abbonamento da ripristinare per questo account dello store.';
+
+  @override
+  String get premiumRestoreSuccess =>
+      'Il tuo abbonamento Premium è stato ripristinato.';
+
+  @override
   String get premiumSubscribeComingSoon =>
       'L\'app è stata lanciata nella primavera del 2026. Le funzionalità premium saranno disponibili nell\'estate 2026.';
 

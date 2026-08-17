@@ -1,11 +1,12 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/membership/data/subscription_purchase_service.dart';
+import 'package:archipelago/src/features/membership/presentation/widgets/membership_paywall_cta.dart';
 import 'package:archipelago/src/features/shared/data/platform_limits_service.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -13,9 +14,6 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 // Check (V) and cross (X) colors for the comparison table
 const Color _checkGreen = Color.fromARGB(255, 77, 125, 80); // dark green
 const Color _crossRedPastel = Color.fromARGB(255, 230, 104, 104); // pastel red
-
-/// Set to true when App Store / Play Store subscriptions are ready to sell.
-const bool _kPremiumSubscriptionEnabled = false;
 
 /// Bottom drawer for premium comparison: handle, title, close, then content.
 /// Shown from Profile when user taps "Join".
@@ -106,6 +104,9 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
   PlatformLimits? _platformLimits;
   int? _expandedInfoRowIndex;
   bool _isPurchasing = false;
+  bool _productsLoading = true;
+  Map<String, ProductDetails> _products = {};
+  String _selectedProductId = kPremiumYearlyProductId;
   /// Banner message shown at top of drawer (never snackbar).
   String? _bannerMessage;
   bool _bannerIsError = true;
@@ -115,6 +116,7 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
   void initState() {
     super.initState();
     _loadPlatformLimits();
+    _loadProducts();
   }
 
   Future<void> _loadPlatformLimits() async {
@@ -122,6 +124,20 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
     final limits = await PlatformLimitsService.getLimits(forceRefresh: true);
     if (!mounted) return;
     setState(() => _platformLimits = limits);
+  }
+
+  Future<void> _loadProducts() async {
+    final products = await SubscriptionPurchaseService.getProductDetails();
+    if (!mounted) return;
+    setState(() {
+      _products = products;
+      _productsLoading = false;
+      if (!products.containsKey(_selectedProductId) && products.isNotEmpty) {
+        _selectedProductId = products.containsKey(kPremiumYearlyProductId)
+            ? kPremiumYearlyProductId
+            : products.keys.first;
+      }
+    });
   }
 
   @override
@@ -140,18 +156,17 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
 
   Future<void> _onGetPremiumPressed() async {
     if (_isPurchasing) return;
+    final l10n = AppLocalizations.of(context)!;
     final auth = Provider.of<AuthProvider>(context, listen: false);
     if (auth.currentUser == null) {
-      _showBanner('Please sign in to subscribe.', isError: false);
+      _showBanner(l10n.premiumSignInToSubscribe, isError: false);
       return;
     }
 
     final available = await SubscriptionPurchaseService.isAvailable();
+    if (!mounted) return;
     if (!available) {
-      _showBanner(
-        'Subscriptions are available when the app is installed from the App Store or Play Store.',
-        isError: false,
-      );
+      _showBanner(l10n.premiumStoreUnavailable, isError: false);
       return;
     }
 
@@ -163,28 +178,15 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
     _purchaseTimeoutTimer = Timer(const Duration(seconds: 90), () {
       if (!mounted) return;
       setState(() => _isPurchasing = false);
-      _showBanner('Purchase timed out or cancelled. You can try again.', isError: false);
+      _showBanner(l10n.premiumPurchaseTimedOut, isError: false);
     });
     String? message;
     bool isSuccess = false;
     try {
-      final token = await SubscriptionPurchaseService.purchase();
-      final isApple = !kIsWeb &&
-          (defaultTargetPlatform == TargetPlatform.iOS ||
-              defaultTargetPlatform == TargetPlatform.macOS);
-      final store = isApple ? 'app_store' : 'google_play';
-      final result = await auth.registerSubscriptionFromPurchase(
-        store: store,
-        purchaseToken: token,
-        productId: kPremiumSubscriptionProductId,
-      );
-      if (result['success'] == true) {
-        message = 'You now have Premium!';
-        isSuccess = true;
-        if (mounted) Navigator.of(context).pop();
-      } else {
-        message = result['message'] as String? ?? 'Something went wrong';
-      }
+      await SubscriptionPurchaseService.purchase(_selectedProductId);
+      message = l10n.premiumPurchaseSuccess;
+      isSuccess = true;
+      if (mounted) Navigator.of(context).pop();
     } catch (e) {
       message = e.toString().replaceFirst('Exception: ', '').trim();
       if (message.isEmpty) message = 'Something went wrong. Try again.';
@@ -195,6 +197,34 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
       if (mounted && message != null && !isSuccess) {
         _showBanner(message, isError: true);
       }
+    }
+  }
+
+  Future<void> _onRestorePressed() async {
+    if (_isPurchasing) return;
+    final l10n = AppLocalizations.of(context)!;
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    if (auth.currentUser == null) {
+      _showBanner(l10n.premiumSignInToSubscribe, isError: false);
+      return;
+    }
+    setState(() {
+      _isPurchasing = true;
+      _bannerMessage = null;
+    });
+    try {
+      final restored = await SubscriptionPurchaseService.restorePurchases();
+      if (!mounted) return;
+      if (restored || auth.currentUser?.isSubscriber == true) {
+        _showBanner(l10n.premiumRestoreSuccess, isError: false);
+      } else {
+        _showBanner(l10n.premiumRestoreNoneFound, isError: false);
+      }
+    } catch (e) {
+      final message = e.toString().replaceFirst('Exception: ', '').trim();
+      _showBanner(message.isEmpty ? l10n.premiumStoreUnavailable : message);
+    } finally {
+      if (mounted) setState(() => _isPurchasing = false);
     }
   }
 
@@ -218,45 +248,15 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
           _buildComparisonTable(context, l10n),
           if (widget.showCta) ...[
             const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _kPremiumSubscriptionEnabled && !_isPurchasing
-                    ? _onGetPremiumPressed
-                    : null,
-                icon: _isPurchasing
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.workspace_premium, size: 20),
-                label: Text(
-                  _isPurchasing ? 'Please wait…' : l10n.premiumCta,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: AppTypography.scaleFontSize(16),
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
+            PremiumPaywallCta(
+              products: _products,
+              productsLoading: _productsLoading,
+              selectedProductId: _selectedProductId,
+              isBusy: _isPurchasing,
+              onSelectPlan: (id) => setState(() => _selectedProductId = id),
+              onSubscribe: _onGetPremiumPressed,
+              onRestore: _onRestorePressed,
             ),
-            if (!_kPremiumSubscriptionEnabled) ...[
-              const SizedBox(height: 10),
-              Text(
-                l10n.premiumSubscribeComingSoon,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
-                ),
-              ),
-            ],
-            const SizedBox(height: 24),
           ],
         ],
       ),

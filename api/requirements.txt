@@ -15,7 +15,8 @@ python-bidi
 google-cloud-texttospeech
 google-auth
 google-api-python-client
-PyJWT
+PyJWT[crypto]
+cryptography
 passlib[bcrypt]
 redis
 arq
