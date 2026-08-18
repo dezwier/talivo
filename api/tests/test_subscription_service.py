@@ -11,6 +11,7 @@ from app.services.subscription_service import (
     get_subscriber_user_ids,
     active_subscriber_subquery,
     upsert_app_store_subscription,
+    upsert_google_play_subscription,
 )
 
 
@@ -190,4 +191,130 @@ def test_upsert_app_store_restore_does_not_clear_admin_revoke(db_session):
     session.commit()
     session.refresh(purchased)
     assert purchased.revoked_at_utc is None
+    assert is_user_subscriber(session, user.id) is True
+
+
+def test_upsert_app_store_restore_does_not_let_expired_monthly_wipe_yearly(db_session):
+    """StoreKit restore replays historical transactions; an expired monthly must not
+    overwrite a later yearly row (one app_store row per user)."""
+    session = db_session
+    user = _create_user(session, "plan_switch_apple", "plan_switch_apple@example.com")
+    yearly_expiry = datetime.now(timezone.utc) + timedelta(days=300)
+    yearly = upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-yearly",
+        product_id="talivo_premium_yearly",
+        expires_at_utc=yearly_expiry,
+        status="active",
+        clear_revoke=True,
+    )
+    session.commit()
+
+    stale = upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-monthly-old",
+        product_id="talivo_premium_monthly",
+        expires_at_utc=datetime.now(timezone.utc) - timedelta(days=3),
+        status="expired",
+    )
+    session.commit()
+    session.refresh(stale)
+    assert stale.id == yearly.id
+    assert stale.store_subscription_id == "tx-yearly"
+    assert stale.product_id == "talivo_premium_yearly"
+    assert stale.status == "active"
+    assert is_user_subscriber(session, user.id) is True
+
+
+def test_upsert_app_store_restore_applies_later_yearly_over_monthly(db_session):
+    session = db_session
+    user = _create_user(session, "upgrade_apple", "upgrade_apple@example.com")
+    monthly_expiry = datetime.now(timezone.utc) + timedelta(days=10)
+    upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-monthly",
+        product_id="talivo_premium_monthly",
+        expires_at_utc=monthly_expiry,
+        status="active",
+        clear_revoke=True,
+    )
+    session.commit()
+
+    yearly_expiry = datetime.now(timezone.utc) + timedelta(days=300)
+    upgraded = upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-yearly",
+        product_id="talivo_premium_yearly",
+        expires_at_utc=yearly_expiry,
+        status="active",
+    )
+    session.commit()
+    session.refresh(upgraded)
+    assert upgraded.store_subscription_id == "tx-yearly"
+    assert upgraded.product_id == "talivo_premium_yearly"
+    assert upgraded.status == "active"
+    assert is_user_subscriber(session, user.id) is True
+
+
+def test_upsert_app_store_restore_applies_refund_of_same_transaction(db_session):
+    session = db_session
+    user = _create_user(session, "refund_apple", "refund_apple@example.com")
+    expires = datetime.now(timezone.utc) + timedelta(days=200)
+    upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-yearly",
+        product_id="talivo_premium_yearly",
+        expires_at_utc=expires,
+        status="active",
+        clear_revoke=True,
+    )
+    session.commit()
+
+    refunded = upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-yearly",
+        product_id="talivo_premium_yearly",
+        expires_at_utc=datetime.now(timezone.utc) - timedelta(days=1),
+        status="canceled",
+    )
+    session.commit()
+    session.refresh(refunded)
+    assert refunded.status == "canceled"
+    assert is_user_subscriber(session, user.id) is False
+
+
+def test_upsert_google_play_restore_does_not_let_expired_token_wipe_active(db_session):
+    session = db_session
+    user = _create_user(session, "plan_switch_play", "plan_switch_play@example.com")
+    yearly_expiry = datetime.now(timezone.utc) + timedelta(days=300)
+    yearly = upsert_google_play_subscription(
+        session,
+        user_id=user.id,
+        purchase_token="token-yearly",
+        product_id="talivo_premium_yearly",
+        expires_at_utc=yearly_expiry,
+        status="active",
+        clear_revoke=True,
+    )
+    session.commit()
+
+    stale = upsert_google_play_subscription(
+        session,
+        user_id=user.id,
+        purchase_token="token-monthly-old",
+        product_id="talivo_premium_monthly",
+        expires_at_utc=datetime.now(timezone.utc) - timedelta(days=3),
+        status="expired",
+    )
+    session.commit()
+    session.refresh(stale)
+    assert stale.id == yearly.id
+    assert stale.store_subscription_id == "token-yearly"
+    assert stale.status == "active"
     assert is_user_subscriber(session, user.id) is True

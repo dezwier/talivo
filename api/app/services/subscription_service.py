@@ -110,6 +110,36 @@ def grant_legacy_subscription(
     return sub
 
 
+def _as_utc(value: datetime) -> datetime:
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc)
+
+
+def _restore_payload_is_stale(
+    existing: Subscription,
+    *,
+    new_expiry: datetime,
+    new_status: str,
+    new_store_subscription_id: str,
+) -> bool:
+    """
+    True when a restore/replay would replace a newer store entitlement with an
+    older transaction (expired monthly after a later yearly, historical
+    restoreCompletedTransactions, etc.).
+    """
+    if _as_utc(new_expiry) >= _as_utc(existing.expires_at_utc):
+        return False
+    same_subscription = (existing.store_subscription_id or "") == (
+        new_store_subscription_id or ""
+    )
+    # A refund of the current store subscription must still apply even if Apple
+    # sends an earlier expiry/revocation timestamp.
+    if new_status == "canceled" and same_subscription:
+        return False
+    return True
+
+
 def revoke_user_subscriber_access(session: Session, user_id: int) -> None:
     """
     Backend-overrule premium for a user by revoking all subscription rows.
@@ -142,6 +172,7 @@ def upsert_google_play_subscription(
     come from Google Play API verification. If expires_at_utc is None (e.g. tests), uses now + 31 days.
 
     Restore must not undo an admin revoke. A new purchase can pass clear_revoke=True.
+    Restore must not let an older/expired transaction wipe a newer entitlement.
     """
     now = datetime.now(timezone.utc)
     expiry = expires_at_utc if expires_at_utc is not None else now + timedelta(days=31)
@@ -152,6 +183,13 @@ def upsert_google_play_subscription(
         )
     ).first()
     if existing:
+        if not clear_revoke and _restore_payload_is_stale(
+            existing,
+            new_expiry=expiry,
+            new_status=status,
+            new_store_subscription_id=purchase_token,
+        ):
+            return existing
         existing.store_subscription_id = purchase_token
         existing.product_id = product_id
         existing.status = status
@@ -194,6 +232,7 @@ def upsert_app_store_subscription(
     Caller must commit. If expires_at_utc is None (e.g. tests), uses now + 31 days.
 
     Restore must not undo an admin revoke. A new purchase can pass clear_revoke=True.
+    Restore must not let an older/expired transaction wipe a newer entitlement.
     """
     now = datetime.now(timezone.utc)
     expiry = expires_at_utc if expires_at_utc is not None else now + timedelta(days=31)
@@ -204,6 +243,13 @@ def upsert_app_store_subscription(
         )
     ).first()
     if existing:
+        if not clear_revoke and _restore_payload_is_stale(
+            existing,
+            new_expiry=expiry,
+            new_status=status,
+            new_store_subscription_id=original_transaction_id,
+        ):
+            return existing
         existing.store_subscription_id = original_transaction_id
         existing.product_id = product_id
         existing.status = status
