@@ -283,6 +283,10 @@ class ChatReplyBar extends StatelessWidget {
     this.nothingRecorded = false,
   });
 
+  static const double buttonHeight = 76;
+  static const double verticalPadding = 16;
+  static const double badgeHeight = 34;
+
   final bool showComposer;
   final bool recording;
   final bool sending;
@@ -293,6 +297,16 @@ class ChatReplyBar extends StatelessWidget {
   final VoidCallback onSend;
   final bool nothingRecorded;
 
+  static double scrollClearance(
+    BuildContext context, {
+    required bool nothingRecorded,
+  }) {
+    return buttonHeight +
+        verticalPadding +
+        MediaQuery.paddingOf(context).bottom +
+        (nothingRecorded ? badgeHeight : 0);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -300,74 +314,90 @@ class ChatReplyBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+            if (nothingRecorded) ...[
+              _ChatEmptyRecordingBadge(label: l10n.chatNothingRecorded),
+              const SizedBox(height: 8),
+            ],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                if (nothingRecorded) ...[
-                  _ChatEmptyRecordingBadge(label: l10n.chatNothingRecorded),
-                  const SizedBox(height: 6),
-                ],
-                ChatRoundIconButton(
-                  icon: recording ? Icons.stop_rounded : Icons.mic_none_rounded,
-                  filled: true,
-                  pulsing: recording,
-                  tooltip: recording ? l10n.chatRecording : l10n.chatSpeak,
-                  onPressed: sending ? null : onMic,
+                Expanded(
+                  child: ChatModeButton(
+                    icon:
+                        recording ? Icons.stop_rounded : Icons.mic_none_rounded,
+                    label: recording ? l10n.chatRecording : l10n.chatSpeak,
+                    filled: true,
+                    opaque: true,
+                    pulsing: recording,
+                    onPressed: sending ? null : onMic,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: showComposer
+                      ? SizedBox(
+                          height: buttonHeight,
+                          child: Material(
+                            elevation: 3,
+                            shadowColor: Colors.black26,
+                            borderRadius: BorderRadius.circular(22),
+                            child: TextField(
+                              controller: controller,
+                              focusNode: focusNode,
+                              enabled: !recording,
+                              autofocus: false,
+                              minLines: 1,
+                              maxLines: 4,
+                              textInputAction: TextInputAction.send,
+                              scrollPadding: const EdgeInsets.only(bottom: 24),
+                              onSubmitted: (_) => onSend(),
+                              onTapOutside: (_) =>
+                                  FocusManager.instance.primaryFocus?.unfocus(),
+                              decoration: InputDecoration(
+                                hintText: l10n.chatWriteHint,
+                                filled: true,
+                                fillColor: theme.colorScheme.surface
+                                    .withValues(alpha: 0.92),
+                                suffixIcon: IconButton(
+                                  icon: const Icon(Icons.arrow_upward_rounded),
+                                  color: ChatStyle.onGreen,
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: sending || recording
+                                        ? ChatStyle.green
+                                            .withValues(alpha: 0.45)
+                                        : ChatStyle.green,
+                                  ),
+                                  onPressed:
+                                      sending || recording ? null : onSend,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(22),
+                                  borderSide: BorderSide.none,
+                                ),
+                                contentPadding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  18,
+                                  8,
+                                  18,
+                                ),
+                              ),
+                            ),
+                          ),
+                        )
+                      : ChatModeButton(
+                          icon: Icons.keyboard_rounded,
+                          label: l10n.chatWrite,
+                          filled: false,
+                          opaque: true,
+                          onPressed: sending ? null : onWrite,
+                        ),
                 ),
               ],
             ),
-            const SizedBox(width: 8),
-            if (showComposer)
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  focusNode: focusNode,
-                  enabled: !recording,
-                  autofocus: false,
-                  minLines: 1,
-                  maxLines: 4,
-                  textInputAction: TextInputAction.send,
-                  scrollPadding: const EdgeInsets.only(bottom: 80),
-                  onSubmitted: (_) => onSend(),
-                  onTapOutside: (_) =>
-                      FocusManager.instance.primaryFocus?.unfocus(),
-                  decoration: InputDecoration(
-                    hintText: l10n.chatWriteHint,
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceContainerHighest
-                        .withValues(alpha: 0.55),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide.none,
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
-                    ),
-                  ),
-                ),
-              )
-            else
-              ChatRoundIconButton(
-                icon: Icons.keyboard_rounded,
-                filled: false,
-                tooltip: l10n.chatWrite,
-                onPressed: sending ? null : onWrite,
-              ),
-            if (showComposer) ...[
-              const SizedBox(width: 8),
-              ChatRoundIconButton(
-                icon: Icons.arrow_upward_rounded,
-                filled: true,
-                tooltip: l10n.chatWrite,
-                onPressed: sending ? null : onSend,
-              ),
-            ],
           ],
         ),
       ),
@@ -512,6 +542,7 @@ class ChatModeButton extends StatefulWidget {
     this.onPressed,
     this.emphasized = false,
     this.pulsing = false,
+    this.opaque = false,
   });
 
   final IconData icon;
@@ -520,6 +551,7 @@ class ChatModeButton extends StatefulWidget {
   final VoidCallback? onPressed;
   final bool emphasized;
   final bool pulsing;
+  final bool opaque;
 
   @override
   State<ChatModeButton> createState() => _ChatModeButtonState();
@@ -561,8 +593,9 @@ class _ChatModeButtonState extends State<ChatModeButton>
   @override
   Widget build(BuildContext context) {
     final filled = widget.filled || widget.emphasized;
-    final bg =
-        filled ? ChatStyle.green : ChatStyle.greenSoft.withValues(alpha: 0.38);
+    final bg = filled
+        ? ChatStyle.green
+        : ChatStyle.greenSoft.withValues(alpha: widget.opaque ? 0.94 : 0.38);
     final fg = filled ? ChatStyle.onGreen : ChatStyle.onGreenSoft;
     final enabled = widget.onPressed != null;
     return AnimatedBuilder(
@@ -592,6 +625,8 @@ class _ChatModeButtonState extends State<ChatModeButton>
         height: 76,
         child: Material(
           color: enabled ? bg : bg.withValues(alpha: 0.45),
+          elevation: widget.opaque ? 3 : 0,
+          shadowColor: Colors.black26,
           borderRadius: BorderRadius.circular(22),
           clipBehavior: Clip.antiAlias,
           child: InkWell(

@@ -88,23 +88,25 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  void _scrollToEnd({int afterMs = 0}) {
+  void _scrollToEnd({bool instant = false}) {
     void run() {
       if (!mounted || !_scroll.hasClients) return;
+      final target = _scroll.position.maxScrollExtent;
+      if (instant) {
+        _scroll.jumpTo(target);
+        return;
+      }
       _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
+        target,
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
       );
     }
 
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (afterMs <= 0) {
-        run();
-        return;
-      }
-      Future<void>.delayed(Duration(milliseconds: afterMs), run);
-    });
+    if (instant && _scroll.hasClients) {
+      run();
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => run());
   }
 
   void _dismissKeyboard() {
@@ -115,8 +117,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _onComposerFocus() {
     if (!_composerFocus.hasFocus) return;
-    _scrollToEnd();
-    _scrollToEnd(afterMs: 360);
+    _scrollToEnd(instant: true);
   }
 
   Future<void> _syncLanguage({bool force = false}) async {
@@ -229,8 +230,7 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _composerFocus.requestFocus();
-      _scrollToEnd();
-      _scrollToEnd(afterMs: 360);
+      _scrollToEnd(instant: true);
     });
   }
 
@@ -252,9 +252,8 @@ class _ChatScreenState extends State<ChatScreen> {
       listenable: _controller,
       builder: (context, _) {
         final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-        if (keyboardInset > _keyboardInset + 8) {
-          _scrollToEnd();
-          _scrollToEnd(afterMs: 360);
+        if (keyboardInset > _keyboardInset) {
+          _scrollToEnd(instant: true);
         }
         _keyboardInset = keyboardInset;
         final languageMissing =
@@ -300,41 +299,51 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
             Expanded(
-              child: Listener(
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: (_) => _dismissKeyboard(),
-                child: _buildBody(l10n, languageMissing, showThread),
+              child: Stack(
+                children: [
+                  Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerDown: (_) => _dismissKeyboard(),
+                    child: _buildBody(l10n, languageMissing, showThread),
+                  ),
+                  if (showReplyBar && _controller.active != null)
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ChatReplyBar(
+                        showComposer: _controller.showComposer,
+                        recording: _controller.recording,
+                        sending: _controller.sending,
+                        nothingRecorded: _nothingRecorded,
+                        controller: _composer,
+                        focusNode: _composerFocus,
+                        onMic: _toggleRecording,
+                        onWrite: _onWrite,
+                        onSend: () {
+                          final text = _composer.text;
+                          _composer.clear();
+                          _controller.sendText(text);
+                        },
+                      ),
+                    )
+                  else if (showReplyBar &&
+                      _controller.starting &&
+                      _controller.showComposer)
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ChatReplyBar(
+                        showComposer: true,
+                        recording: false,
+                        sending: true,
+                        controller: _composer,
+                        focusNode: _composerFocus,
+                        onMic: () {},
+                        onWrite: () {},
+                        onSend: () {},
+                      ),
+                    ),
+                ],
               ),
             ),
-            if (showReplyBar && _controller.active != null)
-              ChatReplyBar(
-                showComposer: _controller.showComposer,
-                recording: _controller.recording,
-                sending: _controller.sending,
-                nothingRecorded: _nothingRecorded,
-                controller: _composer,
-                focusNode: _composerFocus,
-                onMic: _toggleRecording,
-                onWrite: _onWrite,
-                onSend: () {
-                  final text = _composer.text;
-                  _composer.clear();
-                  _controller.sendText(text);
-                },
-              )
-            else if (showReplyBar &&
-                _controller.starting &&
-                _controller.showComposer)
-              ChatReplyBar(
-                showComposer: true,
-                recording: false,
-                sending: true,
-                controller: _composer,
-                focusNode: _composerFocus,
-                onMic: () {},
-                onWrite: () {},
-                onSend: () {},
-              ),
           ],
         );
       },
@@ -367,10 +376,22 @@ class _ChatScreenState extends State<ChatScreen> {
     final extra = (_controller.transcribing ? 1 : 0) +
         (waitingForAgent ? 1 : 0) +
         (_controller.loadingConversation && messages.isEmpty ? 2 : 0);
+    final showOverlay =
+        !languageMissing && (showThread || _controller.showComposer);
     return ListView.builder(
       controller: _scroll,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 20),
+      padding: EdgeInsets.fromLTRB(
+        0,
+        8,
+        0,
+        showOverlay
+            ? ChatReplyBar.scrollClearance(
+                context,
+                nothingRecorded: _nothingRecorded,
+              )
+            : 20,
+      ),
       itemCount: messages.length + extra,
       itemBuilder: (context, index) {
         if (index < messages.length) {
