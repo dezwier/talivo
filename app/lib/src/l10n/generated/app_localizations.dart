@@ -2538,6 +2538,84 @@ abstract class AppLocalizations {
   /// **'Learn'**
   String get navLearn;
 
+  /// No description provided for @navChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get navChat;
+
+  /// No description provided for @chatStartPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a conversation'**
+  String get chatStartPrompt;
+
+  /// No description provided for @chatSpeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak'**
+  String get chatSpeak;
+
+  /// No description provided for @chatWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get chatWrite;
+
+  /// No description provided for @chatWriteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a message'**
+  String get chatWriteHint;
+
+  /// No description provided for @chatRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording…'**
+  String get chatRecording;
+
+  /// No description provided for @chatHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Past conversations'**
+  String get chatHistory;
+
+  /// No description provided for @chatNewConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get chatNewConversation;
+
+  /// No description provided for @chatNoConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet'**
+  String get chatNoConversations;
+
+  /// No description provided for @chatUntitled.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversation'**
+  String get chatUntitled;
+
+  /// No description provided for @chatPickLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a learning language to chat.'**
+  String get chatPickLanguage;
+
+  /// No description provided for @chatMicUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice chat is not available here. Use Write instead.'**
+  String get chatMicUnavailable;
+
+  /// No description provided for @chatMicDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone access is needed to speak.'**
+  String get chatMicDenied;
+
   /// No description provided for @navProfile.
   ///
   /// In en, this message translates to:

@@ -1,0 +1,55 @@
+"""Schemas for AI conversations."""
+from datetime import datetime
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field
+
+
+class ConversationCreateRequest(BaseModel):
+    language_code: str = Field(..., min_length=2, max_length=2)
+    modality: Literal["text", "voice"] = "text"
+
+
+class MessageCreateRequest(BaseModel):
+    text: str = Field(..., min_length=1)
+    modality: Literal["text", "voice"] = "text"
+
+
+class AiMessageResponse(BaseModel):
+    id: int
+    role: str
+    text: str
+    modality: str
+    seq: int
+    created_at: datetime
+    has_audio: bool
+
+
+class AiConversationSummaryResponse(BaseModel):
+    id: int
+    language_code: str
+    cefr_level: str
+    title: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+    preview: Optional[str] = None
+
+
+class AiConversationListResponse(BaseModel):
+    items: list[AiConversationSummaryResponse]
+
+
+class AiConversationDetailResponse(BaseModel):
+    id: int
+    language_code: str
+    cefr_level: str
+    title: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+    messages: list[AiMessageResponse]
+
+
+class MessageTurnResponse(BaseModel):
+    conversation: AiConversationDetailResponse
+    user_message: AiMessageResponse
+    assistant_message: AiMessageResponse

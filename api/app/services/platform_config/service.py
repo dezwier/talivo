@@ -159,6 +159,18 @@ def get_gemini_grammar_breakdown_temperature() -> float:
     return get_float(PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE)
 
 
+def get_gemini_conversation_model() -> str:
+    """Chat partner model; empty means use Lemma model."""
+    override = get_str(PlatformConfigKey.GEMINI_CONVERSATION_MODEL)
+    if override:
+        return _coerce_gemini_model_id(override, fallback=get_gemini_model())
+    return get_gemini_model()
+
+
+def get_gemini_conversation_temperature() -> float:
+    return get_float(PlatformConfigKey.GEMINI_CONVERSATION_TEMPERATURE)
+
+
 def get_gemini_image_model() -> str:
     model = get_str(PlatformConfigKey.GEMINI_IMAGE_MODEL)
     if not model or model.lower().startswith("imagen-"):
@@ -178,6 +190,7 @@ def _resolved_effective_for_admin(enum_key: PlatformConfigKey, stored_effective:
         PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL: get_gemini_grammar_tag_model,
         PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL: get_gemini_grammar_article_model,
         PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL: get_gemini_grammar_breakdown_model,
+        PlatformConfigKey.GEMINI_CONVERSATION_MODEL: get_gemini_conversation_model,
         PlatformConfigKey.GEMINI_IMAGE_MODEL: get_gemini_image_model,
     }
     resolver = resolvers.get(enum_key)

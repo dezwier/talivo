@@ -437,3 +437,170 @@ def call_gemini_image_caption(
 
     return text
 
+
+def _extract_gemini_candidate_text(data: dict[str, Any]) -> str:
+    if "candidates" not in data or len(data["candidates"]) == 0:
+        raise Exception("LLM response missing candidates")
+    candidate = data["candidates"][0]
+    if "content" not in candidate or "parts" not in candidate["content"]:
+        raise Exception("LLM response missing content or parts")
+    text = candidate["content"]["parts"][0].get("text", "").strip()
+    if not text:
+        raise Exception("LLM returned empty response")
+    return text
+
+
+def _gemini_token_usage(data: dict[str, Any], model_name: str) -> dict[str, Any]:
+    usage_metadata = data.get("usageMetadata", {}) or {}
+    prompt_tokens = usage_metadata.get("promptTokenCount", 0)
+    output_tokens = usage_metadata.get("candidatesTokenCount", 0)
+    thoughts_tokens = int(usage_metadata.get("thoughtsTokenCount", 0) or 0)
+    total_tokens = usage_metadata.get("totalTokenCount", prompt_tokens + output_tokens)
+    cached_content_tokens = int(usage_metadata.get("cachedContentTokenCount", 0) or 0)
+    cost_usd, cost_breakdown = calculate_gemini_usage_cost_usd(
+        prompt_tokens=int(prompt_tokens or 0),
+        output_tokens=int(output_tokens or 0),
+        cached_content_tokens=cached_content_tokens,
+        thoughts_tokens=thoughts_tokens,
+        model_name=model_name,
+    )
+    return {
+        "prompt_tokens": prompt_tokens,
+        "output_tokens": output_tokens,
+        "thoughts_token_count": thoughts_tokens,
+        "total_tokens": total_tokens,
+        "cost_usd": cost_usd,
+        "cost_breakdown_usd": cost_breakdown,
+        "model_name": model_name,
+        "cached_content_token_count": cached_content_tokens,
+    }
+
+
+def call_gemini_chat(
+    messages: list[dict[str, str]],
+    system_instruction: str,
+    *,
+    model_name: Optional[str] = None,
+    temperature: Optional[float] = None,
+    max_output_tokens: int = 512,
+    timeout_seconds: Optional[int] = None,
+) -> tuple[str, dict[str, Any]]:
+    """Multi-turn chat. `messages` items are {role: user|assistant, text: str}.
+
+    Returns (plain assistant text, token usage dict). Does not JSON-parse.
+    """
+    api_key = settings.google_gemini_api_key
+    if not api_key:
+        raise Exception("Google Gemini API key not configured")
+    if not messages:
+        raise Exception("Gemini chat requires at least one message")
+
+    resolved_model = model_name or get_gemini_model()
+    base_url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{resolved_model}:generateContent"
+    )
+    temp = get_gemini_temperature() if temperature is None else float(temperature)
+    contents: list[dict[str, Any]] = []
+    for item in messages:
+        role = (item.get("role") or "").strip().lower()
+        text = (item.get("text") or "").strip()
+        if not text:
+            continue
+        gemini_role = "model" if role == "assistant" else "user"
+        contents.append({"role": gemini_role, "parts": [{"text": text}]})
+    if not contents:
+        raise Exception("Gemini chat requires at least one non-empty message")
+
+    payload: dict[str, Any] = {
+        "contents": contents,
+        "generationConfig": {
+            "temperature": temp,
+            "topK": 40,
+            "topP": 0.95,
+            "maxOutputTokens": min(int(max_output_tokens), 65536),
+        },
+        "systemInstruction": {"parts": [{"text": system_instruction}]},
+    }
+    req_timeout = (
+        int(timeout_seconds) if timeout_seconds is not None else GEMINI_REQUEST_TIMEOUT_SECONDS
+    )
+    response = requests.post(
+        f"{base_url}?key={api_key}",
+        json=payload,
+        headers={"Content-Type": "application/json"},
+        timeout=req_timeout,
+    )
+    try:
+        response.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        error_msg = redact_gemini_error_text(f"Gemini API request failed: {e}")
+        logger.error(error_msg)
+        raise Exception(error_msg) from e
+    data = response.json()
+    text = _extract_gemini_candidate_text(data)
+    return text, _gemini_token_usage(data, resolved_model)
+
+
+def transcribe_audio_with_gemini(
+    audio_bytes: bytes,
+    *,
+    mime_type: str,
+    language_name: str,
+    model_name: Optional[str] = None,
+) -> str:
+    """Transcribe spoken audio to text in the given language. Returns plain text."""
+    api_key = settings.google_gemini_api_key
+    if not api_key:
+        raise Exception("Google Gemini API key not configured")
+    if not audio_bytes:
+        raise Exception("Audio is empty")
+
+    resolved_model = model_name or get_gemini_model()
+    base_url = (
+        f"https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{resolved_model}:generateContent"
+    )
+    audio_b64 = base64.standard_b64encode(audio_bytes).decode("ascii")
+    prompt = (
+        f"Transcribe this speech into {language_name}. "
+        "Return only the transcript, with no quotes or commentary. "
+        "If the audio is silent or unintelligible, return an empty string."
+    )
+    payload = {
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "inlineData": {
+                            "mimeType": mime_type or "audio/mp4",
+                            "data": audio_b64,
+                        }
+                    },
+                    {"text": prompt},
+                ]
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0.0,
+            "maxOutputTokens": 1024,
+        },
+    }
+    response = requests.post(
+        f"{base_url}?key={api_key}",
+        json=payload,
+        headers={"Content-Type": "application/json"},
+        timeout=GEMINI_REQUEST_TIMEOUT_SECONDS,
+    )
+    try:
+        response.raise_for_status()
+    except requests.exceptions.RequestException as e:
+        error_msg = redact_gemini_error_text(f"Gemini transcription failed: {e}")
+        logger.error(error_msg)
+        raise Exception(error_msg) from e
+    data = response.json()
+    try:
+        return _extract_gemini_candidate_text(data)
+    except Exception:
+        return ""
+

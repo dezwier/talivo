@@ -43,6 +43,7 @@ _EMPTY_INHERIT_GEMINI_MODEL_KEYS = frozenset(
         PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL,
         PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL,
         PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL,
+        PlatformConfigKey.GEMINI_CONVERSATION_MODEL,
     }
 )
 _VALID_EXERCISE_TYPES = {e.value for e in ExerciseType}

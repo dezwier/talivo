@@ -1346,6 +1346,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navLearn => 'Learn';
 
   @override
+  String get navChat => 'Chat';
+
+  @override
+  String get chatStartPrompt => 'Start a conversation';
+
+  @override
+  String get chatSpeak => 'Speak';
+
+  @override
+  String get chatWrite => 'Write';
+
+  @override
+  String get chatWriteHint => 'Type a message';
+
+  @override
+  String get chatRecording => 'Recording…';
+
+  @override
+  String get chatHistory => 'Past conversations';
+
+  @override
+  String get chatNewConversation => 'New conversation';
+
+  @override
+  String get chatNoConversations => 'No conversations yet';
+
+  @override
+  String get chatUntitled => 'Conversation';
+
+  @override
+  String get chatPickLanguage => 'Choose a learning language to chat.';
+
+  @override
+  String get chatMicUnavailable =>
+      'Voice chat is not available here. Use Write instead.';
+
+  @override
+  String get chatMicDenied => 'Microphone access is needed to speak.';
+
+  @override
   String get navProfile => 'Profile';
 
   @override

@@ -1,0 +1,145 @@
+"""AI conversation partner API."""
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.core.security import create_access_token
+from app.models.models import AiConversation, AiMessage, Language, User
+
+
+def _other_user_headers(client: TestClient) -> dict:
+    with Session(engine) as session:
+        user = User(
+            username="chat_other",
+            email="chat_other@example.com",
+            password=User.hash_password("password123"),
+            lang_native="en",
+            lang_learning="en",
+        )
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        token = create_access_token(data={"sub": str(user.id)})
+        return {"Authorization": f"Bearer {token}"}
+
+
+def _ensure_en(session: Session) -> None:
+    if session.exec(select(Language).where(Language.code == "en")).first() is None:
+        session.add(Language(code="en", name="English (British)"))
+        session.commit()
+
+
+def test_conversations_require_auth(client: TestClient):
+    response = client.get("/api/v1/conversations", params={"language_code": "en"})
+    assert response.status_code in (401, 403)
+
+
+@patch(
+    "app.services.conversation_service.service.call_gemini_chat",
+    return_value=("What did you have for breakfast today?", {"cost_usd": 0, "total_tokens": 10}),
+)
+@patch(
+    "app.services.conversation_service.service.synthesize_assistant_audio",
+    return_value=False,
+)
+def test_create_list_reply_and_foreign_404(
+    _tts,
+    _gemini,
+    client: TestClient,
+    test_user,
+):
+    user, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+        db_user = session.get(User, user.id)
+        db_user.lang_learning = "en"
+        session.add(db_user)
+        session.commit()
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "text"},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["cefr_level"] == "B1"
+    assert body["language_code"] == "en"
+    assert len(body["messages"]) == 1
+    assert body["messages"][0]["role"] == "assistant"
+    conversation_id = body["id"]
+
+    listed = client.get(
+        "/api/v1/conversations",
+        params={"language_code": "en"},
+        headers=headers,
+    )
+    assert listed.status_code == 200
+    assert len(listed.json()["items"]) == 1
+
+    _gemini.return_value = (
+        "Eggs sound great. Do you cook them at home?",
+        {"cost_usd": 0, "total_tokens": 8},
+    )
+    replied = client.post(
+        f"/api/v1/conversations/{conversation_id}/messages",
+        json={"text": "I had eggs.", "modality": "text"},
+        headers=headers,
+    )
+    assert replied.status_code == 200, replied.text
+    turn = replied.json()
+    assert turn["user_message"]["text"] == "I had eggs."
+    assert turn["assistant_message"]["role"] == "assistant"
+    assert len(turn["conversation"]["messages"]) == 3
+
+    other = _other_user_headers(client)
+    foreign = client.get(
+        f"/api/v1/conversations/{conversation_id}",
+        headers=other,
+    )
+    assert foreign.status_code == 404
+
+
+@patch(
+    "app.services.conversation_service.service.transcribe_audio_with_gemini",
+    return_value="I walked to the market.",
+)
+@patch(
+    "app.services.conversation_service.service.call_gemini_chat",
+    return_value=("The market is lively. What did you buy?", {"cost_usd": 0, "total_tokens": 6}),
+)
+@patch(
+    "app.services.conversation_service.service.synthesize_assistant_audio",
+    return_value=True,
+)
+def test_audio_reply_uses_transcript(
+    _tts,
+    _gemini,
+    _stt,
+    client: TestClient,
+    test_user,
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "voice"},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    conversation_id = created.json()["id"]
+
+    audio = client.post(
+        f"/api/v1/conversations/{conversation_id}/audio",
+        files={"audio": ("clip.m4a", b"fake-audio-bytes", "audio/mp4")},
+        headers=headers,
+    )
+    assert audio.status_code == 200, audio.text
+    data = audio.json()
+    assert data["user_message"]["text"] == "I walked to the market."
+    assert data["user_message"]["modality"] == "voice"
+    assert data["assistant_message"]["modality"] == "voice"

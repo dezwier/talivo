@@ -4,9 +4,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/app_home_tab_index.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Bottom tab bar for [TalivoAppHome] (Create / Cards / Learn / Profile).
+/// Bottom tab bar for [TalivoAppHome] (Create / Cards / Learn / Chat / Profile).
 class AppHomeBottomNav extends StatelessWidget {
   const AppHomeBottomNav({
     super.key,
@@ -47,6 +48,36 @@ class AppHomeBottomNav extends StatelessWidget {
     );
   }
 
+  List<BottomNavigationBarItem> _navItems(AppLocalizations l10n) {
+    return [
+      BottomNavigationBarItem(
+        icon: const Icon(Icons.edit_outlined),
+        activeIcon: _pulseIcon(AppHomeTabIndex.create, Icons.edit),
+        label: l10n.navCreate,
+      ),
+      BottomNavigationBarItem(
+        icon: const Icon(Icons.view_carousel_outlined),
+        activeIcon: _pulseIcon(AppHomeTabIndex.cards, Icons.view_carousel),
+        label: l10n.navCards,
+      ),
+      BottomNavigationBarItem(
+        icon: const Icon(Icons.school_outlined),
+        activeIcon: _pulseIcon(AppHomeTabIndex.learn, Icons.school),
+        label: l10n.navLearn,
+      ),
+      BottomNavigationBarItem(
+        icon: const Icon(Icons.chat_bubble_outline),
+        activeIcon: _pulseIcon(AppHomeTabIndex.chat, Icons.chat_bubble),
+        label: l10n.navChat,
+      ),
+      BottomNavigationBarItem(
+        icon: const Icon(Icons.person_outline),
+        activeIcon: _pulseIcon(AppHomeTabIndex.profile, Icons.person),
+        label: l10n.navProfile,
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
@@ -65,28 +96,7 @@ class AppHomeBottomNav extends StatelessWidget {
             activeColor: theme.colorScheme.onSurface,
             inactiveColor: theme.colorScheme.onSurface.withValues(alpha: 0.75),
             onTap: onTap,
-            items: [
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.edit_outlined),
-                activeIcon: _pulseIcon(0, Icons.edit),
-                label: l10n.navCreate,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.view_carousel_outlined),
-                activeIcon: _pulseIcon(1, Icons.view_carousel),
-                label: l10n.navCards,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.school_outlined),
-                activeIcon: _pulseIcon(2, Icons.school),
-                label: l10n.navLearn,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.person_outline),
-                activeIcon: _pulseIcon(3, Icons.person),
-                label: l10n.navProfile,
-              ),
-            ],
+            items: _navItems(l10n),
           )
         : BottomNavigationBar(
             currentIndex: currentIndex,
@@ -97,28 +107,7 @@ class AppHomeBottomNav extends StatelessWidget {
             unselectedItemColor:
                 theme.colorScheme.onSurface.withValues(alpha: 0.75),
             onTap: onTap,
-            items: [
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.edit_outlined),
-                activeIcon: _pulseIcon(0, Icons.edit),
-                label: l10n.navCreate,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.view_carousel_outlined),
-                activeIcon: _pulseIcon(1, Icons.view_carousel),
-                label: l10n.navCards,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.school_outlined),
-                activeIcon: _pulseIcon(2, Icons.school),
-                label: l10n.navLearn,
-              ),
-              BottomNavigationBarItem(
-                icon: const Icon(Icons.person_outline),
-                activeIcon: _pulseIcon(3, Icons.person),
-                label: l10n.navProfile,
-              ),
-            ],
+            items: _navItems(l10n),
           );
 
     final bottomInset = isIPhoneWithBottomInset
