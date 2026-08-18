@@ -1370,7 +1370,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get chatRecording => 'Opnemen…';
 
   @override
-  String get chatHistory => 'Eerdere gesprekken';
+  String get chatHistory => 'Chatgeschiedenis';
 
   @override
   String get chatNewConversation => 'Nieuw gesprek';

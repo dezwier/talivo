@@ -42,12 +42,12 @@ class _ChatScreenState extends State<ChatScreen> {
   double _keyboardInset = 0;
   bool _nothingRecorded = false;
   Timer? _nothingRecordedTimer;
+  Timer? _keyboardScrollTimer;
 
   @override
   void initState() {
     super.initState();
     _controller = ChatController()..addListener(_onControllerTick);
-    _composerFocus.addListener(_onComposerFocus);
   }
 
   @override
@@ -105,15 +105,24 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  void _noteKeyboardInset(double inset) {
+    final opening = inset > _keyboardInset + 1;
+    _keyboardInset = inset;
+    if (!opening) {
+      _keyboardScrollTimer?.cancel();
+      return;
+    }
+    _keyboardScrollTimer?.cancel();
+    _keyboardScrollTimer = Timer(const Duration(milliseconds: 120), () {
+      if (!mounted) return;
+      _scrollToEnd();
+    });
+  }
+
   void _dismissKeyboard() {
     _pendingFocus = false;
     _composerFocus.unfocus();
     FocusManager.instance.primaryFocus?.unfocus();
-  }
-
-  void _onComposerFocus() {
-    if (!_composerFocus.hasFocus) return;
-    _scrollToEnd(instant: true);
   }
 
   Future<void> _syncLanguage({bool force = false}) async {
@@ -127,11 +136,11 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void dispose() {
     _controller.removeListener(_onControllerTick);
-    _composerFocus.removeListener(_onComposerFocus);
     _composer.dispose();
     _composerFocus.dispose();
     _scroll.dispose();
     _nothingRecordedTimer?.cancel();
+    _keyboardScrollTimer?.cancel();
     _controller.dispose();
     _recorder.dispose();
     super.dispose();
@@ -229,24 +238,12 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-    if (keyboardInset > _keyboardInset) {
-      _scrollToEnd(instant: true);
-    }
-    _keyboardInset = keyboardInset;
+    _noteKeyboardInset(MediaQuery.viewInsetsOf(context).bottom);
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
         final languageMissing =
             _boundLanguage == null || _boundLanguage!.isEmpty;
-        final rawTitle = _controller.active?.title?.trim().isNotEmpty == true
-            ? _controller.active!.title!
-            : l10n.navChat;
-        final level = _controller.active?.cefrLevel;
-        final title =
-            (level != null && level.isNotEmpty && _controller.active != null)
-                ? '$level  ·  $rawTitle'
-                : rawTitle;
         final showThread = _controller.active != null || _controller.starting;
         final showReplyBar = !languageMissing;
         return Column(
@@ -254,7 +251,6 @@ class _ChatScreenState extends State<ChatScreen> {
             Listener(
               onPointerDown: (_) => _dismissKeyboard(),
               child: ChatTitleBar(
-                title: title,
                 conversations: _controller.conversations,
                 activeId: _controller.active?.id,
                 visible: widget.isCurrentTab,

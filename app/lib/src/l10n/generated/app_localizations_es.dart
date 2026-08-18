@@ -1379,7 +1379,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chatRecording => 'Grabando…';
 
   @override
-  String get chatHistory => 'Conversaciones anteriores';
+  String get chatHistory => 'Historial de chat';
 
   @override
   String get chatNewConversation => 'Nueva conversación';

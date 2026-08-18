@@ -587,7 +587,7 @@
   "chatWrite": "Escribir",
   "chatWriteHint": "Escribe un mensaje",
   "chatRecording": "Grabando…",
-  "chatHistory": "Conversaciones anteriores",
+  "chatHistory": "Historial de chat",
   "chatNewConversation": "Nueva conversación",
   "chatNoConversations": "Aún no hay conversaciones",
   "chatUntitled": "Conversación",

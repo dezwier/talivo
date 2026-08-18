@@ -1387,7 +1387,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chatRecording => 'Aufnahme…';
 
   @override
-  String get chatHistory => 'Frühere Gespräche';
+  String get chatHistory => 'Chatverlauf';
 
   @override
   String get chatNewConversation => 'Neues Gespräch';
