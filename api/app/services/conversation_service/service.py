@@ -136,8 +136,9 @@ def _partner_system_instruction(language_code: str, cefr_level: str) -> str:
         f"{guidance} Speak only {name}. Match the learner's CEFR {cefr_level} strictly: "
         "A1 must feel really easy; C2 must feel fully fluent. If you open the conversation, "
         "pick an original topic at this level — never a generic hello. Do not correct "
-        "grammar or vocabulary. Do not switch languages. Do not mention that you are an "
-        "AI or CEFR."
+        "grammar or vocabulary. If the learner hesitates, repeats, or self-corrects, "
+        "reply to their meaning and do not mimic or remark on those disfluencies. "
+        "Do not switch languages. Do not mention that you are an AI or CEFR."
     )
 
 
