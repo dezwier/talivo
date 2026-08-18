@@ -347,9 +347,9 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         key=PlatformConfigKey.MIN_APP_VERSION,
         label="Minimum app version",
         description=(
-            "Clients below this version are blocked until they update. "
-            "Use x.y.z (no build number). Raise this only after the version is live "
-            "on both stores."
+            "Oldest allowed major.minor line (e.g. 1.3.0). Patch releases on the "
+            "same line (1.3.0, 1.3.1) are not blocked. Raise this to 1.4.0 after "
+            "1.4 is live on both stores."
         ),
         value_type="str",
         group="app",
@@ -359,9 +359,9 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         key=PlatformConfigKey.LATEST_APP_VERSION,
         label="Latest app version",
         description=(
-            "Required store version for Android and as an iOS fallback. "
-            "iOS also reads the live App Store version and forces an update when "
-            "that is newer. Set this to the live store version after release."
+            "Current store major.minor line. Clients on an older line (1.3 vs 1.4) "
+            "are blocked; 1.3.x patch builds are not. Set this after the new line "
+            "is live on both stores."
         ),
         value_type="str",
         group="app",

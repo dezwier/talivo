@@ -3,10 +3,13 @@ from pydantic import BaseModel, Field
 
 
 class AppVersionConfigResponse(BaseModel):
-    min_app_version: str = Field(..., description="Clients below this version must update")
+    min_app_version: str = Field(
+        ...,
+        description="Oldest allowed major.minor line; patch (x.y.z) is ignored",
+    )
     latest_app_version: str = Field(
         ...,
-        description="Live store version used as the Android/iOS-fallback required version",
+        description="Current store major.minor line; patch releases are not forced",
     )
     ios_store_url: str
     android_store_url: str
