@@ -7,6 +7,20 @@ import 'package:archipelago/src/features/membership/presentation/widgets/members
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 void main() {
+  test('startListening does not open the store plugin under flutter test', () {
+    expect(
+      () => SubscriptionPurchaseService.startListening(
+        onVerifiedPurchase: ({
+          required String store,
+          required String purchaseToken,
+          required String productId,
+        }) async =>
+            true,
+      ),
+      returnsNormally,
+    );
+  });
+
   test('premium product ids cover monthly and yearly', () {
     expect(kPremiumProductIds, {
       kPremiumMonthlyProductId,
@@ -16,7 +30,7 @@ void main() {
     expect(kPremiumYearlyProductId, 'talivo_premium_yearly');
   });
 
-  test('formatStorePrice uses currencyCode not a hardcoded dollar sign', () {
+  test('formatStorePrice ignores a glued dollar sign when currency is EUR', () {
     final product = ProductDetails(
       id: kPremiumMonthlyProductId,
       title: 'Monthly',
@@ -31,6 +45,22 @@ void main() {
     expect(
       formatted.contains('4.99') || formatted.contains('4,99'),
       isTrue,
+    );
+  });
+
+  test('formatStorePrice prefers euro display over a USD currencyCode', () {
+    final product = ProductDetails(
+      id: kPremiumMonthlyProductId,
+      title: 'Monthly',
+      description: 'Premium monthly',
+      price: '€4,99',
+      rawPrice: 3.99,
+      currencyCode: 'USD',
+      currencySymbol: '\$',
+    );
+    expect(
+      SubscriptionPurchaseService.formatStorePrice(product),
+      '€4,99',
     );
   });
 

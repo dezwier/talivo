@@ -3,6 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:intl/intl.dart';
 
+import 'package:archipelago/src/features/membership/data/store_plugin_env_stub.dart'
+    if (dart.library.io) 'package:archipelago/src/features/membership/data/store_plugin_env_io.dart'
+    as store_plugin_env;
+
 /// Store product id for the monthly premium subscription.
 const String kPremiumMonthlyProductId = 'talivo_premium_monthly';
 
@@ -24,7 +28,7 @@ typedef SubscriptionRegisterCallback = Future<bool> Function({
 
 /// Handles store subscription purchase, restore, and transaction completion.
 class SubscriptionPurchaseService {
-  static final InAppPurchase _inAppPurchase = InAppPurchase.instance;
+  static InAppPurchase get _inAppPurchase => InAppPurchase.instance;
 
   static StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
   static SubscriptionRegisterCallback? _onVerifiedPurchase;
@@ -43,9 +47,21 @@ class SubscriptionPurchaseService {
     return 'google_play';
   }
 
+  /// Store plugin needs a real app process with Flutter bindings.
+  /// `flutter test` constructs [AuthProvider] and would otherwise open
+  /// BillingClient/StoreKit (often as Android, even on Linux CI).
+  static bool get _canUseStorePlugin {
+    if (kIsWeb) return false;
+    if (store_plugin_env.isFlutterTestProcess()) return false;
+    if (kDebugMode && BindingBase.debugBindingType() == null) {
+      return false;
+    }
+    return true;
+  }
+
   /// Check if in-app purchase is available on supported mobile platforms.
   static Future<bool> isAvailable() async {
-    if (kIsWeb) return false;
+    if (!_canUseStorePlugin) return false;
     if (defaultTargetPlatform != TargetPlatform.iOS &&
         defaultTargetPlatform != TargetPlatform.android &&
         defaultTargetPlatform != TargetPlatform.macOS) {
@@ -60,20 +76,25 @@ class SubscriptionPurchaseService {
   }) {
     _onVerifiedPurchase = onVerifiedPurchase;
     if (_purchaseSub != null) return;
-    _purchaseSub = _inAppPurchase.purchaseStream.listen(
-      _onPurchaseUpdates,
-      onError: (Object error, StackTrace stack) {
-        debugPrint('IAP purchaseStream error: $error');
-        _failPending(error);
-      },
-    );
+    if (!_canUseStorePlugin) return;
+    try {
+      _purchaseSub = _inAppPurchase.purchaseStream.listen(
+        _onPurchaseUpdates,
+        onError: (Object error, StackTrace stack) {
+          debugPrint('IAP purchaseStream error: $error');
+          _failPending(error);
+        },
+      );
+    } catch (error) {
+      debugPrint('IAP purchaseStream listen failed: $error');
+    }
   }
 
   /// Load monthly and yearly product details. Missing ids are omitted.
   ///
   /// Each id is queried on its own so one incomplete App Store product does not
-  /// hide the other. Price is formatted from [ProductDetails.currencyCode] and
-  /// [ProductDetails.rawPrice] so a wrong `$` prefix cannot override EUR.
+  /// hide the other. Display price matches the payment sheet when StoreKit
+  /// provides a localized string; a glued `$` on a non-USD product is ignored.
   static Future<Map<String, ProductDetails>> getProductDetails() async {
     final available = await isAvailable();
     if (!available) return {};
@@ -105,19 +126,42 @@ class SubscriptionPurchaseService {
     return null;
   }
 
-  /// Localized store price using the store currency, not a hardcoded symbol.
+  /// Localized store price. Prefers the store display string (matches the
+  /// Apple/Google payment sheet). StoreKit 1 sometimes prefixes `$` while
+  /// `currencyCode` is EUR; in that case format from the ISO code instead.
   static String? formatStorePrice(ProductDetails? product) {
     if (product == null) return null;
-    final code = product.currencyCode.trim().toUpperCase();
-    if (code.isNotEmpty) {
-      try {
-        return NumberFormat.simpleCurrency(name: code).format(product.rawPrice);
-      } catch (_) {
-        // Fall through to the store-provided display string.
-      }
-    }
     final display = product.price.trim();
-    return display.isEmpty ? null : display;
+    final code = product.currencyCode.trim().toUpperCase();
+    final displayLooksUsd = _looksLikeUsdDisplay(display);
+
+    if (displayLooksUsd && code.isNotEmpty && code != 'USD') {
+      return _formatRawPrice(code, product.rawPrice) ?? display;
+    }
+    if (display.isNotEmpty && !displayLooksUsd) {
+      return display;
+    }
+    if (code.isNotEmpty && code != 'USD') {
+      return _formatRawPrice(code, product.rawPrice) ??
+          (display.isEmpty ? null : display);
+    }
+    if (display.isNotEmpty) return display;
+    if (code.isNotEmpty) return _formatRawPrice(code, product.rawPrice);
+    return null;
+  }
+
+  static bool _looksLikeUsdDisplay(String price) {
+    return price.contains('\$') ||
+        price.contains('USD') ||
+        price.contains('US\$');
+  }
+
+  static String? _formatRawPrice(String currencyCode, double rawPrice) {
+    try {
+      return NumberFormat.simpleCurrency(name: currencyCode).format(rawPrice);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Start the purchase flow for [productId]. Completes after backend registration.
