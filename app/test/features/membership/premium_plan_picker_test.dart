@@ -65,6 +65,41 @@ void main() {
     );
   });
 
+  test('formatStorePrice uses euro storefront when StoreKit reports USD dollars',
+      () {
+    final product = ProductDetails(
+      id: kPremiumMonthlyProductId,
+      title: 'Monthly',
+      description: 'Premium monthly',
+      price: '\$4.99',
+      rawPrice: 4.99,
+      currencyCode: 'USD',
+      currencySymbol: '\$',
+    );
+    final formatted = SubscriptionPurchaseService.formatStorePrice(
+      product,
+      storefrontCountryCode: 'BEL',
+    )!;
+    expect(formatted.contains('\$'), isFalse);
+    expect(
+      formatted.contains('4.99') || formatted.contains('4,99'),
+      isTrue,
+    );
+  });
+
+  test('isUserCanceled recognizes a dismissed purchase sheet', () {
+    expect(
+      SubscriptionPurchaseService.isUserCanceled(
+        const PurchaseCanceledException(),
+      ),
+      isTrue,
+    );
+    expect(
+      SubscriptionPurchaseService.isUserCanceled(Exception('network')),
+      isFalse,
+    );
+  });
+
   testWidgets('yearly plan is selected by default and monthly can be chosen', (
     tester,
   ) async {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 /// Account tab: subscription, quota, email/password, sign-in methods, delete actions.
@@ -72,7 +74,9 @@ class SettingsAccountTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isFree = !currentUser.isSubscriber;
+    final liveUser =
+        context.watch<AuthProvider>().currentUser ?? currentUser;
+    final isFree = !liveUser.isSubscriber;
     final l10n = AppLocalizations.of(context)!;
 
     return SingleChildScrollView(

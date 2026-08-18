@@ -188,8 +188,12 @@ class _PremiumComparisonContentState extends State<PremiumComparisonContent> {
       isSuccess = true;
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      message = e.toString().replaceFirst('Exception: ', '').trim();
-      if (message.isEmpty) message = 'Something went wrong. Try again.';
+      if (SubscriptionPurchaseService.isUserCanceled(e)) {
+        message = null;
+      } else {
+        message = e.toString().replaceFirst('Exception: ', '').trim();
+        if (message.isEmpty) message = 'Something went wrong. Try again.';
+      }
     } finally {
       _purchaseTimeoutTimer?.cancel();
       _purchaseTimeoutTimer = null;

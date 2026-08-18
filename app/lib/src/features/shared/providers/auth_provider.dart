@@ -105,4 +105,11 @@ class AuthProvider extends ChangeNotifier {
     fn();
     notifyListeners();
   }
+
+  @visibleForTesting
+  void debugSetCurrentUserForTest(User? user) {
+    _currentUser = user;
+    _isInitializing = false;
+    notifyListeners();
+  }
 }

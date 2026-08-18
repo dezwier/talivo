@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:ui' show Locale, PlatformDispatcher;
+
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
 import 'package:intl/intl.dart';
 
 import 'package:archipelago/src/features/membership/data/store_plugin_env_stub.dart'
@@ -18,6 +21,14 @@ const Set<String> kPremiumProductIds = {
   kPremiumMonthlyProductId,
   kPremiumYearlyProductId,
 };
+
+/// User dismissed the App Store / Play purchase sheet.
+class PurchaseCanceledException implements Exception {
+  const PurchaseCanceledException();
+
+  @override
+  String toString() => 'Purchase canceled';
+}
 
 /// Registers a verified store purchase with the backend. Returns true on success.
 typedef SubscriptionRegisterCallback = Future<bool> Function({
@@ -38,6 +49,18 @@ class SubscriptionPurchaseService {
   static Completer<bool>? _restoreCompleter;
   static Future<bool>? _restoreInFlight;
   static bool _handlingPurchases = false;
+  static String? _storefrontCountryCode;
+
+  static bool get _isApple =>
+      defaultTargetPlatform == TargetPlatform.iOS ||
+      defaultTargetPlatform == TargetPlatform.macOS;
+
+  /// True when [error] is a user-dismissed purchase sheet.
+  static bool isUserCanceled(Object error) {
+    if (error is PurchaseCanceledException) return true;
+    final text = error.toString().toLowerCase();
+    return text.contains('cancel');
+  }
 
   /// Store name sent to POST /auth/subscription.
   static String get storeName {
@@ -99,6 +122,14 @@ class SubscriptionPurchaseService {
   static Future<Map<String, ProductDetails>> getProductDetails() async {
     final available = await isAvailable();
     if (!available) return {};
+    if (_isApple) {
+      try {
+        _storefrontCountryCode = await Storefront().countryCode();
+        debugPrint('IAP storefront country=$_storefrontCountryCode');
+      } catch (error) {
+        debugPrint('IAP storefront lookup failed: $error');
+      }
+    }
     final byId = <String, ProductDetails>{};
     for (final productId in kPremiumProductIds) {
       final response = await _inAppPurchase.queryProductDetails({productId});
@@ -128,27 +159,84 @@ class SubscriptionPurchaseService {
   }
 
   /// Localized store price. Prefers the store display string (matches the
-  /// Apple/Google payment sheet). StoreKit 1 sometimes prefixes `$` while
-  /// `currencyCode` is EUR; in that case format from the ISO code instead.
-  static String? formatStorePrice(ProductDetails? product) {
+  /// Apple/Google payment sheet). StoreKit often reports `$` / USD while the
+  /// sheet is EUR; then format from the storefront or device currency.
+  static String? formatStorePrice(
+    ProductDetails? product, {
+    Locale? locale,
+    String? storefrontCountryCode,
+  }) {
     if (product == null) return null;
     final display = product.price.trim();
     final code = product.currencyCode.trim().toUpperCase();
+    final symbol = product.currencySymbol.trim();
     final displayLooksUsd = _looksLikeUsdDisplay(display);
+    final resolvedLocale = locale ?? PlatformDispatcher.instance.locale;
+    final storefront = (storefrontCountryCode ?? _storefrontCountryCode)
+        ?.trim()
+        .toUpperCase();
 
-    if (displayLooksUsd && code.isNotEmpty && code != 'USD') {
-      return _formatRawPrice(code, product.rawPrice) ?? display;
-    }
     if (display.isNotEmpty && !displayLooksUsd) {
       return display;
     }
-    if (code.isNotEmpty && code != 'USD') {
-      return _formatRawPrice(code, product.rawPrice) ??
-          (display.isEmpty ? null : display);
+
+    final effectiveCode = _effectiveCurrencyCode(
+      reportedCode: code,
+      symbol: symbol,
+      displayLooksUsd: displayLooksUsd,
+      locale: resolvedLocale,
+      storefrontCountryCode: storefront,
+    );
+    if (displayLooksUsd &&
+        effectiveCode.isNotEmpty &&
+        effectiveCode != 'USD') {
+      return _formatRawPrice(effectiveCode, product.rawPrice) ?? display;
     }
     if (display.isNotEmpty) return display;
-    if (code.isNotEmpty) return _formatRawPrice(code, product.rawPrice);
+    if (effectiveCode.isNotEmpty) {
+      return _formatRawPrice(effectiveCode, product.rawPrice);
+    }
     return null;
+  }
+
+  static String _effectiveCurrencyCode({
+    required String reportedCode,
+    required String symbol,
+    required bool displayLooksUsd,
+    required Locale locale,
+    required String? storefrontCountryCode,
+  }) {
+    if (reportedCode.isNotEmpty && reportedCode != 'USD') return reportedCode;
+    if (symbol.contains('€')) return 'EUR';
+    final fromStorefront = _currencyForStorefront(storefrontCountryCode);
+    if (fromStorefront != null) return fromStorefront;
+    if (displayLooksUsd) {
+      final fromLocale = _currencyForLocale(locale);
+      if (fromLocale != null && fromLocale != 'USD') return fromLocale;
+    }
+    return reportedCode;
+  }
+
+  static const Set<String> _euroStorefronts = {
+    'AUT', 'BEL', 'CYP', 'DEU', 'ESP', 'EST', 'FIN', 'FRA', 'GRC',
+    'IRL', 'ITA', 'LTU', 'LUX', 'LVA', 'MLT', 'NLD', 'PRT', 'SVK', 'SVN',
+  };
+
+  static String? _currencyForStorefront(String? countryCode) {
+    if (countryCode == null || countryCode.isEmpty) return null;
+    if (_euroStorefronts.contains(countryCode)) return 'EUR';
+    if (countryCode == 'USA') return 'USD';
+    return null;
+  }
+
+  static String? _currencyForLocale(Locale locale) {
+    try {
+      return NumberFormat.simpleCurrency(locale: locale.toString())
+          .currencyName
+          ?.toUpperCase();
+    } catch (_) {
+      return null;
+    }
   }
 
   static bool _looksLikeUsdDisplay(String price) {
@@ -181,16 +269,48 @@ class SubscriptionPurchaseService {
     _purchaseCompleter = Completer<void>();
     _pendingProductId = productId;
     try {
-      await _inAppPurchase.buyNonConsumable(
-        purchaseParam: PurchaseParam(productDetails: product),
-      );
-      await _purchaseCompleter!.future.timeout(
-        const Duration(minutes: 5),
-        onTimeout: () => throw Exception('Purchase timed out'),
-      );
+      if (_isApple) {
+        await _purchaseOnAppStore(productId);
+      } else {
+        await _inAppPurchase.buyNonConsumable(
+          purchaseParam: PurchaseParam(productDetails: product),
+        );
+        await _purchaseCompleter!.future.timeout(
+          const Duration(minutes: 5),
+          onTimeout: () => throw Exception('Purchase timed out'),
+        );
+      }
     } finally {
       _pendingProductId = null;
       _purchaseCompleter = null;
+    }
+  }
+
+  /// StoreKit 2 closes the sheet before `purchaseStream` runs. Cancel never
+  /// emits an update, so [buyNonConsumable] returning is not enough — inspect
+  /// the SK2 result or the button stays spinning.
+  static Future<void> _purchaseOnAppStore(String productId) async {
+    final SK2ProductPurchaseResult result;
+    try {
+      result = await SK2Product.purchase(productId);
+    } catch (error) {
+      if (isUserCanceled(error)) {
+        throw const PurchaseCanceledException();
+      }
+      rethrow;
+    }
+    switch (result) {
+      case SK2ProductPurchaseResult.userCancelled:
+        throw const PurchaseCanceledException();
+      case SK2ProductPurchaseResult.pending:
+        return;
+      case SK2ProductPurchaseResult.unverified:
+        throw Exception('Could not verify the purchase.');
+      case SK2ProductPurchaseResult.success:
+        await _purchaseCompleter!.future.timeout(
+          const Duration(minutes: 5),
+          onTimeout: () => throw Exception('Purchase timed out'),
+        );
     }
   }
 
@@ -283,7 +403,10 @@ class SubscriptionPurchaseService {
         if (purchase.pendingCompletePurchase) {
           await _inAppPurchase.completePurchase(purchase);
         }
-        _failPending(Exception('Purchase canceled'), productId: purchase.productID);
+        _failPending(
+          const PurchaseCanceledException(),
+          productId: purchase.productID,
+        );
         break;
       case PurchaseStatus.pending:
         break;
