@@ -144,3 +144,50 @@ def test_upsert_app_store_subscription_updates_existing_row(db_session):
     assert sub1.id == sub2.id
     assert sub2.store == "app_store"
     assert sub2.store_subscription_id == "tx-2"
+
+
+def test_upsert_app_store_restore_does_not_clear_admin_revoke(db_session):
+    """Restore/upsert without clear_revoke must leave an admin revoke in place."""
+    session = db_session
+    user = _create_user(session, "revoked_apple_user", "revoked_apple@example.com")
+    expires = datetime.now(timezone.utc) + timedelta(days=30)
+    sub = upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-revoked",
+        product_id="talivo_premium_monthly",
+        expires_at_utc=expires,
+        status="active",
+    )
+    session.commit()
+    now = datetime.now(timezone.utc)
+    sub.revoked_at_utc = now
+    session.add(sub)
+    session.commit()
+
+    restored = upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-revoked",
+        product_id="talivo_premium_monthly",
+        expires_at_utc=expires,
+        status="active",
+    )
+    session.commit()
+    session.refresh(restored)
+    assert restored.revoked_at_utc is not None
+    assert is_user_subscriber(session, user.id) is False
+
+    purchased = upsert_app_store_subscription(
+        session,
+        user_id=user.id,
+        original_transaction_id="tx-revoked",
+        product_id="talivo_premium_monthly",
+        expires_at_utc=expires,
+        status="active",
+        clear_revoke=True,
+    )
+    session.commit()
+    session.refresh(purchased)
+    assert purchased.revoked_at_utc is None
+    assert is_user_subscriber(session, user.id) is True

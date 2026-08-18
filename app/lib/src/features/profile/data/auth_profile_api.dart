@@ -214,6 +214,7 @@ class AuthProfileApi {
     required String store,
     required String purchaseToken,
     String productId = 'premium',
+    bool isRestore = false,
   }) async {
     try {
       final data = await ApiClient().post(
@@ -222,6 +223,7 @@ class AuthProfileApi {
           'store': store,
           'purchase_token': purchaseToken,
           'product_id': productId,
+          'is_restore': isRestore,
         },
       ) as Map<String, dynamic>;
       return {

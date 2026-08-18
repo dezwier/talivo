@@ -59,11 +59,13 @@ class AuthProvider extends ChangeNotifier {
         required String store,
         required String purchaseToken,
         required String productId,
+        required bool isRestore,
       }) async {
         final result = await registerSubscriptionFromPurchase(
           store: store,
           purchaseToken: purchaseToken,
           productId: productId,
+          isRestore: isRestore,
         );
         return result['success'] == true;
       },

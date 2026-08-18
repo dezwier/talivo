@@ -25,6 +25,9 @@ async def register_subscription(
     session: Session = Depends(get_session),
 ):
     """Register subscription and upsert subscription record after store verification."""
+    # Only an explicit new purchase may undo admin revoke. Restore and older
+    # clients omit/true this flag so TestFlight relaunch cannot re-grant Premium.
+    clear_revoke = body.is_restore is False
     if body.store == "google_play":
         try:
             info = verify_google_play_subscription(
@@ -41,6 +44,7 @@ async def register_subscription(
             product_id=product_id,
             expires_at_utc=info.expires_at_utc,
             status=info.status,
+            clear_revoke=clear_revoke,
         )
     elif body.store == "app_store":
         try:
@@ -59,6 +63,7 @@ async def register_subscription(
             product_id=product_id,
             expires_at_utc=info.expires_at_utc,
             status=info.status,
+            clear_revoke=clear_revoke,
         )
     else:
         raise HTTPException(

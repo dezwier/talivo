@@ -14,6 +14,7 @@ void main() {
           required String store,
           required String purchaseToken,
           required String productId,
+          required bool isRestore,
         }) async =>
             true,
       ),
