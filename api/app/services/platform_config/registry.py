@@ -8,6 +8,9 @@ from typing import Any, Callable, Literal, Optional
 from app.core.config import settings
 from app.services.platform_config.exercise_defaults import default_exercise_flows
 
+# Gemini 3.1 Flash Image (Nano Banana 2). Imagen 4 Ultra was retired by Google.
+DEFAULT_GEMINI_IMAGE_MODEL = "gemini-3.1-flash-image"
+
 ConfigValueType = Literal["int", "float", "str", "json"]
 ConfigGroup = Literal["quotas", "ai", "notifications", "exercise", "srs", "languages", "crons", "app"]
 
@@ -164,10 +167,10 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
     PlatformConfigKey.GEMINI_IMAGE_MODEL: PlatformConfigMeta(
         key=PlatformConfigKey.GEMINI_IMAGE_MODEL,
         label="Image model",
-        description="Imagen model id for concept image generation (e.g. imagen-4.0-ultra-generate-001).",
+        description="Gemini image model id for concept image generation (e.g. gemini-3.1-flash-image).",
         value_type="str",
         group="ai",
-        default_factory=lambda: "imagen-4.0-ultra-generate-001",
+        default_factory=lambda: DEFAULT_GEMINI_IMAGE_MODEL,
     ),
     PlatformConfigKey.GEMINI_TEMPERATURE: PlatformConfigMeta(
         key=PlatformConfigKey.GEMINI_TEMPERATURE,

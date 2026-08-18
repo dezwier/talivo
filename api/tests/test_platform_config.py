@@ -29,7 +29,7 @@ from app.services.platform_config import (
     reset_cache_for_tests,
 )
 from app.services.platform_config.service import _DEFAULT_GRAMMAR_ARTICLE_MODEL
-from app.services.platform_config.registry import REGISTRY
+from app.services.platform_config.registry import DEFAULT_GEMINI_IMAGE_MODEL, REGISTRY
 from app.services.language_availability_service import get_enabled_language_codes
 
 
@@ -234,7 +234,33 @@ def test_grammar_breakdown_model_inherits_default_gemini_model():
 
 def test_gemini_image_model_default():
     reset_cache_for_tests()
-    assert get_gemini_image_model() == "imagen-4.0-ultra-generate-001"
+    assert get_gemini_image_model() == DEFAULT_GEMINI_IMAGE_MODEL
+
+
+def test_retired_imagen_override_resolves_to_gemini_image_model():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        apply_patch(
+            session,
+            {PlatformConfigKey.GEMINI_IMAGE_MODEL.value: "imagen-4.0-ultra-generate-001"},
+            admin_user_id=admin_id,
+        )
+    reset_cache_for_tests()
+    assert get_gemini_image_model() == DEFAULT_GEMINI_IMAGE_MODEL
+
+
+def test_validate_accepts_gemini_flash_image_model():
+    reset_cache_for_tests()
+    with Session(engine) as session:
+        _, admin_id = _admin_headers(session)
+        apply_patch(
+            session,
+            {PlatformConfigKey.GEMINI_IMAGE_MODEL.value: "gemini-3.1-flash-image"},
+            admin_user_id=admin_id,
+        )
+    reset_cache_for_tests()
+    assert get_gemini_image_model() == "gemini-3.1-flash-image"
 
 
 def test_admin_grammar_article_model_shows_resolved_effective(client: TestClient):
@@ -253,7 +279,7 @@ def test_admin_grammar_article_model_shows_resolved_effective(client: TestClient
     assert breakdown_model["resolved_effective"] == get_gemini_model()
 
 
-def test_validate_rejects_invalid_imagen_model():
+def test_validate_rejects_non_image_gemini_model():
     reset_cache_for_tests()
     with Session(engine) as session:
         _, admin_id = _admin_headers(session)
