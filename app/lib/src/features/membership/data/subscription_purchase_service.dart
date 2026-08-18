@@ -24,6 +24,7 @@ typedef SubscriptionRegisterCallback = Future<bool> Function({
   required String store,
   required String purchaseToken,
   required String productId,
+  required bool isRestore,
 });
 
 /// Handles store subscription purchase, restore, and transaction completion.
@@ -253,6 +254,7 @@ class SubscriptionPurchaseService {
           store: storeName,
           purchaseToken: token,
           productId: purchase.productID,
+          isRestore: purchase.status == PurchaseStatus.restored,
         );
         if (ok) {
           if (purchase.pendingCompletePurchase) {

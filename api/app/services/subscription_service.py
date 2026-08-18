@@ -133,11 +133,15 @@ def upsert_google_play_subscription(
     product_id: str = "premium",
     expires_at_utc: Optional[datetime] = None,
     status: str = "active",
+    *,
+    clear_revoke: bool = False,
 ) -> Subscription:
     """
     Create or update a Google Play subscription row for the user.
     Caller must commit. When called from POST /auth/subscription, expires_at_utc and status
     come from Google Play API verification. If expires_at_utc is None (e.g. tests), uses now + 31 days.
+
+    Restore must not undo an admin revoke. A new purchase can pass clear_revoke=True.
     """
     now = datetime.now(timezone.utc)
     expiry = expires_at_utc if expires_at_utc is not None else now + timedelta(days=31)
@@ -152,7 +156,8 @@ def upsert_google_play_subscription(
         existing.product_id = product_id
         existing.status = status
         existing.expires_at_utc = expiry
-        existing.revoked_at_utc = None
+        if clear_revoke:
+            existing.revoked_at_utc = None
         existing.updated_at = now
         session.add(existing)
         session.flush()
@@ -181,10 +186,14 @@ def upsert_app_store_subscription(
     product_id: str = "premium",
     expires_at_utc: Optional[datetime] = None,
     status: str = "active",
+    *,
+    clear_revoke: bool = False,
 ) -> Subscription:
     """
     Create or update an App Store subscription row for the user.
     Caller must commit. If expires_at_utc is None (e.g. tests), uses now + 31 days.
+
+    Restore must not undo an admin revoke. A new purchase can pass clear_revoke=True.
     """
     now = datetime.now(timezone.utc)
     expiry = expires_at_utc if expires_at_utc is not None else now + timedelta(days=31)
@@ -199,7 +208,8 @@ def upsert_app_store_subscription(
         existing.product_id = product_id
         existing.status = status
         existing.expires_at_utc = expiry
-        existing.revoked_at_utc = None
+        if clear_revoke:
+            existing.revoked_at_utc = None
         existing.updated_at = now
         session.add(existing)
         session.flush()

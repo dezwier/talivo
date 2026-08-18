@@ -390,6 +390,7 @@ extension AuthProviderProfile on AuthProvider {
     required String store,
     required String purchaseToken,
     String productId = 'premium',
+    bool isRestore = false,
   }) async {
     if (_currentUser == null) {
       return {'success': false, 'message': 'No user logged in'};
@@ -399,6 +400,7 @@ extension AuthProviderProfile on AuthProvider {
         store: store,
         purchaseToken: purchaseToken,
         productId: productId,
+        isRestore: isRestore,
       );
       if (result['success'] == true && result['user'] != null) {
         final user = result['user'] as User;

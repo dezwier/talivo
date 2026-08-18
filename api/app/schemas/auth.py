@@ -101,6 +101,11 @@ class RegisterSubscriptionRequest(BaseModel):
     store: str = Field(..., description="google_play | app_store")
     purchase_token: str = Field(..., min_length=1, description="Purchase token (Google) or transaction ID (Apple)")
     product_id: str = Field(default="premium", max_length=64, description="Product ID from the store (e.g. talivo_premium_monthly)")
+    is_restore: Optional[bool] = Field(
+        default=None,
+        description="True for StoreKit/Play restore. False for a new purchase. "
+        "Omitted (older clients) is treated as restore so admin revoke stays in effect.",
+    )
 
 
 class UpdateUserLanguagesRequest(BaseModel):
