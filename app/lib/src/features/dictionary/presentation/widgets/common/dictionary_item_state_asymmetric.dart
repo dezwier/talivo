@@ -38,22 +38,12 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
     );
     final bh = backHeight ?? _asymBackIntrinsicHeight;
     if (fh == null || bh == null) return _asymExpandChromeLatched;
-    final overflow = bh - fh;
-    const hideSlack = 8.0;
-    final showAt =
-        _DictionaryItemWidgetState._kAsymExpandChromeOverflowThreshold;
-    if (_asymExpandChromeLatched) {
-      if (overflow < -hideSlack) {
-        _asymExpandChromeLatched = false;
-        return false;
-      }
-      return true;
-    }
-    if (overflow > showAt) {
-      _asymExpandChromeLatched = true;
-      return true;
-    }
-    return false;
+    _asymExpandChromeLatched = nextStickyOverflowFlag(
+      latched: _asymExpandChromeLatched,
+      overflow: bh - fh,
+      showAt: _DictionaryItemWidgetState._kAsymExpandChromeOverflowThreshold,
+    );
+    return _asymExpandChromeLatched;
   }
 
   double? _renderBoxHeight(GlobalKey key) {

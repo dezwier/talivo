@@ -458,35 +458,29 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxW = constraints.maxWidth;
-        final fitsInline = _explanationBilingualTitlesFitOnOneLine(
-          context,
-          maxWidth: maxW,
-          separatorStyle: baseStyle.copyWith(
-            color: neutral.withValues(alpha: 0.55),
-          ),
-          learningSpans: learningSpans,
-          nativeSpans: nativeSpans,
-          flagSize: syncedFlagSize,
+        final sepStyle = baseStyle.copyWith(
+          color: neutral.withValues(alpha: 0.55),
         );
-        final fitsComfortably = maxW > 12 &&
-            _explanationBilingualTitlesFitOnOneLine(
-              context,
-              maxWidth: maxW - 12,
-              separatorStyle: baseStyle.copyWith(
-                color: neutral.withValues(alpha: 0.55),
+        _explanationBilingualInlineLatched = nextStickyBilingualInline(
+          latched: _explanationBilingualInlineLatched,
+          fitsInline: _explanationBilingualTitlesFitOnOneLine(
+            context,
+            maxWidth: maxW,
+            separatorStyle: sepStyle,
+            learningSpans: learningSpans,
+            nativeSpans: nativeSpans,
+            flagSize: syncedFlagSize,
+          ),
+          fitsComfortably: maxW > 12 &&
+              _explanationBilingualTitlesFitOnOneLine(
+                context,
+                maxWidth: maxW - 12,
+                separatorStyle: sepStyle,
+                learningSpans: learningSpans,
+                nativeSpans: nativeSpans,
+                flagSize: syncedFlagSize,
               ),
-              learningSpans: learningSpans,
-              nativeSpans: nativeSpans,
-              flagSize: syncedFlagSize,
-            );
-        if (_explanationBilingualInlineLatched) {
-          if (!fitsInline) {
-            _explanationBilingualInlineLatched = false;
-          }
-        } else if (fitsComfortably) {
-          _explanationBilingualInlineLatched = true;
-        }
-
+        );
         if (_explanationBilingualInlineLatched) {
           return _buildExplanationBilingualInlineRow(
             context: context,
