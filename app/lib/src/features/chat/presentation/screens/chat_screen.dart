@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -6,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:record/record.dart';
 import 'package:archipelago/src/features/chat/data/chat_recording_quality.dart';
+import 'package:archipelago/src/features/chat/domain/chat_opener.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_action_buttons.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_message_bubble.dart';
@@ -36,11 +39,15 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _boundLanguage;
   bool _pendingFocus = false;
   int _scrollSignature = 0;
+  double _keyboardInset = 0;
+  bool _nothingRecorded = false;
+  Timer? _nothingRecordedTimer;
 
   @override
   void initState() {
     super.initState();
     _controller = ChatController()..addListener(_onControllerTick);
+    _composerFocus.addListener(_onComposerFocus);
   }
 
   @override
@@ -56,6 +63,8 @@ class _ChatScreenState extends State<ChatScreen> {
     super.didUpdateWidget(oldWidget);
     if (widget.isCurrentTab && !oldWidget.isCurrentTab) {
       _syncLanguage(force: true);
+    } else if (!widget.isCurrentTab && oldWidget.isCurrentTab) {
+      _dismissKeyboard();
     }
   }
 
@@ -79,15 +88,35 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  void _scrollToEnd() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+  void _scrollToEnd({int afterMs = 0}) {
+    void run() {
       if (!mounted || !_scroll.hasClients) return;
       _scroll.animateTo(
         _scroll.position.maxScrollExtent,
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
       );
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (afterMs <= 0) {
+        run();
+        return;
+      }
+      Future<void>.delayed(Duration(milliseconds: afterMs), run);
     });
+  }
+
+  void _dismissKeyboard() {
+    _pendingFocus = false;
+    _composerFocus.unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
+  }
+
+  void _onComposerFocus() {
+    if (!_composerFocus.hasFocus) return;
+    _scrollToEnd();
+    _scrollToEnd(afterMs: 360);
   }
 
   Future<void> _syncLanguage({bool force = false}) async {
@@ -101,9 +130,11 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void dispose() {
     _controller.removeListener(_onControllerTick);
+    _composerFocus.removeListener(_onComposerFocus);
     _composer.dispose();
     _composerFocus.dispose();
     _scroll.dispose();
+    _nothingRecordedTimer?.cancel();
     _controller.dispose();
     _recorder.dispose();
     super.dispose();
@@ -139,6 +170,7 @@ class _ChatScreenState extends State<ChatScreen> {
       }
       return;
     }
+    _hideNothingRecorded();
     if (kIsWeb) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.chatMicUnavailable)),
@@ -174,11 +206,18 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _showNothingRecorded() {
+    _nothingRecordedTimer?.cancel();
     if (!mounted) return;
-    final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.chatNothingRecorded)),
-    );
+    setState(() => _nothingRecorded = true);
+    _nothingRecordedTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _nothingRecorded = false);
+    });
+  }
+
+  void _hideNothingRecorded() {
+    _nothingRecordedTimer?.cancel();
+    if (!_nothingRecorded || !mounted) return;
+    setState(() => _nothingRecorded = false);
   }
 
   Future<void> _onWrite() async {
@@ -190,13 +229,20 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _composerFocus.requestFocus();
+      _scrollToEnd();
+      _scrollToEnd(afterMs: 360);
     });
   }
 
   Future<void> _onSpeakStart() async {
     _pendingFocus = false;
     _composerFocus.unfocus();
+    final userFirst = _controller.selectedOpener == ChatOpener.userFirst;
     await _controller.startConversation(ChatReplyModality.voice);
+    if (!mounted || _controller.active == null || !userFirst) return;
+    if (!_controller.recording && !_controller.sending) {
+      await _toggleRecording();
+    }
   }
 
   @override
@@ -205,43 +251,67 @@ class _ChatScreenState extends State<ChatScreen> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
+        final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+        if (keyboardInset > _keyboardInset + 8) {
+          _scrollToEnd();
+          _scrollToEnd(afterMs: 360);
+        }
+        _keyboardInset = keyboardInset;
         final languageMissing =
             _boundLanguage == null || _boundLanguage!.isEmpty;
-        final title = _controller.active?.title?.trim().isNotEmpty == true
+        final rawTitle = _controller.active?.title?.trim().isNotEmpty == true
             ? _controller.active!.title!
             : l10n.navChat;
+        final level = _controller.active?.cefrLevel;
+        final title =
+            (level != null && level.isNotEmpty && _controller.active != null)
+                ? '$level  ·  $rawTitle'
+                : rawTitle;
         final showThread = _controller.active != null || _controller.starting;
         final showReplyBar =
             !languageMissing && (showThread || _controller.showComposer);
         return Column(
           children: [
-            ChatTitleBar(
-              title: title,
-              conversations: _controller.conversations,
-              activeId: _controller.active?.id,
-              visible: widget.isCurrentTab,
-              onNew: _controller.closeActive,
-              onSelect: _controller.openConversation,
+            Listener(
+              onPointerDown: (_) => _dismissKeyboard(),
+              child: ChatTitleBar(
+                title: title,
+                conversations: _controller.conversations,
+                activeId: _controller.active?.id,
+                visible: widget.isCurrentTab,
+                onNew: _controller.closeActive,
+                onSelect: _controller.openConversation,
+              ),
             ),
             if (_controller.errorMessage != null)
-              Material(
-                color: Theme.of(context).colorScheme.errorContainer,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(
-                    _controller.errorMessage!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onErrorContainer,
+              Listener(
+                onPointerDown: (_) => _dismissKeyboard(),
+                child: Material(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      _controller.errorMessage!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
                     ),
                   ),
                 ),
               ),
-            Expanded(child: _buildBody(l10n, languageMissing, showThread)),
+            Expanded(
+              child: Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (_) => _dismissKeyboard(),
+                child: _buildBody(l10n, languageMissing, showThread),
+              ),
+            ),
             if (showReplyBar && _controller.active != null)
               ChatReplyBar(
                 showComposer: _controller.showComposer,
                 recording: _controller.recording,
                 sending: _controller.sending,
+                nothingRecorded: _nothingRecorded,
                 controller: _composer,
                 focusNode: _composerFocus,
                 onMic: _toggleRecording,
@@ -282,17 +352,25 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!showThread) {
       return ChatInitiateButtons(
         enabled: !_controller.sending,
+        selectedCefr: _controller.selectedCefr,
+        onCefrChanged: _controller.setSelectedCefr,
+        selectedOpener: _controller.selectedOpener,
+        onOpenerChanged: _controller.setSelectedOpener,
         onSpeak: _onSpeakStart,
         onWrite: _onWrite,
       );
     }
     final messages = _controller.active?.messages ?? const [];
+    final waitingForAgent = _controller.awaitingReply ||
+        (_controller.starting &&
+            _controller.selectedOpener == ChatOpener.agentTopic);
     final extra = (_controller.transcribing ? 1 : 0) +
-        (_controller.awaitingReply || _controller.starting ? 1 : 0) +
+        (waitingForAgent ? 1 : 0) +
         (_controller.loadingConversation && messages.isEmpty ? 2 : 0);
     return ListView.builder(
       controller: _scroll,
-      padding: const EdgeInsets.only(top: 8, bottom: 8),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.fromLTRB(0, 8, 0, 20),
       itemCount: messages.length + extra,
       itemBuilder: (context, index) {
         if (index < messages.length) {

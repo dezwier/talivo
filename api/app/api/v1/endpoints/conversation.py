@@ -76,6 +76,8 @@ def start_conversation(
             current_user,
             language_code=body.language_code,
             modality=body.modality,
+            cefr_level=body.cefr_level,
+            opener=body.opener,
         )
     except ValueError as exc:
         raise ValidationError(str(exc)) from exc

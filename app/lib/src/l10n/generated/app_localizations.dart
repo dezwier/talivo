@@ -2550,6 +2550,36 @@ abstract class AppLocalizations {
   /// **'Start a conversation'**
   String get chatStartPrompt;
 
+  /// No description provided for @chatLevelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A1 is very easy. C2 is fluent.'**
+  String get chatLevelHint;
+
+  /// No description provided for @chatOpenerUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Start speaking'**
+  String get chatOpenerUser;
+
+  /// No description provided for @chatOpenerAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Let agent choose a topic'**
+  String get chatOpenerAgent;
+
+  /// No description provided for @chatOpenerUserHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You send the first message.'**
+  String get chatOpenerUserHint;
+
+  /// No description provided for @chatOpenerAgentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent opens with an original topic at your level.'**
+  String get chatOpenerAgentHint;
+
   /// No description provided for @chatSpeak.
   ///
   /// In en, this message translates to:
@@ -2619,7 +2649,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatNothingRecorded.
   ///
   /// In en, this message translates to:
-  /// **'Nothing was recorded. Speak or write to continue.'**
+  /// **'Nothing recorded'**
   String get chatNothingRecorded;
 
   /// No description provided for @navProfile.

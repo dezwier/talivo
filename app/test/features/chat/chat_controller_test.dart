@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/chat/data/chat_service.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
+import 'package:archipelago/src/features/chat/domain/chat_opener.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
 
 AiMessage _msg({
@@ -32,6 +33,8 @@ class _FakeChatService extends ChatService {
   int textCalls = 0;
   int audioCalls = 0;
   int replyCalls = 0;
+  String? lastCefrLevel;
+  String? lastOpener;
   Completer<AiMessageTurn>? pendingText;
   Completer<AiUserTurn>? pendingAudio;
   Completer<AiAssistantTurn>? pendingReply;
@@ -46,29 +49,35 @@ class _FakeChatService extends ChatService {
   Future<AiConversationDetail> createConversation({
     required String languageCode,
     required String modality,
+    required String cefrLevel,
+    required String opener,
   }) async {
     createCalls += 1;
+    lastCefrLevel = cefrLevel;
+    lastOpener = opener;
+    final agentOpens = opener != 'user';
     detail = AiConversationDetail(
       id: 1,
       languageCode: languageCode,
-      cefrLevel: 'B1',
-      title: 'Hello there',
+      cefrLevel: cefrLevel,
+      title: agentOpens ? 'Hello there' : null,
       createdAt: DateTime.utc(2026, 1, 1),
       updatedAt: DateTime.utc(2026, 1, 1),
       messages: [
-        _msg(
-            id: 10,
-            role: 'assistant',
-            text: 'Hello there',
-            modality: modality,
-            seq: 1),
+        if (agentOpens)
+          _msg(
+              id: 10,
+              role: 'assistant',
+              text: 'Hello there',
+              modality: modality,
+              seq: 1),
       ],
     );
     summaries.add(
       AiConversationSummary(
         id: 1,
         languageCode: languageCode,
-        cefrLevel: 'B1',
+        cefrLevel: cefrLevel,
         title: 'Hello there',
         updatedAt: DateTime.utc(2026, 1, 1),
         preview: 'Hello there',
@@ -174,6 +183,9 @@ void main() {
     await controller.startConversation(ChatReplyModality.text);
 
     expect(service.createCalls, 1);
+    expect(service.lastCefrLevel, 'B1');
+    expect(service.lastOpener, 'agent');
+    expect(controller.active?.cefrLevel, 'B1');
     expect(controller.active?.messages, hasLength(1));
     expect(controller.active?.messages.first.role, 'assistant');
 
@@ -254,5 +266,33 @@ void main() {
     expect(service.audioCalls, 0);
     expect(controller.transcribing, isFalse);
     expect(controller.errorMessage, isNull);
+  });
+
+  test('startConversation stores the selected CEFR level', () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    controller.setSelectedCefr('A1');
+    await controller.startConversation(ChatReplyModality.text);
+
+    expect(service.lastCefrLevel, 'A1');
+    expect(controller.active?.cefrLevel, 'A1');
+    expect(controller.selectedCefr, 'A1');
+  });
+
+  test('user-first start creates an empty thread', () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    controller.setSelectedOpener(ChatOpener.userFirst);
+    await controller.startConversation(ChatReplyModality.text);
+
+    expect(service.lastOpener, 'user');
+    expect(controller.active?.messages, isEmpty);
+    expect(controller.showComposer, isTrue);
   });
 }

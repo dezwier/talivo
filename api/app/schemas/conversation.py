@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 class ConversationCreateRequest(BaseModel):
     language_code: str = Field(..., min_length=2, max_length=2)
     modality: Literal["text", "voice"] = "text"
+    cefr_level: Literal["A1", "A2", "B1", "B2", "C1", "C2"] = "B1"
+    opener: Literal["user", "agent"] = "agent"
 
 
 class MessageCreateRequest(BaseModel):

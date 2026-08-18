@@ -25,14 +25,23 @@ from app.services.prompt_service import LANGUAGE_CODE_TO_NAME
 
 logger = logging.getLogger(__name__)
 
+CEFR_LEVELS = ("A1", "A2", "B1", "B2", "C1", "C2")
 DEFAULT_CEFR_LEVEL = "B1"
+OPENER_USER = "user"
+OPENER_AGENT = "agent"
+OPENERS = (OPENER_USER, OPENER_AGENT)
+DEFAULT_OPENER = OPENER_AGENT
 HISTORY_LIMIT = 20
 TITLE_MAX_LEN = 60
 ROLE_USER = "user"
 ROLE_ASSISTANT = "assistant"
 MODALITY_TEXT = "text"
 MODALITY_VOICE = "voice"
-KICKOFF_USER_TEXT = "Begin the conversation now."
+KICKOFF_USER_TEXT = (
+    "Open the conversation now. Invent one original, concrete topic that fits this "
+    "learner's level — a small scene, a choice, a curious detail. Do not greet. "
+    "Do not ask how they are. Ask one engaging question about that topic."
+)
 
 _AUDIO_MIME_ALIASES = {
     "audio/mp4": "audio/mp4",
@@ -60,6 +69,20 @@ def _normalize_modality(raw: Optional[str]) -> str:
     return value
 
 
+def _normalize_cefr(raw: Optional[str]) -> str:
+    value = (raw or DEFAULT_CEFR_LEVEL).strip().upper()
+    if value not in CEFR_LEVELS:
+        raise ValidationError("cefr_level must be A1, A2, B1, B2, C1, or C2")
+    return value
+
+
+def _normalize_opener(raw: Optional[str]) -> str:
+    value = (raw or DEFAULT_OPENER).strip().lower()
+    if value not in OPENERS:
+        raise ValidationError("opener must be 'user' or 'agent'")
+    return value
+
+
 def _language_name(code: str) -> str:
     return LANGUAGE_CODE_TO_NAME.get(code, code.upper())
 
@@ -71,14 +94,50 @@ def _title_from_text(text: str) -> str:
     return compact[: TITLE_MAX_LEN - 1].rstrip() + "…"
 
 
+_CEFR_GUIDANCE = {
+    "A1": (
+        "Difficulty: CEFR A1, complete beginner. Use only the most common everyday "
+        "words. Very short sentences of about 3–8 words. Present tense only. One idea "
+        "per sentence. Ask simple what/who/where or yes/no questions. Maximum 2 short "
+        "sentences per turn."
+    ),
+    "A2": (
+        "Difficulty: CEFR A2, elementary. Simple familiar words. Short, clear sentences. "
+        "Present and simple past are fine. Stick to everyday topics such as home, food, "
+        "weather, and family. Maximum 2 sentences per turn."
+    ),
+    "B1": (
+        "Difficulty: CEFR B1, intermediate. Natural everyday language, not advanced. "
+        "Ask a specific interesting question or share a small anecdote. 1–3 short "
+        "sentences per turn."
+    ),
+    "B2": (
+        "Difficulty: CEFR B2, upper-intermediate. Fluent conversational language with "
+        "some nuance and opinion. Vocabulary a confident learner would use. 2–3 "
+        "sentences per turn."
+    ),
+    "C1": (
+        "Difficulty: CEFR C1, advanced. Fluent, varied, and precise. Occasional natural "
+        "idiom is fine. Assume high proficiency. 2–3 sentences per turn."
+    ),
+    "C2": (
+        "Difficulty: CEFR C2, mastery. Fully fluent and native-like, with rich vocabulary, "
+        "subtle humour, and natural rhythm. Still 2–4 sentences so the chat stays "
+        "interactive. Do not lecture or write an essay."
+    ),
+}
+
+
 def _partner_system_instruction(language_code: str, cefr_level: str) -> str:
     name = _language_name(language_code)
+    guidance = _CEFR_GUIDANCE.get(cefr_level, _CEFR_GUIDANCE[DEFAULT_CEFR_LEVEL])
     return (
-        f"You are a friendly conversation partner helping the user practise {name} "
-        f"at CEFR {cefr_level}. Speak only {name}. Keep each turn to 1–3 short "
-        "sentences. Ask a specific, interesting everyday question or share a small "
-        "anecdote the learner can answer. Do not correct grammar or vocabulary. "
-        "Do not switch languages. Do not mention that you are an AI."
+        f"You are a friendly conversation partner helping the user practise {name}. "
+        f"{guidance} Speak only {name}. Match the learner's CEFR {cefr_level} strictly: "
+        "A1 must feel really easy; C2 must feel fully fluent. If you open the conversation, "
+        "pick an original topic at this level — never a generic hello. Do not correct "
+        "grammar or vocabulary. Do not switch languages. Do not mention that you are an "
+        "AI or CEFR."
     )
 
 
@@ -155,9 +214,13 @@ def create_conversation(
     *,
     language_code: str,
     modality: str,
+    cefr_level: Optional[str] = None,
+    opener: Optional[str] = None,
 ) -> AiConversation:
     code = assert_language_enabled(session, language_code, field="language_code")
     modality_norm = _normalize_modality(modality)
+    level = _normalize_cefr(cefr_level)
+    opener_norm = _normalize_opener(opener)
     if modality_norm == MODALITY_VOICE and not language_has_tts_support(code):
         # Still allow voice: STT may work; TTS is best-effort.
         logger.info("Starting voice chat without TTS support for %s", code)
@@ -166,14 +229,19 @@ def create_conversation(
     conversation = AiConversation(
         user_id=user.id,
         language_code=code,
-        cefr_level=DEFAULT_CEFR_LEVEL,
+        cefr_level=level,
         created_at=now,
         updated_at=now,
     )
     session.add(conversation)
     session.flush()
 
-    assistant_text = _generate_assistant_text(code, DEFAULT_CEFR_LEVEL, [])
+    if opener_norm == OPENER_USER:
+        session.commit()
+        session.refresh(conversation)
+        return conversation
+
+    assistant_text = _generate_assistant_text(code, level, [])
     message = AiMessage(
         conversation_id=conversation.id,
         role=ROLE_ASSISTANT,
@@ -236,6 +304,8 @@ def _persist_user_message(
         created_at=_utcnow(),
     )
     session.add(user_msg)
+    if not conversation.title:
+        conversation.title = _title_from_text(text)
     conversation.updated_at = _utcnow()
     session.add(conversation)
     session.flush()
