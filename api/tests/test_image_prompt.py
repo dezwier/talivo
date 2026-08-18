@@ -23,6 +23,9 @@ def test_image_prompt_static_before_dynamic():
     assert "Money and finance" in dynamic
     assert dynamic.strip().endswith("Term or phrase: bank")
     assert "NO TEXT" in static
+    assert "NO BORDER" in static
+    assert "NO WHITE BORDER" in static
+    assert "NO BLACK BORDER" in static
     assert "bank" not in static
 
 
