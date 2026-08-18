@@ -28,16 +28,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   double? _asymBackIntrinsicHeight;
   bool _asymCardExpanded = false;
 
-  /// Back image width/height; chosen so image + text fits [front] height when possible, capped at
-  /// [_kAsymBackImageAspectMax].
   double? _asymComputedBackAspectRatio;
-
-  /// Sticky expand-chrome flag so a 0.5px overflow around the latch height cannot
-  /// show/hide the footer (and jump the lemma text) every frame.
   bool _asymExpandChromeLatched = false;
-
-  /// Sticky inline vs stacked bilingual titles; avoids wrapping oscillation on
-  /// sentence cards when measured width sits on the threshold.
   bool _explanationBilingualInlineLatched = false;
 
   /// Last hub display height; keeps lesson cards from expanding to [parentMaxH]

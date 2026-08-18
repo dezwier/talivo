@@ -71,4 +71,31 @@ void main() {
       isTrue,
     );
   });
+
+  test('sticky flags do not toggle at the threshold', () {
+    expect(
+      nextStickyOverflowFlag(latched: true, overflow: -4),
+      isTrue,
+    );
+    expect(
+      nextStickyOverflowFlag(latched: true, overflow: -9),
+      isFalse,
+    );
+    expect(
+      nextStickyBilingualInline(
+        latched: true,
+        fitsInline: true,
+        fitsComfortably: false,
+      ),
+      isTrue,
+    );
+    expect(
+      nextStickyBilingualInline(
+        latched: false,
+        fitsInline: true,
+        fitsComfortably: false,
+      ),
+      isFalse,
+    );
+  });
 }

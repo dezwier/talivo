@@ -50,3 +50,25 @@ bool shouldReserveAsymExpandStrip({
   final minImageH = innerWidth / maxAspect;
   return backRestHeight + minImageH > targetFrontHeight + overflowThreshold;
 }
+
+/// Sticky show-more chrome so sub-pixel overflow cannot toggle every frame.
+bool nextStickyOverflowFlag({
+  required bool latched,
+  required double overflow,
+  double showAt = 0.5,
+  double hideSlack = 8.0,
+}) {
+  if (latched) return overflow >= -hideSlack;
+  return overflow > showAt;
+}
+
+/// Sticky inline vs stacked bilingual titles around the wrap threshold.
+bool nextStickyBilingualInline({
+  required bool latched,
+  required bool fitsInline,
+  required bool fitsComfortably,
+}) {
+  if (latched) return fitsInline;
+  return fitsComfortably;
+}
+
