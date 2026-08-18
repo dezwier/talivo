@@ -1386,6 +1386,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatMicDenied => 'Microphone access is needed to speak.';
 
   @override
+  String get chatNothingRecorded =>
+      'Nothing was recorded. Speak or write to continue.';
+
+  @override
   String get navProfile => 'Profile';
 
   @override

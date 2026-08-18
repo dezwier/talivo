@@ -1403,6 +1403,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get chatMicDenied => 'Mikrofonzugriff ist zum Sprechen nötig.';
 
   @override
+  String get chatNothingRecorded =>
+      'Nichts aufgenommen. Sprich oder schreibe, um fortzufahren.';
+
+  @override
   String get navProfile => 'Profil';
 
   @override

@@ -66,8 +66,8 @@ class AppHomeBottomNav extends StatelessWidget {
         label: l10n.navLearn,
       ),
       BottomNavigationBarItem(
-        icon: const Icon(Icons.chat_bubble_outline),
-        activeIcon: _pulseIcon(AppHomeTabIndex.chat, Icons.chat_bubble),
+        icon: const Icon(Icons.forum_outlined),
+        activeIcon: _pulseIcon(AppHomeTabIndex.chat, Icons.forum),
         label: l10n.navChat,
       ),
       BottomNavigationBarItem(
@@ -83,7 +83,8 @@ class AppHomeBottomNav extends StatelessWidget {
     final mediaQuery = MediaQuery.of(context);
     final theme = Theme.of(context);
     final isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
-    final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    final isAndroid =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     final navBackgroundColor = theme.bottomNavigationBarTheme.backgroundColor ??
         theme.colorScheme.surface;
     final isIPhoneWithBottomInset = isIos && mediaQuery.padding.bottom > 0;

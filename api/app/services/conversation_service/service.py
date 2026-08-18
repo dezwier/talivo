@@ -215,13 +215,13 @@ def get_conversation_for_user(
     return _require_owned_conversation(session, conversation_id, user_id)
 
 
-def _append_turn(
+def _persist_user_message(
     session: Session,
     conversation: AiConversation,
     *,
     user_text: str,
     modality: str,
-) -> tuple[AiMessage, AiMessage]:
+) -> AiMessage:
     text = (user_text or "").strip()
     if not text:
         raise ValidationError("Message text is required")
@@ -236,9 +236,23 @@ def _append_turn(
         created_at=_utcnow(),
     )
     session.add(user_msg)
+    conversation.updated_at = _utcnow()
+    session.add(conversation)
     session.flush()
+    return user_msg
 
-    history = _history_for_llm(existing + [user_msg])
+
+def _persist_assistant_reply(
+    session: Session,
+    conversation: AiConversation,
+    *,
+    modality: str,
+) -> AiMessage:
+    modality_norm = _normalize_modality(modality)
+    existing = ordered_messages(session, conversation.id)
+    if not existing or existing[-1].role != ROLE_USER:
+        raise ValidationError("No user message to reply to")
+    history = _history_for_llm(existing)
     assistant_text = _generate_assistant_text(
         conversation.language_code, conversation.cefr_level, history
     )
@@ -247,7 +261,7 @@ def _append_turn(
         role=ROLE_ASSISTANT,
         text=assistant_text,
         modality=modality_norm,
-        seq=user_msg.seq + 1,
+        seq=_next_seq(existing),
         created_at=_utcnow(),
     )
     session.add(assistant_msg)
@@ -257,6 +271,22 @@ def _append_turn(
         conversation.title = _title_from_text(assistant_text)
     conversation.updated_at = _utcnow()
     session.add(conversation)
+    return assistant_msg
+
+
+def _append_turn(
+    session: Session,
+    conversation: AiConversation,
+    *,
+    user_text: str,
+    modality: str,
+) -> tuple[AiMessage, AiMessage]:
+    user_msg = _persist_user_message(
+        session, conversation, user_text=user_text, modality=modality
+    )
+    assistant_msg = _persist_assistant_reply(
+        session, conversation, modality=modality
+    )
     session.commit()
     session.refresh(user_msg)
     session.refresh(assistant_msg)
@@ -278,17 +308,17 @@ def add_text_message(
     return conversation, user_msg, assistant_msg
 
 
-def add_audio_message(
+def add_audio_transcript(
     session: Session,
     user: User,
     conversation_id: int,
     *,
     audio_bytes: bytes,
     mime_type: str,
-) -> tuple[AiConversation, AiMessage, AiMessage]:
+) -> tuple[AiConversation, AiMessage]:
     conversation = _require_owned_conversation(session, conversation_id, user.id)
-    if not audio_bytes:
-        raise ValidationError("Audio is required")
+    if not audio_bytes or len(audio_bytes) < 1500:
+        raise ValidationError("I could not hear anything. Try speaking again.")
     mime = _AUDIO_MIME_ALIASES.get((mime_type or "").split(";")[0].strip().lower(), "")
     if not mime:
         mime = "audio/mp4"
@@ -306,13 +336,52 @@ def add_audio_message(
     transcript = (transcript or "").strip()
     if not transcript:
         raise ValidationError("I could not hear anything. Try speaking again.")
-    user_msg, assistant_msg = _append_turn(
+    user_msg = _persist_user_message(
         session,
         conversation,
         user_text=transcript,
         modality=MODALITY_VOICE,
     )
-    return conversation, user_msg, assistant_msg
+    session.commit()
+    session.refresh(user_msg)
+    return conversation, user_msg
+
+
+def add_assistant_reply(
+    session: Session,
+    user: User,
+    conversation_id: int,
+    *,
+    modality: Optional[str] = None,
+) -> tuple[AiConversation, AiMessage]:
+    conversation = _require_owned_conversation(session, conversation_id, user.id)
+    existing = ordered_messages(session, conversation.id)
+    if not existing or existing[-1].role != ROLE_USER:
+        raise ValidationError("No user message to reply to")
+    modality_norm = _normalize_modality(modality or existing[-1].modality)
+    assistant_msg = _persist_assistant_reply(
+        session, conversation, modality=modality_norm
+    )
+    session.commit()
+    session.refresh(assistant_msg)
+    return conversation, assistant_msg
+
+
+def add_audio_message(
+    session: Session,
+    user: User,
+    conversation_id: int,
+    *,
+    audio_bytes: bytes,
+    mime_type: str,
+) -> tuple[AiConversation, AiMessage]:
+    return add_audio_transcript(
+        session,
+        user,
+        conversation_id,
+        audio_bytes=audio_bytes,
+        mime_type=mime_type,
+    )
 
 
 def get_message_audio_bytes(

@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/chat/data/chat_audio_helper.dart';
+import 'package:archipelago/src/features/chat/data/chat_recording_quality.dart';
 import 'package:archipelago/src/features/chat/data/chat_service.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 
 enum ChatReplyModality { text, voice }
+
+enum SendAudioOutcome { sent, empty, failed }
 
 /// Owns Chat tab state. No [BuildContext].
 class ChatController extends ChangeNotifier {
@@ -20,16 +23,23 @@ class ChatController extends ChangeNotifier {
   final ChatAudioHelper _audio;
 
   String? _languageCode;
+  int _pendingSeq = -1;
   List<AiConversationSummary> conversations = const [];
   AiConversationDetail? active;
   bool loadingList = false;
-  bool sending = false;
+  bool starting = false;
+  bool transcribing = false;
+  bool awaitingReply = false;
+  bool loadingConversation = false;
   bool recording = false;
   bool showComposer = false;
   String? errorMessage;
   ChatReplyModality replyModality = ChatReplyModality.text;
 
   ChatAudioHelper get audio => _audio;
+
+  bool get sending =>
+      starting || transcribing || awaitingReply || loadingConversation;
 
   void setRecording(bool value) {
     recording = value;
@@ -76,7 +86,7 @@ class ChatController extends ChangeNotifier {
     if (code == null || sending) return;
     replyModality = modality;
     showComposer = modality == ChatReplyModality.text;
-    sending = true;
+    starting = true;
     errorMessage = null;
     notifyListeners();
     AiMessage? toPlay;
@@ -96,7 +106,7 @@ class ChatController extends ChangeNotifier {
     } catch (e) {
       errorMessage = e.toString();
     } finally {
-      sending = false;
+      starting = false;
       notifyListeners();
     }
     if (toPlay != null) {
@@ -105,7 +115,7 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> openConversation(int id) async {
-    sending = true;
+    loadingConversation = true;
     errorMessage = null;
     notifyListeners();
     try {
@@ -116,7 +126,7 @@ class ChatController extends ChangeNotifier {
     } catch (e) {
       errorMessage = e.toString();
     } finally {
-      sending = false;
+      loadingConversation = false;
       notifyListeners();
     }
   }
@@ -125,6 +135,9 @@ class ChatController extends ChangeNotifier {
     active = null;
     showComposer = false;
     recording = false;
+    starting = false;
+    transcribing = false;
+    awaitingReply = false;
     notifyListeners();
   }
 
@@ -141,8 +154,10 @@ class ChatController extends ChangeNotifier {
     final text = raw.trim();
     if (conversation == null || text.isEmpty || sending) return;
     replyModality = ChatReplyModality.text;
-    sending = true;
     errorMessage = null;
+    final pending = _pendingUserMessage(text, 'text');
+    active = conversation.withAppended(pending);
+    awaitingReply = true;
     notifyListeners();
     try {
       final turn = await _service.sendText(
@@ -154,43 +169,64 @@ class ChatController extends ChangeNotifier {
       await refreshList();
     } on ApiException catch (e) {
       errorMessage = e.message;
+      _dropPending(pending.id);
     } catch (e) {
       errorMessage = e.toString();
+      _dropPending(pending.id);
     } finally {
-      sending = false;
+      awaitingReply = false;
       notifyListeners();
     }
   }
 
-  Future<void> sendAudio(List<int> bytes, {String filename = 'speech.m4a'}) async {
+  Future<SendAudioOutcome> sendAudio(List<int> bytes,
+      {String filename = 'speech.m4a'}) async {
     final conversation = active;
-    if (conversation == null || bytes.isEmpty || sending) return;
+    if (conversation == null || sending) return SendAudioOutcome.failed;
+    if (bytes.isEmpty) return SendAudioOutcome.empty;
     replyModality = ChatReplyModality.voice;
     showComposer = false;
-    sending = true;
+    transcribing = true;
     errorMessage = null;
     notifyListeners();
     AiMessage? toPlay;
+    var outcome = SendAudioOutcome.sent;
     try {
-      final turn = await _service.sendAudio(
+      final userTurn = await _service.sendAudio(
         conversationId: conversation.id,
         bytes: bytes,
         filename: filename,
       );
-      active = turn.conversation;
+      active = userTurn.conversation;
+      transcribing = false;
+      awaitingReply = true;
+      notifyListeners();
+      final reply = await _service.requestReply(
+        conversationId: conversation.id,
+        modality: 'voice',
+      );
+      active = reply.conversation;
       await refreshList();
-      toPlay = turn.assistantMessage;
+      toPlay = reply.assistantMessage;
     } on ApiException catch (e) {
-      errorMessage = e.message;
+      if (isSilentRecordingMessage(e.message)) {
+        outcome = SendAudioOutcome.empty;
+      } else {
+        errorMessage = e.message;
+        outcome = SendAudioOutcome.failed;
+      }
     } catch (e) {
       errorMessage = e.toString();
+      outcome = SendAudioOutcome.failed;
     } finally {
-      sending = false;
+      transcribing = false;
+      awaitingReply = false;
       notifyListeners();
     }
     if (toPlay != null) {
       await playMessage(toPlay);
     }
+    return outcome;
   }
 
   Future<void> playMessage(AiMessage message) async {
@@ -208,6 +244,27 @@ class ChatController extends ChangeNotifier {
     } catch (_) {
       // Playback is optional; the transcript stays visible.
     }
+  }
+
+  AiMessage _pendingUserMessage(String text, String modality) {
+    _pendingSeq -= 1;
+    return AiMessage(
+      id: _pendingSeq,
+      role: 'user',
+      text: text,
+      modality: modality,
+      seq: (active?.messages.length ?? 0) + 1,
+      createdAt: DateTime.now().toUtc(),
+      hasAudio: false,
+    );
+  }
+
+  void _dropPending(int pendingId) {
+    final current = active;
+    if (current == null) return;
+    active = current.copyWith(
+      messages: current.messages.where((m) => m.id != pendingId).toList(),
+    );
   }
 
   void _markHasAudio(int messageId) {

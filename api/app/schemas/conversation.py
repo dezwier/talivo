@@ -15,6 +15,10 @@ class MessageCreateRequest(BaseModel):
     modality: Literal["text", "voice"] = "text"
 
 
+class ReplyRequest(BaseModel):
+    modality: Optional[Literal["text", "voice"]] = None
+
+
 class AiMessageResponse(BaseModel):
     id: int
     role: str
@@ -52,4 +56,14 @@ class AiConversationDetailResponse(BaseModel):
 class MessageTurnResponse(BaseModel):
     conversation: AiConversationDetailResponse
     user_message: AiMessageResponse
+    assistant_message: AiMessageResponse
+
+
+class UserMessageResponse(BaseModel):
+    conversation: AiConversationDetailResponse
+    user_message: AiMessageResponse
+
+
+class AssistantMessageResponse(BaseModel):
+    conversation: AiConversationDetailResponse
     assistant_message: AiMessageResponse

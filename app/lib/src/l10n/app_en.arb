@@ -592,6 +592,7 @@
   "chatPickLanguage": "Choose a learning language to chat.",
   "chatMicUnavailable": "Voice chat is not available here. Use Write instead.",
   "chatMicDenied": "Microphone access is needed to speak.",
+  "chatNothingRecorded": "Nothing was recorded. Speak or write to continue.",
   "navProfile": "Profile",
   "navTopicIslands": "Topic Decks",
   "notificationBatchReady": "Batch ready",

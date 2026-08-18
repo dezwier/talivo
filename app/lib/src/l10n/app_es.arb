@@ -592,6 +592,7 @@
   "chatPickLanguage": "Elige un idioma para chatear.",
   "chatMicUnavailable": "La voz no está disponible aquí. Usa Escribir.",
   "chatMicDenied": "Se necesita el micrófono para hablar.",
+  "chatNothingRecorded": "No se grabó nada. Habla o escribe para continuar.",
   "navProfile": "Perfil",
   "navTopicIslands": "Mazos de temas",
   "notificationBatchReady": "Lote listo",

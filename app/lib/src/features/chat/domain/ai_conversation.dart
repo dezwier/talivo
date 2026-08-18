@@ -129,6 +129,10 @@ class AiConversationDetail {
       messages: messages ?? this.messages,
     );
   }
+
+  AiConversationDetail withAppended(AiMessage message) {
+    return copyWith(messages: [...messages, message]);
+  }
 }
 
 class AiMessageTurn {
@@ -151,6 +155,47 @@ class AiMessageTurn {
           AiMessage.fromJson(json['user_message'] as Map<String, dynamic>),
       assistantMessage:
           AiMessage.fromJson(json['assistant_message'] as Map<String, dynamic>),
+    );
+  }
+}
+
+class AiUserTurn {
+  final AiConversationDetail conversation;
+  final AiMessage userMessage;
+
+  const AiUserTurn({
+    required this.conversation,
+    required this.userMessage,
+  });
+
+  factory AiUserTurn.fromJson(Map<String, dynamic> json) {
+    return AiUserTurn(
+      conversation: AiConversationDetail.fromJson(
+        json['conversation'] as Map<String, dynamic>,
+      ),
+      userMessage:
+          AiMessage.fromJson(json['user_message'] as Map<String, dynamic>),
+    );
+  }
+}
+
+class AiAssistantTurn {
+  final AiConversationDetail conversation;
+  final AiMessage assistantMessage;
+
+  const AiAssistantTurn({
+    required this.conversation,
+    required this.assistantMessage,
+  });
+
+  factory AiAssistantTurn.fromJson(Map<String, dynamic> json) {
+    return AiAssistantTurn(
+      conversation: AiConversationDetail.fromJson(
+        json['conversation'] as Map<String, dynamic>,
+      ),
+      assistantMessage: AiMessage.fromJson(
+        json['assistant_message'] as Map<String, dynamic>,
+      ),
     );
   }
 }

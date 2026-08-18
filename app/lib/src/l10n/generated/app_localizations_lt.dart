@@ -1389,6 +1389,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String get chatMicDenied => 'Norint kalbėti reikia mikrofono.';
 
   @override
+  String get chatNothingRecorded =>
+      'Nieko neįrašyta. Kalbėkite arba rašykite, kad tęstumėte.';
+
+  @override
   String get navProfile => 'Profilis';
 
   @override
