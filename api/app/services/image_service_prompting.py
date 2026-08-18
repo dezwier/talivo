@@ -14,11 +14,14 @@ IMPORTANT: The image must contain NO TEXT, NO WORDS, NO LETTERS, NO WRITING, NO 
 and NO WRITTEN SYMBOLS of any kind. The illustration should be purely visual and convey \
 meaning through imagery only.
 
-Composition requirement: make this a full-bleed photo that reaches all four edges of the frame. \
-Do not add any border, frame, outline, margin, matte, vignette edge, white edge, black edge, colored edge, \
-letterboxing, or pillarboxing. The subject/background must extend to the very edge on every side.
+IMPORTANT: Full-bleed only. Fill the entire square to the last pixel on every side. \
+The image must contain NO BORDER, NO FRAME, NO MARGIN, NO MATTE, NO OUTLINE, \
+NO WHITE BORDER, NO BLACK BORDER, NO COLORED BORDER, NO WHITE BAR, NO BLACK BAR, \
+NO LETTERBOX, NO PILLARBOX, NO POLAROID EDGE, NO FILM REBATE, and NO EMPTY STRIP. \
+Do not draw a picture inside a picture, and do not place the photo on a canvas, wall, table, or album page. \
+Background and subject must continue to all four edges with zero padding.
 
-Make it realistic looking."""
+Make it realistic looking. Edge-to-edge photograph, no borders."""
 
 
 def crop_to_square_resize_cap(img: PILImage.Image, max_edge: int) -> PILImage.Image:
