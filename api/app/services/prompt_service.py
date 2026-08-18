@@ -213,7 +213,9 @@ def _lemma_word_json_lines(
         )
     if has_multiple_articles:
         lines.append('    "article": "canonical definite article in lowercase, or null"')
-    lines.append(f'    "example_sentence": "short usage sentence in {language_name}"')
+    lines.append(
+        f'    "example_sentence": "short usage sentence in {language_name} that contains the translated headword"'
+    )
     return ",\n".join(lines)
 
 
@@ -278,6 +280,10 @@ def build_lemma_static_user_prefix(
             "- Translate the English dictionary headword in the source section below the delimiter.\n"
             "- Return headword script texts, IPA, a learner definition, and lemma_word metadata.\n"
             "- description must define the translated headword for learners and start with a capital letter.\n"
+            "- lemma_word.example_sentence must be written entirely in the target language and MUST "
+            "contain the translated headword (the default scripts[].text, or a natural inflected/"
+            "conjugated form of that same word). Do not write an example that only describes the "
+            "meaning, uses a synonym, or keeps the English word.\n"
             "- Keep lemma_word.pos in English lowercase. Preferred values: "
             f"{_LEMMA_POS_ALLOWED}."
         )
@@ -342,9 +348,14 @@ def build_lemma_dynamic_user_suffix(
             )
         if context.example_sentence:
             parts.append(
-                "Base lemma_word.example_sentence on the English example when possible, "
+                "Adapt lemma_word.example_sentence from the English example when possible, "
                 "but write it entirely in the target language."
             )
+        parts.append(
+            f"lemma_word.example_sentence MUST contain the {name} translation of "
+            f'"{context.term}" (or a natural inflected/conjugated form of that translation). '
+            "Do not omit the word."
+        )
     else:
         if context.description:
             parts.append(f"Context (English, for disambiguation only): {context.description}")

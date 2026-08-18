@@ -300,14 +300,26 @@ def test_lemma_user_prompt_word_includes_lexicon_context():
     assert _LEMMA_SOURCE_DELIM in prompt
     assert '"lemma_word"' in static
     assert "dictionary headword" in static.lower()
+    assert "MUST contain the translated headword" in static
+    assert "contains the translated headword" in static
     dynamic = prompt.split(_LEMMA_SOURCE_DELIM, 1)[1]
     assert "CEFR level: A1" in dynamic
     assert "Example sentence (English):" in dynamic
     assert "Part of speech: noun" in dynamic
-    assert dynamic.strip().endswith("target language.")
+    assert 'lemma_word.example_sentence MUST contain the French translation of "cat"' in dynamic
+    assert dynamic.strip().endswith("Do not omit the word.")
     assert "Headword: cat" in dynamic
     assert dynamic.index("Headword: cat") > dynamic.index("Part of speech: noun")
     assert "Translate this headword" in dynamic
+
+
+def test_lemma_user_prompt_word_requires_headword_in_example_without_english_example():
+    context = LemmaGenerationContext(term="house", word_type="noun")
+    scripts = [{"script_code": "latin", "script_name": "Latin", "is_default": True}]
+    prompt = build_lemma_user_prompt(context, "nl", scripts=scripts)
+    dynamic = prompt.split(_LEMMA_SOURCE_DELIM, 1)[1]
+    assert "Example sentence (English):" not in dynamic
+    assert 'lemma_word.example_sentence MUST contain the Dutch (Flemish) translation of "house"' in dynamic
 
 
 def test_validate_llm_lemma_data_capitalizes_description():
