@@ -1,4 +1,4 @@
-"""Unit tests for concept image Imagen prompts."""
+"""Unit tests for concept image prompts."""
 
 from app.services.image_service_prompting import (
     _IMAGE_SOURCE_DELIM,

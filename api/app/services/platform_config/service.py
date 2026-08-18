@@ -13,6 +13,7 @@ from app.models.app_setting import AppSetting
 from app.models.models import User
 from app.services.platform_config import cache
 from app.services.platform_config.registry import (
+    DEFAULT_GEMINI_IMAGE_MODEL,
     REGISTRY,
     PlatformConfigKey,
     PlatformConfigMeta,
@@ -123,7 +124,6 @@ def get_gemini_grammar_tag_temperature() -> float:
 
 
 _DEFAULT_GRAMMAR_ARTICLE_MODEL = "gemini-2.5-pro"
-_DEFAULT_IMAGEN_MODEL = "imagen-4.0-ultra-generate-001"
 _LEITNER_REVIEW_BIN_KEYS = (
     PlatformConfigKey.LEITNER_REVIEW_BIN_1_HOURS,
     PlatformConfigKey.LEITNER_REVIEW_BIN_2_HOURS,
@@ -161,7 +161,15 @@ def get_gemini_grammar_breakdown_temperature() -> float:
 
 def get_gemini_image_model() -> str:
     model = get_str(PlatformConfigKey.GEMINI_IMAGE_MODEL)
-    return model or _DEFAULT_IMAGEN_MODEL
+    if not model or model.lower().startswith("imagen-"):
+        if model.lower().startswith("imagen-"):
+            _logger.warning(
+                "Image model %s is retired; using %s",
+                model,
+                DEFAULT_GEMINI_IMAGE_MODEL,
+            )
+        return DEFAULT_GEMINI_IMAGE_MODEL
+    return model
 
 
 def _resolved_effective_for_admin(enum_key: PlatformConfigKey, stored_effective: Any) -> Any | None:
@@ -170,6 +178,7 @@ def _resolved_effective_for_admin(enum_key: PlatformConfigKey, stored_effective:
         PlatformConfigKey.GEMINI_GRAMMAR_TAG_MODEL: get_gemini_grammar_tag_model,
         PlatformConfigKey.GEMINI_GRAMMAR_ARTICLE_MODEL: get_gemini_grammar_article_model,
         PlatformConfigKey.GEMINI_GRAMMAR_BREAKDOWN_MODEL: get_gemini_grammar_breakdown_model,
+        PlatformConfigKey.GEMINI_IMAGE_MODEL: get_gemini_image_model,
     }
     resolver = resolvers.get(enum_key)
     if resolver is None:

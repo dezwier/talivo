@@ -15,6 +15,11 @@ from app.services.platform_config.registry import PlatformConfigKey, meta_for_ke
 
 _GEMINI_MODEL_RE = re.compile(r"^gemini-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
 _IMAGEN_MODEL_RE = re.compile(r"^imagen-[a-z0-9][a-z0-9._-]*$", re.IGNORECASE)
+# Native Gemini image models include "image" in the id (e.g. gemini-3.1-flash-image).
+_GEMINI_IMAGE_MODEL_RE = re.compile(
+    r"^gemini-[a-z0-9][a-z0-9._-]*image[a-z0-9._-]*$",
+    re.IGNORECASE,
+)
 _APP_VERSION_RE = re.compile(r"^\d+\.\d+(\.\d+)*$")
 _APP_VERSION_KEYS = frozenset(
     {
@@ -27,6 +32,11 @@ DEFAULT_GEMINI_MODEL = "gemini-3-flash-preview"
 
 def is_valid_gemini_model_id(value: str) -> bool:
     return bool(_GEMINI_MODEL_RE.match((value or "").strip()))
+
+
+def is_valid_gemini_image_model_id(value: str) -> bool:
+    s = (value or "").strip()
+    return bool(_GEMINI_IMAGE_MODEL_RE.match(s) or _IMAGEN_MODEL_RE.match(s))
 
 _EMPTY_INHERIT_GEMINI_MODEL_KEYS = frozenset(
     {
@@ -165,8 +175,10 @@ def validate_config_value(
         elif enum_key == PlatformConfigKey.GEMINI_IMAGE_MODEL:
             if not s:
                 raise ValueError("gemini_image_model must not be empty")
-            if not _IMAGEN_MODEL_RE.match(s):
-                raise ValueError("gemini_image_model must match imagen-* pattern")
+            if not is_valid_gemini_image_model_id(s):
+                raise ValueError(
+                    "gemini_image_model must match gemini-*-image* or imagen-* pattern"
+                )
         elif enum_key in _APP_VERSION_KEYS:
             if not s:
                 raise ValueError(f"{key} must not be empty")
