@@ -32,6 +32,14 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
   /// [_kAsymBackImageAspectMax].
   double? _asymComputedBackAspectRatio;
 
+  /// Sticky expand-chrome flag so a 0.5px overflow around the latch height cannot
+  /// show/hide the footer (and jump the lemma text) every frame.
+  bool _asymExpandChromeLatched = false;
+
+  /// Sticky inline vs stacked bilingual titles; avoids wrapping oscillation on
+  /// sentence cards when measured width sits on the threshold.
+  bool _explanationBilingualInlineLatched = false;
+
   /// Last hub display height; keeps lesson cards from expanding to [parentMaxH]
   /// while off-screen faces remeasure after a phase change.
   double? _latchedHubDisplayHeight;
@@ -115,6 +123,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
       _asymBackIntrinsicHeight = null;
       _asymCardExpanded = false;
       _asymComputedBackAspectRatio = null;
+      _asymExpandChromeLatched = false;
+      _explanationBilingualInlineLatched = false;
       _asymMeasureRetries = 0;
       _optimisticLearningGrammarBreakdown = null;
       _awaitingAutoGrammarConceptIds.clear();
@@ -157,6 +167,8 @@ class _DictionaryItemWidgetState extends State<DictionaryItemWidget>
         oldWidget.useHubScrollableFaces != widget.useHubScrollableFaces) {
       _asymBackIntrinsicHeight = null;
       _asymComputedBackAspectRatio = null;
+      _asymExpandChromeLatched = false;
+      _explanationBilingualInlineLatched = false;
       if (oldWidget.flashcardFacePair.frontMode !=
           widget.flashcardFacePair.frontMode) {
         _asymCardExpanded = false;

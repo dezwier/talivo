@@ -468,8 +468,26 @@ extension _DictionaryItemFaceExplanationBilingual on _DictionaryItemWidgetState 
           nativeSpans: nativeSpans,
           flagSize: syncedFlagSize,
         );
+        final fitsComfortably = maxW > 12 &&
+            _explanationBilingualTitlesFitOnOneLine(
+              context,
+              maxWidth: maxW - 12,
+              separatorStyle: baseStyle.copyWith(
+                color: neutral.withValues(alpha: 0.55),
+              ),
+              learningSpans: learningSpans,
+              nativeSpans: nativeSpans,
+              flagSize: syncedFlagSize,
+            );
+        if (_explanationBilingualInlineLatched) {
+          if (!fitsInline) {
+            _explanationBilingualInlineLatched = false;
+          }
+        } else if (fitsComfortably) {
+          _explanationBilingualInlineLatched = true;
+        }
 
-        if (fitsInline) {
+        if (_explanationBilingualInlineLatched) {
           return _buildExplanationBilingualInlineRow(
             context: context,
             learningRaw: learningRaw,

@@ -29,6 +29,7 @@ import 'package:archipelago/src/features/dictionary/presentation/widgets/common/
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_tutorial.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_types.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item_asymmetric_aspect.dart';
 
 export 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_item/dictionary_item_types.dart';
 
