@@ -37,9 +37,23 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
       frontHeight ?? _asymFrontIntrinsicHeight,
     );
     final bh = backHeight ?? _asymBackIntrinsicHeight;
-    return fh != null &&
-        bh != null &&
-        bh > fh + _DictionaryItemWidgetState._kAsymExpandChromeOverflowThreshold;
+    if (fh == null || bh == null) return _asymExpandChromeLatched;
+    final overflow = bh - fh;
+    const hideSlack = 8.0;
+    final showAt =
+        _DictionaryItemWidgetState._kAsymExpandChromeOverflowThreshold;
+    if (_asymExpandChromeLatched) {
+      if (overflow < -hideSlack) {
+        _asymExpandChromeLatched = false;
+        return false;
+      }
+      return true;
+    }
+    if (overflow > showAt) {
+      _asymExpandChromeLatched = true;
+      return true;
+    }
+    return false;
   }
 
   double? _renderBoxHeight(GlobalKey key) {
@@ -101,22 +115,27 @@ extension _DictionaryItemStateAsymmetric on _DictionaryItemWidgetState {
           hRest != null &&
           fh > 0 &&
           hRest > 0) {
-        var avail = fh - hRest;
-        // Collapsed explanation back reserves a bottom strip outside the scroll viewport.
-        if (widget.flashcardFacePair.useExplanationBackLayout &&
-            _needsAsymmetricExpandChrome(
-              frontHeight: _expandFrontBaselineForAsymChrome(fh),
-              backHeight: bh,
-            )) {
-          avail -= _DictionaryItemWidgetState._kAsymExpandStripHeight;
-        }
-        // Rest-only measure can under-count bilingual/grammar chrome; tighten image when full back is taller.
-        if (bh != null && bh > fh + 0.5) {
-          avail = math.max(1.0, avail - (bh - fh));
-        }
-        final rawAspect = avail > 0 ? innerW / avail : double.infinity;
-        final nextAspect = rawAspect.clamp(0.2, _DictionaryItemWidgetState._kAsymBackImageAspectMax);
+        final targetFrontH = _expandFrontBaselineForAsymChrome(fh) ?? fh;
+        final reserveStrip = widget.flashcardFacePair.useExplanationBackLayout &&
+            shouldReserveAsymExpandStrip(
+              targetFrontHeight: targetFrontH,
+              backRestHeight: hRest,
+              innerWidth: innerW,
+              maxAspect: _DictionaryItemWidgetState._kAsymBackImageAspectMax,
+              overflowThreshold: _DictionaryItemWidgetState
+                  ._kAsymExpandChromeOverflowThreshold,
+            );
         final prev = _asymComputedBackAspectRatio;
+        final nextAspect = nextAsymBackImageAspect(
+          frontHeight: fh,
+          backRestHeight: hRest,
+          innerWidth: innerW,
+          fullBackHeight: bh,
+          previousAspect: prev,
+          reserveExpandStrip: reserveStrip,
+          expandStripHeight: _DictionaryItemWidgetState._kAsymExpandStripHeight,
+          maxAspect: _DictionaryItemWidgetState._kAsymBackImageAspectMax,
+        );
         if (prev == null || (nextAspect - prev).abs() > 0.015) {
           _asymComputedBackAspectRatio = nextAspect;
           changed = true;
