@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:ui' show Locale, PlatformDispatcher;
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart';
+import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 import 'package:intl/intl.dart';
 
 import 'package:archipelago/src/features/membership/data/store_plugin_env_stub.dart'
@@ -49,7 +50,6 @@ class SubscriptionPurchaseService {
   static Completer<bool>? _restoreCompleter;
   static Future<bool>? _restoreInFlight;
   static bool _handlingPurchases = false;
-  static String? _storefrontCountryCode;
 
   static bool get _isApple =>
       defaultTargetPlatform == TargetPlatform.iOS ||
@@ -116,20 +116,65 @@ class SubscriptionPurchaseService {
 
   /// Load monthly and yearly product details. Missing ids are omitted.
   ///
-  /// Each id is queried on its own so one incomplete App Store product does not
-  /// hide the other. Display price matches the payment sheet when StoreKit
-  /// provides a localized string; a glued `$` on a non-USD product is ignored.
+  /// On Apple this uses StoreKit 1 `SKProduct` so the amount and ISO currency
+  /// come from the App Store Connect storefront (same source as the payment
+  /// sheet). StoreKit 2's plugin `displayPrice` is formatted with the device
+  /// locale and can show `$` / USD even when Connect bills another currency.
   static Future<Map<String, ProductDetails>> getProductDetails() async {
     final available = await isAvailable();
     if (!available) return {};
     if (_isApple) {
-      try {
-        _storefrontCountryCode = await Storefront().countryCode();
-        debugPrint('IAP storefront country=$_storefrontCountryCode');
-      } catch (error) {
-        debugPrint('IAP storefront lookup failed: $error');
-      }
+      final fromStorefront = await _queryAppleStorefrontProducts();
+      if (fromStorefront.isNotEmpty) return fromStorefront;
     }
+    return _queryPluginProductDetails();
+  }
+
+  /// App Store Connect prices for the signed-in storefront.
+  static Future<Map<String, ProductDetails>> _queryAppleStorefrontProducts() async {
+    try {
+      final response = await SKRequestMaker().startProductRequest(
+        kPremiumProductIds.toList(),
+      );
+      final byId = <String, ProductDetails>{};
+      for (final product in response.products) {
+        final mappedId = _canonicalProductId(product.productIdentifier);
+        if (mappedId == null) continue;
+        final details = _productDetailsFromSk1(product);
+        byId[mappedId] = details;
+        debugPrint(
+          'IAP SK1 id=${details.id} country=${product.priceLocale.countryCode} '
+          'currency=${details.currencyCode} raw=${details.rawPrice} '
+          'display=${details.price}',
+        );
+      }
+      if (response.invalidProductIdentifiers.isNotEmpty) {
+        debugPrint('IAP not found: ${response.invalidProductIdentifiers}');
+      }
+      if (byId.isNotEmpty) return byId;
+    } catch (error) {
+      debugPrint('IAP SK1 product request failed: $error');
+    }
+    return {};
+  }
+
+  static ProductDetails _productDetailsFromSk1(SKProductWrapper product) {
+    final code = product.priceLocale.currencyCode.trim();
+    final raw = double.tryParse(product.price) ?? 0;
+    final display = _formatRawPrice(code, raw) ??
+        '${product.priceLocale.currencySymbol}${product.price}';
+    return ProductDetails(
+      id: product.productIdentifier,
+      title: product.localizedTitle,
+      description: product.localizedDescription,
+      price: display,
+      rawPrice: raw,
+      currencyCode: code,
+      currencySymbol: product.priceLocale.currencySymbol,
+    );
+  }
+
+  static Future<Map<String, ProductDetails>> _queryPluginProductDetails() async {
     final byId = <String, ProductDetails>{};
     for (final productId in kPremiumProductIds) {
       final response = await _inAppPurchase.queryProductDetails({productId});
@@ -158,96 +203,39 @@ class SubscriptionPurchaseService {
     return null;
   }
 
-  /// Localized store price. Prefers the store display string (matches the
-  /// Apple/Google payment sheet). StoreKit often reports `$` / USD while the
-  /// sheet is EUR; then format from the storefront or device currency.
-  static String? formatStorePrice(
-    ProductDetails? product, {
-    Locale? locale,
-    String? storefrontCountryCode,
-  }) {
+  /// Localized store price from Apple/Google. Uses the store's ISO currency and
+  /// amount. Does not invent list prices or guess a currency from the device.
+  static String? formatStorePrice(ProductDetails? product) {
     if (product == null) return null;
     final display = product.price.trim();
     final code = product.currencyCode.trim().toUpperCase();
-    final symbol = product.currencySymbol.trim();
-    final displayLooksUsd = _looksLikeUsdDisplay(display);
-    final resolvedLocale = locale ?? PlatformDispatcher.instance.locale;
-    final storefront = (storefrontCountryCode ?? _storefrontCountryCode)
-        ?.trim()
-        .toUpperCase();
-
-    if (display.isNotEmpty && !displayLooksUsd) {
+    if (display.isNotEmpty && !_displayConflictsWithCurrency(display, code)) {
       return display;
     }
-
-    final effectiveCode = _effectiveCurrencyCode(
-      reportedCode: code,
-      symbol: symbol,
-      displayLooksUsd: displayLooksUsd,
-      locale: resolvedLocale,
-      storefrontCountryCode: storefront,
-    );
-    if (displayLooksUsd &&
-        effectiveCode.isNotEmpty &&
-        effectiveCode != 'USD') {
-      return _formatRawPrice(effectiveCode, product.rawPrice) ?? display;
+    if (code.isNotEmpty) {
+      return _formatRawPrice(code, product.rawPrice) ??
+          (display.isEmpty ? null : display);
     }
-    if (display.isNotEmpty) return display;
-    if (effectiveCode.isNotEmpty) {
-      return _formatRawPrice(effectiveCode, product.rawPrice);
-    }
-    return null;
+    return display.isEmpty ? null : display;
   }
 
-  static String _effectiveCurrencyCode({
-    required String reportedCode,
-    required String symbol,
-    required bool displayLooksUsd,
-    required Locale locale,
-    required String? storefrontCountryCode,
-  }) {
-    if (reportedCode.isNotEmpty && reportedCode != 'USD') return reportedCode;
-    if (symbol.contains('€')) return 'EUR';
-    final fromStorefront = _currencyForStorefront(storefrontCountryCode);
-    if (fromStorefront != null) return fromStorefront;
-    if (displayLooksUsd) {
-      final fromLocale = _currencyForLocale(locale);
-      if (fromLocale != null && fromLocale != 'USD') return fromLocale;
-    }
-    return reportedCode;
-  }
-
-  static const Set<String> _euroStorefronts = {
-    'AUT', 'BEL', 'CYP', 'DEU', 'ESP', 'EST', 'FIN', 'FRA', 'GRC',
-    'IRL', 'ITA', 'LTU', 'LUX', 'LVA', 'MLT', 'NLD', 'PRT', 'SVK', 'SVN',
-  };
-
-  static String? _currencyForStorefront(String? countryCode) {
-    if (countryCode == null || countryCode.isEmpty) return null;
-    if (_euroStorefronts.contains(countryCode)) return 'EUR';
-    if (countryCode == 'USA') return 'USD';
-    return null;
-  }
-
-  static String? _currencyForLocale(Locale locale) {
-    try {
-      return NumberFormat.simpleCurrency(locale: locale.toString())
-          .currencyName
-          ?.toUpperCase();
-    } catch (_) {
-      return null;
-    }
-  }
-
-  static bool _looksLikeUsdDisplay(String price) {
-    return price.contains('\$') ||
-        price.contains('USD') ||
-        price.contains('US\$');
+  /// SK1 used to concatenate `currencySymbol + price`, which can glue `$` onto
+  /// a non-USD App Store Connect amount. Then the ISO code and [rawPrice] win.
+  static bool _displayConflictsWithCurrency(String display, String code) {
+    if (code.isEmpty || code == 'USD') return false;
+    final looksUsd = display.contains(r'$') ||
+        display.contains('USD') ||
+        display.contains('US\$');
+    return looksUsd;
   }
 
   static String? _formatRawPrice(String currencyCode, double rawPrice) {
+    if (currencyCode.isEmpty) return null;
     try {
-      return NumberFormat.simpleCurrency(name: currencyCode).format(rawPrice);
+      return NumberFormat.simpleCurrency(
+        name: currencyCode,
+        locale: PlatformDispatcher.instance.locale.toString(),
+      ).format(rawPrice);
     } catch (_) {
       return null;
     }

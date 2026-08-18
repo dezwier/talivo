@@ -49,7 +49,7 @@ void main() {
     );
   });
 
-  test('formatStorePrice prefers euro display over a USD currencyCode', () {
+  test('formatStorePrice keeps a non-USD store display string', () {
     final product = ProductDetails(
       id: kPremiumMonthlyProductId,
       title: 'Monthly',
@@ -65,25 +65,19 @@ void main() {
     );
   });
 
-  test('formatStorePrice uses euro storefront when StoreKit reports USD dollars',
-      () {
+  test('formatStorePrice keeps the store USD string when currency is USD', () {
     final product = ProductDetails(
       id: kPremiumMonthlyProductId,
       title: 'Monthly',
       description: 'Premium monthly',
-      price: '\$4.99',
-      rawPrice: 4.99,
+      price: '\$3.99',
+      rawPrice: 3.99,
       currencyCode: 'USD',
       currencySymbol: '\$',
     );
-    final formatted = SubscriptionPurchaseService.formatStorePrice(
-      product,
-      storefrontCountryCode: 'BEL',
-    )!;
-    expect(formatted.contains('\$'), isFalse);
     expect(
-      formatted.contains('4.99') || formatted.contains('4,99'),
-      isTrue,
+      SubscriptionPurchaseService.formatStorePrice(product),
+      '\$3.99',
     );
   });
 
