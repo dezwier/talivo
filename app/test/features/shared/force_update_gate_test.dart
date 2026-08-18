@@ -13,7 +13,25 @@ void main() {
     expect(compareAppVersions('1.3.0+37', '1.3.0'), 0);
   });
 
-  test('isAppUpdateRequired uses the highest of min, latest, and store', () {
+  test('isAppUpdateRequired ignores patch (third digit) updates', () {
+    expect(
+      isAppUpdateRequired(
+        currentVersion: '1.3.0',
+        minVersion: '1.3.1',
+        latestVersion: '1.3.5',
+      ),
+      isFalse,
+    );
+    expect(
+      isAppUpdateRequired(
+        currentVersion: '1.3.9',
+        latestVersion: '1.3.0',
+      ),
+      isFalse,
+    );
+  });
+
+  test('isAppUpdateRequired blocks when major or minor line moves', () {
     expect(
       isAppUpdateRequired(
         currentVersion: '1.3.0',
@@ -24,31 +42,38 @@ void main() {
     );
     expect(
       isAppUpdateRequired(
-        currentVersion: '1.2.0',
+        currentVersion: '1.2.9',
         minVersion: '1.3.0',
       ),
       isTrue,
     );
     expect(
       isAppUpdateRequired(
-        currentVersion: '1.3.0',
-        minVersion: '1.3.0',
-        storeVersion: '1.4.0',
+        currentVersion: '1.3.5',
+        latestVersion: '1.4.0',
       ),
       isTrue,
     );
     expect(
       isAppUpdateRequired(
-        currentVersion: '1.4.0',
-        minVersion: '1.3.0',
-        storeVersion: '1.4.0',
+        currentVersion: '1.9.0',
+        minVersion: '2.0.0',
       ),
-      isFalse,
+      isTrue,
     );
   });
 
   test('isAppUpdateRequired fails open when no required version is set', () {
     expect(isAppUpdateRequired(currentVersion: '1.0.0'), isFalse);
+  });
+
+  test('AppUpdateChecker does not force TestFlight builds', () async {
+    final checker = AppUpdateChecker(
+      currentVersion: () async => '1.0.0',
+      isTestFlight: () async => true,
+    );
+    final result = await checker.check();
+    expect(result.updateRequired, isFalse);
   });
 
   testWidgets('ForceUpdateGate blocks the app and shows update CTA', (

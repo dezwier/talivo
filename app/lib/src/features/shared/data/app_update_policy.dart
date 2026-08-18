@@ -1,7 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:archipelago/src/constants/app_version.dart';
 import 'package:archipelago/src/core/api/api_client.dart';
@@ -10,14 +9,25 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 const String kIosAppStoreUrl = 'https://apps.apple.com/app/id6760356077';
 const String kAndroidPlayStoreUrl =
     'https://play.google.com/store/apps/details?id=ai.learnfromdata.talivo';
-const String kIosAppStoreLookupUrl =
-    'https://itunes.apple.com/lookup?bundleId=ai.learnfromdata.talivo';
+const MethodChannel kInstallSourceChannel =
+    MethodChannel('ai.learnfromdata.talivo/install');
 
 /// Parse `1.3.0+37` / `1.3` into comparable numeric parts.
 List<int> parseAppVersion(String raw) {
   final core = raw.trim().split('+').first.split('-').first;
   if (core.isEmpty) return const [0];
   return core.split('.').map((part) => int.tryParse(part) ?? 0).toList();
+}
+
+int compareMinorLine(String left, String right) {
+  final a = parseAppVersion(left);
+  final b = parseAppVersion(right);
+  final leftMajor = a.isNotEmpty ? a[0] : 0;
+  final leftMinor = a.length > 1 ? a[1] : 0;
+  final rightMajor = b.isNotEmpty ? b[0] : 0;
+  final rightMinor = b.length > 1 ? b[1] : 0;
+  if (leftMajor != rightMajor) return leftMajor.compareTo(rightMajor);
+  return leftMinor.compareTo(rightMinor);
 }
 
 int compareAppVersions(String left, String right) {
@@ -48,15 +58,12 @@ bool isAppUpdateRequired({
   required String currentVersion,
   String minVersion = '',
   String latestVersion = '',
-  String? storeVersion,
 }) {
-  final requiredVersion = maxAppVersion([
-    minVersion,
-    latestVersion,
-    if (storeVersion != null) storeVersion,
-  ]);
+  final requiredVersion = maxAppVersion([minVersion, latestVersion]);
   if (requiredVersion == null) return false;
-  return compareAppVersions(currentVersion, requiredVersion) < 0;
+  // Patch releases (1.3.0 vs 1.3.1) stay compatible. Block only when the
+  // major or minor line moves (1.3 → 1.4).
+  return compareMinorLine(currentVersion, requiredVersion) < 0;
 }
 
 class AppVersionPolicy {
@@ -97,29 +104,24 @@ class AppVersionPolicy {
 class AppUpdateChecker {
   AppUpdateChecker({
     ApiClient? apiClient,
-    http.Client? httpClient,
-    String Function()? currentVersion,
-    Future<String?> Function()? storeVersionFetcher,
-    bool? checkStoreVersion,
+    Future<String> Function()? currentVersion,
+    Future<bool> Function()? isTestFlight,
   })  : _apiClient = apiClient ?? ApiClient(),
-        _httpClient = httpClient,
-        _currentVersion = currentVersion ?? (() => appVersion),
-        _storeVersionFetcher = storeVersionFetcher,
-        _checkStoreVersion = checkStoreVersion ?? _defaultChecksStoreVersion;
+        _currentVersion = currentVersion,
+        _isTestFlight = isTestFlight;
 
   final ApiClient _apiClient;
-  final http.Client? _httpClient;
-  final String Function() _currentVersion;
-  final Future<String?> Function()? _storeVersionFetcher;
-  final bool _checkStoreVersion;
-
-  static bool get _defaultChecksStoreVersion =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+  final Future<String> Function()? _currentVersion;
+  final Future<bool> Function()? _isTestFlight;
 
   Future<({bool updateRequired, String storeUrl})> check() async {
     if (kIsWeb) {
       return (updateRequired: false, storeUrl: kIosAppStoreUrl);
     }
+    if (await resolveIsTestFlight()) {
+      return (updateRequired: false, storeUrl: kIosAppStoreUrl);
+    }
+
     AppVersionPolicy? policy;
     try {
       final data =
@@ -131,45 +133,37 @@ class AppUpdateChecker {
       policy = null;
     }
 
-    String? storeVersion;
-    if (_checkStoreVersion) {
-      final fetchStoreVersion = _storeVersionFetcher;
-      storeVersion = fetchStoreVersion != null
-          ? await fetchStoreVersion()
-          : await fetchIosStoreVersion();
-    }
-
     return (
       updateRequired: isAppUpdateRequired(
-        currentVersion: _currentVersion(),
+        currentVersion: await resolveCurrentVersion(),
         minVersion: policy?.minAppVersion ?? '',
         latestVersion: policy?.latestAppVersion ?? '',
-        storeVersion: storeVersion,
       ),
       storeUrl: storeUrlFor(policy),
     );
   }
 
-  Future<String?> fetchIosStoreVersion() async {
-    final client = _httpClient ?? http.Client();
-    final ownsClient = _httpClient == null;
+  Future<String> resolveCurrentVersion() async {
+    final currentVersion = _currentVersion;
+    if (currentVersion != null) return currentVersion();
     try {
-      final response = await client
-          .get(Uri.parse(kIosAppStoreLookupUrl))
-          .timeout(const Duration(seconds: 5));
-      if (response.statusCode != 200) return null;
-      final body = jsonDecode(response.body);
-      if (body is! Map<String, dynamic>) return null;
-      final results = body['results'];
-      if (results is! List || results.isEmpty) return null;
-      final first = results.first;
-      if (first is! Map) return null;
-      final version = first['version'];
-      return version is String ? version.trim() : null;
+      final info = await PackageInfo.fromPlatform();
+      final version = info.version.trim();
+      if (version.isNotEmpty) return version;
+    } catch (_) {}
+    return appVersion;
+  }
+
+  Future<bool> resolveIsTestFlight() async {
+    final isTestFlight = _isTestFlight;
+    if (isTestFlight != null) return isTestFlight();
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return false;
+    try {
+      final value =
+          await kInstallSourceChannel.invokeMethod<bool>('isTestFlight');
+      return value ?? false;
     } catch (_) {
-      return null;
-    } finally {
-      if (ownsClient) client.close();
+      return false;
     }
   }
 
