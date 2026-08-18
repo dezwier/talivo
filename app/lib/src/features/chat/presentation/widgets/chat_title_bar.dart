@@ -216,6 +216,13 @@ class _HistoryList extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
+              trailing: Text(
+                item.cefrLevel,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: ChatStyle.greenDeep,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               onTap: () => onSelect(item.id),
             ),
       ],

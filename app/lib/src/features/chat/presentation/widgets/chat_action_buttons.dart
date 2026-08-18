@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/features/chat/domain/chat_cefr.dart';
+import 'package:archipelago/src/features/chat/domain/chat_opener.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -7,52 +9,261 @@ class ChatInitiateButtons extends StatelessWidget {
     super.key,
     required this.onSpeak,
     required this.onWrite,
+    required this.selectedCefr,
+    required this.onCefrChanged,
+    required this.selectedOpener,
+    required this.onOpenerChanged,
     this.enabled = true,
   });
 
   final VoidCallback onSpeak;
   final VoidCallback onWrite;
+  final String selectedCefr;
+  final ValueChanged<String> onCefrChanged;
+  final ChatOpener selectedOpener;
+  final ValueChanged<ChatOpener> onOpenerChanged;
   final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            l10n.chatStartPrompt,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
-                ),
+    final muted = Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context)
+              .colorScheme
+              .onSurfaceVariant
+              .withValues(alpha: 0.85),
+        );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    l10n.chatStartPrompt,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
+                  ),
+                  const SizedBox(height: 22),
+                  ChatCefrSelector(
+                    selected: selectedCefr,
+                    onChanged: enabled ? onCefrChanged : null,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    l10n.chatLevelHint,
+                    textAlign: TextAlign.center,
+                    style: muted,
+                  ),
+                  const SizedBox(height: 22),
+                  ChatOpenerSelector(
+                    selected: selectedOpener,
+                    onChanged: enabled ? onOpenerChanged : null,
+                    userLabel: l10n.chatOpenerUser,
+                    agentLabel: l10n.chatOpenerAgent,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    selectedOpener == ChatOpener.userFirst
+                        ? l10n.chatOpenerUserHint
+                        : l10n.chatOpenerAgentHint,
+                    textAlign: TextAlign.center,
+                    style: muted,
+                  ),
+                  const SizedBox(height: 28),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChatModeButton(
+                          icon: Icons.mic_none_rounded,
+                          label: l10n.chatSpeak,
+                          filled: true,
+                          onPressed: enabled ? onSpeak : null,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: ChatModeButton(
+                          icon: Icons.keyboard_rounded,
+                          label: l10n.chatWrite,
+                          filled: false,
+                          onPressed: enabled ? onWrite : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 32),
-          Row(
-            children: [
-              Expanded(
-                child: ChatModeButton(
-                  icon: Icons.mic_none_rounded,
-                  label: l10n.chatSpeak,
-                  filled: true,
-                  onPressed: enabled ? onSpeak : null,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: ChatModeButton(
-                  icon: Icons.keyboard_rounded,
-                  label: l10n.chatWrite,
-                  filled: false,
-                  onPressed: enabled ? onWrite : null,
-                ),
-              ),
-            ],
+        );
+      },
+    );
+  }
+}
+
+class ChatCefrSelector extends StatelessWidget {
+  const ChatCefrSelector({
+    super.key,
+    required this.selected,
+    this.onChanged,
+  });
+
+  final String selected;
+  final ValueChanged<String>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < chatCefrLevels.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: _CefrLevelButton(
+              label: chatCefrLevels[i],
+              selected: selected == chatCefrLevels[i],
+              onPressed: onChanged == null
+                  ? null
+                  : () => onChanged!(chatCefrLevels[i]),
+            ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+class _CefrLevelButton extends StatelessWidget {
+  const _CefrLevelButton({
+    required this.label,
+    required this.selected,
+    this.onPressed,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = selected
+        ? ChatStyle.green
+        : ChatStyle.greenSoft.withValues(alpha: 0.28);
+    final fg = selected ? ChatStyle.onGreen : ChatStyle.onGreenSoft;
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: SizedBox(
+          height: 40,
+          child: Center(
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: fg,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                  ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ChatOpenerSelector extends StatelessWidget {
+  const ChatOpenerSelector({
+    super.key,
+    required this.selected,
+    required this.userLabel,
+    required this.agentLabel,
+    this.onChanged,
+  });
+
+  final ChatOpener selected;
+  final String userLabel;
+  final String agentLabel;
+  final ValueChanged<ChatOpener>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _OpenerButton(
+            label: userLabel,
+            selected: selected == ChatOpener.userFirst,
+            onPressed: onChanged == null
+                ? null
+                : () => onChanged!(ChatOpener.userFirst),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _OpenerButton(
+            label: agentLabel,
+            selected: selected == ChatOpener.agentTopic,
+            onPressed: onChanged == null
+                ? null
+                : () => onChanged!(ChatOpener.agentTopic),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OpenerButton extends StatelessWidget {
+  const _OpenerButton({
+    required this.label,
+    required this.selected,
+    this.onPressed,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = selected
+        ? ChatStyle.green
+        : ChatStyle.greenSoft.withValues(alpha: 0.28);
+    final fg = selected ? ChatStyle.onGreen : ChatStyle.onGreenSoft;
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        child: SizedBox(
+          height: 56,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: fg,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      height: 1.15,
+                    ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -69,6 +280,7 @@ class ChatReplyBar extends StatelessWidget {
     required this.onMic,
     required this.onWrite,
     required this.onSend,
+    this.nothingRecorded = false,
   });
 
   final bool showComposer;
@@ -79,6 +291,7 @@ class ChatReplyBar extends StatelessWidget {
   final VoidCallback onMic;
   final VoidCallback onWrite;
   final VoidCallback onSend;
+  final bool nothingRecorded;
 
   @override
   Widget build(BuildContext context) {
@@ -87,80 +300,206 @@ class ChatReplyBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            if (showComposer)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      enabled: !recording,
-                      autofocus: false,
-                      minLines: 1,
-                      maxLines: 4,
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => onSend(),
-                      decoration: InputDecoration(
-                        hintText: l10n.chatWriteHint,
-                        filled: true,
-                        fillColor: theme.colorScheme.surfaceContainerHighest
-                            .withValues(alpha: 0.55),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(22),
-                          borderSide: BorderSide.none,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: sending ? null : onSend,
-                    style: IconButton.styleFrom(
-                      backgroundColor: ChatStyle.green,
-                      foregroundColor: ChatStyle.onGreen,
-                    ),
-                    icon: const Icon(Icons.arrow_upward_rounded),
-                  ),
-                ],
-              ),
-            if (showComposer) const SizedBox(height: 12),
-            Row(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: ChatModeButton(
-                    icon:
-                        recording ? Icons.stop_rounded : Icons.mic_none_rounded,
-                    label: recording ? l10n.chatRecording : l10n.chatSpeak,
-                    filled: true,
-                    pulsing: recording,
-                    onPressed: sending ? null : onMic,
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: ChatModeButton(
-                    icon: Icons.keyboard_rounded,
-                    label: l10n.chatWrite,
-                    filled: false,
-                    emphasized: showComposer && !recording,
-                    onPressed: sending ? null : onWrite,
-                  ),
+                if (nothingRecorded) ...[
+                  _ChatEmptyRecordingBadge(label: l10n.chatNothingRecorded),
+                  const SizedBox(height: 6),
+                ],
+                ChatRoundIconButton(
+                  icon: recording ? Icons.stop_rounded : Icons.mic_none_rounded,
+                  filled: true,
+                  pulsing: recording,
+                  tooltip: recording ? l10n.chatRecording : l10n.chatSpeak,
+                  onPressed: sending ? null : onMic,
                 ),
               ],
             ),
+            const SizedBox(width: 8),
+            if (showComposer)
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  enabled: !recording,
+                  autofocus: false,
+                  minLines: 1,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.send,
+                  scrollPadding: const EdgeInsets.only(bottom: 80),
+                  onSubmitted: (_) => onSend(),
+                  onTapOutside: (_) =>
+                      FocusManager.instance.primaryFocus?.unfocus(),
+                  decoration: InputDecoration(
+                    hintText: l10n.chatWriteHint,
+                    filled: true,
+                    fillColor: theme.colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.55),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(22),
+                      borderSide: BorderSide.none,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                  ),
+                ),
+              )
+            else
+              ChatRoundIconButton(
+                icon: Icons.keyboard_rounded,
+                filled: false,
+                tooltip: l10n.chatWrite,
+                onPressed: sending ? null : onWrite,
+              ),
+            if (showComposer) ...[
+              const SizedBox(width: 8),
+              ChatRoundIconButton(
+                icon: Icons.arrow_upward_rounded,
+                filled: true,
+                tooltip: l10n.chatWrite,
+                onPressed: sending ? null : onSend,
+              ),
+            ],
           ],
         ),
       ),
     );
+  }
+}
+
+class _ChatEmptyRecordingBadge extends StatelessWidget {
+  const _ChatEmptyRecordingBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: ChatStyle.greenDeep,
+      borderRadius: BorderRadius.circular(20),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: ChatStyle.onGreen,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.1,
+              ),
+        ),
+      ),
+    );
+  }
+}
+
+class ChatRoundIconButton extends StatefulWidget {
+  const ChatRoundIconButton({
+    super.key,
+    required this.icon,
+    required this.filled,
+    this.onPressed,
+    this.pulsing = false,
+    this.tooltip,
+  });
+
+  final IconData icon;
+  final bool filled;
+  final VoidCallback? onPressed;
+  final bool pulsing;
+  final String? tooltip;
+
+  @override
+  State<ChatRoundIconButton> createState() => _ChatRoundIconButtonState();
+}
+
+class _ChatRoundIconButtonState extends State<ChatRoundIconButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    if (widget.pulsing) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void didUpdateWidget(ChatRoundIconButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.pulsing && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!widget.pulsing && _pulse.isAnimating) {
+      _pulse.stop();
+      _pulse.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = widget.filled
+        ? ChatStyle.green
+        : ChatStyle.greenSoft.withValues(alpha: 0.38);
+    final fg = widget.filled ? ChatStyle.onGreen : ChatStyle.onGreenSoft;
+    final enabled = widget.onPressed != null;
+    final button = AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, child) {
+        final glow = widget.pulsing ? 0.18 + (_pulse.value * 0.28) : 0.0;
+        return Transform.scale(
+          scale: widget.pulsing ? 1.0 + (_pulse.value * 0.04) : 1.0,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: glow == 0
+                  ? const []
+                  : [
+                      BoxShadow(
+                        color: ChatStyle.green.withValues(alpha: glow),
+                        blurRadius: 14,
+                        spreadRadius: 1,
+                      ),
+                    ],
+            ),
+            child: child,
+          ),
+        );
+      },
+      child: Material(
+        color: enabled ? bg : bg.withValues(alpha: 0.45),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onPressed,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Icon(widget.icon, color: fg, size: 22),
+          ),
+        ),
+      ),
+    );
+    final tooltip = widget.tooltip;
+    if (tooltip == null) return button;
+    return Tooltip(message: tooltip, child: button);
   }
 }
 

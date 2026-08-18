@@ -4,6 +4,8 @@ import 'package:archipelago/src/features/chat/data/chat_audio_helper.dart';
 import 'package:archipelago/src/features/chat/data/chat_recording_quality.dart';
 import 'package:archipelago/src/features/chat/data/chat_service.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
+import 'package:archipelago/src/features/chat/domain/chat_cefr.dart';
+import 'package:archipelago/src/features/chat/domain/chat_opener.dart';
 
 enum ChatReplyModality { text, voice }
 
@@ -35,11 +37,25 @@ class ChatController extends ChangeNotifier {
   bool showComposer = false;
   String? errorMessage;
   ChatReplyModality replyModality = ChatReplyModality.text;
+  String selectedCefr = chatDefaultCefrLevel;
+  ChatOpener selectedOpener = chatDefaultOpener;
 
   ChatAudioHelper get audio => _audio;
 
   bool get sending =>
       starting || transcribing || awaitingReply || loadingConversation;
+
+  void setSelectedCefr(String level) {
+    if (level == selectedCefr || !chatCefrLevels.contains(level)) return;
+    selectedCefr = level;
+    notifyListeners();
+  }
+
+  void setSelectedOpener(ChatOpener opener) {
+    if (opener == selectedOpener) return;
+    selectedOpener = opener;
+    notifyListeners();
+  }
 
   void setRecording(bool value) {
     recording = value;
@@ -94,11 +110,16 @@ class ChatController extends ChangeNotifier {
       active = await _service.createConversation(
         languageCode: code,
         modality: modality == ChatReplyModality.voice ? 'voice' : 'text',
+        cefrLevel: selectedCefr,
+        opener: selectedOpener.apiValue,
       );
       await refreshList();
       final last =
           active?.messages.isNotEmpty == true ? active!.messages.last : null;
-      if (modality == ChatReplyModality.voice && last != null && !last.isUser) {
+      if (modality == ChatReplyModality.voice &&
+          selectedOpener == ChatOpener.agentTopic &&
+          last != null &&
+          !last.isUser) {
         toPlay = last;
       }
     } on ApiException catch (e) {
@@ -231,6 +252,10 @@ class ChatController extends ChangeNotifier {
 
   Future<void> playMessage(AiMessage message) async {
     if (message.isUser || active == null) return;
+    if (_audio.isPlaying(message.id)) {
+      await _audio.stop();
+      return;
+    }
     try {
       final bytes = await _service.fetchAudio(
         conversationId: active!.id,

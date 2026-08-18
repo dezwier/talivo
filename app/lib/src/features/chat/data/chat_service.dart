@@ -23,12 +23,16 @@ class ChatService {
   Future<AiConversationDetail> createConversation({
     required String languageCode,
     required String modality,
+    required String cefrLevel,
+    required String opener,
   }) async {
     final data = await _client.post(
       '/conversations',
       body: {
         'language_code': languageCode,
         'modality': modality,
+        'cefr_level': cefrLevel,
+        'opener': opener,
       },
     ) as Map<String, dynamic>;
     return AiConversationDetail.fromJson(data);

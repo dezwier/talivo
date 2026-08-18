@@ -103,6 +103,77 @@ def test_create_list_reply_and_foreign_404(
 
 
 @patch(
+    "app.services.conversation_service.service.call_gemini_chat",
+    return_value=("Wie heißt du?", {"cost_usd": 0, "total_tokens": 4}),
+)
+@patch(
+    "app.services.conversation_service.service.synthesize_assistant_audio",
+    return_value=False,
+)
+def test_create_conversation_stores_chosen_cefr(
+    _tts,
+    _gemini,
+    client: TestClient,
+    test_user,
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "text", "cefr_level": "A1"},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["cefr_level"] == "A1"
+
+    invalid = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "text", "cefr_level": "Z9"},
+        headers=headers,
+    )
+    assert invalid.status_code == 422
+
+
+@patch(
+    "app.services.conversation_service.service.call_gemini_chat",
+    return_value=("Wie heißt du?", {"cost_usd": 0, "total_tokens": 4}),
+)
+@patch(
+    "app.services.conversation_service.service.synthesize_assistant_audio",
+    return_value=False,
+)
+def test_create_conversation_user_opener_skips_kickoff(
+    _tts,
+    _gemini,
+    client: TestClient,
+    test_user,
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "text", "opener": "user"},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["messages"] == []
+    assert created.json()["title"] is None
+    _gemini.assert_not_called()
+    _tts.assert_not_called()
+
+    invalid = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "text", "opener": "both"},
+        headers=headers,
+    )
+    assert invalid.status_code == 422
+
+
+@patch(
     "app.services.conversation_service.service.transcribe_audio_with_gemini",
     return_value="I walked to the market.",
 )

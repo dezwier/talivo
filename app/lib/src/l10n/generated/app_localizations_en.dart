@@ -1352,6 +1352,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatStartPrompt => 'Start a conversation';
 
   @override
+  String get chatLevelHint => 'A1 is very easy. C2 is fluent.';
+
+  @override
+  String get chatOpenerUser => 'Start speaking';
+
+  @override
+  String get chatOpenerAgent => 'Let agent choose a topic';
+
+  @override
+  String get chatOpenerUserHint => 'You send the first message.';
+
+  @override
+  String get chatOpenerAgentHint =>
+      'The agent opens with an original topic at your level.';
+
+  @override
   String get chatSpeak => 'Speak';
 
   @override
@@ -1386,8 +1402,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatMicDenied => 'Microphone access is needed to speak.';
 
   @override
-  String get chatNothingRecorded =>
-      'Nothing was recorded. Speak or write to continue.';
+  String get chatNothingRecorded => 'Nothing recorded';
 
   @override
   String get navProfile => 'Profile';

@@ -7,7 +7,7 @@ from sqlmodel import Field, SQLModel
 
 
 class AiConversation(SQLModel, table=True):
-    """Persisted chat thread. CEFR is stored so level can vary later; v1 is always B1."""
+    """Persisted chat thread. CEFR is chosen at creation and then fixed."""
 
     __tablename__ = "ai_conversation"
     __table_args__ = (

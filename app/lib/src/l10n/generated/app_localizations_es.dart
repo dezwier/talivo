@@ -1361,6 +1361,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chatStartPrompt => 'Empieza una conversación';
 
   @override
+  String get chatLevelHint => 'A1 es muy fácil. C2 es fluido.';
+
+  @override
+  String get chatOpenerUser => 'Empieza tú';
+
+  @override
+  String get chatOpenerAgent => 'Que el agente elija un tema';
+
+  @override
+  String get chatOpenerUserHint => 'Tú envías el primer mensaje.';
+
+  @override
+  String get chatOpenerAgentHint =>
+      'El agente abre con un tema original a tu nivel.';
+
+  @override
   String get chatSpeak => 'Hablar';
 
   @override
@@ -1395,8 +1411,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chatMicDenied => 'Se necesita el micrófono para hablar.';
 
   @override
-  String get chatNothingRecorded =>
-      'No se grabó nada. Habla o escribe para continuar.';
+  String get chatNothingRecorded => 'Nada grabado';
 
   @override
   String get navProfile => 'Perfil';
