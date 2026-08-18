@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
+import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
 
 class ChatMessageBubble extends StatelessWidget {
   const ChatMessageBubble({
@@ -17,12 +18,9 @@ class ChatMessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isUser = message.isUser;
-    final bubbleColor = isUser
-        ? theme.colorScheme.primary
-        : theme.colorScheme.surfaceContainerHighest;
-    final textColor = isUser
-        ? theme.colorScheme.onPrimary
-        : theme.colorScheme.onSurface;
+    final bubbleColor =
+        isUser ? ChatStyle.green : theme.colorScheme.surfaceContainerHighest;
+    final textColor = isUser ? ChatStyle.onGreen : theme.colorScheme.onSurface;
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
@@ -54,10 +52,13 @@ class ChatMessageBubble extends StatelessWidget {
                   child: IconButton(
                     visualDensity: VisualDensity.compact,
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    constraints:
+                        const BoxConstraints(minWidth: 32, minHeight: 32),
                     onPressed: onPlay,
                     icon: Icon(
-                      isPlaying ? Icons.stop_circle_outlined : Icons.volume_up_outlined,
+                      isPlaying
+                          ? Icons.stop_circle_outlined
+                          : Icons.volume_up_outlined,
                       size: 20,
                       color: textColor.withValues(alpha: 0.85),
                     ),

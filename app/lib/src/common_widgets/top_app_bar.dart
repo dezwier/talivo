@@ -11,6 +11,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   final ValueChanged<int>? onNavigationChanged;
   final bool showNavigation;
   final VoidCallback? onLogoPressed;
+
   /// Optional actions shown at the end of the app bar (e.g. info icon for Learn screen).
   final List<Widget>? actions;
 
@@ -69,7 +70,8 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                     child: const Padding(
                       padding: EdgeInsets.symmetric(horizontal: 2, vertical: 2),
                       child: AppLogo(
-                        assetPath: 'assets/images/app_logo_mark_transparant.png',
+                        assetPath:
+                            'assets/images/app_logo_mark_transparant.png',
                         width: 40,
                         height: 32,
                       ),
@@ -108,8 +110,8 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                   const SizedBox(width: 8),
                   _buildNavButton(
                     context,
-                    icon: Icons.chat_bubble_outline,
-                    selectedIcon: Icons.chat_bubble,
+                    icon: Icons.forum_outlined,
+                    selectedIcon: Icons.forum,
                     label: 'Chat',
                     index: 3,
                   ),
@@ -188,4 +190,3 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(48);
 }
-

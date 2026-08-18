@@ -14,12 +14,16 @@ from app.schemas.conversation import (
     AiConversationListResponse,
     AiConversationSummaryResponse,
     AiMessageResponse,
+    AssistantMessageResponse,
     ConversationCreateRequest,
     MessageCreateRequest,
     MessageTurnResponse,
+    ReplyRequest,
+    UserMessageResponse,
 )
 from app.services.conversation_service import (
-    add_audio_message,
+    add_assistant_reply,
+    add_audio_transcript,
     add_text_message,
     create_conversation,
     get_conversation_for_user,
@@ -132,7 +136,7 @@ def post_text_message(
     )
 
 
-@router.post("/{conversation_id}/audio", response_model=MessageTurnResponse)
+@router.post("/{conversation_id}/audio", response_model=UserMessageResponse)
 async def post_audio_message(
     conversation_id: int,
     audio: UploadFile = File(...),
@@ -144,16 +148,34 @@ async def post_audio_message(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Audio is required"
         )
-    conversation, user_msg, assistant_msg = add_audio_message(
+    conversation, user_msg = add_audio_transcript(
         session,
         current_user,
         conversation_id,
         audio_bytes=audio_bytes,
         mime_type=audio.content_type or "audio/mp4",
     )
-    return MessageTurnResponse(
+    return UserMessageResponse(
         conversation=_detail_response(session, conversation),
         user_message=_message_response(user_msg),
+    )
+
+
+@router.post("/{conversation_id}/reply", response_model=AssistantMessageResponse)
+def post_assistant_reply(
+    conversation_id: int,
+    body: ReplyRequest = ReplyRequest(),
+    current_user: User = Depends(get_current_user),
+    session: Session = Depends(get_session),
+):
+    conversation, assistant_msg = add_assistant_reply(
+        session,
+        current_user,
+        conversation_id,
+        modality=body.modality,
+    )
+    return AssistantMessageResponse(
+        conversation=_detail_response(session, conversation),
         assistant_message=_message_response(assistant_msg),
     )
 

@@ -6,7 +6,8 @@ class ChatService {
 
   final ApiClient _client;
 
-  Future<List<AiConversationSummary>> listConversations(String languageCode) async {
+  Future<List<AiConversationSummary>> listConversations(
+      String languageCode) async {
     final data = await _client.get(
       '/conversations',
       queryParameters: {'language_code': languageCode},
@@ -34,7 +35,8 @@ class ChatService {
   }
 
   Future<AiConversationDetail> getConversation(int id) async {
-    final data = await _client.get('/conversations/$id') as Map<String, dynamic>;
+    final data =
+        await _client.get('/conversations/$id') as Map<String, dynamic>;
     return AiConversationDetail.fromJson(data);
   }
 
@@ -53,7 +55,7 @@ class ChatService {
     return AiMessageTurn.fromJson(data);
   }
 
-  Future<AiMessageTurn> sendAudio({
+  Future<AiUserTurn> sendAudio({
     required int conversationId,
     required List<int> bytes,
     required String filename,
@@ -64,7 +66,18 @@ class ChatService {
         'audio': (bytes: bytes, filename: filename),
       },
     ) as Map<String, dynamic>;
-    return AiMessageTurn.fromJson(data);
+    return AiUserTurn.fromJson(data);
+  }
+
+  Future<AiAssistantTurn> requestReply({
+    required int conversationId,
+    required String modality,
+  }) async {
+    final data = await _client.post(
+      '/conversations/$conversationId/reply',
+      body: {'modality': modality},
+    ) as Map<String, dynamic>;
+    return AiAssistantTurn.fromJson(data);
   }
 
   Future<List<int>> fetchAudio({

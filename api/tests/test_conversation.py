@@ -135,11 +135,63 @@ def test_audio_reply_uses_transcript(
 
     audio = client.post(
         f"/api/v1/conversations/{conversation_id}/audio",
-        files={"audio": ("clip.m4a", b"fake-audio-bytes", "audio/mp4")},
+        files={"audio": ("clip.m4a", b"x" * 2048, "audio/mp4")},
         headers=headers,
     )
     assert audio.status_code == 200, audio.text
     data = audio.json()
     assert data["user_message"]["text"] == "I walked to the market."
     assert data["user_message"]["modality"] == "voice"
-    assert data["assistant_message"]["modality"] == "voice"
+    assert "assistant_message" not in data
+    assert len(data["conversation"]["messages"]) == 2
+
+    replied = client.post(
+        f"/api/v1/conversations/{conversation_id}/reply",
+        json={"modality": "voice"},
+        headers=headers,
+    )
+    assert replied.status_code == 200, replied.text
+    reply = replied.json()
+    assert reply["assistant_message"]["modality"] == "voice"
+    assert reply["assistant_message"]["text"] == "The market is lively. What did you buy?"
+    assert len(reply["conversation"]["messages"]) == 3
+
+
+@patch(
+    "app.services.conversation_service.service.transcribe_audio_with_gemini",
+    return_value="should not be called",
+)
+@patch(
+    "app.services.conversation_service.service.call_gemini_chat",
+    return_value=("Hello there.", {"cost_usd": 0, "total_tokens": 4}),
+)
+@patch(
+    "app.services.conversation_service.service.synthesize_assistant_audio",
+    return_value=False,
+)
+def test_tiny_audio_skips_transcription(
+    _tts,
+    _gemini,
+    _stt,
+    client: TestClient,
+    test_user,
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "voice"},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    conversation_id = created.json()["id"]
+
+    audio = client.post(
+        f"/api/v1/conversations/{conversation_id}/audio",
+        files={"audio": ("clip.m4a", b"tiny", "audio/mp4")},
+        headers=headers,
+    )
+    assert audio.status_code == 400, audio.text
+    _stt.assert_not_called()

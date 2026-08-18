@@ -592,6 +592,7 @@
   "chatPickLanguage": "Pasirinkite mokomąją kalbą pokalbiui.",
   "chatMicUnavailable": "Balso pokalbis čia nepasiekiamas. Naudokite Rašyti.",
   "chatMicDenied": "Norint kalbėti reikia mikrofono.",
+  "chatNothingRecorded": "Nieko neįrašyta. Kalbėkite arba rašykite, kad tęstumėte.",
   "navProfile": "Profilis",
   "navTopicIslands": "Temų salos",
   "notificationBatchReady": "Partija paruošta",

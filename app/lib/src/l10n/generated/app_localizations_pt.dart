@@ -1391,6 +1391,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get chatMicDenied => 'É preciso o microfone para falar.';
 
   @override
+  String get chatNothingRecorded =>
+      'Nada foi gravado. Fale ou escreva para continuar.';
+
+  @override
   String get navProfile => 'Perfil';
 
   @override

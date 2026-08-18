@@ -1398,6 +1398,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get chatMicDenied => 'Serve il microfono per parlare.';
 
   @override
+  String get chatNothingRecorded =>
+      'Non è stato registrato nulla. Parla o scrivi per continuare.';
+
+  @override
   String get navProfile => 'Profilo';
 
   @override

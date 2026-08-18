@@ -592,6 +592,7 @@
   "chatPickLanguage": "Kies een leertaal om te chatten.",
   "chatMicUnavailable": "Spraak is hier niet beschikbaar. Gebruik Schrijven.",
   "chatMicDenied": "Microfoontoegang is nodig om te spreken.",
+  "chatNothingRecorded": "Er is niets opgenomen. Spreek of schrijf om verder te gaan.",
   "navProfile": "Profiel",
   "navTopicIslands": "Topics",
   "notificationBatchReady": "Batch klaar",

@@ -592,6 +592,7 @@
   "chatPickLanguage": "Wähle eine Lernsprache zum Chatten.",
   "chatMicUnavailable": "Sprache ist hier nicht verfügbar. Nutze Schreiben.",
   "chatMicDenied": "Mikrofonzugriff ist zum Sprechen nötig.",
+  "chatNothingRecorded": "Nichts aufgenommen. Sprich oder schreibe, um fortzufahren.",
   "navProfile": "Profil",
   "navTopicIslands": "Themendecks",
   "notificationBatchReady": "Chargenbereit",

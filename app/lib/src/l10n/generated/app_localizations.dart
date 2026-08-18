@@ -2616,6 +2616,12 @@ abstract class AppLocalizations {
   /// **'Microphone access is needed to speak.'**
   String get chatMicDenied;
 
+  /// No description provided for @chatNothingRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was recorded. Speak or write to continue.'**
+  String get chatNothingRecorded;
+
   /// No description provided for @navProfile.
   ///
   /// In en, this message translates to:
