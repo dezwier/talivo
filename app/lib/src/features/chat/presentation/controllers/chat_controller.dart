@@ -97,9 +97,13 @@ class ChatController extends ChangeNotifier {
     }
   }
 
-  Future<void> startConversation(ChatReplyModality modality) async {
+  Future<void> startConversation(
+    ChatReplyModality modality, {
+    ChatOpener opener = ChatOpener.agentTopic,
+  }) async {
     final code = _languageCode;
     if (code == null || sending) return;
+    selectedOpener = opener;
     replyModality = modality;
     showComposer = modality == ChatReplyModality.text;
     starting = true;
@@ -111,13 +115,13 @@ class ChatController extends ChangeNotifier {
         languageCode: code,
         modality: modality == ChatReplyModality.voice ? 'voice' : 'text',
         cefrLevel: selectedCefr,
-        opener: selectedOpener.apiValue,
+        opener: opener.apiValue,
       );
       await refreshList();
       final last =
           active?.messages.isNotEmpty == true ? active!.messages.last : null;
       if (modality == ChatReplyModality.voice &&
-          selectedOpener == ChatOpener.agentTopic &&
+          opener == ChatOpener.agentTopic &&
           last != null &&
           !last.isUser) {
         toPlay = last;
@@ -171,9 +175,16 @@ class ChatController extends ChangeNotifier {
   }
 
   Future<void> sendText(String raw) async {
-    final conversation = active;
     final text = raw.trim();
-    if (conversation == null || text.isEmpty || sending) return;
+    if (text.isEmpty || sending) return;
+    if (active == null) {
+      await startConversation(
+        ChatReplyModality.text,
+        opener: ChatOpener.userFirst,
+      );
+    }
+    final conversation = active;
+    if (conversation == null || sending) return;
     replyModality = ChatReplyModality.text;
     errorMessage = null;
     final pending = _pendingUserMessage(text, 'text');
@@ -202,9 +213,16 @@ class ChatController extends ChangeNotifier {
 
   Future<SendAudioOutcome> sendAudio(List<int> bytes,
       {String filename = 'speech.m4a'}) async {
+    if (bytes.isEmpty) return SendAudioOutcome.empty;
+    if (active == null) {
+      if (sending) return SendAudioOutcome.failed;
+      await startConversation(
+        ChatReplyModality.voice,
+        opener: ChatOpener.userFirst,
+      );
+    }
     final conversation = active;
     if (conversation == null || sending) return SendAudioOutcome.failed;
-    if (bytes.isEmpty) return SendAudioOutcome.empty;
     replyModality = ChatReplyModality.voice;
     showComposer = false;
     transcribing = true;

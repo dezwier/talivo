@@ -1355,17 +1355,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatLevelHint => 'A1 is very easy. C2 is fluent.';
 
   @override
-  String get chatOpenerUser => 'Start speaking';
-
-  @override
-  String get chatOpenerAgent => 'Let agent choose a topic';
-
-  @override
-  String get chatOpenerUserHint => 'You send the first message.';
-
-  @override
-  String get chatOpenerAgentHint =>
-      'The agent opens with an original topic at your level.';
+  String get chatOpenerAgent => 'Let AI choose a topic';
 
   @override
   String get chatSpeak => 'Speak';

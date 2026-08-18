@@ -288,11 +288,29 @@ void main() {
     addTearDown(controller.dispose);
 
     await controller.setLanguage('en');
-    controller.setSelectedOpener(ChatOpener.userFirst);
-    await controller.startConversation(ChatReplyModality.text);
+    await controller.startConversation(
+      ChatReplyModality.text,
+      opener: ChatOpener.userFirst,
+    );
 
     expect(service.lastOpener, 'user');
     expect(controller.active?.messages, isEmpty);
     expect(controller.showComposer, isTrue);
+  });
+
+  test('sendText without an active thread starts a user-first conversation',
+      () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    await controller.sendText('Hi');
+
+    expect(service.lastOpener, 'user');
+    expect(service.createCalls, 1);
+    expect(service.textCalls, 1);
+    expect(controller.active?.messages, hasLength(2));
+    expect(controller.active?.messages.first.role, 'user');
   });
 }

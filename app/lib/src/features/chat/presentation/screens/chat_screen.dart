@@ -89,24 +89,20 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _scrollToEnd({bool instant = false}) {
-    void run() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
-      final target = _scroll.position.maxScrollExtent;
+      final position = _scroll.position;
+      final target = position.minScrollExtent;
       if (instant) {
-        _scroll.jumpTo(target);
+        position.jumpTo(target);
         return;
       }
-      _scroll.animateTo(
+      position.animateTo(
         target,
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOutCubic,
       );
-    }
-
-    if (instant && _scroll.hasClients) {
-      run();
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) => run());
+    });
   }
 
   void _dismissKeyboard() {
@@ -221,41 +217,26 @@ class _ChatScreenState extends State<ChatScreen> {
     setState(() => _nothingRecorded = false);
   }
 
-  Future<void> _onWrite() async {
-    _pendingFocus = true;
-    if (_controller.active == null) {
-      await _controller.startConversation(ChatReplyModality.text);
-    } else {
-      _controller.setShowComposer(true);
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _composerFocus.requestFocus();
-      _scrollToEnd(instant: true);
-    });
-  }
-
-  Future<void> _onSpeakStart() async {
+  Future<void> _onLetAiChoose() async {
     _pendingFocus = false;
     _composerFocus.unfocus();
-    final userFirst = _controller.selectedOpener == ChatOpener.userFirst;
-    await _controller.startConversation(ChatReplyModality.voice);
-    if (!mounted || _controller.active == null || !userFirst) return;
-    if (!_controller.recording && !_controller.sending) {
-      await _toggleRecording();
-    }
+    await _controller.startConversation(
+      ChatReplyModality.voice,
+      opener: ChatOpener.agentTopic,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    if (keyboardInset > _keyboardInset) {
+      _scrollToEnd(instant: true);
+    }
+    _keyboardInset = keyboardInset;
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
-        final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-        if (keyboardInset > _keyboardInset) {
-          _scrollToEnd(instant: true);
-        }
-        _keyboardInset = keyboardInset;
         final languageMissing =
             _boundLanguage == null || _boundLanguage!.isEmpty;
         final rawTitle = _controller.active?.title?.trim().isNotEmpty == true
@@ -267,8 +248,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ? '$level  ·  $rawTitle'
                 : rawTitle;
         final showThread = _controller.active != null || _controller.starting;
-        final showReplyBar =
-            !languageMissing && (showThread || _controller.showComposer);
+        final showReplyBar = !languageMissing;
         return Column(
           children: [
             Listener(
@@ -306,39 +286,21 @@ class _ChatScreenState extends State<ChatScreen> {
                     onPointerDown: (_) => _dismissKeyboard(),
                     child: _buildBody(l10n, languageMissing, showThread),
                   ),
-                  if (showReplyBar && _controller.active != null)
+                  if (showReplyBar)
                     Align(
                       alignment: Alignment.bottomCenter,
                       child: ChatReplyBar(
-                        showComposer: _controller.showComposer,
                         recording: _controller.recording,
                         sending: _controller.sending,
                         nothingRecorded: _nothingRecorded,
                         controller: _composer,
                         focusNode: _composerFocus,
                         onMic: _toggleRecording,
-                        onWrite: _onWrite,
                         onSend: () {
                           final text = _composer.text;
                           _composer.clear();
                           _controller.sendText(text);
                         },
-                      ),
-                    )
-                  else if (showReplyBar &&
-                      _controller.starting &&
-                      _controller.showComposer)
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: ChatReplyBar(
-                        showComposer: true,
-                        recording: false,
-                        sending: true,
-                        controller: _composer,
-                        focusNode: _composerFocus,
-                        onMic: () {},
-                        onWrite: () {},
-                        onSend: () {},
                       ),
                     ),
                 ],
@@ -360,13 +322,10 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     if (!showThread) {
       return ChatInitiateButtons(
-        enabled: !_controller.sending,
+        enabled: !_controller.sending && !_controller.recording,
         selectedCefr: _controller.selectedCefr,
         onCefrChanged: _controller.setSelectedCefr,
-        selectedOpener: _controller.selectedOpener,
-        onOpenerChanged: _controller.setSelectedOpener,
-        onSpeak: _onSpeakStart,
-        onWrite: _onWrite,
+        onLetAiChoose: _onLetAiChoose,
       );
     }
     final messages = _controller.active?.messages ?? const [];
@@ -376,10 +335,10 @@ class _ChatScreenState extends State<ChatScreen> {
     final extra = (_controller.transcribing ? 1 : 0) +
         (waitingForAgent ? 1 : 0) +
         (_controller.loadingConversation && messages.isEmpty ? 2 : 0);
-    final showOverlay =
-        !languageMissing && (showThread || _controller.showComposer);
+    final showOverlay = !languageMissing;
     return ListView.builder(
       controller: _scroll,
+      reverse: true,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(
         0,
@@ -394,20 +353,21 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       itemCount: messages.length + extra,
       itemBuilder: (context, index) {
-        if (index < messages.length) {
-          final message = messages[index];
-          return ChatMessageBubble(
-            message: message,
-            isPlaying: _controller.audio.isPlaying(message.id),
-            onPlay:
-                message.isUser ? null : () => _controller.playMessage(message),
-          );
+        final inverted = messages.length + extra - 1 - index;
+        if (inverted >= messages.length) {
+          final placeholderIndex = inverted - messages.length;
+          if (_controller.transcribing && placeholderIndex == 0) {
+            return const ChatPulseBubble(isUser: true);
+          }
+          return const ChatPulseBubble(isUser: false);
         }
-        final placeholderIndex = index - messages.length;
-        if (_controller.transcribing && placeholderIndex == 0) {
-          return const ChatPulseBubble(isUser: true);
-        }
-        return const ChatPulseBubble(isUser: false);
+        final message = messages[inverted];
+        return ChatMessageBubble(
+          message: message,
+          isPlaying: _controller.audio.isPlaying(message.id),
+          onPlay:
+              message.isUser ? null : () => _controller.playMessage(message),
+        );
       },
     );
   }

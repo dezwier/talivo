@@ -1358,17 +1358,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get chatLevelHint => 'A1 yra labai lengva. C2 yra sklandi kalba.';
 
   @override
-  String get chatOpenerUser => 'Pradėkite kalbėti';
-
-  @override
-  String get chatOpenerAgent => 'Tegul agentas pasirenka temą';
-
-  @override
-  String get chatOpenerUserHint => 'Jūs siunčiate pirmą žinutę.';
-
-  @override
-  String get chatOpenerAgentHint =>
-      'Agentas pradeda originalia tema jūsų lygiu.';
+  String get chatOpenerAgent => 'Tegul DI pasirenka temą';
 
   @override
   String get chatSpeak => 'Kalbėti';
