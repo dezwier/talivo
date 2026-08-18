@@ -55,9 +55,7 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
       setState(_removeOverlay);
       return;
     }
-    final box = context.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return;
-    final width = box.size.width;
+    final width = MediaQuery.sizeOf(context).width;
     _entry = OverlayEntry(
       builder: (context) {
         return Stack(
@@ -73,7 +71,7 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
             CompositedTransformFollower(
               link: _link,
               showWhenUnlinked: false,
-              offset: Offset(12, box.size.height - 2),
+              offset: const Offset(0, 6),
               child: Material(
                 elevation: 10,
                 color: Theme.of(context).colorScheme.surface,
@@ -89,10 +87,6 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
                   child: _HistoryList(
                     conversations: widget.conversations,
                     activeId: widget.activeId,
-                    onNew: () {
-                      setState(_removeOverlay);
-                      widget.onNew();
-                    },
                     onSelect: (id) {
                       setState(_removeOverlay);
                       widget.onSelect(id);
@@ -109,55 +103,125 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
     setState(() => _open = true);
   }
 
+  void _onNew() {
+    if (_open) {
+      setState(_removeOverlay);
+    }
+    widget.onNew();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return CompositedTransformTarget(
-      link: _link,
-      child: Material(
-        color: theme.colorScheme.surface,
-        child: InkWell(
-          onTap: _toggle,
-          child: Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-            decoration: BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: theme.dividerColor.withValues(alpha: 0.45),
+    final l10n = AppLocalizations.of(context)!;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
+      child: Row(
+        children: [
+          Flexible(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: CompositedTransformTarget(
+                link: _link,
+                child: _HistoryBadge(
+                  title: widget.title,
+                  open: _open,
+                  onTap: _toggle,
                 ),
               ),
             ),
-            child: SizedBox(
-              height: 44,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 36),
-                    child: Text(
-                      widget.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+          ),
+          const SizedBox(width: 8),
+          _NewConversationButton(
+            tooltip: l10n.chatNewConversation,
+            onPressed: _onNew,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryBadge extends StatelessWidget {
+  const _HistoryBadge({
+    required this.title,
+    required this.open,
+    required this.onTap,
+  });
+
+  final String title;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: ChatStyle.greenSoft.withValues(alpha: 0.42),
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: ChatStyle.onGreenSoft,
+                    fontWeight: FontWeight.w700,
                   ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: AnimatedRotation(
-                      turns: _open ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 180),
-                      child: Icon(
-                        Icons.expand_more,
-                        color: ChatStyle.greenDeep.withValues(alpha: 0.9),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
+              const SizedBox(width: 2),
+              AnimatedRotation(
+                turns: open ? 0.5 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: Icon(
+                  Icons.expand_more,
+                  size: 20,
+                  color: ChatStyle.greenDeep.withValues(alpha: 0.9),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NewConversationButton extends StatelessWidget {
+  const _NewConversationButton({
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: ChatStyle.greenSoft.withValues(alpha: 0.42),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: const SizedBox(
+            width: 40,
+            height: 40,
+            child: Icon(
+              Icons.edit_square_outlined,
+              size: 20,
+              color: ChatStyle.greenDeep,
             ),
           ),
         ),
@@ -170,61 +234,60 @@ class _HistoryList extends StatelessWidget {
   const _HistoryList({
     required this.conversations,
     required this.activeId,
-    required this.onNew,
     required this.onSelect,
   });
 
   final List<AiConversationSummary> conversations;
   final int? activeId;
-  final VoidCallback onNew;
   final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    if (conversations.isEmpty) {
+      return ListTile(
+        dense: true,
+        title: Text(
+          l10n.chatNoConversations,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 6),
       shrinkWrap: true,
       children: [
-        ListTile(
-          dense: true,
-          leading: const Icon(Icons.add, color: ChatStyle.green),
-          title: Text(l10n.chatNewConversation),
-          onTap: onNew,
-        ),
-        if (conversations.isEmpty)
+        for (final item in conversations)
           ListTile(
             dense: true,
-            title: Text(
-              l10n.chatNoConversations,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          )
-        else
-          for (final item in conversations)
-            ListTile(
-              dense: true,
-              selected: item.id == activeId,
-              selectedTileColor: ChatStyle.greenSoft.withValues(alpha: 0.28),
-              title: Text(
-                item.title?.trim().isNotEmpty == true
-                    ? item.title!
-                    : l10n.chatUntitled,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: Text(
-                item.cefrLevel,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: ChatStyle.greenDeep,
-                  fontWeight: FontWeight.w700,
+            selected: item.id == activeId,
+            selectedTileColor: ChatStyle.greenSoft.withValues(alpha: 0.28),
+            title: Row(
+              children: [
+                Text(
+                  item.cefrLevel,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: ChatStyle.greenDeep,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              onTap: () => onSelect(item.id),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    item.title?.trim().isNotEmpty == true
+                        ? item.title!
+                        : l10n.chatUntitled,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
+            onTap: () => onSelect(item.id),
+          ),
       ],
     );
   }
