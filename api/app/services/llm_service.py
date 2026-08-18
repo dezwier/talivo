@@ -549,7 +549,7 @@ def transcribe_audio_with_gemini(
     language_name: str,
     model_name: Optional[str] = None,
 ) -> str:
-    """Transcribe spoken audio to text in the given language. Returns plain text."""
+    """Transcribe spoken audio verbatim, including hesitations. Returns plain text."""
     api_key = settings.google_gemini_api_key
     if not api_key:
         raise Exception("Google Gemini API key not configured")
@@ -563,8 +563,11 @@ def transcribe_audio_with_gemini(
     )
     audio_b64 = base64.standard_b64encode(audio_bytes).decode("ascii")
     prompt = (
-        f"Transcribe this speech into {language_name}. "
-        "Return only the transcript, with no quotes or commentary. "
+        f"Transcribe this speech into {language_name} verbatim, exactly as spoken. "
+        "Keep fillers (um, uh, er), repetitions, false starts, self-corrections, "
+        "and mis-said or incomplete words. Mark a clear hesitation or pause with '...'. "
+        "Do not clean up, paraphrase, or correct grammar, vocabulary, or pronunciation. "
+        "Return only the transcript, with no quotes, labels, or commentary. "
         "If the audio is silent or unintelligible, return an empty string."
     )
     payload = {
