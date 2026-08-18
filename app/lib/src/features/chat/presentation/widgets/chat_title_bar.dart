@@ -6,7 +6,6 @@ import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 class ChatTitleBar extends StatefulWidget {
   const ChatTitleBar({
     super.key,
-    required this.title,
     required this.conversations,
     required this.activeId,
     required this.onNew,
@@ -14,7 +13,6 @@ class ChatTitleBar extends StatefulWidget {
     this.visible = true,
   });
 
-  final String title;
   final List<AiConversationSummary> conversations;
   final int? activeId;
   final VoidCallback onNew;
@@ -27,6 +25,7 @@ class ChatTitleBar extends StatefulWidget {
 
 class _ChatTitleBarState extends State<ChatTitleBar> {
   final LayerLink _link = LayerLink();
+  final GlobalKey _badgeKey = GlobalKey();
   OverlayEntry? _entry;
   bool _open = false;
 
@@ -56,6 +55,8 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
       return;
     }
     final width = MediaQuery.sizeOf(context).width;
+    final badgeBox = _badgeKey.currentContext?.findRenderObject() as RenderBox?;
+    final badgeHeight = badgeBox?.size.height ?? 36;
     _entry = OverlayEntry(
       builder: (context) {
         return Stack(
@@ -71,7 +72,7 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
             CompositedTransformFollower(
               link: _link,
               showWhenUnlinked: false,
-              offset: const Offset(0, 6),
+              offset: Offset(0, badgeHeight + 6),
               child: Material(
                 elevation: 10,
                 color: Theme.of(context).colorScheme.surface,
@@ -121,9 +122,10 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: CompositedTransformTarget(
+                key: _badgeKey,
                 link: _link,
                 child: _HistoryBadge(
-                  title: widget.title,
+                  label: l10n.chatHistory,
                   open: _open,
                   onTap: _toggle,
                 ),
@@ -143,12 +145,12 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
 
 class _HistoryBadge extends StatelessWidget {
   const _HistoryBadge({
-    required this.title,
+    required this.label,
     required this.open,
     required this.onTap,
   });
 
-  final String title;
+  final String label;
   final bool open;
   final VoidCallback onTap;
 
@@ -168,7 +170,7 @@ class _HistoryBadge extends StatelessWidget {
             children: [
               Flexible(
                 child: Text(
-                  title,
+                  label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelLarge?.copyWith(
@@ -219,7 +221,7 @@ class _NewConversationButton extends StatelessWidget {
             width: 40,
             height: 40,
             child: Icon(
-              Icons.edit_square_outlined,
+              Icons.add_comment_outlined,
               size: 20,
               color: ChatStyle.greenDeep,
             ),

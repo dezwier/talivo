@@ -2589,7 +2589,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatHistory.
   ///
   /// In en, this message translates to:
-  /// **'Past conversations'**
+  /// **'Chat history'**
   String get chatHistory;
 
   /// No description provided for @chatNewConversation.

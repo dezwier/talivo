@@ -1373,7 +1373,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get chatRecording => 'Įrašoma…';
 
   @override
-  String get chatHistory => 'Ankstesni pokalbiai';
+  String get chatHistory => 'Pokalbių istorija';
 
   @override
   String get chatNewConversation => 'Naujas pokalbis';

@@ -227,7 +227,7 @@ class ChatReplyBar extends StatelessWidget {
                       minLines: 1,
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
-                      scrollPadding: const EdgeInsets.only(bottom: 24),
+                      scrollPadding: EdgeInsets.zero,
                       onSubmitted: (_) {
                         if (showSend && !sending) onSend();
                       },
