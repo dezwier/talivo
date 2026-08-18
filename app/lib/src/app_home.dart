@@ -40,6 +40,8 @@ import 'package:archipelago/src/features/shared/data/user_service.dart';
 import 'package:archipelago/src/features/profile/presentation/widgets/profile_topic_drawer.dart';
 import 'package:archipelago/src/features/community/presentation/widgets/user_profile_drawer.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';
+import 'package:archipelago/src/app_home_tab_index.dart';
+import 'package:archipelago/src/features/chat/presentation/screens/chat_screen.dart';
 
 part 'app_home_state.dart';
 part 'app_home_auth_bootstrap_coordinator.dart';

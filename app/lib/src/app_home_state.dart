@@ -1,7 +1,7 @@
 part of 'app_home.dart';
 
 class _TalivoAppHomeState extends State<TalivoAppHome> {
-  final List<int> _navPulseTicks = List<int>.filled(4, 0);
+  final List<int> _navPulseTicks = List<int>.filled(AppHomeTabIndex.count, 0);
   int _currentIndex = 0;
   int? _pendingSingleConceptLessonId;
   int _pendingSingleConceptLessonKey = 0;
@@ -173,7 +173,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         final skipSnackBecauseAccountDeleted =
             auth.shouldSuppressSessionExpiredSnack;
         auth.logout();
-        setState(() => _currentIndex = 3);
+        setState(() => _currentIndex = AppHomeTabIndex.profile);
         if (skipSnackBecauseAccountDeleted) {
           return;
         }
@@ -193,7 +193,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   void _goToProfileTab() {
-    setState(() => _currentIndex = 3);
+    setState(() => _currentIndex = AppHomeTabIndex.profile);
   }
 
   void _goToCardsTab() {
@@ -246,11 +246,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   void _markInitialTabInteractiveTrace() {
-    if (_currentIndex == 1) {
+    if (_currentIndex == AppHomeTabIndex.cards) {
       StartupTrace.mark('cards_tab_selected');
-    } else if (_currentIndex == 2) {
+    } else if (_currentIndex == AppHomeTabIndex.learn) {
       StartupTrace.mark('learn_tab_selected');
-    } else if (_currentIndex == 3) {
+    } else if (_currentIndex == AppHomeTabIndex.chat) {
+      StartupTrace.mark('chat_tab_selected');
+    } else if (_currentIndex == AppHomeTabIndex.profile) {
       StartupTrace.mark('profile_tab_selected');
     }
   }
@@ -278,7 +280,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         onNavigateToProfile: onNavigateToProfile,
       ),
       LearnScreen(
-        isCurrentTab: currentIndex == 2,
+        isCurrentTab: currentIndex == AppHomeTabIndex.learn,
         forceInitialLoad: _forceInitialLearnLoad,
         onNavigateToProfile: _goToProfileTab,
         hasGrammarCatalogFeatures: _grammarCatalogHasFeatures == true,
@@ -287,9 +289,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         onSingleConceptLessonRequestConsumed:
             _consumeSingleConceptLessonRequest,
       ),
+      ChatScreen(
+        isCurrentTab: currentIndex == AppHomeTabIndex.chat,
+      ),
       ProfileScreen(
         key: const ValueKey('profile_screen'),
-        isCurrentTab: currentIndex == 3,
+        isCurrentTab: currentIndex == AppHomeTabIndex.profile,
         forceInitialLoad: _forceInitialProfileLoad,
         themeMode: themeModeProvider.themeMode,
         onThemeModeChanged: _setThemeMode,
@@ -524,6 +529,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           l10n.navCreate,
           l10n.navCards,
           l10n.navLearn,
+          l10n.navChat,
           l10n.navProfile,
         ];
         final currentTitle = screenTitles[_currentIndex];

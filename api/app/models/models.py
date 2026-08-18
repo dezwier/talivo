@@ -40,6 +40,8 @@ from app.models.app_setting import AppSetting
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.models.user_user import UserUser
+from app.models.ai_conversation import AiConversation
+from app.models.ai_message import AiMessage
 
 __all__ = [
     'CEFRLevel',
@@ -78,4 +80,6 @@ __all__ = [
     'UserGrammar',
     'UserGrammarReadEvent',
     'UserUser',
+    'AiConversation',
+    'AiMessage',
 ]

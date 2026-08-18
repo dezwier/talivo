@@ -6,7 +6,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     _initialTabScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _mutateHomeState(() => _currentIndex = auth.isLoggedIn ? 2 : 3);
+        _mutateHomeState(() => _currentIndex = auth.isLoggedIn ? AppHomeTabIndex.learn : AppHomeTabIndex.profile);
       }
     });
   }
@@ -70,7 +70,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
       _didSetSplashReadyForLoggedIn = false;
       _wasNeedsLanguageSetup = false;
       _clearStartupPreloadTimers();
-      _currentIndex = 3;
+      _currentIndex = AppHomeTabIndex.profile;
       Provider.of<SplashHoldProvider>(context, listen: false).reset();
     } else if (currentUserId != null) {
       _previousUserIdForLogout = currentUserId;

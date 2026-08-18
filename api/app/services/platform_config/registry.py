@@ -30,6 +30,8 @@ class PlatformConfigKey(str, Enum):
     GEMINI_GRAMMAR_ARTICLE_TEMPERATURE = "gemini_grammar_article_temperature"
     GEMINI_GRAMMAR_BREAKDOWN_MODEL = "gemini_grammar_breakdown_model"
     GEMINI_GRAMMAR_BREAKDOWN_TEMPERATURE = "gemini_grammar_breakdown_temperature"
+    GEMINI_CONVERSATION_MODEL = "gemini_conversation_model"
+    GEMINI_CONVERSATION_TEMPERATURE = "gemini_conversation_temperature"
     GEMINI_IMAGE_MODEL = "gemini_image_model"
     CARDS_DUE_NOTIFY_THRESHOLD = "cards_due_notify_threshold"
     EXERCISE_FLOWS = "exercise_flows"
@@ -189,6 +191,24 @@ REGISTRY: dict[PlatformConfigKey, PlatformConfigMeta] = {
         value_type="float",
         group="ai",
         default_factory=_settings_default(lambda: settings.gemini_temperature),
+        min_value=0.0,
+        max_value=2.0,
+    ),
+    PlatformConfigKey.GEMINI_CONVERSATION_MODEL: PlatformConfigMeta(
+        key=PlatformConfigKey.GEMINI_CONVERSATION_MODEL,
+        label="Chat conversation model",
+        description="Model for the Chat partner. Leave empty to use Lemma model.",
+        value_type="str",
+        group="ai",
+        default_factory=lambda: "",
+    ),
+    PlatformConfigKey.GEMINI_CONVERSATION_TEMPERATURE: PlatformConfigMeta(
+        key=PlatformConfigKey.GEMINI_CONVERSATION_TEMPERATURE,
+        label="Chat conversation temperature",
+        description="Temperature for Chat partner replies (0.0–2.0). Higher is more varied.",
+        value_type="float",
+        group="ai",
+        default_factory=lambda: 0.8,
         min_value=0.0,
         max_value=2.0,
     ),

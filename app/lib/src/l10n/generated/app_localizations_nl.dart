@@ -1346,6 +1346,46 @@ class AppLocalizationsNl extends AppLocalizations {
   String get navLearn => 'Leren';
 
   @override
+  String get navChat => 'Chat';
+
+  @override
+  String get chatStartPrompt => 'Start een gesprek';
+
+  @override
+  String get chatSpeak => 'Spreken';
+
+  @override
+  String get chatWrite => 'Schrijven';
+
+  @override
+  String get chatWriteHint => 'Typ een bericht';
+
+  @override
+  String get chatRecording => 'Opnemen…';
+
+  @override
+  String get chatHistory => 'Eerdere gesprekken';
+
+  @override
+  String get chatNewConversation => 'Nieuw gesprek';
+
+  @override
+  String get chatNoConversations => 'Nog geen gesprekken';
+
+  @override
+  String get chatUntitled => 'Gesprek';
+
+  @override
+  String get chatPickLanguage => 'Kies een leertaal om te chatten.';
+
+  @override
+  String get chatMicUnavailable =>
+      'Spraak is hier niet beschikbaar. Gebruik Schrijven.';
+
+  @override
+  String get chatMicDenied => 'Microfoontoegang is nodig om te spreken.';
+
+  @override
   String get navProfile => 'Profiel';
 
   @override

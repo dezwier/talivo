@@ -14,6 +14,7 @@ from app.api.v1.endpoints import (
     feedback,
     config,
     topics_read, topics_write, topics_social, topics_sharing,
+    conversation,
 )
 
 api_router = APIRouter()
@@ -50,4 +51,5 @@ api_router.include_router(admin_content_reports.router)
 api_router.include_router(admin_platform_config.router)
 api_router.include_router(content_report.router)
 api_router.include_router(user_relationships.router)
+api_router.include_router(conversation.router)
 

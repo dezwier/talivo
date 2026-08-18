@@ -23,6 +23,8 @@ dependencies:
   provider: ^6.1.1
   native_exif: ^0.7.0
   permission_handler: ^11.3.1
+  record: ^5.2.1
+  cross_file: ^0.3.4
   google_sign_in: ^6.2.2
   google_sign_in_platform_interface: ^2.5.0  # For web GIS flow (AuthenticationEvent, etc.)
   google_sign_in_web: ^0.12.0  # Required for web: renderButton + authenticationEvents (no deprecated signIn popup)

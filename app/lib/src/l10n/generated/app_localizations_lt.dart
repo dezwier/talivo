@@ -1349,6 +1349,46 @@ class AppLocalizationsLt extends AppLocalizations {
   String get navLearn => 'Mokytis';
 
   @override
+  String get navChat => 'Pokalbis';
+
+  @override
+  String get chatStartPrompt => 'Pradėkite pokalbį';
+
+  @override
+  String get chatSpeak => 'Kalbėti';
+
+  @override
+  String get chatWrite => 'Rašyti';
+
+  @override
+  String get chatWriteHint => 'Įveskite žinutę';
+
+  @override
+  String get chatRecording => 'Įrašoma…';
+
+  @override
+  String get chatHistory => 'Ankstesni pokalbiai';
+
+  @override
+  String get chatNewConversation => 'Naujas pokalbis';
+
+  @override
+  String get chatNoConversations => 'Pokalbių dar nėra';
+
+  @override
+  String get chatUntitled => 'Pokalbis';
+
+  @override
+  String get chatPickLanguage => 'Pasirinkite mokomąją kalbą pokalbiui.';
+
+  @override
+  String get chatMicUnavailable =>
+      'Balso pokalbis čia nepasiekiamas. Naudokite Rašyti.';
+
+  @override
+  String get chatMicDenied => 'Norint kalbėti reikia mikrofono.';
+
+  @override
   String get navProfile => 'Profilis';
 
   @override
