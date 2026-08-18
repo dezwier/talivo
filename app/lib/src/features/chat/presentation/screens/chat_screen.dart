@@ -92,7 +92,7 @@ class _ChatScreenState extends State<ChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       final position = _scroll.position;
-      final target = position.minScrollExtent;
+      final target = position.maxScrollExtent;
       if (instant) {
         position.jumpTo(target);
         return;
@@ -338,7 +338,6 @@ class _ChatScreenState extends State<ChatScreen> {
     final showOverlay = !languageMissing;
     return ListView.builder(
       controller: _scroll,
-      reverse: true,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: EdgeInsets.fromLTRB(
         0,
@@ -353,21 +352,20 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
       itemCount: messages.length + extra,
       itemBuilder: (context, index) {
-        final inverted = messages.length + extra - 1 - index;
-        if (inverted >= messages.length) {
-          final placeholderIndex = inverted - messages.length;
-          if (_controller.transcribing && placeholderIndex == 0) {
-            return const ChatPulseBubble(isUser: true);
-          }
-          return const ChatPulseBubble(isUser: false);
+        if (index < messages.length) {
+          final message = messages[index];
+          return ChatMessageBubble(
+            message: message,
+            isPlaying: _controller.audio.isPlaying(message.id),
+            onPlay:
+                message.isUser ? null : () => _controller.playMessage(message),
+          );
         }
-        final message = messages[inverted];
-        return ChatMessageBubble(
-          message: message,
-          isPlaying: _controller.audio.isPlaying(message.id),
-          onPlay:
-              message.isUser ? null : () => _controller.playMessage(message),
-        );
+        final placeholderIndex = index - messages.length;
+        if (_controller.transcribing && placeholderIndex == 0) {
+          return const ChatPulseBubble(isUser: true);
+        }
+        return const ChatPulseBubble(isUser: false);
       },
     );
   }

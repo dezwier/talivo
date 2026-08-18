@@ -438,13 +438,34 @@ def call_gemini_image_caption(
     return text
 
 
+def _gemini_thinking_level_for_chat(model_name: str) -> Optional[str]:
+    """Gemini 3+ thinks by default; keep chat thinking tiny so replies are not truncated."""
+    resolved = (model_name or "").strip().lower()
+    if "gemini-3" in resolved or "3.1-flash" in resolved or "3-flash" in resolved:
+        return "low"
+    return None
+
+
 def _extract_gemini_candidate_text(data: dict[str, Any]) -> str:
     if "candidates" not in data or len(data["candidates"]) == 0:
         raise Exception("LLM response missing candidates")
     candidate = data["candidates"][0]
+    finish_reason = candidate.get("finishReason")
+    if finish_reason == "MAX_TOKENS":
+        logger.warning(
+            "Gemini hit output token limit (finishReason=MAX_TOKENS); "
+            "visible text may be truncated"
+        )
     if "content" not in candidate or "parts" not in candidate["content"]:
         raise Exception("LLM response missing content or parts")
-    text = candidate["content"]["parts"][0].get("text", "").strip()
+    chunks: list[str] = []
+    for part in candidate["content"]["parts"] or []:
+        if not isinstance(part, dict) or part.get("thought"):
+            continue
+        text = (part.get("text") or "").strip()
+        if text:
+            chunks.append(text)
+    text = "\n".join(chunks).strip()
     if not text:
         raise Exception("LLM returned empty response")
     return text
@@ -482,12 +503,14 @@ def call_gemini_chat(
     *,
     model_name: Optional[str] = None,
     temperature: Optional[float] = None,
-    max_output_tokens: int = 512,
+    max_output_tokens: int = 2048,
     timeout_seconds: Optional[int] = None,
 ) -> tuple[str, dict[str, Any]]:
     """Multi-turn chat. `messages` items are {role: user|assistant, text: str}.
 
     Returns (plain assistant text, token usage dict). Does not JSON-parse.
+    Thinking models count thoughts toward maxOutputTokens; the default 2048
+    plus a low thinking level leaves room for a full spoken turn.
     """
     api_key = settings.google_gemini_api_key
     if not api_key:
@@ -512,34 +535,51 @@ def call_gemini_chat(
     if not contents:
         raise Exception("Gemini chat requires at least one non-empty message")
 
+    generation_config: dict[str, Any] = {
+        "temperature": temp,
+        "topK": 40,
+        "topP": 0.95,
+        "maxOutputTokens": min(int(max_output_tokens), 65536),
+    }
+    thinking_level = _gemini_thinking_level_for_chat(resolved_model)
+    if thinking_level:
+        generation_config["thinkingConfig"] = {"thinkingLevel": thinking_level}
     payload: dict[str, Any] = {
         "contents": contents,
-        "generationConfig": {
-            "temperature": temp,
-            "topK": 40,
-            "topP": 0.95,
-            "maxOutputTokens": min(int(max_output_tokens), 65536),
-        },
+        "generationConfig": generation_config,
         "systemInstruction": {"parts": [{"text": system_instruction}]},
     }
     req_timeout = (
         int(timeout_seconds) if timeout_seconds is not None else GEMINI_REQUEST_TIMEOUT_SECONDS
     )
-    response = requests.post(
-        f"{base_url}?key={api_key}",
-        json=payload,
-        headers={"Content-Type": "application/json"},
-        timeout=req_timeout,
-    )
-    try:
-        response.raise_for_status()
-    except requests.exceptions.RequestException as e:
-        error_msg = redact_gemini_error_text(f"Gemini API request failed: {e}")
-        logger.error(error_msg)
-        raise Exception(error_msg) from e
-    data = response.json()
-    text = _extract_gemini_candidate_text(data)
-    return text, _gemini_token_usage(data, resolved_model)
+    last_data: Optional[dict[str, Any]] = None
+    for attempt in range(2):
+        generation_config["maxOutputTokens"] = min(
+            int(max_output_tokens) * (2 ** attempt), 65536
+        )
+        response = requests.post(
+            f"{base_url}?key={api_key}",
+            json=payload,
+            headers={"Content-Type": "application/json"},
+            timeout=req_timeout,
+        )
+        try:
+            response.raise_for_status()
+        except requests.exceptions.RequestException as e:
+            error_msg = redact_gemini_error_text(f"Gemini API request failed: {e}")
+            logger.error(error_msg)
+            raise Exception(error_msg) from e
+        last_data = response.json()
+        finish = ((last_data.get("candidates") or [{}])[0]).get("finishReason")
+        if finish != "MAX_TOKENS":
+            break
+        logger.warning(
+            "Chat Gemini truncated (MAX_TOKENS) on attempt %s; retrying with a higher cap",
+            attempt + 1,
+        )
+    assert last_data is not None
+    text = _extract_gemini_candidate_text(last_data)
+    return text, _gemini_token_usage(last_data, resolved_model)
 
 
 def transcribe_audio_with_gemini(

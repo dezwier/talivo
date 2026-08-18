@@ -177,7 +177,7 @@ def _generate_assistant_text(
             _partner_system_instruction(language_code, cefr_level),
             model_name=get_gemini_conversation_model(),
             temperature=get_gemini_conversation_temperature(),
-            max_output_tokens=512,
+            max_output_tokens=2048,
         )
     except Exception as exc:
         logger.exception("Chat Gemini call failed")
