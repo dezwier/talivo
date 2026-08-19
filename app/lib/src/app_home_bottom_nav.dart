@@ -92,7 +92,6 @@ class AppHomeBottomNav extends StatelessWidget {
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     final navBackgroundColor = theme.bottomNavigationBarTheme.backgroundColor ??
         theme.colorScheme.surface;
-    final isIPhoneWithBottomInset = isIos && mediaQuery.padding.bottom > 0;
     final systemBottomInset = mediaQuery.viewPadding.bottom;
     final nav = isIos
         ? CupertinoTabBar(
@@ -116,7 +115,7 @@ class AppHomeBottomNav extends StatelessWidget {
             items: _navItems(l10n),
           );
 
-    final bottomInset = isIPhoneWithBottomInset
+    final bottomInset = isIos && systemBottomInset > 0
         ? iosBottomInsetCap
         : isAndroid
             ? systemBottomInset + androidBottomInsetExtra

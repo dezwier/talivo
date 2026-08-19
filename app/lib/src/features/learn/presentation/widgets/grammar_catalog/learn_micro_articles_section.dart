@@ -611,6 +611,11 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     final titleStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
           fontWeight: FontWeight.w700,
         );
+    final caret = Icon(
+      Icons.chevron_right_rounded,
+      size: 20,
+      color: colorScheme.onSurface.withValues(alpha: 0.6),
+    );
     final content = Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
       child: Column(
@@ -630,17 +635,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
                   size: 18,
                 ),
               ),
-              const Spacer(),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 20,
-                color: colorScheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
+              const SizedBox(width: 8),
               Flexible(
                 child: Text(
                   tile.title,
@@ -660,7 +655,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
             ],
           ),
           if (tile.subtitle.trim().isNotEmpty) ...[
-            const SizedBox(height: 2),
+            const SizedBox(height: 6),
             Text(
               tile.subtitle,
               maxLines: 2,
@@ -670,17 +665,23 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
                   ),
             ),
           ],
-          if (showProgress) ...[
-            const Spacer(),
-            const SizedBox(height: 6),
-            Text(
-              countLabel,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurface.withValues(alpha: 0.55),
-                    fontWeight: FontWeight.w600,
-                  ),
-            ),
-          ],
+          if (showProgress) const Spacer(),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              caret,
+              if (showProgress) ...[
+                const SizedBox(width: 4),
+                Text(
+                  countLabel,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurface.withValues(alpha: 0.55),
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );

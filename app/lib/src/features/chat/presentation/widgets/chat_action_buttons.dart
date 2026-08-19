@@ -36,8 +36,7 @@ class ChatInitiateButtons extends StatelessWidget {
                 28,
                 16,
                 28,
-                ChatReplyBar.scrollClearance(context, nothingRecorded: false) +
-                    12,
+                ChatReplyBar.scrollClearance(context) + 12,
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -178,7 +177,6 @@ class ChatReplyBar extends StatelessWidget {
 
   static const double fieldHeight = 48;
   static const double verticalPadding = 16;
-  static const double badgeHeight = 34;
 
   final bool recording;
   final bool sending;
@@ -188,14 +186,10 @@ class ChatReplyBar extends StatelessWidget {
   final VoidCallback onSend;
   final bool nothingRecorded;
 
-  static double scrollClearance(
-    BuildContext context, {
-    required bool nothingRecorded,
-  }) {
+  static double scrollClearance(BuildContext context) {
     return fieldHeight +
         verticalPadding +
-        MediaQuery.paddingOf(context).bottom +
-        (nothingRecorded ? badgeHeight : 0);
+        MediaQuery.paddingOf(context).bottom;
   }
 
   @override
@@ -249,33 +243,43 @@ class ChatReplyBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (nothingRecorded) ...[
-                      _ChatEmptyRecordingBadge(label: l10n.chatNothingRecorded),
-                      const SizedBox(height: 6),
+                SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      ChatRoundIconButton(
+                        icon: recording
+                            ? Icons.stop_rounded
+                            : showSend
+                                ? Icons.arrow_upward_rounded
+                                : Icons.mic_none_rounded,
+                        filled: true,
+                        pulsing: recording,
+                        tooltip: recording
+                            ? l10n.chatRecording
+                            : showSend
+                                ? l10n.chatWrite
+                                : l10n.chatSpeak,
+                        onPressed: sending
+                            ? null
+                            : recording || !showSend
+                                ? onMic
+                                : onSend,
+                      ),
+                      if (nothingRecorded)
+                        Positioned(
+                          bottom: 54,
+                          right: 0,
+                          child: IgnorePointer(
+                            child: _ChatEmptyRecordingBadge(
+                              label: l10n.chatNothingRecorded,
+                            ),
+                          ),
+                        ),
                     ],
-                    ChatRoundIconButton(
-                      icon: recording
-                          ? Icons.stop_rounded
-                          : showSend
-                              ? Icons.arrow_upward_rounded
-                              : Icons.mic_none_rounded,
-                      filled: true,
-                      pulsing: recording,
-                      tooltip: recording
-                          ? l10n.chatRecording
-                          : showSend
-                              ? l10n.chatWrite
-                              : l10n.chatSpeak,
-                      onPressed: sending
-                          ? null
-                          : recording || !showSend
-                              ? onMic
-                              : onSend,
-                    ),
-                  ],
+                  ),
                 ),
               ],
             );
@@ -294,7 +298,9 @@ class _ChatEmptyRecordingBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: ChatStyle.greenDeep,
+      color: ChatStyle.green,
+      elevation: 3,
+      shadowColor: Colors.black26,
       borderRadius: BorderRadius.circular(20),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -340,10 +346,10 @@ class _ChatRoundIconButtonState extends State<ChatRoundIconButton>
     super.initState();
     _pulse = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1000),
     );
     if (widget.pulsing) {
-      _pulse.repeat(reverse: true);
+      _pulse.repeat();
     }
   }
 
@@ -351,7 +357,7 @@ class _ChatRoundIconButtonState extends State<ChatRoundIconButton>
   void didUpdateWidget(ChatRoundIconButton oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.pulsing && !_pulse.isAnimating) {
-      _pulse.repeat(reverse: true);
+      _pulse.repeat();
     } else if (!widget.pulsing && _pulse.isAnimating) {
       _pulse.stop();
       _pulse.value = 0;
@@ -374,24 +380,32 @@ class _ChatRoundIconButtonState extends State<ChatRoundIconButton>
     final button = AnimatedBuilder(
       animation: _pulse,
       builder: (context, child) {
-        final glow = widget.pulsing ? 0.18 + (_pulse.value * 0.28) : 0.0;
-        return Transform.scale(
-          scale: widget.pulsing ? 1.0 + (_pulse.value * 0.04) : 1.0,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: glow == 0
-                  ? const []
-                  : [
-                      BoxShadow(
-                        color: ChatStyle.green.withValues(alpha: glow),
-                        blurRadius: 14,
-                        spreadRadius: 1,
-                      ),
-                    ],
+        if (!widget.pulsing) return child!;
+        final t = Curves.easeOut.transform(_pulse.value);
+        return Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            Transform.scale(
+              scale: 1.0 + (t * 0.72),
+              child: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: ChatStyle.green.withValues(alpha: (1 - t) * 0.42),
+                  border: Border.all(
+                    color: ChatStyle.green.withValues(alpha: (1 - t) * 0.85),
+                    width: 2,
+                  ),
+                ),
+              ),
             ),
-            child: child,
-          ),
+            Transform.scale(
+              scale: 1.0 + (0.06 * (1 - (2 * t - 1).abs())),
+              child: child,
+            ),
+          ],
         );
       },
       child: Material(
