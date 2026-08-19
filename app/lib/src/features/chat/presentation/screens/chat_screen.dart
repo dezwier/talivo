@@ -29,7 +29,7 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   late final ChatController _controller;
   final TextEditingController _composer = TextEditingController();
   final FocusNode _composerFocus = FocusNode();
@@ -40,6 +40,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _pendingFocus = false;
   int _scrollSignature = 0;
   double _keyboardInset = 0;
+  double _viewportHeight = 0;
   bool _nothingRecorded = false;
   Timer? _nothingRecordedTimer;
   Timer? _keyboardScrollTimer;
@@ -47,6 +48,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = ChatController()..addListener(_onControllerTick);
   }
 
@@ -93,6 +95,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!mounted || !_scroll.hasClients) return;
       final position = _scroll.position;
       final target = position.maxScrollExtent;
+      if ((target - position.pixels).abs() < 1) return;
       if (instant) {
         position.jumpTo(target);
         return;
@@ -105,18 +108,49 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  double _rawKeyboardInset() {
+    final view = View.of(context);
+    return view.viewInsets.bottom / view.devicePixelRatio;
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted || !widget.isCurrentTab) return;
+    _noteKeyboardInset(_rawKeyboardInset());
+  }
+
   void _noteKeyboardInset(double inset) {
     final opening = inset > _keyboardInset + 1;
     _keyboardInset = inset;
-    if (!opening) {
-      _keyboardScrollTimer?.cancel();
-      return;
-    }
+    if (!opening) return;
+    _schedulePinToLatest();
+  }
+
+  void _noteViewportHeight(double height) {
+    final shrinking = _viewportHeight > 0 && height < _viewportHeight - 8;
+    _viewportHeight = height;
+    if (!shrinking || !widget.isCurrentTab) return;
+    _schedulePinToLatest();
+  }
+
+  void _schedulePinToLatest() {
     _keyboardScrollTimer?.cancel();
-    _keyboardScrollTimer = Timer(const Duration(milliseconds: 120), () {
+    _keyboardScrollTimer = Timer(const Duration(milliseconds: 180), () {
       if (!mounted) return;
-      _scrollToEnd();
+      _pinLatestAboveKeyboard();
     });
+  }
+
+  void _pinLatestAboveKeyboard() {
+    if (!mounted || !_scroll.hasClients) return;
+    final position = _scroll.position;
+    final target = position.maxScrollExtent;
+    if (target <= position.pixels + 0.5) return;
+    position.animateTo(
+      target,
+      duration: const Duration(milliseconds: 360),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   void _dismissKeyboard() {
@@ -143,6 +177,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _keyboardScrollTimer?.cancel();
     _controller.dispose();
     _recorder.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
@@ -238,10 +273,12 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    _noteKeyboardInset(MediaQuery.viewInsetsOf(context).bottom);
-    return ListenableBuilder(
-      listenable: _controller,
-      builder: (context, _) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _noteViewportHeight(constraints.maxHeight);
+        return ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
         final languageMissing =
             _boundLanguage == null || _boundLanguage!.isEmpty;
         final showThread = _controller.active != null || _controller.starting;
@@ -277,9 +314,9 @@ class _ChatScreenState extends State<ChatScreen> {
             Expanded(
               child: Stack(
                 children: [
-                  Listener(
+                  GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onPointerDown: (_) => _dismissKeyboard(),
+                    onTap: _dismissKeyboard,
                     child: _buildBody(l10n, languageMissing, showThread),
                   ),
                   if (showReplyBar)
@@ -304,6 +341,8 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ],
         );
+      },
+    );
       },
     );
   }
@@ -334,7 +373,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final showOverlay = !languageMissing;
     return ListView.builder(
       controller: _scroll,
-      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
       padding: EdgeInsets.fromLTRB(
         0,
         8,
