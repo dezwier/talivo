@@ -6,11 +6,13 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.models.models import User
 from app.models.subscription import Subscription
+from app.services.google_play_verification import parse_google_play_subscription
 from app.services.subscription_service import (
     is_user_subscriber,
     get_subscriber_user_ids,
     active_subscriber_subquery,
     upsert_app_store_subscription,
+    upsert_google_play_subscription,
 )
 
 
@@ -191,3 +193,51 @@ def test_upsert_app_store_restore_does_not_clear_admin_revoke(db_session):
     session.refresh(purchased)
     assert purchased.revoked_at_utc is None
     assert is_user_subscriber(session, user.id) is True
+
+
+def test_google_play_canceled_auto_renew_restore_keeps_premium(db_session):
+    """Play CANCELED + future expiryTime must still grant Premium after restore upsert."""
+    session = db_session
+    user = _create_user(session, "play_cancel_user", "play_cancel@example.com")
+    future = datetime.now(timezone.utc) + timedelta(days=180)
+    info = parse_google_play_subscription(
+        {
+            "subscriptionState": "SUBSCRIPTION_STATE_CANCELED",
+            "lineItems": [
+                {
+                    "productId": "talivo_premium_yearly",
+                    "expiryTime": future.strftime("%Y-%m-%dT%H:%M:%S.%fZ"),
+                }
+            ],
+        }
+    )
+    upsert_google_play_subscription(
+        session,
+        user_id=user.id,
+        purchase_token="play-token-canceled",
+        product_id=info.product_id or "talivo_premium_yearly",
+        expires_at_utc=info.expires_at_utc,
+        status=info.status,
+    )
+    session.commit()
+    assert info.status == "active"
+    assert is_user_subscriber(session, user.id) is True
+
+
+def test_stored_canceled_status_is_not_entitled(db_session):
+    """ON_HOLD is stored as canceled; that status must not grant Premium even with future expiry."""
+    session = db_session
+    user = _create_user(session, "play_hold_user", "play_hold@example.com")
+    future = datetime.now(timezone.utc) + timedelta(days=10)
+    session.add(
+        Subscription(
+            user_id=user.id,
+            store="google_play",
+            store_subscription_id="play-token-hold",
+            product_id="talivo_premium_monthly",
+            status="canceled",
+            expires_at_utc=future,
+        )
+    )
+    session.commit()
+    assert is_user_subscriber(session, user.id) is False

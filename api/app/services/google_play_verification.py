@@ -20,13 +20,15 @@ logger = logging.getLogger(__name__)
 # Scope required for Android Publisher API subscription read
 ANDROIDPUBLISHER_SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 
-# Map Google subscriptionState to our subscription status
-# We treat ACTIVE and PAUSED as active (user keeps access until expiry); IN_GRACE_PERIOD as in_grace_period.
+# Map Google subscriptionState to our subscription status.
+# Entitlement follows expiryTime: ACTIVE, PAUSED, and CANCELED (auto-renew off,
+# not yet expired) still have access. ON_HOLD is a payment failure with no access.
+# https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.subscriptionsv2#SubscriptionState
 _SUBSCRIPTION_STATE_MAP = {
     "SUBSCRIPTION_STATE_ACTIVE": "active",
     "SUBSCRIPTION_STATE_PAUSED": "active",  # paused subscription still has access until expiry
     "SUBSCRIPTION_STATE_IN_GRACE_PERIOD": "in_grace_period",
-    "SUBSCRIPTION_STATE_CANCELED": "canceled",
+    "SUBSCRIPTION_STATE_CANCELED": "active",  # auto-renew canceled; entitled until expiryTime
     "SUBSCRIPTION_STATE_EXPIRED": "expired",
     "SUBSCRIPTION_STATE_ON_HOLD": "canceled",  # payment issue; treat as no access
 }
@@ -152,11 +154,31 @@ def verify_google_play_subscription(
     if not result:
         raise GooglePlayVerificationError("Empty response from Google Play API.")
 
+    return parse_google_play_subscription(result)
+
+
+def play_status_from_subscription_state(
+    subscription_state: str,
+    latest_expiry: datetime,
+    *,
+    now: Optional[datetime] = None,
+) -> str:
+    """Map Play ``subscriptionState`` to our status.
+
+    ``is_user_subscriber`` only treats ``active`` / ``in_grace_period`` as
+    entitled, so auto-renew cancel (still paid through ``expiryTime``) must
+    not be stored as ``canceled``. Account hold stays non-entitled.
+    """
+    now_utc = now or datetime.now(timezone.utc)
+    state = (subscription_state or "").strip()
+    if state == "SUBSCRIPTION_STATE_CANCELED":
+        return "active" if latest_expiry > now_utc else "expired"
+    return _SUBSCRIPTION_STATE_MAP.get(state, "expired")
+
+
+def parse_google_play_subscription(result: dict) -> GooglePlaySubscriptionInfo:
+    """Parse a purchases.subscriptionsv2.get payload into expiry and status."""
     subscription_state = (result.get("subscriptionState") or "").strip()
-    status = _SUBSCRIPTION_STATE_MAP.get(
-        subscription_state,
-        "expired" if subscription_state else "expired",
-    )
 
     # Expiry: take the latest expiry from lineItems (RFC 3339 expiryTime)
     line_items = result.get("lineItems") or []
@@ -179,6 +201,6 @@ def verify_google_play_subscription(
 
     return GooglePlaySubscriptionInfo(
         expires_at_utc=latest_expiry,
-        status=status,
+        status=play_status_from_subscription_state(subscription_state, latest_expiry),
         product_id=product_id,
     )
