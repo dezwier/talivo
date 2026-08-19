@@ -9,10 +9,12 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
+from app.models.enums import LemmaEntryKind
 from app.models.models import Concept, Lemma, User
 from app.schemas.concept import CreateConceptJobResponse, CreateConceptRequest
 from app.schemas.lemma import CreateLemmaRequest, LemmaResponse, UpdateLemmaRequest
 from app.services.concept_service import create_concept_response, user_can_edit_concept
+from app.services.lemma_generation_context import load_lemma_generation_context
 from app.services.grammar_breakdown_card_prefill import schedule_grammar_breakdown_prefill
 from app.services.grammar_breakdown_service import delete_all_breakdowns_for_lemma
 from app.services import job_queue as jq
@@ -31,6 +33,39 @@ from app.utils.ipa import normalize_ipa
 from app.utils.text_utils import ensure_capitalized, ensure_description_capitalized, normalize_lemma_term
 
 logger = logging.getLogger(__name__)
+
+
+def _kind_value(raw) -> str:
+    if raw is None:
+        return ""
+    return str(raw.value if hasattr(raw, "value") else raw).strip().lower()
+
+
+def entry_kind_for_new_lemma(session: Session, concept: Concept) -> LemmaEntryKind:
+    """Same kind LLM generation would use; never the bare column default.
+
+    Typed editor creates do not classify. They copy the card's kind:
+    sibling lemmas first, then ``concept.word_type`` (non-empty → word).
+    """
+    if concept.id is not None:
+        sibling_kinds = {
+            _kind_value(kind)
+            for kind in session.exec(
+                select(Lemma.entry_kind).where(Lemma.concept_id == concept.id)
+            ).all()
+            if kind is not None
+        }
+        if LemmaEntryKind.WORD.value in sibling_kinds:
+            return LemmaEntryKind.WORD
+        if LemmaEntryKind.PHRASE.value in sibling_kinds:
+            return LemmaEntryKind.PHRASE
+    term = (concept.term or "").strip() or "x"
+    context = load_lemma_generation_context(
+        session,
+        concept_id=concept.id,
+        term=term,
+    )
+    return LemmaEntryKind.WORD if context.is_word else LemmaEntryKind.SENTENCE
 
 
 def get_lemma_by_id(session: Session, lemma_id: int) -> LemmaResponse:
@@ -81,6 +116,7 @@ def create_lemma_for_editor(
         language_code=request.language_code.lower(),
         ipa=normalize_ipa(request.ipa),
         description=ensure_description_capitalized((request.description or "").strip()) or None,
+        entry_kind=entry_kind_for_new_lemma(session, concept),
         status="active",
         source="user",
     )
