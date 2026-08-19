@@ -28,6 +28,7 @@ from app.services.filter_service import (
     build_filtered_query,
     count_concepts_per_topic,
     count_concepts_without_topic,
+    count_filtered_concepts,
     get_visible_language_codes,
 )
 router = APIRouter(prefix="/dictionary", tags=["dictionary"])
@@ -141,7 +142,10 @@ def get_dictionary(
             unique_concepts.append(concept)
     has_next = len(unique_concepts) > request.page_size
     concepts = unique_concepts[: request.page_size]
-    total = offset + len(concepts) + (1 if has_next else 0)
+    if request.include_total_count:
+        total = count_filtered_concepts(session, request.filter_config)
+    else:
+        total = offset + len(concepts) + (1 if has_next else 0)
     
     concept_ids = [c.id for c in concepts]
     

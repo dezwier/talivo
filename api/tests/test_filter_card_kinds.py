@@ -2,12 +2,13 @@
 import uuid
 
 from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
 from app.models.models import Concept, Language, LanguageScript, Lemma, LemmaScript, Script, User
 from app.schemas.filter import FilterConfig
-from app.services.filter_service import build_filtered_query
+from app.services.filter_service import build_filtered_query, count_filtered_concepts
 from app.services.filter_service_parsing import parse_card_kinds
 
 
@@ -44,10 +45,11 @@ def _add_lemma(
     term: str,
     script_id: int,
     entry_kind: str,
+    language_code: str = "en",
 ) -> None:
     lemma = Lemma(
         concept_id=concept_id,
-        language_code="en",
+        language_code=language_code,
         description=term,
         status="active",
         source="test",
@@ -158,3 +160,129 @@ def test_card_kinds_words_excludes_sentences(test_user):
     assert word_term not in sentence_terms
     assert phrase_term not in sentence_terms
     assert {word_term, sentence_term, phrase_term} <= all_terms
+
+
+def test_card_kinds_classifies_from_any_lemma_not_visible_language(test_user):
+    """Native sentence lemmas must not pull word cards into the sentences filter."""
+    user, _ = test_user
+    suffix = uuid.uuid4().hex[:8]
+    mixed_term = f"mixed_{suffix}"
+    sentence_term = f"sentence_{suffix}"
+
+    with Session(engine) as session:
+        script_id = _ensure_en_script(session, user)
+        if session.get(Language, "nl") is None:
+            session.add(Language(code="nl", name="Dutch"))
+            session.commit()
+        if session.get(LanguageScript, ("nl", script_id)) is None:
+            session.add(
+                LanguageScript(
+                    language_code="nl",
+                    script_id=script_id,
+                    is_default=True,
+                    learning_order=1,
+                )
+            )
+            session.commit()
+
+        mixed_concept = Concept(user_id=user.id, term=mixed_term)
+        sentence_concept = Concept(user_id=user.id, term=sentence_term)
+        session.add(mixed_concept)
+        session.add(sentence_concept)
+        session.flush()
+        _add_lemma(
+            session,
+            concept_id=mixed_concept.id,
+            user_id=user.id,
+            term=mixed_term,
+            script_id=script_id,
+            entry_kind="word",
+            language_code="en",
+        )
+        _add_lemma(
+            session,
+            concept_id=mixed_concept.id,
+            user_id=user.id,
+            term=f"{mixed_term}_nl",
+            script_id=script_id,
+            entry_kind="sentence",
+            language_code="nl",
+        )
+        _add_lemma(
+            session,
+            concept_id=sentence_concept.id,
+            user_id=user.id,
+            term=sentence_term,
+            script_id=script_id,
+            entry_kind="sentence",
+        )
+        session.commit()
+
+        base = dict(
+            user_id=user.id,
+            visible_languages="en,nl",
+            only_own_concepts=True,
+        )
+        words = {row.term for row in session.exec(
+            build_filtered_query(FilterConfig(**base, card_kinds="words"))
+        ).all()}
+        sentences = {row.term for row in session.exec(
+            build_filtered_query(FilterConfig(**base, card_kinds="sentences"))
+        ).all()}
+        assert mixed_term in words
+        assert mixed_term not in sentences
+        assert sentence_term in sentences
+        assert sentence_term not in words
+
+
+def test_dictionary_include_total_count_is_real_count(client: TestClient, test_user):
+    user, _ = test_user
+    suffix = uuid.uuid4().hex[:8]
+    sentence_terms = [f"sent_{suffix}_{i}" for i in range(3)]
+
+    with Session(engine) as session:
+        script_id = _ensure_en_script(session, user)
+        for term in sentence_terms:
+            concept = Concept(user_id=user.id, term=term)
+            session.add(concept)
+            session.flush()
+            _add_lemma(
+                session,
+                concept_id=concept.id,
+                user_id=user.id,
+                term=term,
+                script_id=script_id,
+                entry_kind="sentence",
+            )
+        session.commit()
+
+        filter_config = FilterConfig(
+            user_id=user.id,
+            visible_languages="en",
+            card_kinds="sentences",
+            only_own_concepts=True,
+        )
+        real_count = count_filtered_concepts(session, filter_config)
+
+    body = {
+        "filter_config": {
+            "user_id": user.id,
+            "visible_languages": "en",
+            "card_kinds": "sentences",
+            "only_own_concepts": True,
+        },
+        "page": 1,
+        "page_size": 1,
+        "sort_by": "alphabetical",
+    }
+    watermark = client.post("/api/v1/dictionary", json=body)
+    assert watermark.status_code == 200
+    assert watermark.json()["total"] <= 2
+
+    counted = client.post(
+        "/api/v1/dictionary",
+        json={**body, "include_total_count": True},
+    )
+    assert counted.status_code == 200
+    assert counted.json()["total"] == real_count
+    assert real_count >= 3
