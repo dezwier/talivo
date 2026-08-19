@@ -32,6 +32,7 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
       isIncomplete: _controller.isIncomplete,
       leitnerBins: _controller.selectedLeitnerBins,
       learningStatus: _controller.selectedLearningStatus,
+      cardKinds: _controller.selectedCardKinds,
       learningScriptCodes: _controller.selectedLearningScriptCodes,
     );
     await _cardsFilterPrefsStore.save(
@@ -82,6 +83,7 @@ extension _DictionaryScreenCardsPrefs on DictionaryScreenState {
       isIncomplete: prefs.isIncomplete,
       leitnerBins: prefs.leitnerBins,
       learningStatus: prefs.learningStatus,
+      cardKinds: Set<String>.from(prefs.cardKinds),
       learningScriptCodes: Set<String>.from(prefs.learningScriptCodes),
     );
     _cardsFilterPrefsAppliedKey = sessionKey;

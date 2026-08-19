@@ -1,3 +1,4 @@
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 /// How topic deck selection is stored when the user has every deck selected.
@@ -17,6 +18,7 @@ class ConceptFilterSheetPrefs {
   final bool isIncomplete;
   final Set<int> leitnerBins;
   final Set<String> learningStatus;
+  final Set<String> cardKinds;
   final Set<String> learningScriptCodes;
 
   const ConceptFilterSheetPrefs({
@@ -31,16 +33,19 @@ class ConceptFilterSheetPrefs {
     required this.isIncomplete,
     required this.leitnerBins,
     required this.learningStatus,
+    required this.cardKinds,
     required this.learningScriptCodes,
   });
 
   static const _allowedStatus = kAllLearningStatuses;
+  static const _allowedCardKinds = kAllCardKinds;
 
   static const int defaultMaxBinsForFilter = 20;
 
   Map<String, dynamic> toJson() => {
         'v': 2,
-        'topic_mode': topicMode == ConceptTopicFilterMode.all ? 'all' : 'subset',
+        'topic_mode':
+            topicMode == ConceptTopicFilterMode.all ? 'all' : 'subset',
         if (topicMode == ConceptTopicFilterMode.subset)
           'topic_ids': topicIds.toList()..sort(),
         'include_without_topic': includeWithoutTopic,
@@ -52,6 +57,7 @@ class ConceptFilterSheetPrefs {
         'is_incomplete': isIncomplete,
         'leitner_bins': leitnerBins.toList()..sort(),
         'learning_status': (learningStatus.toList()..sort()),
+        'card_kinds': (cardKinds.toList()..sort()),
         'learning_script_codes': (learningScriptCodes.toList()..sort()),
       };
 
@@ -92,6 +98,13 @@ class ConceptFilterSheetPrefs {
       status = Set<String>.from(_allowedStatus);
     }
 
+    final cardKindsRaw = json['card_kinds'] as List<dynamic>? ?? const [];
+    var cardKinds = cardKindsRaw.map((e) => e as String).toSet();
+    cardKinds = cardKinds.where(_allowedCardKinds.contains).toSet();
+    if (cardKinds.isEmpty) {
+      cardKinds = Set<String>.from(_allowedCardKinds);
+    }
+
     final scriptsRaw =
         json['learning_script_codes'] as List<dynamic>? ?? const [];
     final scripts = scriptsRaw
@@ -111,6 +124,7 @@ class ConceptFilterSheetPrefs {
       isIncomplete: json['is_incomplete'] as bool? ?? true,
       leitnerBins: bins,
       learningStatus: status,
+      cardKinds: cardKinds,
       learningScriptCodes: scripts,
     );
   }
@@ -133,6 +147,7 @@ class ConceptFilterSheetPrefs {
         leitnerBins:
             Set<int>.from(List.generate(defaultMaxBinsForFilter, (i) => i + 1)),
         learningStatus: Set<String>.from(_allowedStatus),
+        cardKinds: Set<String>.from(_allowedCardKinds),
         learningScriptCodes: const {},
       );
     }
@@ -151,6 +166,7 @@ class ConceptFilterSheetPrefs {
         leitnerBins:
             Set<int>.from(List.generate(defaultMaxBinsForFilter, (i) => i + 1)),
         learningStatus: Set<String>.from(_allowedStatus),
+        cardKinds: Set<String>.from(_allowedCardKinds),
         learningScriptCodes: const {},
       );
     }
@@ -177,6 +193,7 @@ class ConceptFilterSheetPrefs {
     required bool isIncomplete,
     required Set<int> leitnerBins,
     required Set<String> learningStatus,
+    required Set<String> cardKinds,
     required Set<String> learningScriptCodes,
   }) {
     final topicMode = allAvailableTopicIds.isNotEmpty &&
@@ -197,6 +214,7 @@ class ConceptFilterSheetPrefs {
       isIncomplete: isIncomplete,
       leitnerBins: Set<int>.from(leitnerBins),
       learningStatus: Set<String>.from(learningStatus),
+      cardKinds: Set<String>.from(cardKinds),
       learningScriptCodes: Set<String>.from(learningScriptCodes),
     );
   }

@@ -243,6 +243,7 @@ extension LearnControllerWorkoutCache on LearnController {
       leitnerBins: getEffectiveLeitnerBinsForUser(),
       learningStatus: getEffectiveLearningStatus(),
       learningScriptCodes: _filterController.getEffectiveLearningScriptCodes(),
+      cardKinds: getEffectiveCardKinds(),
       cardMode: requestedMode,
     );
     if (result['success'] != true) return null;

@@ -1500,6 +1500,24 @@ abstract class AppLocalizations {
   /// **'STATUS'**
   String get filterStatusSectionLabel;
 
+  /// No description provided for @filterTypeSectionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'TYPE'**
+  String get filterTypeSectionLabel;
+
+  /// No description provided for @filterTypeWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Words'**
+  String get filterTypeWords;
+
+  /// No description provided for @filterTypeSentences.
+  ///
+  /// In en, this message translates to:
+  /// **'Sentences'**
+  String get filterTypeSentences;
+
   /// No description provided for @langAr.
   ///
   /// In en, this message translates to:

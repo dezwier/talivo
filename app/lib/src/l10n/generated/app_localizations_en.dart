@@ -803,6 +803,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterStatusSectionLabel => 'STATUS';
 
   @override
+  String get filterTypeSectionLabel => 'TYPE';
+
+  @override
+  String get filterTypeWords => 'Words';
+
+  @override
+  String get filterTypeSentences => 'Sentences';
+
+  @override
   String get langAr => 'Arabic (MSA)';
 
   @override

@@ -82,16 +82,15 @@ def test_run_respects_concept_allowlist_and_cancel():
     assert stats["dry_run_list_len"] == 1
 
 
-def test_run_aborts_on_railway_without_assets_publish_base_url(monkeypatch):
-    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
-    monkeypatch.setattr("app.core.config.settings.assets_publish_base_url", "")
+def test_run_aborts_without_r2(monkeypatch):
+    monkeypatch.setattr("app.crons.jobs.image_prefill.object_storage_enabled", lambda: False)
 
     with patch(
         "app.crons.jobs.image_prefill._candidate_rows",
         return_value=[(42, "apple", 1)],
     ):
         with Session(engine) as session:
-            with pytest.raises(ImagePrefillMisconfiguredError, match="ASSETS_PUBLISH_BASE_URL"):
+            with pytest.raises(ImagePrefillMisconfiguredError, match="requires Cloudflare R2"):
                 run(
                     session,
                     max_items=10,
@@ -101,14 +100,62 @@ def test_run_aborts_on_railway_without_assets_publish_base_url(monkeypatch):
                 )
 
 
-def test_run_continues_after_gemini_quota_error_on_one_concept(tmp_path, monkeypatch):
-    assets_dir = tmp_path / "assets"
-    assets_dir.mkdir()
-    monkeypatch.setattr("app.core.config.settings.assets_path", str(assets_dir))
-    from app.utils import assets_utils
+def test_run_aborts_without_boto3(monkeypatch):
+    monkeypatch.setattr("app.crons.jobs.image_prefill.object_storage_enabled", lambda: True)
+    monkeypatch.setattr("app.crons.jobs.image_prefill.boto3_importable", lambda: False)
 
-    assets_utils.reset_assets_directory_cache()
+    with patch(
+        "app.crons.jobs.image_prefill._candidate_rows",
+        return_value=[(42, "apple", 1)],
+    ):
+        with Session(engine) as session:
+            with pytest.raises(ImagePrefillMisconfiguredError, match="needs boto3"):
+                run(
+                    session,
+                    max_items=10,
+                    topics_only=None,
+                    priority_topics=None,
+                    dry_run=False,
+                )
 
+
+def test_run_stops_after_missing_boto3_without_retrying(monkeypatch):
+    generate_calls: list[int] = []
+
+    def _fake_generate(_session, request, **kwargs):
+        generate_calls.append(request.concept_id)
+        raise ModuleNotFoundError("boto3")
+
+    monkeypatch.setattr("app.crons.jobs.image_prefill.object_storage_enabled", lambda: True)
+    monkeypatch.setattr("app.crons.jobs.image_prefill.boto3_importable", lambda: True)
+    monkeypatch.setattr(
+        "app.crons.jobs.image_prefill.concept_image_served_to_apps",
+        lambda _id: False,
+    )
+
+    with patch(
+        "app.crons.jobs.image_prefill._candidate_rows",
+        return_value=[(42, "apple", 1), (43, "banana", 1)],
+    ), patch(
+        "app.crons.jobs.image_prefill.generate_concept_image_logic",
+        side_effect=_fake_generate,
+    ):
+        with Session(engine) as session:
+            stats = run(
+                session,
+                max_items=10,
+                topics_only=None,
+                priority_topics=None,
+                dry_run=False,
+            )
+
+    assert generate_calls == [42]
+    assert stats["processed"] == 1
+    assert stats["errors"] == 1
+    assert stats["filled"] == 0
+
+
+def test_run_continues_after_gemini_quota_error_on_one_concept(monkeypatch):
     quota_msg = (
         "Failed to generate image: Gemini API error: You exceeded your current quota"
     )
@@ -118,8 +165,17 @@ def test_run_continues_after_gemini_quota_error_on_one_concept(tmp_path, monkeyp
         generate_calls.append(request.concept_id)
         if request.concept_id == 42:
             raise Exception(quota_msg)
-        path = assets_dir / f"{request.concept_id}.jpg"
-        path.write_bytes(b"ok")
+
+    monkeypatch.setattr("app.crons.jobs.image_prefill.object_storage_enabled", lambda: True)
+    monkeypatch.setattr("app.crons.jobs.image_prefill.boto3_importable", lambda: True)
+    monkeypatch.setattr(
+        "app.crons.jobs.image_prefill.concept_image_served_to_apps",
+        lambda _id: False,
+    )
+    monkeypatch.setattr(
+        "app.crons.jobs.image_prefill.concept_image_write_confirmed",
+        lambda _id: True,
+    )
 
     with patch(
         "app.crons.jobs.image_prefill._candidate_rows",
@@ -144,28 +200,24 @@ def test_run_continues_after_gemini_quota_error_on_one_concept(tmp_path, monkeyp
     assert 43 in generate_calls
 
 
-def test_run_skips_concepts_that_already_have_on_disk_image(tmp_path, monkeypatch):
-    assets_dir = tmp_path / "assets"
-    assets_dir.mkdir()
-    monkeypatch.setattr("app.core.config.settings.assets_path", str(assets_dir))
-    from app.utils import assets_utils
-
-    assets_utils.reset_assets_directory_cache()
-
+def test_run_skips_concepts_that_already_have_r2_image(monkeypatch):
     concept_id = 50920
     generate_calls: list[int] = []
 
     def _fake_generate(_session, request, **kwargs):
         generate_calls.append(request.concept_id)
-        path = assets_dir / f"{request.concept_id}.jpg"
-        path.write_bytes(b"new")
-        return path
 
-    # Image appears after candidate selection but before generation (race / assets sync).
-    has_image_checks = iter([False, False, True, False])
+    has_image_checks = iter([True, False])
 
     def _has_image(_concept_id: int) -> bool:
         return next(has_image_checks, True)
+
+    monkeypatch.setattr("app.crons.jobs.image_prefill.object_storage_enabled", lambda: True)
+    monkeypatch.setattr("app.crons.jobs.image_prefill.boto3_importable", lambda: True)
+    monkeypatch.setattr(
+        "app.crons.jobs.image_prefill.concept_image_write_confirmed",
+        lambda _id: True,
+    )
 
     with patch(
         "app.crons.jobs.image_prefill._candidate_rows",
@@ -280,3 +332,55 @@ def test_candidate_rows_priority_topics_sort_first():
     assert concept_a_id in ids
     assert concept_b_id in ids
     assert ids.index(concept_b_id) < ids.index(concept_a_id)
+
+
+def test_run_logs_one_line_before_and_after_each_image(monkeypatch, capsys):
+    def _fake_generate(_session, request, **kwargs):
+        return None
+
+    monkeypatch.setattr("app.crons.jobs.image_prefill.object_storage_enabled", lambda: True)
+    monkeypatch.setattr("app.crons.jobs.image_prefill.boto3_importable", lambda: True)
+    monkeypatch.setattr(
+        "app.crons.jobs.image_prefill.concept_image_served_to_apps",
+        lambda _id: False,
+    )
+    monkeypatch.setattr(
+        "app.crons.jobs.image_prefill.concept_image_write_confirmed",
+        lambda _id: True,
+    )
+
+    with patch(
+        "app.crons.jobs.image_prefill._candidate_rows",
+        return_value=[(42, "apple", 3)],
+    ), patch(
+        "app.crons.jobs.image_prefill.generate_concept_image_logic",
+        side_effect=_fake_generate,
+    ):
+        with Session(engine) as session:
+            run(
+                session,
+                max_items=10,
+                topics_only=None,
+                priority_topics=None,
+                dry_run=False,
+            )
+
+    out = capsys.readouterr().out
+    assert '"apple" (42) users=3 · generating' in out
+    assert '"apple" (42) users=3 · OK' in out
+
+
+def test_run_prefill_job_keyboard_interrupt_prints_summary(monkeypatch, capsys):
+    from app.crons.jobs.image_prefill import run_prefill_job
+
+    def _raise_interrupt(*_args, **_kwargs):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("app.crons.jobs.image_prefill.object_storage_enabled", lambda: True)
+    monkeypatch.setattr("app.crons.jobs.image_prefill.boto3_importable", lambda: True)
+    monkeypatch.setattr("app.crons.jobs.image_prefill.run", _raise_interrupt)
+    code = run_prefill_job(max_items=1, dry_run=True)
+    assert code == 130
+    out = capsys.readouterr().out
+    assert "image_prefill: starting" in out
+    assert "status: interrupted" in out

@@ -157,6 +157,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
       includeWithoutTopic: _controller.showLemmasWithoutTopic,
       leitnerBins: '${binData.bin}',
       learningStatus: _controller.getEffectiveLearningStatus(),
+      cardKinds: _controller.getEffectiveCardKinds(),
       search: _controller.searchQuery.trim().isEmpty
           ? null
           : _controller.searchQuery.trim(),

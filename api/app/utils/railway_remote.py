@@ -7,6 +7,7 @@ Concept images must be written where ``ASSETS_PATH`` is mounted (e.g. ``/data/as
 from __future__ import annotations
 
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -104,8 +105,9 @@ def run_via_railway_ssh(
     if resolved_service:
         cmd.extend(["-s", resolved_service])
     # Container WORKDIR is /app (see api/Dockerfile); ssh may not start there.
+    # Unbuffered so per-concept lines show up over SSH instead of sitting in a pipe.
     remote = " ".join(
-        ["cd /app && exec python -m", module, *[repr(a) for a in argv]]
+        ["cd /app && PYTHONUNBUFFERED=1 exec python -m", module, *[repr(a) for a in argv]]
     )
     cmd.extend(["--", "sh", "-c", remote])
 
@@ -113,7 +115,7 @@ def run_via_railway_ssh(
     env[ARCHIPELAGO_RAILWAY_REMOTE_ENV] = "1"
 
     assets_path = settings.assets_path or "(repo assets/)"
-    remote_argv = " ".join(argv)
+    remote_argv = " ".join(shlex.quote(a) for a in argv)
     print(f"→ Railway  (local {assets_path} is not writable)", flush=True)
     if resolved_service:
         print(f"  service: {resolved_service}", flush=True)
@@ -123,6 +125,7 @@ def run_via_railway_ssh(
             "  tip: railway link, or set RAILWAY_ASSETS_SERVICE / --railway-service",
             flush=True,
         )
+    print("  connecting (SSH can sit here for a minute)…", flush=True)
     print(flush=True)
     return subprocess.call(cmd, env=env)
 
@@ -130,8 +133,7 @@ def run_via_railway_ssh(
 def assets_path_not_writable_hint(*, module: str) -> str:
     return (
         f" When ASSETS_PATH is set (e.g. /data/assets on Railway), volumes are only "
-        f"available inside a deployed service — not via `railway run`. Use:\n"
-        f"  railway ssh -- python -m {module}\n"
-        f"  ./scripts/run_image_prefill_on_railway.sh\n"
-        f"Or re-run with --on-railway (auto when ASSETS_PATH is not writable locally)."
+        f"available inside a deployed service — not via `railway run`. "
+        f"Concept images use Cloudflare R2 (`python -m {module}` with R2 keys); "
+        f"do not write them to a local volume."
     )

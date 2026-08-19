@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/shared/domain/filter_config.dart';
 /// Service for fetching user statistics.
 class StatisticsService {
   static final Map<String, Future<Map<String, dynamic>>> _leitnerInFlight = {};
+
   /// Get language summary statistics (lemmas and exercises per language).
   ///
   /// Returns a map with:
@@ -107,6 +108,7 @@ class StatisticsService {
         learningStatus, // Comma-separated list, or null if all statuses selected
     List<String>?
         learningScriptCodes, // Optional script-code list for lesson/script-level filtering
+    String? cardKinds, // Comma-separated list, or null if all kinds selected
   }) async {
     // Create FilterConfig from parameters
     final filterConfig = FilterConfig(
@@ -123,6 +125,7 @@ class StatisticsService {
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
       learningScriptCodes: learningScriptCodes,
+      cardKinds: cardKinds,
     );
 
     // Create request body
@@ -136,9 +139,9 @@ class StatisticsService {
 
     final Future<Map<String, dynamic>> task = () async {
       try {
-        final data = await ApiClient()
-                .post('/user-lemma-stats/leitner-distribution', body: requestBody)
-            as Map<String, dynamic>;
+        final data = await ApiClient().post(
+            '/user-lemma-stats/leitner-distribution',
+            body: requestBody) as Map<String, dynamic>;
         return {
           'success': true,
           'data': LeitnerDistribution.fromJson(data),

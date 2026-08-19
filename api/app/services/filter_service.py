@@ -500,6 +500,40 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
     return query.where(combined_condition)
 
 
+_CARD_KIND_ENTRY_KINDS = {
+    "words": ("word", "phrase"),
+    "sentences": ("sentence",),
+}
+_ALL_LEMMA_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
+
+
+def apply_card_kinds_filter(
+    query,
+    card_kind_list: Optional[List[str]],
+    visible_language_codes: Optional[List[str]],
+):
+    """Restrict concepts to lemma entry kinds for the selected card chips.
+
+    - words → lemma.entry_kind in (word, phrase)
+    - sentences → lemma.entry_kind == sentence
+    Skip the join when nothing or every kind is selected.
+    """
+    if not card_kind_list:
+        return query
+    entry_kinds: list[str] = []
+    for kind in card_kind_list:
+        entry_kinds.extend(_CARD_KIND_ENTRY_KINDS.get(kind, ()))
+    if not entry_kinds:
+        return query
+    unique_kinds = tuple(dict.fromkeys(entry_kinds))
+    if set(unique_kinds) >= _ALL_LEMMA_ENTRY_KINDS:
+        return query
+    lemma_query = select(Lemma.concept_id).where(Lemma.entry_kind.in_(unique_kinds))
+    if visible_language_codes:
+        lemma_query = lemma_query.where(Lemma.language_code.in_(visible_language_codes))
+    return query.where(Concept.id.in_(lemma_query.distinct()))
+
+
 def build_filtered_query(filter_config: FilterConfig):
     """Build base filtered concept query with all filters applied from FilterConfig.
     
@@ -528,6 +562,7 @@ def build_filtered_query(filter_config: FilterConfig):
     query = apply_search_filter(query, parsed["search"], parsed["visible_language_codes"])
     query = apply_leitner_bins_filter(query, parsed["leitner_bin_list"], parsed["user_id"], parsed["visible_language_codes"])
     query = apply_learning_status_filter(query, parsed["learning_status_list"], parsed["user_id"], parsed["visible_language_codes"])
+    query = apply_card_kinds_filter(query, parsed["card_kind_list"], parsed["visible_language_codes"])
     return query
 
 

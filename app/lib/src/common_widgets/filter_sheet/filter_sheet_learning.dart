@@ -1,13 +1,91 @@
 part of 'filter_sheet.dart';
 
 extension _FilterSheetStateLearning on _FilterSheetState {
+  Widget _buildCardKindFilter() {
+    return StatefulBuilder(
+      builder: (context, setMenuState) {
+        final currentKinds =
+            _pendingCardKinds ?? widget.filterState.selectedCardKinds;
+        final allSelected = currentKinds.length == kAllCardKinds.length &&
+            currentKinds.containsAll(kAllCardKinds);
+        return Padding(
+          padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildVerticalTitle(
+                  AppLocalizations.of(context)!.filterTypeSectionLabel),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _buildFilterChip(
+                      key: const ValueKey('filter_type_words'),
+                      label: AppLocalizations.of(context)!.filterTypeWords,
+                      isSelected: currentKinds.contains('words'),
+                      onTap: () {
+                        setMenuState(() {
+                          final newSet = Set<String>.from(currentKinds);
+                          if (currentKinds.contains('words')) {
+                            newSet.remove('words');
+                          } else {
+                            newSet.add('words');
+                          }
+                          _pendingCardKinds = newSet;
+                        });
+                        _afterPendingChanged();
+                      },
+                    ),
+                    _buildFilterChip(
+                      key: const ValueKey('filter_type_sentences'),
+                      label: AppLocalizations.of(context)!.filterTypeSentences,
+                      isSelected: currentKinds.contains('sentences'),
+                      onTap: () {
+                        setMenuState(() {
+                          final newSet = Set<String>.from(currentKinds);
+                          if (currentKinds.contains('sentences')) {
+                            newSet.remove('sentences');
+                          } else {
+                            newSet.add('sentences');
+                          }
+                          _pendingCardKinds = newSet;
+                        });
+                        _afterPendingChanged();
+                      },
+                    ),
+                    _buildAllOnButton(
+                      allSelected: allSelected,
+                      onPressed: () {
+                        setMenuState(() {
+                          if (allSelected) {
+                            _pendingCardKinds = <String>{};
+                          } else {
+                            _pendingCardKinds = Set<String>.from(kAllCardKinds);
+                          }
+                        });
+                        _afterPendingChanged();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildLearningStatusFilter() {
     return StatefulBuilder(
       builder: (context, setMenuState) {
         final currentStatus =
             _pendingLearningStatus ?? widget.filterState.selectedLearningStatus;
-        final allSelected = currentStatus.length == kAllLearningStatuses.length &&
-            currentStatus.containsAll(kAllLearningStatuses);
+        final allSelected =
+            currentStatus.length == kAllLearningStatuses.length &&
+                currentStatus.containsAll(kAllLearningStatuses);
         return Padding(
           padding: const EdgeInsets.only(top: 12.0, bottom: 12.0),
           child: Row(

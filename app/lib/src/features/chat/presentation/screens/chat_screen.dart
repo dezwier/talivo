@@ -46,6 +46,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _nothingRecorded = false;
   Timer? _nothingRecordedTimer;
   Timer? _amplitudeTimer;
+  Timer? _keyboardSettleTimer;
   double? _recordingPeakDb;
   bool _pinnedToLatest = true;
   bool _draggingKeyboard = false;
@@ -66,7 +67,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _controller = ChatController()..addListener(_onControllerTick);
     _scroll.addListener(_onScrollPosition);
-    _composerFocus.addListener(_onComposerFocus);
   }
 
   @override
@@ -104,12 +104,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _composerFocus.requestFocus();
       });
-    }
-  }
-
-  void _onComposerFocus() {
-    if (_composerFocus.hasFocus && _pinnedToLatest) {
-      _scroll.pinToMinExtent = true;
     }
   }
 
@@ -152,17 +146,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void _noteKeyboardInset(double inset) {
+    final delta = (inset - _keyboardInset).abs();
     _keyboardInset = inset;
     if (inset > 8) _lastKeyboardInset = inset;
     if (_draggingKeyboard) return;
+    if (delta > 0.5 && _pinnedToLatest) {
+      _scroll.pinToMinExtent = true;
+      _keyboardSettleTimer?.cancel();
+      _keyboardSettleTimer = Timer(const Duration(milliseconds: 48), () {
+        if (!mounted || _draggingKeyboard) return;
+        _scroll.pinToMinExtent = false;
+      });
+    }
     if (inset > 8) {
-      if (_pinnedToLatest) _scroll.pinToMinExtent = true;
       final override = chatKeyboardInsetOverride.value;
       if (override != null && override > 8) {
         setChatKeyboardInsetOverride(null);
       }
       return;
     }
+    _keyboardSettleTimer?.cancel();
     _scroll.pinToMinExtent = false;
     if (chatKeyboardInsetOverride.value != null) {
       setChatKeyboardInsetOverride(null);
@@ -209,9 +212,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (_keyboardPointerId != null) return;
     if (!widget.isCurrentTab) return;
     if (_keyboardInset <= 8) return;
+    if (event.delta.dy <= 0) return;
     final screenHeight = MediaQuery.sizeOf(context).height;
     final grabTop = _composerGrabTop(screenHeight, _keyboardInset);
-    if (event.delta.dy <= 0 || event.position.dy < grabTop) return;
+    if (event.position.dy < grabTop) return;
     _draggingKeyboard = true;
     _interactiveKeyboardActive = chatSupportsInteractiveKeyboard;
     _keyboardDragDy = event.delta.dy;
@@ -379,11 +383,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _releaseScroll();
     setChatKeyboardInsetOverride(null);
     _controller.removeListener(_onControllerTick);
-    _composerFocus.removeListener(_onComposerFocus);
     _composer.dispose();
     _composerFocus.dispose();
     _scroll.dispose();
     _nothingRecordedTimer?.cancel();
+    _keyboardSettleTimer?.cancel();
     _stopAmplitudeSampling();
     _controller.dispose();
     _recorder.dispose();

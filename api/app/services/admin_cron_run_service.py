@@ -34,8 +34,6 @@ from app.services.admin_cron_run_store import (
     _RunStore,
     _StdoutTee,
 )
-from app.utils.railway_remote import is_railway_runtime
-
 ALLOWED_JOB_TYPES = frozenset(
     {"image_prefill", "lemma_prefill", "grammar_breakdown_prefill"}
 )
@@ -426,27 +424,10 @@ def execute_admin_cron_run(run_id: str, *, tee_stdout: bool = False) -> None:
     concept_ids = _concept_ids_from_run(run, job_type=job_type, filters=filters)
 
     if job_type == "image_prefill":
-        from app.core.config import settings as app_settings
         from app.services.object_storage import object_storage_enabled as r2_on
-        from app.utils.assets_utils import ensure_concept_assets_directory
 
         if r2_on():
-            store.append_log(run_id, "Publishing generated images to object storage (R2)")
-        else:
-            try:
-                assets_root = ensure_concept_assets_directory()
-                if tee_stdout:
-                    store.append_log(run_id, f"Assets directory: {assets_root}")
-            except OSError as exc:
-                store.append_log(run_id, f"Assets directory not writable: {exc}")
-            publish_base = (app_settings.assets_publish_base_url or "").strip()
-            if publish_base:
-                store.append_log(run_id, f"Publishing generated images to web API: {publish_base}")
-            elif is_railway_runtime():
-                store.append_log(
-                    run_id,
-                    "ERROR: Set AWS_S3_BUCKET (R2) or ASSETS_PUBLISH_BASE_URL on this admin cron worker.",
-                )
+            store.append_log(run_id, "Publishing generated images to Cloudflare R2")
 
     with _ADMIN_CRON_EXEC_LOCK:
         _execute_run(

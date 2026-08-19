@@ -58,6 +58,7 @@ class DictionaryScreenExportHelper {
         isComplete: controller.getEffectiveIsComplete(),
         leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
         learningStatus: controller.getEffectiveLearningStatus(),
+        cardKinds: controller.getEffectiveCardKinds(),
       );
 
       final List<dynamic>? itemsData = result['items'] as List<dynamic>?;

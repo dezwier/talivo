@@ -77,6 +77,7 @@ extension _LearnScreenStateFilterPrefsCoordinator on _LearnScreenState {
       isIncomplete: prefs.isIncomplete,
       leitnerBins: prefs.leitnerBins,
       learningStatus: prefs.learningStatus,
+      cardKinds: prefs.cardKinds,
       learningScriptCodes: scriptCodes,
     );
     _topicFilterPrefsAppliedKey = sessionKey;

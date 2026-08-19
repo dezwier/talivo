@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 
@@ -27,7 +28,10 @@ class LearnFilterController extends ChangeNotifier
   bool _showLemmasWithoutTopic =
       true; // Show concepts without a topic (topic_id is null) - default: true
   Set<int> _selectedLeitnerBins = {}; // Used for API (default all bins)
-  Set<String> _selectedLearningStatus = Set.of(kAllLearningStatuses); // All enabled by default
+  Set<String> _selectedLearningStatus =
+      Set.of(kAllLearningStatuses); // All enabled by default
+  Set<String> _selectedCardKinds =
+      Set.of(kAllCardKinds); // All enabled by default
   Set<String> _selectedLearningScriptCodes = {}; // Empty = all scripts
   int? _totalConceptsWithoutTopic; // For filter sheet "No topic" row
 
@@ -38,6 +42,8 @@ class LearnFilterController extends ChangeNotifier
   bool get showLemmasWithoutTopic => _showLemmasWithoutTopic;
   @override
   Set<String> get selectedLearningStatus => _selectedLearningStatus;
+  @override
+  Set<String> get selectedCardKinds => _selectedCardKinds;
   // Used for API params (getEffective*), not in filter sheet UI
   @override
   bool get hasImages => _hasImages;
@@ -173,6 +179,7 @@ class LearnFilterController extends ChangeNotifier
     bool? isIncomplete,
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
+    Set<String>? cardKinds,
     Set<String>? learningScriptCodes,
   }) {
     bool hasChanges = false;
@@ -227,6 +234,17 @@ class LearnFilterController extends ChangeNotifier
         hasChanges = true;
       }
     }
+    if (cardKinds != null) {
+      bool setsAreDifferent = _selectedCardKinds.length != cardKinds.length;
+      if (!setsAreDifferent) {
+        setsAreDifferent = !_selectedCardKinds.containsAll(cardKinds) ||
+            !cardKinds.containsAll(_selectedCardKinds);
+      }
+      if (setsAreDifferent) {
+        _selectedCardKinds = Set<String>.from(cardKinds);
+        hasChanges = true;
+      }
+    }
     if (learningScriptCodes != null) {
       bool setsAreDifferent =
           _selectedLearningScriptCodes.length != learningScriptCodes.length;
@@ -268,6 +286,7 @@ class LearnFilterController extends ChangeNotifier
 
     // Reset learning status: all statuses
     _selectedLearningStatus = Set.of(kAllLearningStatuses);
+    _selectedCardKinds = Set.of(kAllCardKinds);
     _selectedLearningScriptCodes = {};
 
     notifyListeners();

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs.dart';
 import 'package:archipelago/src/features/shared/data/concept_filter_sheet_prefs_store.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 void main() {
@@ -29,6 +30,7 @@ void main() {
       isIncomplete: true,
       leitnerBins: {1, 2},
       learningStatus: kAllLearningStatuses,
+      cardKinds: kAllCardKinds,
       learningScriptCodes: {},
     );
 
@@ -42,6 +44,7 @@ void main() {
     expect(loaded, isNotNull);
     expect(loaded!.topicMode, ConceptTopicFilterMode.all);
     expect(loaded.leitnerBins, {1, 2});
+    expect(loaded.cardKinds, kAllCardKinds);
   });
 
   test('subset with empty topic ids round-trips (no-topic-only)', () {
@@ -58,6 +61,7 @@ void main() {
       isIncomplete: true,
       leitnerBins: {1},
       learningStatus: kAllLearningStatuses,
+      cardKinds: kAllCardKinds,
       learningScriptCodes: <String>{},
     );
 
@@ -87,6 +91,7 @@ void main() {
       isIncomplete: false,
       leitnerBins: {1},
       learningStatus: kAllLearningStatuses,
+      cardKinds: kAllCardKinds,
       learningScriptCodes: {},
     );
 
@@ -99,6 +104,7 @@ void main() {
     final loaded = await legacyStore.load(9, 'fr');
     expect(loaded, isNotNull);
     expect(loaded!.topicIds, {3});
+    expect(loaded.cardKinds, kAllCardKinds);
 
     await legacyStore.save(
       userId: 9,
@@ -107,5 +113,45 @@ void main() {
     );
     expect(sp.getString('test_filter_v1_9_fr'), isNull);
     expect(sp.getString('test_filter_v2_9_fr'), isNotNull);
+  });
+
+  test('missing card_kinds in stored json defaults to all kinds', () {
+    final restored = ConceptFilterSheetPrefs.fromJson({
+      'v': 2,
+      'topic_mode': 'all',
+      'include_without_topic': true,
+      'has_images': true,
+      'has_no_images': true,
+      'has_audio': true,
+      'has_no_audio': true,
+      'is_complete': true,
+      'is_incomplete': true,
+      'leitner_bins': [1],
+      'learning_status': ['new', 'due', 'practiced', 'graduated'],
+      'learning_script_codes': <String>[],
+    });
+    expect(restored, isNotNull);
+    expect(restored!.cardKinds, kAllCardKinds);
+  });
+
+  test('words-only card kinds round-trip', () {
+    const prefs = ConceptFilterSheetPrefs(
+      topicMode: ConceptTopicFilterMode.all,
+      topicIds: {},
+      includeWithoutTopic: true,
+      hasImages: true,
+      hasNoImages: true,
+      hasAudio: true,
+      hasNoAudio: true,
+      isComplete: true,
+      isIncomplete: true,
+      leitnerBins: {1},
+      learningStatus: kAllLearningStatuses,
+      cardKinds: {'words'},
+      learningScriptCodes: {},
+    );
+    final restored = ConceptFilterSheetPrefs.fromJson(prefs.toJson());
+    expect(restored, isNotNull);
+    expect(restored!.cardKinds, {'words'});
   });
 }

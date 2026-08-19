@@ -25,8 +25,8 @@ def ensure_concept_assets_directory() -> Path:
     """
     Assets root for concept images/audio on disk.
 
-    Does not fall back to repo ``assets/`` when ``ASSETS_PATH`` is set but not writable
-    (e.g. ``/data/assets`` on Railway). Use ``railway ssh`` or ``--on-railway`` on prefill jobs.
+    Does not fall back to repo ``assets/`` when ``ASSETS_PATH`` is set but not writable.
+    Concept image prefill writes to R2, not this directory.
     """
     return ensure_assets_directory(allow_local_fallback=False)
 

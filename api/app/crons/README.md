@@ -1,0 +1,171 @@
+# Cron jobs
+
+Scheduled jobs for Talivo. Railway fires one process every 15 minutes; this package decides which jobs actually run.
+
+All commands below are from the `api/` directory, with the venv active and `api/.env` loaded (`DATABASE_URL`, Gemini keys, Firebase, R2 as needed).
+
+```bash
+cd api
+source venv/bin/activate   # or: .venv/bin/activate
+```
+
+`--help` on any module lists flags:
+
+```bash
+python -m app.crons.runner --help
+python -m app.crons.jobs.lemma_prefill --help
+```
+
+## Unified runner (preferred)
+
+Production and the usual local path. Schedules and params come from [`crons.yaml`](crons.yaml), then the `cron_jobs` platform-config overlay in the DB (admin Config tab).
+
+```bash
+# Run every enabled job whose UTC schedule matches this 15-minute tick
+python -m app.crons.runner
+
+# Run one job once (ignores schedule; still uses YAML/DB params)
+python -m app.crons.runner --job notifications
+python -m app.crons.runner --job trophies
+python -m app.crons.runner --job lemma_prefill
+python -m app.crons.runner --job image_prefill
+python -m app.crons.runner --job grammar_import
+python -m app.crons.runner --job grammar_tag_lemmas
+python -m app.crons.runner --job grammar_articles
+python -m app.crons.runner --job grammar_breakdown_prefill
+```
+
+`--job` still runs a job that is `enabled: false` in YAML. Use it to debug or to fire a disabled weekly job by hand.
+
+Optional overlay file: set `CRON_CONFIG_PATH=/path/to/overlay.yaml` (deep-merged onto `crons.yaml` before the DB overlay).
+
+## Direct job CLIs
+
+Use these when you need flags that are not in `crons.yaml` (dry-run, language filter, backfill, etc.). They talk to the same DB as the API.
+
+### Notifications
+
+Cards-due (9→10 transition) and daily reminder. No extra flags.
+
+```bash
+python -m app.crons.jobs.notifications
+```
+
+### Trophies
+
+Awards closed week/month/year leaderboard trophies. Default is calendar-gated (week on Monday, month on the 1st, year on Jan 1).
+
+```bash
+python -m app.crons.jobs.trophies
+python -m app.crons.jobs.trophies --week
+python -m app.crons.jobs.trophies --month
+python -m app.crons.jobs.trophies --year
+
+# Missed week: YYYY-MM-DD is the Monday that started that week
+python -m app.crons.jobs.trophies --period-start 2025-02-24 --week
+
+# Historical backfill (clears existing trophies first; skips push)
+python -m app.crons.jobs.trophies --since 2025-01-01
+```
+
+### Lemma prefill
+
+Generate missing/incomplete lemmas (Gemini). Default `--max-items` is 100.
+
+```bash
+python -m app.crons.jobs.lemma_prefill
+python -m app.crons.jobs.lemma_prefill --dry-run
+python -m app.crons.jobs.lemma_prefill --max-items 20 --languages nl ja
+python -m app.crons.jobs.lemma_prefill --topics 12 "Vocab A1" "Vocab A1.*"
+```
+
+### Image prefill
+
+Generate missing concept images to **Cloudflare R2** (stamps `concept.image_mtime`). Requires R2 keys and `boto3` (`pip install -r requirements.txt`). There is no local volume, `ASSETS_PATH`, or Railway SSH path.
+
+`railway run` injects production env but still uses **local Python**. Private Redis (`redis.railway.internal`) is unreachable off Railway; that is OK — platform config falls back to Postgres.
+
+```bash
+python -m app.crons.jobs.image_prefill --dry-run --topics "Vocab A1.*" --topics-only
+python -m app.crons.jobs.image_prefill --topics "Vocab A1.*" --topics-only --max-items 20
+railway run python -m app.crons.jobs.image_prefill --topics "Vocab A2.*" --topics-only --max-items 20
+```
+
+### Grammar import
+
+Load `api/assets/yaml/grammar_catalog/{code}.yaml` into `grammar_catalog`.
+
+```bash
+python -m app.crons.jobs.grammar_import
+python -m app.crons.jobs.grammar_import --languages it en
+python -m app.crons.jobs.grammar_import --overwrite --languages it
+```
+
+`--overwrite` deletes existing rows for that language before import. Default is upsert + sync step order.
+
+### Grammar tag lemmas
+
+Tag lemmas with catalog features (Gemini). Default skips already-tagged lemmas.
+
+```bash
+python -m app.crons.jobs.grammar_tag_lemmas
+python -m app.crons.jobs.grammar_tag_lemmas --languages it
+python -m app.crons.jobs.grammar_tag_lemmas --overwrite --languages it
+```
+
+### Grammar articles
+
+Generate localized grammar articles (Gemini Pro).
+
+```bash
+python -m app.crons.jobs.grammar_articles
+python -m app.crons.jobs.grammar_articles --languages it --max-features 5 --max-pairs 10
+python -m app.crons.jobs.grammar_articles --overwrite --languages it
+```
+
+### Grammar breakdown prefill
+
+Cache `grammar_breakdown` for dictionary-visible lemmas.
+
+```bash
+python -m app.crons.jobs.grammar_breakdown_prefill --dry-run
+python -m app.crons.jobs.grammar_breakdown_prefill --max-items 20 --languages nl
+python -m app.crons.jobs.grammar_breakdown_prefill --topics "Vocab A1.*" --topics-only
+```
+
+### Starter topic backfill (one-off)
+
+Not in the runner. Subscribe existing users to starter Vocab A1 decks.
+
+```bash
+python -m app.crons.jobs.starter_topic_backfill --dry-run
+python -m app.crons.jobs.starter_topic_backfill
+```
+
+## Railway (production DB)
+
+The cron service uses [`railway.cron.toml`](../../railway.cron.toml): `python -m app.crons.runner` on `*/15`. YAML schedules are UTC. Matching uses a 15-minute catch-up window so a late container start still runs that tick once.
+
+Ad-hoc against production (from the linked project):
+
+```bash
+railway run python -m app.crons.runner --job notifications
+railway run python -m app.crons.jobs.trophies --period-start YYYY-MM-DD --week
+```
+
+Run history: admin **Ops** tab (`GET /api/v1/admin/ops/cron-history`). Rows live in `scheduled_cron_run` and are pruned after 7 days.
+
+## Registry
+
+| Job | Default in `crons.yaml` | UTC schedule |
+| --- | --- | --- |
+| `notifications` | enabled | every 15 min |
+| `trophies` | enabled | 00:15 daily |
+| `lemma_prefill` | enabled | 00:15 daily |
+| `grammar_import` | disabled | Sunday 04:00 |
+| `grammar_tag_lemmas` | disabled | Sunday 05:00 |
+| `grammar_articles` | disabled | Sunday 06:00 |
+| `grammar_breakdown_prefill` | disabled | Sunday 07:00 |
+| `image_prefill` | disabled | Sunday 09:00 |
+
+Platform tick must stay at least as frequent as the finest job (`*/15` today). Changing a job’s schedule in YAML does not change Railway’s `cronSchedule`; keep them aligned.

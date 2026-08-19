@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -116,6 +117,7 @@ class _FilterSheetState extends State<FilterSheet> {
   Set<int>? _pendingTopicIds;
   bool? _pendingShowLemmasWithoutTopic;
   Set<String>? _pendingLearningStatus;
+  Set<String>? _pendingCardKinds;
   List<Topic>? _topicsOverride;
 
   TextEditingController? _searchController;
@@ -171,6 +173,8 @@ class _FilterSheetState extends State<FilterSheet> {
           widget.filterState.showLemmasWithoutTopic,
       learningStatus: Set<String>.from(
           _pendingLearningStatus ?? widget.filterState.selectedLearningStatus),
+      cardKinds: Set<String>.from(
+          _pendingCardKinds ?? widget.filterState.selectedCardKinds),
     );
   }
 
@@ -220,6 +224,13 @@ class _FilterSheetState extends State<FilterSheet> {
       _pendingLearningStatus =
           Set<String>.from(widget.filterState.selectedLearningStatus);
     }
+
+    if (widget.filterState.selectedCardKinds.isEmpty) {
+      _pendingCardKinds = Set.of(kAllCardKinds);
+    } else {
+      _pendingCardKinds =
+          Set<String>.from(widget.filterState.selectedCardKinds);
+    }
   }
 
   @override
@@ -235,8 +246,8 @@ class _FilterSheetState extends State<FilterSheet> {
       } else {
         final oldTopicIds = oldWidget.topics.map((t) => t.id).toSet();
         final newTopicIds = widget.topics.map((t) => t.id).toSet();
-        final currentSelected =
-            Set<int>.from(_pendingTopicIds ?? oldWidget.filterState.selectedTopicIds);
+        final currentSelected = Set<int>.from(
+            _pendingTopicIds ?? oldWidget.filterState.selectedTopicIds);
         final hadAllOldSelected = oldTopicIds.isNotEmpty &&
             oldTopicIds.every((id) => currentSelected.contains(id));
 
@@ -273,6 +284,7 @@ class _FilterSheetState extends State<FilterSheet> {
           widget.filterState.showLemmasWithoutTopic,
       learningStatus:
           _pendingLearningStatus ?? widget.filterState.selectedLearningStatus,
+      cardKinds: _pendingCardKinds ?? widget.filterState.selectedCardKinds,
     );
   }
 
@@ -350,8 +362,7 @@ class _FilterSheetState extends State<FilterSheet> {
               borderRadius: BorderRadius.circular(2),
             ),
           );
-          final scrollBottomPad =
-              isTop ? 16.0 : (mq.padding.bottom + 16);
+          final scrollBottomPad = isTop ? 16.0 : (mq.padding.bottom + 16);
           final flexible = Flexible(
             child: SingleChildScrollView(
               controller: widget.scrollController,
@@ -363,6 +374,8 @@ class _FilterSheetState extends State<FilterSheet> {
                     _buildSearchSection(),
                     const Divider(height: 1),
                   ],
+                  _buildCardKindFilter(),
+                  const Divider(height: 1),
                   _buildTopicsFilter(),
                   _buildAdvancedSection(),
                   SizedBox(height: scrollBottomPad),
@@ -448,7 +461,8 @@ void showFilterSheet({
         appliedCountTotal: appliedCountTotal,
         fetchCountPreview: fetchCountPreview,
         hideHeaderCountsUntilFirstPreview: hideHeaderCountsUntilFirstPreview,
-        stabilizeTopicOrderUntilFreshCounts: stabilizeTopicOrderUntilFreshCounts,
+        stabilizeTopicOrderUntilFreshCounts:
+            stabilizeTopicOrderUntilFreshCounts,
         sheetAnchor: FilterSheetAnchor.bottom,
         topicActionsDelegate: topicActionsDelegate,
         onOpenCardsWithoutTopic: onOpenCardsWithoutTopic,

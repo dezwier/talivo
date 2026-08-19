@@ -1,5 +1,6 @@
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
 import 'package:archipelago/src/features/shared/domain/base_filter_state.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 /// Filter state for profile statistics.
@@ -12,8 +13,11 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
   bool _hasNoAudio = true;
   bool _isComplete = true;
   bool _isIncomplete = true;
-  Set<int> _selectedLeitnerBins = {}; // Will be initialized with all bins (1 to maxBins)
-  Set<String> _selectedLearningStatus = Set.of(kAllLearningStatuses); // All enabled by default
+  Set<int> _selectedLeitnerBins =
+      {}; // Will be initialized with all bins (1 to maxBins)
+  Set<String> _selectedLearningStatus =
+      Set.of(kAllLearningStatuses); // All enabled by default
+  Set<String> _selectedCardKinds = Set.of(kAllCardKinds);
 
   // FilterState interface getters
   @override
@@ -24,6 +28,9 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
 
   @override
   Set<String> get selectedLearningStatus => _selectedLearningStatus;
+
+  @override
+  Set<String> get selectedCardKinds => _selectedCardKinds;
 
   // Used for API params (getEffective*), not in filter sheet UI
   @override
@@ -53,9 +60,11 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
     bool? isIncomplete,
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
+    Set<String>? cardKinds,
   }) {
     if (topicIds != null) _selectedTopicIds = topicIds;
-    if (showLemmasWithoutTopic != null) _showLemmasWithoutTopic = showLemmasWithoutTopic;
+    if (showLemmasWithoutTopic != null)
+      _showLemmasWithoutTopic = showLemmasWithoutTopic;
     if (hasImages != null) _hasImages = hasImages;
     if (hasNoImages != null) _hasNoImages = hasNoImages;
     if (hasAudio != null) _hasAudio = hasAudio;
@@ -64,24 +73,27 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
     if (isIncomplete != null) _isIncomplete = isIncomplete;
     if (leitnerBins != null) _selectedLeitnerBins = leitnerBins;
     if (learningStatus != null) _selectedLearningStatus = learningStatus;
+    if (cardKinds != null) _selectedCardKinds = cardKinds;
   }
 
   // Convert to API parameters (using mixin methods)
   int? get hasImagesParam => getEffectiveHasImages();
   int? get hasAudioParam => getEffectiveHasAudio();
   int? get isCompleteParam => getEffectiveIsComplete();
-  List<int>? get topicIdsParam => _selectedTopicIds.isEmpty ? null : _selectedTopicIds.toList();
+  List<int>? get topicIdsParam =>
+      _selectedTopicIds.isEmpty ? null : _selectedTopicIds.toList();
 
   /// Get effective leitner_bins filter (comma-separated string, or null if all bins selected)
   /// Uses the mixin method
   String? getLeitnerBinsParam(int maxBins) {
     return getEffectiveLeitnerBins(maxBins);
   }
-  
+
   /// Initialize all bins (1 to maxBins) if empty
   void initializeBinsIfEmpty(int maxBins) {
     if (_selectedLeitnerBins.isEmpty) {
-      _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
+      _selectedLeitnerBins =
+          Set<int>.from(List.generate(maxBins, (index) => index + 1));
     }
   }
 
@@ -106,9 +118,11 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
     _showLemmasWithoutTopic = true;
 
     // Reset leitner bins: all bins (will be set based on user's maxBins)
-    _selectedLeitnerBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
+    _selectedLeitnerBins =
+        Set<int>.from(List.generate(maxBins, (index) => index + 1));
 
     // Reset learning status: all statuses
     _selectedLearningStatus = Set.of(kAllLearningStatuses);
+    _selectedCardKinds = Set.of(kAllCardKinds);
   }
 }

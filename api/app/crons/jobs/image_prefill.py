@@ -1,13 +1,15 @@
 """
-Prefill missing concept images (assets/{concept_id}.jpg on disk).
+Prefill missing concept images to Cloudflare R2.
 
 Candidate unit: concept_id where:
 - the concept has a non-empty term,
-- no image file exists yet,
+- ``concept.image_mtime`` is null (no media in the R2 index),
 - at least one user has dictionary visibility to the concept.
 
 Generation uses the same path as the app (generate-preview prompt + Imagen save):
 ``generate_concept_image_logic`` with topic context from all linked topics (drawer behaviour).
+Puts JPEG bytes to R2 and stamps ``concept.image_mtime``. No local volume, no
+``ASSETS_PATH``, no Railway SSH.
 
 Priority:
 1) concepts on --topics first (when provided; use --topics-only to restrict to those topics only)
@@ -15,31 +17,17 @@ Priority:
 3) matching topic name alphabetical (desc)
 4) concept_id (asc)
 
-Run from the api/ directory:
+Run from the api/ directory (needs DATABASE_URL + R2 keys in api/.env):
   python -m app.crons.jobs.image_prefill
   python -m app.crons.jobs.image_prefill --topics 12 "Vocab A1"
-  python -m app.crons.jobs.image_prefill --topics "Vocab A1.*"
-  python -m app.crons.jobs.image_prefill --topics 12 --topics-only
+  python -m app.crons.jobs.image_prefill --topics "Vocab A1.*" --topics-only
   python -m app.crons.runner --job image_prefill
-
-On exit or KeyboardInterrupt, prints a concise summary (counts + cost). Per-image failures
-are logged and the run continues with the next candidate.
-
-Writes to R2 when object storage is configured; otherwise ASSETS_PATH
-(e.g. Railway volume /data/assets). Does not fall back to repo assets/.
-
-Locally with ASSETS_PATH=/data/assets in api/.env, the job auto-runs on Railway via SSH
-(``railway run`` does not mount volumes). Or use the wrapper script:
-
-  ./scripts/run_image_prefill_on_railway.sh --max-items 50
-  python -m app.crons.jobs.image_prefill --on-railway --max-items 50
 """
 
 from __future__ import annotations
 
 import argparse
 import logging
-import os
 import sys
 import time
 from typing import Any, Callable
@@ -64,23 +52,12 @@ from app.models.topic import Topic
 from app.models.user import User
 from app.schemas.concept import GenerateImageRequest
 from app.services.filter_service import concept_dictionary_visible_for_user
-from app.utils.assets_utils import ensure_concept_assets_directory, reset_assets_directory_cache
-from app.utils.railway_remote import (
-    ARCHIPELAGO_RAILWAY_REMOTE_ENV,
-    is_railway_runtime,
-    run_via_railway_ssh,
-    should_delegate_to_railway_ssh,
-    strip_railway_cli_flags,
-)
-from app.services.object_storage import object_storage_enabled
+from app.utils.railway_remote import is_railway_runtime
+from app.services.object_storage import boto3_importable, object_storage_enabled
 from app.services.image_service import (
-    concept_has_on_disk_image,
     concept_image_served_to_apps,
     concept_image_write_confirmed,
     generate_concept_image_logic,
-    get_concept_image_path,
-    get_concept_ids_with_images,
-    sync_local_concept_image_to_web_api,
 )
 from app.services.lemma_generation_usage import LemmaGenerationRunStats
 
@@ -91,23 +68,32 @@ CANDIDATE_QUERY_ATTEMPTS = 3
 
 
 class ImagePrefillMisconfiguredError(Exception):
-    """Admin cron worker cannot reach the web assets volume without ASSETS_PUBLISH_BASE_URL."""
+    """Prefill cannot run without Cloudflare R2 credentials."""
 
 
-def _require_web_publish_on_railway(*, dry_run: bool) -> None:
-    if dry_run or not is_railway_runtime():
+def _require_r2(*, dry_run: bool) -> None:
+    if dry_run:
         return
-    if object_storage_enabled():
-        return
-    if (settings.assets_publish_base_url or "").strip():
-        return
-    raise ImagePrefillMisconfiguredError(
-        "ASSETS_PUBLISH_BASE_URL is unset on this admin cron worker. "
-        "The Flutter app saves concept images via POST to the web API (/concept-image/upload); "
-        "admin batch prefill must publish there too. On the admin cron worker in Railway set "
-        "ASSETS_PUBLISH_BASE_URL=https://archipelago-production.up.railway.app and "
-        "API_CLIENT_SECRET to the same value as on the web service, then redeploy."
-    )
+    if not object_storage_enabled():
+        raise ImagePrefillMisconfiguredError(
+            "image_prefill requires Cloudflare R2 "
+            "(AWS_S3_BUCKET, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY). "
+            "There is no local volume or ASSETS_PATH fallback."
+        )
+    if not boto3_importable():
+        raise ImagePrefillMisconfiguredError(
+            "image_prefill needs boto3 to write to R2. "
+            "`railway run` uses your local Python — install API deps: "
+            "pip install -r requirements.txt"
+        )
+
+
+def _is_config_error(exc: BaseException) -> bool:
+    """Errors that will fail every concept; do not retry or continue the batch."""
+    if isinstance(exc, (ImportError, ModuleNotFoundError)):
+        return True
+    text = str(exc).lower()
+    return "no module named 'boto3'" in text or "no module named \"boto3\"" in text
 
 
 def _is_gemini_quota_error(message: str) -> bool:
@@ -142,7 +128,6 @@ def _print_image_prefill_summary(
     stats: dict[str, Any],
     cost_stats: LemmaGenerationRunStats,
     *,
-    assets_root: Any = None,
     dry_run: bool = False,
 ) -> None:
     if cost_stats.interrupted:
@@ -155,7 +140,6 @@ def _print_image_prefill_summary(
     filled = stats.get("filled", 0)
     errors = stats.get("errors", 0)
     skipped = stats.get("skipped", 0)
-    synced = stats.get("synced", 0)
     dry_run_lines = stats.get("dry_run_list_len", 0)
 
     lines = [
@@ -167,13 +151,9 @@ def _print_image_prefill_summary(
         lines.append(f"  listed {dry_run_lines} of {candidates} candidates")
     else:
         line = f"  generated {filled} · failed {errors} · processed {processed}/{candidates}"
-        if synced:
-            line += f" · synced {synced} (worker → web)"
         if skipped:
             line += f" · skipped {skipped} (already served)"
         lines.append(line)
-    if assets_root is not None and not dry_run:
-        lines.append(f"  assets: {assets_root}")
     if not dry_run:
         n_images = cost_stats.lemmas_generated
         cost = cost_stats.total_cost_usd
@@ -233,11 +213,16 @@ def _candidate_rows(
     *,
     topics_only: set[int] | None,
     priority_topics: set[int] | None,
+    log: Callable[[str], None] | None = None,
 ) -> list[tuple[int, str, int]]:
     """
     Returns sorted rows: (concept_id, term, direct_users).
     """
-    ids_with_images = get_concept_ids_with_images()
+    def _log(message: str) -> None:
+        if log is not None:
+            log(message)
+
+    _log("querying dictionary-visible concepts without image_mtime (can take a minute)…")
     allowed_concepts = None
     if topics_only is not None:
         allowed_concepts = (
@@ -255,11 +240,13 @@ def _candidate_rows(
         .select_from(User)
         .join(Concept, concept_dictionary_visible_for_user(User.id))
         .where(func.trim(Concept.term) != "")
+        .where(Concept.image_mtime.is_(None))
         .group_by(Concept.id, Concept.term)
     )
     if allowed_concepts is not None:
         direct_stmt = direct_stmt.where(Concept.id.in_(allowed_concepts))
 
+    queried_at = time.monotonic()
     direct_counts: dict[int, tuple[str, int]] = {}
     for concept_id_raw, term_raw, count_raw in _exec_rows_with_retry(
         session,
@@ -269,17 +256,16 @@ def _candidate_rows(
         if concept_id_raw is None:
             continue
         concept_id = int(concept_id_raw)
-        if concept_id in ids_with_images:
-            continue
-        if concept_has_on_disk_image(concept_id):
-            ids_with_images.add(concept_id)
-            continue
         term = (term_raw or "").strip() or "(empty concept term)"
         direct_counts[concept_id] = (term, int(count_raw or 0))
 
     out: list[tuple[int, str, int]] = [
         (concept_id, term, users) for concept_id, (term, users) in direct_counts.items() if users > 0
     ]
+    _log(
+        f"  {len(out)} candidates without images "
+        f"({time.monotonic() - queried_at:.1f}s)"
+    )
 
     topic_name_by_concept: dict[int, str] = {}
     on_priority_topics: set[int] = set()
@@ -333,18 +319,18 @@ def run(
     run_context: PrefillRunContext | None = None,
 ) -> dict[str, Any]:
     ctx = run_context or PrefillRunContext()
+    ctx.print("Loading candidates…")
     candidates = _candidate_rows(
         session,
         topics_only=topics_only,
         priority_topics=priority_topics,
+        log=ctx.print,
     )
     candidates = filter_by_concept_allowlist(
         candidates,
         concept_ids_allowlist,
         lambda row: row[0],
     )
-    if not dry_run:
-        candidates = [row for row in candidates if not concept_image_served_to_apps(row[0])]
     n_candidates = len(candidates)
 
     header_lines = ["image_prefill"]
@@ -353,21 +339,7 @@ def run(
     if priority_topics is not None:
         header_lines[0] = f"image_prefill — {format_topics_overview(session, priority_topics)}"
     header_lines.append(f"  database: {_db_target_line(settings.database_url)}")
-    if object_storage_enabled():
-        header_lines.append("  media: Cloudflare R2")
-    else:
-        try:
-            assets_root = ensure_concept_assets_directory()
-            header_lines.append(f"  assets: {assets_root}")
-        except OSError as exc:
-            header_lines.append(f"  assets: (not writable: {exc})")
-        publish_base = (settings.assets_publish_base_url or "").strip()
-        if publish_base:
-            header_lines.append(f"  publish-to-web: {publish_base}")
-        elif is_railway_runtime():
-            header_lines.append(
-                "  ERROR: ASSETS_PUBLISH_BASE_URL unset — images would only land on this worker"
-            )
+    header_lines.append("  media: Cloudflare R2")
     header_lines.append(f"  candidates: {n_candidates}")
     if priority_topics is not None:
         scope = "listed topics only" if topics_only is not None else "prioritize listed topics first"
@@ -375,9 +347,9 @@ def run(
     mode = "dry-run" if dry_run else "generate"
     limit = f"list {max_items}" if dry_run else f"max {max_items}"
     header_lines.append(f"  mode: {mode} · {limit}")
-    print("\n".join(header_lines), flush=True)
-    print(flush=True)
-    _require_web_publish_on_railway(dry_run=dry_run)
+    ctx.print("\n".join(header_lines))
+    ctx.print("")
+    _require_r2(dry_run=dry_run)
     logger.info(
         "image_prefill starting: candidates=%s max_items=%s dry_run=%s "
         "priority_topics=%s topics_only=%s",
@@ -394,7 +366,6 @@ def run(
         "filled": 0,
         "errors": 0,
         "skipped": 0,
-        "synced": 0,
         "dry_run_list_len": 0,
     }
     if out_stats is not None:
@@ -404,47 +375,22 @@ def run(
     for concept_id, concept_term, eligible_users in candidates:
         if ctx.cancelled():
             stats["cancelled"] = True
-            print("Cancelled by request.", flush=True)
+            ctx.print("Cancelled by request.")
             break
         if stats["filled"] >= max_items and not dry_run:
             break
         if dry_run and stats["dry_run_list_len"] >= max_items:
             break
 
+        item_label = f'"{concept_term}" ({concept_id}) users={eligible_users}'
         try:
             if not dry_run:
                 if concept_image_served_to_apps(concept_id):
                     stats["skipped"] += 1
                     if out_stats is not None:
                         out_stats["skipped"] = stats["skipped"]
-                    print(
-                        f'"{concept_term}" ({concept_id}) users={eligible_users} · SKIP · already served',
-                        flush=True,
-                    )
+                    ctx.print(f"{item_label} · SKIP · already served")
                     continue
-                if publish_base and concept_has_on_disk_image(concept_id):
-                    try:
-                        sync_local_concept_image_to_web_api(concept_id)
-                        if concept_image_served_to_apps(concept_id):
-                            stats["synced"] += 1
-                            if out_stats is not None:
-                                out_stats["synced"] = stats["synced"]
-                            print(
-                                f'"{concept_term}" ({concept_id}) users={eligible_users} · SYNC · worker → web',
-                                flush=True,
-                            )
-                            continue
-                    except Exception as exc:
-                        logger.warning(
-                            "image_prefill sync failed for concept_id=%s: %s",
-                            concept_id,
-                            exc,
-                        )
-                        print(
-                            f'"{concept_term}" ({concept_id}) users={eligible_users} · '
-                            f"sync failed ({_short_generation_error(str(exc))}), regenerating",
-                            flush=True,
-                        )
 
             stats["processed"] += 1
             if out_stats is not None:
@@ -454,24 +400,24 @@ def run(
                 stats["dry_run_list_len"] += 1
                 if out_stats is not None:
                     out_stats["dry_run_list_len"] = stats["dry_run_list_len"]
-                print(
-                    f"[{stats['dry_run_list_len']}/{max_items}] "
-                    f'"{concept_term}" ({concept_id}) users={eligible_users}',
-                    flush=True,
+                ctx.print(
+                    f"[{stats['dry_run_list_len']}/{max_items}] {item_label}"
                 )
                 continue
 
+            slot = stats["filled"] + stats["errors"] + 1
+            ctx.print(f"[{slot}/{max_items}] {item_label} · generating")
             session.rollback()
             request = GenerateImageRequest(concept_id=concept_id)
             generated = False
             last_error = "unknown error"
-            use_r2 = object_storage_enabled()
-            image_path = None if use_r2 else get_concept_image_path(concept_id)
             cancelled_mid_item = False
+            config_error = False
+            generated_at = time.monotonic()
             for attempt in range(1, GENERATION_ATTEMPTS + 1):
                 if ctx.cancelled():
                     stats["cancelled"] = True
-                    print("Cancelled by request.", flush=True)
+                    ctx.print("Cancelled by request.")
                     cancelled_mid_item = True
                     break
                 token_usage: dict[str, Any] = {}
@@ -488,67 +434,66 @@ def run(
                     _, was_cancelled = run_with_cancel_poll(ctx.should_cancel, _generate_once)
                     if was_cancelled:
                         stats["cancelled"] = True
-                        print("Cancelled by request.", flush=True)
+                        ctx.print("Cancelled by request.")
                         cancelled_mid_item = True
                         break
-                    if not use_r2:
-                        image_path = get_concept_image_path(concept_id)
                     if concept_image_write_confirmed(concept_id):
                         generated = True
                         if cost_stats is not None and token_usage:
                             cost_stats.add_imagen_usage(token_usage)
                         break
-                    last_error = (
-                        "image missing after generate"
-                        if use_r2
-                        else f"file missing at {image_path}"
-                    )
+                    last_error = "image missing after generate (R2 / image_mtime)"
                 except Exception as e:
                     last_error = str(e)
+                    if _is_config_error(e):
+                        config_error = True
+                        break
                     if attempt < GENERATION_ATTEMPTS:
+                        ctx.print(
+                            f"[{slot}/{max_items}] {item_label} · retry {attempt + 1}/"
+                            f"{GENERATION_ATTEMPTS} · {_short_generation_error(last_error)}"
+                        )
                         if sleep_with_cancel(
                             GENERATION_RETRY_BACKOFF_SECONDS * attempt,
                             ctx.should_cancel,
                         ):
                             stats["cancelled"] = True
-                            print("Cancelled by request.", flush=True)
+                            ctx.print("Cancelled by request.")
                             cancelled_mid_item = True
                             break
 
             if cancelled_mid_item:
                 break
 
+            elapsed = time.monotonic() - generated_at
             if generated:
                 stats["filled"] += 1
                 if out_stats is not None:
                     out_stats["filled"] = stats["filled"]
                 if cost_stats is not None:
                     cost_stats.lemmas_generated += 1
-                print(
-                    f"[{stats['filled']}/{max_items}] "
-                    f'"{concept_term}" ({concept_id}) users={eligible_users} · OK',
-                    flush=True,
+                ctx.print(
+                    f"[{stats['filled']}/{max_items}] {item_label} · OK · {elapsed:.1f}s"
                 )
             else:
                 stats["errors"] += 1
                 if out_stats is not None:
                     out_stats["errors"] = stats["errors"]
-                print(
-                    f"[{stats['filled']}/{max_items}] "
-                    f'"{concept_term}" ({concept_id}) users={eligible_users} · FAIL · '
-                    f"{_short_generation_error(last_error)}",
-                    flush=True,
+                ctx.print(
+                    f"[{stats['filled']}/{max_items}] {item_label} · FAIL · "
+                    f"{_short_generation_error(last_error)} · {elapsed:.1f}s"
                 )
+                if config_error:
+                    ctx.print("Stopping: this error will fail every remaining concept.")
+                    break
         except Exception as e:
             session.rollback()
             stats["errors"] += 1
             if out_stats is not None:
                 out_stats["errors"] = stats["errors"]
-            print(
-                f"[{stats['filled']}/{max_items}] "
-                f'"{concept_term}" ({concept_id}) users={eligible_users} · FAIL · '
-                f"{_short_generation_error(str(e))}",
-                flush=True,
+            ctx.print(
+                f"[{stats['filled']}/{max_items}] {item_label} · FAIL · "
+                f"{_short_generation_error(str(e))}"
             )
             logger.warning(
                 "image_prefill failed concept_id=%s: %s",
@@ -565,17 +510,33 @@ def run_prefill_job(
     topics: list[str | int] | None = None,
     topics_only: bool = False,
     dry_run: bool = False,
-    assets_path: str | None = None,
     concept_ids_allowlist: set[int] | None = None,
     should_cancel: Callable[[], bool] | None = None,
     log_line: Callable[[str], None] | None = None,
 ) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    # Silence verbose service logs; cron prints one line per concept.
+    for noisy_logger in (
+        "app.services.image_service",
+        "app.api.v1.endpoints.concept_image",
+    ):
+        logging.getLogger(noisy_logger).setLevel(logging.CRITICAL)
+
+    print("image_prefill: starting", flush=True)
+    if not dry_run:
+        try:
+            _require_r2(dry_run=False)
+        except ImagePrefillMisconfiguredError as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            return 1
+        print("image_prefill: writing to Cloudflare R2", flush=True)
     if topics is not None and len(topics) == 0:
         print("ERROR: topics list must be non-empty when provided", file=sys.stderr)
         return 1
     priority_topics_set: set[int] | None = None
     topics_only_set: set[int] | None = None
     if topics is not None:
+        print(f"image_prefill: resolving topics {topics!r}", flush=True)
         try:
             with Session(engine) as session:
                 priority_topics_set = resolve_topic_filter(session, topics)
@@ -585,34 +546,6 @@ def run_prefill_job(
             print(f"ERROR: {e}", file=sys.stderr)
             return 1
 
-    if assets_path is not None:
-        os.environ["ASSETS_PATH"] = assets_path.strip()
-        reset_assets_directory_cache()
-        from app.core import config as config_module
-
-        config_module.settings.assets_path = assets_path.strip()
-
-    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(message)s")
-    # Silence verbose service logs; cron prints one line per concept.
-    for noisy_logger in (
-        "app.services.image_service",
-        "app.api.v1.endpoints.concept_image",
-    ):
-        logging.getLogger(noisy_logger).setLevel(logging.CRITICAL)
-
-    if not object_storage_enabled():
-        try:
-            ensure_concept_assets_directory()
-        except OSError as e:
-            print(f"ERROR: {e}", file=sys.stderr)
-            print(
-                "Unset ASSETS_PATH in api/.env for local-only assets, or run on Railway:\n"
-                "  ./scripts/run_image_prefill_on_railway.sh\n"
-                "  python -m app.crons.jobs.image_prefill --on-railway",
-                file=sys.stderr,
-            )
-            return 1
-
     cost_stats = LemmaGenerationRunStats()
     stats: dict[str, Any] = {
         "candidates": 0,
@@ -620,7 +553,6 @@ def run_prefill_job(
         "filled": 0,
         "errors": 0,
         "skipped": 0,
-        "synced": 0,
         "dry_run_list_len": 0,
     }
     run_context = PrefillRunContext(should_cancel=should_cancel, log_line=log_line)
@@ -662,7 +594,6 @@ def run_prefill_job(
         _print_image_prefill_summary(
             stats,
             cost_stats,
-            assets_root=assets_root,
             dry_run=dry_run,
         )
     return exit_code
@@ -670,7 +601,7 @@ def run_prefill_job(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Prefill missing concept images prioritized by eligible dictionary users",
+        description="Prefill missing concept images to Cloudflare R2",
     )
     parser.add_argument(
         "--max-items",
@@ -696,49 +627,16 @@ def main() -> int:
         action="store_true",
         help="List prioritized work without generating images",
     )
-    parser.add_argument(
-        "--assets-path",
-        default=None,
-        metavar="DIR",
-        help="Override ASSETS_PATH for this run (must be writable; e.g. Railway volume mount)",
-    )
-    parser.add_argument(
-        "--on-railway",
-        action="store_true",
-        help="Run via railway ssh on the linked service (volume at ASSETS_PATH)",
-    )
-    parser.add_argument(
-        "--local-only",
-        action="store_true",
-        help="Do not auto-delegate to Railway when ASSETS_PATH is not writable locally",
-    )
-    parser.add_argument(
-        "--railway-service",
-        default=None,
-        metavar="NAME",
-        help="Railway service with the assets volume (default: linked service or RAILWAY_ASSETS_SERVICE)",
-    )
     args = parser.parse_args()
     if args.topics_only and args.topics is None:
         print("ERROR: --topics-only requires --topics", file=sys.stderr)
         return 1
-
-    if should_delegate_to_railway_ssh(
-        local_only=args.local_only,
-        force_on_railway=args.on_railway,
-    ):
-        return run_via_railway_ssh(
-            "app.crons.jobs.image_prefill",
-            strip_railway_cli_flags(sys.argv[1:]),
-            service=args.railway_service,
-        )
 
     return run_prefill_job(
         max_items=max(1, args.max_items),
         topics=args.topics,
         topics_only=args.topics_only,
         dry_run=args.dry_run,
-        assets_path=args.assets_path,
     )
 
 

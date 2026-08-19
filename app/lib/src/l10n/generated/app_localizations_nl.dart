@@ -803,6 +803,15 @@ class AppLocalizationsNl extends AppLocalizations {
   String get filterStatusSectionLabel => 'STATUS';
 
   @override
+  String get filterTypeSectionLabel => 'TYPE';
+
+  @override
+  String get filterTypeWords => 'Woorden';
+
+  @override
+  String get filterTypeSentences => 'Zinnen';
+
+  @override
   String get langAr => 'Arabisch (MSA)';
 
   @override

@@ -60,7 +60,9 @@ class LearnService {
     String? leitnerBins,
     String? learningStatus,
     List<String>? learningScriptCodes,
+    String? cardKinds,
     String? cardMode,
+
     /// Optional fixed concept to generate a lesson for (drawer single-card mode).
     int? conceptId,
   }) async {
@@ -77,12 +79,14 @@ class LearnService {
       search: search,
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
+      cardKinds: cardKinds,
     );
 
     final requestBody = <String, dynamic>{
       'filter_config': filterConfig.toJson(),
       'language': language,
-      if (nativeLanguage != null && nativeLanguage.isNotEmpty) 'native_language': nativeLanguage,
+      if (nativeLanguage != null && nativeLanguage.isNotEmpty)
+        'native_language': nativeLanguage,
       if (maxN != null) 'max_n': maxN,
       'include_with_user_lemma': includeWithUserLemma,
       'include_without_user_lemma': includeWithoutUserLemma,
@@ -95,18 +99,25 @@ class LearnService {
     }
 
     try {
-      final responseData = await ApiClient().post('/lessons/generate', body: requestBody) as Map<String, dynamic>;
+      final responseData = await ApiClient()
+          .post('/lessons/generate', body: requestBody) as Map<String, dynamic>;
       final conceptsList = responseData['concepts'] as List<dynamic>;
       final nativeLang = responseData['native_language'] as String?;
-      final totalConceptsCount = responseData['total_concepts_count'] as int? ?? 0;
-      final filteredConceptsCount = responseData['filtered_concepts_count'] as int? ?? 0;
-      final conceptsWithBothLanguagesCount = responseData['concepts_with_both_languages_count'] as int? ?? 0;
-      final conceptsWithoutCardsCount = responseData['concepts_without_cards_count'] as int? ?? 0;
+      final totalConceptsCount =
+          responseData['total_concepts_count'] as int? ?? 0;
+      final filteredConceptsCount =
+          responseData['filtered_concepts_count'] as int? ?? 0;
+      final conceptsWithBothLanguagesCount =
+          responseData['concepts_with_both_languages_count'] as int? ?? 0;
+      final conceptsWithoutCardsCount =
+          responseData['concepts_without_cards_count'] as int? ?? 0;
       final dueConceptIds = responseData['due_concept_ids'] as List<dynamic>?;
       final dueCardsCount = responseData['due_cards_count'] as int? ?? 0;
       return {
         'success': true,
-        'concepts': conceptsList.map((concept) => concept as Map<String, dynamic>).toList(),
+        'concepts': conceptsList
+            .map((concept) => concept as Map<String, dynamic>)
+            .toList(),
         'native_language': nativeLang,
         'total_concepts_count': totalConceptsCount,
         'filtered_concepts_count': filteredConceptsCount,
@@ -129,7 +140,7 @@ class LearnService {
   }
 
   /// Generate exercises from concepts using the backend API.
-  /// 
+  ///
   /// Returns a map with:
   /// - 'success': bool
   /// - 'exercises': List<Map<String, dynamic>> (if successful) - list of exercises
@@ -144,15 +155,19 @@ class LearnService {
       'concepts': concepts,
       'card_mode': cardMode,
       if (dueConceptIds != null) 'due_concept_ids': dueConceptIds,
-      if (lessonFlow != null && lessonFlow.isNotEmpty) 'lesson_flow': lessonFlow,
+      if (lessonFlow != null && lessonFlow.isNotEmpty)
+        'lesson_flow': lessonFlow,
     };
-    
+
     try {
-      final responseData = await ApiClient().post('/lessons/generate-exercises', body: requestBody) as Map<String, dynamic>;
+      final responseData = await ApiClient().post('/lessons/generate-exercises',
+          body: requestBody) as Map<String, dynamic>;
       final exercisesList = responseData['exercises'] as List<dynamic>;
       return {
         'success': true,
-        'exercises': exercisesList.map((exercise) => exercise as Map<String, dynamic>).toList(),
+        'exercises': exercisesList
+            .map((exercise) => exercise as Map<String, dynamic>)
+            .toList(),
       };
     } on ApiException catch (e) {
       return {
@@ -167,4 +182,3 @@ class LearnService {
     }
   }
 }
-

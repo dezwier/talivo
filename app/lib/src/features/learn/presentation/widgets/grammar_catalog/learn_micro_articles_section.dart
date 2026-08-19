@@ -10,6 +10,7 @@ import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_tile_data.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_tile_drawer.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
@@ -53,6 +54,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
   void initState() {
     super.initState();
     if (widget.isCurrentTab) {
+      _isLoading = true;
       _loadFeaturesIfNeeded();
     }
   }
@@ -73,6 +75,9 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
       _lastPairKey = null;
     }
     if (widget.isCurrentTab && (languagesChanged || !oldWidget.isCurrentTab)) {
+      if (languagesChanged || _features.isEmpty) {
+        _isLoading = true;
+      }
       _loadFeaturesIfNeeded(force: languagesChanged);
     }
   }
@@ -90,6 +95,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
         _features = const [];
         _error = null;
         _lastPairKey = null;
+        _isLoading = false;
       });
       return;
     }
@@ -311,22 +317,23 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
           children: [
             _buildGuideTitleRow(context),
             const SizedBox(height: 12),
-            SizedBox(
-              height: MediaQuery.sizeOf(context).height * 0.35,
-              child: Center(
-                child: _isLoading
-                    ? const CircularProgressIndicator()
-                    : Text(
-                        _error != null
-                            ? l10n.guideCatalogLoadError
-                            : l10n.guideCatalogEmpty,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                      ),
+            if (_isLoading)
+              const LearnMicroArticlesLoadingPlaceholder()
+            else
+              SizedBox(
+                height: MediaQuery.sizeOf(context).height * 0.35,
+                child: Center(
+                  child: Text(
+                    _error != null
+                        ? l10n.guideCatalogLoadError
+                        : l10n.guideCatalogEmpty,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ),
               ),
-            ),
           ],
         ),
       );
