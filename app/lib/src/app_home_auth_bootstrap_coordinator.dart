@@ -6,7 +6,8 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     _initialTabScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _mutateHomeState(() => _currentIndex = auth.isLoggedIn ? AppHomeTabIndex.learn : AppHomeTabIndex.profile);
+        _mutateHomeState(() => _currentIndex =
+            auth.isLoggedIn ? AppHomeTabIndex.learn : AppHomeTabIndex.profile);
       }
     });
   }
@@ -99,7 +100,8 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     });
   }
 
-  bool _syncLanguageGateSplash(AuthProvider auth, LanguagesProvider languagesProvider) {
+  bool _syncLanguageGateSplash(
+      AuthProvider auth, LanguagesProvider languagesProvider) {
     final user = auth.currentUser;
     final languagesUnavailable = user != null &&
         languagesProvider.isInitialized &&
@@ -115,7 +117,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     if (_wasNeedsLanguageSetup && !needsLanguageSetup && auth.isLoggedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          _mutateHomeState(() => _currentIndex = 1);
+          _mutateHomeState(() => _currentIndex = AppHomeTabIndex.cards);
         }
       });
     }

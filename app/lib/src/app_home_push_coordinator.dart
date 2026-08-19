@@ -5,7 +5,8 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
   void _setupForegroundNotificationRefresh() {
     if (kIsWeb) return;
     try {
-      _foregroundPushSub = FirebaseMessaging.onMessage.listen((RemoteMessage msg) {
+      _foregroundPushSub =
+          FirebaseMessaging.onMessage.listen((RemoteMessage msg) {
         final type = msg.data['type']?.toString() ?? '';
         if (!_notificationPushTypeRefreshesStore(type)) return;
         if (!mounted) return;
@@ -28,7 +29,8 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       return true;
     }
     if (type.startsWith('topic_share_request_')) return true;
-    if (type == 'friend_request_received' || type == 'friend_request_accepted') {
+    if (type == 'friend_request_received' ||
+        type == 'friend_request_accepted') {
       return true;
     }
     return false;
@@ -43,12 +45,17 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
             .getInitialMessage()
             .then((RemoteMessage? msg) {
           if (msg?.data['type'] == 'cards_due' && mounted) {
-            _mutateHomeState(() => _currentIndex = 2);
+            _mutateHomeState(() => _currentIndex = AppHomeTabIndex.learn);
             Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
                 .request();
-          } else if (msg?.data['type']?.toString().startsWith('topic_share_request_') == true && mounted) {
+          } else if (msg?.data['type']
+                      ?.toString()
+                      .startsWith('topic_share_request_') ==
+                  true &&
+              mounted) {
             final rawTopicId = msg?.data['topic_id'];
-            final topicId = rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
+            final topicId =
+                rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
             final topicName = msg?.data['topic_name']?.toString();
             final actorUsername = msg?.data['actor_username']?.toString();
             final rawActorUserId = msg?.data['actor_user_id'];
@@ -69,12 +76,16 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       });
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
         if (msg.data['type'] == 'cards_due' && mounted) {
-          _mutateHomeState(() => _currentIndex = 2);
+          _mutateHomeState(() => _currentIndex = AppHomeTabIndex.learn);
           Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
               .request();
-        } else if (msg.data['type'].toString().startsWith('topic_share_request_') && mounted) {
+        } else if (msg.data['type']
+                .toString()
+                .startsWith('topic_share_request_') &&
+            mounted) {
           final rawTopicId = msg.data['topic_id'];
-          final topicId = rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
+          final topicId =
+              rawTopicId != null ? int.tryParse(rawTopicId.toString()) : null;
           final topicName = msg.data['topic_name']?.toString();
           final actorUsername = msg.data['actor_username']?.toString();
           final rawActorUserId = msg.data['actor_user_id'];

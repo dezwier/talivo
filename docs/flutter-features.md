@@ -7,7 +7,7 @@ Quick navigation map for the main Flutter product flows.
 | Create cards | `app/lib/src/features/create/presentation/screens/create_screen.dart` | `app/lib/src/features/create/presentation/controllers/create_concept_controller.dart` | `app/lib/src/features/create/data/concept_service.dart` |
 | Manage cards (dictionary) | `app/lib/src/features/dictionary/presentation/screens/dictionary_screen.dart` | `app/lib/src/features/dictionary/presentation/controllers/dictionary_controller.dart` | `app/lib/src/features/dictionary/data/dictionary_service.dart` |
 | Learn cards | `app/lib/src/features/learn/presentation/screens/learn_screen.dart` | `app/lib/src/features/learn/presentation/controllers/learn_controller.dart` | `app/lib/src/features/learn/data/learn_service.dart` |
-| Grammar micro-articles | `app/lib/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_section.dart` | local widget state | `app/lib/src/features/learn/data/grammar_catalog_service.dart` |
+| Guide (language articles) | `app/lib/src/features/learn/presentation/screens/guide_screen.dart` | local widget state | `app/lib/src/features/learn/data/grammar_catalog_service.dart` |
 | Profile + stats | `app/lib/src/features/profile/presentation/screens/profile_screen.dart` | `app/lib/src/features/profile/presentation/controllers/profile_controller.dart` | `app/lib/src/features/profile/data/statistics_service.dart` |
 | App shell/tab orchestration | `app/lib/src/app_home.dart` | `app/lib/src/app_home_state.dart` | `app/lib/src/features/shared/providers/*` |
 

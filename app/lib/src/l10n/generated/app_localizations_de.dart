@@ -65,6 +65,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Durch die Verwendung eigener Bilder und Sätze wird das Lernen viel spannender. Viele Menschen haben Hunderte von Fotos auf ihren Handys, die selten das Licht der Welt erblicken. Talivo nutzt sie sinnvoll. Betrachten Sie es als Ihren eigenen Stapel persönlicher Speicherkarten. Ein Fotoalbum, das Ihnen beim Aufbau relevanter Vokabeln hilft.';
 
   @override
+  String get aboutGuideDrawerDescription =>
+      'Hier erkunden Sie die Sprache selbst: Aussprache, Schrift, Grammatik, Wortschatzmuster und den tatsächlichen Sprachgebrauch. Kurze Artikel in Ihrem Tempo, nach Thema oder CEFR-Niveau gruppiert.';
+
+  @override
   String get aboutHowItWorks => 'Wie es funktioniert';
 
   @override
@@ -1263,6 +1267,17 @@ class AppLocalizationsDe extends AppLocalizations {
       'Üben Sie Ihre Karteikarten mit räumlichen Wiederholungen. Beginnen Sie eine Lektion, um neue Karten zu wiederholen oder bereits Gelerntes zu festigen.';
 
   @override
+  String get guideScreenDescription =>
+      'Kurze Artikel zu Lauten, Schrift, Grammatik, Bedeutung und Sprachgebrauch.';
+
+  @override
+  String get guideCatalogEmpty =>
+      'Für diese Sprache gibt es noch keine Artikel.';
+
+  @override
+  String get guideCatalogLoadError => 'Artikel konnten nicht geladen werden.';
+
+  @override
   String get learnStartLesson => 'Karten lernen';
 
   @override
@@ -1361,6 +1376,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get navLearn => 'Lernen';
+
+  @override
+  String get navGuide => 'Guide';
 
   @override
   String get navChat => 'Chat';

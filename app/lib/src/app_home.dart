@@ -13,6 +13,7 @@ import 'package:archipelago/src/features/create/presentation/screens/create_scre
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_screen.dart';
+import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/cards_screen.dart';
 import 'package:archipelago/src/features/profile/presentation/screens/language_onboarding_screen.dart';
 import 'package:archipelago/src/features/profile/presentation/screens/profile_screen.dart';
@@ -30,7 +31,6 @@ import 'package:archipelago/src/features/shared/providers/user_notification_stor
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/app_splash_screen.dart';
 import 'package:archipelago/src/common_widgets/info_drawer.dart';
-import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/common_widgets/learning_language_app_bar_menu.dart';
 import 'package:archipelago/src/common_widgets/notification_icon_button.dart';
 import 'package:archipelago/src/common_widgets/top_app_bar.dart';
@@ -45,7 +45,6 @@ import 'package:archipelago/src/features/chat/presentation/screens/chat_screen.d
 
 part 'app_home_state.dart';
 part 'app_home_auth_bootstrap_coordinator.dart';
-part 'app_home_grammar_catalog_coordinator.dart';
 part 'app_home_push_coordinator.dart';
 
 enum _StartupPreloadPhase { idle, initial, stage1, stage2 }

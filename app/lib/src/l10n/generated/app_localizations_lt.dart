@@ -65,6 +65,10 @@ class AppLocalizationsLt extends AppLocalizations {
       'Naudojant savo nuotraukas ir frazes mokymasis tampa daug įtraukiančiau. Daugelis turi šimtus nuotraukų telefone, kurios retai mato dienos šviesą. Talivo suteikia jiems prasmę. Galvokite apie tai kaip savo asmeninių atminties kortelių rinkinį; nuotraukų albumą, padedantį kurti reikalingą žodyną.';
 
   @override
+  String get aboutGuideDrawerDescription =>
+      'Čia tyrinėjate pačią kalbą: tartį, rašybą, gramatiką, žodyno dėsningumus ir tai, kaip žmonės iš tikrųjų ja kalba. Trumpi straipsniai jūsų tempu, grupuojami pagal temą ar CEFR lygį.';
+
+  @override
   String get aboutHowItWorks => 'Kaip tai veikia';
 
   @override
@@ -1249,6 +1253,16 @@ class AppLocalizationsLt extends AppLocalizations {
       'Praktikuokite korteles naudodami intervalinį kartojimą. Pradėkite pamoką naujoms kortelėms išmokti ar įtvirtinti jau išmoktą.';
 
   @override
+  String get guideScreenDescription =>
+      'Trumpi straipsniai apie garsus, rašybą, gramatiką, reikšmę ir kalbos vartoseną.';
+
+  @override
+  String get guideCatalogEmpty => 'Šiai kalbai dar nėra straipsnių.';
+
+  @override
+  String get guideCatalogLoadError => 'Nepavyko įkelti straipsnių.';
+
+  @override
   String get learnStartLesson => 'Pradėti pamoką';
 
   @override
@@ -1347,6 +1361,9 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get navLearn => 'Mokytis';
+
+  @override
+  String get navGuide => 'Gidas';
 
   @override
   String get navChat => 'Pokalbis';

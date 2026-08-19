@@ -31,8 +31,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
   bool? _frozenShowReportCard;
   bool? _frozenIsLessonActive;
   bool? _frozenIsLoggedOut;
-  bool _lockGrammarButtonVisibility = false;
-  bool? _frozenCanShowGrammarButton;
   LearnStartSnapshot? _lessonStartSnapshotOverride;
 
   // Track previous user/languages to detect when learning language is changed in settings
@@ -329,8 +327,8 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
         builder: (context, _) {
           final l10n = AppLocalizations.of(context)!;
           final freezeUi = _isLanguageSwitchInProgress;
-          final showLearnHubProgress = _isLanguageSwitchInProgress ||
-              _learnHubLessonActionsPending;
+          final showLearnHubProgress =
+              _isLanguageSwitchInProgress || _learnHubLessonActionsPending;
           final lessonActionsLocked = _learnHubLessonActionsPending;
           final effectiveIsLoggedOut =
               freezeUi ? (_frozenIsLoggedOut ?? isLoggedOut) : isLoggedOut;
@@ -342,9 +340,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           final effectiveIsLessonActive = freezeUi
               ? (_frozenIsLessonActive ?? false)
               : _controller.isLessonActive;
-          final canShowGrammarButton = _lockGrammarButtonVisibility
-              ? (_frozenCanShowGrammarButton ?? false)
-              : (!effectiveIsLoggedOut && widget.hasGrammarCatalogFeatures);
           final frozenStart = freezeUi ? _frozenLearnStartSnapshot : null;
           final lessonStartOverride = (!freezeUi &&
                   !effectiveShowReportCard &&
@@ -357,7 +352,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
           // Main learn hub content
           // =========================
           // Keep start content mounted even while lesson/report/error is shown,
-          // so grammar micro-articles don't reset after closing a lesson.
+          // so the hub does not reset after closing a lesson.
           LeitnerDistribution? displayLeitnerDistribution;
           if (effectiveIsLoggedOut) {
             // Dummy data: New 20, bins 1-7 learning and bin 8 graduated.
@@ -489,15 +484,6 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                       effectiveIsLoggedOut ? null : _handleConfigUpdated,
                   isOnline: isOnline,
                 ),
-                if (canShowGrammarButton)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                    child: LearnMicroArticlesSection(
-                      learningLanguageCode: _controller.learningLanguage,
-                      nativeLanguageCode: _controller.nativeLanguage,
-                      isOnline: isOnline,
-                    ),
-                  ),
               ],
             ),
           );
