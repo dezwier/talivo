@@ -111,6 +111,7 @@ class DictionaryScreenHandlersHelper {
       },
       appliedCountFiltered: controller.totalItems,
       appliedCountTotal: controller.totalConceptCount,
+      hideHeaderCountsUntilFirstPreview: true,
       fetchCountPreview: (pending) async {
         try {
           final total = await DictionaryService.instance.getConceptCountTotal(
@@ -134,6 +135,7 @@ class DictionaryScreenHandlersHelper {
             leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
             learningStatus: learningStatusParam(pending.learningStatus),
             cardKinds: cardKindsParam(pending.cardKinds),
+            includeTotalCount: true,
           );
           final filtered = result['total'] as int?;
           if (filtered == null) return null;

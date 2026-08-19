@@ -500,38 +500,47 @@ def apply_learning_status_filter(query, learning_status_list: Optional[List[str]
     return query.where(combined_condition)
 
 
-_CARD_KIND_ENTRY_KINDS = {
-    "words": ("word", "phrase"),
-    "sentences": ("sentence",),
-}
-_ALL_LEMMA_ENTRY_KINDS = frozenset({"word", "phrase", "sentence"})
+_WORD_ENTRY_KINDS = ("word", "phrase")
 
 
 def apply_card_kinds_filter(
     query,
     card_kind_list: Optional[List[str]],
-    visible_language_codes: Optional[List[str]],
+    visible_language_codes: Optional[List[str]] = None,
 ):
-    """Restrict concepts to lemma entry kinds for the selected card chips.
+    """Restrict concepts to words or sentences.
 
-    - words → lemma.entry_kind in (word, phrase)
-    - sentences → lemma.entry_kind == sentence
-    Skip the join when nothing or every kind is selected.
+    A concept is a word card if any lemma is ``word`` or ``phrase``; otherwise
+    it is a sentence card. Classification ignores language so a default
+    ``sentence`` lemma on the native side does not pull word cards into the
+    sentences filter.
     """
+    del visible_language_codes
     if not card_kind_list:
         return query
-    entry_kinds: list[str] = []
-    for kind in card_kind_list:
-        entry_kinds.extend(_CARD_KIND_ENTRY_KINDS.get(kind, ()))
-    if not entry_kinds:
+    want_words = "words" in card_kind_list
+    want_sentences = "sentences" in card_kind_list
+    if want_words == want_sentences:
         return query
-    unique_kinds = tuple(dict.fromkeys(entry_kinds))
-    if set(unique_kinds) >= _ALL_LEMMA_ENTRY_KINDS:
-        return query
-    lemma_query = select(Lemma.concept_id).where(Lemma.entry_kind.in_(unique_kinds))
-    if visible_language_codes:
-        lemma_query = lemma_query.where(Lemma.language_code.in_(visible_language_codes))
-    return query.where(Concept.id.in_(lemma_query.distinct()))
+    word_concepts = (
+        select(Lemma.concept_id)
+        .where(Lemma.entry_kind.in_(_WORD_ENTRY_KINDS))
+        .distinct()
+    )
+    if want_words:
+        return query.where(Concept.id.in_(word_concepts))
+    return query.where(Concept.id.not_in(word_concepts))
+
+
+def count_filtered_concepts(session, filter_config: FilterConfig) -> int:
+    """Count distinct concepts matching [filter_config]."""
+    query = build_filtered_query(filter_config)
+    subquery = query.subquery()
+    concept_id_col = _concept_id_column_or_none(subquery)
+    if concept_id_col is None:
+        return 0
+    distinct_ids = select(concept_id_col).distinct().subquery()
+    return int(session.exec(select(func.count()).select_from(distinct_ids)).one() or 0)
 
 
 def build_filtered_query(filter_config: FilterConfig):

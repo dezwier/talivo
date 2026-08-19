@@ -47,6 +47,7 @@ class DictionaryService {
     String?
         learningStatus, // Comma-separated list, or null if all statuses selected
     String? cardKinds, // Comma-separated list, or null if all kinds selected
+    bool includeTotalCount = false,
   }) async {
     // Create FilterConfig from parameters (always send topic_ids: "" or "1,2,3")
     final filterConfig = FilterConfig(
@@ -76,6 +77,9 @@ class DictionaryService {
         alphabeticalSortLanguage.trim().isNotEmpty) {
       requestBody['alphabetical_sort_language'] =
           alphabeticalSortLanguage.trim().toLowerCase();
+    }
+    if (includeTotalCount) {
+      requestBody['include_total_count'] = true;
     }
 
     final data = await _apiClient.post('/dictionary', body: requestBody)

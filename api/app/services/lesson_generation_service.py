@@ -28,6 +28,7 @@ from app.services.lemma_service import validate_language_codes
 from app.schemas.filter import FilterConfig
 from app.services.filter_service import (
     build_filtered_query,
+    count_filtered_concepts,
 )
 from app.services.image_service import get_concept_image_url
 from app.services.audio_service import get_lemma_audio_url
@@ -272,13 +273,20 @@ def generate_lesson_concepts(
         filtered_ids_stmt = filtered_ids_stmt.where(filtered_id_col == concept_id)
     filtered_ids_subquery = filtered_ids_stmt.subquery()
     filtered_concepts_count = _count_rows(session, filtered_ids_subquery)
+    if filter_config.card_kinds:
+        total_concepts_count = count_filtered_concepts(
+            session,
+            filter_config.model_copy(update={"card_kinds": None}),
+        )
+    else:
+        total_concepts_count = filtered_concepts_count
     logger.info("After dictionary filtering: %s concepts found", filtered_concepts_count)
 
     if filtered_concepts_count == 0:
         return NewCardsResponse(
             concepts=[],
             native_language=user.lang_native,
-            total_concepts_count=filtered_concepts_count,
+            total_concepts_count=total_concepts_count,
             filtered_concepts_count=filtered_concepts_count,
             concepts_with_both_languages_count=0,
             concepts_without_cards_count=0
@@ -315,7 +323,7 @@ def generate_lesson_concepts(
         return NewCardsResponse(
             concepts=[],
             native_language=user.lang_native,
-            total_concepts_count=filtered_concepts_count,
+            total_concepts_count=total_concepts_count,
             filtered_concepts_count=filtered_concepts_count,
             concepts_with_both_languages_count=concepts_with_both_languages_count,
             concepts_without_cards_count=0
@@ -337,7 +345,7 @@ def generate_lesson_concepts(
         return NewCardsResponse(
             concepts=[],
             native_language=user.lang_native,
-            total_concepts_count=filtered_concepts_count,
+            total_concepts_count=total_concepts_count,
             filtered_concepts_count=filtered_concepts_count,
             concepts_with_both_languages_count=concepts_with_both_languages_count,
             concepts_without_cards_count=0,
@@ -665,7 +673,7 @@ def generate_lesson_concepts(
     return NewCardsResponse(
         concepts=concept_responses,
         native_language=user.lang_native,
-        total_concepts_count=filtered_concepts_count,
+        total_concepts_count=total_concepts_count,
         filtered_concepts_count=filtered_concepts_count,
         concepts_with_both_languages_count=concepts_with_both_languages_count,
         concepts_without_cards_count=concepts_without_cards_count,

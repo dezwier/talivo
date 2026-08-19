@@ -55,6 +55,8 @@ class DictionaryFilterRequest(BaseModel):
     alphabetical_sort_language: Optional[str] = None
     # When True, also compute filter-sheet facet counts (currently without-topic).
     include_facet_counts: bool = False
+    # When True, `total` is a real COUNT of matching concepts (filter-sheet preview).
+    include_total_count: bool = False
 
 
 class DictionaryFacetCountsRequest(BaseModel):

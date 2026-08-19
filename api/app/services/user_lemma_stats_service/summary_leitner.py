@@ -34,6 +34,8 @@ def _concept_filters_active(filter_config) -> bool:
         return True
     if filter_config.topic_ids is not None:
         return True
+    if getattr(filter_config, "card_kinds", None):
+        return True
     if filter_config.only_own_concepts:
         return True
     return False
