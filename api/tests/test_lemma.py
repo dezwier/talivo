@@ -1,4 +1,6 @@
 """Lemma endpoints: GET list, GET by concept id, GET by id."""
+import uuid
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
@@ -907,3 +909,75 @@ def test_build_script_prompt_metadata_includes_hidden_scripts(test_user):
         visible = get_visible_language_scripts(session, "jp")
         visible_codes = {script.code for _, script in visible}
         assert visible_codes == {"kanji"}
+
+
+def test_create_lemma_uses_concept_word_type_not_sentence_default(
+    client: TestClient, test_user
+):
+    user, headers = test_user
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        _ensure_language_has_latin_default_script(session, "nl")
+        concept = Concept(
+            user_id=user.id,
+            term=f"house_{suffix}",
+            word_type="noun",
+        )
+        session.add(concept)
+        session.commit()
+        concept_id = concept.id
+
+    response = client.post(
+        "/api/v1/lemmas",
+        json={
+            "concept_id": concept_id,
+            "language_code": "nl",
+            "translation": "huis",
+            "script_texts": [{"script_code": "latin", "text": "huis"}],
+        },
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["entry_kind"] == "word"
+
+
+def test_create_lemma_copies_sibling_entry_kind(client: TestClient, test_user):
+    user, headers = test_user
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        script_id = _ensure_language_has_latin_default_script(session, "en")
+        _ensure_language_has_latin_default_script(session, "nl")
+        concept = Concept(user_id=user.id, term=f"cat_{suffix}")
+        session.add(concept)
+        session.flush()
+        en_lemma = Lemma(
+            concept_id=concept.id,
+            language_code="en",
+            entry_kind="word",
+            status="active",
+            source="llm",
+        )
+        session.add(en_lemma)
+        session.flush()
+        session.add(
+            LemmaScript(
+                lemma_id=en_lemma.id,
+                script_id=script_id,
+                text=f"cat_{suffix}",
+            )
+        )
+        session.commit()
+        concept_id = concept.id
+
+    response = client.post(
+        "/api/v1/lemmas",
+        json={
+            "concept_id": concept_id,
+            "language_code": "nl",
+            "translation": "kat",
+            "script_texts": [{"script_code": "latin", "text": "kat"}],
+        },
+        headers=headers,
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["entry_kind"] == "word"
