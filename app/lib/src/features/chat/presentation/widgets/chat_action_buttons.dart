@@ -231,8 +231,6 @@ class ChatReplyBar extends StatelessWidget {
                       onSubmitted: (_) {
                         if (showSend && !sending) onSend();
                       },
-                      onTapOutside: (_) =>
-                          FocusManager.instance.primaryFocus?.unfocus(),
                       decoration: InputDecoration(
                         hintText: l10n.chatWriteHint,
                         filled: true,
