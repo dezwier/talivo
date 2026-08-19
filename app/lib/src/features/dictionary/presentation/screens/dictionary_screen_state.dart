@@ -785,19 +785,30 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     );
   }
 
-  /// Scrolls so the Topic Decks title sits near the top of the viewport.
+  /// Scrolls so a little space sits above the Topic Decks title.
   void scrollToTopicDecks() {
+    const extraTop = 20.0;
     final ctx = _topicDecksTitleKey.currentContext;
-    if (ctx != null) {
-      unawaited(
-        Scrollable.ensureVisible(
-          ctx,
-          alignment: 0.0,
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeOutCubic,
-        ),
-      );
-      return;
+    if (ctx != null && _scrollController.hasClients) {
+      final box = ctx.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize) {
+        final titleTop = box.localToGlobal(Offset.zero).dy;
+        final scrollBox = _scrollController.position.context.notificationContext
+            ?.findRenderObject() as RenderBox?;
+        final viewportTop = (scrollBox != null && scrollBox.hasSize)
+            ? scrollBox.localToGlobal(Offset.zero).dy
+            : 0.0;
+        final target = (_scrollController.offset + titleTop - viewportTop - extraTop)
+            .clamp(0.0, _scrollController.position.maxScrollExtent);
+        unawaited(
+          _scrollController.animateTo(
+            target,
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+          ),
+        );
+        return;
+      }
     }
     scrollToTop();
   }
