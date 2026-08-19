@@ -54,6 +54,7 @@ class DictionaryScreenHandlersHelper {
     VoidCallback? onTrailingApplyPending,
     FilterSheetPendingScriptCodes? pendingScriptCodes,
     Future<void> Function()? onApplied,
+    bool hideTopicsSection = false,
   }) async {
     await controller.refreshTotalConceptsWithoutTopic();
     if (!context.mounted) return;
@@ -112,6 +113,7 @@ class DictionaryScreenHandlersHelper {
       appliedCountFiltered: controller.totalItems,
       appliedCountTotal: controller.totalConceptCount,
       hideHeaderCountsUntilFirstPreview: true,
+      hideTopicsSection: hideTopicsSection,
       fetchCountPreview: (pending) async {
         try {
           final total = await DictionaryService.instance.getConceptCountTotal(

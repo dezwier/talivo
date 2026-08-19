@@ -384,12 +384,7 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                 frozenStart?.leitnerDistribution ?? _leitnerDistribution;
           }
 
-          final startCardsTab = AppRefreshIndicator(
-            onRefresh: _handleRefresh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                LessonStartWidget(
+          final learnHub = LessonStartWidget(
                   showReadyToLearnHeader: true,
                   tutorialRunId: _learnTutorialRunId,
                   cardCount: effectiveStartSnapshot?.cardCount ??
@@ -484,10 +479,17 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
                   onConfigUpdated:
                       effectiveIsLoggedOut ? null : _handleConfigUpdated,
                   isOnline: isOnline,
-                ),
-              ],
-            ),
-          );
+                );
+
+          final startCardsTab = widget.hubBuilder != null
+              ? widget.hubBuilder!(context, learnHub, _handleRefresh)
+              : AppRefreshIndicator(
+                  onRefresh: _handleRefresh,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [learnHub],
+                  ),
+                );
 
           final showStartCardsTab = effectiveErrorMessage == null &&
               !effectiveShowReportCard &&
@@ -612,11 +614,12 @@ class _LearnScreenState extends State<LearnScreen> with WidgetsBindingObserver {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ScreenHeader(
-                    title: l10n.navLearn,
-                    description: l10n.learnScreenDescription,
-                    icon: Icons.school_rounded,
-                  ),
+                  if (!widget.omitScreenHeader)
+                    ScreenHeader(
+                      title: l10n.navLearn,
+                      description: l10n.learnScreenDescription,
+                      icon: Icons.school_rounded,
+                    ),
                   Expanded(child: cardsTab),
                 ],
               ),

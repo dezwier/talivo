@@ -45,7 +45,7 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
             .getInitialMessage()
             .then((RemoteMessage? msg) {
           if (msg?.data['type'] == 'cards_due' && mounted) {
-            _mutateHomeState(() => _currentIndex = AppHomeTabIndex.learn);
+            _mutateHomeState(() => _currentIndex = AppHomeTabIndex.cards);
             Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
                 .request();
           } else if (msg?.data['type']
@@ -76,7 +76,7 @@ extension _AppHomePushCoordinator on _TalivoAppHomeState {
       });
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage msg) {
         if (msg.data['type'] == 'cards_due' && mounted) {
-          _mutateHomeState(() => _currentIndex = AppHomeTabIndex.learn);
+          _mutateHomeState(() => _currentIndex = AppHomeTabIndex.cards);
           Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
               .request();
         } else if (msg.data['type']

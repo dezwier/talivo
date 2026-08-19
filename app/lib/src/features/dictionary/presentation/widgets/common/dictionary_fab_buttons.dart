@@ -12,6 +12,7 @@ class DictionaryFabButtons extends StatelessWidget {
   final String flashcardStackFabLearningTooltip;
   final String flashcardStackFabTestingTooltip;
   final VoidCallback? onExportPressed;
+  final VoidCallback? onBackToTopPressed;
   final bool isLoadingExport;
   final Key? filterButtonKey;
   final Key? exportButtonKey;
@@ -26,6 +27,7 @@ class DictionaryFabButtons extends StatelessWidget {
     this.flashcardStackFabLearningTooltip = '',
     this.flashcardStackFabTestingTooltip = '',
     this.onExportPressed,
+    this.onBackToTopPressed,
     this.isLoadingExport = false,
     this.filterButtonKey,
     this.exportButtonKey,
@@ -116,6 +118,20 @@ class DictionaryFabButtons extends StatelessWidget {
                   ),
                 )
               : const Icon(Icons.file_download),
+        ),
+      );
+    }
+
+    if (onBackToTopPressed != null) {
+      addSpacingBeforeNext();
+      children.add(
+        FloatingActionButton.small(
+          heroTag: 'back_to_topic_decks_fab',
+          onPressed: onBackToTopPressed,
+          tooltip: 'Back to decks',
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          child: const Icon(Icons.keyboard_arrow_up),
         ),
       );
     }

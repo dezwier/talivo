@@ -3,16 +3,6 @@ part of 'filter_sheet.dart';
 extension _FilterSheetStateTopics on _FilterSheetState {
   List<Topic> get _effectiveTopics => _topicsOverride ?? widget.topics;
 
-  /// Keeps first occurrence per id so list rows never get duplicate [ValueKey]s.
-  List<Topic> _dedupeTopicsById(List<Topic> topics) {
-    final seen = <int>{};
-    final out = <Topic>[];
-    for (final t in topics) {
-      if (seen.add(t.id)) out.add(t);
-    }
-    return out;
-  }
-
   void _applyTopicActionUpdate(FilterSheetTopicActionUpdate update) {
     _mutateFilterState(() {
       if (update.topics != null) {
@@ -30,21 +20,6 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     }
   }
 
-  /// Display order for non-public topics: shared private, then other private.
-  static int _topicIslandDisplayGroup(Topic t) {
-    if (t.sharedWithUsersCount > 0) return 0;
-    return 1;
-  }
-
-  static bool _isPublicTopic(Topic t) => t.visibility == 'public';
-
-  static int _publicTopicWordTypeSortGroup(Topic t) {
-    final wordType = t.wordType.isNotEmpty
-        ? t.wordType
-        : (t.name.startsWith('Vocab') ? 'words' : 'sentences');
-    return wordType == 'words' ? 1 : 0;
-  }
-
   /// Display card count in a topic row for all topic types.
   int? _topicRowDisplayCount(Topic t) {
     if (widget.stabilizeTopicOrderUntilFreshCounts) return null;
@@ -55,49 +30,19 @@ extension _FilterSheetStateTopics on _FilterSheetState {
     return count;
   }
 
-  void _sortTopicsIslandDisplayOrder(List<Topic> list) {
-    list.sort((a, b) {
-      final ga = _topicIslandDisplayGroup(a);
-      final gb = _topicIslandDisplayGroup(b);
-      if (ga != gb) return ga.compareTo(gb);
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
-  }
-
-  void _sortPublicTopicsByWordTypeThenName(List<Topic> list) {
-    list.sort((a, b) {
-      final ga = _publicTopicWordTypeSortGroup(a);
-      final gb = _publicTopicWordTypeSortGroup(b);
-      if (ga != gb) return ga.compareTo(gb);
-      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-    });
-  }
-
   Widget _buildTopicsFilter() {
-    final topics = _dedupeTopicsById(_effectiveTopics);
-    final userTopics = topics.where((topic) {
-      if (widget.userId == null) return false;
-      return topic.createdByUserId == widget.userId ||
-          topic.userTopicOwner == true;
-    }).toList();
-    final userNonPublicTopics =
-        userTopics.where((t) => !_isPublicTopic(t)).toList();
-    _sortTopicsIslandDisplayOrder(userNonPublicTopics);
-    final borrowedTopics = topics.where((topic) {
-      if (widget.userId == null) return false;
-      if (topic.userTopicOwner == true) return false;
-      return topic.createdByUserId != widget.userId &&
-          (topic.userSubscribed == true || topic.userShared == true);
-    }).toList();
-    final borrowedNonPublicTopics =
-        borrowedTopics.where((t) => !_isPublicTopic(t)).toList();
-    _sortTopicsIslandDisplayOrder(borrowedNonPublicTopics);
-    final publicTopics = [
-      ...userTopics.where(_isPublicTopic),
-      ...borrowedTopics.where(_isPublicTopic),
-    ];
-    _sortPublicTopicsByWordTypeThenName(publicTopics);
-    final allTopicIds = topics.map((t) => t.id).toSet();
+    final groups = FilterSheetTopicOrder.grouped(
+      _effectiveTopics,
+      userId: widget.userId,
+    );
+    final userNonPublicTopics = groups.userNonPublic;
+    final borrowedNonPublicTopics = groups.borrowedNonPublic;
+    final publicTopics = groups.publicTopics;
+    final allTopicIds = {
+      ...userNonPublicTopics.map((t) => t.id),
+      ...borrowedNonPublicTopics.map((t) => t.id),
+      ...publicTopics.map((t) => t.id),
+    };
 
     if (allTopicIds.isEmpty &&
         (widget.countWithoutTopic == null || widget.countWithoutTopic! == 0)) {
@@ -191,7 +136,12 @@ extension _FilterSheetStateTopics on _FilterSheetState {
       );
     }
 
-    final ownTopicIds = userTopics.map((t) => t.id).toSet();
+    final ownTopicIds = {
+      for (final t in _effectiveTopics)
+        if (widget.userId != null &&
+            (t.createdByUserId == widget.userId || t.userTopicOwner == true))
+          t.id,
+    };
 
     final topicRows = <Widget>[
       if (hasNoTopicChip)

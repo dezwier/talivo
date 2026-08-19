@@ -1383,6 +1383,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get navCards => 'Kortelės';
 
   @override
+  String get cardsAllDecks => 'Visi';
+
+  @override
   String get cardsScreenDescription =>
       'Naršykite ir tvarkykite korteles, filtruokite ir eksportuokite, organizuokite temų salas mokymuisi.';
 

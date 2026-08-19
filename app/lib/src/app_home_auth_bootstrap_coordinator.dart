@@ -7,7 +7,7 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _mutateHomeState(() => _currentIndex =
-            auth.isLoggedIn ? AppHomeTabIndex.learn : AppHomeTabIndex.profile);
+            auth.isLoggedIn ? AppHomeTabIndex.cards : AppHomeTabIndex.profile);
       }
     });
   }
@@ -64,7 +64,6 @@ extension _AppHomeAuthBootstrapCoordinator on _TalivoAppHomeState {
       _didRefreshNotificationsOnColdStart = false;
       _forceInitialProfileLoad = false;
       _forceInitialLearnLoad = false;
-      _forceInitialCardsLoad = false;
       _startupPreloadPhase = _StartupPreloadPhase.idle;
       _startupCycleColdRestart = false;
       _didSetSplashReadyForLoggedOut = false;

@@ -33,6 +33,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   bool _needsResetOnLogin = false;
 
   bool _hasPerformedInitialLoad = false;
+  bool _hasPerformedConceptLoad = false;
 
   /// True only after the initial load started in _performInitialLoad has completed (success or error).
   /// Until then we show empty/loading so we never display items from any other load.
@@ -55,6 +56,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   final CardsFlashcardPrefsStore _cardsFlashcardPrefsStore =
       CardsFlashcardPrefsStore();
   final GlobalKey _filterButtonKey = GlobalKey();
+  final GlobalKey _topicDecksTitleKey = GlobalKey();
+  final GlobalKey _cardsSectionKey = GlobalKey();
+  bool _showCardsHubFabs = false;
   final CardsFilterSheetPrefsStore _cardsFilterPrefsStore =
       CardsFilterSheetPrefsStore();
 
@@ -299,16 +303,15 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     }
   }
 
-  /// Runs the first-time data load (dictionary, languages, topics, card generation state). Called when the tab becomes current.
+  /// Runs languages/topics/prefs so the hub strip can render. Concept fetch is
+  /// separate when [DictionaryScreen.deferConceptLoadUntilVisible] is set.
   void _performInitialLoad() {
     if (!mounted) return;
     final processingStore =
         Provider.of<CardProcessingStore>(context, listen: false);
-    // Clear any items loaded in background (e.g. from topics-changed before tab was shown) so we never show wrong cards first.
     _controller.prepareForFirstDisplay(
       preserveRows: processingStore.rowsToPreserveOnDictionaryReload(),
     );
-    _controller.enableListFetches();
     _controller.beginInitialization();
     _dataHelper.loadLanguages();
     _dataHelper.loadTopics();
@@ -321,23 +324,82 @@ class DictionaryScreenState extends State<DictionaryScreen> {
             showLemmasWithoutTopic: false,
           );
         }
-        // Apply persisted filter prefs before the first dictionary request so
-        // startup performs a single load with the correct filters.
         if (widget.topicId == null) {
           await _ensureCardsFilterSheetPrefsApplied();
         }
-        // Lock visibility to current native/learning before the first fetch so
-        // we never hydrate a previous learning-language disk cache / all-langs payload.
         _syncLanguageVisibilityToUser(forceReset: true);
-        _controller.initialize(onFirstLoadComplete: () {
-          if (!mounted) return;
-          setState(() => _initialLoadCompleted = true);
-          unawaited(_hydrateRecentlyTouchedLemmas());
-        });
         _controller.endInitialization();
-        if (mounted) setState(() {});
+        if (!mounted) return;
+        if (_controller.currentUser == null) {
+          setState(() => _initialLoadCompleted = true);
+          return;
+        }
+        if (widget.showTopicDeckStrip) {
+          _constrainHubTopicFilter();
+        }
+        _ensureConceptLoadStarted();
       });
     });
+  }
+
+  void _ensureConceptLoadStarted() {
+    if (!mounted || _hasPerformedConceptLoad) return;
+    if (_controller.currentUser == null) {
+      _hasPerformedConceptLoad = true;
+      _initialLoadCompleted = true;
+      setState(() {});
+      return;
+    }
+    _hasPerformedConceptLoad = true;
+    _controller.enableListFetches();
+    _controller.initialize(onFirstLoadComplete: () {
+      if (!mounted) return;
+      setState(() => _initialLoadCompleted = true);
+      unawaited(_hydrateRecentlyTouchedLemmas());
+    });
+    setState(() {});
+  }
+
+  List<Topic> _personalHubTopics() {
+    return FilterSheetTopicOrder.flattened(
+      TopicDeckHubSelection.personalHubTopics(
+        _allTopics,
+        _controller.currentUser?.id,
+      ),
+      userId: _controller.currentUser?.id,
+    );
+  }
+
+  /// Hub "All" is own / shared / followed decks, not the public catalog.
+  void _constrainHubTopicFilter() {
+    if (_allTopics.isEmpty) return;
+    final hubIds = _personalHubTopics().map((t) => t.id).toSet();
+    final selected = _controller.selectedTopicIds;
+    final allProvider = _controller.allAvailableTopicIds ??
+        _allTopics.map((t) => t.id).toSet();
+    final looksLikeAll = selected.isEmpty ||
+        ConceptFilterSheetPrefs.isFullTopicSelection(selected, allProvider) ||
+        TopicDeckHubSelection.isAllSelected(
+          selectedTopicIds: selected,
+          hubTopicIds: hubIds,
+          showLemmasWithoutTopic: _controller.showLemmasWithoutTopic,
+        );
+    if (looksLikeAll) {
+      _controller.batchUpdateFilters(
+        topicIds: hubIds,
+        showLemmasWithoutTopic: true,
+      );
+      return;
+    }
+    final next = selected.intersection(hubIds);
+    if (next.isEmpty) {
+      _controller.batchUpdateFilters(
+        topicIds: hubIds,
+        showLemmasWithoutTopic: true,
+      );
+    } else if (next.length != selected.length) {
+      _controller.batchUpdateFilters(topicIds: next);
+    }
   }
 
   void _updateDictionaryScreenState(VoidCallback fn) {
@@ -385,11 +447,18 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   }
 
   Future<void> _onDictionaryRefresh() async {
+    final extra = widget.onHubRefreshExtra;
+    if (!_hasPerformedConceptLoad) {
+      if (extra != null) await extra();
+      return;
+    }
     _clearUiDismissedConceptIds();
     Provider.of<CardProcessingStore>(context, listen: false)
         .promoteAwaitingRefreshPins();
-    await _controller.refresh();
-    await _hydrateRecentlyTouchedLemmas();
+    await Future.wait([
+      _controller.refresh().then((_) => _hydrateRecentlyTouchedLemmas()),
+      if (extra != null) extra(),
+    ]);
   }
 
   void _syncFilteredCardCountNotifier() {
@@ -506,6 +575,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _controller.endInitialization();
+        if (widget.showTopicDeckStrip) {
+          _constrainHubTopicFilter();
+        }
       });
       // Keep topics/filter metadata in sync without forcing background refreshes.
       if (mounted) setState(() {});
@@ -649,6 +721,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
           _visibilityContentKey.currentState?.applyPendingChanges(),
       pendingScriptCodes:
           (learning != null && learning.isNotEmpty) ? scriptCodes : null,
+      hideTopicsSection: widget.compactHubLayout,
       onApplied: () async {
         _clearUiDismissedConceptIds();
         // Re-assert native/learning in case a language switch raced the filter.
@@ -662,17 +735,44 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   void startDictionaryTutorial() => _startDictionaryTutorial();
 
   void _onScroll() {
+    _updateCardsHubFabVisibility();
     // Cancel previous timer
     _scrollDebounceTimer?.cancel();
 
     // Debounce scroll events to reduce CPU usage
     _scrollDebounceTimer = Timer(const Duration(milliseconds: 200), () {
+      if (!_hasPerformedConceptLoad) return;
       if (_scrollController.position.pixels >=
           _scrollController.position.maxScrollExtent * 0.8) {
-        // Load more when 80% scrolled
         _controller.loadMoreDictionary();
       }
     });
+  }
+
+  void _updateCardsHubFabVisibility() {
+    if (!widget.compactHubLayout || !widget.showTopicDeckStrip) return;
+    if (!_scrollController.hasClients) return;
+    final ctx = _cardsSectionKey.currentContext;
+    if (ctx == null) {
+      if (_showCardsHubFabs) {
+        _updateDictionaryScreenState(() => _showCardsHubFabs = false);
+      }
+      return;
+    }
+    final box = ctx.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final cardsTop = box.localToGlobal(Offset.zero).dy;
+    final scrollBox = _scrollController.position.context.notificationContext
+        ?.findRenderObject() as RenderBox?;
+    final viewportTop = (scrollBox != null && scrollBox.hasSize)
+        ? scrollBox.localToGlobal(Offset.zero).dy
+        : MediaQuery.paddingOf(context).top;
+    // Show FABs only once the card list has reached the top of the hub
+    // viewport (topic decks have scrolled off).
+    final reached = cardsTop <= viewportTop + 12;
+    if (reached != _showCardsHubFabs) {
+      _updateDictionaryScreenState(() => _showCardsHubFabs = reached);
+    }
   }
 
   /// Scrolls the dictionary list back to the start.
@@ -683,6 +783,23 @@ class DictionaryScreenState extends State<DictionaryScreen> {
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOutCubic,
     );
+  }
+
+  /// Scrolls so the Topic Decks title sits near the top of the viewport.
+  void scrollToTopicDecks() {
+    final ctx = _topicDecksTitleKey.currentContext;
+    if (ctx != null) {
+      unawaited(
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.0,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+        ),
+      );
+      return;
+    }
+    scrollToTop();
   }
 
   @override
