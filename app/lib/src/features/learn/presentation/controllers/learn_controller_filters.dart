@@ -2,8 +2,8 @@ part of 'learn_controller.dart';
 
 /// Filter-related mutation and effective-value methods for [LearnController].
 ///
-/// The three [FilterState] interface getters (`selectedTopicIds`,
-/// `showLemmasWithoutTopic`, `selectedLearningStatus`) stay on the class
+/// The four [FilterState] interface getters (`selectedTopicIds`,
+/// `showLemmasWithoutTopic`, `selectedLearningStatus`, `selectedCardKinds`) stay on the class
 /// because they implement an interface; everything else delegates to
 /// [LearnFilterController] and lives here so the controller body can focus on
 /// lesson/workout orchestration.
@@ -25,9 +25,7 @@ extension LearnControllerFilters on LearnController {
   Future<void> refreshTotalConceptsWithoutTopic() async {
     final user = _authProvider.currentUser;
     final learningLanguage = _stateController.learningLanguage;
-    if (user == null ||
-        learningLanguage == null ||
-        learningLanguage.isEmpty) {
+    if (user == null || learningLanguage == null || learningLanguage.isEmpty) {
       _filterController.setTotalConceptsWithoutTopic(null);
       return;
     }
@@ -60,6 +58,7 @@ extension LearnControllerFilters on LearnController {
     bool? isIncomplete,
     Set<int>? leitnerBins,
     Set<String>? learningStatus,
+    Set<String>? cardKinds,
     Set<String>? learningScriptCodes,
   }) {
     final hadDisplayedWorkout = _stateController.exercises.isNotEmpty;
@@ -74,6 +73,7 @@ extension LearnControllerFilters on LearnController {
       isIncomplete: isIncomplete,
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
+      cardKinds: cardKinds,
       learningScriptCodes: learningScriptCodes,
     );
     _clearWorkoutCache();
@@ -97,6 +97,7 @@ extension LearnControllerFilters on LearnController {
   int? getEffectiveIsComplete() => _filterController.getEffectiveIsComplete();
   String? getEffectiveLearningStatus() =>
       _filterController.getEffectiveLearningStatus();
+  String? getEffectiveCardKinds() => _filterController.getEffectiveCardKinds();
   List<String>? getEffectiveLearningScriptCodes() =>
       _filterController.getEffectiveLearningScriptCodes();
 }

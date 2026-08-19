@@ -115,7 +115,7 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
+      padding: const EdgeInsets.fromLTRB(12, 14, 8, 4),
       child: Row(
         children: [
           Flexible(
@@ -221,7 +221,7 @@ class _NewConversationButton extends StatelessWidget {
             width: 40,
             height: 40,
             child: Icon(
-              Icons.add_comment_outlined,
+              Icons.edit_square,
               size: 20,
               color: ChatStyle.greenDeep,
             ),

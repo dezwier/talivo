@@ -191,7 +191,7 @@ class LearnController extends ChangeNotifier implements FilterState {
   List<ExercisePerformance> get exercisePerformances =>
       _lessonController.exercisePerformances;
 
-  // FilterState interface implementation — only the three interface members
+  // FilterState interface implementation — only the four interface members
   // live here; everything else is in `_LearnControllerFilters`.
   @override
   Set<int> get selectedTopicIds => _filterController.selectedTopicIds;
@@ -200,6 +200,8 @@ class LearnController extends ChangeNotifier implements FilterState {
   @override
   Set<String> get selectedLearningStatus =>
       _filterController.selectedLearningStatus;
+  @override
+  Set<String> get selectedCardKinds => _filterController.selectedCardKinds;
 
   // ============================================================================
   // Setters - delegate to sub-controllers

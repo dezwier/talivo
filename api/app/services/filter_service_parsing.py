@@ -64,6 +64,24 @@ def parse_learning_status(learning_status: Optional[str]) -> Optional[List[str]]
     return normalized
 
 
+def parse_card_kinds(card_kinds: Optional[str]) -> Optional[List[str]]:
+    """Parse card_kinds parameter into normalized words/sentences values."""
+    if not card_kinds:
+        return None
+    kind_list = [s.strip().lower() for s in card_kinds.split(",") if s.strip()]
+    valid_kinds = {"words", "sentences"}
+    for kind in kind_list:
+        if kind not in valid_kinds:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"Invalid card_kinds: {kind}. "
+                    "Must be one of: words, sentences"
+                ),
+            )
+    return kind_list
+
+
 def parse_filter_config(filter_config: FilterConfig) -> dict:
     """Parse FilterConfig into internal representation with parsed values."""
     return {
@@ -77,5 +95,6 @@ def parse_filter_config(filter_config: FilterConfig) -> dict:
         "search": filter_config.search,
         "leitner_bin_list": parse_leitner_bins(filter_config.leitner_bins),
         "learning_status_list": parse_learning_status(filter_config.learning_status),
+        "card_kind_list": parse_card_kinds(getattr(filter_config, "card_kinds", None)),
         "only_own_concepts": getattr(filter_config, "only_own_concepts", None),
     }

@@ -46,6 +46,7 @@ class DictionaryService {
         leitnerBins, // Comma-separated list of bin numbers, or null if all bins selected
     String?
         learningStatus, // Comma-separated list, or null if all statuses selected
+    String? cardKinds, // Comma-separated list, or null if all kinds selected
   }) async {
     // Create FilterConfig from parameters (always send topic_ids: "" or "1,2,3")
     final filterConfig = FilterConfig(
@@ -61,6 +62,7 @@ class DictionaryService {
       search: search,
       leitnerBins: leitnerBins,
       learningStatus: learningStatus,
+      cardKinds: cardKinds,
     );
 
     // Create request body
@@ -291,9 +293,8 @@ class DictionaryService {
     }
     if (description != null) {
       final trimmed = description.trim();
-      body['description'] = trimmed.isEmpty
-          ? trimmed
-          : ensureDescriptionCapitalized(trimmed);
+      body['description'] =
+          trimmed.isEmpty ? trimmed : ensureDescriptionCapitalized(trimmed);
     }
     if (ipa != null) {
       body['ipa'] = normalizeIpa(ipa);
@@ -336,9 +337,8 @@ class DictionaryService {
     }
     if (description != null) {
       final trimmed = description.trim();
-      body['description'] = trimmed.isEmpty
-          ? trimmed
-          : ensureDescriptionCapitalized(trimmed);
+      body['description'] =
+          trimmed.isEmpty ? trimmed : ensureDescriptionCapitalized(trimmed);
     }
     if (attribution != null) {
       body['attribution'] = attribution;
@@ -440,10 +440,8 @@ class DictionaryService {
     ]);
 
     final lemmasData = parallelResults.first as List<dynamic>;
-    final topicDetails = parallelResults
-        .skip(1)
-        .map((e) => e as Map<String, dynamic>?)
-        .toList();
+    final topicDetails =
+        parallelResults.skip(1).map((e) => e as Map<String, dynamic>?).toList();
 
     final topicsList = <Map<String, dynamic>>[];
     for (var i = 0; i < topicIds.length; i++) {
@@ -497,7 +495,8 @@ class DictionaryService {
   }
 
   /// Reads [topic_ids] from GET /concepts/:id JSON (see [ConceptResponse]).
-  static List<int> _topicIdsFromConceptPayload(Map<String, dynamic> conceptData) {
+  static List<int> _topicIdsFromConceptPayload(
+      Map<String, dynamic> conceptData) {
     final raw = conceptData['topic_ids'];
     if (raw is! List<dynamic>) return [];
     final ids = <int>[];

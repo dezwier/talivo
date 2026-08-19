@@ -28,6 +28,7 @@ class DictionaryCardsDrawer extends StatefulWidget {
   final bool includeWithoutTopic;
   final String? leitnerBins;
   final String? learningStatus;
+  final String? cardKinds;
   final String? search;
   final int? hasImages;
   final int? hasAudio;
@@ -49,6 +50,7 @@ class DictionaryCardsDrawer extends StatefulWidget {
     this.includeWithoutTopic = false,
     this.leitnerBins,
     this.learningStatus,
+    this.cardKinds,
     this.search,
     this.hasImages,
     this.hasAudio,
@@ -130,6 +132,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
         includeWithoutTopic: widget.includeWithoutTopic,
         leitnerBins: widget.leitnerBins,
         learningStatus: widget.learningStatus,
+        cardKinds: widget.cardKinds,
         search: widget.search,
         hasImages: widget.hasImages,
         hasAudio: widget.hasAudio,
@@ -275,8 +278,7 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
         conceptId: conceptId,
         visibleLanguageCodes: _languagesToShow,
         userId: widget.dictionaryUserId,
-        nativeLanguageCode:
-            widget.currentUser.langNative.trim().toLowerCase(),
+        nativeLanguageCode: widget.currentUser.langNative.trim().toLowerCase(),
       );
       final itemJson = result['item'] as Map<String, dynamic>?;
       if (itemJson == null) {
@@ -389,7 +391,8 @@ class _DictionaryCardsDrawerState extends State<DictionaryCardsDrawer> {
                         ),
                       ],
                     ),
-                    if (widget.subtitle != null && widget.subtitle!.isNotEmpty) ...[
+                    if (widget.subtitle != null &&
+                        widget.subtitle!.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(
                         widget.subtitle!,
@@ -455,6 +458,7 @@ void showDictionaryCardsDrawer({
   bool includeWithoutTopic = false,
   String? leitnerBins,
   String? learningStatus,
+  String? cardKinds,
   String? search,
   int? hasImages,
   int? hasAudio,
@@ -481,6 +485,7 @@ void showDictionaryCardsDrawer({
         includeWithoutTopic: includeWithoutTopic,
         leitnerBins: leitnerBins,
         learningStatus: learningStatus,
+        cardKinds: cardKinds,
         search: search,
         hasImages: hasImages,
         hasAudio: hasAudio,

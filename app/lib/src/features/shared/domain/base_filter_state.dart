@@ -1,9 +1,10 @@
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 
 /// Mixin that provides common filter logic implementations.
 /// Controllers and filter state classes can use this mixin for consistent filter behavior.
-/// 
+///
 /// Classes using this mixin must implement FilterState interface.
 mixin BaseFilterStateMixin implements FilterState {
   // These should be implemented by subclasses (FilterState interface)
@@ -15,6 +16,9 @@ mixin BaseFilterStateMixin implements FilterState {
 
   @override
   Set<String> get selectedLearningStatus;
+
+  @override
+  Set<String> get selectedCardKinds;
 
   // Used by getEffective* methods for API params (not exposed in filter sheet)
   bool get hasImages;
@@ -63,26 +67,30 @@ mixin BaseFilterStateMixin implements FilterState {
 
   /// Get effective leitner_bins filter (comma-separated string, or null if all bins selected)
   /// Optimization: Returns null if all bins (1 to maxBins) are selected to skip backend joins
-  /// 
+  ///
   /// [maxBins] - Maximum number of bins (from user's Leitner config)
   String? getEffectiveLeitnerBins(int maxBins) {
-    if (selectedLeitnerBins.isEmpty) return null; // All bins selected (empty set means all)
-    
+    if (selectedLeitnerBins.isEmpty)
+      return null; // All bins selected (empty set means all)
+
     // Generate all bins from 1 to maxBins
     final allBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));
-    
+
     // If all bins (1 to maxBins) are selected, return null (no filtering)
-    if (selectedLeitnerBins.length == allBins.length && 
+    if (selectedLeitnerBins.length == allBins.length &&
         selectedLeitnerBins.containsAll(allBins)) {
       return null; // All bins selected
     }
-    
+
     final sortedBins = selectedLeitnerBins.toList()..sort();
     return sortedBins.join(',');
   }
 
   /// Get effective learning_status filter (comma-separated string, or null if all statuses selected)
   /// Optimization: Returns null if all statuses are selected to skip backend joins
-  String? getEffectiveLearningStatus() => learningStatusParam(selectedLearningStatus);
-}
+  String? getEffectiveLearningStatus() =>
+      learningStatusParam(selectedLearningStatus);
 
+  /// Get effective card_kinds filter (comma-separated string, or null if all kinds selected)
+  String? getEffectiveCardKinds() => cardKindsParam(selectedCardKinds);
+}

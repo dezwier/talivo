@@ -4,16 +4,28 @@
 /// lesson generation, and statistics endpoints.
 class FilterConfig {
   final int? userId;
-  final String? visibleLanguages; // Comma-separated list of visible language codes
-  final String? topicIds; // Comma-separated list of topic IDs, or "" for none selected
-  final bool includeWithoutTopic; // Include concepts without a topic (topic_id is null)
-  final int? hasImages; // 1 = include only concepts with images, 0 = include only concepts without images, null = include all
-  final int? hasAudio; // 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all
-  final int? isComplete; // 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
-  final String? search; // Optional search query for concept.term and default lemma script text
-  final String? leitnerBins; // Comma-separated list of bin numbers (e.g., "0,1,2,3"), or null if all bins selected
-  final String? learningStatus; // Comma-separated list (e.g., "new,due,practiced,graduated"), or null if all statuses selected
-  final List<String>? learningScriptCodes; // Optional list of script codes for lesson/script-level filters
+  final String?
+      visibleLanguages; // Comma-separated list of visible language codes
+  final String?
+      topicIds; // Comma-separated list of topic IDs, or "" for none selected
+  final bool
+      includeWithoutTopic; // Include concepts without a topic (topic_id is null)
+  final int?
+      hasImages; // 1 = include only concepts with images, 0 = include only concepts without images, null = include all
+  final int?
+      hasAudio; // 1 = include only concepts with audio, 0 = include only concepts without audio, null = include all
+  final int?
+      isComplete; // 1 = include only complete concepts, 0 = include only incomplete concepts, null = include all
+  final String?
+      search; // Optional search query for concept.term and default lemma script text
+  final String?
+      leitnerBins; // Comma-separated list of bin numbers (e.g., "0,1,2,3"), or null if all bins selected
+  final String?
+      learningStatus; // Comma-separated list (e.g., "new,due,practiced,graduated"), or null if all statuses selected
+  final String?
+      cardKinds; // Comma-separated list (e.g., "words,sentences"), or null if all kinds selected
+  final List<String>?
+      learningScriptCodes; // Optional list of script codes for lesson/script-level filters
   /// When true, restrict to concepts owned by userId (for generation: only cards you own).
   final bool? onlyOwnConcepts;
 
@@ -28,6 +40,7 @@ class FilterConfig {
     this.search,
     this.leitnerBins,
     this.learningStatus,
+    this.cardKinds,
     this.learningScriptCodes,
     this.onlyOwnConcepts,
   });
@@ -45,10 +58,10 @@ class FilterConfig {
       search: json['search'] as String?,
       leitnerBins: json['leitner_bins'] as String?,
       learningStatus: json['learning_status'] as String?,
-      learningScriptCodes:
-          (json['learning_script_codes'] as List<dynamic>?)
-              ?.map((e) => e.toString())
-              .toList(),
+      cardKinds: json['card_kinds'] as String?,
+      learningScriptCodes: (json['learning_script_codes'] as List<dynamic>?)
+          ?.map((e) => e.toString())
+          .toList(),
       onlyOwnConcepts: json['only_own_concepts'] as bool?,
     );
   }
@@ -67,6 +80,7 @@ class FilterConfig {
     if (search != null) json['search'] = search;
     if (leitnerBins != null) json['leitner_bins'] = leitnerBins;
     if (learningStatus != null) json['learning_status'] = learningStatus;
+    if (cardKinds != null) json['card_kinds'] = cardKinds;
     if (learningScriptCodes != null) {
       json['learning_script_codes'] = learningScriptCodes;
     }
@@ -86,6 +100,7 @@ class FilterConfig {
     String? search,
     String? leitnerBins,
     String? learningStatus,
+    String? cardKinds,
     List<String>? learningScriptCodes,
     bool? onlyOwnConcepts,
   }) {
@@ -100,9 +115,9 @@ class FilterConfig {
       search: search ?? this.search,
       leitnerBins: leitnerBins ?? this.leitnerBins,
       learningStatus: learningStatus ?? this.learningStatus,
+      cardKinds: cardKinds ?? this.cardKinds,
       learningScriptCodes: learningScriptCodes ?? this.learningScriptCodes,
       onlyOwnConcepts: onlyOwnConcepts ?? this.onlyOwnConcepts,
     );
   }
 }
-

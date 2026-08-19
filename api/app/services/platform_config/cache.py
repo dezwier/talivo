@@ -24,9 +24,13 @@ class _CacheSnapshot:
 
 _lock = threading.Lock()
 _snapshot: Optional[_CacheSnapshot] = None
+_redis_disabled_reason: Optional[str] = None
 
 
 def _redis_client():
+    global _redis_disabled_reason
+    if _redis_disabled_reason:
+        return None
     if not settings.redis_url:
         return None
     try:
@@ -34,18 +38,28 @@ def _redis_client():
 
         return redis.from_url(settings.redis_url, decode_responses=True)
     except Exception as exc:  # pragma: no cover - defensive
-        _logger.warning("Redis unavailable for platform_config cache: %s", exc)
+        _redis_disabled_reason = str(exc)
+        _logger.warning(
+            "Redis unavailable for platform_config cache (disabled for this process): %s",
+            exc,
+        )
         return None
 
 
 def get_redis_version() -> Optional[str]:
+    global _redis_disabled_reason
     client = _redis_client()
     if client is None:
         return None
     try:
         return client.get(REDIS_VERSION_KEY)
     except Exception as exc:  # pragma: no cover
-        _logger.warning("Failed to read platform_config version from Redis: %s", exc)
+        _redis_disabled_reason = str(exc)
+        _logger.warning(
+            "Failed to read platform_config version from Redis "
+            "(disabled for this process): %s",
+            exc,
+        )
         return None
 
 
@@ -87,6 +101,7 @@ def snapshot_is_stale(snapshot: _CacheSnapshot) -> bool:
 
 
 def reset_cache_for_tests() -> None:
-    global _snapshot
+    global _snapshot, _redis_disabled_reason
     with _lock:
         _snapshot = None
+        _redis_disabled_reason = None

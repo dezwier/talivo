@@ -15,6 +15,7 @@ import 'package:archipelago/src/features/dictionary/presentation/screens/edit_co
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_delete.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/shared/domain/language.dart';
+import 'package:archipelago/src/features/shared/domain/card_kind.dart';
 import 'package:archipelago/src/features/shared/domain/learning_status.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/features/shared/providers/card_processing_store.dart';
@@ -64,12 +65,14 @@ class DictionaryScreenHandlersHelper {
         Set<int>? topicIds,
         bool? showLemmasWithoutTopic,
         Set<String>? learningStatus,
+        Set<String>? cardKinds,
       }) {
         final nextTopicIds = topicIds ?? controller.selectedTopicIds;
         final nextShowWithoutTopic =
             showLemmasWithoutTopic ?? controller.showLemmasWithoutTopic;
         final nextLearningStatus =
             learningStatus ?? controller.selectedLearningStatus;
+        final nextCardKinds = cardKinds ?? controller.selectedCardKinds;
         final pendingScripts = pendingScriptCodes?.codes;
         final scriptChanged = pendingScripts != null &&
             !setEquals(
@@ -80,12 +83,14 @@ class DictionaryScreenHandlersHelper {
                 nextTopicIds, controller.selectedTopicIds) ||
             nextShowWithoutTopic != controller.showLemmasWithoutTopic ||
             !setEquals(nextLearningStatus, controller.selectedLearningStatus) ||
+            !setEquals(nextCardKinds, controller.selectedCardKinds) ||
             scriptChanged;
         if (!hasChanges) return;
         controller.batchUpdateFilters(
           topicIds: topicIds,
           showLemmasWithoutTopic: showLemmasWithoutTopic,
           learningStatus: learningStatus,
+          cardKinds: cardKinds,
           learningScriptCodes:
               pendingScripts == null ? null : Set<String>.from(pendingScripts),
         );
@@ -128,6 +133,7 @@ class DictionaryScreenHandlersHelper {
             isComplete: controller.getEffectiveIsComplete(),
             leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
             learningStatus: learningStatusParam(pending.learningStatus),
+            cardKinds: cardKindsParam(pending.cardKinds),
           );
           final filtered = result['total'] as int?;
           if (filtered == null) return null;
@@ -151,6 +157,7 @@ class DictionaryScreenHandlersHelper {
           includeWithoutTopic: true,
           leitnerBins: controller.getEffectiveLeitnerBinsForUser(),
           learningStatus: learningStatusParam(pending.learningStatus),
+          cardKinds: cardKindsParam(pending.cardKinds),
           search: controller.searchQuery.trim().isEmpty
               ? null
               : controller.searchQuery.trim(),

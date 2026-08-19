@@ -1,0 +1,160 @@
+"""Words/sentences card-kind filter on concept queries."""
+import uuid
+
+from fastapi import HTTPException
+from sqlmodel import Session
+
+from app.core.database import engine
+from app.models.models import Concept, Language, LanguageScript, Lemma, LemmaScript, Script, User
+from app.schemas.filter import FilterConfig
+from app.services.filter_service import build_filtered_query
+from app.services.filter_service_parsing import parse_card_kinds
+
+
+def _ensure_en_script(session: Session, user: User) -> int:
+    if session.get(Language, "en") is None:
+        session.add(Language(code="en", name="English"))
+        session.commit()
+    script_id = 1
+    if session.get(Script, script_id) is None:
+        session.add(Script(id=script_id, code="latin", name="Latin", type="alphabet"))
+        session.commit()
+    if session.get(LanguageScript, ("en", script_id)) is None:
+        session.add(
+            LanguageScript(
+                language_code="en",
+                script_id=script_id,
+                is_default=True,
+                learning_order=1,
+            )
+        )
+        session.commit()
+    user.lang_native = "en"
+    user.lang_learning = "en"
+    session.add(user)
+    session.commit()
+    return script_id
+
+
+def _add_lemma(
+    session: Session,
+    *,
+    concept_id: int,
+    user_id: int,
+    term: str,
+    script_id: int,
+    entry_kind: str,
+) -> None:
+    lemma = Lemma(
+        concept_id=concept_id,
+        language_code="en",
+        description=term,
+        status="active",
+        source="test",
+        entry_kind=entry_kind,
+    )
+    session.add(lemma)
+    session.flush()
+    session.add(
+        LemmaScript(
+            lemma_id=lemma.id,
+            script_id=script_id,
+            text=term,
+            is_default=True,
+            user_id=user_id,
+        )
+    )
+
+
+def test_parse_card_kinds_none_and_empty():
+    assert parse_card_kinds(None) is None
+    assert parse_card_kinds("") is None
+    assert parse_card_kinds("words") == ["words"]
+    assert parse_card_kinds("sentences,words") == ["sentences", "words"]
+
+
+def test_parse_card_kinds_rejects_invalid():
+    try:
+        parse_card_kinds("noun")
+        raise AssertionError("expected HTTPException")
+    except HTTPException as exc:
+        assert exc.status_code == 400
+
+
+def test_card_kinds_words_excludes_sentences(test_user):
+    user, _ = test_user
+    suffix = uuid.uuid4().hex[:8]
+    word_term = f"word_{suffix}"
+    sentence_term = f"sentence_{suffix}"
+    phrase_term = f"phrase_{suffix}"
+
+    with Session(engine) as session:
+        script_id = _ensure_en_script(session, user)
+        word_concept = Concept(user_id=user.id, term=word_term)
+        sentence_concept = Concept(user_id=user.id, term=sentence_term)
+        phrase_concept = Concept(user_id=user.id, term=phrase_term)
+        session.add(word_concept)
+        session.add(sentence_concept)
+        session.add(phrase_concept)
+        session.flush()
+        _add_lemma(
+            session,
+            concept_id=word_concept.id,
+            user_id=user.id,
+            term=word_term,
+            script_id=script_id,
+            entry_kind="word",
+        )
+        _add_lemma(
+            session,
+            concept_id=sentence_concept.id,
+            user_id=user.id,
+            term=sentence_term,
+            script_id=script_id,
+            entry_kind="sentence",
+        )
+        _add_lemma(
+            session,
+            concept_id=phrase_concept.id,
+            user_id=user.id,
+            term=phrase_term,
+            script_id=script_id,
+            entry_kind="phrase",
+        )
+        session.commit()
+
+        words_query = build_filtered_query(
+            FilterConfig(
+                user_id=user.id,
+                visible_languages="en",
+                card_kinds="words",
+                only_own_concepts=True,
+            )
+        )
+        word_terms = {row.term for row in session.exec(words_query).all()}
+        sentences_query = build_filtered_query(
+            FilterConfig(
+                user_id=user.id,
+                visible_languages="en",
+                card_kinds="sentences",
+                only_own_concepts=True,
+            )
+        )
+        sentence_terms = {row.term for row in session.exec(sentences_query).all()}
+        all_query = build_filtered_query(
+            FilterConfig(
+                user_id=user.id,
+                visible_languages="en",
+                card_kinds="words,sentences",
+                only_own_concepts=True,
+            )
+        )
+        all_terms = {row.term for row in session.exec(all_query).all()}
+
+    assert word_term in word_terms
+    assert phrase_term in word_terms
+    assert sentence_term not in word_terms
+    assert sentence_term in sentence_terms
+    assert word_term not in sentence_terms
+    assert phrase_term not in sentence_terms
+    assert {word_term, sentence_term, phrase_term} <= all_terms

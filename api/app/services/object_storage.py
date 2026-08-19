@@ -29,6 +29,15 @@ def object_storage_enabled() -> bool:
     )
 
 
+def boto3_importable() -> bool:
+    """True when the R2 client library is installed (needed for local `railway run`)."""
+    try:
+        import boto3  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
 def reset_client_for_tests() -> None:
     global _client
     _client = None

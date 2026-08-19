@@ -808,6 +808,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get filterStatusSectionLabel => 'STATUS';
 
   @override
+  String get filterTypeSectionLabel => 'TIPO';
+
+  @override
+  String get filterTypeWords => 'Palavras';
+
+  @override
+  String get filterTypeSentences => 'Frases';
+
+  @override
   String get langAr => 'Árabe (árabe padrão moderno)';
 
   @override
