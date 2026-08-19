@@ -6,7 +6,18 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.database import engine
-from app.models.models import Concept, Language, LanguageScript, Lemma, LemmaScript, Script, User
+from app.models.enums import TopicWordType
+from app.models.models import (
+    Concept,
+    ConceptTopic,
+    Language,
+    LanguageScript,
+    Lemma,
+    LemmaScript,
+    Script,
+    Topic,
+    User,
+)
 from app.schemas.filter import FilterConfig
 from app.services.filter_service import build_filtered_query, count_filtered_concepts
 from app.services.filter_service_parsing import parse_card_kinds
@@ -286,3 +297,54 @@ def test_dictionary_include_total_count_is_real_count(client: TestClient, test_u
     assert counted.status_code == 200
     assert counted.json()["total"] == real_count
     assert real_count >= 3
+
+
+def test_card_kinds_treats_lemma_less_vocab_concepts_as_words(test_user):
+    """Vocab A2 cards with no lemmas yet must not appear under sentences."""
+    user, _ = test_user
+    suffix = uuid.uuid4().hex[:8]
+    by_word_type = f"ability_{suffix}"
+    by_topic = f"accident_{suffix}"
+    sentence_term = f"hello_there_{suffix}"
+
+    with Session(engine) as session:
+        _ensure_en_script(session, user)
+        topic = Topic(
+            name=f"Vocab A2 - Nouns {suffix}",
+            word_type=TopicWordType.WORDS,
+        )
+        session.add(topic)
+        session.flush()
+        typed = Concept(
+            user_id=user.id,
+            term=by_word_type,
+            word_type="noun",
+            cefr="A2",
+        )
+        topical = Concept(user_id=user.id, term=by_topic, cefr="A2")
+        sentence = Concept(user_id=user.id, term=sentence_term)
+        session.add(typed)
+        session.add(topical)
+        session.add(sentence)
+        session.flush()
+        session.add(ConceptTopic(concept_id=topical.id, topic_id=topic.id))
+        session.commit()
+
+        base = dict(
+            user_id=user.id,
+            visible_languages="en",
+            only_own_concepts=True,
+        )
+        words = {row.term for row in session.exec(
+            build_filtered_query(FilterConfig(**base, card_kinds="words"))
+        ).all()}
+        sentences = {row.term for row in session.exec(
+            build_filtered_query(FilterConfig(**base, card_kinds="sentences"))
+        ).all()}
+
+    assert by_word_type in words
+    assert by_topic in words
+    assert sentence_term not in words
+    assert by_word_type not in sentences
+    assert by_topic not in sentences
+    assert sentence_term in sentences
