@@ -14,8 +14,9 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _performInitialLoad();
       });
-      // First time showing tab: show loading immediately so we never paint stale items from background loads.
-      if (_controller.currentUser != null) {
+      if (_controller.currentUser != null &&
+          !widget.compactHubLayout &&
+          !widget.deferConceptLoadUntilVisible) {
         return const Scaffold(
           body: Center(child: CircularProgressIndicator()),
         );
@@ -30,7 +31,10 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
             isLoggedIn ? _mergedDisplayItems(processingStore) : null;
         // When logged out, show body immediately with dummy card (no loading).
         // When logged in, show empty/loading until OUR initial load has completed; never show items from any other load.
-        if (isLoggedIn && !_initialLoadCompleted) {
+        if (isLoggedIn &&
+            !_initialLoadCompleted &&
+            !widget.compactHubLayout &&
+            !widget.deferConceptLoadUntilVisible) {
           return const Scaffold(
             body: Center(
               child: CircularProgressIndicator(),
@@ -76,7 +80,10 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
         }
         if (compact) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) _syncFilteredCardCountNotifier();
+            if (mounted) {
+              _syncFilteredCardCountNotifier();
+              _updateCardsHubFabVisibility();
+            }
           });
         }
         return DictionaryScreenBody(
@@ -90,21 +97,37 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           tutorialConceptInfoKey: _tutorialConceptInfoKey,
           tutorialLemmasKey: _tutorialLemmasKey,
           tutorialExportKey: _tutorialExportKey,
+          cardsSectionKey: compact ? _cardsSectionKey : null,
           phraseCountText: isLoggedIn ? _buildPhraseCountText() : '',
           isLoggedIn: isLoggedIn,
           onRefresh: _onDictionaryRefresh,
-          onFilterPressed: isLoggedIn ? () => showFilteringMenu(context) : null,
-          onExportPressed: isLoggedIn && isOnline
-              ? () => _exportHelper.showExportDrawer()
+          onFilterPressed: isLoggedIn
+              ? () {
+                  _ensureConceptLoadStarted();
+                  showFilteringMenu(context);
+                }
               : null,
+          onExportPressed: compact || !isLoggedIn || !isOnline
+              ? null
+              : () => _exportHelper.showExportDrawer(),
+          onBackToTopPressed: compact ? scrollToTopicDecks : null,
           onStartTutorial: compact ? () {} : _startDictionaryTutorial,
           onNavigateToProfile: widget.onNavigateToProfile,
           compactHubLayout: compact,
+          hubHeader: widget.hubHeader,
+          topicDeckStrip:
+              widget.showTopicDeckStrip ? buildTopicDeckStrip() : null,
+          deferConceptLoadUntilVisible: widget.deferConceptLoadUntilVisible,
+          conceptsLoadStarted: _hasPerformedConceptLoad,
+          conceptsLoadCompleted: _initialLoadCompleted,
+          onCardsSectionVisible: _ensureConceptLoadStarted,
           showLanguageSwitchIndicator: _isLanguageSwitchInProgress,
           displayItemsOverride: compact ? _hubDisplayItems() : mergedItems,
-          fabOpacity: _suppressGenerateFabDuringSwitch
+          fabOpacity: compact && !_showCardsHubFabs
               ? 0.0
-              : (_isDictionaryScrolling ? 0.5 : 1.0),
+              : (_suppressGenerateFabDuringSwitch
+                  ? 0.0
+                  : (_isDictionaryScrolling ? 0.5 : 1.0)),
           onScrollActivityChanged: (isScrolling) {
             if (!mounted || _isDictionaryScrolling == isScrolling) return;
             _updateDictionaryScreenState(
@@ -114,9 +137,12 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           flashcardsTestingMode: _cardsTestingLayout,
           onFlashcardStackModePressed:
               compact && isLoggedIn ? _toggleCardsFlashcardTestingMode : null,
-          itemBuilder: (item, _) => _buildDictionaryItem(
-            item,
-            isTutorialAnchor: _isFirstHubListItem(item),
+          itemBuilder: (item, _) => DeferredVisible(
+            placeholder: const DictionaryCardDeferredPlaceholder(),
+            builder: (context) => _buildDictionaryItem(
+              item,
+              isTutorialAnchor: _isFirstHubListItem(item),
+            ),
           ),
         );
       },

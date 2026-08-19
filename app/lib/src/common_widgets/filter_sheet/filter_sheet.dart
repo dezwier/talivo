@@ -14,6 +14,7 @@ import 'package:archipelago/src/common_widgets/filter_sheet_header_count.dart';
 import 'package:archipelago/src/common_widgets/pending_filter_snapshot.dart';
 import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/common_widgets/filter_interface.dart';
+import 'package:archipelago/src/common_widgets/filter_sheet/filter_sheet_topic_order.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
 part 'filter_sheet_widgets.dart';
@@ -84,6 +85,9 @@ class FilterSheet extends StatefulWidget {
   /// When set, the no-topic row shows a chevron that opens the cards drawer.
   final OnOpenCardsWithoutTopicDrawer? onOpenCardsWithoutTopic;
 
+  /// When true, omit the topics section (Cards hub uses deck boxes instead).
+  final bool hideTopicsSection;
+
   const FilterSheet({
     super.key,
     required this.filterState,
@@ -106,6 +110,7 @@ class FilterSheet extends StatefulWidget {
     this.sheetAnchor = FilterSheetAnchor.bottom,
     this.topicActionsDelegate,
     this.onOpenCardsWithoutTopic,
+    this.hideTopicsSection = false,
   });
 
   @override
@@ -375,8 +380,10 @@ class _FilterSheetState extends State<FilterSheet> {
                     const Divider(height: 1),
                   ],
                   _buildCardKindFilter(),
-                  const Divider(height: 1),
-                  _buildTopicsFilter(),
+                  if (!widget.hideTopicsSection) ...[
+                    const Divider(height: 1),
+                    _buildTopicsFilter(),
+                  ],
                   _buildAdvancedSection(),
                   SizedBox(height: scrollBottomPad),
                 ],
@@ -436,6 +443,7 @@ void showFilterSheet({
   bool stabilizeTopicOrderUntilFreshCounts = false,
   FilterSheetTopicActionsDelegate? topicActionsDelegate,
   OnOpenCardsWithoutTopicDrawer? onOpenCardsWithoutTopic,
+  bool hideTopicsSection = false,
 }) {
   showModalBottomSheet(
     context: context,
@@ -466,6 +474,7 @@ void showFilterSheet({
         sheetAnchor: FilterSheetAnchor.bottom,
         topicActionsDelegate: topicActionsDelegate,
         onOpenCardsWithoutTopic: onOpenCardsWithoutTopic,
+        hideTopicsSection: hideTopicsSection,
       ),
     ),
   );

@@ -91,26 +91,10 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
                     children: [
                       _buildNavButton(
                         context,
-                        icon: Icons.edit_outlined,
-                        selectedIcon: Icons.edit,
-                        label: l10n.navCreate,
-                        index: AppHomeTabIndex.create,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildNavButton(
-                        context,
                         icon: Icons.view_carousel_outlined,
                         selectedIcon: Icons.view_carousel,
                         label: l10n.navCards,
                         index: AppHomeTabIndex.cards,
-                      ),
-                      const SizedBox(width: 8),
-                      _buildNavButton(
-                        context,
-                        icon: Icons.school_outlined,
-                        selectedIcon: Icons.school,
-                        label: l10n.navLearn,
-                        index: AppHomeTabIndex.learn,
                       ),
                       const SizedBox(width: 8),
                       _buildNavButton(

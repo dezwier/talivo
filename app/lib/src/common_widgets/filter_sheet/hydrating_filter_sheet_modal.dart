@@ -39,6 +39,7 @@ void showHydratingFilterSheet({
     List<String> languageCodes,
   ) loadTopicCounts,
   FilterSheetAnchor sheetAnchor = FilterSheetAnchor.bottom,
+  bool hideTopicsSection = false,
 }) {
   Widget buildHost() => _HydratingFilterSheetHost(
         filterState: filterState,
@@ -61,6 +62,7 @@ void showHydratingFilterSheet({
         onRefreshCountWithoutTopic: onRefreshCountWithoutTopic,
         loadTopicCounts: loadTopicCounts,
         sheetAnchor: sheetAnchor,
+        hideTopicsSection: hideTopicsSection,
       );
 
   if (sheetAnchor == FilterSheetAnchor.top) {
@@ -125,6 +127,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
     this.onRefreshCountWithoutTopic,
     required this.loadTopicCounts,
     this.sheetAnchor = FilterSheetAnchor.bottom,
+    this.hideTopicsSection = false,
   });
 
   final FilterState filterState;
@@ -151,6 +154,7 @@ class _HydratingFilterSheetHost extends StatefulWidget {
     List<String> languageCodes,
   ) loadTopicCounts;
   final FilterSheetAnchor sheetAnchor;
+  final bool hideTopicsSection;
 
   @override
   State<_HydratingFilterSheetHost> createState() =>
@@ -325,6 +329,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         sheetAnchor: FilterSheetAnchor.top,
         topicActionsDelegate: widget.topicActionsDelegate,
         onOpenCardsWithoutTopic: widget.onOpenCardsWithoutTopic,
+        hideTopicsSection: widget.hideTopicsSection,
       );
     }
     return DraggableSheetWrapper(
@@ -349,6 +354,7 @@ class _HydratingFilterSheetHostState extends State<_HydratingFilterSheetHost> {
         sheetAnchor: FilterSheetAnchor.bottom,
         topicActionsDelegate: widget.topicActionsDelegate,
         onOpenCardsWithoutTopic: widget.onOpenCardsWithoutTopic,
+        hideTopicsSection: widget.hideTopicsSection,
       ),
     );
   }

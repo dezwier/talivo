@@ -15,7 +15,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   int? _previousUserIdForStartup;
   bool _forceInitialProfileLoad = false;
   bool _forceInitialLearnLoad = false;
-  bool _forceInitialCardsLoad = false;
   _StartupPreloadPhase _startupPreloadPhase = _StartupPreloadPhase.idle;
   bool _startupCycleColdRestart = false;
   bool _didRunColdRestartCycle = false;
@@ -138,7 +137,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     setState(() {
       _pendingSingleConceptLessonId = conceptId;
       _pendingSingleConceptLessonKey++;
-      _currentIndex = AppHomeTabIndex.learn;
+      _currentIndex = AppHomeTabIndex.cards;
     });
     SingleConceptLessonNotifier().clear();
   }
@@ -190,18 +189,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     setState(() => _currentIndex = AppHomeTabIndex.profile);
   }
 
-  void _goToCardsTab() {
-    setState(() => _currentIndex = AppHomeTabIndex.cards);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _cardsScreenKey.currentState?.scrollToTop();
-    });
-  }
-
   void _startStartupLoadingCycle({required bool coldRestart}) {
     if (!mounted) return;
     _clearStartupPreloadTimers();
     _startupCycleColdRestart = coldRestart;
-    // Only the visible tab loads now. Cards / Learn / Profile otherwise wait
+    // Only the visible tab loads now. Guide / Chat / Profile otherwise wait
     // until the user opens them, so app-open does not stampede the API.
     _setStartupPreloadPhase(_StartupPreloadPhase.initial);
   }
@@ -215,17 +207,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         case _StartupPreloadPhase.idle:
           _forceInitialProfileLoad = false;
           _forceInitialLearnLoad = false;
-          _forceInitialCardsLoad = false;
           break;
         case _StartupPreloadPhase.initial:
         case _StartupPreloadPhase.stage1:
         case _StartupPreloadPhase.stage2:
           _forceInitialProfileLoad = false;
-          _forceInitialLearnLoad = _startupCycleColdRestart;
-          _forceInitialCardsLoad = !_startupCycleColdRestart;
-          _currentIndex = _startupCycleColdRestart
-              ? AppHomeTabIndex.learn
-              : AppHomeTabIndex.cards;
+          _forceInitialLearnLoad = true;
+          _currentIndex = AppHomeTabIndex.cards;
           break;
       }
     });
@@ -244,8 +232,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   void _markInitialTabInteractiveTrace() {
     if (_currentIndex == AppHomeTabIndex.cards) {
       StartupTrace.mark('cards_tab_selected');
-    } else if (_currentIndex == AppHomeTabIndex.learn) {
-      StartupTrace.mark('learn_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.guide) {
       StartupTrace.mark('guide_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.chat) {
@@ -267,20 +253,11 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     final themeModeProvider =
         Provider.of<ThemeModeProvider>(context, listen: false);
     return [
-      GenerateFlashcardsScreen(
-          isCurrentTab: currentIndex == AppHomeTabIndex.create,
-          onNavigateToProfile: onNavigateToProfile,
-          onNavigateToCards: _goToCardsTab),
       CardsScreen(
         key: _cardsScreenKey,
         isCurrentTab: currentIndex == AppHomeTabIndex.cards,
-        forceInitialLoad: _forceInitialCardsLoad,
-        onNavigateToProfile: onNavigateToProfile,
-      ),
-      LearnScreen(
-        isCurrentTab: currentIndex == AppHomeTabIndex.learn,
         forceInitialLoad: _forceInitialLearnLoad,
-        onNavigateToProfile: _goToProfileTab,
+        onNavigateToProfile: onNavigateToProfile,
         singleConceptLessonRequestId: _pendingSingleConceptLessonId,
         singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
         onSingleConceptLessonRequestConsumed:
@@ -306,7 +283,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       BuildContext scaffoldContext) {
     if (type == HeavyTaskType.cardsDue) {
       setState(() {
-        _currentIndex = AppHomeTabIndex.learn;
+        _currentIndex = AppHomeTabIndex.cards;
       });
       Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
           .request();
@@ -523,9 +500,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         final needsLanguageSetup =
             _syncLanguageGateSplash(auth, languagesProvider);
         final List<String> screenTitles = [
-          l10n.navCreate,
           l10n.navCards,
-          l10n.navLearn,
           l10n.navGuide,
           l10n.navChat,
           l10n.navProfile,

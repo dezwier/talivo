@@ -26,11 +26,13 @@ class DictionaryScreenBody extends StatelessWidget {
   final GlobalKey tutorialConceptInfoKey;
   final GlobalKey tutorialLemmasKey;
   final GlobalKey tutorialExportKey;
+  final GlobalKey? cardsSectionKey;
   final String phraseCountText;
   final bool isLoggedIn;
   final RefreshCallback onRefresh;
   final VoidCallback? onFilterPressed;
   final VoidCallback? onExportPressed;
+  final VoidCallback? onBackToTopPressed;
   final VoidCallback onStartTutorial;
   final VoidCallback? onNavigateToProfile;
   final Widget Function(PairedDictionaryItem item, bool isFirstCard)
@@ -40,6 +42,13 @@ class DictionaryScreenBody extends StatelessWidget {
 
   /// When true (Cards hub), omits [ScreenHeader] and title/counter/info row; parent supplies chrome.
   final bool compactHubLayout;
+
+  final Widget? hubHeader;
+  final Widget? topicDeckStrip;
+  final bool deferConceptLoadUntilVisible;
+  final bool conceptsLoadStarted;
+  final bool conceptsLoadCompleted;
+  final VoidCallback? onCardsSectionVisible;
 
   /// Opacity used to fade FABs while list is scrolling.
   final double fabOpacity;
@@ -63,17 +72,25 @@ class DictionaryScreenBody extends StatelessWidget {
     required this.tutorialConceptInfoKey,
     required this.tutorialLemmasKey,
     required this.tutorialExportKey,
+    this.cardsSectionKey,
     required this.phraseCountText,
     required this.isLoggedIn,
     required this.onRefresh,
     this.onFilterPressed,
     this.onExportPressed,
+    this.onBackToTopPressed,
     required this.onStartTutorial,
     this.onNavigateToProfile,
     required this.itemBuilder,
     required this.showLanguageSwitchIndicator,
     this.displayItemsOverride,
     this.compactHubLayout = false,
+    this.hubHeader,
+    this.topicDeckStrip,
+    this.deferConceptLoadUntilVisible = false,
+    this.conceptsLoadStarted = true,
+    this.conceptsLoadCompleted = true,
+    this.onCardsSectionVisible,
     this.fabOpacity = 1.0,
     this.onScrollActivityChanged,
     this.flashcardsTestingMode = false,
@@ -97,8 +114,12 @@ class DictionaryScreenBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final waitingForCards = deferConceptLoadUntilVisible &&
+        (!conceptsLoadStarted ||
+            (isLoggedIn && !conceptsLoadCompleted));
     final showPublicIslandsTail = compactHubLayout &&
         isLoggedIn &&
+        !waitingForCards &&
         _displayItems(controller).isNotEmpty &&
         !controller.hasNextPage &&
         !controller.isLoadingMore;
@@ -126,6 +147,7 @@ class DictionaryScreenBody extends StatelessWidget {
                 },
                 child: CustomScrollView(
                   controller: scrollController,
+                  cacheExtent: 200,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     if (!compactHubLayout) ...[
@@ -198,7 +220,31 @@ class DictionaryScreenBody extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (_displayItems(controller).isNotEmpty)
+                    if (hubHeader != null)
+                      SliverToBoxAdapter(child: hubHeader),
+                    if (topicDeckStrip != null)
+                      SliverToBoxAdapter(child: topicDeckStrip),
+                    if (cardsSectionKey != null)
+                      SliverToBoxAdapter(
+                        child: SizedBox(key: cardsSectionKey, height: 1),
+                      ),
+                    if (deferConceptLoadUntilVisible &&
+                        conceptsLoadStarted &&
+                        !conceptsLoadCompleted &&
+                        isLoggedIn) ...[
+                      const SliverToBoxAdapter(
+                        child: Padding(
+                          padding: EdgeInsets.all(24.0),
+                          child: Center(
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ] else if (_displayItems(controller).isNotEmpty)
                       SliverLayoutBuilder(
                         builder: (context, constraints) {
                           final items = _displayItems(controller);
@@ -237,6 +283,7 @@ class DictionaryScreenBody extends StatelessWidget {
                                     );
                                   },
                                   childCount: rowCount,
+                                  addAutomaticKeepAlives: false,
                                 ),
                               ),
                               hasItems: itemCount > 0,
@@ -250,6 +297,7 @@ class DictionaryScreenBody extends StatelessWidget {
                                     return itemBuilder(item, index == 0);
                                   },
                                   childCount: items.length,
+                                  addAutomaticKeepAlives: false,
                                 ),
                               ),
                               hasItems: items.isNotEmpty,
@@ -257,7 +305,7 @@ class DictionaryScreenBody extends StatelessWidget {
                           }
                         },
                       ),
-                    if (_displayItems(controller).isEmpty)
+                    if (!waitingForCards && _displayItems(controller).isEmpty)
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: controller.searchQuery.isNotEmpty
@@ -344,30 +392,63 @@ class DictionaryScreenBody extends StatelessWidget {
             Positioned(
               right: 12,
               bottom: MediaQuery.of(context).padding.bottom + 12,
-              child: AnimatedOpacity(
-                opacity: fabOpacity.clamp(0.0, 1.0),
-                duration: const Duration(milliseconds: 320),
-                curve: Curves.easeInOut,
-                child: DictionaryFabButtons(
-                  filterButtonKey: filterButtonKey,
-                  exportButtonKey: tutorialExportKey,
-                  onFilteringPressed: onFilterPressed,
-                  showFilterFab: isLoggedIn && onFilterPressed != null,
-                  showFlashcardStackFab: compactHubLayout &&
-                      isLoggedIn &&
-                      onFlashcardStackModePressed != null,
-                  flashcardsTestingMode: flashcardsTestingMode,
-                  onFlashcardStackModePressed: onFlashcardStackModePressed,
-                  flashcardStackFabLearningTooltip:
-                      AppLocalizations.of(context)!.dictionaryCardsFabLearningMode,
-                  flashcardStackFabTestingTooltip:
-                      AppLocalizations.of(context)!.dictionaryCardsFabTestingMode,
-                  onExportPressed: onExportPressed,
-                  isLoadingExport: isLoadingExport,
+              child: IgnorePointer(
+                ignoring: fabOpacity <= 0,
+                child: AnimatedOpacity(
+                  opacity: fabOpacity.clamp(0.0, 1.0),
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeInOut,
+                  child: DictionaryFabButtons(
+                    filterButtonKey: filterButtonKey,
+                    exportButtonKey: tutorialExportKey,
+                    onFilteringPressed: onFilterPressed,
+                    showFilterFab: isLoggedIn && onFilterPressed != null,
+                    showFlashcardStackFab: compactHubLayout &&
+                        isLoggedIn &&
+                        onFlashcardStackModePressed != null,
+                    flashcardsTestingMode: flashcardsTestingMode,
+                    onFlashcardStackModePressed: onFlashcardStackModePressed,
+                    flashcardStackFabLearningTooltip:
+                        AppLocalizations.of(context)!.dictionaryCardsFabLearningMode,
+                    flashcardStackFabTestingTooltip:
+                        AppLocalizations.of(context)!.dictionaryCardsFabTestingMode,
+                    onExportPressed: onExportPressed,
+                    onBackToTopPressed: onBackToTopPressed,
+                    isLoadingExport: isLoadingExport,
+                  ),
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Lightweight stand-in so off-screen dictionary cards are not built until visible.
+class DictionaryCardDeferredPlaceholder extends StatelessWidget {
+  const DictionaryCardDeferredPlaceholder({super.key});
+
+  static const double height = 220;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: dictionaryCardRowPadding().add(
+        const EdgeInsets.symmetric(horizontal: kDictionaryCardHorizontalMargin),
+      ),
+      child: SizedBox(
+        height: height,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: theme.colorScheme.outline.withValues(alpha: 0.16),
+            ),
+          ),
         ),
       ),
     );

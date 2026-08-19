@@ -589,6 +589,7 @@
   "learnClozeFreeInputHintScript": "Escriba {script}",
   "navCreate": "Crear",
   "navCards": "Tarjetas",
+  "cardsAllDecks": "Todas",
   "cardsScreenDescription": "Explore y administre sus tarjetas didácticas, filtre y exporte, y organice conjuntos de temas para su aprendizaje.",
   "navDictionary": "Diccionario",
   "navLearn": "Aprender",

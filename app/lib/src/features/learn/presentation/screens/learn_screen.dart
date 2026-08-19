@@ -54,6 +54,17 @@ class LearnScreen extends StatefulWidget {
   final bool forceInitialLoad;
   final void Function()? onNavigateToProfile;
 
+  /// When true, the Learn [ScreenHeader] is omitted (Cards hub supplies chrome).
+  final bool omitScreenHeader;
+
+  /// When set, replaces the hub [ListView] so the parent can compose Learn
+  /// above Create / topic decks / the dictionary list in one scroll view.
+  final Widget Function(
+    BuildContext context,
+    Widget learnHub,
+    RefreshCallback onLearnRefresh,
+  )? hubBuilder;
+
   final int? singleConceptLessonRequestId;
   final int singleConceptLessonRequestKey;
   final VoidCallback? onSingleConceptLessonRequestConsumed;
@@ -63,6 +74,8 @@ class LearnScreen extends StatefulWidget {
     this.isCurrentTab = true,
     this.forceInitialLoad = false,
     this.onNavigateToProfile,
+    this.omitScreenHeader = false,
+    this.hubBuilder,
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,
     this.onSingleConceptLessonRequestConsumed,

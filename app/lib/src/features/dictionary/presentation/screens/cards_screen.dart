@@ -1,23 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/features/create/presentation/screens/create_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/dictionary_screen.dart';
+import 'package:archipelago/src/features/dictionary/presentation/widgets/cards_create_cta.dart';
+import 'package:archipelago/src/features/learn/presentation/screens/learn_screen.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Shell for the bottom-nav "Cards" tab: header plus [DictionaryScreen] in compact hub layout.
-///
-/// Lives under the dictionary feature because it is primarily a wrapper around the dictionary
-/// UI (card list / topic islands), not a separate domain area.
+/// Shell for the bottom-nav "Cards" tab: Learn hub, Create CTA, topic decks, and dictionary.
 class CardsScreen extends StatefulWidget {
   /// When false, child screens defer heavy loads until this tab is selected.
   final bool isCurrentTab;
   final bool forceInitialLoad;
   final void Function()? onNavigateToProfile;
+  final int? singleConceptLessonRequestId;
+  final int singleConceptLessonRequestKey;
+  final VoidCallback? onSingleConceptLessonRequestConsumed;
 
   const CardsScreen({
     super.key,
     this.isCurrentTab = true,
     this.forceInitialLoad = false,
     this.onNavigateToProfile,
+    this.singleConceptLessonRequestId,
+    this.singleConceptLessonRequestKey = 0,
+    this.onSingleConceptLessonRequestConsumed,
   });
 
   @override
@@ -28,11 +34,6 @@ class CardsScreenState extends State<CardsScreen> {
   final GlobalKey<DictionaryScreenState> _dictionaryKey =
       GlobalKey<DictionaryScreenState>();
   final ValueNotifier<int?> _filteredCardCount = ValueNotifier<int?>(null);
-
-  @override
-  void initState() {
-    super.initState();
-  }
 
   @override
   void dispose() {
@@ -57,13 +58,41 @@ class CardsScreenState extends State<CardsScreen> {
           icon: Icons.view_carousel_rounded,
         ),
         Expanded(
-          child: DictionaryScreen(
-            key: _dictionaryKey,
+          child: LearnScreen(
+            omitScreenHeader: true,
             isCurrentTab: widget.isCurrentTab,
             forceInitialLoad: widget.forceInitialLoad,
-            compactHubLayout: true,
-            filteredCardCountNotifier: _filteredCardCount,
             onNavigateToProfile: widget.onNavigateToProfile,
+            singleConceptLessonRequestId: widget.singleConceptLessonRequestId,
+            singleConceptLessonRequestKey: widget.singleConceptLessonRequestKey,
+            onSingleConceptLessonRequestConsumed:
+                widget.onSingleConceptLessonRequestConsumed,
+            hubBuilder: (context, learnHub, onLearnRefresh) {
+              return DictionaryScreen(
+                key: _dictionaryKey,
+                isCurrentTab: widget.isCurrentTab,
+                compactHubLayout: true,
+                deferConceptLoadUntilVisible: true,
+                showTopicDeckStrip: true,
+                onHubRefreshExtra: onLearnRefresh,
+                filteredCardCountNotifier: _filteredCardCount,
+                onNavigateToProfile: widget.onNavigateToProfile,
+                hubHeader: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    learnHub,
+                    CardsCreateCta(
+                      onPressed: () {
+                        GenerateFlashcardsScreen.openAsRoute(
+                          context,
+                          onNavigateToProfile: widget.onNavigateToProfile,
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ],

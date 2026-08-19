@@ -1389,6 +1389,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get navCards => 'Tarjetas';
 
   @override
+  String get cardsAllDecks => 'Todas';
+
+  @override
   String get cardsScreenDescription =>
       'Explore y administre sus tarjetas didácticas, filtre y exporte, y organice conjuntos de temas para su aprendizaje.';
 

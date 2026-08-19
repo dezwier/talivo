@@ -1380,6 +1380,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get navCards => 'Kaarten';
 
   @override
+  String get cardsAllDecks => 'Alles';
+
+  @override
   String get cardsScreenDescription =>
       'Bekijk en beheer je flitskaarten, filter en exporteer, en organiseer topic eilanden voor je leerpad.';
 

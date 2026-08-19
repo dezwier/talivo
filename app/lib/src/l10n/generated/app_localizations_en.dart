@@ -1380,6 +1380,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navCards => 'Cards';
 
   @override
+  String get cardsAllDecks => 'All';
+
+  @override
   String get cardsScreenDescription =>
       'Browse and manage your flashcards, filter and export, and organize topic decks for your learning.';
 
