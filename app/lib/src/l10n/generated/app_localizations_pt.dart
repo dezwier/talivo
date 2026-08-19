@@ -65,6 +65,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Usar suas próprias imagens e frases torna o aprendizado muito mais envolvente. Muitas pessoas têm centenas de fotos em seus telefones que raramente veem a luz do dia. Talivo faz bom uso deles. Pense nisso como seu próprio baralho de cartões de memória pessoais; um álbum de fotos ajudando você a construir vocabulário relevante.';
 
   @override
+  String get aboutGuideDrawerDescription =>
+      'Aqui você explora a língua em si: pronúncia, escrita, gramática, padrões de vocabulário e o uso real. Artigos curtos no seu ritmo, agrupados por tema ou nível QECR.';
+
+  @override
   String get aboutHowItWorks => 'Como funciona';
 
   @override
@@ -1251,6 +1255,16 @@ class AppLocalizationsPt extends AppLocalizations {
       'Pratique seus flashcards usando repetições espaçadas. Comece uma aula para revisar novos cartões ou reforçar o que você já aprendeu.';
 
   @override
+  String get guideScreenDescription =>
+      'Artigos curtos sobre sons, escrita, gramática, significado e uso da língua.';
+
+  @override
+  String get guideCatalogEmpty => 'Ainda não há artigos para este idioma.';
+
+  @override
+  String get guideCatalogLoadError => 'Não foi possível carregar os artigos.';
+
+  @override
   String get learnStartLesson => 'Aprenda Cartões';
 
   @override
@@ -1349,6 +1363,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get navLearn => 'Aprender';
+
+  @override
+  String get navGuide => 'Guia';
 
   @override
   String get navChat => 'Chat';

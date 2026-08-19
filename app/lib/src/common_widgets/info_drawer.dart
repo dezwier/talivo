@@ -12,8 +12,10 @@ part 'info_drawer_sections.dart';
 
 const String _kPrivacyPolicyAsset = 'assets/policies/privacy-policy.md';
 const String _kTermsPolicyAsset = 'assets/policies/terms-and-conditions.md';
-const String _kCommunityGuidelinesAsset = 'assets/policies/community-guidelines.md';
-const String _kDataDeletionPolicyAsset = 'assets/policies/data-and-account-deletion.md';
+const String _kCommunityGuidelinesAsset =
+    'assets/policies/community-guidelines.md';
+const String _kDataDeletionPolicyAsset =
+    'assets/policies/data-and-account-deletion.md';
 
 /// Stable keys for shell-persisted accordion state (not localized titles).
 abstract final class InfoDrawerSectionId {
@@ -23,6 +25,7 @@ abstract final class InfoDrawerSectionId {
   static const create = 'create';
   static const cards = 'cards';
   static const learn = 'learn';
+  static const guide = 'guide';
   static const profile = 'profile';
   static const privacy = 'privacy';
   static const terms = 'terms';
@@ -108,7 +111,8 @@ class _InfoDrawerState extends State<InfoDrawer> {
                           ),
                         ),
                         Text(
-                          AppLocalizations.of(context)!.aboutVersionLabel(appVersion),
+                          AppLocalizations.of(context)!
+                              .aboutVersionLabel(appVersion),
                           style: TextStyle(
                             fontSize: AppTypography.scaleFontSize(12),
                             color: topBarTextColor.withValues(alpha: 0.85),
@@ -121,7 +125,8 @@ class _InfoDrawerState extends State<InfoDrawer> {
                 IconButton(
                   visualDensity: VisualDensity.compact,
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                  constraints:
+                      const BoxConstraints(minWidth: 40, minHeight: 40),
                   icon: const Icon(Icons.close, color: topBarTextColor),
                   onPressed: () => Navigator.of(context).pop(),
                   tooltip: AppLocalizations.of(context)!.aboutClose,
@@ -141,25 +146,28 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   Text(
                     AppLocalizations.of(context)!.aboutWelcomeToTalivo,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     AppLocalizations.of(context)!.aboutWelcomeSubtitle,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
-                      height: 1.5,
-                    ),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurface
+                              .withValues(alpha: 0.7),
+                          height: 1.5,
+                        ),
                   ),
                   const SizedBox(height: 20),
                   Text(
                     AppLocalizations.of(context)!.aboutIntroduction,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                   ),
                   const SizedBox(height: 8),
                   _buildExpandableSection(
@@ -172,7 +180,8 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   _buildExpandableSection(
                     context,
                     sectionId: InfoDrawerSectionId.science,
-                    title: AppLocalizations.of(context)!.aboutScienceBehindLanguageAcquisition,
+                    title: AppLocalizations.of(context)!
+                        .aboutScienceBehindLanguageAcquisition,
                     icon: Icons.psychology_outlined,
                     child: _buildScienceContent(context),
                   ),
@@ -187,9 +196,9 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   Text(
                     AppLocalizations.of(context)!.aboutStructure,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                   ),
                   const SizedBox(height: 8),
                   _buildExpandableSection(
@@ -198,11 +207,15 @@ class _InfoDrawerState extends State<InfoDrawer> {
                     title: AppLocalizations.of(context)!.navCreate,
                     icon: Icons.edit_outlined,
                     child: Text(
-                      AppLocalizations.of(context)!.aboutCreateDrawerDescription,
+                      AppLocalizations.of(context)!
+                          .aboutCreateDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                        height: 1.6,
-                      ),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.8),
+                            height: 1.6,
+                          ),
                     ),
                   ),
                   _buildExpandableSection(
@@ -221,15 +234,35 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   ),
                   _buildExpandableSection(
                     context,
+                    sectionId: InfoDrawerSectionId.guide,
+                    title: AppLocalizations.of(context)!.navGuide,
+                    icon: Icons.menu_book_outlined,
+                    child: Text(
+                      AppLocalizations.of(context)!.aboutGuideDrawerDescription,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.8),
+                            height: 1.6,
+                          ),
+                    ),
+                  ),
+                  _buildExpandableSection(
+                    context,
                     sectionId: InfoDrawerSectionId.profile,
                     title: AppLocalizations.of(context)!.navProfile,
                     icon: Icons.person_outline,
                     child: Text(
-                      AppLocalizations.of(context)!.aboutProfileDrawerDescription,
+                      AppLocalizations.of(context)!
+                          .aboutProfileDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.8),
-                        height: 1.6,
-                      ),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.8),
+                            height: 1.6,
+                          ),
                     ),
                   ),
                   if (kDebugMode) ...[
@@ -245,9 +278,9 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   Text(
                     AppLocalizations.of(context)!.aboutPolicies,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
                   ),
                   const SizedBox(height: 8),
                   _buildExpandableSection(
@@ -274,7 +307,8 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   _buildExpandableSection(
                     context,
                     sectionId: InfoDrawerSectionId.dataDeletion,
-                    title: AppLocalizations.of(context)!.aboutDataAndAccountDeletion,
+                    title: AppLocalizations.of(context)!
+                        .aboutDataAndAccountDeletion,
                     icon: Icons.delete_outline,
                     child: _buildDataPolicyContent(context),
                   ),
@@ -299,7 +333,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+        color: Theme.of(context)
+            .colorScheme
+            .surfaceContainerHighest
+            .withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
@@ -325,7 +362,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
           leading: Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.5),
+              color: Theme.of(context)
+                  .colorScheme
+                  .primaryContainer
+                  .withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
@@ -337,10 +377,10 @@ class _InfoDrawerState extends State<InfoDrawer> {
           title: Text(
             title,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              fontSize: AppTypography.scaleFontSize(14),
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+                  fontWeight: FontWeight.w600,
+                  fontSize: AppTypography.scaleFontSize(14),
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
           ),
           children: [
             Padding(
@@ -352,5 +392,4 @@ class _InfoDrawerState extends State<InfoDrawer> {
       ),
     );
   }
-
 }

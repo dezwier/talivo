@@ -198,6 +198,12 @@ abstract class AppLocalizations {
   /// **'Using your own images and phrases makes learning a lot more engaging. Many people have hundreds of photos on their phones that rarely see the light of day. Talivo puts them to good use. Think of it as your own deck of personal memory cards; a photo album helping you build relevant vocabulary.'**
   String get aboutFunFactorBody;
 
+  /// No description provided for @aboutGuideDrawerDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This is where you explore the language itself: pronunciation, writing, grammar, vocabulary patterns, and how people actually use it. Read short articles at your own pace, grouped by topic or CEFR level.'**
+  String get aboutGuideDrawerDescription;
+
   /// No description provided for @aboutHowItWorks.
   ///
   /// In en, this message translates to:
@@ -2376,6 +2382,24 @@ abstract class AppLocalizations {
   /// **'Practice your flashcards using spaced repetition. Start a lesson to review new cards or reinforce what you\'ve already learned.'**
   String get learnScreenDescription;
 
+  /// No description provided for @guideScreenDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Short articles on sounds, writing, grammar, meaning, and how the language is used.'**
+  String get guideScreenDescription;
+
+  /// No description provided for @guideCatalogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No articles for this language yet.'**
+  String get guideCatalogEmpty;
+
+  /// No description provided for @guideCatalogLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load articles.'**
+  String get guideCatalogLoadError;
+
   /// No description provided for @learnStartLesson.
   ///
   /// In en, this message translates to:
@@ -2537,6 +2561,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Learn'**
   String get navLearn;
+
+  /// No description provided for @navGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide'**
+  String get navGuide;
 
   /// No description provided for @navChat.
   ///

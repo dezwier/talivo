@@ -90,10 +90,7 @@ extension _LearnScreenStateListeners on _LearnScreenState {
     _mutateState(() {
       _isLanguageSwitchInProgress = true;
       _learnHubLessonActionsPending = true;
-      _lockGrammarButtonVisibility = true;
       _frozenIsLoggedOut = !authProvider.isLoggedIn;
-      _frozenCanShowGrammarButton =
-          authProvider.isLoggedIn && widget.hasGrammarCatalogFeatures;
       _frozenErrorMessage = _controller.errorMessage;
       _frozenShowReportCard = _controller.showReportCard;
       _frozenIsLessonActive = _controller.isLessonActive;
@@ -159,7 +156,6 @@ extension _LearnScreenStateListeners on _LearnScreenState {
           _frozenIsLoggedOut = null;
           _learnHubLessonActionsPending = false;
         });
-        unawaited(_releaseGrammarButtonVisibilityLock(switchToken));
       }
     }
     if (didCompleteSwitchLoad &&
@@ -167,15 +163,6 @@ extension _LearnScreenStateListeners on _LearnScreenState {
         _languageSwitchCoordinator.isCurrent(switchToken)) {
       unawaited(_runWorkoutRefresh(LearnWorkoutRefreshTrigger.languageSwitch));
     }
-  }
-
-  Future<void> _releaseGrammarButtonVisibilityLock(int switchToken) async {
-    await Future<void>.delayed(const Duration(milliseconds: 260));
-    if (!mounted || !_languageSwitchCoordinator.isCurrent(switchToken)) return;
-    _mutateState(() {
-      _lockGrammarButtonVisibility = false;
-      _frozenCanShowGrammarButton = null;
-    });
   }
 
   Future<void> _waitForNextFrame() {

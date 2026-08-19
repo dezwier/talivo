@@ -12,7 +12,6 @@ import 'package:archipelago/src/features/learn/presentation/learn_workout_refres
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
 import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/lesson_start_widget.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_section.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/learn_start_snapshot.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_carousel_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/learn_filter_script_trailing.dart';
@@ -54,7 +53,6 @@ class LearnScreen extends StatefulWidget {
   final bool forceInitialLoad;
   final void Function()? onNavigateToProfile;
 
-  final bool hasGrammarCatalogFeatures;
   final int? singleConceptLessonRequestId;
   final int singleConceptLessonRequestKey;
   final VoidCallback? onSingleConceptLessonRequestConsumed;
@@ -64,7 +62,6 @@ class LearnScreen extends StatefulWidget {
     this.isCurrentTab = true,
     this.forceInitialLoad = false,
     this.onNavigateToProfile,
-    this.hasGrammarCatalogFeatures = false,
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,
     this.onSingleConceptLessonRequestConsumed,

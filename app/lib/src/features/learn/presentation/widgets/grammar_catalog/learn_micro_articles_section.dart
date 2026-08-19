@@ -2,6 +2,7 @@ import 'dart:async' show unawaited;
 
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
@@ -19,11 +20,15 @@ class LearnMicroArticlesSection extends StatefulWidget {
     required this.learningLanguageCode,
     required this.nativeLanguageCode,
     required this.isOnline,
+    this.isCurrentTab = true,
   });
 
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
   final bool isOnline;
+
+  /// When false, catalog loading is deferred until the tab is first shown.
+  final bool isCurrentTab;
 
   @override
   State<LearnMicroArticlesSection> createState() =>
@@ -41,19 +46,27 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
   @override
   void initState() {
     super.initState();
-    _loadFeaturesIfNeeded();
+    if (widget.isCurrentTab) {
+      _loadFeaturesIfNeeded();
+    }
   }
 
   @override
   void didUpdateWidget(covariant LearnMicroArticlesSection oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.learningLanguageCode != widget.learningLanguageCode ||
-        oldWidget.nativeLanguageCode != widget.nativeLanguageCode) {
-      _loadFeaturesIfNeeded(force: true);
+    final languagesChanged =
+        oldWidget.learningLanguageCode != widget.learningLanguageCode ||
+            oldWidget.nativeLanguageCode != widget.nativeLanguageCode;
+    if (languagesChanged) {
+      _lastPairKey = null;
+    }
+    if (widget.isCurrentTab && (languagesChanged || !oldWidget.isCurrentTab)) {
+      _loadFeaturesIfNeeded(force: languagesChanged);
     }
   }
 
   Future<void> _loadFeaturesIfNeeded({bool force = false}) async {
+    if (!widget.isCurrentTab) return;
     final learningCode = widget.learningLanguageCode?.trim();
     final nativeCode = widget.nativeLanguageCode?.trim();
     if (learningCode == null ||
@@ -258,19 +271,41 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
 
   @override
   Widget build(BuildContext context) {
-    if (_features.isEmpty && _isLoading) {
-      return const Padding(
-        padding: EdgeInsets.only(top: 8),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (_features.isEmpty) {
-      return const SizedBox.shrink();
-    }
-
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
+
+    if (_features.isEmpty) {
+      if (!widget.isCurrentTab && !_isLoading && _lastPairKey == null) {
+        return const SizedBox.expand();
+      }
+      return AppRefreshIndicator(
+        onRefresh: () => _loadFeaturesIfNeeded(force: true),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+          children: [
+            SizedBox(
+              height: MediaQuery.sizeOf(context).height * 0.35,
+              child: Center(
+                child: _isLoading
+                    ? const CircularProgressIndicator()
+                    : Text(
+                        _error != null
+                            ? l10n.guideCatalogLoadError
+                            : l10n.guideCatalogEmpty,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurface.withValues(alpha: 0.7),
+                        ),
+                      ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     final groups = buildGrammarCatalogFeatureGroups(_features, _groupBy);
     final resumeFeature = grammarCatalogResumeLearningTrackFeature(_features);
     final favorites =
@@ -306,113 +341,110 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
         ),
     ];
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(40, 20, 40, 30),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: colorScheme.outline.withValues(alpha: 0.22),
+    return AppRefreshIndicator(
+      onRefresh: () => _loadFeaturesIfNeeded(force: true),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.menu_book_rounded,
+                size: 20,
+                color: colorScheme.primary,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                l10n.navGuide,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                'Category',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: _groupBy == GrammarCatalogGroupBy.category
+                      ? colorScheme.onSurface
+                      : colorScheme.onSurface.withValues(alpha: 0.55),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Switch(
+                value: _groupBy == GrammarCatalogGroupBy.cefr,
+                activeColor: colorScheme.onSurface,
+                activeTrackColor: colorScheme.outline.withValues(alpha: 0.35),
+                inactiveThumbColor:
+                    colorScheme.onSurface.withValues(alpha: 0.75),
+                inactiveTrackColor: colorScheme.outline.withValues(alpha: 0.2),
+                trackOutlineColor:
+                    const WidgetStatePropertyAll<Color>(Colors.transparent),
+                onChanged: (isCefr) {
+                  final next = isCefr
+                      ? GrammarCatalogGroupBy.cefr
+                      : GrammarCatalogGroupBy.category;
+                  if (next == _groupBy) return;
+                  setState(() {
+                    _groupBy = next;
+                  });
+                },
+              ),
+              Text(
+                'CEFR',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: _groupBy == GrammarCatalogGroupBy.cefr
+                      ? colorScheme.onSurface
+                      : colorScheme.onSurface.withValues(alpha: 0.55),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
-        ),
-        Row(
-          children: [
-            Icon(
-              Icons.menu_book_rounded,
-              size: 20,
-              color: colorScheme.primary,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              l10n.lemmaActionGrammarLabel,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
+          const SizedBox(height: 10),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                l10n.guideCatalogLoadError,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.error,
+                ),
               ),
             ),
-            const Spacer(),
-            Text(
-              'Category',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: _groupBy == GrammarCatalogGroupBy.category
-                    ? colorScheme.onSurface
-                    : colorScheme.onSurface.withValues(alpha: 0.55),
-                fontWeight: FontWeight.w600,
-              ),
+          if (resumeFeature != null)
+            _buildDirectArticleSection(
+              context: context,
+              title: l10n.grammarCatalogResumeLearningSectionTitle,
+              titleIcon: Icons.play_circle_rounded,
+              features: <GrammarCatalogFeature>[resumeFeature],
+              showCategoryIcon: _groupBy == GrammarCatalogGroupBy.cefr,
+              dimReadRows: true,
             ),
-            Switch(
-              value: _groupBy == GrammarCatalogGroupBy.cefr,
-              activeColor: colorScheme.onSurface,
-              activeTrackColor: colorScheme.outline.withValues(alpha: 0.35),
-              inactiveThumbColor: colorScheme.onSurface.withValues(alpha: 0.75),
-              inactiveTrackColor: colorScheme.outline.withValues(alpha: 0.2),
-              trackOutlineColor:
-                  const WidgetStatePropertyAll<Color>(Colors.transparent),
-              onChanged: (isCefr) {
-                final next = isCefr
-                    ? GrammarCatalogGroupBy.cefr
-                    : GrammarCatalogGroupBy.category;
-                if (next == _groupBy) return;
-                setState(() {
-                  _groupBy = next;
-                });
+          if (favorites.isNotEmpty)
+            _buildDirectArticleSection(
+              context: context,
+              title: l10n.grammarCatalogFavoritesSectionTitle,
+              titleIcon: Icons.star_rounded,
+              titleIconColor: const Color(0xFFFFCA28),
+              features: favorites,
+              showCategoryIcon: _groupBy == GrammarCatalogGroupBy.cefr,
+              dimReadRows: false,
+              isAccordion: true,
+              isExpanded: _favoritesExpanded,
+              showCountInHeader: true,
+              onExpandedChanged: (next) {
+                setState(() => _favoritesExpanded = next);
               },
             ),
-            Text(
-              'CEFR',
-              style: theme.textTheme.labelMedium?.copyWith(
-                color: _groupBy == GrammarCatalogGroupBy.cefr
-                    ? colorScheme.onSurface
-                    : colorScheme.onSurface.withValues(alpha: 0.55),
-                fontWeight: FontWeight.w600,
-              ),
+          for (int i = 0; i < tiles.length; i += 2)
+            _buildTileRow(
+              context: context,
+              left: tiles[i],
+              right: i + 1 < tiles.length ? tiles[i + 1] : null,
             ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              'Failed to load language features catalog.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colorScheme.error,
-              ),
-            ),
-          ),
-        if (resumeFeature != null)
-          _buildDirectArticleSection(
-            context: context,
-            title: l10n.grammarCatalogResumeLearningSectionTitle,
-            titleIcon: Icons.play_circle_rounded,
-            features: <GrammarCatalogFeature>[resumeFeature],
-            showCategoryIcon: _groupBy == GrammarCatalogGroupBy.cefr,
-            dimReadRows: true,
-          ),
-        if (favorites.isNotEmpty)
-          _buildDirectArticleSection(
-            context: context,
-            title: l10n.grammarCatalogFavoritesSectionTitle,
-            titleIcon: Icons.star_rounded,
-            titleIconColor: const Color(0xFFFFCA28),
-            features: favorites,
-            showCategoryIcon: _groupBy == GrammarCatalogGroupBy.cefr,
-            dimReadRows: false,
-            isAccordion: true,
-            isExpanded: _favoritesExpanded,
-            showCountInHeader: true,
-            onExpandedChanged: (next) {
-              setState(() => _favoritesExpanded = next);
-            },
-          ),
-        for (int i = 0; i < tiles.length; i += 2)
-          _buildTileRow(
-            context: context,
-            left: tiles[i],
-            right: i + 1 < tiles.length ? tiles[i + 1] : null,
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -557,8 +589,8 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
                               Text(
                                 '${features.length}',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color:
-                                      colorScheme.onSurface.withValues(alpha: 0.5),
+                                  color: colorScheme.onSurface
+                                      .withValues(alpha: 0.5),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -597,17 +629,19 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: _buildTileCard(context, left)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: right == null
-                ? const SizedBox.shrink()
-                : _buildTileCard(context, right),
-          ),
-        ],
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _buildTileCard(context, left)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: right == null
+                  ? const SizedBox.shrink()
+                  : _buildTileCard(context, right),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -619,6 +653,9 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final readCount = tile.features.where((f) => f.articleRead).length;
+    final readProgress = tile.features.isEmpty
+        ? 0.0
+        : (readCount / tile.features.length).clamp(0.0, 1.0);
     final countLabel =
         tile.features.isEmpty ? '0' : '$readCount/${tile.features.length}';
 
@@ -639,8 +676,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () => _showArticlesModal(tile),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+          child: Ink(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
@@ -649,51 +685,84 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
               ),
             ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        color: tile.iconBg,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      padding: const EdgeInsets.all(7),
-                      child: Icon(tile.icon, color: tile.iconColor, size: 18),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              decoration: BoxDecoration(
+                                color: tile.iconBg,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              padding: const EdgeInsets.all(7),
+                              child: Icon(
+                                tile.icon,
+                                color: tile.iconColor,
+                                size: 18,
+                              ),
+                            ),
+                            const Spacer(),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color:
+                                  colorScheme.onSurface.withValues(alpha: 0.6),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          tile.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          tile.subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurface
+                                        .withValues(alpha: 0.68),
+                                  ),
+                        ),
+                        const Spacer(),
+                        const SizedBox(height: 6),
+                        Text(
+                          countLabel,
+                          style:
+                              Theme.of(context).textTheme.labelSmall?.copyWith(
+                                    color: colorScheme.onSurface
+                                        .withValues(alpha: 0.55),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                        ),
+                      ],
                     ),
-                    const Spacer(),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 20,
-                      color: colorScheme.onSurface.withValues(alpha: 0.6),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 1),
+                  child: LinearProgressIndicator(
+                    minHeight: 4,
+                    value: readProgress,
+                    backgroundColor:
+                        colorScheme.outline.withValues(alpha: 0.16),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      tile.iconBg.withValues(alpha: 0.95),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  tile.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  tile.subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurface.withValues(alpha: 0.68),
-                      ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  countLabel,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurface.withValues(alpha: 0.55),
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
                 ),
               ],
             ),
@@ -703,4 +772,3 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     );
   }
 }
-

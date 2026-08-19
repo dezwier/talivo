@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/common_widgets/app_logo.dart';
+import 'package:archipelago/src/app_home_tab_index.dart';
 
 // Fixed color for top bars - same in light and dark theme
 const Color _topBarTextColor = Colors.white;
@@ -81,49 +83,62 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
               )
             : null,
         title: showNavigation
-            ? Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildNavButton(
-                    context,
-                    icon: Icons.edit_outlined,
-                    selectedIcon: Icons.edit,
-                    label: 'Create',
-                    index: 0,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildNavButton(
-                    context,
-                    icon: Icons.view_carousel_outlined,
-                    selectedIcon: Icons.view_carousel,
-                    label: 'Cards',
-                    index: 1,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildNavButton(
-                    context,
-                    icon: Icons.school_outlined,
-                    selectedIcon: Icons.school,
-                    label: 'Learn',
-                    index: 2,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildNavButton(
-                    context,
-                    icon: Icons.forum_outlined,
-                    selectedIcon: Icons.forum,
-                    label: 'Chat',
-                    index: 3,
-                  ),
-                  const SizedBox(width: 8),
-                  _buildNavButton(
-                    context,
-                    icon: Icons.person_outline,
-                    selectedIcon: Icons.person,
-                    label: 'Profile',
-                    index: 4,
-                  ),
-                ],
+            ? Builder(
+                builder: (context) {
+                  final l10n = AppLocalizations.of(context)!;
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _buildNavButton(
+                        context,
+                        icon: Icons.edit_outlined,
+                        selectedIcon: Icons.edit,
+                        label: l10n.navCreate,
+                        index: AppHomeTabIndex.create,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildNavButton(
+                        context,
+                        icon: Icons.view_carousel_outlined,
+                        selectedIcon: Icons.view_carousel,
+                        label: l10n.navCards,
+                        index: AppHomeTabIndex.cards,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildNavButton(
+                        context,
+                        icon: Icons.school_outlined,
+                        selectedIcon: Icons.school,
+                        label: l10n.navLearn,
+                        index: AppHomeTabIndex.learn,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildNavButton(
+                        context,
+                        icon: Icons.menu_book_outlined,
+                        selectedIcon: Icons.menu_book,
+                        label: l10n.navGuide,
+                        index: AppHomeTabIndex.guide,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildNavButton(
+                        context,
+                        icon: Icons.forum_outlined,
+                        selectedIcon: Icons.forum,
+                        label: l10n.navChat,
+                        index: AppHomeTabIndex.chat,
+                      ),
+                      const SizedBox(width: 8),
+                      _buildNavButton(
+                        context,
+                        icon: Icons.person_outline,
+                        selectedIcon: Icons.person,
+                        label: l10n.navProfile,
+                        index: AppHomeTabIndex.profile,
+                      ),
+                    ],
+                  );
+                },
               )
             : omitTitle
                 ? const SizedBox.shrink()
@@ -157,7 +172,7 @@ class TopAppBar extends StatelessWidget implements PreferredSizeWidget {
           : null,
       borderRadius: BorderRadius.circular(8),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 0),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
         decoration: BoxDecoration(
           color: isSelected
               ? Colors.white.withValues(alpha: 0.2)

@@ -65,6 +65,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Met je eigen afbeeldingen en zinnen wordt leren een stuk boeiender. Veel mensen hebben honderden foto\'s op hun telefoon die zelden het daglicht zien. Talivo zet ze nuttig in. Zie het als je eigen stapel persoonlijke geheugenkaarten; een fotoalbum dat je helpt relevante woordenschat op te bouwen.';
 
   @override
+  String get aboutGuideDrawerDescription =>
+      'Hier verken je de taal zelf: uitspraak, schrift, grammatica, woordenschatpatronen en hoe mensen de taal écht gebruiken. Korte artikelen in je eigen tempo, gegroepeerd per onderwerp of CEFR-niveau.';
+
+  @override
   String get aboutHowItWorks => 'Hoe het werkt';
 
   @override
@@ -1247,6 +1251,16 @@ class AppLocalizationsNl extends AppLocalizations {
       'Oefen je flitskaarten met gespreide herhaling. Start een les om nieuwe kaarten te leren of wat je al kent te versterken.';
 
   @override
+  String get guideScreenDescription =>
+      'Korte artikelen over klanken, schrift, grammatica, betekenis en taalgebruik.';
+
+  @override
+  String get guideCatalogEmpty => 'Nog geen artikelen voor deze taal.';
+
+  @override
+  String get guideCatalogLoadError => 'Artikelen konden niet worden geladen.';
+
+  @override
   String get learnStartLesson => 'Les starten';
 
   @override
@@ -1344,6 +1358,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get navLearn => 'Leren';
+
+  @override
+  String get navGuide => 'Gids';
 
   @override
   String get navChat => 'Chat';

@@ -35,12 +35,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   double _infoDrawerScrollOffset = 0;
   final Set<String> _infoDrawerExpandedSectionKeys = <String>{};
 
-  /// `null` while checking the API; `false` when none or error; `true` when the catalog has entries.
-  bool? _grammarCatalogHasFeatures;
-  String? _grammarCatalogRequestedLearning;
-  String? _grammarCatalogRequestedNative;
-  int _grammarCatalogAvailabilitySeq = 0;
-
   void _mutateHomeState(VoidCallback fn) => setState(fn);
 
   void _persistInfoScrollOffset() {
@@ -144,7 +138,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     setState(() {
       _pendingSingleConceptLessonId = conceptId;
       _pendingSingleConceptLessonKey++;
-      _currentIndex = 2;
+      _currentIndex = AppHomeTabIndex.learn;
     });
     SingleConceptLessonNotifier().clear();
   }
@@ -197,7 +191,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   void _goToCardsTab() {
-    setState(() => _currentIndex = 1);
+    setState(() => _currentIndex = AppHomeTabIndex.cards);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _cardsScreenKey.currentState?.scrollToTop();
     });
@@ -229,7 +223,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           _forceInitialProfileLoad = false;
           _forceInitialLearnLoad = _startupCycleColdRestart;
           _forceInitialCardsLoad = !_startupCycleColdRestart;
-          _currentIndex = _startupCycleColdRestart ? 2 : 1;
+          _currentIndex = _startupCycleColdRestart
+              ? AppHomeTabIndex.learn
+              : AppHomeTabIndex.cards;
           break;
       }
     });
@@ -250,6 +246,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       StartupTrace.mark('cards_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.learn) {
       StartupTrace.mark('learn_tab_selected');
+    } else if (_currentIndex == AppHomeTabIndex.guide) {
+      StartupTrace.mark('guide_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.chat) {
       StartupTrace.mark('chat_tab_selected');
     } else if (_currentIndex == AppHomeTabIndex.profile) {
@@ -270,12 +268,12 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         Provider.of<ThemeModeProvider>(context, listen: false);
     return [
       GenerateFlashcardsScreen(
-          isCurrentTab: currentIndex == 0,
+          isCurrentTab: currentIndex == AppHomeTabIndex.create,
           onNavigateToProfile: onNavigateToProfile,
           onNavigateToCards: _goToCardsTab),
       CardsScreen(
         key: _cardsScreenKey,
-        isCurrentTab: currentIndex == 1,
+        isCurrentTab: currentIndex == AppHomeTabIndex.cards,
         forceInitialLoad: _forceInitialCardsLoad,
         onNavigateToProfile: onNavigateToProfile,
       ),
@@ -283,11 +281,13 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         isCurrentTab: currentIndex == AppHomeTabIndex.learn,
         forceInitialLoad: _forceInitialLearnLoad,
         onNavigateToProfile: _goToProfileTab,
-        hasGrammarCatalogFeatures: _grammarCatalogHasFeatures == true,
         singleConceptLessonRequestId: _pendingSingleConceptLessonId,
         singleConceptLessonRequestKey: _pendingSingleConceptLessonKey,
         onSingleConceptLessonRequestConsumed:
             _consumeSingleConceptLessonRequest,
+      ),
+      GuideScreen(
+        isCurrentTab: currentIndex == AppHomeTabIndex.guide,
       ),
       ChatScreen(
         isCurrentTab: currentIndex == AppHomeTabIndex.chat,
@@ -306,9 +306,10 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       BuildContext scaffoldContext) {
     if (type == HeavyTaskType.cardsDue) {
       setState(() {
-        _currentIndex = 2; // Learn tab
+        _currentIndex = AppHomeTabIndex.learn;
       });
-      Provider.of<UserCardsDataRefreshNotifier>(context, listen: false).request();
+      Provider.of<UserCardsDataRefreshNotifier>(context, listen: false)
+          .request();
       return;
     }
     if (type == HeavyTaskType.trophyAwarded) {
@@ -343,9 +344,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
       }
       return;
     }
-    // Switch to Dictionary for generateLemmas
+    // Switch to Cards for generateLemmas
     setState(() {
-      _currentIndex = 1;
+      _currentIndex = AppHomeTabIndex.cards;
     });
   }
 
@@ -494,7 +495,8 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   }
 
   void _onBottomNavTap(int index) {
-    final isCardsReselected = index == 1 && _currentIndex == 1;
+    final isCardsReselected = index == AppHomeTabIndex.cards &&
+        _currentIndex == AppHomeTabIndex.cards;
     if (isCardsReselected) {
       _cardsScreenKey.currentState?.scrollToTop();
       return;
@@ -516,35 +518,19 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         _markSplashReadyWhenLoggedOut(auth);
         _markSplashReadyWhenLoggedIn(auth);
         _syncLoginLogoutTransitions(auth);
-        if (!auth.isLoggedIn) {
-          if (_grammarCatalogRequestedLearning != null ||
-              _grammarCatalogHasFeatures != false) {
-            _cancelGrammarCatalogAvailability();
-          }
-        }
         _refreshNotificationsOnColdStartIfNeeded(auth);
         final l10n = AppLocalizations.of(context)!;
-        final needsLanguageSetup = _syncLanguageGateSplash(auth, languagesProvider);
+        final needsLanguageSetup =
+            _syncLanguageGateSplash(auth, languagesProvider);
         final List<String> screenTitles = [
           l10n.navCreate,
           l10n.navCards,
           l10n.navLearn,
+          l10n.navGuide,
           l10n.navChat,
           l10n.navProfile,
         ];
         final currentTitle = screenTitles[_currentIndex];
-
-        final learning = auth.currentUser?.langLearning;
-        final native = auth.currentUser?.langNative;
-        if (auth.isLoggedIn && !auth.isInitializing && !needsLanguageSetup) {
-          _maybeSyncGrammarCatalogAvailability(learning, native);
-        } else if (auth.isLoggedIn &&
-            (auth.isInitializing || needsLanguageSetup)) {
-          if (_grammarCatalogRequestedLearning != null ||
-              _grammarCatalogHasFeatures != false) {
-            _cancelGrammarCatalogAvailability();
-          }
-        }
 
         final bottomNav = AppHomeBottomNav(
           currentIndex: _currentIndex,
