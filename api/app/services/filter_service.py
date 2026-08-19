@@ -3,7 +3,8 @@ from sqlmodel import select, func, or_
 from sqlalchemy import and_
 from typing import Optional, List
 from datetime import datetime
-from app.models.models import Concept, Lemma, ConceptTopic
+from app.models.enums import TopicWordType
+from app.models.models import Concept, Lemma, ConceptTopic, Topic
 from app.models.user_lemma_script import UserLemmaScript
 from app.schemas.filter import FilterConfig
 from app.services.filter_service_parsing import (
@@ -510,10 +511,16 @@ def apply_card_kinds_filter(
 ):
     """Restrict concepts to words or sentences.
 
-    A concept is a word card if any lemma is ``word`` or ``phrase``; otherwise
-    it is a sentence card. Classification ignores language so a default
-    ``sentence`` lemma on the native side does not pull word cards into the
-    sentences filter.
+    A concept is a word card if any of these hold:
+
+    - any lemma is ``word`` or ``phrase``
+    - ``concept.word_type`` is set (POS such as noun/verb)
+    - it is linked to a topic with ``word_type = words``
+
+    Otherwise it is a sentence card. Lemma-less Vocab A1/A2/… cards are words
+    via topic/concept metadata even before lemmas exist. Classification ignores
+    language so a default ``sentence`` lemma on the native side does not pull
+    word cards into the sentences filter.
     """
     del visible_language_codes
     if not card_kind_list:
@@ -522,14 +529,29 @@ def apply_card_kinds_filter(
     want_sentences = "sentences" in card_kind_list
     if want_words == want_sentences:
         return query
-    word_concepts = (
+    word_lemma_concepts = (
         select(Lemma.concept_id)
         .where(Lemma.entry_kind.in_(_WORD_ENTRY_KINDS))
         .distinct()
     )
+    word_type_concepts = select(Concept.id).where(
+        Concept.word_type.isnot(None),
+        func.trim(Concept.word_type) != "",
+    )
+    word_topic_concepts = (
+        select(ConceptTopic.concept_id)
+        .join(Topic, Topic.id == ConceptTopic.topic_id)
+        .where(Topic.word_type == TopicWordType.WORDS)
+        .distinct()
+    )
+    is_word_card = or_(
+        Concept.id.in_(word_lemma_concepts),
+        Concept.id.in_(word_type_concepts),
+        Concept.id.in_(word_topic_concepts),
+    )
     if want_words:
-        return query.where(Concept.id.in_(word_concepts))
-    return query.where(Concept.id.not_in(word_concepts))
+        return query.where(is_word_card)
+    return query.where(~is_word_card)
 
 
 def count_filtered_concepts(session, filter_config: FilterConfig) -> int:
