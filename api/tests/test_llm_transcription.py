@@ -48,6 +48,9 @@ def test_transcribe_prompt_asks_for_verbatim_disfluencies(monkeypatch):
     assert "fillers" in prompt.lower()
     assert "false starts" in prompt.lower()
     assert "do not clean up" in prompt.lower()
+    assert "no speech at all" in prompt.lower()
+    assert "unintelligible" not in prompt.lower()
+    assert "do not return empty" in prompt.lower()
     assert text == "Um... I I went to the, to the shop."
 
 

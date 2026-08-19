@@ -2400,6 +2400,42 @@ abstract class AppLocalizations {
   /// **'Couldn\'t load articles.'**
   String get guideCatalogLoadError;
 
+  /// No description provided for @guidePersonalSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get guidePersonalSectionTitle;
+
+  /// No description provided for @guideCatalogSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog'**
+  String get guideCatalogSectionTitle;
+
+  /// No description provided for @guideHowToUseGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'How to use the Guide'**
+  String get guideHowToUseGuide;
+
+  /// No description provided for @guideTutorialIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'This is your language guide. Read short articles on sounds, writing, grammar, meaning, and how the language is used.'**
+  String get guideTutorialIntro;
+
+  /// No description provided for @guideTutorialPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue learning opens your next article. Favorites keeps the articles you starred.'**
+  String get guideTutorialPersonal;
+
+  /// No description provided for @guideTutorialCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse the catalog by topic or CEFR level. Tap a card to read its articles.'**
+  String get guideTutorialCatalog;
+
   /// No description provided for @learnStartLesson.
   ///
   /// In en, this message translates to:

@@ -1261,6 +1261,27 @@ class AppLocalizationsNl extends AppLocalizations {
   String get guideCatalogLoadError => 'Artikelen konden niet worden geladen.';
 
   @override
+  String get guidePersonalSectionTitle => 'Persoonlijk';
+
+  @override
+  String get guideCatalogSectionTitle => 'Catalogus';
+
+  @override
+  String get guideHowToUseGuide => 'Hoe gebruik je de Gids';
+
+  @override
+  String get guideTutorialIntro =>
+      'Dit is je taalgids. Lees korte artikelen over klanken, schrift, grammatica, betekenis en taalgebruik.';
+
+  @override
+  String get guideTutorialPersonal =>
+      'Verder leren opent je volgende artikel. Favorieten bewaart de artikelen die je hebt gemarkeerd.';
+
+  @override
+  String get guideTutorialCatalog =>
+      'Blader door de catalogus per onderwerp of CEFR-niveau. Tik op een kaart om de artikelen te lezen.';
+
+  @override
   String get learnStartLesson => 'Les starten';
 
   @override

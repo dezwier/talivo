@@ -1278,6 +1278,27 @@ class AppLocalizationsDe extends AppLocalizations {
   String get guideCatalogLoadError => 'Artikel konnten nicht geladen werden.';
 
   @override
+  String get guidePersonalSectionTitle => 'Persönlich';
+
+  @override
+  String get guideCatalogSectionTitle => 'Katalog';
+
+  @override
+  String get guideHowToUseGuide => 'So verwenden Sie den Guide';
+
+  @override
+  String get guideTutorialIntro =>
+      'Das ist Ihr Sprachguide. Lesen Sie kurze Artikel zu Lauten, Schrift, Grammatik, Bedeutung und Sprachgebrauch.';
+
+  @override
+  String get guideTutorialPersonal =>
+      'Weiterlernen öffnet Ihren nächsten Artikel. Favoriten sammelt die Artikel, die Sie markiert haben.';
+
+  @override
+  String get guideTutorialCatalog =>
+      'Durchsuchen Sie den Katalog nach Thema oder CEFR-Niveau. Tippen Sie auf eine Karte, um die Artikel zu lesen.';
+
+  @override
   String get learnStartLesson => 'Karten lernen';
 
   @override

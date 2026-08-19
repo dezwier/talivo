@@ -46,9 +46,13 @@ OverlayEntry createTutorialOverlayEntry({
   }
   final stepClamped = step.clamp(0, messages.length - 1);
   final isIntroStep = stepClamped == 0;
-  final key = isIntroStep ? null : keys[stepClamped - 1];
+  final highlightIndex = stepClamped - 1;
+  final key = isIntroStep || highlightIndex < 0 || highlightIndex >= keys.length
+      ? null
+      : keys[highlightIndex];
   final message = messages[stepClamped];
-  final inflateAmount = isIntroStep ? defaultInflate : inflateForStep(stepClamped - 1);
+  final inflateAmount =
+      isIntroStep ? defaultInflate : inflateForStep(stepClamped - 1);
   final isLast = stepClamped == messages.length - 1;
 
   return OverlayEntry(
@@ -64,13 +68,15 @@ OverlayEntry createTutorialOverlayEntry({
         tooltipLeft = 24.0;
         tooltipRight = 24.0; // full-width tooltip for intro
       } else {
-        final box = key!.currentContext?.findRenderObject() as RenderBox?;
+        final box = key?.currentContext?.findRenderObject() as RenderBox?;
         Rect? targetRect;
         if (box != null && box.hasSize) {
           targetRect = box.localToGlobal(Offset.zero) & box.size;
         }
         highlightRect = targetRect != null
-            ? (inflateAmount > 0 ? targetRect.inflate(inflateAmount) : targetRect)
+            ? (inflateAmount > 0
+                ? targetRect.inflate(inflateAmount)
+                : targetRect)
             : null;
         final effectiveHighlightRect =
             highlightRect ?? Rect.fromLTWH(24, 100, size.width - 48, 120);
@@ -92,6 +98,10 @@ OverlayEntry createTutorialOverlayEntry({
           }
           tooltipLeft =
               effectiveHighlightRect.left.clamp(16.0, size.width - 280);
+        } else {
+          tooltipTop = 48.0;
+          tooltipLeft = 24.0;
+          tooltipRight = 24.0;
         }
       }
 
@@ -119,10 +129,8 @@ OverlayEntry createTutorialOverlayEntry({
                 child: CustomPaint(
                   size: size,
                   painter: TutorialBarrierPainter(
-                    barrierColor: Theme.of(ctx)
-                        .colorScheme
-                        .scrim
-                        .withValues(alpha: 0.5),
+                    barrierColor:
+                        Theme.of(ctx).colorScheme.scrim.withValues(alpha: 0.5),
                     highlightRect: highlightRect,
                     highlightRadius: 8,
                   ),
@@ -132,10 +140,8 @@ OverlayEntry createTutorialOverlayEntry({
               Positioned.fill(
                 child: IgnorePointer(
                   child: Container(
-                    color: Theme.of(ctx)
-                        .colorScheme
-                        .scrim
-                        .withValues(alpha: 0.5),
+                    color:
+                        Theme.of(ctx).colorScheme.scrim.withValues(alpha: 0.5),
                   ),
                 ),
               ),
@@ -159,13 +165,13 @@ OverlayEntry createTutorialOverlayEntry({
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (introParts != null &&
-                              introParts.length >= 2) ...[
+                          if (introParts != null && introParts.length >= 2) ...[
                             Text(
                               introParts[0],
-                              style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                              style:
+                                  Theme.of(ctx).textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
                             ),
                             const SizedBox(height: 8),
                             Text(
@@ -230,8 +236,8 @@ class TutorialBarrierPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final fullPath =
-        Path()..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
+    final fullPath = Path()
+      ..addRect(Rect.fromLTWH(0, 0, size.width, size.height));
     final highlightPath = Path()
       ..addRRect(
         RRect.fromRectAndRadius(

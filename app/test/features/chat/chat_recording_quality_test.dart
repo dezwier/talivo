@@ -38,7 +38,22 @@ void main() {
     );
   });
 
-  test('ignores unsupported zero amplitude readings', () {
+  test('accepts quiet speech and unknown peaks', () {
+    expect(
+      chatClipHasSpeech(
+        byteCount: 8000,
+        duration: const Duration(milliseconds: 400),
+        peakDb: -52,
+      ),
+      isTrue,
+    );
+    expect(
+      chatClipHasSpeech(
+        byteCount: 8000,
+        duration: const Duration(seconds: 1),
+      ),
+      isTrue,
+    );
     expect(
       chatClipHasSpeech(
         byteCount: 8000,
@@ -47,5 +62,14 @@ void main() {
       ),
       isTrue,
     );
+  });
+
+  test('mergeRecordingPeakDb keeps the loudest usable sample', () {
+    expect(mergeRecordingPeakDb(null, 0), isNull);
+    expect(mergeRecordingPeakDb(null, double.nan), isNull);
+    expect(mergeRecordingPeakDb(null, -48), -48);
+    expect(mergeRecordingPeakDb(-48, -22), -22);
+    expect(mergeRecordingPeakDb(-22, -40), -22);
+    expect(mergeRecordingPeakDb(-22, 0), -22);
   });
 }
