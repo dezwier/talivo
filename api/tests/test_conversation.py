@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 from app.core.database import engine
 from app.core.security import create_access_token
 from app.models.models import AiConversation, AiMessage, Language, User
+from app.services.conversation_service.service import resolve_audio_mime
 
 
 def _other_user_headers(client: TestClient) -> dict:
@@ -266,3 +267,51 @@ def test_tiny_audio_skips_transcription(
     )
     assert audio.status_code == 400, audio.text
     _stt.assert_not_called()
+
+
+def test_resolve_audio_mime_uses_wav_filename_when_type_is_generic():
+    assert resolve_audio_mime("application/octet-stream", "speech.wav") == "audio/wav"
+    assert resolve_audio_mime("audio/x-wav", "clip.bin") == "audio/wav"
+    assert resolve_audio_mime(None, "speech.m4a") == "audio/mp4"
+    assert resolve_audio_mime("audio/mp4", "speech.wav") == "audio/mp4"
+
+
+@patch(
+    "app.services.conversation_service.service.transcribe_audio_with_gemini",
+    return_value="I walked to the market.",
+)
+@patch(
+    "app.services.conversation_service.service.call_gemini_chat",
+    return_value=("Hello there.", {"cost_usd": 0, "total_tokens": 4}),
+)
+@patch(
+    "app.services.conversation_service.service.synthesize_assistant_audio",
+    return_value=False,
+)
+def test_wav_upload_uses_wav_mime_for_stt(
+    _tts,
+    _gemini,
+    _stt,
+    client: TestClient,
+    test_user,
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        _ensure_en(session)
+
+    created = client.post(
+        "/api/v1/conversations",
+        json={"language_code": "en", "modality": "voice"},
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    conversation_id = created.json()["id"]
+
+    audio = client.post(
+        f"/api/v1/conversations/{conversation_id}/audio",
+        files={"audio": ("speech.wav", b"x" * 2048, "application/octet-stream")},
+        headers=headers,
+    )
+    assert audio.status_code == 200, audio.text
+    _stt.assert_called_once()
+    assert _stt.call_args.kwargs["mime_type"] == "audio/wav"

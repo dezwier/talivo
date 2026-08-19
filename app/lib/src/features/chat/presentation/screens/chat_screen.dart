@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:cross_file/cross_file.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:record/record.dart';
+import 'package:archipelago/src/features/chat/data/chat_interactive_keyboard.dart';
 import 'package:archipelago/src/features/chat/data/chat_recording_quality.dart';
 import 'package:archipelago/src/features/chat/domain/chat_opener.dart';
 import 'package:archipelago/src/features/chat/presentation/controllers/chat_controller.dart';
@@ -33,25 +35,38 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   late final ChatController _controller;
   final TextEditingController _composer = TextEditingController();
   final FocusNode _composerFocus = FocusNode();
-  final ScrollController _scroll = ScrollController();
+  final _ChatThreadScrollController _scroll = _ChatThreadScrollController();
   final AudioRecorder _recorder = AudioRecorder();
   DateTime? _recordingStartedAt;
+  String _recordingFilename = 'speech.m4a';
   String? _boundLanguage;
   bool _pendingFocus = false;
   int _scrollSignature = 0;
   double _keyboardInset = 0;
-  double _viewportHeight = 0;
   bool _nothingRecorded = false;
   Timer? _nothingRecordedTimer;
-  Timer? _keyboardScrollTimer;
   Timer? _amplitudeTimer;
   double? _recordingPeakDb;
+  bool _pinnedToLatest = true;
+  bool _draggingKeyboard = false;
+  bool _interactiveKeyboardActive = false;
+  double _lastKeyboardInset = 0;
+  double _keyboardDragDy = 0;
+  double _dragGrabTop = 0;
+  double _dragRestingInset = 0;
+  int? _keyboardPointerId;
+  void Function(PointerEvent)? _keyboardPointerRoute;
+  ScrollHoldController? _scrollHold;
+  double _heldScrollPixels = 0;
+  final GlobalKey _replyBarKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _controller = ChatController()..addListener(_onControllerTick);
+    _scroll.addListener(_onScrollPosition);
+    _composerFocus.addListener(_onComposerFocus);
   }
 
   @override
@@ -92,11 +107,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  void _onComposerFocus() {
+    if (_composerFocus.hasFocus && _pinnedToLatest) {
+      _scroll.pinToMinExtent = true;
+    }
+  }
+
+  void _onScrollPosition() {
+    if (!_scroll.hasClients || _draggingKeyboard || _scroll.pinToMinExtent) {
+      return;
+    }
+    final position = _scroll.position;
+    _pinnedToLatest = position.pixels <= position.minScrollExtent + 32;
+  }
+
   void _scrollToEnd({bool instant = false}) {
+    if (_scroll.pinToMinExtent) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scroll.hasClients) return;
       final position = _scroll.position;
-      final target = position.maxScrollExtent;
+      final target = position.minScrollExtent;
       if ((target - position.pixels).abs() < 1) return;
       if (instant) {
         position.jumpTo(target);
@@ -122,41 +152,206 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   void _noteKeyboardInset(double inset) {
-    final opening = inset > _keyboardInset + 1;
     _keyboardInset = inset;
-    if (!opening) return;
-    _schedulePinToLatest();
+    if (inset > 8) _lastKeyboardInset = inset;
+    if (_draggingKeyboard) return;
+    if (inset > 8) {
+      if (_pinnedToLatest) _scroll.pinToMinExtent = true;
+      final override = chatKeyboardInsetOverride.value;
+      if (override != null && override > 8) {
+        setChatKeyboardInsetOverride(null);
+      }
+      return;
+    }
+    _scroll.pinToMinExtent = false;
+    if (chatKeyboardInsetOverride.value != null) {
+      setChatKeyboardInsetOverride(null);
+    }
   }
 
-  void _noteViewportHeight(double height) {
-    final shrinking = _viewportHeight > 0 && height < _viewportHeight - 8;
-    _viewportHeight = height;
-    if (!shrinking || !widget.isCurrentTab) return;
-    _schedulePinToLatest();
+  double _composerGrabTop(double screenHeight, double restingInset) {
+    final box = _replyBarKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize && box.attached) {
+      return box.localToGlobal(Offset.zero).dy;
+    }
+    return screenHeight -
+        restingInset -
+        ChatReplyBar.fieldHeight -
+        ChatReplyBar.verticalPadding;
   }
 
-  void _schedulePinToLatest() {
-    _keyboardScrollTimer?.cancel();
-    _keyboardScrollTimer = Timer(const Duration(milliseconds: 180), () {
-      if (!mounted) return;
-      _pinLatestAboveKeyboard();
+  void _attachKeyboardPointerRoute(int pointer) {
+    if (_keyboardPointerRoute != null) return;
+    _keyboardPointerId = pointer;
+    _keyboardPointerRoute = (PointerEvent event) {
+      if (event.pointer != _keyboardPointerId) return;
+      if (event is PointerMoveEvent) {
+        _continueKeyboardDrag(event);
+        return;
+      }
+      if (event is PointerUpEvent || event is PointerCancelEvent) {
+        _endKeyboardDrag(event.position.dy);
+      }
+    };
+    GestureBinding.instance.pointerRouter
+        .addGlobalRoute(_keyboardPointerRoute!);
+  }
+
+  void _detachKeyboardPointerRoute() {
+    final route = _keyboardPointerRoute;
+    if (route == null) return;
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(route);
+    _keyboardPointerRoute = null;
+    _keyboardPointerId = null;
+  }
+
+  void _onThreadPointerMove(PointerMoveEvent event) {
+    if (_keyboardPointerId != null) return;
+    if (!widget.isCurrentTab) return;
+    if (_keyboardInset <= 8) return;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final grabTop = _composerGrabTop(screenHeight, _keyboardInset);
+    if (event.delta.dy <= 0 || event.position.dy < grabTop) return;
+    _draggingKeyboard = true;
+    _interactiveKeyboardActive = chatSupportsInteractiveKeyboard;
+    _keyboardDragDy = event.delta.dy;
+    _dragGrabTop = grabTop;
+    _dragRestingInset = _keyboardInset;
+    _holdScroll();
+    _attachKeyboardPointerRoute(event.pointer);
+    if (chatSupportsInteractiveKeyboard) {
+      setChatKeyboardInsetOverride(_keyboardInset);
+    }
+    _continueKeyboardDrag(event);
+  }
+
+  void _continueKeyboardDrag(PointerMoveEvent event) {
+    if (!_draggingKeyboard) return;
+    _keyboardDragDy = event.delta.dy;
+    _lockHeldScroll();
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    if (chatSupportsInteractiveKeyboard) {
+      reportChatInteractiveKeyboardMove(
+        chatInteractiveKeyboardPointerY(
+          pointerY: event.position.dy,
+          screenHeight: screenHeight,
+          restingInset: _dragRestingInset,
+          grabTop: _dragGrabTop,
+        ),
+      );
+      setChatKeyboardInsetOverride(
+        chatDraggedKeyboardInset(
+          pointerY: event.position.dy,
+          screenHeight: screenHeight,
+          restingInset: _dragRestingInset,
+          grabTop: _dragGrabTop,
+        ),
+      );
+    }
+  }
+
+  void _endKeyboardDrag(double pointerY, {bool forceDismiss = false}) {
+    if (!_draggingKeyboard && !_interactiveKeyboardActive) return;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final inset = chatDraggedKeyboardInset(
+      pointerY: pointerY,
+      screenHeight: screenHeight,
+      restingInset: _dragRestingInset,
+      grabTop: _dragGrabTop,
+    );
+    final dismissing = forceDismiss ||
+        chatShouldDismissInteractiveKeyboard(
+          lastDeltaY: _keyboardDragDy,
+          inset: inset,
+          restingInset: _dragRestingInset,
+        );
+    if (_interactiveKeyboardActive) {
+      finishChatInteractiveKeyboard(
+        dismiss: dismissing,
+        pointerY: pointerY,
+        screenHeight: screenHeight,
+        restingInset: _dragRestingInset,
+        grabTop: _dragGrabTop,
+      );
+    }
+    _draggingKeyboard = false;
+    _interactiveKeyboardActive = false;
+    _releaseScroll();
+    _detachKeyboardPointerRoute();
+    if (!chatSupportsInteractiveKeyboard) {
+      _pendingFocus = false;
+      _composerFocus.unfocus();
+      FocusManager.instance.primaryFocus?.unfocus();
+      return;
+    }
+    setChatKeyboardInsetOverride(dismissing ? 0 : _lastKeyboardInset);
+    if (dismissing) {
+      _pendingFocus = false;
+      Future<void>.delayed(const Duration(milliseconds: 320), () {
+        if (!mounted || _draggingKeyboard) return;
+        _composerFocus.unfocus();
+        FocusManager.instance.primaryFocus?.unfocus();
+        setChatKeyboardInsetOverride(null);
+      });
+      return;
+    }
+    _pendingFocus = false;
+    if (!_composerFocus.hasFocus) {
+      _composerFocus.requestFocus();
+    }
+    showChatSoftwareKeyboard();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      if (!mounted || _draggingKeyboard) return;
+      if (_rawKeyboardInset() > 8) return;
+      if (!_composerFocus.hasFocus) {
+        _composerFocus.requestFocus();
+      }
+      showChatSoftwareKeyboard();
     });
   }
 
-  void _pinLatestAboveKeyboard() {
-    if (!mounted || !_scroll.hasClients) return;
+  void _holdScroll() {
+    if (!_scroll.hasClients) return;
+    _releaseScroll();
+    _heldScrollPixels = _scroll.position.pixels;
+    try {
+      _scrollHold = _scroll.position.hold(() {});
+    } catch (_) {}
+  }
+
+  void _lockHeldScroll() {
+    if (!_scroll.hasClients) return;
     final position = _scroll.position;
-    final target = position.maxScrollExtent;
-    if (target <= position.pixels + 0.5) return;
-    position.animateTo(
-      target,
-      duration: const Duration(milliseconds: 360),
-      curve: Curves.easeOutCubic,
+    if ((position.pixels - _heldScrollPixels).abs() < 0.5) return;
+    position.jumpTo(
+      _heldScrollPixels.clamp(
+          position.minScrollExtent, position.maxScrollExtent),
     );
   }
 
+  void _releaseScroll() {
+    _scrollHold?.cancel();
+    _scrollHold = null;
+  }
+
+  void _onThreadPointerUp(PointerEvent event) {
+    _endKeyboardDrag(event.position.dy);
+  }
+
+  void _jumpToLatest() {
+    if (!mounted || !_scroll.hasClients) return;
+    final position = _scroll.position;
+    final target = position.minScrollExtent;
+    if ((target - position.pixels).abs() < 0.5) return;
+    position.jumpTo(target);
+  }
+
   void _dismissKeyboard() {
+    if (_draggingKeyboard || _interactiveKeyboardActive) return;
     _pendingFocus = false;
+    if (_pinnedToLatest && _keyboardInset > 8) {
+      _scroll.pinToMinExtent = true;
+    }
     _composerFocus.unfocus();
     FocusManager.instance.primaryFocus?.unfocus();
   }
@@ -171,12 +366,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    if (_interactiveKeyboardActive) {
+      finishChatInteractiveKeyboard(
+        dismiss: true,
+        pointerY: 4000,
+        screenHeight: 4000,
+        restingInset: _dragRestingInset,
+        grabTop: _dragGrabTop,
+      );
+    }
+    _detachKeyboardPointerRoute();
+    _releaseScroll();
+    setChatKeyboardInsetOverride(null);
     _controller.removeListener(_onControllerTick);
+    _composerFocus.removeListener(_onComposerFocus);
     _composer.dispose();
     _composerFocus.dispose();
     _scroll.dispose();
     _nothingRecordedTimer?.cancel();
-    _keyboardScrollTimer?.cancel();
     _stopAmplitudeSampling();
     _controller.dispose();
     _recorder.dispose();
@@ -208,46 +415,68 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _showNothingRecorded();
         return;
       }
-      final outcome = await _controller.sendAudio(bytes);
+      final outcome = await _controller.sendAudio(
+        bytes,
+        filename: _recordingFilename,
+      );
       if (outcome == SendAudioOutcome.empty) {
         _showNothingRecorded();
       }
       return;
     }
     _hideNothingRecorded();
-    if (kIsWeb) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.chatMicUnavailable)),
+    if (!kIsWeb) {
+      final status = await Permission.microphone.request();
+      if (!status.isGranted) {
+        _showMicDenied(l10n);
+        return;
+      }
+    }
+    try {
+      if (!await _recorder.hasPermission()) {
+        _showMicDenied(l10n);
+        return;
+      }
+    } catch (_) {
+      _showMicDenied(l10n);
+      return;
+    }
+    final encoder = kIsWeb ? AudioEncoder.wav : AudioEncoder.aacLc;
+    if (!await _recorder.isEncoderSupported(encoder)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.chatMicUnavailable)),
+        );
+      }
+      return;
+    }
+    _recordingFilename = kIsWeb ? 'speech.wav' : 'speech.m4a';
+    final path = kIsWeb
+        ? ''
+        : '${(await getTemporaryDirectory()).path}/talivo_chat_${DateTime.now().millisecondsSinceEpoch}.m4a';
+    try {
+      await _recorder.start(
+        RecordConfig(encoder: encoder, numChannels: 1),
+        path: path,
       );
-      return;
-    }
-    final status = await Permission.microphone.request();
-    if (!status.isGranted) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.chatMicDenied)),
+          SnackBar(content: Text(l10n.chatMicUnavailable)),
         );
       }
       return;
     }
-    if (!await _recorder.hasPermission()) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.chatMicDenied)),
-        );
-      }
-      return;
-    }
-    final dir = await getTemporaryDirectory();
-    final path =
-        '${dir.path}/talivo_chat_${DateTime.now().millisecondsSinceEpoch}.m4a';
-    await _recorder.start(
-      const RecordConfig(encoder: AudioEncoder.aacLc),
-      path: path,
-    );
     _recordingStartedAt = DateTime.now();
     _controller.setRecording(true);
     _startAmplitudeSampling();
+  }
+
+  void _showMicDenied(AppLocalizations l10n) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.chatMicDenied)),
+    );
   }
 
   void _startAmplitudeSampling() {
@@ -267,8 +496,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Future<void> _sampleAmplitude() async {
     try {
       final amplitude = await _recorder.getAmplitude();
-      _recordingPeakDb =
-          mergeRecordingPeakDb(_recordingPeakDb, amplitude.max);
+      _recordingPeakDb = mergeRecordingPeakDb(_recordingPeakDb, amplitude.max);
       _recordingPeakDb =
           mergeRecordingPeakDb(_recordingPeakDb, amplitude.current);
     } catch (_) {}
@@ -301,12 +529,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        _noteViewportHeight(constraints.maxHeight);
-        return ListenableBuilder(
-          listenable: _controller,
-          builder: (context, _) {
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
         final languageMissing =
             _boundLanguage == null || _boundLanguage!.isEmpty;
         final showThread = _controller.active != null || _controller.starting;
@@ -340,37 +565,41 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 ),
               ),
             Expanded(
-              child: Stack(
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _dismissKeyboard,
-                    child: _buildBody(l10n, languageMissing, showThread),
-                  ),
-                  if (showReplyBar)
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      child: ChatReplyBar(
-                        recording: _controller.recording,
-                        sending: _controller.sending,
-                        nothingRecorded: _nothingRecorded,
-                        controller: _composer,
-                        focusNode: _composerFocus,
-                        onMic: _toggleRecording,
-                        onSend: () {
-                          final text = _composer.text;
-                          _composer.clear();
-                          _controller.sendText(text);
-                        },
-                      ),
+              child: Listener(
+                onPointerMove: _onThreadPointerMove,
+                onPointerUp: _onThreadPointerUp,
+                onPointerCancel: _onThreadPointerUp,
+                child: Stack(
+                  children: [
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _dismissKeyboard,
+                      child: _buildBody(l10n, languageMissing, showThread),
                     ),
-                ],
+                    if (showReplyBar)
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        child: ChatReplyBar(
+                          key: _replyBarKey,
+                          recording: _controller.recording,
+                          sending: _controller.sending,
+                          nothingRecorded: _nothingRecorded,
+                          controller: _composer,
+                          focusNode: _composerFocus,
+                          onMic: _toggleRecording,
+                          onSend: () {
+                            final text = _composer.text;
+                            _composer.clear();
+                            _controller.sendText(text);
+                          },
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
         );
-      },
-    );
       },
     );
   }
@@ -399,24 +628,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         (waitingForAgent ? 1 : 0) +
         (_controller.loadingConversation && messages.isEmpty ? 2 : 0);
     final showOverlay = !languageMissing;
+    final itemCount = messages.length + extra;
     return ListView.builder(
       controller: _scroll,
+      reverse: true,
+      physics: const _ChatThreadScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
       padding: EdgeInsets.fromLTRB(
         0,
         8,
         0,
-        showOverlay
-            ? ChatReplyBar.scrollClearance(
-                context,
-                nothingRecorded: _nothingRecorded,
-              )
-            : 20,
+        showOverlay ? ChatReplyBar.scrollClearance(context) : 20,
       ),
-      itemCount: messages.length + extra,
+      itemCount: itemCount,
       itemBuilder: (context, index) {
-        if (index < messages.length) {
-          final message = messages[index];
+        final visualIndex = itemCount - 1 - index;
+        if (visualIndex < messages.length) {
+          final message = messages[visualIndex];
           return ChatMessageBubble(
             message: message,
             isPlaying: _controller.audio.isPlaying(message.id),
@@ -424,12 +654,96 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 message.isUser ? null : () => _controller.playMessage(message),
           );
         }
-        final placeholderIndex = index - messages.length;
+        final placeholderIndex = visualIndex - messages.length;
         if (_controller.transcribing && placeholderIndex == 0) {
           return const ChatPulseBubble(isUser: true);
         }
         return const ChatPulseBubble(isUser: false);
       },
     );
+  }
+}
+
+class _ChatThreadScrollPhysics extends BouncingScrollPhysics {
+  const _ChatThreadScrollPhysics({super.parent});
+
+  @override
+  _ChatThreadScrollPhysics applyTo(ScrollPhysics? ancestor) {
+    return _ChatThreadScrollPhysics(parent: buildParent(ancestor));
+  }
+
+  @override
+  double applyBoundaryConditions(ScrollMetrics position, double value) {
+    final pin =
+        position is _ChatThreadScrollPosition && position.pinToMinExtent();
+    if (!pin) return super.applyBoundaryConditions(position, value);
+    if (value < position.pixels &&
+        position.pixels <= position.minScrollExtent) {
+      return value - position.pixels;
+    }
+    if (value < position.minScrollExtent &&
+        position.minScrollExtent < position.pixels) {
+      return value - position.minScrollExtent;
+    }
+    return 0.0;
+  }
+}
+
+class _ChatThreadScrollController extends ScrollController {
+  bool pinToMinExtent = false;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) {
+    return _ChatThreadScrollPosition(
+      physics: physics,
+      context: context,
+      oldPosition: oldPosition,
+      pinToMinExtent: () => pinToMinExtent,
+    );
+  }
+}
+
+class _ChatThreadScrollPosition extends ScrollPositionWithSingleContext {
+  _ChatThreadScrollPosition({
+    required super.physics,
+    required super.context,
+    super.oldPosition,
+    required this.pinToMinExtent,
+  });
+
+  final bool Function() pinToMinExtent;
+
+  void _pinIfNeeded() {
+    if (!pinToMinExtent()) return;
+    final target = minScrollExtent;
+    if (pixels != target) correctPixels(target);
+  }
+
+  @override
+  bool applyViewportDimension(double viewportDimension) {
+    final changed = super.applyViewportDimension(viewportDimension);
+    _pinIfNeeded();
+    return changed;
+  }
+
+  @override
+  bool applyContentDimensions(double min, double max) {
+    final changed = super.applyContentDimensions(min, max);
+    _pinIfNeeded();
+    return changed;
+  }
+
+  @override
+  void goBallistic(double velocity) {
+    if (pinToMinExtent()) {
+      _pinIfNeeded();
+      goIdle();
+      return;
+    }
+    super.goBallistic(velocity);
   }
 }

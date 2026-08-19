@@ -531,6 +531,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
           l10n.navProfile,
         ];
         final currentTitle = screenTitles[_currentIndex];
+        final screens = _buildScreens(context, _goToProfileTab, _currentIndex);
 
         final bottomNav = AppHomeBottomNav(
           currentIndex: _currentIndex,
@@ -541,102 +542,116 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
 
         final content = PopScope(
           canPop: false,
-          child: Builder(
-            builder: (context) {
-              final mediaQuery = MediaQuery.of(context);
-              final screenWidth = mediaQuery.size.width;
-              const breakpoint = 1024.0;
-              final isWideScreen = screenWidth >= breakpoint;
+          child: ListenableBuilder(
+            listenable: chatKeyboardInsetOverride,
+            builder: (context, _) {
+              final override = chatKeyboardInsetOverride.value;
+              final child = Builder(
+                builder: (context) {
+                  final screenWidth = MediaQuery.sizeOf(context).width;
+                  const breakpoint = 1024.0;
+                  final isWideScreen = screenWidth >= breakpoint;
 
-              if (isWideScreen) {
-                const maxWidth = 1400.0;
-                return Scaffold(
-                  key: _wideScreenScaffoldKey,
-                  onDrawerChanged: _onStartDrawerChanged,
-                  appBar: TopAppBar(
-                    title: currentTitle,
-                    currentIndex: _currentIndex,
-                    onNavigationChanged: (int index) {
-                      setState(() => _currentIndex = index);
-                    },
-                    showNavigation: true,
-                    onLogoPressed: () {
-                      _wideScreenScaffoldKey.currentState?.openDrawer();
-                    },
-                    actions: auth.isLoggedIn &&
-                            !auth.isInitializing &&
-                            auth.currentUser != null &&
-                            !auth.currentUser!.needsLanguageSetup
-                        ? _homeAppBarActions(context, auth)
-                        : const [],
-                  ),
-                  drawer: InfoDrawer(
-                    scrollController: _infoDrawerScrollController,
-                    expandedSectionKeys: _infoDrawerExpandedSectionKeys,
-                    onExpandedSectionKeysChanged: (next) {
-                      setState(() {
-                        _infoDrawerExpandedSectionKeys
-                          ..clear()
-                          ..addAll(next);
-                      });
-                    },
-                  ),
-                  body: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final availableWidth = constraints.maxWidth;
-                      final contentWidth =
-                          availableWidth < maxWidth ? availableWidth : maxWidth;
-                      return Center(
-                        child: SizedBox(
-                          width: contentWidth,
-                          child: IndexedStack(
-                            index: _currentIndex,
-                            children: _buildScreens(
-                                context, _goToProfileTab, _currentIndex),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              } else {
-                return Scaffold(
-                  key: _smallScreenScaffoldKey,
-                  onDrawerChanged: _onStartDrawerChanged,
-                  appBar: TopAppBar(
-                    title: currentTitle,
-                    showNavigation: false,
-                    omitTitle: true,
-                    onLogoPressed: () {
-                      _smallScreenScaffoldKey.currentState?.openDrawer();
-                    },
-                    actions: auth.isLoggedIn &&
-                            !auth.isInitializing &&
-                            auth.currentUser != null &&
-                            !auth.currentUser!.needsLanguageSetup
-                        ? _homeAppBarActions(context, auth)
-                        : const [],
-                  ),
-                  drawer: InfoDrawer(
-                    scrollController: _infoDrawerScrollController,
-                    expandedSectionKeys: _infoDrawerExpandedSectionKeys,
-                    onExpandedSectionKeysChanged: (next) {
-                      setState(() {
-                        _infoDrawerExpandedSectionKeys
-                          ..clear()
-                          ..addAll(next);
-                      });
-                    },
-                  ),
-                  body: IndexedStack(
-                    index: _currentIndex,
-                    children:
-                        _buildScreens(context, _goToProfileTab, _currentIndex),
-                  ),
-                  bottomNavigationBar:
-                      auth.isLoggedIn && !needsLanguageSetup ? bottomNav : null,
-                );
-              }
+                  if (isWideScreen) {
+                    const maxWidth = 1400.0;
+                    return Scaffold(
+                      key: _wideScreenScaffoldKey,
+                      onDrawerChanged: _onStartDrawerChanged,
+                      appBar: TopAppBar(
+                        title: currentTitle,
+                        currentIndex: _currentIndex,
+                        onNavigationChanged: (int index) {
+                          setState(() => _currentIndex = index);
+                        },
+                        showNavigation: true,
+                        onLogoPressed: () {
+                          _wideScreenScaffoldKey.currentState?.openDrawer();
+                        },
+                        actions: auth.isLoggedIn &&
+                                !auth.isInitializing &&
+                                auth.currentUser != null &&
+                                !auth.currentUser!.needsLanguageSetup
+                            ? _homeAppBarActions(context, auth)
+                            : const [],
+                      ),
+                      drawer: InfoDrawer(
+                        scrollController: _infoDrawerScrollController,
+                        expandedSectionKeys: _infoDrawerExpandedSectionKeys,
+                        onExpandedSectionKeysChanged: (next) {
+                          setState(() {
+                            _infoDrawerExpandedSectionKeys
+                              ..clear()
+                              ..addAll(next);
+                          });
+                        },
+                      ),
+                      body: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final availableWidth = constraints.maxWidth;
+                          final contentWidth = availableWidth < maxWidth
+                              ? availableWidth
+                              : maxWidth;
+                          return Center(
+                            child: SizedBox(
+                              width: contentWidth,
+                              child: IndexedStack(
+                                index: _currentIndex,
+                                children: screens,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  } else {
+                    return Scaffold(
+                      key: _smallScreenScaffoldKey,
+                      onDrawerChanged: _onStartDrawerChanged,
+                      appBar: TopAppBar(
+                        title: currentTitle,
+                        showNavigation: false,
+                        omitTitle: true,
+                        onLogoPressed: () {
+                          _smallScreenScaffoldKey.currentState?.openDrawer();
+                        },
+                        actions: auth.isLoggedIn &&
+                                !auth.isInitializing &&
+                                auth.currentUser != null &&
+                                !auth.currentUser!.needsLanguageSetup
+                            ? _homeAppBarActions(context, auth)
+                            : const [],
+                      ),
+                      drawer: InfoDrawer(
+                        scrollController: _infoDrawerScrollController,
+                        expandedSectionKeys: _infoDrawerExpandedSectionKeys,
+                        onExpandedSectionKeysChanged: (next) {
+                          setState(() {
+                            _infoDrawerExpandedSectionKeys
+                              ..clear()
+                              ..addAll(next);
+                          });
+                        },
+                      ),
+                      body: IndexedStack(
+                        index: _currentIndex,
+                        children: screens,
+                      ),
+                      bottomNavigationBar:
+                          auth.isLoggedIn && !needsLanguageSetup
+                              ? bottomNav
+                              : null,
+                    );
+                  }
+                },
+              );
+              if (override == null) return child;
+              return MediaQuery(
+                data: mediaQueryWithKeyboardInset(
+                  MediaQuery.of(context),
+                  override,
+                ),
+                child: child,
+              );
             },
           ),
         );

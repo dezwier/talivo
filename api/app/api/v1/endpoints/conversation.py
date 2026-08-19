@@ -155,7 +155,8 @@ async def post_audio_message(
         current_user,
         conversation_id,
         audio_bytes=audio_bytes,
-        mime_type=audio.content_type or "audio/mp4",
+        mime_type=audio.content_type or "",
+        filename=audio.filename,
     )
     return UserMessageResponse(
         conversation=_detail_response(session, conversation),

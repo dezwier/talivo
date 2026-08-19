@@ -608,9 +608,11 @@ def transcribe_audio_with_gemini(
         "and mis-said or incomplete words. Mark a clear hesitation or pause with '...'. "
         "Do not clean up, paraphrase, or correct grammar, vocabulary, or pronunciation. "
         "Return only the transcript, with no quotes, labels, or commentary. "
-        "If there is no speech at all, return an empty string. "
-        "If the speech is quiet, unclear, accented, or incomplete, still "
-        "transcribe your best hearing — do not return empty."
+        "If there are no spoken words — silence, noise, a tap, or a click — "
+        "return an empty string. Do not invent, guess, or fill in common words "
+        "such as greetings or thank-you words. "
+        "If someone did speak, even quietly, unclearly, or with an accent, "
+        "transcribe that speech verbatim."
     )
     payload = {
         "contents": [

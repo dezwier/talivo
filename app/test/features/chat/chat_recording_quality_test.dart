@@ -13,7 +13,8 @@ void main() {
     expect(
       chatClipHasSpeech(
         byteCount: 8000,
-        duration: const Duration(milliseconds: 120),
+        duration: const Duration(milliseconds: 400),
+        peakDb: -12,
       ),
       isFalse,
     );
@@ -42,8 +43,8 @@ void main() {
     expect(
       chatClipHasSpeech(
         byteCount: 8000,
-        duration: const Duration(milliseconds: 400),
-        peakDb: -52,
+        duration: const Duration(seconds: 1),
+        peakDb: -50,
       ),
       isTrue,
     );

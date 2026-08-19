@@ -57,6 +57,29 @@ _AUDIO_MIME_ALIASES = {
     "audio/flac": "audio/flac",
 }
 
+_AUDIO_FILENAME_MIME = {
+    ".wav": "audio/wav",
+    ".wave": "audio/wav",
+    ".m4a": "audio/mp4",
+    ".mp4": "audio/mp4",
+    ".aac": "audio/aac",
+    ".mp3": "audio/mpeg",
+    ".webm": "audio/webm",
+    ".ogg": "audio/ogg",
+    ".flac": "audio/flac",
+}
+
+
+def resolve_audio_mime(content_type: Optional[str], filename: Optional[str] = None) -> str:
+    raw = (content_type or "").split(";")[0].strip().lower()
+    if raw in _AUDIO_MIME_ALIASES:
+        return _AUDIO_MIME_ALIASES[raw]
+    name = (filename or "").lower()
+    for suffix, mime in _AUDIO_FILENAME_MIME.items():
+        if name.endswith(suffix):
+            return mime
+    return "audio/mp4"
+
 
 def _utcnow() -> datetime:
     return datetime.utcnow()
@@ -386,13 +409,12 @@ def add_audio_transcript(
     *,
     audio_bytes: bytes,
     mime_type: str,
+    filename: Optional[str] = None,
 ) -> tuple[AiConversation, AiMessage]:
     conversation = _require_owned_conversation(session, conversation_id, user.id)
     if not audio_bytes or len(audio_bytes) < 1500:
         raise ValidationError("I could not hear anything. Try speaking again.")
-    mime = _AUDIO_MIME_ALIASES.get((mime_type or "").split(";")[0].strip().lower(), "")
-    if not mime:
-        mime = "audio/mp4"
+    mime = resolve_audio_mime(mime_type, filename)
     language_name = _language_name(conversation.language_code)
     try:
         transcript = transcribe_audio_with_gemini(
