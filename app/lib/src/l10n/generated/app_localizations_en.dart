@@ -1261,6 +1261,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get guideCatalogLoadError => 'Couldn\'t load articles.';
 
   @override
+  String get guidePersonalSectionTitle => 'Personal';
+
+  @override
+  String get guideCatalogSectionTitle => 'Catalog';
+
+  @override
+  String get guideHowToUseGuide => 'How to use the Guide';
+
+  @override
+  String get guideTutorialIntro =>
+      'This is your language guide. Read short articles on sounds, writing, grammar, meaning, and how the language is used.';
+
+  @override
+  String get guideTutorialPersonal =>
+      'Continue learning opens your next article. Favorites keeps the articles you starred.';
+
+  @override
+  String get guideTutorialCatalog =>
+      'Browse the catalog by topic or CEFR level. Tap a card to read its articles.';
+
+  @override
   String get learnStartLesson => 'Learn Cards';
 
   @override

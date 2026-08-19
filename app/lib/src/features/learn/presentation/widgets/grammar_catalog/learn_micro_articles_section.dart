@@ -4,15 +4,18 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
+import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_feature_row.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_tile_data.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_tile_drawer.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+part 'learn_micro_articles_section_tutorial.dart';
 
 class LearnMicroArticlesSection extends StatefulWidget {
   const LearnMicroArticlesSection({
@@ -40,8 +43,11 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
   String? _error;
   List<GrammarCatalogFeature> _features = const [];
   GrammarCatalogGroupBy _groupBy = GrammarCatalogGroupBy.category;
-  bool _favoritesExpanded = false;
   String? _lastPairKey;
+  final GlobalKey _tutorialPersonalKey = GlobalKey();
+  final GlobalKey _tutorialCatalogKey = GlobalKey();
+  OverlayEntry? _tutorialOverlayEntry;
+  int _tutorialStep = 0;
 
   @override
   void initState() {
@@ -49,6 +55,12 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     if (widget.isCurrentTab) {
       _loadFeaturesIfNeeded();
     }
+  }
+
+  @override
+  void dispose() {
+    _removeTutorialOverlay();
+    super.dispose();
   }
 
   @override
@@ -182,7 +194,19 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     });
   }
 
+  static const _resumeTileKey = 'personal:resume';
+  static const _favoritesTileKey = 'personal:favorites';
+
   List<GrammarCatalogFeature> _featuresForTileKey(String tileKey) {
+    if (tileKey == _favoritesTileKey) {
+      return favoriteGrammarCatalogFeaturesInGroupOrder(_features, _groupBy);
+    }
+    if (tileKey == _resumeTileKey) {
+      final resume = grammarCatalogResumeLearningTrackFeature(_features);
+      return resume == null
+          ? const <GrammarCatalogFeature>[]
+          : <GrammarCatalogFeature>[resume];
+    }
     final groups = buildGrammarCatalogFeatureGroups(_features, _groupBy);
     for (final group in groups) {
       if ('group:${group.key}' == tileKey) {
@@ -283,8 +307,10 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
         onRefresh: () => _loadFeaturesIfNeeded(force: true),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+          padding: const EdgeInsets.all(16.0),
           children: [
+            _buildGuideTitleRow(context),
+            const SizedBox(height: 12),
             SizedBox(
               height: MediaQuery.sizeOf(context).height * 0.35,
               child: Center(
@@ -341,67 +367,50 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
         ),
     ];
 
+    final catalogReadCount = _features.where((f) => f.articleRead).length;
+    final noReads = catalogReadCount == 0;
+    final resumeTitle =
+        (noReads && (resumeFeature == null || resumeFeature.step == 1))
+            ? l10n.grammarCatalogStartLearningSectionTitle
+            : l10n.grammarCatalogResumeLearningSectionTitle;
+    final resumeBg = grammarCatalogCategoryPastelBg('phonology', colorScheme);
+    final favoritesBg =
+        grammarCatalogCategoryPastelBg('introduction', colorScheme);
+    final resumeTile = LearnMicroArticlesTileData(
+      key: _resumeTileKey,
+      title: resumeTitle,
+      subtitle: resumeFeature?.articleTitle ??
+          l10n.grammarCatalogResumeLearningSectionTitle,
+      icon: Icons.play_circle_rounded,
+      iconBg: resumeBg,
+      iconColor: grammarCatalogOnPastelBg(resumeBg, colorScheme),
+      showCategoryIconOnRows: _groupBy == GrammarCatalogGroupBy.cefr,
+      features: resumeFeature == null
+          ? const <GrammarCatalogFeature>[]
+          : <GrammarCatalogFeature>[resumeFeature],
+      showReadProgress: false,
+    );
+    final favoritesTile = LearnMicroArticlesTileData(
+      key: _favoritesTileKey,
+      title: l10n.grammarCatalogFavoritesSectionTitle,
+      subtitle: l10n.grammarCatalogFavoritesSectionSubtitle,
+      icon: Icons.star_rounded,
+      iconBg: favoritesBg,
+      iconColor: grammarCatalogOnPastelBg(favoritesBg, colorScheme),
+      showCategoryIconOnRows: _groupBy == GrammarCatalogGroupBy.cefr,
+      features: favorites,
+      showReadProgress: false,
+      inlineCount: favorites.length,
+    );
+
     return AppRefreshIndicator(
       onRefresh: () => _loadFeaturesIfNeeded(force: true),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.all(16.0),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          Row(
-            children: [
-              Icon(
-                Icons.menu_book_rounded,
-                size: 20,
-                color: colorScheme.primary,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                l10n.navGuide,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Spacer(),
-              Text(
-                'Category',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: _groupBy == GrammarCatalogGroupBy.category
-                      ? colorScheme.onSurface
-                      : colorScheme.onSurface.withValues(alpha: 0.55),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              Switch(
-                value: _groupBy == GrammarCatalogGroupBy.cefr,
-                activeColor: colorScheme.onSurface,
-                activeTrackColor: colorScheme.outline.withValues(alpha: 0.35),
-                inactiveThumbColor:
-                    colorScheme.onSurface.withValues(alpha: 0.75),
-                inactiveTrackColor: colorScheme.outline.withValues(alpha: 0.2),
-                trackOutlineColor:
-                    const WidgetStatePropertyAll<Color>(Colors.transparent),
-                onChanged: (isCefr) {
-                  final next = isCefr
-                      ? GrammarCatalogGroupBy.cefr
-                      : GrammarCatalogGroupBy.category;
-                  if (next == _groupBy) return;
-                  setState(() {
-                    _groupBy = next;
-                  });
-                },
-              ),
-              Text(
-                'CEFR',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: _groupBy == GrammarCatalogGroupBy.cefr
-                      ? colorScheme.onSurface
-                      : colorScheme.onSurface.withValues(alpha: 0.55),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
+          _buildGuideTitleRow(context),
+          const SizedBox(height: 12),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -412,213 +421,144 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
                 ),
               ),
             ),
-          if (resumeFeature != null)
-            _buildDirectArticleSection(
+          RepaintBoundary(
+            key: _tutorialPersonalKey,
+            child: _buildTileRow(
               context: context,
-              title: l10n.grammarCatalogResumeLearningSectionTitle,
-              titleIcon: Icons.play_circle_rounded,
-              features: <GrammarCatalogFeature>[resumeFeature],
-              showCategoryIcon: _groupBy == GrammarCatalogGroupBy.cefr,
-              dimReadRows: true,
+              left: resumeTile,
+              right: favoritesTile,
+              onTapLeft: resumeFeature == null
+                  ? null
+                  : () => unawaited(_openFeature(resumeFeature)),
             ),
-          if (favorites.isNotEmpty)
-            _buildDirectArticleSection(
-              context: context,
-              title: l10n.grammarCatalogFavoritesSectionTitle,
-              titleIcon: Icons.star_rounded,
-              titleIconColor: const Color(0xFFFFCA28),
-              features: favorites,
-              showCategoryIcon: _groupBy == GrammarCatalogGroupBy.cefr,
-              dimReadRows: false,
-              isAccordion: true,
-              isExpanded: _favoritesExpanded,
-              showCountInHeader: true,
-              onExpandedChanged: (next) {
-                setState(() => _favoritesExpanded = next);
-              },
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 10, 8, 18),
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: colorScheme.outline.withValues(alpha: 0.22),
             ),
-          for (int i = 0; i < tiles.length; i += 2)
-            _buildTileRow(
-              context: context,
-              left: tiles[i],
-              right: i + 1 < tiles.length ? tiles[i + 1] : null,
+          ),
+          RepaintBoundary(
+            key: _tutorialCatalogKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildSectionTitle(
+                        context,
+                        icon: Icons.grid_view_outlined,
+                        title: l10n.guideCatalogSectionTitle,
+                      ),
+                    ),
+                    Text(
+                      'Category',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: _groupBy == GrammarCatalogGroupBy.category
+                            ? colorScheme.onSurface
+                            : colorScheme.onSurface.withValues(alpha: 0.55),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Switch(
+                      value: _groupBy == GrammarCatalogGroupBy.cefr,
+                      activeColor: colorScheme.onSurface,
+                      activeTrackColor:
+                          colorScheme.outline.withValues(alpha: 0.35),
+                      inactiveThumbColor:
+                          colorScheme.onSurface.withValues(alpha: 0.75),
+                      inactiveTrackColor:
+                          colorScheme.outline.withValues(alpha: 0.2),
+                      trackOutlineColor: const WidgetStatePropertyAll<Color>(
+                          Colors.transparent),
+                      onChanged: (isCefr) {
+                        final next = isCefr
+                            ? GrammarCatalogGroupBy.cefr
+                            : GrammarCatalogGroupBy.category;
+                        if (next == _groupBy) return;
+                        setState(() {
+                          _groupBy = next;
+                        });
+                      },
+                    ),
+                    Text(
+                      'CEFR',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: _groupBy == GrammarCatalogGroupBy.cefr
+                            ? colorScheme.onSurface
+                            : colorScheme.onSurface.withValues(alpha: 0.55),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                for (int i = 0; i < tiles.length; i += 2)
+                  _buildTileRow(
+                    context: context,
+                    left: tiles[i],
+                    right: i + 1 < tiles.length ? tiles[i + 1] : null,
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildDirectArticleSection({
-    required BuildContext context,
-    required String title,
-    required IconData titleIcon,
-    Color? titleIconColor,
-    required List<GrammarCatalogFeature> features,
-    required bool showCategoryIcon,
-    required bool dimReadRows,
-    bool isAccordion = false,
-    bool isExpanded = true,
-    bool showCountInHeader = false,
-    ValueChanged<bool>? onExpandedChanged,
-  }) {
-    if (features.isEmpty) return const SizedBox.shrink();
+  Widget _buildGuideTitleRow(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    Widget buildFeatureRow(GrammarCatalogFeature feature) {
-      return IgnorePointer(
-        ignoring: !widget.isOnline,
-        child: Opacity(
-          opacity: widget.isOnline ? 1 : 0.6,
-          child: GrammarCatalogFeatureRow(
-            onTap: () => _openFeature(feature),
-            isSelected: false,
-            categoryLabel: grammarCatalogCategoryFromFeatureName(feature.name),
-            cefr: feature.cefr,
-            showCategoryIcon: showCategoryIcon,
-            step: feature.step,
-            title: feature.articleTitle,
-            description: feature.articleDescription,
-            isRead: feature.articleRead,
-            dimWhenRead: dimReadRows,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Icon(
+          Icons.menu_book_outlined,
+          size: 20,
+          color: colorScheme.primary,
+        ),
+        const SizedBox(width: 8),
+        Text(
+          l10n.navGuide,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
           ),
         ),
-      );
-    }
-
-    final listContent = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (int i = 0; i < features.length; i++) ...[
-          if (i > 0)
-            Divider(
-              height: 1,
-              indent: 16,
-              endIndent: 16,
-              color: colorScheme.outline.withValues(alpha: 0.2),
-            ),
-          buildFeatureRow(features[i]),
-        ],
+        const Spacer(),
+        TipsBadgeButton(
+          onPressed: _startGuideTutorial,
+          tooltip: l10n.guideHowToUseGuide,
+        ),
       ],
     );
+  }
 
-    final listBody = isAccordion
-        ? ClipRect(
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeInOutCubic,
-              child: Align(
-                alignment: Alignment.topCenter,
-                heightFactor: isExpanded ? 1 : 0,
-                child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 180),
-                  curve: Curves.easeInOut,
-                  opacity: isExpanded ? 1 : 0,
-                  child: listContent,
-                ),
-              ),
-            ),
-          )
-        : listContent;
-    final tileSurfaceColor = colorScheme.surface;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
+  Widget _buildSectionTitle(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+  }) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Icon(
+          icon,
+          size: 20,
+          color: theme.colorScheme.primary,
         ),
-        child: Material(
-          color: tileSurfaceColor,
-          borderRadius: BorderRadius.circular(12),
-          clipBehavior: Clip.antiAlias,
-          child: Theme(
-            data: theme.copyWith(
-              colorScheme: colorScheme.copyWith(surface: tileSurfaceColor),
-            ),
-            child: Container(
-              foregroundDecoration: BoxDecoration(
-                border: Border.all(
-                  color: colorScheme.outline.withValues(alpha: 0.2),
-                  width: 1,
-                ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      14,
-                      10,
-                      14,
-                      isAccordion && !isExpanded ? 10 : 4,
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: isAccordion
-                          ? () => onExpandedChanged?.call(!isExpanded)
-                          : null,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 2,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              titleIcon,
-                              size: 18,
-                              color: titleIconColor ??
-                                  colorScheme.onSurface.withValues(alpha: 0.8),
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              title,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (showCountInHeader) ...[
-                              const SizedBox(width: 8),
-                              Text(
-                                '${features.length}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurface
-                                      .withValues(alpha: 0.5),
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                            const Spacer(),
-                            if (isAccordion)
-                              AnimatedRotation(
-                                duration: const Duration(milliseconds: 180),
-                                turns: isExpanded ? 0.25 : 0,
-                                child: Icon(
-                                  Icons.chevron_right_rounded,
-                                  size: 20,
-                                  color: colorScheme.onSurface
-                                      .withValues(alpha: 0.6),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  listBody,
-                ],
-              ),
-            ),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
           ),
         ),
-      ),
+      ],
     );
   }
 
@@ -626,6 +566,8 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     required BuildContext context,
     required LearnMicroArticlesTileData left,
     LearnMicroArticlesTileData? right,
+    VoidCallback? onTapLeft,
+    VoidCallback? onTapRight,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -633,12 +575,14 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: _buildTileCard(context, left)),
+            Expanded(
+              child: _buildTileCard(context, left, onTap: onTapLeft),
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: right == null
                   ? const SizedBox.shrink()
-                  : _buildTileCard(context, right),
+                  : _buildTileCard(context, right, onTap: onTapRight),
             ),
           ],
         ),
@@ -648,16 +592,98 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
 
   Widget _buildTileCard(
     BuildContext context,
-    LearnMicroArticlesTileData tile,
-  ) {
+    LearnMicroArticlesTileData tile, {
+    VoidCallback? onTap,
+  }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final readCount = tile.features.where((f) => f.articleRead).length;
-    final readProgress = tile.features.isEmpty
-        ? 0.0
-        : (readCount / tile.features.length).clamp(0.0, 1.0);
-    final countLabel =
-        tile.features.isEmpty ? '0' : '$readCount/${tile.features.length}';
+    final showProgress = tile.showReadProgress;
+    final totalCount = tile.progressTotalCount ?? tile.features.length;
+    final readCount = tile.progressReadCount ??
+        tile.features.where((f) => f.articleRead).length;
+    final readProgress =
+        totalCount <= 0 ? 0.0 : (readCount / totalCount).clamp(0.0, 1.0);
+    final countLabel = totalCount <= 0 ? '0' : '$readCount/$totalCount';
+    final handleTap = onTap ??
+        () {
+          unawaited(_showArticlesModal(tile));
+        };
+    final titleStyle = Theme.of(context).textTheme.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+        );
+    final content = Padding(
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  color: tile.iconBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                padding: const EdgeInsets.all(7),
+                child: Icon(
+                  tile.icon,
+                  color: tile.iconColor,
+                  size: 18,
+                ),
+              ),
+              const Spacer(),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: colorScheme.onSurface.withValues(alpha: 0.6),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Flexible(
+                child: Text(
+                  tile.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: titleStyle,
+                ),
+              ),
+              if (tile.inlineCount != null)
+                Text(
+                  ' (${tile.inlineCount})',
+                  style: titleStyle?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface.withValues(alpha: 0.55),
+                  ),
+                ),
+            ],
+          ),
+          if (tile.subtitle.trim().isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              tile.subtitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurface.withValues(alpha: 0.68),
+                  ),
+            ),
+          ],
+          if (showProgress) ...[
+            const Spacer(),
+            const SizedBox(height: 6),
+            Text(
+              countLabel,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurface.withValues(alpha: 0.55),
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ],
+        ],
+      ),
+    );
 
     return Container(
       decoration: BoxDecoration(
@@ -675,7 +701,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
         borderRadius: BorderRadius.circular(12),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _showArticlesModal(tile),
+          onTap: handleTap,
           child: Ink(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
@@ -687,83 +713,20 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: tile.iconBg,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              padding: const EdgeInsets.all(7),
-                              child: Icon(
-                                tile.icon,
-                                color: tile.iconColor,
-                                size: 18,
-                              ),
-                            ),
-                            const Spacer(),
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              size: 20,
-                              color:
-                                  colorScheme.onSurface.withValues(alpha: 0.6),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          tile.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          tile.subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: colorScheme.onSurface
-                                        .withValues(alpha: 0.68),
-                                  ),
-                        ),
-                        const Spacer(),
-                        const SizedBox(height: 6),
-                        Text(
-                          countLabel,
-                          style:
-                              Theme.of(context).textTheme.labelSmall?.copyWith(
-                                    color: colorScheme.onSurface
-                                        .withValues(alpha: 0.55),
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                        ),
-                      ],
+                if (showProgress) Expanded(child: content) else content,
+                if (showProgress)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 1),
+                    child: LinearProgressIndicator(
+                      minHeight: 4,
+                      value: readProgress,
+                      backgroundColor:
+                          colorScheme.outline.withValues(alpha: 0.16),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        tile.iconBg.withValues(alpha: 0.95),
+                      ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 1),
-                  child: LinearProgressIndicator(
-                    minHeight: 4,
-                    value: readProgress,
-                    backgroundColor:
-                        colorScheme.outline.withValues(alpha: 0.16),
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      tile.iconBg.withValues(alpha: 0.95),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

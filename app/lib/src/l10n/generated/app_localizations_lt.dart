@@ -1263,6 +1263,27 @@ class AppLocalizationsLt extends AppLocalizations {
   String get guideCatalogLoadError => 'Nepavyko įkelti straipsnių.';
 
   @override
+  String get guidePersonalSectionTitle => 'Asmeninė';
+
+  @override
+  String get guideCatalogSectionTitle => 'Katalogas';
+
+  @override
+  String get guideHowToUseGuide => 'Kaip naudoti Gidą';
+
+  @override
+  String get guideTutorialIntro =>
+      'Čia jūsų kalbos gidas. Skaitykite trumpus straipsnius apie garsus, rašybą, gramatiką, reikšmę ir kalbos vartoseną.';
+
+  @override
+  String get guideTutorialPersonal =>
+      'Tęsti mokymąsi atveria kitą straipsnį. Mėgstami saugo jūsų pažymėtus straipsnius.';
+
+  @override
+  String get guideTutorialCatalog =>
+      'Naršykite katalogą pagal temą arba CEFR lygį. Palieskite kortelę, kad skaitytumėte straipsnius.';
+
+  @override
   String get learnStartLesson => 'Pradėti pamoką';
 
   @override

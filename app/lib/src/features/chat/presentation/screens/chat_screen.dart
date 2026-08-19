@@ -44,6 +44,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _nothingRecorded = false;
   Timer? _nothingRecordedTimer;
   Timer? _keyboardScrollTimer;
+  Timer? _amplitudeTimer;
+  double? _recordingPeakDb;
 
   @override
   void initState() {
@@ -175,6 +177,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _scroll.dispose();
     _nothingRecordedTimer?.cancel();
     _keyboardScrollTimer?.cancel();
+    _stopAmplitudeSampling();
     _controller.dispose();
     _recorder.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -189,10 +192,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final elapsed = _recordingStartedAt == null
           ? Duration.zero
           : DateTime.now().difference(_recordingStartedAt!);
-      Amplitude? amplitude;
-      try {
-        amplitude = await _recorder.getAmplitude();
-      } catch (_) {}
+      _stopAmplitudeSampling();
+      await _sampleAmplitude();
+      final peakDb = _recordingPeakDb;
+      _recordingPeakDb = null;
       final path = await _recorder.stop();
       _recordingStartedAt = null;
       _controller.setRecording(false);
@@ -200,7 +203,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (!chatClipHasSpeech(
         byteCount: bytes.length,
         duration: elapsed,
-        peakDb: amplitude?.max,
+        peakDb: peakDb,
       )) {
         _showNothingRecorded();
         return;
@@ -244,6 +247,31 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
     _recordingStartedAt = DateTime.now();
     _controller.setRecording(true);
+    _startAmplitudeSampling();
+  }
+
+  void _startAmplitudeSampling() {
+    _stopAmplitudeSampling();
+    _recordingPeakDb = null;
+    _amplitudeTimer = Timer.periodic(const Duration(milliseconds: 80), (_) {
+      unawaited(_sampleAmplitude());
+    });
+    unawaited(_sampleAmplitude());
+  }
+
+  void _stopAmplitudeSampling() {
+    _amplitudeTimer?.cancel();
+    _amplitudeTimer = null;
+  }
+
+  Future<void> _sampleAmplitude() async {
+    try {
+      final amplitude = await _recorder.getAmplitude();
+      _recordingPeakDb =
+          mergeRecordingPeakDb(_recordingPeakDb, amplitude.max);
+      _recordingPeakDb =
+          mergeRecordingPeakDb(_recordingPeakDb, amplitude.current);
+    } catch (_) {}
   }
 
   void _showNothingRecorded() {

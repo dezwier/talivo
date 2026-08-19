@@ -11,6 +11,10 @@ class LearnMicroArticlesTileData {
     required this.iconColor,
     required this.showCategoryIconOnRows,
     required this.features,
+    this.showReadProgress = true,
+    this.inlineCount,
+    this.progressReadCount,
+    this.progressTotalCount,
   });
 
   final String key;
@@ -21,4 +25,12 @@ class LearnMicroArticlesTileData {
   final Color iconColor;
   final bool showCategoryIconOnRows;
   final List<GrammarCatalogFeature> features;
+  final bool showReadProgress;
+
+  /// When set, shown inline with [title] instead of a bottom progress count.
+  final int? inlineCount;
+
+  /// When set, the bottom progress bar uses these counts instead of [features].
+  final int? progressReadCount;
+  final int? progressTotalCount;
 }

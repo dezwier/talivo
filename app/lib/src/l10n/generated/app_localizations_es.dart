@@ -1269,6 +1269,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get guideCatalogLoadError => 'No se pudieron cargar los artículos.';
 
   @override
+  String get guidePersonalSectionTitle => 'Personal';
+
+  @override
+  String get guideCatalogSectionTitle => 'Catálogo';
+
+  @override
+  String get guideHowToUseGuide => 'Cómo usar la Guía';
+
+  @override
+  String get guideTutorialIntro =>
+      'Esta es tu guía del idioma. Lee artículos cortos sobre sonidos, escritura, gramática, significado y uso.';
+
+  @override
+  String get guideTutorialPersonal =>
+      'Seguir aprendiendo abre tu próximo artículo. Favoritos guarda los artículos que marcaste.';
+
+  @override
+  String get guideTutorialCatalog =>
+      'Explora el catálogo por tema o nivel MCER. Toca una tarjeta para leer sus artículos.';
+
+  @override
   String get learnStartLesson => 'Tarjetas de aprendizaje';
 
   @override
