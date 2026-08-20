@@ -1,10 +1,11 @@
 """
 Tag lemmas with grammar catalog features using Gemini (app-default Flash model).
 
-For each lemma (phrase) in a learning language that has a native–learning catalog
+For each sentence lemma in a learning language that has a native–learning catalog
 pair, calls the model to list all clearly relevant catalog features with confidence
 scores, designate one primary (most canonical / best teaching anchor), and writes
-grammar_tag for that pair.
+grammar_tag for that pair. Word and phrase lemmas are skipped; leftover tags on
+them are deleted at the start of each run.
 
 Run from the api/ directory:
   python -m app.crons.jobs.grammar_tag_lemmas
@@ -38,11 +39,12 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
-from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy import and_, delete, exists, func, or_, select
 from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
+from app.models.enums import LemmaEntryKind
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
@@ -362,6 +364,14 @@ def _parse_tag_response(
     return scored, primary_id, used_fallback
 
 
+def _sentence_lemma_clause():
+    """Sentence cards only: entry_kind=sentence and no concept POS word_type."""
+    return and_(
+        Lemma.entry_kind == LemmaEntryKind.SENTENCE,
+        or_(Concept.word_type.is_(None), func.trim(Concept.word_type) == ""),
+    )
+
+
 def _pair_tag_exists(pair: GrammarPair):
     return exists(
         select(1).where(
@@ -378,11 +388,10 @@ def _fetch_lemmas(
     *,
     overwrite: bool,
 ) -> list[Lemma]:
-    sentence_concept = or_(Concept.word_type.is_(None), func.trim(Concept.word_type) == "")
     stmt = (
         select(Lemma)
         .join(Concept, Concept.id == Lemma.concept_id)
-        .where(Lemma.language_code == pair.learning, sentence_concept)
+        .where(Lemma.language_code == pair.learning, _sentence_lemma_clause())
     )
     if not overwrite:
         stmt = stmt.where(~_pair_tag_exists(pair))
@@ -392,12 +401,11 @@ def _fetch_lemmas(
 def _count_lemmas_in_languages(session: Session, language_codes: list[str]) -> int:
     if not language_codes:
         return 0
-    sentence_concept = or_(Concept.word_type.is_(None), func.trim(Concept.word_type) == "")
     stmt = (
         select(func.count())
         .select_from(Lemma)
         .join(Concept, Concept.id == Lemma.concept_id)
-        .where(Lemma.language_code.in_(language_codes), sentence_concept)
+        .where(Lemma.language_code.in_(language_codes), _sentence_lemma_clause())
     )
     row = session.exec(stmt).one()
     try:
@@ -407,12 +415,15 @@ def _count_lemmas_in_languages(session: Session, language_codes: list[str]) -> i
 
 
 def _count_lemmas_without_catalog_links(session: Session, pair: GrammarPair) -> int:
-    sentence_concept = or_(Concept.word_type.is_(None), func.trim(Concept.word_type) == "")
     stmt = (
         select(func.count())
         .select_from(Lemma)
         .join(Concept, Concept.id == Lemma.concept_id)
-        .where(Lemma.language_code == pair.learning, sentence_concept, ~_pair_tag_exists(pair))
+        .where(
+            Lemma.language_code == pair.learning,
+            _sentence_lemma_clause(),
+            ~_pair_tag_exists(pair),
+        )
     )
     row = session.exec(stmt).one()
     try:
@@ -421,8 +432,8 @@ def _count_lemmas_without_catalog_links(session: Session, pair: GrammarPair) -> 
         return int(row)
 
 
-def _delete_word_concept_tags(session: Session, pairs: list[GrammarPair]) -> int:
-    """Delete grammar tags for lemmas whose concept has a non-empty word_type."""
+def _delete_non_sentence_tags(session: Session, pairs: list[GrammarPair]) -> int:
+    """Delete grammar tags for word/phrase lemmas and word-typed concepts."""
     language_codes = sorted({p.learning for p in pairs})
     if not language_codes:
         return 0
@@ -431,8 +442,13 @@ def _delete_word_concept_tags(session: Session, pairs: list[GrammarPair]) -> int
         .join(Concept, Concept.id == Lemma.concept_id)
         .where(
             Lemma.language_code.in_(language_codes),
-            Concept.word_type.isnot(None),
-            func.trim(Concept.word_type) != "",
+            or_(
+                Lemma.entry_kind != LemmaEntryKind.SENTENCE,
+                and_(
+                    Concept.word_type.isnot(None),
+                    func.trim(Concept.word_type) != "",
+                ),
+            ),
         )
     )
     lemma_ids: list[int] = []
@@ -484,6 +500,7 @@ def run(
     model_name: str,
     stats: GrammarTagRunStats,
 ) -> None:
+    del one_off
     available = list_catalog_pairs(session)
     selected, warnings = filter_catalog_pairs(
         available,
@@ -498,13 +515,12 @@ def run(
         logger.info("No native–learning pairs with grammar_catalog rows (after filter). Nothing to do.")
         return
 
-    if one_off:
-        removed_word_tags = _delete_word_concept_tags(session, selected)
-        if removed_word_tags:
-            print(
-                f"One-off cleanup: removed {removed_word_tags} grammar_tag row(s) from word concepts.",
-                flush=True,
-            )
+    removed_word_tags = _delete_non_sentence_tags(session, selected)
+    if removed_word_tags:
+        print(
+            f"Removed {removed_word_tags} grammar_tag row(s) from word/phrase lemmas.",
+            flush=True,
+        )
 
     learning_codes = sorted({p.learning for p in selected})
     total_lemmas = _count_lemmas_in_languages(session, learning_codes)
@@ -516,7 +532,7 @@ def run(
         flush=True,
     )
     print(
-        f"Sentence lemmas (concept.word_type missing) in those learning languages: {total_lemmas} total; "
+        f"Sentence lemmas (entry_kind=sentence) in those learning languages: {total_lemmas} total; "
         f"lemma×pair slots with no grammar_tag yet: {untagged}",
         flush=True,
     )

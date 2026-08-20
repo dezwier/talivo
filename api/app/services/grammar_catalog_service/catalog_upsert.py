@@ -9,7 +9,10 @@ from sqlalchemy import delete, func
 from sqlmodel import Session, select
 
 from app.models.grammar_catalog import GrammarCatalog
+from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
+from app.models.user_grammar import UserGrammar
+from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.services.grammar_catalog_service.pair import GrammarPair
 
 CatalogEntry = tuple[int, str, str, str, str]
@@ -43,6 +46,43 @@ def ensure_pair_languages(session: Session, pair: GrammarPair) -> None:
         )
 
 
+def _delete_catalog_for_pair(session: Session, pair: GrammarPair) -> None:
+    """Drop catalog rows for a pair, including articles and FK dependents.
+
+    Articles live on ``grammar_catalog`` (title/text). Tags and per-user
+    read/favorite rows must go first or Postgres rejects the catalog DELETE.
+    """
+    catalog_ids = list(
+        session.exec(
+            select(GrammarCatalog.id).where(
+                GrammarCatalog.native_language_code == pair.native,
+                GrammarCatalog.learning_language_code == pair.learning,
+            )
+        ).all()
+    )
+    if not catalog_ids:
+        return
+    session.exec(
+        delete(UserGrammarReadEvent).where(
+            UserGrammarReadEvent.grammar_catalog_id.in_(catalog_ids)
+        )
+    )
+    session.exec(
+        delete(UserGrammar).where(UserGrammar.grammar_catalog_id.in_(catalog_ids))
+    )
+    session.exec(
+        delete(GrammarCatalogLemma).where(
+            GrammarCatalogLemma.grammar_catalog_id.in_(catalog_ids)
+        )
+    )
+    session.exec(
+        delete(GrammarCatalog).where(
+            GrammarCatalog.native_language_code == pair.native,
+            GrammarCatalog.learning_language_code == pair.learning,
+        )
+    )
+
+
 def upsert_catalog_for_pair(
     session: Session,
     pair: GrammarPair,
@@ -57,18 +97,16 @@ def upsert_catalog_for_pair(
 
     Returns ``(status, rows_inserted)`` where status is
     ``imported`` (fresh or overwrite insert) or ``synced`` (update + insert).
+    ``overwrite`` replaces the pair: articles, lemma tags, and user article
+    progress are deleted with the old catalog rows.
     """
     ensure_pair_languages(session, pair)
     existing = count_catalog_for_pair(session, pair)
 
     if existing > 0 and overwrite:
-        session.exec(
-            delete(GrammarCatalog).where(
-                GrammarCatalog.native_language_code == pair.native,
-                GrammarCatalog.learning_language_code == pair.learning,
-            )
-        )
+        _delete_catalog_for_pair(session, pair)
         session.commit()
+        session.expunge_all()
 
     if existing == 0 or overwrite:
         for step, name, description, example, cefr in entries:

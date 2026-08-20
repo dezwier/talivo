@@ -14,6 +14,7 @@ Run from the api/ directory:
 
 Options:
   --overwrite   If set, delete existing grammar_catalog rows for that pair
+                (including articles, lemma tags, and user article progress)
                 before import. Default: upsert+sync existing rows (by pair+name)
                 so `step` matches YAML order.
   --pairs       Only these pair stems (e.g. en-it nl-it). Default: all *.yaml.
