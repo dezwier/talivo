@@ -157,14 +157,17 @@ class EntryKindDistributionResponse(BaseModel):
 
 
 class GrammarLemmaDimensionsLanguageRow(BaseModel):
-    """Learning language present in grammar_catalog (for admin Grammar chart filters)."""
+    """Native–learning pair present in grammar_catalog (for admin Grammar chart filters).
+
+    ``language_code`` is the pair stem (``en-it``); ``language_name`` is a display label.
+    """
 
     language_code: str
     language_name: str
     tagged_lemma_count: int = Field(
         ...,
         ge=0,
-        description="Distinct lemmas with ≥1 grammar tag in this learning language (non-empty term)",
+        description="Distinct lemmas with ≥1 grammar tag in this pair (non-empty term)",
     )
 
 
@@ -184,7 +187,7 @@ class GrammarFeatureLemmaCountRow(BaseModel):
     feature_name: str
     lemma_count: int = Field(..., ge=0)
     cefr: str = Field(..., description="grammar_catalog.cefr")
-    step: Optional[int] = Field(None, description="YAML order within language; nulls sort last in admin UI")
+    step: Optional[int] = Field(None, description="YAML order within the native–learning pair; nulls sort last in admin UI")
     category_key: str = Field(
         ...,
         description="First segment of feature_name before '.' (matches mobile grammar category)",

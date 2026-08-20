@@ -23,7 +23,8 @@ def _seed_grammar_article(session: Session) -> tuple[int, int]:
         session.add(Language(code="en", name="English (British)"))
         session.flush()
     gc = GrammarCatalog(
-        language_code="en",
+        native_language_code="en",
+        learning_language_code="en",
         name="g.test.feature",
         description="d",
         example="e",

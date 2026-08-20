@@ -88,7 +88,8 @@ def test_delete_concept_removes_grammar_dependencies(
         session.flush()
 
         grammar_catalog = GrammarCatalog(
-            language_code="en",
+            native_language_code="en",
+            learning_language_code="en",
             name="Test grammar",
             description="Test description",
             example="Test example",
@@ -102,6 +103,8 @@ def test_delete_concept_removes_grammar_dependencies(
                 grammar_catalog_id=grammar_catalog.id,
                 lemma_id=lemma.id,
                 confidence_score=0.9,
+                native_language_code="en",
+                learning_language_code="en",
             )
         )
         session.add(

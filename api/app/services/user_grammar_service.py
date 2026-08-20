@@ -35,10 +35,10 @@ def article_read_from_row(row: UserGrammar) -> bool:
 
 
 def _learning_language_for_article(session: Session, article: GrammarArticle) -> str:
-    """Target/learning language (grammar_catalog.language_code), not article locale."""
+    """Target/learning language (grammar_catalog.learning_language_code), not article locale."""
     catalog = session.get(GrammarCatalog, article.grammar_catalog_id)
-    if catalog is not None and catalog.language_code:
-        return str(catalog.language_code).strip().lower()
+    if catalog is not None and catalog.learning_language_code:
+        return str(catalog.learning_language_code).strip().lower()
     return str(article.language_code or "").strip().lower()
 
 

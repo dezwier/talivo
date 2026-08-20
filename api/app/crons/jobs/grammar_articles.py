@@ -3,18 +3,19 @@ Generate localized grammar articles from `grammar_catalog` via Gemini.
 
 Model and temperature: platform config Article model / Article temperature; empty model → gemini-2.5-pro.
 
-For each grammar_catalog feature (language T), the script:
-1) finds native languages N for users with `user.lang_learning == T`
-2) for each N (sorted by number of users), calls Gemini to write an article
-3) stores the result in `grammar_article` (grammar_catalog_id + language_code=N)
+Each grammar_catalog row is already a native–learning pair. For each row that
+is missing an article (or with --overwrite), the script calls Gemini once and
+stores the result in `grammar_article` (grammar_catalog_id + language_code=N).
 
 Run from the api/ directory:
   python -m app.crons.jobs.grammar_articles
   python -m app.crons.runner --job grammar_articles
 
 Options:
-  --overwrite  When set, replaces existing `grammar_article` rows for each (feature, N) pair.
-  --languages  Only generate for these target languages T (grammar_catalog.language_code).
+  --overwrite  When set, replaces existing `grammar_article` rows for each catalog row.
+  --pairs      Only these pair stems (e.g. en-it).
+  --native     Only pairs with this native language code.
+  --learning   Only pairs with this learning language code.
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ import sys
 from typing import Any, Optional
 from urllib.parse import urlparse
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlmodel import Session
 
 from app.core.config import settings
@@ -34,7 +35,12 @@ from app.models.grammar_article import GrammarArticle
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
-from app.models.user import User
+from app.services.grammar_catalog_service.pair import (
+    GrammarPair,
+    filter_catalog_pairs,
+    list_catalog_pairs,
+    parse_grammar_pair_stem,
+)
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import (
     get_gemini_grammar_article_model,
@@ -60,16 +66,6 @@ def _db_target_line(database_url: str) -> str:
         return "DATABASE_URL set (could not parse for display)."
 
 
-def _language_codes_with_catalog(session: Session) -> list[str]:
-    stmt = select(GrammarCatalog.language_code).distinct()
-    rows = session.exec(stmt).scalars().all()
-    out: set[str] = set()
-    for code in rows:
-        if code:
-            out.add(str(code).strip().lower())
-    return sorted(out)
-
-
 def _language_name(session: Session, code: str, cache: dict[str, str]) -> str:
     code = (code or "").strip().lower()
     if not code:
@@ -85,11 +81,16 @@ def _language_name(session: Session, code: str, cache: dict[str, str]) -> str:
 def _fetch_features(
     session: Session,
     *,
-    target_language_codes: list[str],
+    pairs: list[GrammarPair],
 ) -> list[dict[str, Any]]:
-    if not target_language_codes:
+    if not pairs:
         return []
 
+    pair_filters = [
+        (GrammarCatalog.native_language_code == p.native)
+        & (GrammarCatalog.learning_language_code == p.learning)
+        for p in pairs
+    ]
     occurrences = func.count(GrammarCatalogLemma.lemma_id)
 
     stmt = (
@@ -98,7 +99,8 @@ def _fetch_features(
             GrammarCatalog.name,
             GrammarCatalog.description,
             GrammarCatalog.cefr,
-            GrammarCatalog.language_code,
+            GrammarCatalog.native_language_code,
+            GrammarCatalog.learning_language_code,
             occurrences.label("occurrences"),
         )
         .select_from(GrammarCatalog)
@@ -106,27 +108,29 @@ def _fetch_features(
             GrammarCatalogLemma,
             GrammarCatalogLemma.grammar_catalog_id == GrammarCatalog.id,
         )
-        .where(GrammarCatalog.language_code.in_(target_language_codes))
+        .where(or_(*pair_filters))
         .group_by(
             GrammarCatalog.id,
             GrammarCatalog.name,
             GrammarCatalog.description,
             GrammarCatalog.cefr,
-            GrammarCatalog.language_code,
+            GrammarCatalog.native_language_code,
+            GrammarCatalog.learning_language_code,
         )
     )
 
     rows = list(session.exec(stmt).all())
     features: list[dict[str, Any]] = []
     for row in rows:
-        fid, name, desc, cefr, lang_code, occ = row
+        fid, name, desc, cefr, native, learning, occ = row
         features.append(
             {
                 "id": int(fid),
                 "name": str(name or "").strip(),
                 "description": str(desc or "").strip(),
                 "cefr": str(cefr or "").strip(),
-                "language_code": str(lang_code or "").strip().lower(),
+                "native_language_code": str(native or "").strip().lower(),
+                "learning_language_code": str(learning or "").strip().lower(),
                 "occurrences": int(occ or 0),
             }
         )
@@ -136,23 +140,6 @@ def _fetch_features(
 
     features.sort(key=sort_key)
     return features
-
-
-def _native_language_distribution(session: Session, *, target_language_code: str) -> list[tuple[str, int]]:
-    stmt = (
-        select(User.lang_native, func.count().label("native_count"))
-        .where(User.lang_learning == target_language_code)
-        .group_by(User.lang_native)
-    )
-    rows = list(session.exec(stmt).all())
-    out: list[tuple[str, int]] = []
-    for native_code, count in rows:
-        n_code = str(native_code or "").strip().lower()
-        if not n_code:
-            continue
-        out.append((n_code, int(count or 0)))
-    out.sort(key=lambda x: -x[1])
-    return out
 
 
 def _validate_llm_output(llm_data: object) -> Optional[tuple[str, str, str]]:
@@ -174,36 +161,45 @@ def _validate_llm_output(llm_data: object) -> Optional[tuple[str, str, str]]:
     return desc, text, feature_title
 
 
+def _parse_cli_pairs(raw: list[str] | None) -> list[str] | None:
+    if raw is None:
+        return None
+    return [parse_grammar_pair_stem(p).stem for p in raw]
+
+
 def run(
     session: Session,
     *,
     overwrite: bool,
-    language_filter: set[str] | None,
+    pairs: list[str] | None,
+    native: str | None,
+    learning: str | None,
     model_name: str,
     max_features: int | None = None,
     max_pairs: int | None = None,
 ) -> None:
-    catalog_codes = _language_codes_with_catalog(session)
-    if language_filter is not None:
-        target_codes = sorted(set(catalog_codes) & language_filter)
-        missing = language_filter - set(catalog_codes)
-        for c in sorted(missing):
-            logger.warning("language %r has no grammar_catalog rows; skipping", c)
-    else:
-        target_codes = catalog_codes
+    available = list_catalog_pairs(session)
+    selected, warnings = filter_catalog_pairs(
+        available,
+        pairs=pairs,
+        native=native,
+        learning=learning,
+    )
+    for msg in warnings:
+        logger.warning("%s", msg)
 
-    if not target_codes:
-        print("No matching target languages with grammar_catalog rows. Nothing to do.", flush=True)
+    if not selected:
+        print("No matching native–learning pairs with grammar_catalog rows. Nothing to do.", flush=True)
         return
 
     print(f"Using model: {model_name}", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
     print(
-        f"Target languages with grammar_catalog: {', '.join(target_codes)} ({len(target_codes)})",
+        f"Catalog pairs: {', '.join(p.stem for p in selected)} ({len(selected)})",
         flush=True,
     )
 
-    features = _fetch_features(session, target_language_codes=target_codes)
+    features = _fetch_features(session, pairs=selected)
     if not features:
         print("No grammar_catalog features found (after grouping). Nothing to do.", flush=True)
         return
@@ -212,78 +208,48 @@ def run(
     print("", flush=True)
 
     lang_name_cache: dict[str, str] = {}
-    native_dist_cache: dict[str, list[tuple[str, int]]] = {}
 
     total_generated = 0
     total_skipped = 0
     total_failed = 0
-
     generated_in_run = 0
-    stop_everything = False
 
     for idx, feat in enumerate(features, start=1):
         if max_features is not None and idx > max_features:
             break
 
-        t_code = feat["language_code"]
+        t_code = feat["learning_language_code"]
+        n_code = feat["native_language_code"]
         t_name = _language_name(session, t_code, lang_name_cache)
-
-        occurrences = feat["occurrences"]
+        n_name = _language_name(session, n_code, lang_name_cache)
         cefr = feat["cefr"]
+        occurrences = feat["occurrences"]
 
         print(
             f"── [{idx}/{len(features)}] Feature id={feat['id']} | {feat['name']!r} "
-            f"| T={t_code} ({t_name}) | occurrences={occurrences} | CEFR={cefr} ──",
+            f"| pair={n_code}-{t_code} (N={n_name}, T={t_name}) "
+            f"| occurrences={occurrences} | CEFR={cefr} ──",
             flush=True,
         )
 
-        if t_code not in native_dist_cache:
-            native_dist_cache[t_code] = _native_language_distribution(
-                session, target_language_code=t_code
-            )
+        existing = session.exec(
+            select(GrammarArticle).where(GrammarArticle.grammar_catalog_id == feat["id"])
+        ).first()
 
-        native_dist = native_dist_cache[t_code]
-        if not native_dist:
-            print("  No users found for this target language; skipping feature.", flush=True)
-            continue
-
-        native_codes = [n_code for n_code, _ in native_dist]
-
-        existing_native_codes: set[str] = set()
-        if overwrite:
+        if overwrite and existing is not None:
             session.exec(
-                delete(GrammarArticle).where(
-                    GrammarArticle.grammar_catalog_id == feat["id"],
-                    GrammarArticle.language_code.in_(native_codes),
-                )
+                delete(GrammarArticle).where(GrammarArticle.grammar_catalog_id == feat["id"])
             )
             session.commit()
-        else:
-            stmt = select(GrammarArticle.language_code).where(
-                GrammarArticle.grammar_catalog_id == feat["id"],
-                GrammarArticle.language_code.in_(native_codes),
-            )
-            existing_native_codes = set(
-                [str(code).strip().lower() for code in session.exec(stmt).scalars().all() if code]
-            )
+            existing = None
 
-        for n_code, user_count in native_dist:
-            n_name = _language_name(session, n_code, lang_name_cache)
+        if existing is not None:
+            total_skipped += 1
+            print("  SKIP (already exists)", flush=True)
+            print("", flush=True)
+            continue
 
-            if stop_everything:
-                break
-
-            if not overwrite and n_code in existing_native_codes:
-                total_skipped += 1
-                print(
-                    f"  N={n_code} ({n_name}) users={user_count} | SKIP (already exists)",
-                    flush=True,
-                )
-                continue
-
-            system_input = None
-
-            prompt = f"""Language T (full name): {t_name}
+        prompt = f"""Language T (full name): {t_name}
 Feature name: {feat['name']}
 Feature description: {feat['description']}
 CEFR: {cefr}
@@ -298,66 +264,56 @@ For output, put this json format:
 
 Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
 
-            try:
-                llm_data, usage = call_gemini_api(
-                    prompt=prompt,
-                    system_instruction=system_input,
-                    model_name=model_name,
-                    temperature=get_gemini_grammar_article_temperature(),
-                )
-            except Exception as e:
-                total_failed += 1
-                print(
-                    f"  N={n_code} ({n_name}) users={user_count} | ERROR Gemini failed: {e}",
-                    flush=True,
-                )
-                continue
-
-            validated = _validate_llm_output(llm_data)
-            if validated is None:
-                total_failed += 1
-                print(
-                    f"  N={n_code} ({n_name}) users={user_count} | ERROR invalid JSON output",
-                    flush=True,
-                )
-                continue
-
-            desc, text, feature_title = validated
-
-            try:
-                session.add(
-                    GrammarArticle(
-                        grammar_catalog_id=feat["id"],
-                        language_code=n_code,
-                        description=desc,
-                        text=text,
-                        title=feature_title,
-                    )
-                )
-                session.commit()
-            except Exception as e:
-                session.rollback()
-                total_failed += 1
-                print(
-                    f"  N={n_code} ({n_name}) users={user_count} | ERROR DB insert failed: {e}",
-                    flush=True,
-                )
-                continue
-
-            total_generated += 1
-            generated_in_run += 1
-            print(
-                f"  N={n_code} ({n_name}) users={user_count} | OK generated | "
-                f"tokens={usage.get('total_tokens', 0)} cost=${usage.get('cost_usd', 0):.6f}",
-                flush=True,
+        try:
+            llm_data, usage = call_gemini_api(
+                prompt=prompt,
+                system_instruction=None,
+                model_name=model_name,
+                temperature=get_gemini_grammar_article_temperature(),
             )
+        except Exception as e:
+            total_failed += 1
+            print(f"  ERROR Gemini failed: {e}", flush=True)
+            print("", flush=True)
+            continue
 
-            if max_pairs is not None and generated_in_run >= max_pairs:
-                stop_everything = True
-                break
+        validated = _validate_llm_output(llm_data)
+        if validated is None:
+            total_failed += 1
+            print("  ERROR invalid JSON output", flush=True)
+            print("", flush=True)
+            continue
 
+        desc, text, feature_title = validated
+
+        try:
+            session.add(
+                GrammarArticle(
+                    grammar_catalog_id=feat["id"],
+                    language_code=n_code,
+                    description=desc,
+                    text=text,
+                    title=feature_title,
+                )
+            )
+            session.commit()
+        except Exception as e:
+            session.rollback()
+            total_failed += 1
+            print(f"  ERROR DB insert failed: {e}", flush=True)
+            print("", flush=True)
+            continue
+
+        total_generated += 1
+        generated_in_run += 1
+        print(
+            f"  OK generated | tokens={usage.get('total_tokens', 0)} "
+            f"cost=${usage.get('cost_usd', 0):.6f}",
+            flush=True,
+        )
         print("", flush=True)
-        if stop_everything:
+
+        if max_pairs is not None and generated_in_run >= max_pairs:
             break
 
     print(
@@ -370,26 +326,32 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
 def run_articles_job(
     *,
     overwrite: bool = False,
-    languages: list[str] | None = None,
+    pairs: list[str] | None = None,
+    native: str | None = None,
+    learning: str | None = None,
     model_name: str | None = None,
     max_features: int | None = None,
     max_pairs: int | None = None,
 ) -> int:
-    if languages is not None and len(languages) == 0:
-        print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
+    if pairs is not None and len(pairs) == 0:
+        print("ERROR: pairs list must be non-empty when provided", file=sys.stderr)
         return 1
     m = model_name
     if m is None or not str(m).strip():
         m = get_gemini_grammar_article_model()
-    filter_set: set[str] | None = None
-    if languages is not None:
-        filter_set = {c.lower() for c in languages}
+    try:
+        parsed_pairs = _parse_cli_pairs(pairs)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     with Session(engine) as session:
         run(
             session,
             overwrite=overwrite,
-            language_filter=filter_set,
+            pairs=parsed_pairs,
+            native=native.strip().lower() if native else None,
+            learning=learning.strip().lower() if learning else None,
             model_name=m,
             max_features=max_features,
             max_pairs=max_pairs,
@@ -403,14 +365,26 @@ def main() -> int:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Replace existing grammar_article rows for each generated (feature, native language) pair.",
+        help="Replace existing grammar_article rows for each generated catalog row.",
     )
     parser.add_argument(
-        "--languages",
+        "--pairs",
         nargs="*",
         default=None,
+        metavar="NATIVE-LEARNING",
+        help="Only generate for these pair stems (default: all catalog pairs).",
+    )
+    parser.add_argument(
+        "--native",
+        default=None,
         metavar="CODE",
-        help="Only generate for these target languages T (grammar_catalog.language_code). Default: all languages with catalog rows.",
+        help="Only pairs with this native language code.",
+    )
+    parser.add_argument(
+        "--learning",
+        default=None,
+        metavar="CODE",
+        help="Only pairs with this learning language code.",
     )
     parser.add_argument(
         "--max-features",
@@ -426,13 +400,15 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    if args.languages is not None and len(args.languages) == 0:
-        print("ERROR: --languages requires at least one code (e.g. --languages en it)", file=sys.stderr)
+    if args.pairs is not None and len(args.pairs) == 0:
+        print("ERROR: --pairs requires at least one stem (e.g. --pairs en-it)", file=sys.stderr)
         return 1
 
     return run_articles_job(
         overwrite=args.overwrite,
-        languages=args.languages,
+        pairs=args.pairs,
+        native=args.native,
+        learning=args.learning,
         model_name=get_gemini_grammar_article_model(),
         max_features=args.max_features,
         max_pairs=args.max_pairs,

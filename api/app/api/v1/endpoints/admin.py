@@ -783,7 +783,7 @@ async def admin_grammar_lemma_dimensions(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Learning languages, CEFR levels, and category keys for Learn tab Grammar chart filters."""
+    """Native–learning pairs, CEFR levels, and category keys for Learn tab Grammar chart filters."""
     langs, cefr_levels, categories = get_grammar_lemma_dimensions(session)
     return GrammarLemmaDimensionsResponse(
         languages=[
@@ -803,7 +803,7 @@ async def admin_grammar_lemma_dimensions(
 async def admin_grammar_feature_lemma_counts(
     language: list[str] | None = Query(
         None,
-        description="Repeat per selected learning language; omit = all",
+        description="Repeat per selected native–learning pair stem (e.g. en-it); omit = all",
     ),
     is_primary: bool = Query(
         False,
@@ -844,7 +844,7 @@ async def admin_grammar_feature_lemma_counts(
 async def admin_grammar_feature_read_stats(
     language: list[str] | None = Query(
         None,
-        description="Repeat per selected learning language; omit = all",
+        description="Repeat per selected native–learning pair stem (e.g. en-it); omit = all",
     ),
     cefr: str | None = Query(None, description="Filter by grammar_catalog.cefr; omit = all"),
     category: str | None = Query(

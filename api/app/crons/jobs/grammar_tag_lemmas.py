@@ -1,9 +1,10 @@
 """
 Tag lemmas with grammar catalog features using Gemini (app-default Flash model).
 
-For each lemma (phrase) in a language that has grammar_catalog rows, calls the model
-to list all clearly relevant catalog features with confidence scores, designate one
-primary (most canonical / best teaching anchor), and writes grammar_tag.
+For each lemma (phrase) in a learning language that has a native–learning catalog
+pair, calls the model to list all clearly relevant catalog features with confidence
+scores, designate one primary (most canonical / best teaching anchor), and writes
+grammar_tag for that pair.
 
 Run from the api/ directory:
   python -m app.crons.jobs.grammar_tag_lemmas
@@ -13,9 +14,11 @@ For Railway data, point DATABASE_URL at your Railway Postgres URL (e.g. in api/.
 The script prints which DB host/database it is using on startup.
 
 Options:
-  --overwrite   If set, delete existing grammar_tag rows for each lemma before tagging.
-                Default: only lemmas with no grammar_tag rows (already-tagged lemmas are skipped).
-  --languages   Only these ISO-like codes (e.g. en it). Default: all languages that have catalog rows.
+  --overwrite   If set, delete existing grammar_tag rows for each lemma×pair before tagging.
+                Default: only lemmas with no grammar_tag rows for that pair are tagged.
+  --pairs       Only these pair stems (e.g. en-it). Default: all catalog pairs.
+  --native      Only pairs with this native language code.
+  --learning    Only pairs with this learning language code.
 
 Model: platform config ArticleTag model; empty inherits Lemma model.
 
@@ -31,7 +34,6 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
@@ -47,6 +49,12 @@ from app.models.language import Language
 from app.models.lemma import Lemma
 from app.models.concept import Concept
 from app.models.user_lemma_script import UserLemmaScript
+from app.services.grammar_catalog_service.pair import (
+    GrammarPair,
+    filter_catalog_pairs,
+    list_catalog_pairs,
+    parse_grammar_pair_stem,
+)
 from app.services.llm_service import call_gemini_api
 from app.services.lemma_script_service import get_default_script_texts_for_lemmas
 
@@ -204,29 +212,17 @@ def _db_target_line(database_url: str) -> str:
         return "DATABASE_URL set (could not parse for display)."
 
 
-def _language_codes_with_catalog(session: Session) -> list[str]:
-    stmt = select(GrammarCatalog.language_code).distinct()
-    rows = session.exec(stmt).all()
-    out: set[str] = set()
-    for r in rows:
-        code = _first_cell(r)
-        if code:
-            out.add(code)
-    return sorted(out)
-
-
-def _tagged_lemma_counts_by_catalog_id(session: Session, language_code: str) -> dict[int, int]:
+def _tagged_lemma_counts_by_catalog_id(session: Session, pair: GrammarPair) -> dict[int, int]:
     """How many lemmas (in this learning language) already have a grammar_tag link per catalog feature."""
-    lc = (language_code or "").strip().lower()
-    if not lc:
-        return {}
     stmt = (
         select(
             GrammarCatalogLemma.grammar_catalog_id,
             func.count(GrammarCatalogLemma.lemma_id),
         )
         .join(Lemma, Lemma.id == GrammarCatalogLemma.lemma_id)
-        .where(Lemma.language_code == lc)
+        .where(Lemma.language_code == pair.learning)
+        .where(GrammarCatalogLemma.native_language_code == pair.native)
+        .where(GrammarCatalogLemma.learning_language_code == pair.learning)
         .group_by(GrammarCatalogLemma.grammar_catalog_id)
     )
     out: dict[int, int] = {}
@@ -239,9 +235,12 @@ def _tagged_lemma_counts_by_catalog_id(session: Session, language_code: str) -> 
 
 
 def _load_catalog_maps(
-    session: Session, language_code: str
+    session: Session, pair: GrammarPair
 ) -> tuple[dict[str, int], list[str], dict[int, int], dict[int, int]]:
-    stmt = select(GrammarCatalog).where(GrammarCatalog.language_code == language_code)
+    stmt = select(GrammarCatalog).where(
+        GrammarCatalog.native_language_code == pair.native,
+        GrammarCatalog.learning_language_code == pair.learning,
+    )
     rows = list(session.scalars(stmt))
     name_to_id: dict[str, int] = {}
     id_to_step: dict[int, int] = {}
@@ -250,7 +249,7 @@ def _load_catalog_maps(
             continue
         name_to_id[row.name] = row.id
         id_to_step[row.id] = int(row.step) if row.step is not None else -1
-    id_to_tagged = _tagged_lemma_counts_by_catalog_id(session, language_code)
+    id_to_tagged = _tagged_lemma_counts_by_catalog_id(session, pair)
     # Stable order: curriculum step ascending, then name (aligns prompt with "higher step = more advanced").
     names_sorted = sorted(
         name_to_id.keys(),
@@ -363,28 +362,30 @@ def _parse_tag_response(
     return scored, primary_id, used_fallback
 
 
+def _pair_tag_exists(pair: GrammarPair):
+    return exists(
+        select(1).where(
+            GrammarCatalogLemma.lemma_id == Lemma.id,
+            GrammarCatalogLemma.native_language_code == pair.native,
+            GrammarCatalogLemma.learning_language_code == pair.learning,
+        )
+    )
+
+
 def _fetch_lemmas(
     session: Session,
-    language_codes: list[str],
+    pair: GrammarPair,
     *,
     overwrite: bool,
 ) -> list[Lemma]:
-    if not language_codes:
-        return []
     sentence_concept = or_(Concept.word_type.is_(None), func.trim(Concept.word_type) == "")
-    if overwrite:
-        stmt = (
-            select(Lemma)
-            .join(Concept, Concept.id == Lemma.concept_id)
-            .where(Lemma.language_code.in_(language_codes), sentence_concept)
-        )
-    else:
-        has_link = exists(select(1).where(GrammarCatalogLemma.lemma_id == Lemma.id))
-        stmt = (
-            select(Lemma)
-            .join(Concept, Concept.id == Lemma.concept_id)
-            .where(Lemma.language_code.in_(language_codes), sentence_concept, ~has_link)
-        )
+    stmt = (
+        select(Lemma)
+        .join(Concept, Concept.id == Lemma.concept_id)
+        .where(Lemma.language_code == pair.learning, sentence_concept)
+    )
+    if not overwrite:
+        stmt = stmt.where(~_pair_tag_exists(pair))
     return list(session.scalars(stmt))
 
 
@@ -399,26 +400,30 @@ def _count_lemmas_in_languages(session: Session, language_codes: list[str]) -> i
         .where(Lemma.language_code.in_(language_codes), sentence_concept)
     )
     row = session.exec(stmt).one()
-    return int(row[0])
+    try:
+        return int(row[0])  # type: ignore[index]
+    except (TypeError, KeyError):
+        return int(row)
 
 
-def _count_lemmas_without_catalog_links(session: Session, language_codes: list[str]) -> int:
-    if not language_codes:
-        return 0
+def _count_lemmas_without_catalog_links(session: Session, pair: GrammarPair) -> int:
     sentence_concept = or_(Concept.word_type.is_(None), func.trim(Concept.word_type) == "")
-    has_link = exists(select(1).where(GrammarCatalogLemma.lemma_id == Lemma.id))
     stmt = (
         select(func.count())
         .select_from(Lemma)
         .join(Concept, Concept.id == Lemma.concept_id)
-        .where(Lemma.language_code.in_(language_codes), sentence_concept, ~has_link)
+        .where(Lemma.language_code == pair.learning, sentence_concept, ~_pair_tag_exists(pair))
     )
     row = session.exec(stmt).one()
-    return int(row[0])
+    try:
+        return int(row[0])  # type: ignore[index]
+    except (TypeError, KeyError):
+        return int(row)
 
 
-def _delete_word_concept_tags(session: Session, language_codes: list[str]) -> int:
+def _delete_word_concept_tags(session: Session, pairs: list[GrammarPair]) -> int:
     """Delete grammar tags for lemmas whose concept has a non-empty word_type."""
+    language_codes = sorted({p.learning for p in pairs})
     if not language_codes:
         return 0
     lemma_ids_stmt = (
@@ -473,68 +478,67 @@ def run(
     *,
     overwrite: bool,
     one_off: bool,
-    language_filter: set[str] | None,
+    pairs: list[str] | None,
+    native: str | None,
+    learning: str | None,
     model_name: str,
     stats: GrammarTagRunStats,
 ) -> None:
-    with_catalog = _language_codes_with_catalog(session)
-    if language_filter is not None:
-        catalog_set = set(with_catalog)
-        codes = sorted(catalog_set & language_filter)
-        missing = language_filter - catalog_set
-        for c in sorted(missing):
-            logger.warning("language %r has no grammar_catalog rows; skipping", c)
-    else:
-        codes = with_catalog
+    available = list_catalog_pairs(session)
+    selected, warnings = filter_catalog_pairs(
+        available,
+        pairs=pairs,
+        native=native,
+        learning=learning,
+    )
+    for msg in warnings:
+        logger.warning("%s", msg)
 
-    if not codes:
-        logger.info("No languages with grammar_catalog rows (after filter). Nothing to do.")
+    if not selected:
+        logger.info("No native–learning pairs with grammar_catalog rows (after filter). Nothing to do.")
         return
 
     if one_off:
-        removed_word_tags = _delete_word_concept_tags(session, codes)
+        removed_word_tags = _delete_word_concept_tags(session, selected)
         if removed_word_tags:
             print(
                 f"One-off cleanup: removed {removed_word_tags} grammar_tag row(s) from word concepts.",
                 flush=True,
             )
 
-    total_tagged = 0
-    total_lemmas = _count_lemmas_in_languages(session, codes)
-    untagged = _count_lemmas_without_catalog_links(session, codes)
+    learning_codes = sorted({p.learning for p in selected})
+    total_lemmas = _count_lemmas_in_languages(session, learning_codes)
+    untagged = sum(_count_lemmas_without_catalog_links(session, pair) for pair in selected)
     print(f"Using model: {model_name}", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
     print(
-        f"Languages with grammar_catalog: {', '.join(codes)} "
-        f"({len(codes)} code(s))",
+        f"Catalog pairs: {', '.join(p.stem for p in selected)} ({len(selected)})",
         flush=True,
     )
     print(
-        f"Sentence lemmas (concept.word_type missing) in those languages: {total_lemmas} total; "
-        f"with no grammar_tag row yet: {untagged}",
+        f"Sentence lemmas (concept.word_type missing) in those learning languages: {total_lemmas} total; "
+        f"lemma×pair slots with no grammar_tag yet: {untagged}",
         flush=True,
     )
     if not overwrite and untagged == 0 and total_lemmas > 0:
         print(
-            "Default mode only tags lemmas that have no links yet. "
+            "Default mode only tags lemmas that have no links yet for a pair. "
             "All matching lemmas already have tags. "
-            "Re-run with --overwrite to replace them (deletes old links per lemma first).",
+            "Re-run with --overwrite to replace them (deletes old links per lemma×pair first).",
             flush=True,
         )
     elif total_lemmas == 0:
         print(
-            "No lemmas use these language codes (check language_code on lemma rows vs catalog).",
+            "No lemmas use these learning language codes (check language_code on lemma rows vs catalog).",
             flush=True,
         )
     print("", flush=True)
 
-    lemmas = _fetch_lemmas(session, codes, overwrite=overwrite)
-    by_lang: dict[str, list[Lemma]] = defaultdict(list)
-    for lem in lemmas:
-        by_lang[lem.language_code].append(lem)
-
-    for lang_code in sorted(by_lang.keys()):
-        lang_rows = by_lang[lang_code]
+    total_tagged = 0
+    for pair in selected:
+        lang_rows = _fetch_lemmas(session, pair, overwrite=overwrite)
+        if not lang_rows:
+            continue
         default_text_by_lemma_id = get_default_script_texts_for_lemmas(
             session,
             [lem.id for lem in lang_rows if lem.id is not None],
@@ -550,15 +554,19 @@ def run(
                 default_text_by_lemma_id.get(int(lem.id or 0), "").lower(),
             )
         )
-        lang = session.get(Language, lang_code)
-        language_name = lang.name if lang else lang_code
-        name_to_id, feature_lines, id_to_step, id_to_tagged = _load_catalog_maps(session, lang_code)
+        lang = session.get(Language, pair.learning)
+        language_name = lang.name if lang else pair.learning
+        name_to_id, feature_lines, id_to_step, id_to_tagged = _load_catalog_maps(session, pair)
         if not name_to_id:
-            logger.warning("no grammar_catalog rows for %s", lang_code)
+            logger.warning("no grammar_catalog rows for %s", pair.stem)
             continue
         id_to_name = {i: n for n, i in name_to_id.items()}
         static_prefix = _build_static_tagging_prefix(language_name, feature_lines)
-        print(f"\n── {lang_code} ({language_name}) — {len(lang_rows)} lemma(s) ──\n", flush=True)
+        print(
+            f"\n── {pair.stem} (N={pair.native}, T={pair.learning} {language_name}) "
+            f"— {len(lang_rows)} lemma(s) ──\n",
+            flush=True,
+        )
 
         for lem in lang_rows:
             phrase = default_text_by_lemma_id.get(int(lem.id or 0), "").strip()
@@ -585,7 +593,7 @@ def run(
             stats.add_usage(usage)
 
             scored, primary_id, primary_fallback = _parse_tag_response(
-                llm_data, name_to_id, id_to_step, id_to_tagged, lang_code
+                llm_data, name_to_id, id_to_step, id_to_tagged, pair.learning
             )
             if not scored:
                 logger.warning("lemma id=%s: no valid scores from model", lem.id)
@@ -593,7 +601,13 @@ def run(
                 continue
 
             if overwrite:
-                session.exec(delete(GrammarCatalogLemma).where(GrammarCatalogLemma.lemma_id == lem.id))
+                session.exec(
+                    delete(GrammarCatalogLemma).where(
+                        GrammarCatalogLemma.lemma_id == lem.id,
+                        GrammarCatalogLemma.native_language_code == pair.native,
+                        GrammarCatalogLemma.learning_language_code == pair.learning,
+                    )
+                )
 
             for gid, conf in scored:
                 session.add(
@@ -602,13 +616,18 @@ def run(
                         lemma_id=lem.id,
                         confidence_score=conf,
                         is_primary=(gid == primary_id),
+                        native_language_code=pair.native,
+                        learning_language_code=pair.learning,
                     )
                 )
             session.commit()
             total_tagged += 1
             stats.lemmas_tagged += 1
             print(f"  phrase: {phrase!r}", flush=True)
-            print(f"  language: {lang_code} ({language_name})  |  lemma_id={lem.id}", flush=True)
+            print(
+                f"  pair: {pair.stem}  |  T={pair.learning} ({language_name})  |  lemma_id={lem.id}",
+                flush=True,
+            )
             primary_label = id_to_name.get(primary_id, f"<id {primary_id}>")
             fb = " (fallback: step, then fewest tagged lemmas, then confidence)" if primary_fallback else ""
             print(f"  primary: {primary_label}{fb}", flush=True)
@@ -651,15 +670,19 @@ def run_tag_job(
     *,
     overwrite: bool = False,
     one_off: bool = False,
-    languages: list[str] | None = None,
+    pairs: list[str] | None = None,
+    native: str | None = None,
+    learning: str | None = None,
     model_name: str | None = None,
 ) -> int:
-    if languages is not None and len(languages) == 0:
-        print("ERROR: languages list must be non-empty when provided", file=sys.stderr)
+    if pairs is not None and len(pairs) == 0:
+        print("ERROR: pairs list must be non-empty when provided", file=sys.stderr)
         return 1
-    filter_set = None
-    if languages is not None:
-        filter_set = {c.lower() for c in languages}
+    try:
+        parsed_pairs = [parse_grammar_pair_stem(p).stem for p in pairs] if pairs is not None else None
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
     m = _resolve_tagging_model_name(model_name)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     stats = GrammarTagRunStats()
@@ -670,7 +693,9 @@ def run_tag_job(
                 session,
                 overwrite=overwrite,
                 one_off=one_off,
-                language_filter=filter_set,
+                pairs=parsed_pairs,
+                native=native.strip().lower() if native else None,
+                learning=learning.strip().lower() if learning else None,
                 model_name=m,
                 stats=stats,
             )
@@ -694,25 +719,39 @@ def main() -> int:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Delete existing grammar_tag rows for each lemma before tagging",
+        help="Delete existing grammar_tag rows for each lemma×pair before tagging",
     )
     parser.add_argument(
-        "--languages",
+        "--pairs",
         nargs="*",
         default=None,
+        metavar="NATIVE-LEARNING",
+        help="Only these pair stems (default: all catalog pairs)",
+    )
+    parser.add_argument(
+        "--native",
+        default=None,
         metavar="CODE",
-        help="Only these language codes (default: all languages that have catalog rows)",
+        help="Only pairs with this native language code",
+    )
+    parser.add_argument(
+        "--learning",
+        default=None,
+        metavar="CODE",
+        help="Only pairs with this learning language code",
     )
     args = parser.parse_args()
-    if args.languages is not None and len(args.languages) == 0:
-        print("ERROR: --languages requires at least one code (e.g. --languages it en)", file=sys.stderr)
+    if args.pairs is not None and len(args.pairs) == 0:
+        print("ERROR: --pairs requires at least one stem (e.g. --pairs en-it)", file=sys.stderr)
         return 1
 
     model_name = _resolve_tagging_model_name(None)
     return run_tag_job(
         overwrite=args.overwrite,
         one_off=True,
-        languages=args.languages,
+        pairs=args.pairs,
+        native=args.native,
+        learning=args.learning,
         model_name=model_name,
     )
 

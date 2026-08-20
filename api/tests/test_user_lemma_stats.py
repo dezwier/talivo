@@ -31,7 +31,8 @@ def _seed_grammar_article(session: Session, *, language_code: str) -> int:
         session.add(Language(code=language_code, name=f"Language {language_code}"))
         session.flush()
     catalog = GrammarCatalog(
-        language_code=language_code,
+        native_language_code="en",
+        learning_language_code=language_code,
         name=f"g.test.{language_code}",
         description="d",
         example="e",
@@ -42,7 +43,7 @@ def _seed_grammar_article(session: Session, *, language_code: str) -> int:
     session.flush()
     article = GrammarArticle(
         grammar_catalog_id=int(catalog.id),
-        language_code=language_code,
+        language_code="en",
         title="T",
         description="D",
         text="body",

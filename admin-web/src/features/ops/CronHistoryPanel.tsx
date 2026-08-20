@@ -22,7 +22,7 @@ const CRON_COPY: Record<string, { label: string; what: string }> = {
   },
   grammar_import: {
     label: 'Grammar import',
-    what: 'Imports the grammar catalog.',
+    what: 'Imports native–learning grammar catalogs from YAML.',
   },
   grammar_tag_lemmas: {
     label: 'Grammar tags',

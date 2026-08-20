@@ -1,11 +1,21 @@
-"""Grammar catalog list and tagged-lemma queries."""
+"""Grammar catalog list, tagged-lemma queries, and pair upsert helpers."""
 
 from app.services.grammar_catalog_service.catalog_list import (
     build_grammar_catalog_list_response,
 )
+from app.services.grammar_catalog_service.catalog_upsert import (
+    upsert_catalog_for_pair,
+)
 from app.services.grammar_catalog_service.helpers import (
     feature_article_favorite,
     feature_article_read,
+)
+from app.services.grammar_catalog_service.pair import (
+    GrammarPair,
+    filter_catalog_pairs,
+    format_grammar_pair_stem,
+    list_catalog_pairs,
+    parse_grammar_pair_stem,
 )
 from app.services.grammar_catalog_service.tagged_lemmas import (
     TAGGED_LEMMAS_ARTICLE_MAX,
@@ -14,8 +24,14 @@ from app.services.grammar_catalog_service.tagged_lemmas import (
 
 __all__ = [
     "TAGGED_LEMMAS_ARTICLE_MAX",
+    "GrammarPair",
     "build_grammar_catalog_list_response",
     "build_tagged_lemmas_response",
     "feature_article_favorite",
     "feature_article_read",
+    "filter_catalog_pairs",
+    "format_grammar_pair_stem",
+    "list_catalog_pairs",
+    "parse_grammar_pair_stem",
+    "upsert_catalog_for_pair",
 ]

@@ -23,6 +23,18 @@ from app.services.user_grammar_service import user_grammar_map_for_articles
 __all__ = ["build_grammar_catalog_list_response"]
 
 
+def _feature_description(
+    feature: GrammarCatalog,
+    article: GrammarArticle | None,
+) -> str:
+    """Prefer the LLM article blurb; otherwise the YAML native-language description."""
+    if article is not None:
+        text = str(article.description or "").strip()
+        if text:
+            return text
+    return str(feature.description or "").strip()
+
+
 def build_grammar_catalog_list_response(
     session: Session,
     *,
@@ -33,7 +45,8 @@ def build_grammar_catalog_list_response(
     """List grammar catalog features with article metadata and lemma counts."""
     features = session.exec(
         select(GrammarCatalog)
-        .where(GrammarCatalog.language_code == learning_language_code)
+        .where(GrammarCatalog.learning_language_code == learning_language_code)
+        .where(GrammarCatalog.native_language_code == native_language_code)
         .order_by(func.coalesce(GrammarCatalog.step, 10**9).asc())
     ).all()
 
@@ -91,10 +104,9 @@ def build_grammar_catalog_list_response(
                     if f.id is not None and articles_by_catalog_id.get(int(f.id)) is not None
                     else ''
                 ),
-                article_description=(
-                    articles_by_catalog_id.get(int(f.id)).description
-                    if f.id is not None and articles_by_catalog_id.get(int(f.id)) is not None
-                    else ''
+                article_description=_feature_description(
+                    f,
+                    articles_by_catalog_id.get(int(f.id)) if f.id is not None else None,
                 ),
                 lemma_count=lemma_count_by_catalog_id.get(int(f.id), 0) if f.id is not None else 0,
                 article_read=feature_article_read(

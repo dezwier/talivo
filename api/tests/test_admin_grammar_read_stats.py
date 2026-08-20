@@ -17,7 +17,8 @@ def _seed_catalog_article_user(session: Session) -> tuple[int, int, int]:
         session.add(Language(code="en", name="English (British)"))
         session.flush()
     gc = GrammarCatalog(
-        language_code="en",
+        native_language_code="en",
+        learning_language_code="en",
         name="g.stats.feature",
         description="d",
         example="e",
@@ -72,7 +73,7 @@ def test_get_grammar_feature_user_grammar_read_seconds_sums_total(client: TestCl
     with Session(engine) as session:
         rows = get_grammar_feature_user_grammar_read_seconds(
             session,
-            languages=["en"],
+            languages=["en-en"],
         )
     by_id = {r[0]: r for r in rows}
     assert cid in by_id
@@ -98,7 +99,7 @@ def test_get_grammar_feature_read_counts_favorites(client: TestClient):
     with Session(engine) as session:
         rows = get_grammar_feature_user_grammar_read_seconds(
             session,
-            languages=["en"],
+            languages=["en-en"],
         )
     by_id = {r[0]: r for r in rows}
     assert cid in by_id
@@ -146,7 +147,7 @@ def test_get_grammar_feature_read_counts_distinct_users(client: TestClient):
     with Session(engine) as session:
         rows = get_grammar_feature_user_grammar_read_seconds(
             session,
-            languages=["en"],
+            languages=["en-en"],
         )
     by_id = {r[0]: r for r in rows}
     assert cid in by_id
