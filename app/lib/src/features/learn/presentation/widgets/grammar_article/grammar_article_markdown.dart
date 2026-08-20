@@ -56,13 +56,60 @@ class _RoundedTableMarkdownBody extends MarkdownBody {
   Widget build(BuildContext context, List<Widget>? children) {
     final wrapped = [
       for (final child in children ?? const <Widget>[])
-        child is Table
-            ? ClipRRect(
-                borderRadius: BorderRadius.circular(_kArticleTableRadius),
-                child: child,
-              )
-            : child,
+        child is Table ? _ScrollableArticleTable(table: child) : child,
     ];
     return super.build(context, wrapped);
+  }
+}
+
+class _ScrollableArticleTable extends StatefulWidget {
+  const _ScrollableArticleTable({required this.table});
+
+  final Table table;
+
+  @override
+  State<_ScrollableArticleTable> createState() => _ScrollableArticleTableState();
+}
+
+class _ScrollableArticleTableState extends State<_ScrollableArticleTable> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final table = widget.table;
+    return MediaQuery.removePadding(
+      context: context,
+      removeTop: true,
+      removeBottom: true,
+      removeLeft: true,
+      removeRight: true,
+      child: Scrollbar(
+        controller: _controller,
+        child: SingleChildScrollView(
+          controller: _controller,
+          scrollDirection: Axis.horizontal,
+          primary: false,
+          padding: const EdgeInsets.only(bottom: 10),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(_kArticleTableRadius),
+            child: Table(
+              defaultColumnWidth: const IntrinsicColumnWidth(),
+              defaultVerticalAlignment: table.defaultVerticalAlignment,
+              columnWidths: table.columnWidths,
+              border: table.border,
+              textBaseline: table.textBaseline,
+              textDirection: table.textDirection,
+              children: table.children,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
