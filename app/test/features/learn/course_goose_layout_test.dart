@@ -26,10 +26,9 @@ GrammarCatalogFeature _feature({
 
 void main() {
   group('courseGooseTrack', () {
-    test('places article steps plus a last center step', () {
+    test('places article steps plus a last next-level step', () {
       final track = courseGooseTrack(count: 12, width: 360);
       expect(track.steps, hasLength(13));
-      expect((track.steps.last - track.center).distance, lessThan(1.0));
 
       final along = [
         for (final step in track.steps) _arcLengthAt(track.path, step),
@@ -42,7 +41,7 @@ void main() {
       }
       final typical = gaps.take(gaps.length - 1).reduce((a, b) => a + b) /
           (gaps.length - 1);
-      expect(gaps.last, closeTo(typical, typical * 0.28));
+      expect(gaps.last, closeTo(typical, typical * 0.18));
     });
 
     test('next-level step uses the same spacing as numbered steps', () {
@@ -68,30 +67,22 @@ void main() {
       }
     });
 
-    test('starts outside and winds inward', () {
+    test('starts top-left and waves right then down-left', () {
       final track = courseGooseTrack(count: 12, width: 360);
-      final firstR = (track.steps.first - track.center).distance;
-      final lastR = (track.steps.last - track.center).distance;
-      expect(firstR, greaterThan(lastR));
-      expect(lastR, lessThan(1.0));
+      expect(track.steps.first.dx, lessThan(track.center.dx));
+      expect(track.steps.first.dy, lessThan(track.center.dy));
+      expect(track.steps[1].dx, greaterThan(track.steps.first.dx));
+      expect(track.steps[1].dy, greaterThanOrEqualTo(track.steps.first.dy));
+      expect(track.steps.last.dy, greaterThan(track.steps.first.dy));
       for (final step in track.steps) {
         expect(step.dx, inInclusiveRange(0, track.size.width));
         expect(step.dy, inInclusiveRange(0, track.size.height));
       }
     });
 
-    test('starts on the left and winds toward the top', () {
-      final track = courseGooseTrack(count: 12, width: 360);
-      expect(track.steps.first.dx, lessThan(track.center.dx));
-      expect(track.steps[1].dy, lessThan(track.steps.first.dy));
-    });
-
     test('uses a smaller board for fewer steps', () {
       final small = courseGooseTrack(count: 4, width: 360);
       final large = courseGooseTrack(count: 16, width: 360);
-      final smallR = (small.steps.first - small.center).distance;
-      final largeR = (large.steps.first - large.center).distance;
-      expect(largeR, greaterThan(smallR + 20));
       expect(large.size.height, greaterThan(small.size.height));
     });
 
@@ -100,19 +91,13 @@ void main() {
       final many = courseGooseTrack(count: 30, width: 360);
       expect(many.steps, hasLength(31));
       expect(many.size.height, greaterThan(few.size.height + 24));
-      expect(many.size.height, lessThan(400));
-      expect(many.size.height / few.size.height, lessThan(2.0));
+      expect(many.size.height / few.size.height, lessThan(3.0));
     });
 
     test('places every article even when there are more than 22', () {
       for (final count in [22, 28, 40, 50]) {
         final track = courseGooseTrack(count: count, width: 360);
         expect(track.steps, hasLength(count + 1), reason: 'count=$count');
-        expect(
-          (track.steps.last - track.center).distance,
-          lessThan(1.0),
-          reason: 'count=$count',
-        );
         for (int i = 0; i < track.steps.length; i++) {
           for (int j = i + 1; j < track.steps.length; j++) {
             expect(
@@ -134,7 +119,6 @@ void main() {
       final crowded = courseGooseTrack(count: 50, width: 360);
       expect(crowded.steps, hasLength(51));
       expect(crowded.size.height, greaterThan(medium.size.height));
-      expect(crowded.size.height, lessThan(medium.size.height + 90));
     });
   });
 

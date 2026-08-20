@@ -185,7 +185,9 @@ class _CourseGooseStepsLayer extends StatelessWidget {
           child: CustomPaint(
             painter: _CourseGoosePathPainter(
               points: track.path,
-              color: colorScheme.onSurface.withValues(alpha: 0.28),
+              fillColor: Color.lerp(colorScheme.surface, Colors.white, 0.7)!
+                  .withValues(alpha: 0.04),
+              edgeColor: colorScheme.onSurface.withValues(alpha: 0.12),
             ),
           ),
         ),
@@ -221,37 +223,58 @@ class _CourseGooseStepsLayer extends StatelessWidget {
 class _CourseGoosePathPainter extends CustomPainter {
   const _CourseGoosePathPainter({
     required this.points,
-    required this.color,
+    required this.fillColor,
+    required this.edgeColor,
   });
 
   final List<Offset> points;
-  final Color color;
+  final Color fillColor;
+  final Color edgeColor;
+
+  static const _fillWidth = 13.0;
+  static const _edgeWidth = 0.9;
+
+  Path _smoothedPath() {
+    final path = Path()..moveTo(points.first.dx, points.first.dy);
+    if (points.length == 2) {
+      path.lineTo(points.last.dx, points.last.dy);
+      return path;
+    }
+    for (int i = 1; i < points.length - 1; i++) {
+      final mid = Offset.lerp(points[i], points[i + 1], 0.5)!;
+      path.quadraticBezierTo(points[i].dx, points[i].dy, mid.dx, mid.dy);
+    }
+    path.lineTo(points.last.dx, points.last.dy);
+    return path;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     if (points.length < 2) return;
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    if (points.length == 2) {
-      path.lineTo(points.last.dx, points.last.dy);
-    } else {
-      for (int i = 1; i < points.length - 1; i++) {
-        final mid = Offset.lerp(points[i], points[i + 1], 0.5)!;
-        path.quadraticBezierTo(points[i].dx, points[i].dy, mid.dx, mid.dy);
-      }
-      path.lineTo(points.last.dx, points.last.dy);
-    }
-    final paint = Paint()
-      ..color = color
+    final path = _smoothedPath();
+    final stroke = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    canvas.drawPath(path, paint);
+    canvas.drawPath(
+      path,
+      stroke
+        ..color = edgeColor
+        ..strokeWidth = _fillWidth + 2 * _edgeWidth,
+    );
+    canvas.drawPath(
+      path,
+      stroke
+        ..color = fillColor
+        ..strokeWidth = _fillWidth,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _CourseGoosePathPainter oldDelegate) {
-    return oldDelegate.points != points || oldDelegate.color != color;
+    return oldDelegate.points != points ||
+        oldDelegate.fillColor != fillColor ||
+        oldDelegate.edgeColor != edgeColor;
   }
 }
 
