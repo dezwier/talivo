@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_actions_bar.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_markdown.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_meta_chips.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_lemma_carousel.dart';
 
@@ -108,14 +108,8 @@ class _GrammarArticleDrawerViewState extends State<GrammarArticleDrawerView> {
           ),
         ),
         const SizedBox(height: 10),
-        MarkdownBody(
+        GrammarArticleMarkdownBody(
           data: widget.article.text,
-          selectable: true,
-          styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
-            p: theme.textTheme.bodyMedium?.copyWith(
-              height: 1.7,
-            ),
-          ),
         ),
         GrammarArticleActionsBar(
           article: widget.article,

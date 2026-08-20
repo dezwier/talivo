@@ -66,7 +66,7 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get aboutGuideDrawerDescription =>
-      'Čia tyrinėjate pačią kalbą: tartį, rašybą, gramatiką, žodyno dėsningumus ir tai, kaip žmonės iš tikrųjų ja kalba. Trumpi straipsniai jūsų tempu, grupuojami pagal temą ar CEFR lygį.';
+      'Kursas – CEFR kelias su trumpais straipsniais apie tartį, rašybą, gramatiką, reikšmę ir vartoseną. Užbaikite lygį, kad atrakintumėte kitą. Katalogą galite atidaryti bet kada ir naršyti pagal temą ar CEFR.';
 
   @override
   String get aboutHowItWorks => 'Kaip tai veikia';
@@ -1266,6 +1266,23 @@ class AppLocalizationsLt extends AppLocalizations {
       'Trumpi straipsniai apie garsus, rašybą, gramatiką, reikšmę ir kalbos vartoseną.';
 
   @override
+  String get courseScreenDescription =>
+      'Eikite CEFR keliu ir skaitykite straipsnius po vieną žingsnį. Katalogą galite atidaryti bet kada ir naršyti laisvai.';
+
+  @override
+  String get courseOpenCatalog => 'Katalogas';
+
+  @override
+  String courseLevelLocked(String level, String nextLevel) {
+    return 'Užbaikite $level, kad atrakintumėte $nextLevel';
+  }
+
+  @override
+  String courseLevelProgress(int read, int total) {
+    return '$read/$total';
+  }
+
+  @override
   String get guideCatalogEmpty => 'Šiai kalbai dar nėra straipsnių.';
 
   @override
@@ -1397,6 +1414,9 @@ class AppLocalizationsLt extends AppLocalizations {
 
   @override
   String get navGuide => 'Gidas';
+
+  @override
+  String get navCourse => 'Kursas';
 
   @override
   String get navChat => 'Pokalbis';

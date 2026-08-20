@@ -66,7 +66,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aboutGuideDrawerDescription =>
-      'Aqui você explora a língua em si: pronúncia, escrita, gramática, padrões de vocabulário e o uso real. Artigos curtos no seu ritmo, agrupados por tema ou nível QECR.';
+      'O Curso é um percurso QECR de artigos curtos sobre pronúncia, escrita, gramática, significado e uso. Conclua um nível para desbloquear o seguinte. Abra o catálogo a qualquer momento para explorar por tema ou QECR.';
 
   @override
   String get aboutHowItWorks => 'Como funciona';
@@ -1268,6 +1268,23 @@ class AppLocalizationsPt extends AppLocalizations {
       'Artigos curtos sobre sons, escrita, gramática, significado e uso da língua.';
 
   @override
+  String get courseScreenDescription =>
+      'Siga o percurso QECR e leia os artigos passo a passo. Abra o catálogo a qualquer momento para explorar livremente.';
+
+  @override
+  String get courseOpenCatalog => 'Catálogo';
+
+  @override
+  String courseLevelLocked(String level, String nextLevel) {
+    return 'Conclua $level para desbloquear $nextLevel';
+  }
+
+  @override
+  String courseLevelProgress(int read, int total) {
+    return '$read/$total';
+  }
+
+  @override
   String get guideCatalogEmpty => 'Ainda não há artigos para este idioma.';
 
   @override
@@ -1399,6 +1416,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get navGuide => 'Guia';
+
+  @override
+  String get navCourse => 'Curso';
 
   @override
   String get navChat => 'Chat';

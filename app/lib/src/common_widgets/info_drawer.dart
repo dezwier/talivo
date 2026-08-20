@@ -235,8 +235,8 @@ class _InfoDrawerState extends State<InfoDrawer> {
                   _buildExpandableSection(
                     context,
                     sectionId: InfoDrawerSectionId.guide,
-                    title: AppLocalizations.of(context)!.navGuide,
-                    icon: Icons.menu_book_outlined,
+                    title: AppLocalizations.of(context)!.navCourse,
+                    icon: Icons.route_rounded,
                     child: Text(
                       AppLocalizations.of(context)!.aboutGuideDrawerDescription,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(

@@ -201,7 +201,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutGuideDrawerDescription.
   ///
   /// In en, this message translates to:
-  /// **'This is where you explore the language itself: pronunciation, writing, grammar, vocabulary patterns, and how people actually use it. Read short articles at your own pace, grouped by topic or CEFR level.'**
+  /// **'Course is a CEFR path of short articles on pronunciation, writing, grammar, meaning, and usage. Finish a level to unlock the next. Open the catalog anytime to browse by topic or CEFR.'**
   String get aboutGuideDrawerDescription;
 
   /// No description provided for @aboutHowItWorks.
@@ -2406,6 +2406,30 @@ abstract class AppLocalizations {
   /// **'Short articles on sounds, writing, grammar, meaning, and how the language is used.'**
   String get guideScreenDescription;
 
+  /// No description provided for @courseScreenDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the CEFR path and read articles one step at a time. Open the catalog anytime to browse freely.'**
+  String get courseScreenDescription;
+
+  /// No description provided for @courseOpenCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog'**
+  String get courseOpenCatalog;
+
+  /// No description provided for @courseLevelLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish {level} to unlock {nextLevel}'**
+  String courseLevelLocked(String level, String nextLevel);
+
+  /// No description provided for @courseLevelProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{read}/{total}'**
+  String courseLevelProgress(int read, int total);
+
   /// No description provided for @guideCatalogEmpty.
   ///
   /// In en, this message translates to:
@@ -2627,6 +2651,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Guide'**
   String get navGuide;
+
+  /// No description provided for @navCourse.
+  ///
+  /// In en, this message translates to:
+  /// **'Course'**
+  String get navCourse;
 
   /// No description provided for @navChat.
   ///

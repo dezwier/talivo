@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_drawer.dart';
@@ -159,18 +158,8 @@ class GrammarCatalogWideArticlePanel extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 10),
-                        MarkdownBody(
+                        GrammarArticleMarkdownBody(
                           data: art.text,
-                          selectable: true,
-                          styleSheet:
-                              MarkdownStyleSheet.fromTheme(theme).copyWith(
-                            p: theme.textTheme.bodyMedium?.copyWith(
-                              height: 1.7,
-                            ),
-                            a: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
                         ),
                         GrammarArticleActionsBar(
                           article: art,

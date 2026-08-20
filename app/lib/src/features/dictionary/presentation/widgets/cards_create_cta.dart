@@ -2,10 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Full-width sage Create CTA with a dark, nearly-flat green fill.
+/// Full-width Create CTA using the same sage wash as Learn "New Cards".
 class CardsCreateCta extends StatelessWidget {
-  static const Color _sage = Color(0xFF4E7344);
-  static const Color _sageDark = Color(0xFF45683C);
+  static const Color _newCardsTint = Color(0xFF97B68A);
   static const double _height = 88;
 
   final VoidCallback? onPressed;
@@ -18,9 +17,15 @@ class CardsCreateCta extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final enabled = onPressed != null;
     final foregroundColor = enabled
-        ? const Color(0xFFF4F7F1)
+        ? colorScheme.onSurface
         : colorScheme.onSurface.withValues(alpha: 0.45);
     final hairline = colorScheme.outline.withValues(alpha: 0.16);
+    final fillColor = enabled
+        ? Color.alphaBlend(
+            _newCardsTint.withValues(alpha: 0.38),
+            colorScheme.surface,
+          )
+        : colorScheme.surfaceContainerHighest;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Column(
@@ -33,25 +38,18 @@ class CardsCreateCta extends StatelessWidget {
             width: double.infinity,
             child: DecoratedBox(
               decoration: BoxDecoration(
+                color: fillColor,
                 borderRadius: BorderRadius.circular(10),
-                gradient: enabled
-                    ? const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [_sage, _sageDark],
-                      )
-                    : null,
-                color: enabled ? null : colorScheme.surfaceContainerHighest,
                 border: Border.all(
-                  color: colorScheme.outline.withValues(alpha: 0.16),
+                  color: colorScheme.outline.withValues(alpha: 0.2),
                   width: 1.0,
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.10),
-                    blurRadius: 8,
-                    spreadRadius: 0,
-                    offset: const Offset(0, 3),
+                    color: Colors.black.withValues(alpha: 0.14),
+                    blurRadius: 14,
+                    spreadRadius: 0.5,
+                    offset: const Offset(0, 5),
                   ),
                 ],
               ),

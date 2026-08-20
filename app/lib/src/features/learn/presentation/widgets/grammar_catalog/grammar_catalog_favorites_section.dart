@@ -16,10 +16,11 @@ class GrammarCatalogFavoritesSection extends StatelessWidget {
     required this.theme,
     required this.colorScheme,
     required this.groupBy,
-    required this.expandedGroupKeys,
-    required this.onExpandedChanged,
+    this.expandedGroupKeys = const <String>{},
+    this.onExpandedChanged,
     required this.selectedFeatureId,
     required this.onOpenFeature,
+    this.alwaysExpanded = false,
   });
 
   final List<GrammarCatalogFeature> favs;
@@ -27,9 +28,12 @@ class GrammarCatalogFavoritesSection extends StatelessWidget {
   final ColorScheme colorScheme;
   final GrammarCatalogGroupBy groupBy;
   final Set<String> expandedGroupKeys;
-  final void Function(String groupKey, bool expanded) onExpandedChanged;
+  final void Function(String groupKey, bool expanded)? onExpandedChanged;
   final int? selectedFeatureId;
   final void Function(GrammarCatalogFeature feature) onOpenFeature;
+
+  /// When true, the list stays open with no accordion chevron.
+  final bool alwaysExpanded;
 
   @override
   Widget build(BuildContext context) {
@@ -61,6 +65,70 @@ class GrammarCatalogFavoritesSection extends StatelessWidget {
       ],
     );
 
+    final header = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: c2Pastel.withValues(alpha: 0.42),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.all(8),
+          child: const Icon(
+            Icons.star_rounded,
+            size: 20,
+            color: c2GoldIcon,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              favoritesTitleRow,
+              const SizedBox(height: 2),
+              Text(
+                l10n.grammarCatalogFavoritesSectionSubtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurface.withValues(alpha: 0.7),
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final rows = <Widget>[
+      if (favs.isNotEmpty)
+        for (int i = 0; i < favs.length; i++) ...[
+          if (i > 0)
+            const Divider(
+              height: 1,
+              thickness: 1,
+              indent: 16,
+              endIndent: 16,
+            ),
+          GrammarCatalogFeatureRow(
+            onTap: () => onOpenFeature(favs[i]),
+            isSelected: selectedFeatureId == favs[i].id,
+            categoryLabel: grammarCatalogCategoryFromFeatureName(
+              favs[i].name,
+            ),
+            cefr: favs[i].cefr,
+            showCategoryIcon: groupBy == GrammarCatalogGroupBy.category,
+            step: favs[i].step,
+            title: favs[i].articleTitle,
+            description: favs[i].articleDescription,
+            isRead: favs[i].articleRead,
+            dimWhenRead: false,
+          ),
+        ],
+    ];
+
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Container(
@@ -79,76 +147,30 @@ class GrammarCatalogFavoritesSection extends StatelessWidget {
             ),
           ],
         ),
-        child: GrammarCatalogGroupExpansionTile(
-          theme: theme,
-          groupKey: kGrammarCatalogFavoritesGroupKey,
-          isExpanded:
-              expandedGroupKeys.contains(kGrammarCatalogFavoritesGroupKey),
-          onExpandedChanged: (v) =>
-              onExpandedChanged(kGrammarCatalogFavoritesGroupKey, v),
-          title: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: c2Pastel.withValues(alpha: 0.42),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                padding: const EdgeInsets.all(8),
-                child: const Icon(
-                  Icons.star_rounded,
-                  size: 20,
-                  color: c2GoldIcon,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    favoritesTitleRow,
-                    const SizedBox(height: 2),
-                    Text(
-                      l10n.grammarCatalogFavoritesSectionSubtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurface.withValues(alpha: 0.7),
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          children: [
-            if (favs.isNotEmpty)
-              for (int i = 0; i < favs.length; i++) ...[
-                if (i > 0)
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    indent: 16,
-                    endIndent: 16,
+        child: alwaysExpanded
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+                    child: header,
                   ),
-                GrammarCatalogFeatureRow(
-                  onTap: () => onOpenFeature(favs[i]),
-                  isSelected: selectedFeatureId == favs[i].id,
-                  categoryLabel: grammarCatalogCategoryFromFeatureName(
-                    favs[i].name,
-                  ),
-                  cefr: favs[i].cefr,
-                  showCategoryIcon: groupBy == GrammarCatalogGroupBy.category,
-                  step: favs[i].step,
-                  title: favs[i].articleTitle,
-                  description: favs[i].articleDescription,
-                  isRead: favs[i].articleRead,
-                  dimWhenRead: false,
+                  ...rows,
+                ],
+              )
+            : GrammarCatalogGroupExpansionTile(
+                theme: theme,
+                groupKey: kGrammarCatalogFavoritesGroupKey,
+                isExpanded: expandedGroupKeys.contains(
+                  kGrammarCatalogFavoritesGroupKey,
                 ),
-              ],
-          ],
-        ),
+                onExpandedChanged: (v) => onExpandedChanged?.call(
+                  kGrammarCatalogFavoritesGroupKey,
+                  v,
+                ),
+                title: header,
+                children: rows,
+              ),
       ),
     );
   }
