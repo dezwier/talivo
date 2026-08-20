@@ -93,34 +93,44 @@ railway run python -m app.crons.jobs.image_prefill --topics "Vocab A2.*" --topic
 
 ### Grammar import
 
-Load `api/assets/yaml/grammar_catalog/{code}.yaml` into `grammar_catalog`.
+Load `api/assets/yaml/grammar_catalog/{native}-{learning}.yaml` into `grammar_catalog`
+(one file per native–learning pair, e.g. `en-it.yaml`).
+
+Each feature is `name: { description, example, cefr }`. `description` is native-language
+text about that feature of the learning language (the current `en-*.yaml` files already
+have English descriptions; use those).
+
+A later catalog-generation cron should call the same
+`upsert_catalog_for_pair` helper rather than writing rows itself.
 
 ```bash
 python -m app.crons.jobs.grammar_import
-python -m app.crons.jobs.grammar_import --languages it en
-python -m app.crons.jobs.grammar_import --overwrite --languages it
+python -m app.crons.jobs.grammar_import --pairs en-it nl-it
+python -m app.crons.jobs.grammar_import --learning it
+python -m app.crons.jobs.grammar_import --overwrite --pairs en-it
 ```
 
-`--overwrite` deletes existing rows for that language before import. Default is upsert + sync step order.
+`--overwrite` deletes existing rows for that pair before import. Default is upsert + sync step order.
 
 ### Grammar tag lemmas
 
-Tag lemmas with catalog features (Gemini). Default skips already-tagged lemmas.
+Tag lemmas with catalog features for each native–learning pair (Gemini). Default skips lemmas already tagged for that pair.
 
 ```bash
 python -m app.crons.jobs.grammar_tag_lemmas
-python -m app.crons.jobs.grammar_tag_lemmas --languages it
-python -m app.crons.jobs.grammar_tag_lemmas --overwrite --languages it
+python -m app.crons.jobs.grammar_tag_lemmas --pairs en-it
+python -m app.crons.jobs.grammar_tag_lemmas --learning it
+python -m app.crons.jobs.grammar_tag_lemmas --overwrite --pairs en-it
 ```
 
 ### Grammar articles
 
-Generate localized grammar articles (Gemini Pro).
+Generate one localized grammar article per catalog row (Gemini Pro). N and T come from the catalog pair; missing articles are the demand signal.
 
 ```bash
 python -m app.crons.jobs.grammar_articles
-python -m app.crons.jobs.grammar_articles --languages it --max-features 5 --max-pairs 10
-python -m app.crons.jobs.grammar_articles --overwrite --languages it
+python -m app.crons.jobs.grammar_articles --pairs en-it --max-features 5 --max-pairs 10
+python -m app.crons.jobs.grammar_articles --overwrite --learning it
 ```
 
 ### Grammar breakdown prefill

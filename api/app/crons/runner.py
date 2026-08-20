@@ -75,9 +75,23 @@ def cron_matches_now(
 def _coerce_params(params: dict[str, Any]) -> dict[str, Any]:
     """Normalize YAML nulls and optional list fields."""
     out = dict(params)
-    if out.get("languages") is None and "languages" in out:
-        out["languages"] = None
+    for key in ("languages", "pairs"):
+        if out.get(key) is None and key in out:
+            out[key] = None
     return out
+
+
+def _optional_str_list(value: Any) -> list[str] | None:
+    if isinstance(value, list):
+        return [str(x) for x in value]
+    return None
+
+
+def _optional_str(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
 
 
 def _run_notifications(_params: dict[str, Any]) -> int:
@@ -92,36 +106,36 @@ def _run_trophies(_params: dict[str, Any]) -> int:
 
 def _run_grammar_import(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
-    langs = p.get("languages")
-    if isinstance(langs, list):
-        langs = [str(x) for x in langs]
-    return grammar_import.run_import_job(overwrite=bool(p.get("overwrite", False)), languages=langs)
+    return grammar_import.run_import_job(
+        overwrite=bool(p.get("overwrite", False)),
+        pairs=_optional_str_list(p.get("pairs")),
+        native=_optional_str(p.get("native")),
+        learning=_optional_str(p.get("learning")),
+    )
 
 
 def _run_grammar_tag_lemmas(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
-    langs = p.get("languages")
-    if isinstance(langs, list):
-        langs = [str(x) for x in langs]
     model = p.get("model_name") or p.get("model")
     return grammar_tag_lemmas.run_tag_job(
         overwrite=bool(p.get("overwrite", False)),
-        languages=langs,
+        pairs=_optional_str_list(p.get("pairs")),
+        native=_optional_str(p.get("native")),
+        learning=_optional_str(p.get("learning")),
         model_name=str(model) if model else None,
     )
 
 
 def _run_grammar_articles(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
-    langs = p.get("languages")
-    if isinstance(langs, list):
-        langs = [str(x) for x in langs]
     mf = p.get("max_features")
     mp = p.get("max_pairs")
     model = p.get("model_name") or p.get("model")
     return grammar_articles.run_articles_job(
         overwrite=bool(p.get("overwrite", False)),
-        languages=langs,
+        pairs=_optional_str_list(p.get("pairs")),
+        native=_optional_str(p.get("native")),
+        learning=_optional_str(p.get("learning")),
         model_name=str(model) if model else None,
         max_features=int(mf) if mf is not None else None,
         max_pairs=int(mp) if mp is not None else None,

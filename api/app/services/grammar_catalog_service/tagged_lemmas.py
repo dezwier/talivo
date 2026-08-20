@@ -36,7 +36,7 @@ def build_tagged_lemmas_response(
     if feature is None:
         raise ValueError("Grammar feature not found")
 
-    learning_code = (feature.language_code or "").strip().lower()
+    learning_code = (feature.learning_language_code or "").strip().lower()
     if not learning_code:
         return GrammarTaggedLemmasResponse(count=0, lemmas=[])
 

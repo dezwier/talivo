@@ -12,8 +12,9 @@ class GrammarCatalogFeatureResponse(BaseModel):
     name: str
     cefr: str
     step: Optional[int] = None
-    # Localized title/description shown in the Learn -> Grammar catalog UI.
-    # Populated from `GrammarArticle` for the requested native language.
+    # Title/description shown in the Learn -> Grammar catalog UI.
+    # Title comes from the native-language article when present.
+    # Description prefers the article, then the YAML catalog blurb (native language, about T).
     article_title: str = ''
     article_description: str = ''
     # Number of tagged lemmas the current user has access to for this feature.

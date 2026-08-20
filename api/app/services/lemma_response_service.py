@@ -92,6 +92,7 @@ def _grammar_tags_by_lemma_id(
             GrammarCatalogLemma.is_primary,
         )
         .where(GrammarCatalogLemma.lemma_id.in_(lemma_ids))  # type: ignore[arg-type]
+        .where(GrammarCatalogLemma.native_language_code == native_code)
         .order_by(
             GrammarCatalogLemma.lemma_id.asc(),
             GrammarCatalogLemma.is_primary.desc(),

@@ -43,19 +43,19 @@ def get_grammar_catalog_features(
         ...,
         min_length=2,
         max_length=8,
-        description="Learning language code (matches grammar_catalog.language_code)",
+        description="Learning language code (matches grammar_catalog.learning_language_code)",
     ),
     native_language_code: str = Query(
         ...,
         min_length=2,
         max_length=8,
-        description="Native language code (matches grammar_article.language_code)",
+        description="Native language code (matches grammar_catalog.native_language_code)",
     ),
     current_user: User | None = Depends(get_current_user_optional),
     session: Session = Depends(get_session),
 ):
     """
-    List grammar catalog features for the requested learning language.
+    List grammar catalog features for the requested native–learning pair.
 
     Returns features sorted by `step` (YAML order), with null steps ordered last.
     """

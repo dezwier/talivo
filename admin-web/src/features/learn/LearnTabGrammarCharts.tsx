@@ -42,12 +42,12 @@ export function LearnTabGrammarCharts(a: LearnAnalyticsState) {
             <div className="learn-filters-stack">
               <fieldset className="learn-filter-field learn-grammar-sort-fieldset learn-grammar-lang-fieldset">
                 <legend className="learn-filter-select-title">
-                  Learning language
+                  Language pair
                 </legend>
                 {languageFeatureDimLoading ? (
                   <p className="muted">Loading…</p>
                 ) : languageFeatureLanguages.length === 0 ? (
-                  <p className="muted">No learning languages in grammar catalog.</p>
+                  <p className="muted">No language pairs in grammar catalog.</p>
                 ) : (
                   <div className="learn-grammar-lang-radios">
                     {languageFeatureLanguages.map((lang) => (
@@ -180,7 +180,7 @@ export function LearnTabGrammarCharts(a: LearnAnalyticsState) {
                   ) : languageFeatureNoCatalogLanguages ? (
                     <div className="chart-loading">
                       <p className="muted">
-                        No grammar catalog languages to show.
+                        No grammar catalog pairs to show.
                       </p>
                     </div>
                   ) : languageFeatureCountsErr ? (
@@ -255,7 +255,7 @@ export function LearnTabGrammarCharts(a: LearnAnalyticsState) {
                   ) : languageFeatureNoCatalogLanguages ? (
                     <div className="chart-loading">
                       <p className="muted">
-                        No grammar catalog languages to show.
+                        No grammar catalog pairs to show.
                       </p>
                     </div>
                   ) : languageFeatureCountsErr ? (
