@@ -177,13 +177,6 @@ Offset _pointAtArc(List<Offset> points, List<double> cumulative, double s) {
   return Offset.lerp(points[i - 1], points[i], t)!;
 }
 
-Offset _ellipsePoint(Offset center, double rx, double ry, double theta) {
-  return Offset(
-    center.dx + rx * math.cos(theta),
-    center.dy + ry * math.sin(theta),
-  );
-}
-
 void _appendSample(
   List<Offset> dense,
   List<double> cumulative,
@@ -203,107 +196,101 @@ bool _stepsOverlap(List<Offset> steps, double minSep) {
   return false;
 }
 
-void _sampleGooseSpiral({
-  required Offset center,
-  required double rxMax,
-  required double ryMax,
-  required double radialPitch,
+void _appendWaveSpan({
   required List<Offset> dense,
   required List<double> cumulative,
+  required Offset end,
+  required double waveAmp,
 }) {
-  const theta0 = math.pi;
-  final k = radialPitch / (2 * math.pi);
-  var theta = theta0;
-  var scale = 1.0;
-  dense.add(_ellipsePoint(center, rxMax, ryMax, theta0));
-  const ds = 0.65;
-  const maxSamples = 40000;
-  while (dense.length < maxSamples && scale > 0.002) {
-    final radius = math.max((rxMax + ryMax) / 2 * scale, 4.0);
-    theta += ds / radius;
-    scale = (1 - k * (theta - theta0) / rxMax).clamp(0.0, 1.0);
+  final start = dense.last;
+  final len = (end - start).distance;
+  final samples = math.max(8, (len / 0.7).ceil());
+  for (int i = 1; i <= samples; i++) {
+    final t = i / samples;
+    final along = Offset.lerp(start, end, t)!;
+    final bow = 16 * t * t * (1 - t) * (1 - t);
     _appendSample(
       dense,
       cumulative,
-      _ellipsePoint(center, rxMax * scale, ryMax * scale, theta),
+      Offset(along.dx, along.dy + waveAmp * bow),
     );
   }
-  if ((dense.last - center).distance > 0.5) {
-    _appendSample(dense, cumulative, center);
-  }
 }
 
-double _ellipseScale(Offset point, Offset center, double rxMax, double ryMax) {
-  final dx = (point.dx - center.dx) / math.max(rxMax, 1e-6);
-  final dy = (point.dy - center.dy) / math.max(ryMax, 1e-6);
-  return math.sqrt(dx * dx + dy * dy);
-}
-
-double _sMaxMatchingCenterGap({
-  required int articles,
+void _appendArc({
   required List<Offset> dense,
   required List<double> cumulative,
-  required Offset center,
-  required double rxMax,
-  required double ryMax,
+  required double cx,
+  required double cy,
+  required double radiusX,
+  required double radiusY,
+  required double startAngle,
+  required double endAngle,
+  bool clockwise = false,
 }) {
-  if (articles <= 1 || cumulative.isEmpty) return 0;
-  final shortAxis = math.min(rxMax, ryMax);
-  var lo = 0.0;
-  var hi = cumulative.last;
-  for (var n = 0; n < 24; n++) {
-    final mid = (lo + hi) / 2;
-    final gap = mid / (articles - 1);
-    final point = _pointAtArc(dense, cumulative, mid);
-    final clearance = _ellipseScale(point, center, rxMax, ryMax) * shortAxis;
-    if (clearance > gap) {
-      lo = mid;
-    } else {
-      hi = mid;
-    }
+  var delta = endAngle - startAngle;
+  if (clockwise && delta > 0) delta -= 2 * math.pi;
+  if (!clockwise && delta < 0) delta += 2 * math.pi;
+  final arcLen = ((radiusX + radiusY) / 2) * delta.abs();
+  final samples = math.max(12, (arcLen / 0.7).ceil());
+  for (int i = 1; i <= samples; i++) {
+    final angle = startAngle + delta * i / samples;
+    _appendSample(
+      dense,
+      cumulative,
+      Offset(
+        cx + radiusX * math.cos(angle),
+        cy + radiusY * math.sin(angle),
+      ),
+    );
   }
-  return (lo + hi) / 2;
 }
 
-List<Offset> _pathWithCenterInbound({
+void _sampleGooseWave({
+  required double cx,
+  required double amplitude,
+  required double y0,
+  required int rows,
+  required double turnRadius,
+  required double rowPitch,
+  required double waveAmp,
   required List<Offset> dense,
   required List<double> cumulative,
-  required double sMax,
-  required Offset center,
-  required double rxMax,
-  required double ryMax,
 }) {
-  final path = <Offset>[];
-  for (int i = 0; i < dense.length; i++) {
-    if (cumulative[i] > sMax) break;
-    path.add(dense[i]);
+  final r = turnRadius;
+  final left = cx - amplitude + r;
+  final right = cx + amplitude - r;
+  dense.add(Offset(left, y0));
+  for (int row = 0; row < rows; row++) {
+    final y = y0 + row * rowPitch;
+    final goingRight = row.isEven;
+    final xEnd = goingRight ? right : left;
+    _appendWaveSpan(
+      dense: dense,
+      cumulative: cumulative,
+      end: Offset(xEnd, y),
+      waveAmp: waveAmp,
+    );
+    if (row == rows - 1) break;
+    final capCx = xEnd;
+    final capCy = y + rowPitch / 2;
+    _appendArc(
+      dense: dense,
+      cumulative: cumulative,
+      cx: capCx,
+      cy: capCy,
+      radiusX: r,
+      radiusY: rowPitch / 2,
+      startAngle: -math.pi / 2,
+      endAngle: math.pi / 2,
+      clockwise: !goingRight,
+    );
   }
-  final from = _pointAtArc(dense, cumulative, sMax);
-  if (path.isEmpty || (path.last - from).distance > 0.8) {
-    path.add(from);
-  }
-  final startScale = _ellipseScale(from, center, rxMax, ryMax);
-  var theta = math.atan2(
-    (from.dy - center.dy) / math.max(ryMax, 1e-6),
-    (from.dx - center.dx) / math.max(rxMax, 1e-6),
-  );
-  const inboundSamples = 28;
-  const inboundDelta = 1.05;
-  for (int j = 1; j <= inboundSamples; j++) {
-    final t = j / inboundSamples;
-    theta += inboundDelta / inboundSamples;
-    final scale = startScale * (1 - t);
-    path.add(_ellipsePoint(center, rxMax * scale, ryMax * scale, theta));
-  }
-  if ((path.last - center).distance > 0.5) {
-    path.add(center);
-  }
-  return path;
 }
 
-/// Game-of-goose elliptical spiral: start outside, wind inward.
-/// Board size grows with √n; more steps also get a slightly taller oval.
-/// The next-level token sits one regular step after the last numbered one.
+/// Smooth left–right wave: start top-left, go right, then a rounded turn
+/// down and left, down and right, and so on. The next-level token is the
+/// last step on the same path.
 CourseGooseTrack courseGooseTrack({
   required int count,
   required double width,
@@ -319,95 +306,64 @@ CourseGooseTrack courseGooseTrack({
 
   const pad = kCourseGooseBoardPad;
   const spacing = kCourseGooseMinStepSeparation;
-  const maxAspect = 1.2;
-  final aspect = (0.86 + (count - 8) * 0.007).clamp(0.86, 1.02);
-  final maxRx = math.max(spacing * 2, width / 2 - pad);
   final total = count + 1;
-  final articles = total - 1;
-  var rxMax = math.min(
-    maxRx,
-    math.max(
-      spacing * 1.6,
-      math.sqrt((total - 1) * spacing * spacing / (math.pi * aspect)),
-    ),
+  final needed = (total - 1) * spacing;
+  final turnRadius = spacing * 0.55;
+  final rowPitch = spacing * 1.45;
+  final waveAmp = 12.0;
+  final amplitude = math.max(spacing, width / 2 - pad);
+  final cx = width / 2;
+  final y0 = pad;
+  final span = math.max(
+    spacing,
+    2 * (amplitude - turnRadius) + math.pi * (rowPitch / 2),
   );
-  var ryMax = rxMax * aspect;
-  if (rxMax >= maxRx - 0.5) {
-    final ryForLength =
-        0.7 * (total - 1) * spacing * spacing / (math.pi * rxMax);
-    ryMax = math.max(ryMax, math.min(rxMax * maxAspect, ryForLength));
-  }
+  var rows = math.max(1, (needed / span).ceil());
 
   late List<Offset> dense;
   late List<double> cumulative;
-  late Offset center;
   late double height;
   var steps = <Offset>[];
-  var path = <Offset>[];
 
-  for (var attempt = 0; attempt < 24; attempt++) {
-    height = 2 * ryMax + pad * 2;
-    center = Offset(width / 2, height / 2);
-    final radialPitch = spacing / math.min(1.0, ryMax / rxMax);
+  for (var attempt = 0; attempt < 16; attempt++) {
+    height = pad * 2 + (rows - 1) * rowPitch;
     dense = <Offset>[];
     cumulative = <double>[0];
-    _sampleGooseSpiral(
-      center: center,
-      rxMax: rxMax,
-      ryMax: ryMax,
-      radialPitch: radialPitch,
+    _sampleGooseWave(
+      cx: cx,
+      amplitude: amplitude,
+      y0: y0,
+      rows: rows,
+      turnRadius: turnRadius,
+      rowPitch: rowPitch,
+      waveAmp: waveAmp,
       dense: dense,
       cumulative: cumulative,
     );
 
     if (cumulative.isEmpty || cumulative.last <= 0) break;
 
-    final sMax = articles <= 1
-        ? 0.0
-        : _sMaxMatchingCenterGap(
-            articles: articles,
-            dense: dense,
-            cumulative: cumulative,
-            center: center,
-            rxMax: rxMax,
-            ryMax: ryMax,
-          );
-    steps = [
-      for (int i = 0; i < articles; i++)
-        _pointAtArc(
-          dense,
-          cumulative,
-          articles <= 1 ? 0.0 : sMax * i / (articles - 1),
-        ),
-      center,
-    ];
-    path = _pathWithCenterInbound(
-      dense: dense,
-      cumulative: cumulative,
-      sMax: sMax,
-      center: center,
-      rxMax: rxMax,
-      ryMax: ryMax,
-    );
+    final length = cumulative.last;
+    if (length < needed && attempt < 15) {
+      rows += 1;
+      continue;
+    }
 
+    steps = [
+      for (int i = 0; i < total; i++)
+        _pointAtArc(dense, cumulative, length * i / (total - 1)),
+    ];
     if (steps.length == total && !_stepsOverlap(steps, spacing - 0.01)) {
       break;
     }
-    if (rxMax < maxRx - 0.5) {
-      rxMax = math.min(maxRx, rxMax * 1.08);
-      ryMax = math.max(ryMax, rxMax * aspect);
-    } else if (ryMax < rxMax * maxAspect - 0.5) {
-      ryMax = math.min(rxMax * maxAspect, ryMax + 12);
-    } else {
-      break;
-    }
+    rows += 1;
   }
 
   return CourseGooseTrack(
-    size: Size(width, height),
-    path: path,
+    size: Size(width, math.max(height, pad * 2 + rowPitch)),
+    path: dense,
     steps: steps,
-    center: center,
+    center: Offset(cx, height / 2),
   );
 }
 
