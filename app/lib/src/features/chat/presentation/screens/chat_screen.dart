@@ -16,6 +16,7 @@ import 'package:archipelago/src/features/chat/presentation/widgets/chat_action_b
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_message_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_pulse_bubble.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_title_bar.dart';
+import 'package:archipelago/src/features/shared/domain/user.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -40,6 +41,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   DateTime? _recordingStartedAt;
   String _recordingFilename = 'speech.m4a';
   String? _boundLanguage;
+  int? _boundUserId;
   bool _pendingFocus = false;
   int _scrollSignature = 0;
   double _keyboardInset = 0;
@@ -72,16 +74,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (widget.isCurrentTab) {
-      _syncLanguage();
-    }
+    final user = context.watch<AuthProvider>().currentUser;
+    unawaited(_syncAuthAndLanguage(user, loadList: widget.isCurrentTab));
   }
 
   @override
   void didUpdateWidget(ChatScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isCurrentTab && !oldWidget.isCurrentTab) {
-      _syncLanguage(force: true);
+      final user = context.read<AuthProvider>().currentUser;
+      unawaited(_syncAuthAndLanguage(user, loadList: true, forceLanguage: true));
     } else if (!widget.isCurrentTab && oldWidget.isCurrentTab) {
       _dismissKeyboard();
     }
@@ -360,10 +362,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  Future<void> _syncLanguage({bool force = false}) async {
-    final language =
-        context.watch<AuthProvider>().currentUser?.langLearning?.trim();
-    if (!force && language == _boundLanguage) return;
+  Future<void> _syncAuthAndLanguage(
+    User? user, {
+    required bool loadList,
+    bool forceLanguage = false,
+  }) async {
+    final userId = user?.id;
+    final language = user?.langLearning?.trim();
+    if (userId != _boundUserId) {
+      _boundUserId = userId;
+      _boundLanguage = null;
+      _composer.clear();
+      _controller.clearSession();
+    }
+    if (userId == null) {
+      _boundLanguage = null;
+      return;
+    }
+    if (!loadList) return;
+    if (!forceLanguage && language == _boundLanguage) return;
+    if (!mounted) return;
     _boundLanguage = language;
     await _controller.setLanguage(language);
   }

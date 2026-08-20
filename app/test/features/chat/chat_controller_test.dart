@@ -38,10 +38,14 @@ class _FakeChatService extends ChatService {
   Completer<AiMessageTurn>? pendingText;
   Completer<AiUserTurn>? pendingAudio;
   Completer<AiAssistantTurn>? pendingReply;
+  Completer<List<AiConversationSummary>>? pendingList;
 
   @override
   Future<List<AiConversationSummary>> listConversations(
       String languageCode) async {
+    if (pendingList != null) {
+      return pendingList!.future;
+    }
     return summaries;
   }
 
@@ -312,5 +316,76 @@ void main() {
     expect(service.textCalls, 1);
     expect(controller.active?.messages, hasLength(2));
     expect(controller.active?.messages.first.role, 'user');
+  });
+
+  test('setLanguage with the same code keeps the previous thread', () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    await controller.startConversation(ChatReplyModality.text);
+
+    await controller.setLanguage('en');
+    expect(controller.active?.messages.first.text, 'Hello there');
+    expect(controller.conversations, isNotEmpty);
+  });
+
+  test('clearSession drops the previous user thread so the next account reloads',
+      () async {
+    final service = _FakeChatService();
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    await controller.setLanguage('en');
+    await controller.startConversation(ChatReplyModality.text);
+    expect(controller.active, isNotNull);
+
+    service.summaries.clear();
+    service.summaries.add(
+      AiConversationSummary(
+        id: 99,
+        languageCode: 'en',
+        cefrLevel: 'A1',
+        title: 'Next user only',
+        updatedAt: DateTime.utc(2026, 1, 2),
+        preview: 'Next user only',
+      ),
+    );
+
+    controller.clearSession();
+    expect(controller.active, isNull);
+    expect(controller.conversations, isEmpty);
+
+    await controller.setLanguage('en');
+    expect(controller.active, isNull);
+    expect(controller.conversations, hasLength(1));
+    expect(controller.conversations.first.id, 99);
+  });
+
+  test('in-flight list results are ignored after clearSession', () async {
+    final service = _FakeChatService();
+    final pending = Completer<List<AiConversationSummary>>();
+    service.pendingList = pending;
+    final controller = ChatController(service: service);
+    addTearDown(controller.dispose);
+
+    final load = controller.setLanguage('en');
+    await Future<void>.delayed(Duration.zero);
+    controller.clearSession();
+    pending.complete([
+      AiConversationSummary(
+        id: 1,
+        languageCode: 'en',
+        cefrLevel: 'B1',
+        title: 'Stale user thread',
+        updatedAt: DateTime.utc(2026, 1, 1),
+        preview: 'Stale user thread',
+      ),
+    ]);
+    await load;
+
+    expect(controller.conversations, isEmpty);
+    expect(controller.active, isNull);
   });
 }
