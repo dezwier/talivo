@@ -1,6 +1,8 @@
 """Store and serve Chat TTS privately via the API (not public CDN JSON)."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import time
 from pathlib import Path
@@ -8,21 +10,42 @@ from typing import Optional
 
 from sqlmodel import Session
 
+from app.core.config import settings
 from app.core.exceptions import InfrastructureError, ValidationError
 from app.models.models import AiMessage
 from app.services.audio_service import (
     generate_audio_with_google_tts,
     language_has_tts_support,
 )
-from app.services.object_storage import get_object_bytes, object_storage_enabled, put_public_bytes
+from app.services.object_storage import (
+    delete_object,
+    get_object_bytes,
+    object_storage_enabled,
+    put_public_bytes,
+)
 from app.utils.assets_utils import ensure_assets_directory
 from app.utils.text_utils import strip_emojis
 
 logger = logging.getLogger(__name__)
 
 
-def chat_audio_asset_path(message_id: int) -> str:
+def legacy_public_chat_audio_path(message_id: int) -> str:
+    """Guessable CDN path used by the first chat deploy. Read/delete only."""
     return f"/assets/chat/{message_id}.mp3"
+
+
+def private_chat_audio_object_key(message_id: int) -> str:
+    """Unguessable R2 key. Chat audio must not sit at sequential /assets/ URLs."""
+    digest = hmac.new(
+        (settings.secret_key or "").encode("utf-8"),
+        f"chat-audio:{message_id}".encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+    return f"private/chat/{digest}.mp3"
+
+
+def chat_audio_asset_path(message_id: int) -> str:
+    return legacy_public_chat_audio_path(message_id)
 
 
 def _chat_audio_file_path(message_id: int) -> Path:
@@ -35,7 +58,10 @@ def _chat_audio_file_path(message_id: int) -> Path:
 
 def message_audio_bytes(message_id: int) -> Optional[bytes]:
     if object_storage_enabled():
-        return get_object_bytes(chat_audio_asset_path(message_id))
+        private = get_object_bytes(private_chat_audio_object_key(message_id))
+        if private:
+            return private
+        return get_object_bytes(legacy_public_chat_audio_path(message_id))
     path = _chat_audio_file_path(message_id)
     if path.exists():
         return path.read_bytes()
@@ -44,6 +70,8 @@ def message_audio_bytes(message_id: int) -> Optional[bytes]:
 
 def delete_message_audio(message_id: int) -> None:
     if object_storage_enabled():
+        delete_object(private_chat_audio_object_key(message_id))
+        delete_object(legacy_public_chat_audio_path(message_id))
         return
     path = _chat_audio_file_path(message_id)
     try:
@@ -80,7 +108,11 @@ def synthesize_assistant_audio(
         return False
     mtime = int(time.time())
     if object_storage_enabled():
-        put_public_bytes(chat_audio_asset_path(message.id), audio_bytes, "audio/mpeg")
+        put_public_bytes(
+            private_chat_audio_object_key(message.id),
+            audio_bytes,
+            "audio/mpeg",
+        )
     else:
         path = _chat_audio_file_path(message.id)
         try:
