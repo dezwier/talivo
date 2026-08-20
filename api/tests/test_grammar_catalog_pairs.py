@@ -1,6 +1,7 @@
 """Grammar catalog native–learning pair identity, list, import, and articles."""
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,7 @@ from app.core.database import engine
 from app.crons.jobs import grammar_articles, grammar_import
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.models.models import Concept, Language, Lemma
+from app.models.models import Concept, Language, Lemma, UserGrammar, UserGrammarReadEvent
 from app.services.admin_analytics_service.grammar import get_grammar_lemma_dimensions
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
 from app.services.grammar_catalog_service.pair import (
@@ -224,3 +225,108 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch):
         assert catalog.title == "Job title"
         assert catalog.text == "Article body"
         assert catalog.article_description == "Short EN"
+
+
+def test_overwrite_deletes_articles_tags_and_user_progress(client, test_user):
+    user, _headers = test_user
+    with Session(engine) as session:
+        _ensure_lang(session, "it", "Italian")
+        concept = Concept(user_id=user.id, term="ciao")
+        session.add(concept)
+        session.flush()
+        lemma = Lemma(concept_id=concept.id, language_code="it")
+        session.add(lemma)
+        session.flush()
+        catalog = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="morphology.articles.old",
+            description="old desc",
+            example="Ciao.",
+            cefr="A1",
+            step=1,
+            title="Old article",
+            article_description="old blurb",
+            text="old body",
+        )
+        session.add(catalog)
+        session.flush()
+        catalog_id = int(catalog.id)
+        lemma_id = int(lemma.id)
+        now = datetime.utcnow()
+        session.add(
+            GrammarCatalogLemma(
+                grammar_catalog_id=catalog_id,
+                lemma_id=lemma_id,
+                confidence_score=0.9,
+                is_primary=True,
+                native_language_code="en",
+                learning_language_code="it",
+            )
+        )
+        session.add(
+            UserGrammar(
+                user_id=int(user.id),
+                grammar_catalog_id=catalog_id,
+                is_favorite=True,
+                total_read_seconds=30,
+            )
+        )
+        session.add(
+            UserGrammarReadEvent(
+                user_id=int(user.id),
+                grammar_catalog_id=catalog_id,
+                learning_language="it",
+                started_at=now - timedelta(seconds=30),
+                ended_at=now,
+                duration_seconds=30,
+            )
+        )
+        session.commit()
+
+        status, inserted = upsert_catalog_for_pair(
+            session,
+            GrammarPair(native="en", learning="it"),
+            [(1, "morphology.articles.new", "new desc", "Ciao.", "A1")],
+            overwrite=True,
+        )
+
+        assert status == "imported"
+        assert inserted == 1
+        leftover_old = session.exec(
+            select(GrammarCatalog).where(
+                GrammarCatalog.name == "morphology.articles.old"
+            )
+        ).first()
+        assert leftover_old is None
+        assert (
+            session.exec(
+                select(GrammarCatalogLemma).where(
+                    GrammarCatalogLemma.lemma_id == lemma_id
+                )
+            ).first()
+            is None
+        )
+        assert (
+            session.exec(
+                select(UserGrammar).where(UserGrammar.user_id == int(user.id))
+            ).first()
+            is None
+        )
+        assert (
+            session.exec(
+                select(UserGrammarReadEvent).where(
+                    UserGrammarReadEvent.user_id == int(user.id)
+                )
+            ).first()
+            is None
+        )
+        replacement = session.exec(
+            select(GrammarCatalog).where(
+                GrammarCatalog.native_language_code == "en",
+                GrammarCatalog.learning_language_code == "it",
+            )
+        ).one()
+        assert replacement.name == "morphology.articles.new"
+        assert replacement.title is None
+        assert replacement.text is None

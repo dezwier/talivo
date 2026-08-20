@@ -14,6 +14,7 @@ before enabling it — it will not invent a pair.
 Options:
   --pairs / --native --learning   Required pair(s) to generate.
   --overwrite   Replace existing YAML and catalog rows for that pair.
+                Also deletes articles, lemma tags, and user article progress.
   --dry-run     Print the pair/path/prompt; do not call Gemini or write.
   --count       Target lesson count (default 100).
 """
