@@ -5,7 +5,6 @@ from sqlalchemy import and_, case, desc, func, or_
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, select
 
-from app.models.grammar_article import GrammarArticle
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
@@ -246,9 +245,9 @@ def get_grammar_feature_user_grammar_read_seconds(
     category: str | None = None,
 ) -> List[Tuple[int, int, int, int]]:
     """Per grammar_catalog row: sum of user_grammar.total_read_seconds for all rows
-    linked via grammar_article (all time), count of distinct users with
-    total_read_seconds > 0, and count of user_grammar rows with is_favorite
-    true (one per user×article locale). Same catalog filters as lemma counts.
+    (all time), count of distinct users with total_read_seconds > 0, and count of
+    user_grammar rows with is_favorite true (one per user×catalog). Same catalog
+    filters as lemma counts.
 
     Returns tuples: grammar_catalog_id, total_read_seconds, reader_count, favorite_count.
     """
@@ -258,7 +257,7 @@ def get_grammar_feature_user_grammar_read_seconds(
         category=category,
     )
 
-    ug_on = UserGrammar.grammar_article_id == GrammarArticle.id
+    ug_on = UserGrammar.grammar_catalog_id == GrammarCatalog.id
     total_sec = func.coalesce(func.sum(UserGrammar.total_read_seconds), 0).label(
         "total_read_seconds"
     )
@@ -280,10 +279,6 @@ def get_grammar_feature_user_grammar_read_seconds(
             favorite_count,
         )
         .select_from(GrammarCatalog)
-        .outerjoin(
-            GrammarArticle,
-            GrammarArticle.grammar_catalog_id == GrammarCatalog.id,
-        )
         .outerjoin(UserGrammar, ug_on)
     )
     if conditions:

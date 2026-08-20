@@ -1,0 +1,330 @@
+"""
+Generate a grammar catalog YAML + DB rows for one native–learning pair via Gemini.
+
+Writes api/assets/yaml/grammar_catalog/{native}-{learning}.yaml and upserts
+grammar_catalog through upsert_catalog_for_pair.
+
+Run from the api/ directory:
+  python -m app.crons.jobs.grammar_catalog --pairs nl-it
+  python -m app.crons.runner --job grammar_catalog
+
+The scheduled job is disabled by default. Set params.pairs (or native+learning)
+before enabling it — it will not invent a pair.
+
+Options:
+  --pairs / --native --learning   Required pair(s) to generate.
+  --overwrite   Replace existing YAML and catalog rows for that pair.
+  --dry-run     Print the pair/path/prompt; do not call Gemini or write.
+  --count       Target lesson count (default 100).
+"""
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from pathlib import Path
+from urllib.parse import urlparse
+
+from sqlmodel import Session
+
+from app.core.config import settings
+from app.core.database import engine
+from app.models.language import Language
+from app.services.grammar_catalog_service.catalog_upsert import (
+    count_catalog_for_pair,
+    upsert_catalog_for_pair,
+)
+from app.services.grammar_catalog_service.generate_prompt import (
+    build_catalog_generation_prompt,
+)
+from app.services.grammar_catalog_service.pair import GrammarPair, parse_grammar_pair_stem
+from app.services.grammar_catalog_service.yaml_io import (
+    DEFAULT_YAML_DIR,
+    catalog_entries_from_features,
+    features_from_llm_payload,
+    write_catalog_yaml,
+    yaml_path_for_pair,
+)
+from app.services.llm_service import call_gemini_api
+from app.services.platform_config import (
+    get_gemini_grammar_article_model,
+    get_gemini_grammar_article_temperature,
+)
+
+logger = logging.getLogger(__name__)
+
+_DEFAULT_COUNT = 100
+_GEMINI_TIMEOUT_SECONDS = 180
+_GEMINI_MAX_OUTPUT_TOKENS = 32768
+
+
+def _db_target_line(database_url: str) -> str:
+    if not database_url.strip():
+        return "DATABASE_URL is empty — set it to your Railway Postgres URL (e.g. in api/.env)."
+    if database_url.strip().lower().startswith("sqlite"):
+        return f"SQLite: {database_url[:60]}{'…' if len(database_url) > 60 else ''}"
+    try:
+        normalized = database_url.replace("postgresql+asyncpg://", "postgresql://")
+        p = urlparse(normalized)
+        host = p.hostname or "?"
+        name = (p.path or "").lstrip("/") or "?"
+        return f"Postgres host={host!r} database={name!r}"
+    except Exception:
+        return "DATABASE_URL set (could not parse for display)."
+
+
+def _language_name(session: Session, code: str) -> str:
+    lang = session.get(Language, code)
+    if lang is None or not lang.name:
+        raise ValueError(f"language code {code!r} is not in the languages table")
+    return str(lang.name)
+
+
+def resolve_generate_pairs(
+    *,
+    pairs: list[str] | None,
+    native: str | None,
+    learning: str | None,
+) -> list[GrammarPair]:
+    """Require explicit pair identity; do not scan existing catalogs."""
+    if pairs:
+        return [parse_grammar_pair_stem(p) for p in pairs]
+    n = (native or "").strip().lower() or None
+    t = (learning or "").strip().lower() or None
+    if n and t:
+        return [GrammarPair(native=n, learning=t)]
+    if n or t:
+        raise ValueError("both native and learning are required unless pairs is set")
+    raise ValueError(
+        "specify --pairs NATIVE-LEARNING (e.g. nl-it) or both --native and --learning"
+    )
+
+
+def _already_present(session: Session, pair: GrammarPair, yaml_path: Path) -> str | None:
+    yaml_exists = yaml_path.is_file()
+    row_count = count_catalog_for_pair(session, pair)
+    if yaml_exists and row_count > 0:
+        return (
+            f"SKIP {pair.stem}: YAML exists ({yaml_path.name}) and catalog has "
+            f"{row_count} row(s); use --overwrite"
+        )
+    if yaml_exists:
+        return f"SKIP {pair.stem}: YAML already exists at {yaml_path}; use --overwrite"
+    if row_count > 0:
+        return f"SKIP {pair.stem}: catalog already has {row_count} row(s); use --overwrite"
+    return None
+
+
+def _generate_one(
+    session: Session,
+    pair: GrammarPair,
+    *,
+    count: int,
+    overwrite: bool,
+    dry_run: bool,
+    model_name: str,
+    yaml_dir: Path,
+) -> str:
+    yaml_path = yaml_path_for_pair(pair.stem, yaml_dir)
+    if not overwrite:
+        skip = _already_present(session, pair, yaml_path)
+        if skip:
+            print(skip, flush=True)
+            return "skipped"
+
+    native_name = _language_name(session, pair.native)
+    learning_name = _language_name(session, pair.learning)
+    prompt = build_catalog_generation_prompt(
+        native_name=native_name,
+        learning_name=learning_name,
+        native_code=pair.native,
+        learning_code=pair.learning,
+        count=count,
+    )
+    print(
+        f"── {pair.stem} | N={native_name} T={learning_name} | "
+        f"count={count} | yaml={yaml_path} ──",
+        flush=True,
+    )
+    if dry_run:
+        print(f"  DRY-RUN prompt_chars={len(prompt)} (no Gemini, no write)", flush=True)
+        return "dry_run"
+
+    llm_data, usage = call_gemini_api(
+        prompt=prompt,
+        system_instruction=None,
+        model_name=model_name,
+        temperature=get_gemini_grammar_article_temperature(),
+        response_mime_type_json=True,
+        max_output_tokens=_GEMINI_MAX_OUTPUT_TOKENS,
+        timeout_seconds=_GEMINI_TIMEOUT_SECONDS,
+        log_context=f"grammar_catalog:{pair.stem}",
+    )
+    features = features_from_llm_payload(llm_data)
+    entries = catalog_entries_from_features(features, count=count, source=pair.stem)
+    try:
+        write_catalog_yaml(yaml_path, entries)
+        print(f"  wrote {yaml_path} ({len(entries)} lessons)", flush=True)
+    except OSError as exc:
+        logger.warning("Could not write YAML %s: %s", yaml_path, exc)
+        print(f"  WARN YAML write failed ({exc}); continuing with DB upsert", flush=True)
+
+    status, inserted = upsert_catalog_for_pair(
+        session,
+        pair,
+        entries,
+        overwrite=overwrite,
+    )
+    print(
+        f"  OK db {status} inserted={inserted} lessons={len(entries)} "
+        f"| tokens={usage.get('total_tokens', 0)} cost=${usage.get('cost_usd', 0):.6f}",
+        flush=True,
+    )
+    return "generated"
+
+
+def run(
+    session: Session,
+    *,
+    pairs: list[str] | None,
+    native: str | None,
+    learning: str | None,
+    overwrite: bool,
+    dry_run: bool,
+    count: int,
+    model_name: str,
+    yaml_dir: Path | None = None,
+) -> None:
+    resolved = resolve_generate_pairs(pairs=pairs, native=native, learning=learning)
+    directory = yaml_dir if yaml_dir is not None else DEFAULT_YAML_DIR
+    print(f"Using model: {model_name}", flush=True)
+    print(_db_target_line(settings.database_url), flush=True)
+    print(f"Pairs: {', '.join(p.stem for p in resolved)}", flush=True)
+    print("", flush=True)
+
+    generated = skipped = failed = dry = 0
+    for pair in resolved:
+        try:
+            result = _generate_one(
+                session,
+                pair,
+                count=count,
+                overwrite=overwrite,
+                dry_run=dry_run,
+                model_name=model_name,
+                yaml_dir=directory,
+            )
+        except Exception as exc:
+            session.rollback()
+            failed += 1
+            print(f"  ERROR {pair.stem}: {exc}", flush=True)
+            print("", flush=True)
+            continue
+        if result == "generated":
+            generated += 1
+        elif result == "skipped":
+            skipped += 1
+        else:
+            dry += 1
+        print("", flush=True)
+
+    print(
+        f"Done. generated={generated}, skipped={skipped}, dry_run={dry}, failed={failed}",
+        flush=True,
+    )
+
+
+def run_catalog_job(
+    *,
+    pairs: list[str] | None = None,
+    native: str | None = None,
+    learning: str | None = None,
+    overwrite: bool = False,
+    dry_run: bool = False,
+    count: int = _DEFAULT_COUNT,
+    model_name: str | None = None,
+    yaml_dir: Path | None = None,
+) -> int:
+    try:
+        resolve_generate_pairs(pairs=pairs, native=native, learning=learning)
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+    if count < 1:
+        print("ERROR: count must be >= 1", file=sys.stderr)
+        return 1
+    m = model_name
+    if m is None or not str(m).strip():
+        m = get_gemini_grammar_article_model()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    with Session(engine) as session:
+        run(
+            session,
+            pairs=pairs,
+            native=native.strip().lower() if native else None,
+            learning=learning.strip().lower() if learning else None,
+            overwrite=overwrite,
+            dry_run=dry_run,
+            count=count,
+            model_name=m,
+            yaml_dir=yaml_dir,
+        )
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Generate a grammar catalog YAML and DB rows for a native–learning pair"
+    )
+    parser.add_argument(
+        "--pairs",
+        nargs="*",
+        default=None,
+        metavar="NATIVE-LEARNING",
+        help="Pair stems to generate (e.g. nl-it).",
+    )
+    parser.add_argument("--native", default=None, metavar="CODE", help="Native language code.")
+    parser.add_argument(
+        "--learning",
+        default=None,
+        metavar="CODE",
+        help="Learning language code.",
+    )
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="Replace existing YAML and grammar_catalog rows for the pair.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Print what would run; do not call Gemini or write.",
+    )
+    parser.add_argument(
+        "--count",
+        type=int,
+        default=_DEFAULT_COUNT,
+        help=f"Target number of lessons (default {_DEFAULT_COUNT}).",
+    )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="Gemini model id (default: Article model / gemini-2.5-pro).",
+    )
+    args = parser.parse_args()
+    if args.pairs is not None and len(args.pairs) == 0:
+        print("ERROR: --pairs requires at least one stem (e.g. --pairs nl-it)", file=sys.stderr)
+        return 1
+    return run_catalog_job(
+        pairs=args.pairs,
+        native=args.native,
+        learning=args.learning,
+        overwrite=args.overwrite,
+        dry_run=args.dry_run,
+        count=args.count,
+        model_name=args.model,
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

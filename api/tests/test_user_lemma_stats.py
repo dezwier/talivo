@@ -9,7 +9,6 @@ from app.core.security import create_access_token
 from app.models.models import (
     Concept,
     ConceptTopic,
-    GrammarArticle,
     GrammarCatalog,
     LanguageScript,
     Lemma,
@@ -38,19 +37,14 @@ def _seed_grammar_article(session: Session, *, language_code: str) -> int:
         example="e",
         cefr="A1",
         step=1,
-    )
-    session.add(catalog)
-    session.flush()
-    article = GrammarArticle(
-        grammar_catalog_id=int(catalog.id),
-        language_code="en",
         title="T",
-        description="D",
+        article_description="D",
         text="body",
     )
-    session.add(article)
-    session.flush()
-    return int(article.id)
+    session.add(catalog)
+    session.commit()
+    session.refresh(catalog)
+    return int(catalog.id)
 
 
 def test_exercises_daily_merges_lessons_and_article_events_and_keeps_card_kind(
@@ -86,7 +80,7 @@ def test_exercises_daily_merges_lessons_and_article_events_and_keeps_card_kind(
         session.add(
             UserGrammarReadEvent(
                 user_id=user.id,
-                grammar_article_id=article_id,
+                grammar_catalog_id=article_id,
                 learning_language="en",
                 started_at=now - timedelta(minutes=50),
                 ended_at=now - timedelta(minutes=45),
@@ -134,7 +128,7 @@ def test_exercises_daily_applies_language_and_days_back_filters(client, test_use
         session.add(
             UserGrammarReadEvent(
                 user_id=user.id,
-                grammar_article_id=article_id,
+                grammar_catalog_id=article_id,
                 learning_language="es",
                 started_at=now - timedelta(minutes=12),
                 ended_at=now - timedelta(minutes=2),

@@ -1,5 +1,5 @@
 """
-Grammar catalog model — YAML-imported grammar points per native–learning pair.
+Grammar catalog model — YAML feature plus optional LLM article, per native–learning pair.
 """
 from typing import Optional
 
@@ -8,7 +8,7 @@ from sqlmodel import SQLModel, Field
 
 
 class GrammarCatalog(SQLModel, table=True):
-    """One grammar catalog entry for a native–learning pair (e.g. en-it.yaml)."""
+    """One grammar point for a native–learning pair (YAML row, optional article)."""
     __tablename__ = "grammar_catalog"
     __table_args__ = (
         UniqueConstraint(
@@ -26,6 +26,15 @@ class GrammarCatalog(SQLModel, table=True):
     # Order of this feature within the YAML file for a given pair (1..#features).
     # Backfilled from the YAML during import.
     step: Optional[int] = None
-    description: str  # Native-language blurb about this feature of the learning language.
+    description: str  # Native-language YAML blurb about this feature of the learning language.
     example: str
     cefr: str = Field(max_length=4)
+    # LLM article (native language). Empty until grammar_articles has run.
+    title: Optional[str] = None
+    article_description: Optional[str] = None
+    text: Optional[str] = None
+
+
+def catalog_has_article(feature: GrammarCatalog) -> bool:
+    """True when the LLM article body is present."""
+    return bool(str(feature.text or "").strip())

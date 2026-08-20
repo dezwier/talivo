@@ -1,18 +1,18 @@
 """
-Generate localized grammar articles from `grammar_catalog` via Gemini.
+Generate localized grammar articles onto `grammar_catalog` via Gemini.
 
 Model and temperature: platform config Article model / Article temperature; empty model → gemini-2.5-pro.
 
 Each grammar_catalog row is already a native–learning pair. For each row that
-is missing an article (or with --overwrite), the script calls Gemini once and
-stores the result in `grammar_article` (grammar_catalog_id + language_code=N).
+is missing article text (or with --overwrite), the script calls Gemini once and
+stores title, article_description, and text on that catalog row.
 
 Run from the api/ directory:
   python -m app.crons.jobs.grammar_articles
   python -m app.crons.runner --job grammar_articles
 
 Options:
-  --overwrite  When set, replaces existing `grammar_article` rows for each catalog row.
+  --overwrite  When set, replaces title/article_description/text on each catalog row.
   --pairs      Only these pair stems (e.g. en-it).
   --native     Only pairs with this native language code.
   --learning   Only pairs with this learning language code.
@@ -26,13 +26,12 @@ import sys
 from typing import Any, Optional
 from urllib.parse import urlparse
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import func, or_, select
 from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
-from app.models.grammar_article import GrammarArticle
-from app.models.grammar_catalog import GrammarCatalog
+from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
 from app.services.grammar_catalog_service.pair import (
@@ -101,6 +100,7 @@ def _fetch_features(
             GrammarCatalog.cefr,
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
+            GrammarCatalog.text,
             occurrences.label("occurrences"),
         )
         .select_from(GrammarCatalog)
@@ -114,6 +114,7 @@ def _fetch_features(
             GrammarCatalog.name,
             GrammarCatalog.description,
             GrammarCatalog.cefr,
+            GrammarCatalog.text,
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
         )
@@ -122,7 +123,7 @@ def _fetch_features(
     rows = list(session.exec(stmt).all())
     features: list[dict[str, Any]] = []
     for row in rows:
-        fid, name, desc, cefr, native, learning, occ = row
+        fid, name, desc, cefr, native, learning, text, occ = row
         features.append(
             {
                 "id": int(fid),
@@ -131,6 +132,7 @@ def _fetch_features(
                 "cefr": str(cefr or "").strip(),
                 "native_language_code": str(native or "").strip().lower(),
                 "learning_language_code": str(learning or "").strip().lower(),
+                "text": str(text or "").strip(),
                 "occurrences": int(occ or 0),
             }
         )
@@ -232,18 +234,18 @@ def run(
             flush=True,
         )
 
-        existing = session.exec(
-            select(GrammarArticle).where(GrammarArticle.grammar_catalog_id == feat["id"])
-        ).first()
+        catalog = session.get(GrammarCatalog, feat["id"])
+        if catalog is None:
+            total_failed += 1
+            print("  ERROR catalog row missing", flush=True)
+            print("", flush=True)
+            continue
 
-        if overwrite and existing is not None:
-            session.exec(
-                delete(GrammarArticle).where(GrammarArticle.grammar_catalog_id == feat["id"])
-            )
-            session.commit()
-            existing = None
+        has_article = catalog_has_article(catalog)
+        if overwrite:
+            has_article = False
 
-        if existing is not None:
+        if has_article:
             total_skipped += 1
             print("  SKIP (already exists)", flush=True)
             print("", flush=True)
@@ -287,15 +289,10 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
         desc, text, feature_title = validated
 
         try:
-            session.add(
-                GrammarArticle(
-                    grammar_catalog_id=feat["id"],
-                    language_code=n_code,
-                    description=desc,
-                    text=text,
-                    title=feature_title,
-                )
-            )
+            catalog.title = feature_title
+            catalog.article_description = desc
+            catalog.text = text
+            session.add(catalog)
             session.commit()
         except Exception as e:
             session.rollback()
@@ -365,7 +362,7 @@ def main() -> int:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Replace existing grammar_article rows for each generated catalog row.",
+        help="Replace title/article_description/text on each generated catalog row.",
     )
     parser.add_argument(
         "--pairs",

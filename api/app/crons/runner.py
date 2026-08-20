@@ -31,6 +31,7 @@ from app.services.scheduled_cron_run_service import (
 from app.crons.jobs import (
     grammar_articles,
     grammar_breakdown_prefill,
+    grammar_catalog,
     grammar_import,
     grammar_tag_lemmas,
     image_prefill,
@@ -102,6 +103,21 @@ def _run_notifications(_params: dict[str, Any]) -> int:
 def _run_trophies(_params: dict[str, Any]) -> int:
     trophies.run_scheduled()
     return 0
+
+
+def _run_grammar_catalog(params: dict[str, Any]) -> int:
+    p = _coerce_params(params)
+    count = p.get("count", 100)
+    model = p.get("model_name") or p.get("model")
+    return grammar_catalog.run_catalog_job(
+        pairs=_optional_str_list(p.get("pairs")),
+        native=_optional_str(p.get("native")),
+        learning=_optional_str(p.get("learning")),
+        overwrite=bool(p.get("overwrite", False)),
+        dry_run=bool(p.get("dry_run", False)),
+        count=int(count) if count is not None else 100,
+        model_name=str(model) if model else None,
+    )
 
 
 def _run_grammar_import(params: dict[str, Any]) -> int:
@@ -192,6 +208,7 @@ def _run_lemma_prefill(params: dict[str, Any]) -> int:
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "notifications": _run_notifications,
     "trophies": _run_trophies,
+    "grammar_catalog": _run_grammar_catalog,
     "grammar_import": _run_grammar_import,
     "grammar_tag_lemmas": _run_grammar_tag_lemmas,
     "grammar_articles": _run_grammar_articles,
@@ -281,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--job",
         metavar="ID",
-        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill, lemma_prefill, image_prefill.",
+        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_catalog, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill, lemma_prefill, image_prefill.",
     )
     args = parser.parse_args(argv)
 

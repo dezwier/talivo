@@ -1,0 +1,490 @@
+introduction.alphabet.letters_diacritics:
+  description: Kennismaking met het Litouwse alfabet van 32 letters, met speciale aandacht voor de letters
+    met diakritische tekens zoals ą, č, ę, ė, į, š, ų, ū, ž.
+  example: Ačiū, geros dienos!
+  cefr: A1
+phonology.consonants.palatalization_basics:
+  description: Een inleiding tot palatalisatie (verzachting) van medeklinkers, een sleutelkenmerk van
+    de Litouwse fonologie, vaak aangegeven door een 'i'.
+  example: Aš noriu arbatos su medumi.
+  cefr: A1
+phonology.stress.fixed_vs_mobile:
+  description: Een inleiding tot het concept van klemtoon in het Litouws, die vast of mobiel kan zijn
+    en de betekenis kan veranderen.
+  example: Pilis (kasteel) vs. pilis (je vult).
+  cefr: A1
+orthography.pronunciation.basic_vowels:
+  description: De uitspraak van de basisklinkers en het onderscheid tussen korte en lange klinkers, zoals
+    'a' versus 'o' en 'e' versus 'ė'.
+  example: Mano mama yra gera.
+  cefr: A1
+morphology.adjectives.agreement_nominative:
+  description: Bijvoeglijke naamwoorden passen zich in geslacht en getal aan het zelfstandig naamwoord
+    aan waarmee ze verbonden zijn in de nominatief.
+  example: Tai yra graži gėlė.
+  cefr: A1
+morphology.nouns.accusative_case_direct_object:
+  description: De accusatief wordt gebruikt voor het lijdend voorwerp in een zin. De uitgang van het zelfstandig
+    naamwoord verandert.
+  example: Aš matau namą.
+  cefr: A1
+morphology.nouns.gender_masculine_feminine:
+  description: Zelfstandige naamwoorden in het Litouws zijn mannelijk of vrouwelijk. Leer het geslacht
+    herkennen aan de hand van de uitgangen, zoals -as (m.) en -a (v.).
+  example: Brolis ir sesuo eina namo.
+  cefr: A1
+morphology.nouns.genitive_case_possession:
+  description: De genitief wordt gebruikt om bezit uit te drukken, vergelijkbaar met 'van de/het' of 's
+    in het Nederlands.
+  example: Tai yra mano draugo mašina.
+  cefr: A1
+morphology.nouns.locative_case_location:
+  description: De locatief wordt gebruikt om een statische locatie aan te duiden ('in', 'op', 'bij') zonder
+    voorzetsel.
+  example: Knyga yra kambaryje.
+  cefr: A1
+morphology.nouns.nominative_case:
+  description: De nominatief is de basisvorm van een zelfstandig naamwoord en wordt gebruikt voor het
+    onderwerp van de zin.
+  example: Mokytojas rašo lentoje.
+  cefr: A1
+morphology.pronouns.personal_nominative:
+  description: 'De persoonlijke voornaamwoorden in de nominatief (onderwerpsvorm): aš (ik), tu (jij),
+    jis (hij), ji (zij), mes (wij), jūs (jullie/u), jie/jos (zij).'
+  example: Mes gyvename Vilniuje.
+  cefr: A1
+morphology.verbs.present_tense_regular:
+  description: De vervoeging van regelmatige werkwoorden in de tegenwoordige tijd, gebaseerd op de drie
+    hoofdgroepen (-a, -i, -o).
+  example: Jie dirba sode.
+  cefr: A1
+morphology.verbs.to_be_present:
+  description: De vervoeging van het werkwoord 'būti' (zijn) in de tegenwoordige tijd. In tegenstelling
+    tot het Nederlands wordt het onderwerp-voornaamwoord vaak weggelaten.
+  example: Aš esu studentas, o tu esi mokinys.
+  cefr: A1
+syntax.negation.simple_ne:
+  description: De ontkenning wordt gevormd door het partikel 'ne' direct voor het werkwoord te plaatsen.
+  example: Aš nesuprantu.
+  cefr: A1
+syntax.questions.wh_words:
+  description: Basisvraagwoorden zoals 'kas' (wie/wat), 'kur' (waar), 'kada' (wanneer) en 'kodėl' (waarom).
+  example: Kur yra stotis?
+  cefr: A1
+syntax.questions.yes_no_ar:
+  description: Ja/nee-vragen worden gevormd door het vraagpartikel 'ar' aan het begin van de zin te plaatsen.
+  example: Ar tu kalbi angliškai?
+  cefr: A1
+syntax.word_order.svo:
+  description: De basiswoordvolgorde in een eenvoudige bevestigende zin is Onderwerp-Werkwoord-Object
+    (SVO), vergelijkbaar met het Nederlands.
+  example: Vaikas skaito knygą.
+  cefr: A1
+lexicon_semantics.greetings.common_phrases:
+  description: Essentiële begroetingen en beleefdheidsuitdrukkingen zoals 'Laba diena' (goedendag), 'Ačiū'
+    (dank u), en 'Prašom' (alstublieft/graag gedaan).
+  example: Laba diena, kaip sekasi?
+  cefr: A1
+lexicon_semantics.numbers.1_to_10:
+  description: De getallen van één tot tien leren tellen en gebruiken.
+  example: Mano sesuo turi du vaikus.
+  cefr: A1
+pragmatics.address.tu_vs_jus:
+  description: Het onderscheid tussen de informele 'tu' (jij) en de formele of meervoudsvorm 'Jūs' (u/jullie),
+    vergelijkbaar met 'jij' en 'u' in het Nederlands.
+  example: Ar Jūs norite kavos?
+  cefr: A1
+phonology.vowels.long_vs_short:
+  description: Het onderscheid maken tussen fonemisch lange en korte klinkers, zoals 'i' vs. 'y' en 'u'
+    vs. 'ū', wat de betekenis van een woord kan veranderen.
+  example: Būti (zijn) vs. buti (stomp zijn).
+  cefr: A2
+orthography.spelling.palatalization_i:
+  description: De letter 'i' wordt niet alleen als klinker gebruikt, maar ook om palatalisatie van de
+    voorgaande medeklinker aan te duiden wanneer deze voor een achterklinker staat.
+  example: Ačiū (uitgesproken als 'A-tsjoe').
+  cefr: A2
+morphology.adjectives.agreement_all_cases:
+  description: Bijvoeglijke naamwoorden moeten overeenkomen met het zelfstandig naamwoord in geslacht,
+    getal en naamval.
+  example: Aš matau didelį raudoną namą.
+  cefr: A2
+morphology.adjectives.comparison_comparative:
+  description: De vorming van de vergrotende trap van bijvoeglijke naamwoorden, meestal met het achtervoegsel
+    -esnis.
+  example: Šis namas yra didesnis už aną.
+  cefr: A2
+morphology.adjectives.comparison_superlative:
+  description: De vorming van de overtreffende trap van bijvoeglijke naamwoorden, meestal met het achtervoegsel
+    -iausias.
+  example: Tai yra gražiausias miestas pasaulyje.
+  cefr: A2
+morphology.nouns.dative_case_indirect_object:
+  description: De datief wordt gebruikt voor het meewerkend voorwerp ('aan' of 'voor' iemand/iets).
+  example: Aš duodu knygą draugui.
+  cefr: A2
+morphology.nouns.instrumental_case_means:
+  description: De instrumentalis wordt gebruikt om het middel ('met', 'door middel van') aan te duiden
+    waarmee een handeling wordt uitgevoerd.
+  example: Aš rašau pieštuku.
+  cefr: A2
+morphology.nouns.plural_forms:
+  description: De vorming van het meervoud van zelfstandige naamwoorden in de nominatief en accusatief.
+  example: Gatvėje stovi daug mašinų.
+  cefr: A2
+morphology.pronouns.personal_all_cases:
+  description: De verbuiging van persoonlijke voornaamwoorden in alle naamvallen (genitief, datief, accusatief,
+    etc.).
+  example: Jis manęs laukia.
+  cefr: A2
+morphology.pronouns.possessive_genitive:
+  description: Bezittelijke voornaamwoorden worden uitgedrukt met de genitiefvorm van persoonlijke voornaamwoorden
+    (mano, tavo, jo, jos) en worden niet verbogen.
+  example: Kur yra mano knyga?
+  cefr: A2
+morphology.verbs.future_tense:
+  description: De vorming van de toekomende tijd, die relatief eenvoudig is en wordt gevormd vanuit de
+    infinitief.
+  example: Rytoj aš eisiu į parduotuvę.
+  cefr: A2
+morphology.verbs.imperative_mood:
+  description: De vorming van de gebiedende wijs om bevelen of verzoeken te uiten.
+  example: Prašau, atidaryk langą.
+  cefr: A2
+morphology.verbs.past_tense_simple:
+  description: De vorming van de verleden tijd voor regelmatige werkwoorden om handelingen in het verleden
+    te beschrijven.
+  example: Vakar aš daug dirbau.
+  cefr: A2
+morphology.verbs.reflexive_verbs_basics:
+  description: Wederkerende werkwoorden worden gevormd met het achtervoegsel -si en geven aan dat de handeling
+    op het onderwerp zelf is gericht.
+  example: Aš prausiuosi kiekvieną rytą.
+  cefr: A2
+syntax.negation.genitive_of_negation:
+  description: In een ontkennende zin verandert het lijdend voorwerp van de accusatief naar de genitief.
+  example: 'Aš nematau namo (niet: namą).'
+  cefr: A2
+syntax.prepositions.case_government_simple:
+  description: Veelvoorkomende voorzetsels en de naamval die ze vereisen, zoals 'su' (+ instrumentalis)
+    en 'į' (+ accusatief).
+  example: Mes einame į parką su draugais.
+  cefr: A2
+syntax.word_order.adjective_position:
+  description: In het Litouws staat het bijvoeglijk naamwoord doorgaans vóór het zelfstandig naamwoord
+    dat het beschrijft.
+  example: Aš nusipirkau naują automobilį.
+  cefr: A2
+lexicon_semantics.diminutives.introduction:
+  description: Verkleinwoorden worden zeer frequent gebruikt om genegenheid of kleinheid uit te drukken
+    en worden gevormd met achtervoegsels zoals -elis, -ėlė, -ukas.
+  example: Mano sūnelis miega lovelėje.
+  cefr: A2
+lexicon_semantics.time.telling_time:
+  description: Leren hoe je de tijd zegt en vraagt in het Litouws.
+  example: Dabar yra trečia valanda.
+  cefr: A2
+discourse.conjunctions.basic_and_but:
+  description: Het gebruik van de basisvoegwoorden 'ir' (en) en 'bet' (maar) om zinnen en zinsdelen met
+    elkaar te verbinden.
+  example: Aš noriu kavos, bet jis nori arbatos.
+  cefr: A2
+phonology.pitch_accent.introduction:
+  description: Een inleiding tot de twee belangrijkste toonaccenten (stijgend en dalend) die de uitspraak
+    en soms de betekenis van een woord bepalen.
+  example: Kárti (ophangen) vs. kar̃ti (bitter zijn).
+  cefr: B1
+morphology.adjectives.definite_vs_indefinite:
+  description: Het onderscheid tussen onbepaalde en bepaalde vormen van bijvoeglijke naamwoorden. De bepaalde
+    vorm wordt gebruikt voor specifieke, bekende zaken.
+  example: Matau raudoną mašiną (onbepaald) vs. Raudonoji mašina yra greita (bepaald).
+  cefr: B1
+morphology.adverbs.formation_and_comparison:
+  description: Het vormen van bijwoorden van bijvoeglijke naamwoorden (vaak met -ai) en het gebruik van
+    de vergrotende en overtreffende trap.
+  example: Jis bėga greitai, bet aš bėgu greičiau.
+  cefr: B1
+morphology.nouns.vocative_case:
+  description: De vocatief wordt gebruikt om iemand direct aan te spreken. Deze naamval heeft zijn eigen
+    unieke uitgangen.
+  example: Laba diena, pone Jonai!
+  cefr: B1
+morphology.numerals.declension:
+  description: Telwoorden van één tot negen worden verbogen en moeten overeenkomen in naamval, geslacht
+    en getal met het zelfstandig naamwoord.
+  example: Kalbėjau su dviem draugais.
+  cefr: B1
+morphology.participles.past_active:
+  description: Het vormen en gebruiken van het verleden deelwoord (actief), dat een handeling beschrijft
+    die door het onderwerp in het verleden is voltooid.
+  example: Mačiau išvykusį traukinį.
+  cefr: B1
+morphology.participles.present_active:
+  description: Het vormen en gebruiken van het tegenwoordig deelwoord (actief), dat functioneert als een
+    bijvoeglijk naamwoord en een lopende handeling beschrijft.
+  example: Aš mačiau bėgantį vaiką.
+  cefr: B1
+morphology.pronouns.reflexive_savo:
+  description: Het correcte gebruik van het wederkerend bezittelijk voornaamwoord 'savo', dat altijd verwijst
+    naar het onderwerp van de zin.
+  example: Aš myliu savo mamą.
+  cefr: B1
+morphology.verbs.aspect_imperfective_perfective:
+  description: 'Het concept van werkwoordaspect: imperfectief (onvoltooide of herhaalde handeling) versus
+    perfectief (voltooide handeling), vaak gevormd met voorvoegsels.'
+  example: Aš skaičiau knygą (imperfectief) vs. Aš perskaičiau knygą (perfectief).
+  cefr: B1
+morphology.verbs.conditional_mood:
+  description: De conditionele wijs ('zou'-vorm) wordt gebruikt voor hypothetische situaties, wensen en
+    beleefde verzoeken.
+  example: Jei turėčiau pinigų, keliaučiau po pasaulį.
+  cefr: B1
+morphology.verbs.past_frequentative:
+  description: De 'past frequentative' tijd (-davo) wordt gebruikt om gewoontes of herhaalde handelingen
+    in het verleden te beschrijven ('vroeger altijd').
+  example: Vaikystėje aš dažnai skaitydavau knygas.
+  cefr: B1
+syntax.clauses.relative_kuris_kuri:
+  description: Het vormen van betrekkelijke bijzinnen met het betrekkelijk voornaamwoord 'kuris' (m.)
+    / 'kuri' (v.), dat wordt verbogen.
+  example: Vyras, kuris stovi ten, yra mano tėvas.
+  cefr: B1
+syntax.clauses.subordinate_kad:
+  description: Het voegwoord 'kad' (dat) gebruiken om bijzinnen in te leiden die een verklaring, doel
+    of resultaat uitdrukken.
+  example: Aš žinau, kad tu ateisi.
+  cefr: B1
+syntax.impersonal.third_person:
+  description: Het gebruik van de derde persoon enkelvoud van een werkwoord om onpersoonlijke of algemene
+    uitspraken te doen.
+  example: Sakoma, kad rytoj lis.
+  cefr: B1
+syntax.purpose.infinitive_construction:
+  description: De infinitief van een werkwoord wordt vaak gebruikt om een doel aan te geven, vergelijkbaar
+    met 'om te' in het Nederlands.
+  example: Aš einu į parduotuvę pirkti duonos.
+  cefr: B1
+lexicon_semantics.prepositions.complex_case_government:
+  description: Voorzetsels die, afhankelijk van de context (beweging vs. locatie), verschillende naamvallen
+    kunnen vereisen, zoals 'į' (in/naar) en 'ant' (op/op naar).
+  example: Knyga yra ant stalo (locatief) vs. Padėjau knygą ant stalo (accusatief).
+  cefr: B1
+pragmatics.requests.polite_forms:
+  description: Beleefde verzoeken formuleren met behulp van de conditionele wijs en modale werkwoorden
+    zoals 'galėti' (kunnen).
+  example: Ar galėtumėte man padėti?
+  cefr: B1
+discourse.connectors.cause_and_effect:
+  description: Het gebruik van voegwoorden zoals 'nes' (omdat), 'kadangi' (aangezien) en 'todėl' (daarom)
+    om oorzaak en gevolg aan te duiden.
+  example: Aš neinu į lauką, nes lyja.
+  cefr: B1
+phonology.pitch_accent.declension_patterns:
+  description: Begrijpen hoe het toonaccent kan verschuiven binnen een verbuigings- of vervoegingsparadigma,
+    wat een uitdaging vormt voor leerders.
+  example: Ranka (nominatief) vs. ranką (accusatief).
+  cefr: B2
+morphology.gerunds.verbal_nouns:
+  description: Het vormen en gebruiken van verbale zelfstandige naamwoorden (gerundia), meestal met de
+    uitgang -imas, om een handeling te benoemen.
+  example: Skaitymas yra mano mėgstamiausias užsiėmimas.
+  cefr: B2
+morphology.nouns.dual_number_remnants:
+  description: Het herkennen van de overblijfselen van het dualis (tweevoud) in bepaalde voornaamwoorden
+    en dialecten.
+  example: Mudu einava (wij twee gaan).
+  cefr: B2
+morphology.participles.adverbial_participles:
+  description: De 'pusdalyviai' of bijwoordelijke deelwoorden (-damas/-dama) die een gelijktijdige handeling
+    van het onderwerp beschrijven.
+  example: Eidamas gatve, jis klausėsi muzikos.
+  cefr: B2
+morphology.participles.past_passive:
+  description: Het vormen en gebruiken van het verleden deelwoord (passief), dat beschrijft dat iets 'is'
+    gedaan. Dit wordt zeer frequent gebruikt.
+  example: Durys yra uždarytos.
+  cefr: B2
+morphology.participles.present_passive:
+  description: Het vormen en gebruiken van het tegenwoordig deelwoord (passief), dat beschrijft dat iets
+    'wordt' gedaan.
+  example: Tai yra skaitoma knyga.
+  cefr: B2
+morphology.supine.purpose_of_motion:
+  description: De supinum, een speciale werkwoordsvorm op -tų, die na een werkwoord van beweging wordt
+    gebruikt om een doel aan te geven.
+  example: Jis išėjo medžių parsineštų.
+  cefr: B2
+morphology.verbs.motion_verbs_prefixed:
+  description: Werkwoorden van beweging (e.g., eiti, važiuoti) in combinatie met verschillende voorvoegsels
+    om de richting en het aspect van de beweging te specificeren.
+  example: Aš atėjau, jis išėjo, mes perėjome gatvę.
+  cefr: B2
+syntax.clauses.concessive_clauses:
+  description: Het vormen van concessieve bijzinnen (die een tegenstelling of toegeving uitdrukken) met
+    voegwoorden als 'nors' (hoewel).
+  example: Nors lijo, mes ėjome pasivaikščioti.
+  cefr: B2
+syntax.constructions.dative_absolute:
+  description: De 'dativus cum infinitivo' constructie, waarbij een datief object met een infinitief wordt
+    gebruikt om een verplichting of noodzaak uit te drukken.
+  example: Man reikia eiti namo.
+  cefr: B2
+syntax.constructions.participial_clauses:
+  description: Het gebruik van deelwoorden om bijzinnen te vervangen, wat leidt tot een beknoptere en
+    meer elegante zinsbouw.
+  example: Grįžęs namo, jis iškart nuėjo miegoti.
+  cefr: B2
+syntax.negation.double_negation:
+  description: Het correct toepassen van dubbele en meervoudige ontkenningen, wat standaard is in het
+    Litouws maar ongrammaticaal in het Nederlands.
+  example: Aš niekada nieko panašaus nemačiau.
+  cefr: B2
+syntax.reported_speech.indirect_statements:
+  description: De indirecte rede gebruiken om iemands woorden weer te geven, vaak met behulp van deelwoorden
+    in plaats van een 'kad'-bijzin.
+  example: Jis sakėsi esąs pavargęs.
+  cefr: B2
+lexicon_semantics.collocations.verb_noun:
+  description: Het leren van vaste combinaties van werkwoorden en zelfstandige naamwoorden die natuurlijk
+    klinken voor moedertaalsprekers.
+  example: Priimti sprendimą (een beslissing nemen).
+  cefr: B2
+lexicon_semantics.idioms.common_expressions:
+  description: Het begrijpen en gebruiken van veelvoorkomende idiomatische uitdrukkingen in het Litouws.
+  example: Jis mala šūdą. (Hij praat onzin.)
+  cefr: B2
+pragmatics.hedging.softening_language:
+  description: Het gebruik van woorden en uitdrukkingen ('gal', 'turbūt', 'atrodo') om een uitspraak af
+    te zwakken of onzekerheid uit te drukken.
+  example: Atrodo, kad rytoj lis.
+  cefr: B2
+discourse.emphasis.word_order_flexibility:
+  description: De flexibele woordvolgorde van het Litouws gebruiken om bepaalde zinsdelen te benadrukken
+    of om de focus te verleggen.
+  example: Knygą aš skaitau, o ne filmą žiūriu.
+  cefr: B2
+discourse.particles.modal_discourse:
+  description: Het gebruik van modale partikels zoals 'gi', 'jau', 'juk', 'bene' om de houding van de
+    spreker of de nadruk te nuanceren.
+  example: Bet juk tu sakei, kad ateisi!
+  cefr: B2
+phonology.sandhi.consonant_assimilation:
+  description: Het herkennen van assimilatie van medeklinkers op morfeem- en woordgrenzen, wat de uitspraak
+    beïnvloedt.
+  example: Iššokti (uitgesproken als 'isj-sjokti').
+  cefr: C1
+morphology.derivational.agent_nouns:
+  description: Het vormen van zelfstandige naamwoorden die een persoon aanduiden die een bepaalde handeling
+    uitvoert, met achtervoegsels als -tojas, -ėjas, -ininkas.
+  example: Mokytojas moko, statybininkas stato.
+  cefr: C1
+morphology.participles.necessitative:
+  description: Het deelwoord van noodzakelijkheid (-tinas/-tina) gebruiken om uit te drukken dat iets
+    gedaan moet worden of het waard is om gedaan te worden.
+  example: 'Šis filmas yra vertas pamatyti (arba: pamatytinas).'
+  cefr: C1
+morphology.participles.resultative:
+  description: Het gebruik van het verleden passief deelwoord om niet alleen een passieve handeling, maar
+    ook de resulterende staat aan te duiden.
+  example: Langas yra atidarytas. (Het raam is geopend / staat open.)
+  cefr: C1
+morphology.verbs.complex_prefixation:
+  description: De semantische effecten van het stapelen van meerdere voorvoegsels op één werkwoordstam,
+    wat leidt tot zeer specifieke betekenisnuances.
+  example: Kalbėti -> apkalbėti -> pasikalbėti -> išsikalbėti.
+  cefr: C1
+syntax.constructions.accusative_absolute:
+  description: De 'accusativus cum infinitivo' constructie, gebruikt na werkwoorden van waarneming en
+    mening, vergelijkbaar met het Latijn.
+  example: Aš mačiau jį ateinantį.
+  cefr: C1
+syntax.ellipsis.omission_in_context:
+  description: Het begrijpen en correct gebruiken van ellips, waarbij woorden of zinsdelen worden weggelaten
+    omdat ze uit de context duidelijk zijn.
+  example: Vienas nori kavos, kitas – arbatos.
+  cefr: C1
+syntax.impersonal.passive_constructions:
+  description: Geavanceerde passieve en onpersoonlijke constructies, inclusief het gebruik van reflexieve
+    werkwoorden in een onpersoonlijke betekenis.
+  example: Čia nerūkoma. (Hier wordt niet gerookt.)
+  cefr: C1
+syntax.word_order.complex_inversion:
+  description: Het gebruik van complexe inversies en afwijkingen van de standaardwoordvolgorde voor stilistische
+    of retorische effecten.
+  example: Sunkus buvo tas kelias.
+  cefr: C1
+lexicon_semantics.abstract_nouns.formation:
+  description: Het herkennen en vormen van abstracte zelfstandige naamwoorden met behulp van diverse achtervoegsels
+    zoals -umas, -ybė, -ystė.
+  example: Laisvė, grožis, draugystė.
+  cefr: C1
+lexicon_semantics.polysemy.subtle_meanings:
+  description: Het onderscheiden van de subtiele betekenisverschillen van polysemische woorden (woorden
+    met meerdere betekenissen) in verschillende contexten.
+  example: Eiti (lopen, gaan, passen).
+  cefr: C1
+pragmatics.irony.linguistic_cues:
+  description: Het herkennen van linguïstische en intonationele signalen die op ironie of sarcasme duiden.
+  example: Na, puikus oras pasivaikščioti! (gezegd tijdens een storm)
+  cefr: C1
+discourse.cohesion.advanced_connectors:
+  description: Het gebruik van geavanceerde verbindingswoorden en -uitdrukkingen om complexe relaties
+    in een tekst aan te geven (bv. 'vis dėlto', 'antra vertus').
+  example: Nors ir sunkiai dirbo, vis dėlto rezultatai nebuvo geri.
+  cefr: C1
+discourse.stylistics.formal_vs_informal_register:
+  description: Het onderscheiden en toepassen van verschillende registers (formeel, informeel, academisch,
+    ambtelijk) in woordkeuze en zinsbouw.
+  example: Gerbiamas pone, maloniai prašome atvykti. vs. Sveikas, gal nori užsukti?
+  cefr: C1
+phonology.pitch_accent.subtleties:
+  description: Het beheersen van de subtiele verschillen in toonaccent en hun rol in het onderscheiden
+    van minimale paren en grammaticale vormen.
+  example: Aukštas (hoog) vs. aũkštas (verdieping).
+  cefr: C2
+morphology.archaisms.historical_forms:
+  description: Het herkennen van archaïsche grammaticale vormen en woordenschat in oudere literatuur,
+    folklore of formele contexten.
+  example: Bernelis (jonge man, archaïsch).
+  cefr: C2
+morphology.derivational.complex_word_formation:
+  description: Het doorgronden van complexe en minder productieve woordvormingsprocessen, inclusief de
+    interactie tussen verschillende achter- en voorvoegsels.
+  example: Nepasitenkinimas (on-tevreden-heid).
+  cefr: C2
+syntax.constructions.genitive_absolute:
+  description: Het herkennen van de zeldzame 'genitivus absolutus' constructie, die soms in oudere of
+    poëtische teksten voorkomt.
+  example: Saulei tekant, paukščiai pradėjo čiulbėti.
+  cefr: C2
+syntax.dialects.major_variations:
+  description: Bewustzijn van de belangrijkste syntactische en morfologische verschillen tussen de Aukštaitische
+    en Samogitische dialecten.
+  example: Aukštaičių 'duona' vs. žemaičių 'douna'.
+  cefr: C2
+lexicon_semantics.etymology.word_origins:
+  description: Inzicht in de etymologie en de historische ontwikkeling van de Litouwse woordenschat, inclusief
+    de relatie met andere Indo-Europese talen.
+  example: Žodis 'sūnus' yra giminingas angliškam 'son' ir vokiškam 'Sohn'.
+  cefr: C2
+pragmatics.humor.language_play:
+  description: Het begrijpen van humor die gebaseerd is op woordspelingen, dubbelzinnigheid en cultureel
+    specifieke verwijzingen.
+  example: Kodėl višta perėjo per kelią? Kad patektų į kitą pusę.
+  cefr: C2
+pragmatics.implicature.reading_between_lines:
+  description: 'Het begrijpen van conversationele implicatuur: de onuitgesproken betekenis die wordt afgeleid
+    uit de context en de manier waarop iets wordt gezegd.'
+  example: 'A: Ar tau patiko filmas? B: Na, aktoriai buvo geri. (impliceert dat de film zelf niet goed
+    was)'
+  cefr: C2
+discourse.rhetoric.persuasive_language:
+  description: Het analyseren van retorische structuren en overtuigingstechnieken in toespraken, opiniestukken
+    en advertenties.
+  example: Argi mes leisime, kad tai įvyktų?
+  cefr: C2
+discourse.stylistics.literary_devices:
+  description: Het herkennen en analyseren van stilistische middelen zoals metaforen, alliteratie en personificatie
+    in literaire teksten.
+  example: Miškas ošė savo seną dainą.
+  cefr: C2

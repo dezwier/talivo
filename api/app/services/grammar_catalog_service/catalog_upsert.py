@@ -1,6 +1,6 @@
 """Upsert grammar catalog rows for one native–learning pair.
 
-Shared by the YAML import job and (later) a catalog-generation cron: both
+Shared by the YAML import job and the catalog-generation cron: both
 should call ``upsert_catalog_for_pair`` instead of writing table rows ad hoc.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ from app.services.grammar_catalog_service.pair import GrammarPair
 CatalogEntry = tuple[int, str, str, str, str]
 
 
-def _count_for_pair(session: Session, pair: GrammarPair) -> int:
+def count_catalog_for_pair(session: Session, pair: GrammarPair) -> int:
     stmt = (
         select(func.count())
         .select_from(GrammarCatalog)
@@ -59,7 +59,7 @@ def upsert_catalog_for_pair(
     ``imported`` (fresh or overwrite insert) or ``synced`` (update + insert).
     """
     ensure_pair_languages(session, pair)
-    existing = _count_for_pair(session, pair)
+    existing = count_catalog_for_pair(session, pair)
 
     if existing > 0 and overwrite:
         session.exec(

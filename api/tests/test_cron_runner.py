@@ -14,6 +14,14 @@ def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
     assert job.params.get("topics") == ["Vocab A1 - Nouns"]
 
 
+def test_grammar_catalog_job_is_disabled_until_pairs_are_set():
+    job = next(j for j in load_cron_config().jobs if j.id == "grammar_catalog")
+    assert job.enabled is False
+    assert job.schedule == "0 3 * * 0"
+    assert job.params.get("count") == 100
+    assert job.params.get("pairs") is None
+
+
 def test_cron_env_enabled_toggle_is_ignored(monkeypatch):
     monkeypatch.setenv("CRON_NOTIFICATIONS_ENABLED", "false")
     job = next(j for j in load_cron_config().jobs if j.id == "notifications")

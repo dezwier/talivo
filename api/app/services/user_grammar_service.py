@@ -8,8 +8,7 @@ from typing import Optional, Tuple
 
 from sqlmodel import Session, select
 
-from app.models.grammar_article import GrammarArticle
-from app.models.grammar_catalog import GrammarCatalog
+from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 
@@ -34,19 +33,22 @@ def article_read_from_row(row: UserGrammar) -> bool:
     return row.total_read_seconds >= GRAMMAR_ARTICLE_READ_SECONDS
 
 
-def _learning_language_for_article(session: Session, article: GrammarArticle) -> str:
-    """Target/learning language (grammar_catalog.learning_language_code), not article locale."""
-    catalog = session.get(GrammarCatalog, article.grammar_catalog_id)
-    if catalog is not None and catalog.learning_language_code:
-        return str(catalog.learning_language_code).strip().lower()
-    return str(article.language_code or "").strip().lower()
+def _require_catalog_article(session: Session, grammar_catalog_id: int) -> GrammarCatalog:
+    catalog = session.get(GrammarCatalog, grammar_catalog_id)
+    if catalog is None or not catalog_has_article(catalog):
+        raise ValueError("Grammar article not found")
+    return catalog
+
+
+def _learning_language_for_catalog(catalog: GrammarCatalog) -> str:
+    return str(catalog.learning_language_code or "").strip().lower()
 
 
 def _append_read_event(
     session: Session,
     *,
     user_id: int,
-    grammar_article_id: int,
+    grammar_catalog_id: int,
     learning_language: str,
     started_at: datetime,
     ended_at: datetime,
@@ -57,7 +59,7 @@ def _append_read_event(
     session.add(
         UserGrammarReadEvent(
             user_id=user_id,
-            grammar_article_id=grammar_article_id,
+            grammar_catalog_id=grammar_catalog_id,
             learning_language=learning_language,
             started_at=started_at,
             ended_at=ended_at,
@@ -71,20 +73,18 @@ def reading_start(
     session: Session,
     *,
     user_id: int,
-    grammar_article_id: int,
+    grammar_catalog_id: int,
 ) -> Tuple[UserGrammar, bool]:
     """
     Begin or continue a reading segment. Flushes a stale session_started_at if present.
     Returns (row, created).
     """
-    article = session.get(GrammarArticle, grammar_article_id)
-    if article is None:
-        raise ValueError("Grammar article not found")
+    catalog = _require_catalog_article(session, grammar_catalog_id)
 
     row = session.exec(
         select(UserGrammar).where(
             UserGrammar.user_id == user_id,
-            UserGrammar.grammar_article_id == grammar_article_id,
+            UserGrammar.grammar_catalog_id == grammar_catalog_id,
         )
     ).first()
     now = _utc_now()
@@ -92,7 +92,7 @@ def reading_start(
     if row is None:
         row = UserGrammar(
             user_id=user_id,
-            grammar_article_id=grammar_article_id,
+            grammar_catalog_id=grammar_catalog_id,
             is_favorite=False,
             total_read_seconds=0,
             session_started_at=now,
@@ -113,8 +113,8 @@ def reading_start(
             _append_read_event(
                 session,
                 user_id=user_id,
-                grammar_article_id=grammar_article_id,
-                learning_language=_learning_language_for_article(session, article),
+                grammar_catalog_id=grammar_catalog_id,
+                learning_language=_learning_language_for_catalog(catalog),
                 started_at=prev_started_at,
                 ended_at=now,
                 duration_seconds=delta,
@@ -131,13 +131,13 @@ def reading_stop(
     session: Session,
     *,
     user_id: int,
-    grammar_article_id: int,
+    grammar_catalog_id: int,
 ) -> Optional[UserGrammar]:
     """End the current segment; idempotent. Returns None if no user_grammar row exists."""
     row = session.exec(
         select(UserGrammar).where(
             UserGrammar.user_id == user_id,
-            UserGrammar.grammar_article_id == grammar_article_id,
+            UserGrammar.grammar_catalog_id == grammar_catalog_id,
         )
     ).first()
     now = _utc_now()
@@ -152,15 +152,13 @@ def reading_stop(
         now,
         GRAMMAR_READ_SEGMENT_CAP_SECONDS,
     )
-    article = session.get(GrammarArticle, grammar_article_id)
-    if article is None:
-        raise ValueError("Grammar article not found")
+    catalog = _require_catalog_article(session, grammar_catalog_id)
     row.total_read_seconds += delta
     _append_read_event(
         session,
         user_id=user_id,
-        grammar_article_id=grammar_article_id,
-        learning_language=_learning_language_for_article(session, article),
+        grammar_catalog_id=grammar_catalog_id,
+        learning_language=_learning_language_for_catalog(catalog),
         started_at=row.session_started_at,
         ended_at=now,
         duration_seconds=delta,
@@ -177,7 +175,7 @@ def set_article_read(
     session: Session,
     *,
     user_id: int,
-    grammar_article_id: int,
+    grammar_catalog_id: int,
     is_read: bool,
 ) -> Optional[UserGrammar]:
     """
@@ -185,14 +183,12 @@ def set_article_read(
     When marking unread, clears accumulated time and any open segment.
     Returns None if marking unread and no user_grammar row existed.
     """
-    article = session.get(GrammarArticle, grammar_article_id)
-    if article is None:
-        raise ValueError("Grammar article not found")
+    _require_catalog_article(session, grammar_catalog_id)
 
     row = session.exec(
         select(UserGrammar).where(
             UserGrammar.user_id == user_id,
-            UserGrammar.grammar_article_id == grammar_article_id,
+            UserGrammar.grammar_catalog_id == grammar_catalog_id,
         )
     ).first()
     now = _utc_now()
@@ -211,7 +207,7 @@ def set_article_read(
     if row is None:
         row = UserGrammar(
             user_id=user_id,
-            grammar_article_id=grammar_article_id,
+            grammar_catalog_id=grammar_catalog_id,
             is_favorite=False,
             total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
             session_started_at=None,
@@ -241,24 +237,22 @@ def set_favorite(
     session: Session,
     *,
     user_id: int,
-    grammar_article_id: int,
+    grammar_catalog_id: int,
     is_favorite: bool,
 ) -> UserGrammar:
-    article = session.get(GrammarArticle, grammar_article_id)
-    if article is None:
-        raise ValueError("Grammar article not found")
+    _require_catalog_article(session, grammar_catalog_id)
 
     row = session.exec(
         select(UserGrammar).where(
             UserGrammar.user_id == user_id,
-            UserGrammar.grammar_article_id == grammar_article_id,
+            UserGrammar.grammar_catalog_id == grammar_catalog_id,
         )
     ).first()
     now = _utc_now()
     if row is None:
         row = UserGrammar(
             user_id=user_id,
-            grammar_article_id=grammar_article_id,
+            grammar_catalog_id=grammar_catalog_id,
             is_favorite=is_favorite,
             total_read_seconds=0,
             session_started_at=None,
@@ -275,18 +269,22 @@ def set_favorite(
     return row
 
 
-def user_grammar_map_for_articles(
+def user_grammar_map_for_catalogs(
     session: Session,
     *,
     user_id: int,
-    grammar_article_ids: list[int],
+    grammar_catalog_ids: list[int],
 ) -> dict[int, UserGrammar]:
-    if not grammar_article_ids:
+    if not grammar_catalog_ids:
         return {}
     rows = session.exec(
         select(UserGrammar).where(
             UserGrammar.user_id == user_id,
-            UserGrammar.grammar_article_id.in_(grammar_article_ids),
+            UserGrammar.grammar_catalog_id.in_(grammar_catalog_ids),
         )
     ).all()
-    return {int(r.grammar_article_id): r for r in rows}
+    return {int(r.grammar_catalog_id): r for r in rows}
+
+
+# Older name used by call sites during the article-table era.
+user_grammar_map_for_articles = user_grammar_map_for_catalogs

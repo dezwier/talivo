@@ -32,34 +32,13 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
 from app.services.grammar_catalog_service.pair import GrammarPair, parse_grammar_pair_stem
+from app.services.grammar_catalog_service.yaml_io import DEFAULT_YAML_DIR, parse_catalog_mapping
 
-_API_ROOT = Path(__file__).resolve().parent.parent.parent.parent
-_DEFAULT_YAML_DIR = _API_ROOT / "assets" / "yaml" / "grammar_catalog"
-_REQUIRED_ENTRY_KEYS = frozenset({"description", "example", "cefr"})
+_DEFAULT_YAML_DIR = DEFAULT_YAML_DIR
 
 
 def _parse_entries(raw: object, path: Path) -> list[tuple[int, str, str, str, str]]:
-    if not isinstance(raw, dict):
-        raise ValueError(f"{path}: root must be a mapping, got {type(raw).__name__}")
-    out: list[tuple[int, str, str, str, str]] = []
-    for step, (name, payload) in enumerate(raw.items(), start=1):
-        if not isinstance(name, str):
-            raise ValueError(f"{path}: key must be str, got {type(name).__name__}")
-        if not isinstance(payload, dict):
-            raise ValueError(f"{path}: entry {name!r} must be a mapping")
-        missing = _REQUIRED_ENTRY_KEYS - payload.keys()
-        if missing:
-            raise ValueError(f"{path}: entry {name!r} missing keys: {sorted(missing)}")
-        desc = payload["description"]
-        ex = payload["example"]
-        cefr = payload["cefr"]
-        if not isinstance(desc, str) or not isinstance(ex, str) or not isinstance(cefr, str):
-            raise ValueError(f"{path}: entry {name!r} description/example/cefr must be strings")
-        cefr_norm = cefr.strip()
-        if len(cefr_norm) > 4:
-            raise ValueError(f"{path}: entry {name!r} cefr longer than 4 chars: {cefr_norm!r}")
-        out.append((step, name, desc, ex, cefr_norm))
-    return out
+    return parse_catalog_mapping(raw, source=str(path))
 
 
 def _pair_from_path(path: Path) -> GrammarPair:

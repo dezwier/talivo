@@ -8,7 +8,6 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import grammar_articles, grammar_import
-from app.models.grammar_article import GrammarArticle
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.models import Concept, Language, Lemma
@@ -67,15 +66,10 @@ def test_upsert_catalog_for_pair_and_list_is_pair_scoped(client, test_user):
                 GrammarCatalog.name == "morphology.articles.en",
             )
         ).one()
-        session.add(
-            GrammarArticle(
-                grammar_catalog_id=int(en_cat.id),
-                language_code="en",
-                title="Articles",
-                description="LLM article blurb",
-                text="body",
-            )
-        )
+        en_cat.title = "Articles"
+        en_cat.article_description = "LLM article blurb"
+        en_cat.text = "body"
+        session.add(en_cat)
         session.commit()
 
     en_it = client.get(
@@ -129,6 +123,9 @@ def test_dictionary_badges_skip_tags_for_other_native(client, test_user):
             example="e",
             cefr="A1",
             step=1,
+            title="English articles",
+            article_description="d",
+            text="body",
         )
         nl_cat = GrammarCatalog(
             native_language_code="nl",
@@ -138,28 +135,13 @@ def test_dictionary_badges_skip_tags_for_other_native(client, test_user):
             example="e",
             cefr="A1",
             step=1,
+            title="Nederlandse lidwoorden",
+            article_description="d",
+            text="body",
         )
         session.add(en_cat)
         session.add(nl_cat)
         session.flush()
-        session.add(
-            GrammarArticle(
-                grammar_catalog_id=int(en_cat.id),
-                language_code="en",
-                title="English articles",
-                description="d",
-                text="body",
-            )
-        )
-        session.add(
-            GrammarArticle(
-                grammar_catalog_id=int(nl_cat.id),
-                language_code="nl",
-                title="Nederlandse lidwoorden",
-                description="d",
-                text="body",
-            )
-        )
         session.add(
             GrammarCatalogLemma(
                 grammar_catalog_id=int(en_cat.id),
@@ -237,10 +219,8 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch):
         )
 
     with Session(engine) as session:
-        article = session.exec(
-            select(GrammarArticle).where(GrammarArticle.grammar_catalog_id == catalog_id)
-        ).first()
-        assert article is not None
-        assert article.language_code == "en"
-        assert article.title == "Job title"
-        assert article.text == "Article body"
+        catalog = session.get(GrammarCatalog, catalog_id)
+        assert catalog is not None
+        assert catalog.title == "Job title"
+        assert catalog.text == "Article body"
+        assert catalog.article_description == "Short EN"

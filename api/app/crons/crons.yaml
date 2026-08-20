@@ -20,6 +20,17 @@ jobs:
     schedule: "15 0 * * *"
     params: {}
 
+  - id: grammar_catalog
+    enabled: false
+    schedule: "0 3 * * 0"
+    params:
+      overwrite: false
+      pairs: null
+      native: null
+      learning: null
+      count: 100
+      dry_run: false
+
   - id: grammar_import
     enabled: false
     schedule: "0 4 * * 0"
