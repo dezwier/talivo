@@ -38,7 +38,6 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   /// True only after the initial load started in _performInitialLoad has completed (success or error).
   /// Until then we show empty/loading so we never display items from any other load.
   bool _initialLoadCompleted = false;
-  bool _isDictionaryScrolling = false;
   bool _isLanguageSwitchInProgress = false;
   bool _suppressGenerateFabDuringSwitch = false;
   final UserLanguageSwitchCoordinator _languageSwitchCoordinator =
@@ -59,6 +58,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   final GlobalKey _topicDecksTitleKey = GlobalKey();
   final GlobalKey _cardsSectionKey = GlobalKey();
   bool _showCardsHubFabs = false;
+  final ValueNotifier<double> _fabOpacity = ValueNotifier(1.0);
+  final Set<int> _revealedHubCardIds = <int>{};
   final CardsFilterSheetPrefsStore _cardsFilterPrefsStore =
       CardsFilterSheetPrefsStore();
 
@@ -618,6 +619,7 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     Provider.of<PendingCardsRefreshBridge>(context, listen: false)
         .onConceptReady = null;
     _scrollController.dispose();
+    _fabOpacity.dispose();
     _controller.dispose();
     _hubListSpacing.dispose();
     super.dispose();
@@ -735,12 +737,10 @@ class DictionaryScreenState extends State<DictionaryScreen> {
   void startDictionaryTutorial() => _startDictionaryTutorial();
 
   void _onScroll() {
-    _updateCardsHubFabVisibility();
-    // Cancel previous timer
-    _scrollDebounceTimer?.cancel();
-
     // Debounce scroll events to reduce CPU usage
+    _scrollDebounceTimer?.cancel();
     _scrollDebounceTimer = Timer(const Duration(milliseconds: 200), () {
+      _updateCardsHubFabVisibility();
       if (!_hasPerformedConceptLoad) return;
       if (_scrollController.position.pixels >=
           _scrollController.position.maxScrollExtent * 0.8) {
@@ -749,13 +749,23 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     });
   }
 
+  void _refreshFabOpacity() {
+    final next = widget.compactHubLayout && !_showCardsHubFabs
+        ? 0.0
+        : (_suppressGenerateFabDuringSwitch ? 0.0 : 1.0);
+    if (_fabOpacity.value != next) {
+      _fabOpacity.value = next;
+    }
+  }
+
   void _updateCardsHubFabVisibility() {
     if (!widget.compactHubLayout || !widget.showTopicDeckStrip) return;
     if (!_scrollController.hasClients) return;
     final ctx = _cardsSectionKey.currentContext;
     if (ctx == null) {
       if (_showCardsHubFabs) {
-        _updateDictionaryScreenState(() => _showCardsHubFabs = false);
+        _showCardsHubFabs = false;
+        _refreshFabOpacity();
       }
       return;
     }
@@ -771,7 +781,8 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     // viewport (topic decks have scrolled off).
     final reached = cardsTop <= viewportTop + 12;
     if (reached != _showCardsHubFabs) {
-      _updateDictionaryScreenState(() => _showCardsHubFabs = reached);
+      _showCardsHubFabs = reached;
+      _refreshFabOpacity();
     }
   }
 

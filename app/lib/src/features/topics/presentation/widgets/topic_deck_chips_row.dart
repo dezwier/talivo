@@ -25,6 +25,9 @@ class TopicDeckChipsRow extends StatelessWidget {
   static const double iconSize = 26;
   static const int twoRowMinTopicCount = 4;
 
+  /// Optional widgets placed immediately after the title (e.g. Filters).
+  final List<Widget> titleActions;
+
   /// Optional key on the "Topic decks" header, used to scroll back to this row.
   final Key? titleKey;
 
@@ -38,59 +41,73 @@ class TopicDeckChipsRow extends StatelessWidget {
     required this.onTopicPressed,
     this.onTopicLongPressed,
     required this.onManagePressed,
+    this.titleActions = const [],
     this.titleKey,
   });
 
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      return Center(
-        key: titleKey,
-        child: const Padding(
-          padding: EdgeInsets.symmetric(vertical: 16.0),
-          child: SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 1.5),
-          ),
-        ),
-      );
-    }
-
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context)!;
     final selectedGreen = AppSnackbar.successBackground;
+
+    Widget headerRow() {
+      return Row(
+        key: titleKey,
+        children: [
+          Icon(
+            Icons.school_outlined,
+            size: 20,
+            color: theme.colorScheme.onSurface,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            l10n.navTopicIslands,
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: theme.colorScheme.onSurface,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          for (final action in titleActions) ...[
+            const SizedBox(width: 10),
+            action,
+          ],
+          const Spacer(),
+          _ManageButton(
+            label: l10n.commonManageButton,
+            enabled: enabled,
+            onPressed: onManagePressed,
+            selectedGreen: selectedGreen,
+          ),
+        ],
+      );
+    }
+
+    if (isLoading) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          headerRow(),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16.0),
+            child: Center(
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 1.5),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          key: titleKey,
-          children: [
-            Icon(
-              Icons.school_outlined,
-              size: 20,
-              color: theme.colorScheme.onSurface,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                l10n.navTopicIslands,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            _ManageButton(
-              label: l10n.commonManageButton,
-              enabled: enabled,
-              onPressed: onManagePressed,
-              selectedGreen: selectedGreen,
-            ),
-          ],
-        ),
+        headerRow(),
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {

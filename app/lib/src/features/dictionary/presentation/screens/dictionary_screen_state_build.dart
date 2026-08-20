@@ -123,21 +123,14 @@ extension _DictionaryScreenStateBuild on DictionaryScreenState {
           onCardsSectionVisible: _ensureConceptLoadStarted,
           showLanguageSwitchIndicator: _isLanguageSwitchInProgress,
           displayItemsOverride: compact ? _hubDisplayItems() : mergedItems,
-          fabOpacity: compact && !_showCardsHubFabs
-              ? 0.0
-              : (_suppressGenerateFabDuringSwitch
-                  ? 0.0
-                  : (_isDictionaryScrolling ? 0.5 : 1.0)),
-          onScrollActivityChanged: (isScrolling) {
-            if (!mounted || _isDictionaryScrolling == isScrolling) return;
-            _updateDictionaryScreenState(
-              () => _isDictionaryScrolling = isScrolling,
-            );
-          },
+          fabOpacityListenable: _fabOpacity,
           flashcardsTestingMode: _cardsTestingLayout,
           onFlashcardStackModePressed:
               compact && isLoggedIn ? _toggleCardsFlashcardTestingMode : null,
           itemBuilder: (item, _) => DeferredVisible(
+            key: ValueKey<int>(item.conceptId),
+            initiallyVisible: _revealedHubCardIds.contains(item.conceptId),
+            onBecameVisible: () => _revealedHubCardIds.add(item.conceptId),
             placeholder: const DictionaryCardDeferredPlaceholder(),
             builder: (context) => _buildDictionaryItem(
               item,
