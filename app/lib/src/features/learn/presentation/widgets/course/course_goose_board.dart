@@ -34,53 +34,49 @@ class CourseGooseBoard extends StatelessWidget {
   Widget build(BuildContext context) {
     final legend = courseLegendCategories(features);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Opacity(
-                opacity: 0.22,
-                child: Transform.scale(
-                  scale: 1.12,
+    return ClipRect(
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.22,
+              child: Transform.scale(
+                scale: 1.12,
+                alignment: const Alignment(0.0, -0.55),
+                child: Image.asset(
+                  _backgroundAsset,
+                  fit: BoxFit.cover,
                   alignment: const Alignment(0.0, -0.55),
-                  child: Image.asset(
-                    _backgroundAsset,
-                    fit: BoxFit.cover,
-                    alignment: const Alignment(0.0, -0.55),
-                  ),
                 ),
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(6, 2, 6, 0),
-                  child: _CourseGoosePathView(
-                    features: features,
-                    locked: locked,
-                    isCurrentLevel: isCurrentLevel,
-                    currentFeatureId: currentFeatureId,
-                    selectedFeatureId: selectedFeatureId,
-                    nextCefr: nextCefr,
-                    onOpen: onOpen,
-                    onLockedTap: onLockedTap,
-                    onNextLevelLockedTap: onNextLevelLockedTap,
-                  ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 2, 6, 0),
+                child: _CourseGoosePathView(
+                  features: features,
+                  locked: locked,
+                  isCurrentLevel: isCurrentLevel,
+                  currentFeatureId: currentFeatureId,
+                  selectedFeatureId: selectedFeatureId,
+                  nextCefr: nextCefr,
+                  onOpen: onOpen,
+                  onLockedTap: onLockedTap,
+                  onNextLevelLockedTap: onNextLevelLockedTap,
                 ),
-                if (legend.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                    child: _CourseCategoryLegend(categories: legend),
-                  ),
-              ],
-            ),
-          ],
-        ),
+              ),
+              if (legend.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                  child: _CourseCategoryLegend(categories: legend),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -297,15 +293,9 @@ class _CourseGooseStep extends StatelessWidget {
     final size = isHere ? kCourseGooseCurrentStepSize : kCourseGooseStepSize;
     final highlight = Color.lerp(fill, Colors.white, faded ? 0.08 : 0.22)!;
     final shade = Color.lerp(fill, Colors.black, faded ? 0.03 : 0.07)!;
-    final isRead = feature.articleRead;
     final Color ring;
     final double ringWidth;
-    if (isRead) {
-      ring = faded
-          ? _wash(kCourseGooseReadSage, washToward, 0.45)
-          : kCourseGooseReadSage;
-      ringWidth = 1;
-    } else if (isHere) {
+    if (isHere) {
       ring = kCourseGooseCurrentGold;
       ringWidth = 2;
     } else if (isSelected) {
