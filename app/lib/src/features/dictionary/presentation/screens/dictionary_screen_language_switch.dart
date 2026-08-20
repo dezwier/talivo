@@ -88,6 +88,7 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
                   _controller.getEffectiveLearningScriptCodes()!,
                 );
     });
+    _refreshFabOpacity();
   }
 
   Future<void> _runAtomicLanguageSwitch({
@@ -152,5 +153,6 @@ extension _DictionaryScreenLanguageSwitch on DictionaryScreenState {
     _updateDictionaryScreenState(
       () => _suppressGenerateFabDuringSwitch = false,
     );
+    _refreshFabOpacity();
   }
 }

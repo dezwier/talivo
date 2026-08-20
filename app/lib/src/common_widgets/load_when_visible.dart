@@ -60,17 +60,22 @@ class _LoadWhenVisibleState extends State<LoadWhenVisible> {
 }
 
 /// Builds [builder] the first time this widget is in (or near) the viewport.
-/// Keeps the built child afterwards so scrolling back is cheap.
+/// Once shown, [initiallyVisible] / [onBecameVisible] keep later remounts on
+/// the real child so sliver layout does not jump from a short placeholder.
 class DeferredVisible extends StatefulWidget {
   final WidgetBuilder builder;
   final Widget placeholder;
   final double prefetchMargin;
+  final bool initiallyVisible;
+  final VoidCallback? onBecameVisible;
 
   const DeferredVisible({
     super.key,
     required this.builder,
     required this.placeholder,
     this.prefetchMargin = 120,
+    this.initiallyVisible = false,
+    this.onBecameVisible,
   });
 
   @override
@@ -78,7 +83,7 @@ class DeferredVisible extends StatefulWidget {
 }
 
 class _DeferredVisibleState extends State<DeferredVisible> {
-  bool _visible = false;
+  late bool _visible = widget.initiallyVisible;
   ScrollPosition? _position;
 
   @override
@@ -90,7 +95,17 @@ class _DeferredVisibleState extends State<DeferredVisible> {
       _position = position;
       _position?.addListener(_check);
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+    if (!_visible) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+    }
+  }
+
+  @override
+  void didUpdateWidget(DeferredVisible oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initiallyVisible && !_visible) {
+      _visible = true;
+    }
   }
 
   @override
@@ -110,6 +125,7 @@ class _DeferredVisibleState extends State<DeferredVisible> {
     }
     if (!_isInPrefetchRange(context, widget.prefetchMargin)) return;
     setState(() => _visible = true);
+    widget.onBecameVisible?.call();
   }
 
   @override

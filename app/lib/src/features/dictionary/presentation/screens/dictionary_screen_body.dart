@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -51,7 +52,8 @@ class DictionaryScreenBody extends StatelessWidget {
   final VoidCallback? onCardsSectionVisible;
 
   /// Opacity used to fade FABs while list is scrolling.
-  final double fabOpacity;
+  /// A listenable so FAB fades do not rebuild the card slivers.
+  final ValueListenable<double> fabOpacityListenable;
 
   /// Notifies parent when user starts/stops scrolling.
   final ValueChanged<bool>? onScrollActivityChanged;
@@ -91,7 +93,7 @@ class DictionaryScreenBody extends StatelessWidget {
     this.conceptsLoadStarted = true,
     this.conceptsLoadCompleted = true,
     this.onCardsSectionVisible,
-    this.fabOpacity = 1.0,
+    required this.fabOpacityListenable,
     this.onScrollActivityChanged,
     this.flashcardsTestingMode = false,
     this.onFlashcardStackModePressed,
@@ -147,7 +149,7 @@ class DictionaryScreenBody extends StatelessWidget {
                 },
                 child: CustomScrollView(
                   controller: scrollController,
-                  cacheExtent: 200,
+                  cacheExtent: 250,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
                     if (!compactHubLayout) ...[
@@ -294,10 +296,20 @@ class DictionaryScreenBody extends StatelessWidget {
                                 delegate: SliverChildBuilderDelegate(
                                   (context, index) {
                                     final item = items[index];
-                                    return itemBuilder(item, index == 0);
+                                    return KeyedSubtree(
+                                      key: ValueKey<int>(item.conceptId),
+                                      child: itemBuilder(item, index == 0),
+                                    );
                                   },
                                   childCount: items.length,
                                   addAutomaticKeepAlives: false,
+                                  findChildIndexCallback: (key) {
+                                    if (key is! ValueKey<int>) return null;
+                                    final index = items.indexWhere(
+                                      (item) => item.conceptId == key.value,
+                                    );
+                                    return index < 0 ? null : index;
+                                  },
                                 ),
                               ),
                               hasItems: items.isNotEmpty,
@@ -392,20 +404,25 @@ class DictionaryScreenBody extends StatelessWidget {
             Positioned(
               right: 12,
               bottom: MediaQuery.of(context).padding.bottom + 12,
-              child: IgnorePointer(
-                ignoring: fabOpacity <= 0,
-                child: AnimatedOpacity(
-                  opacity: fabOpacity.clamp(0.0, 1.0),
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeInOut,
-                  child: DictionaryFabButtons(
+              child: ValueListenableBuilder<double>(
+                valueListenable: fabOpacityListenable,
+                builder: (context, fabOpacity, child) {
+                  return IgnorePointer(
+                    ignoring: fabOpacity <= 0,
+                    child: Opacity(
+                      opacity: fabOpacity.clamp(0.0, 1.0),
+                      child: child,
+                    ),
+                  );
+                },
+                child: DictionaryFabButtons(
                     filterButtonKey: filterButtonKey,
                     exportButtonKey: tutorialExportKey,
                     onFilteringPressed: onFilterPressed,
-                    showFilterFab: isLoggedIn && onFilterPressed != null,
-                    showFlashcardStackFab: compactHubLayout &&
+                    showFilterFab: !compactHubLayout &&
                         isLoggedIn &&
-                        onFlashcardStackModePressed != null,
+                        onFilterPressed != null,
+                    showFlashcardStackFab: false,
                     flashcardsTestingMode: flashcardsTestingMode,
                     onFlashcardStackModePressed: onFlashcardStackModePressed,
                     flashcardStackFabLearningTooltip:
@@ -416,7 +433,6 @@ class DictionaryScreenBody extends StatelessWidget {
                     onBackToTopPressed: onBackToTopPressed,
                     isLoadingExport: isLoadingExport,
                   ),
-                ),
               ),
             ),
           ],
