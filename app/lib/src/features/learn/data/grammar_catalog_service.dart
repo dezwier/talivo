@@ -38,6 +38,23 @@ class GrammarCatalogFeature {
       articleFavorite: json['article_favorite'] as bool? ?? false,
     );
   }
+
+  GrammarCatalogFeature copyWith({
+    bool? articleRead,
+    bool? articleFavorite,
+  }) {
+    return GrammarCatalogFeature(
+      id: id,
+      name: name,
+      articleTitle: articleTitle,
+      articleDescription: articleDescription,
+      cefr: cefr,
+      lemmaCount: lemmaCount,
+      step: step,
+      articleRead: articleRead ?? this.articleRead,
+      articleFavorite: articleFavorite ?? this.articleFavorite,
+    );
+  }
 }
 
 class GrammarTaggedLemma {
@@ -118,8 +135,8 @@ class GrammarArticle {
 }
 
 class GrammarCatalogService {
-  static final Map<String, Future<List<GrammarCatalogFeature>>> _featuresInFlight =
-      {};
+  static final Map<String, Future<List<GrammarCatalogFeature>>>
+      _featuresInFlight = {};
 
   static String _featuresKey(String learning, String native) =>
       '${learning.trim().toLowerCase()}|${native.trim().toLowerCase()}';
@@ -140,8 +157,7 @@ class GrammarCatalogService {
         final data = await ApiClient().get(
           '/grammar-catalog',
           queryParameters: {
-            'learning_language_code':
-                learningLanguageCode.trim().toLowerCase(),
+            'learning_language_code': learningLanguageCode.trim().toLowerCase(),
             'native_language_code': nativeLanguageCode.trim().toLowerCase(),
           },
         ) as Map<String, dynamic>;

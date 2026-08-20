@@ -66,7 +66,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutGuideDrawerDescription =>
-      'This is where you explore the language itself: pronunciation, writing, grammar, vocabulary patterns, and how people actually use it. Read short articles at your own pace, grouped by topic or CEFR level.';
+      'Course is a CEFR path of short articles on pronunciation, writing, grammar, meaning, and usage. Finish a level to unlock the next. Open the catalog anytime to browse by topic or CEFR.';
 
   @override
   String get aboutHowItWorks => 'How It Works';
@@ -1264,6 +1264,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Short articles on sounds, writing, grammar, meaning, and how the language is used.';
 
   @override
+  String get courseScreenDescription =>
+      'Follow the CEFR path and read articles one step at a time. Open the catalog anytime to browse freely.';
+
+  @override
+  String get courseOpenCatalog => 'Catalog';
+
+  @override
+  String courseLevelLocked(String level, String nextLevel) {
+    return 'Finish $level to unlock $nextLevel';
+  }
+
+  @override
+  String courseLevelProgress(int read, int total) {
+    return '$read/$total';
+  }
+
+  @override
   String get guideCatalogEmpty => 'No articles for this language yet.';
 
   @override
@@ -1394,6 +1411,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get navGuide => 'Guide';
+
+  @override
+  String get navCourse => 'Course';
 
   @override
   String get navChat => 'Chat';

@@ -66,7 +66,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get aboutGuideDrawerDescription =>
-      'Hier verken je de taal zelf: uitspraak, schrift, grammatica, woordenschatpatronen en hoe mensen de taal écht gebruiken. Korte artikelen in je eigen tempo, gegroepeerd per onderwerp of CEFR-niveau.';
+      'Cursus is een CEFR-pad met korte artikelen over uitspraak, schrift, grammatica, betekenis en taalgebruik. Rond een niveau af om het volgende te ontgrendelen. Open wanneer je wilt de catalogus om te bladeren per onderwerp of CEFR.';
 
   @override
   String get aboutHowItWorks => 'Hoe het werkt';
@@ -1264,6 +1264,23 @@ class AppLocalizationsNl extends AppLocalizations {
       'Korte artikelen over klanken, schrift, grammatica, betekenis en taalgebruik.';
 
   @override
+  String get courseScreenDescription =>
+      'Volg het CEFR-pad en lees artikelen stap voor stap. Open wanneer je wilt de catalogus om vrij te bladeren.';
+
+  @override
+  String get courseOpenCatalog => 'Catalogus';
+
+  @override
+  String courseLevelLocked(String level, String nextLevel) {
+    return 'Rond $level af om $nextLevel te ontgrendelen';
+  }
+
+  @override
+  String courseLevelProgress(int read, int total) {
+    return '$read/$total';
+  }
+
+  @override
   String get guideCatalogEmpty => 'Nog geen artikelen voor deze taal.';
 
   @override
@@ -1394,6 +1411,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get navGuide => 'Gids';
+
+  @override
+  String get navCourse => 'Cursus';
 
   @override
   String get navChat => 'Chat';

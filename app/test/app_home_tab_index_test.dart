@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/app_home_tab_index.dart';
 
 void main() {
-  test('Guide sits between Cards and Chat', () {
+  test('Course tab index sits between Cards and Chat', () {
     expect(AppHomeTabIndex.cards, 0);
     expect(AppHomeTabIndex.guide, 1);
     expect(AppHomeTabIndex.chat, 2);

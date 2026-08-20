@@ -66,7 +66,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get aboutGuideDrawerDescription =>
-      'Aquí exploras el idioma en sí: pronunciación, escritura, gramática, patrones de vocabulario y cómo se usa de verdad. Artículos cortos a tu ritmo, agrupados por tema o nivel MCER.';
+      'Curso es un recorrido MCER de artículos cortos sobre pronunciación, escritura, gramática, significado y uso. Termina un nivel para desbloquear el siguiente. Abre el catálogo cuando quieras para explorar por tema o MCER.';
 
   @override
   String get aboutHowItWorks => 'Cómo funciona';
@@ -1272,6 +1272,23 @@ class AppLocalizationsEs extends AppLocalizations {
       'Artículos breves sobre sonidos, escritura, gramática, significado y uso del idioma.';
 
   @override
+  String get courseScreenDescription =>
+      'Sigue el recorrido MCER y lee los artículos paso a paso. Abre el catálogo cuando quieras para explorar libremente.';
+
+  @override
+  String get courseOpenCatalog => 'Catálogo';
+
+  @override
+  String courseLevelLocked(String level, String nextLevel) {
+    return 'Termina $level para desbloquear $nextLevel';
+  }
+
+  @override
+  String courseLevelProgress(int read, int total) {
+    return '$read/$total';
+  }
+
+  @override
   String get guideCatalogEmpty => 'Aún no hay artículos para este idioma.';
 
   @override
@@ -1403,6 +1420,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get navGuide => 'Guía';
+
+  @override
+  String get navCourse => 'Curso';
 
   @override
   String get navChat => 'Chat';

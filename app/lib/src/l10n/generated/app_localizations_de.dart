@@ -66,7 +66,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get aboutGuideDrawerDescription =>
-      'Hier erkunden Sie die Sprache selbst: Aussprache, Schrift, Grammatik, Wortschatzmuster und den tatsächlichen Sprachgebrauch. Kurze Artikel in Ihrem Tempo, nach Thema oder CEFR-Niveau gruppiert.';
+      'Course ist ein CEFR-Pfad mit kurzen Artikeln zu Aussprache, Schrift, Grammatik, Bedeutung und Sprachgebrauch. Schließen Sie ein Niveau ab, um das nächste freizuschalten. Öffnen Sie jederzeit den Katalog, um nach Thema oder CEFR zu stöbern.';
 
   @override
   String get aboutHowItWorks => 'Wie es funktioniert';
@@ -1280,6 +1280,23 @@ class AppLocalizationsDe extends AppLocalizations {
       'Kurze Artikel zu Lauten, Schrift, Grammatik, Bedeutung und Sprachgebrauch.';
 
   @override
+  String get courseScreenDescription =>
+      'Folgen Sie dem CEFR-Pfad und lesen Sie Artikel Schritt für Schritt. Öffnen Sie jederzeit den Katalog zum freien Stöbern.';
+
+  @override
+  String get courseOpenCatalog => 'Katalog';
+
+  @override
+  String courseLevelLocked(String level, String nextLevel) {
+    return 'Schließen Sie $level ab, um $nextLevel freizuschalten';
+  }
+
+  @override
+  String courseLevelProgress(int read, int total) {
+    return '$read/$total';
+  }
+
+  @override
   String get guideCatalogEmpty =>
       'Für diese Sprache gibt es noch keine Artikel.';
 
@@ -1412,6 +1429,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get navGuide => 'Guide';
+
+  @override
+  String get navCourse => 'Kurs';
 
   @override
   String get navChat => 'Chat';

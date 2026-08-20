@@ -11,7 +11,7 @@ import 'package:archipelago/src/features/shared/providers/theme_mode_provider.da
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/single_concept_lesson_notifier.dart';
 import 'package:archipelago/src/features/learn/presentation/controllers/user_cards_data_refresh_notifier.dart';
-import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
+import 'package:archipelago/src/features/learn/presentation/screens/course_screen.dart';
 import 'package:archipelago/src/features/dictionary/presentation/screens/cards_screen.dart';
 import 'package:archipelago/src/features/profile/presentation/screens/language_onboarding_screen.dart';
 import 'package:archipelago/src/features/profile/presentation/screens/profile_screen.dart';

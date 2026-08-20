@@ -263,7 +263,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
         onSingleConceptLessonRequestConsumed:
             _consumeSingleConceptLessonRequest,
       ),
-      GuideScreen(
+      CourseScreen(
         isCurrentTab: currentIndex == AppHomeTabIndex.guide,
       ),
       ChatScreen(
@@ -501,7 +501,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
             _syncLanguageGateSplash(auth, languagesProvider);
         final List<String> screenTitles = [
           l10n.navCards,
-          l10n.navGuide,
+          l10n.navCourse,
           l10n.navChat,
           l10n.navProfile,
         ];
