@@ -1,0 +1,400 @@
+introduction.alphabet.pronunciation:
+  description: イタリア語のアルファベット21文字の読み方を学びます。日本語にはない文字や発音に注意しましょう。
+  example: A come albero, B come bambino, C come casa.
+  cefr: A1
+phonology.consonants.double_consonants:
+  description: 日本語の促音（っ）のように、イタリア語にも子音を重ねて発音する「二重子音」があり、単語の意味を変える重要な役割をします。
+  example: Pala (shovel) vs. palla (ball).
+  cefr: A1
+phonology.consonants.new_sounds:
+  description: 日本語話者にとって新しい子音、特にLとRの区別、Vの発音を練習します。
+  example: Vado a vedere un film.
+  cefr: A1
+phonology.stress.word_accent:
+  description: イタリア語の単語には、強く発音するアクセントの位置があります。通常、単語の後ろから2番目の音節に置かれます。
+  example: Bambino, professore, musica.
+  cefr: A1
+phonology.vowels.seven_sounds:
+  description: イタリア語には母音が7つあります。特に「e」と「o」には、口を広く開ける開母音と狭くする閉母音の2種類があります。
+  example: Pesca (peach) vs. pesca (fishing).
+  cefr: A1
+orthography.capitalization.basic_rules:
+  description: 文の始めや固有名詞（人名、地名）で大文字を使います。日本語とは異なり、曜や月は通常小文字で書きます。
+  example: Mi chiamo Mario e sono di Roma.
+  cefr: A1
+morphology.adjectives.agreement:
+  description: 形容詞は、それが説明する名詞の性（男性・女性）と数（単数・複数）に合わせて形を変化させる必要があります。
+  example: Un ragazzo alto, una ragazza alta, ragazzi alti, ragazze alte.
+  cefr: A1
+morphology.article.definite:
+  description: 日本語にはない「定冠詞」（英語のtheにあたる）を学びます。名詞の性・数・語頭の音によって形が変わります。
+  example: Il ragazzo, la ragazza, lo studente, l'amica.
+  cefr: A1
+morphology.article.indefinite:
+  description: 「不定冠詞」（英語のa/anにあたる）を学びます。これも名詞の性や語頭の音によって形が変わります。
+  example: Un libro, una penna, uno zaino, un'idea.
+  cefr: A1
+morphology.nouns.gender:
+  description: 日本語と違い、イタリア語の名詞にはすべて男性名詞か女性名詞のどちらかの「性」があります。これは通常、語末の母音で区別されます。
+  example: Il libro (masculine), la casa (feminine).
+  cefr: A1
+morphology.nouns.plural_regular:
+  description: 名詞を複数形にする基本的なルールを学びます。語末の母音を変化させて作ります。
+  example: Un libro, due libri; una casa, due case.
+  cefr: A1
+morphology.verbs.are_verbs_present:
+  description: 最も一般的な-areで終わる規則動詞の現在形の活用を学びます。主語に応じて語尾が変化するパターンを覚えましょう。
+  example: Parlo italiano.
+  cefr: A1
+morphology.verbs.avere_present:
+  description: 「持っている」を意味する動詞avereの現在形の活用を学びます。年齢を言うときにも使います。
+  example: Ho un fratello. Lei ha vent'anni.
+  cefr: A1
+morphology.verbs.essere_present:
+  description: 「～です、～である」を意味する動詞essereの現在形の活用を学びます。主語によって形が変化します。
+  example: Io sono giapponese. Tu sei italiano.
+  cefr: A1
+morphology.verbs.subject_pronoun_omission:
+  description: 動詞の活用形で主語が明らかなため、'io'（私）や'tu'（君）などの主語人称代名詞は、日本語と同様にしばしば省略されます。
+  example: Andiamo al cinema stasera.
+  cefr: A1
+syntax.negation.non:
+  description: 文を否定形にするには、動詞の直前に'non'を置きます。日本語の「～ない」のように語尾を変化させるのとは異なります。
+  example: Non parlo spagnolo.
+  cefr: A1
+syntax.questions.yes_no:
+  description: 「はい/いいえ」で答えられる質問は、文末のイントネーションを上げるだけで作ることができます。語順を変える必要はありません。
+  example: Parli italiano?
+  cefr: A1
+syntax.word_order.svo:
+  description: イタリア語の基本的な語順は「主語-動詞-目的語」(SVO)です。日本語のSOVとは語順が大きく異なります。
+  example: Maria mangia la mela.
+  cefr: A1
+lexicon_semantics.existence.ce_ci_sono:
+  description: 「～があります、～がいます」という存在を表す表現です。単数のものにはc'è、複数のものにはci sonoを使います。
+  example: C'è un bar qui vicino. Ci sono molti turisti.
+  cefr: A1
+lexicon_semantics.greetings.ciao_buongiorno:
+  description: 基本的な挨拶を学びます。'Ciao'は親しい相手に、'Buongiorno'はより丁寧な場面で使います。
+  example: Buongiorno, come sta?
+  cefr: A1
+pragmatics.formality.tu_lei:
+  description: 相手への呼びかけには、親しい相手に使う'tu'（君）と、敬意を表す'Lei'（あなた）の2種類があります。
+  example: Tu come ti chiami? / Lei come si chiama?
+  cefr: A1
+phonology.sounds.c_g_sounds:
+  description: CとGの音は、後ろに続く母音によって発音が変わります（硬音/軟音）。'ci, ce, gi, ge'の発音に注意しましょう。
+  example: Casa, cinema, gatto, gelato.
+  cefr: A2
+phonology.sounds.gn_gl_sc:
+  description: 日本語にはない特殊な子音の組み合わせ、'gn'（ニャ行の音）、'gli'（リャ行に近い音）、'sce/sci'（シャ行の音）を練習します。
+  example: Bologna, famiglia, scendere.
+  cefr: A2
+morphology.adjectives.possessive:
+  description: 「私の、あなたの」などの所有を表す形容詞を学びます。所有する物（名詞）の性・数に形を一致させる必要があります。
+  example: Il mio libro, la mia penna, i miei libri, le mie penne.
+  cefr: A2
+morphology.prepositions.articulated:
+  description: 前置詞が定冠詞と結合して一つの単語になる「冠詞前置詞」を学びます。例えば 'in + il' は 'nel' になります。
+  example: Il libro è nello zaino.
+  cefr: A2
+morphology.prepositions.simple_di_a_da_in:
+  description: 日本語の助詞「の、に、から、で」などに相当する基本的な前置詞（di, a, da, in）の使い方を学びます。
+  example: Vado a scuola. Sono di Tokyo. Parto da Milano.
+  cefr: A2
+morphology.pronouns.direct_object:
+  description: 「～を」にあたる目的語を代名詞（lo, la, li, le）で表す方法を学びます。これらの代名詞は動詞の前に置かれます。
+  example: Vedi quel libro? Sì, lo vedo.
+  cefr: A2
+morphology.verbs.ere_ire_verbs_present:
+  description: -ere動詞と-ire動詞の現在形の活用を学びます。-ire動詞には2つの活用パターンがあります。
+  example: Prendo un caffè. Dormo bene. Finisco i compiti.
+  cefr: A2
+morphology.verbs.irregular_past_participles:
+  description: 近過去で使われる過去分詞には、不規則な形を持つものが多くあります。重要なものを覚えましょう。
+  example: Ho letto un libro. (leggere -> letto)
+  cefr: A2
+morphology.verbs.modal_verbs:
+  description: 「～できる」(potere)、「～したい」(volere)、「～すべき」(dovere) という法助動詞の使い方を学びます。後ろには動詞の原形が続きます。
+  example: Voglio andare in Italia.
+  cefr: A2
+morphology.verbs.passato_prossimo_avere:
+  description: 「～した」という過去の出来事を表す「近過去」の作り方を学びます。多くは助動詞avereと過去分詞を組み合わせます。
+  example: Ieri ho mangiato la pizza.
+  cefr: A2
+morphology.verbs.passato_prossimo_essere:
+  description: 移動や状態変化を表す動詞の近過去は、助動詞essereを使います。この場合、過去分詞は主語の性・数に一致させる必要があります。
+  example: Maria è andata a Roma.
+  cefr: A2
+morphology.verbs.past_participle_agreement:
+  description: 助動詞にessereを使う近過去では、過去分詞の語尾が主語の性（男性・女性）と数（単数・複数）に一致します。
+  example: Lui è partito. Lei è partita. Loro sono partiti. Loro sono partite.
+  cefr: A2
+morphology.verbs.piacere_structure:
+  description: 「～が好き」は'piacere'を使いますが、「私に～は好かれている」という構造になります。日本語の「好き」とは文の作り方が全く異なります。
+  example: Mi piace la musica italiana.
+  cefr: A2
+syntax.adjectives.position:
+  description: 形容詞は通常、修飾する名詞の後に置かれますが、一部の基本的な形容詞は前に置かれることもあります。
+  example: Una macchina rossa. Un bel film.
+  cefr: A2
+syntax.imperative.informal_tu:
+  description: 親しい相手に「～して」と命令・依頼するときの動詞の形（命令法）を学びます。
+  example: Ascolta! Mangia la pasta!
+  cefr: A2
+syntax.questions.interrogative_words:
+  description: 「誰が(chi)」「何を(cosa)」「どこで(dove)」「いつ(quando)」「なぜ(perché)」といった疑問詞を使った質問の作り方を学びます。
+  example: Dove abiti?
+  cefr: A2
+lexicon_semantics.time.telling_time:
+  description: 「～時です」という時刻の言い方を学びます。'essere'動詞の複数形'sono'を使うのが基本です。
+  example: Che ore sono? Sono le tre.
+  cefr: A2
+lexicon_semantics.weather.expressions:
+  description: 天気を表現する方法を学びます。'Fa...' (Fa caldo) や 'C'è...' (C'è il sole) などの決まった言い方を使います。
+  example: Oggi fa bel tempo.
+  cefr: A2
+pragmatics.requests.vorrei:
+  description: お店やレストランで丁寧に「～が欲しいのですが」と頼むときには、'volere'の条件法である'vorrei'を使います。
+  example: Vorrei un caffè, per favore.
+  cefr: A2
+discourse.conjunctions.e_ma_o:
+  description: 文や語句をつなぐ基本的な接続詞「そして(e)」「しかし(ma)」「または(o)」の使い方を学びます。
+  example: Studio l'italiano e l'inglese, ma non parlo francese.
+  cefr: A2
+morphology.adjectives.bello_quello_buono:
+  description: 形容詞'bello', 'quello', 'buono'は、名詞の前に置かれるときに冠詞のように形が変化する特殊なルールを持ちます。
+  example: Un bel film, un buono studente, quel ragazzo.
+  cefr: B1
+morphology.adjectives.comparative_superlative:
+  description: 「より～だ」(比較級)や「最も～だ」(最上級)という比較の表現を学びます。'più di', 'meno di', 'il più...'などの形を使います。
+  example: Questa pizza è più buona di quella. È il ristorante migliore della città.
+  cefr: B1
+morphology.pronouns.ci_ne_particles:
+  description: 特定の場所や事柄を指す'ci'と、部分や数量を表す'ne'という代名詞的小辞の使い方を学びます。
+  example: Vai a Roma? Sì, ci vado domani. Quanti libri hai? Ne ho tre.
+  cefr: B1
+morphology.pronouns.combined_clitics:
+  description: 間接目的語代名詞と直接目的語代名詞が一緒に使われる場合、それらは結合して一つの形になります（例：mi + lo = me lo）。
+  example: Hai il libro? Sì, te lo do subito.
+  cefr: B1
+morphology.pronouns.indirect_object:
+  description: 「～に」にあたる間接目的語を代名詞（mi, ti, gli, le...）で表す方法を学びます。これも動詞の前に置かれます。
+  example: Gli ho dato un regalo. (Ho dato un regalo a lui.)
+  cefr: B1
+morphology.verbs.condizionale_presente:
+  description: 「もし～なら…するだろう」という仮定や、「～していただけますか」という丁寧な依頼を表す「現在条件法」を学びます。
+  example: Mi piacerebbe visitare l'Italia.
+  cefr: B1
+morphology.verbs.futuro_semplice:
+  description: 未来の出来事について話すための「単純未来形」を学びます。「～だろう」という推測を表すこともできます。
+  example: Domani andrò al mare.
+  cefr: B1
+morphology.verbs.imperfetto:
+  description: 過去の継続的な行動、習慣、状況を記述するための時制「半過去」を学びます。「～していた」というニュアンスを表します。
+  example: Da bambino, giocavo sempre al parco.
+  cefr: B1
+morphology.verbs.imperfetto_vs_passato_prossimo:
+  description: 過去を表す「近過去」と「半過去」の使い分けを学びます。近過去は完了した一点の出来事、半過去は背景や状況の描写に使われます。
+  example: Mentre leggevo un libro, ha telefonato Marco.
+  cefr: B1
+morphology.verbs.reflexive_verbs:
+  description: 「自分自身を～する」という意味を持つ再帰動詞を学びます。再帰代名詞(mi, ti, si...)を動詞の前に置きます。
+  example: Mi sveglio alle sette ogni mattina.
+  cefr: B1
+syntax.imperative.formal_lei:
+  description: 丁寧な相手に「～してください」と依頼・命令するときの形を学びます。これは接続法現在3人称単数形と同じ形です。
+  example: Prego, si sieda. Mi dica.
+  cefr: B1
+syntax.impersonal.si_impersonale:
+  description: 「人々は～する」というように、不特定の一般の人々を主語にする非人称の表現を学びます。'si + 動詞の3人称単数形'で作ります。
+  example: In Italia si mangia molta pasta.
+  cefr: B1
+syntax.negation.double_negatives:
+  description: イタリア語では、'non'と一緒に'niente'（何も）や'nessuno'（誰も）などの否定語を使い、二重否定が肯定にならない点を学びます。
+  example: Non ho visto nessuno.
+  cefr: B1
+syntax.relative_clauses.che_cui:
+  description: 日本語の連体修飾節のように、名詞を後ろから説明する関係詞節を学びます。主語や目的語を説明する場合は'che'、前置詞を伴う場合は'cui'を使います。
+  example: La ragazza che parla italiano è mia amica. La città in cui vivo è bella.
+  cefr: B1
+lexicon_semantics.expressions.andare_venire:
+  description: 「行く(andare)」と「来る(venire)」の使い分けは、日本語とは異なり、聞き手の位置が基準になります。
+  example: Stasera vengo alla tua festa. (I'm coming to your party.)
+  cefr: B1
+lexicon_semantics.expressions.stare_per:
+  description: 「まさに～しようとしている」という直前の未来を表す表現'stare per + 動詞の原形'を学びます。
+  example: Il treno sta per partire.
+  cefr: B1
+pragmatics.advice.dovresti_potresti:
+  description: 「～すべきだ(dovresti)」や「～できるだろう(potresti)」など、条件法を使って柔らかく助言や提案をする方法を学びます。
+  example: Dovresti studiare di più.
+  cefr: B1
+pragmatics.opinions.secondo_me_penso_che:
+  description: 「私によれば(secondo me)」や「～だと思う(penso che...)」など、自分の意見を表明する方法を学びます。'penso che'の後には接続法が続くことが多いです。
+  example: Secondo me, questo film è molto interessante.
+  cefr: B1
+discourse.connectors.sequence_prima_dopo:
+  description: 出来事の順序を示す「まず(prima)」「それから(poi)」「最後に(infine)」などの接続表現を学びます。
+  example: Prima ho fatto colazione, poi sono uscito.
+  cefr: B1
+morphology.verbs.condizionale_passato:
+  description: 過去の事実とは異なる仮定（「～だっただろうに」）や、過去から見た未来を表す「過去条件法」を学びます。
+  example: Sarei andato al mare, ma pioveva.
+  cefr: B2
+morphology.verbs.congiuntivo_in_subordinate_clauses:
+  description: 接続法がどのような主節（思考、感情、不確実性を表す動詞）の後に使われるかのパターンを学びます。
+  example: Spero che tu stia bene.
+  cefr: B2
+morphology.verbs.congiuntivo_passato:
+  description: 主観的な事柄が過去に起こったことを示す「接続法過去」を学びます。助動詞の接続法現在形と過去分詞を組み合わせます。
+  example: Credo che Marco sia già partito.
+  cefr: B2
+morphology.verbs.congiuntivo_presente:
+  description: 話者の主観（願望、疑い、意見など）を表す「接続法」の現在形を学びます。特定の従属節の中で使われます。
+  example: Penso che lui sia intelligente.
+  cefr: B2
+morphology.verbs.gerundio_presente:
+  description: 「～しながら」という同時性や方法を表す「現在ジェルンディオ」(-ando, -endo)を学びます。
+  example: Ho imparato l'italiano ascoltando la musica.
+  cefr: B2
+morphology.verbs.stare_gerundio:
+  description: 「今まさに～しているところだ」という進行中の動作を強調する表現'stare + ジェルンディオ'を学びます。
+  example: Cosa stai facendo? Sto leggendo un libro.
+  cefr: B2
+morphology.verbs.trapassato_prossimo:
+  description: 過去のある時点よりもさらに前の出来事（大過去）を表す「大過去」時制を学びます。'essere'または'avere'の半過去形と過去分詞で作ります。
+  example: Quando sono arrivato, il film era già iniziato.
+  cefr: B2
+syntax.hypothetical.periodo_ipotetico_possibilita:
+  description: 「もし～なら、～だろうに」という現在の事実に反する、または可能性の低い仮定を表す文を学びます。'se + 接続法半過去, 条件法現在'の形をとります。
+  example: Se avessi più soldi, comprerei una macchina nuova.
+  cefr: B2
+syntax.hypothetical.periodo_ipotetico_realta:
+  description: 「もし～なら、～だ」という現実の可能性を表す仮定文の作り方を学びます。'se + 直説法現在, 直説法現在/未来'の形をとります。
+  example: Se piove, non esco.
+  cefr: B2
+syntax.passive.essere_venire:
+  description: '''essere + 過去分詞''で作る基本的な受動態と、動作を強調する場合に使われる''venire + 過去分詞''の受動態を学びます。'
+  example: La Divina Commedia fu scritta da Dante. La porta viene aperta alle otto.
+  cefr: B2
+syntax.passive.si_passivante:
+  description: 非人称の'si'を使って、「～されている」という受動態を表す方法を学びます。'si + 動詞の3人称形'で作ります。
+  example: In questo negozio si vendono libri usati.
+  cefr: B2
+syntax.pronouns.relative_pronouns_il_quale:
+  description: 関係代名詞'che'の代わりに、より明確でフォーマルな'il quale'（性・数に応じて変化）を使う方法を学びます。
+  example: Ho parlato con il direttore, il quale mi ha dato il permesso.
+  cefr: B2
+lexicon_semantics.prepositions.complex_usage:
+  description: 特定の動詞や形容詞と結びつく前置詞の複雑な使い方や、意味の微妙な違いを学びます。
+  example: Credere in Dio. Dipende dalla situazione.
+  cefr: B2
+pragmatics.formal_language.letters_emails:
+  description: ビジネスメールや公式な手紙で使われる定型表現や丁寧な言葉遣いを学びます。
+  example: In attesa di una Sua cortese risposta, Le porgo cordiali saluti.
+  cefr: B2
+pragmatics.hedging.forse_magari:
+  description: 断定を避け、表現を和らげるための「おそらく(forse)」「もしかしたら(magari)」「～かもしれない(può darsi che)」などの言葉の使い方を学びます。
+  example: Forse hai ragione tu.
+  cefr: B2
+discourse.connectors.causal_poiche_siccome:
+  description: 理由や原因を示す、'perché'よりもフォーマルな接続詞'poiché'や'siccome'（～なので）の使い方を学びます。
+  example: Siccome pioveva, siamo rimasti a casa.
+  cefr: B2
+discourse.connectors.concessive_nonostante_sebbene:
+  description: 「～にもかかわらず」という譲歩を表す接続詞'nonostante'や'sebbene'を学びます。これらの後には接続法が続きます。
+  example: Sono uscito sebbene piovesse.
+  cefr: B2
+phonology.intonation.regional_accents:
+  description: イタリア国内の主要な地域（北部、中部、南部）による発音やイントネーションの顕著な違いを認識する練習をします。
+  example: La pronuncia della 'c' a Firenze è diversa da quella di Milano.
+  cefr: C1
+morphology.verbs.congiuntivo_imperfetto:
+  description: 接続法半過去を学びます。主節が過去の場合の従属節や、仮定文で使われます。
+  example: Pensavo che lui fosse italiano.
+  cefr: C1
+morphology.verbs.congiuntivo_trapassato:
+  description: 接続法大過去を学びます。主節が過去で、従属節の出来事がそれより前に起こった場合に使われます。
+  example: Credevo che tu avessi già finito il lavoro.
+  cefr: C1
+morphology.verbs.futuro_anteriore:
+  description: 未来のある時点までに完了しているであろう出来事を表す「先立未来」を学びます。未来の事柄についての推測にも使われます。
+  example: Quando arriverai, avrò già preparato la cena.
+  cefr: C1
+morphology.verbs.passato_remoto:
+  description: 主に文学や歴史の記述で使われる、遠い過去の出来事を表す「遠過去」を学びます。会話で使われることは稀です。
+  example: Dante Alighieri nacque a Firenze nel 1265.
+  cefr: C1
+syntax.discourse_markers.allora_dunque_quindi:
+  description: 会話や文章の流れを整える談話標識「さて(allora)」「したがって(dunque)」「だから(quindi)」のニュアンスの違いと使い方を学びます。
+  example: Non ho studiato, quindi non ho passato l'esame.
+  cefr: C1
+syntax.hypothetical.periodo_ipotetico_irrealta:
+  description: 「もし（過去に）～だったら、（過去に）～だっただろうに」という過去の事実に反する仮定文を学びます。'se + 接続法大過去, 条件法過去'の形をとります。
+  example: Se avessi studiato di più, avrei superato l'esame.
+  cefr: C1
+syntax.subordinate_clauses.consecutive:
+  description: 「非常に～なので…だ」という結果を表す従属節（結果節）の作り方を学びます。'così... che'や'tanto... da'などの構文を使います。
+  example: Era così stanco che si è addormentato subito.
+  cefr: C1
+syntax.word_order.inversion_for_emphasis:
+  description: 強調のために、通常のSVO語順を変化させる倒置法について学びます。目的語や副詞句を文頭に置くことがあります。
+  example: A te darò questo libro, non a lui.
+  cefr: C1
+lexicon_semantics.idioms.common_expressions:
+  description: 日常会話でよく使われる慣用句（イディオム）を学びます。直訳できない表現に慣れましょう。
+  example: In bocca al lupo! (Good luck!)
+  cefr: C1
+pragmatics.register.formal_informal_colloquial:
+  description: 状況に応じて、フォーマル、インフォーマル、口語的な表現を使い分ける言語運用能力を養います。
+  example: Andiamo a mangiare qualcosa? (Informal) vs. Le andrebbe di cenare insieme? (Formal)
+  cefr: C1
+discourse.reported_speech.indirect_discourse:
+  description: 他人の発言を間接的に伝える「間接話法」を学びます。時制や人称代名詞の変化に注意が必要です。
+  example: Marco ha detto che sarebbe venuto alla festa.
+  cefr: C1
+discourse.text_cohesion.anaphora_cataphora:
+  description: 代名詞などが文中の先行する要素（前方照応）や後続する要素（後方照応）を指し示すことで、文章の結束性を高める方法を学びます。
+  example: Ho visto Maria e le ho parlato. (le = a Maria)
+  cefr: C1
+morphology.forms.historical_infinitive:
+  description: 物語や歴史の記述において、出来事を生き生きと描写するために動詞の不定詞が使われる「歴史的不定詞」について学びます。
+  example: Ed ecco i nemici arrivare da ogni parte.
+  cefr: C2
+morphology.verbs.subjunctive_in_independent_clauses:
+  description: 従属節だけでなく、独立した文の中で願望、命令、疑念を表すために接続法が使われる用法を学びます。
+  example: Volesse il cielo! (If only heaven willed it!)
+  cefr: C2
+syntax.complex_sentences.subordination_depth:
+  description: 従属節が何層にも重なった複雑な文の構造を正確に理解し、構築する練習をします。
+  example: Penso che sia importante che tu sappia che non è colpa tua.
+  cefr: C2
+syntax.ellipsis.omitting_elements:
+  description: 文脈から明らかな場合に、動詞や名詞などの文の要素が省略される現象（省略）を理解します。
+  example: A chi questo libro? A me. (A chi dai questo libro? Dallo a me.)
+  cefr: C2
+lexicon_semantics.etymology.word_origins:
+  description: 単語の語源（ラテン語からの派生など）を知ることで、語彙のネットワークを体系的に理解し、未知の単語の意味を推測する力を養います。
+  example: La parola 'finestra' deriva dal latino 'fenestra'.
+  cefr: C2
+lexicon_semantics.nuance.synonym_distinctions:
+  description: 類義語（シノニム）間の微妙な意味合いや使われる文脈（コロケーション）の違いを正確に区別する能力を磨きます。
+  example: La differenza tra 'casa', 'abitazione' e 'dimora'.
+  cefr: C2
+lexicon_semantics.proverbs.sayings:
+  description: イタリア文化に根差したことわざや格言を学び、その背景にある価値観や考え方を理解します。
+  example: Chi dorme non piglia pesci. (The sleeping fisherman catches no fish.)
+  cefr: C2
+pragmatics.implicature.reading_between_lines:
+  description: 会話の中で直接的には述べられていないが、話者が暗示している意図（含意）を汲み取る高度なコミュニケーション能力を養います。
+  example: 'A: ''Hai freddo?'' B: ''La finestra è aperta.'' (Implicatura: ''Per favore, chiudi la finestra.'')'
+  cefr: C2
+pragmatics.irony_sarcasm.cultural_cues:
+  description: 言葉の文字通りの意味とは逆の意図を伝える皮肉（アイロニー）や嫌味（サルカズム）を、イントネーションや文脈から読み取る練習をします。
+  example: Bella giornata, eh? (detto mentre piove a dirotto)
+  cefr: C2
+discourse.rhetoric.argumentative_strategies:
+  description: 説得力のある文章やスピーチを構成するための修辞技法（レトリック）や論理展開のパターンを学びます。
+  example: L'uso dell'anafora per enfatizzare un concetto in un discorso.
+  cefr: C2

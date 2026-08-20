@@ -193,7 +193,7 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     if (!mounted) return;
     _clearStartupPreloadTimers();
     _startupCycleColdRestart = coldRestart;
-    // Only the visible tab loads now. Guide / Chat / Profile otherwise wait
+    // Only the visible tab loads now. Guide / Talks / Profile otherwise wait
     // until the user opens them, so app-open does not stampede the API.
     _setStartupPreloadPhase(_StartupPreloadPhase.initial);
   }

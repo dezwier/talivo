@@ -2661,7 +2661,7 @@ abstract class AppLocalizations {
   /// No description provided for @navChat.
   ///
   /// In en, this message translates to:
-  /// **'Chat'**
+  /// **'Talks'**
   String get navChat;
 
   /// No description provided for @chatStartPrompt.

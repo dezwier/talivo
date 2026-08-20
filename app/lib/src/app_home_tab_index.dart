@@ -1,5 +1,5 @@
 /// Bottom-nav indices for [TalivoAppHome]. Keep in one place so Profile
-/// shifts stay consistent (Cards / Course / Chat / Profile).
+/// shifts stay consistent (Cards / Course / Talks / Profile).
 abstract final class AppHomeTabIndex {
   static const cards = 0;
   static const guide = 1;

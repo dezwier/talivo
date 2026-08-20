@@ -1425,7 +1425,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get navCourse => 'Curso';
 
   @override
-  String get navChat => 'Chat';
+  String get navChat => 'Charlas';
 
   @override
   String get chatStartPrompt => 'Empieza una conversación';
