@@ -7,7 +7,7 @@ from typing import Optional, List
 from app.models.models import Concept, Lemma, Topic
 from app.models.concept_topic import ConceptTopic
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
-from app.models.grammar_article import GrammarArticle
+from app.models.grammar_catalog import GrammarCatalog
 from app.schemas.grammar_breakdown import GrammarBreakdownResponse
 from app.schemas.lemma import (
     LemmaWithUserDataResponse,
@@ -335,14 +335,13 @@ def preload_grammar_tags_for_lemmas(
     )
     article_title_by_catalog_id: dict[int, str] = {}
     if catalog_ids:
-        articles = session.exec(
-            select(GrammarArticle.grammar_catalog_id, GrammarArticle.title)
-            .where(GrammarArticle.language_code == native_code)
-            .where(GrammarArticle.grammar_catalog_id.in_(catalog_ids))
+        catalogs = session.exec(
+            select(GrammarCatalog.id, GrammarCatalog.title)
+            .where(GrammarCatalog.id.in_(catalog_ids))
         ).all()
         article_title_by_catalog_id = {
-            int(row.grammar_catalog_id): str(row.title or "").strip()
-            for row in articles
+            int(row.id): str(row.title or "").strip()
+            for row in catalogs
         }
 
     cefr_by_catalog_id = fetch_cefr_by_grammar_catalog_ids(session, catalog_ids)

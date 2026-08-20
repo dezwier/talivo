@@ -5,12 +5,11 @@ This is used by the Learn tab Grammar catalog UI.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_user, get_current_user_optional
-from app.models.grammar_article import GrammarArticle
-from app.models.grammar_catalog import GrammarCatalog
+from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
 from app.models.models import User
 from app.schemas.grammar_catalog import (
     GrammarArticleFavoriteBody,
@@ -31,7 +30,7 @@ from app.services.user_grammar_service import (
     reading_stop,
     set_article_read,
     set_favorite,
-    user_grammar_map_for_articles,
+    user_grammar_map_for_catalogs,
 )
 
 router = APIRouter(prefix="/grammar-catalog", tags=["grammar-catalog"])
@@ -81,7 +80,7 @@ async def post_grammar_reading_start(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Begin or continue a reading segment for this grammar article (authenticated)."""
+    """Begin or continue a reading segment. Path id is grammar_catalog.id."""
     uid = int(current_user.id) if current_user.id is not None else None
     if uid is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
@@ -89,7 +88,7 @@ async def post_grammar_reading_start(
         row, _created = reading_start(
             session,
             user_id=uid,
-            grammar_article_id=grammar_article_id,
+            grammar_catalog_id=grammar_article_id,
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Grammar article not found") from None
@@ -109,18 +108,21 @@ async def post_grammar_reading_stop(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """End the current reading segment (authenticated)."""
+    """End the current reading segment (authenticated). Path id is grammar_catalog.id."""
     uid = int(current_user.id) if current_user.id is not None else None
     if uid is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
-    row = reading_stop(
-        session,
-        user_id=uid,
-        grammar_article_id=grammar_article_id,
-    )
+    try:
+        row = reading_stop(
+            session,
+            user_id=uid,
+            grammar_catalog_id=grammar_article_id,
+        )
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Grammar article not found") from None
     if row is None:
-        art = session.get(GrammarArticle, grammar_article_id)
-        if art is None:
+        catalog = session.get(GrammarCatalog, grammar_article_id)
+        if catalog is None or not catalog_has_article(catalog):
             raise HTTPException(status_code=404, detail="Grammar article not found")
         return GrammarReadingProgressResponse(
             grammar_article_id=grammar_article_id,
@@ -141,7 +143,7 @@ async def patch_grammar_article_favorite(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Set favorite on this grammar article (authenticated)."""
+    """Set favorite. Path id is grammar_catalog.id."""
     uid = int(current_user.id) if current_user.id is not None else None
     if uid is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
@@ -149,7 +151,7 @@ async def patch_grammar_article_favorite(
         row = set_favorite(
             session,
             user_id=uid,
-            grammar_article_id=grammar_article_id,
+            grammar_catalog_id=grammar_article_id,
             is_favorite=body.is_favorite,
         )
     except ValueError:
@@ -168,7 +170,7 @@ async def patch_grammar_article_read(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Mark grammar article read or unread (authenticated)."""
+    """Mark read or unread. Path id is grammar_catalog.id."""
     uid = int(current_user.id) if current_user.id is not None else None
     if uid is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
@@ -176,7 +178,7 @@ async def patch_grammar_article_read(
         row = set_article_read(
             session,
             user_id=uid,
-            grammar_article_id=grammar_article_id,
+            grammar_catalog_id=grammar_article_id,
             is_read=body.is_read,
         )
     except ValueError:
@@ -201,43 +203,41 @@ async def get_grammar_article(
         ...,
         min_length=2,
         max_length=8,
-        description="Native language code (matches grammar_article.language_code)",
+        description="Native language code (must match grammar_catalog.native_language_code)",
     ),
     session: Session = Depends(get_session),
     current_user: User | None = Depends(get_current_user_optional),
 ):
-    """Fetch the localized grammar article for a given grammar catalog feature."""
+    """Fetch the article for a grammar catalog feature. Response id is the catalog id."""
     code = language_code.strip().lower()
     validate_language_codes(session, [code])
 
-    article = session.exec(
-        select(GrammarArticle).where(
-            GrammarArticle.grammar_catalog_id == grammar_catalog_id,
-            GrammarArticle.language_code == code,
-        )
-    ).first()
-
-    if article is None:
+    catalog = session.get(GrammarCatalog, grammar_catalog_id)
+    if (
+        catalog is None
+        or not catalog_has_article(catalog)
+        or str(catalog.native_language_code or "").strip().lower() != code
+    ):
         raise HTTPException(status_code=404, detail="Grammar article not found")
 
     total_read = 0
     read_flag = False
-    if current_user is not None and current_user.id is not None and article.id is not None:
-        ug_map = user_grammar_map_for_articles(
+    if current_user is not None and current_user.id is not None and catalog.id is not None:
+        ug_map = user_grammar_map_for_catalogs(
             session,
             user_id=int(current_user.id),
-            grammar_article_ids=[int(article.id)],
+            grammar_catalog_ids=[int(catalog.id)],
         )
-        ug = ug_map.get(int(article.id))
+        ug = ug_map.get(int(catalog.id))
         if ug is not None:
             total_read = int(ug.total_read_seconds)
             read_flag = article_read_from_row(ug)
 
     return GrammarArticleResponse(
-        id=int(article.id) if article.id is not None else 0,
-        title=article.title,
-        description=article.description,
-        text=article.text,
+        id=int(catalog.id) if catalog.id is not None else 0,
+        title=str(catalog.title or ""),
+        description=str(catalog.article_description or catalog.description or ""),
+        text=str(catalog.text or ""),
         total_read_seconds=total_read,
         article_read=read_flag,
     )

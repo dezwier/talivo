@@ -8,7 +8,6 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.models.models import (
-    GrammarArticle,
     GrammarCatalog,
     Language,
     UserGrammar,
@@ -18,7 +17,7 @@ from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
 
 
 def _seed_grammar_article(session: Session) -> tuple[int, int]:
-    """Returns (grammar_catalog_id, grammar_article_id)."""
+    """Returns (grammar_catalog_id, grammar_catalog_id) — article id is the catalog id."""
     if session.exec(select(Language).where(Language.code == "en")).first() is None:
         session.add(Language(code="en", name="English (British)"))
         session.flush()
@@ -30,21 +29,15 @@ def _seed_grammar_article(session: Session) -> tuple[int, int]:
         example="e",
         cefr="A1",
         step=1,
-    )
-    session.add(gc)
-    session.flush()
-    ga = GrammarArticle(
-        grammar_catalog_id=int(gc.id),
-        language_code="en",
         title="T",
-        description="D",
+        article_description="D",
         text="body",
     )
-    session.add(ga)
+    session.add(gc)
     session.commit()
     session.refresh(gc)
-    session.refresh(ga)
-    return int(gc.id), int(ga.id)
+    cid = int(gc.id)
+    return cid, cid
 
 
 def test_reading_start_requires_auth(client: TestClient):
@@ -112,13 +105,13 @@ def test_catalog_article_read_flag_when_threshold_met(client: TestClient, test_u
         ug = session.exec(
             select(UserGrammar).where(
                 UserGrammar.user_id == user.id,
-                UserGrammar.grammar_article_id == aid,
+                UserGrammar.grammar_catalog_id == aid,
             )
         ).first()
         if ug is None:
             ug = UserGrammar(
                 user_id=int(user.id),
-                grammar_article_id=aid,
+                grammar_catalog_id=aid,
                 is_favorite=False,
                 total_read_seconds=GRAMMAR_ARTICLE_READ_SECONDS,
                 session_started_at=None,
@@ -224,7 +217,7 @@ def test_reading_stop_creates_duration_event(client: TestClient, test_user: tupl
         row = session.exec(
             select(UserGrammar).where(
                 UserGrammar.user_id == user.id,
-                UserGrammar.grammar_article_id == aid,
+                UserGrammar.grammar_catalog_id == aid,
             )
         ).first()
         assert row is not None
@@ -242,7 +235,7 @@ def test_reading_stop_creates_duration_event(client: TestClient, test_user: tupl
         events = session.exec(
             select(UserGrammarReadEvent).where(
                 UserGrammarReadEvent.user_id == user.id,
-                UserGrammarReadEvent.grammar_article_id == aid,
+                UserGrammarReadEvent.grammar_catalog_id == aid,
             )
         ).all()
         assert len(events) == 1

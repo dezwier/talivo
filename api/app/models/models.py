@@ -19,7 +19,6 @@ from app.models.lemma_script import LemmaScript
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.grammar_catalog import GrammarCatalog  # noqa: F401 — re-exported via __all__
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma  # noqa: F401 — re-exported via __all__
-from app.models.grammar_article import GrammarArticle  # noqa: F401 — re-exported via __all__
 from app.models.user import User
 from app.models.user_auth_identity import UserAuthIdentity
 from app.models.user_lemma_script import UserLemmaScript
@@ -59,7 +58,6 @@ __all__ = [
     'GrammarBreakdown',
     'GrammarCatalog',
     'GrammarCatalogLemma',
-    'GrammarArticle',
     'User',
     'UserAuthIdentity',
     'UserLemmaScript',

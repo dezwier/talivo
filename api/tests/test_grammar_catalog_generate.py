@@ -1,0 +1,247 @@
+"""Tests for grammar catalog generation (YAML + DB) and prompt/validation."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+import yaml
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.crons.jobs import grammar_catalog as grammar_catalog_job
+from app.models.grammar_catalog import GrammarCatalog
+from app.models.language import Language
+from app.services.grammar_catalog_service.generate_prompt import (
+    build_catalog_generation_prompt,
+)
+from app.services.grammar_catalog_service.pair import GrammarPair
+from app.services.grammar_catalog_service.yaml_io import (
+    catalog_entries_from_features,
+    dump_catalog_entries,
+    features_from_llm_payload,
+    parse_catalog_mapping,
+)
+
+
+def _ensure_lang(session: Session, code: str, name: str) -> None:
+    if session.get(Language, code) is None:
+        session.add(Language(code=code, name=name))
+        session.flush()
+
+
+def _feature(name: str, cefr: str = "A1", description: str = "Korte uitleg.") -> dict[str, str]:
+    return {
+        "name": name,
+        "description": description,
+        "example": "Ciao.",
+        "cefr": cefr,
+    }
+
+
+def _spread_features(n: int = 100) -> list[dict[str, str]]:
+    cats = [
+        "phonology",
+        "orthography",
+        "morphology",
+        "syntax",
+        "lexicon_semantics",
+        "pragmatics",
+        "discourse",
+    ]
+    levels = ["A1", "A2", "B1", "B2", "C1", "C2"]
+    out: list[dict[str, str]] = []
+    i = 0
+    while len(out) < n:
+        cat = cats[i % len(cats)]
+        cefr = levels[i % len(levels)]
+        out.append(_feature(f"{cat}.topic.item_{i}", cefr))
+        i += 1
+    return out
+
+
+def test_resolve_generate_pairs_requires_explicit_pair():
+    with pytest.raises(ValueError, match="specify"):
+        grammar_catalog_job.resolve_generate_pairs(pairs=None, native=None, learning=None)
+    with pytest.raises(ValueError, match="both"):
+        grammar_catalog_job.resolve_generate_pairs(pairs=None, native="nl", learning=None)
+    assert grammar_catalog_job.resolve_generate_pairs(
+        pairs=None, native="nl", learning="it"
+    ) == [GrammarPair(native="nl", learning="it")]
+    assert grammar_catalog_job.resolve_generate_pairs(
+        pairs=["nl-it"], native=None, learning=None
+    ) == [GrammarPair(native="nl", learning="it")]
+
+
+def test_run_catalog_job_without_pair_returns_error():
+    assert grammar_catalog_job.run_catalog_job() == 1
+
+
+def test_prompt_is_native_about_learning_and_matches_existing_shape():
+    prompt = build_catalog_generation_prompt(
+        native_name="Dutch",
+        learning_name="Italian",
+        native_code="nl",
+        learning_code="it",
+        count=100,
+    )
+    assert "Dutch" in prompt
+    assert "Italian" in prompt
+    assert "nl" in prompt
+    assert "it" in prompt
+    assert "100" in prompt
+    assert "lexicon_semantics" in prompt
+    assert "IN Dutch" in prompt
+    assert "OF Italian" in prompt
+    assert '"features"' in prompt
+    assert "morphology.article.definite_forms" in prompt
+    assert "not a generic T syllabus" in prompt
+    assert "Japanese for English speakers" in prompt
+
+
+def test_feature_name_may_start_later_segment_with_digit():
+    entries = catalog_entries_from_features(
+        [_feature("lexicon_semantics.numbers.1_to_10")],
+        count=1,
+    )
+    assert entries[0][1] == "lexicon_semantics.numbers.1_to_10"
+
+
+def test_catalog_entries_skips_one_invalid_name_if_count_still_ok():
+    entries = catalog_entries_from_features(
+        [
+            _feature("morphology.article.definite_forms"),
+            _feature("1_to_10.numbers.basic"),
+        ],
+        count=1,
+    )
+    assert [row[1] for row in entries] == ["morphology.article.definite_forms"]
+
+
+def test_catalog_entries_from_features_roundtrip_yaml():
+    entries = catalog_entries_from_features(
+        [
+            _feature("syntax.questions.wh_questions_basic"),
+            _feature("morphology.article.definite_forms"),
+        ],
+        count=2,
+    )
+    dumped = dump_catalog_entries(entries)
+    parsed = parse_catalog_mapping(yaml.safe_load(dumped), source="roundtrip")
+    assert [row[1] for row in parsed] == [
+        "morphology.article.definite_forms",
+        "syntax.questions.wh_questions_basic",
+    ]
+
+
+def test_existing_en_it_yaml_still_parses():
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "assets"
+        / "yaml"
+        / "grammar_catalog"
+        / "en-it.yaml"
+    )
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    rows = parse_catalog_mapping(raw, source=str(path))
+    assert len(rows) > 50
+    assert rows[0][4] == "A1"
+
+
+def test_spread_validation_requires_core_categories_and_levels():
+    catalog_entries_from_features(_spread_features(100), count=100)
+    missing_c2 = [f for f in _spread_features(100) if f["cefr"] != "C2"]
+    with pytest.raises(ValueError, match="CEFR"):
+        catalog_entries_from_features(missing_c2, count=100)
+
+
+def test_features_from_llm_accepts_mapping_or_list():
+    listed = features_from_llm_payload(
+        {"features": [_feature("morphology.nouns.gender")]}
+    )
+    mapped = features_from_llm_payload(
+        {"morphology.nouns.gender": {"description": "Uitleg.", "example": "Ciao.", "cefr": "A1"}}
+    )
+    assert listed[0]["name"] == "morphology.nouns.gender"
+    assert mapped[0]["name"] == "morphology.nouns.gender"
+
+
+def test_generate_job_writes_yaml_and_upserts(tmp_path, monkeypatch):
+    calls: list[dict] = []
+
+    def _fake_gemini(**kwargs):
+        calls.append(kwargs)
+        return (
+            {"features": [_feature("morphology.article.definite_forms", description="Nederlandse uitleg.")]},
+            {"total_tokens": 9, "cost_usd": 0.0},
+        )
+
+    monkeypatch.setattr(grammar_catalog_job, "call_gemini_api", _fake_gemini)
+    monkeypatch.setattr(
+        grammar_catalog_job,
+        "get_gemini_grammar_article_temperature",
+        lambda: 0.0,
+    )
+
+    with Session(engine) as session:
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        session.commit()
+        grammar_catalog_job.run(
+            session,
+            pairs=["nl-it"],
+            native=None,
+            learning=None,
+            overwrite=False,
+            dry_run=False,
+            count=1,
+            model_name="test-model",
+            yaml_dir=tmp_path,
+        )
+
+    yaml_file = tmp_path / "nl-it.yaml"
+    assert yaml_file.is_file()
+    payload = yaml.safe_load(yaml_file.read_text(encoding="utf-8"))
+    assert "morphology.article.definite_forms" in payload
+    assert payload["morphology.article.definite_forms"]["description"] == "Nederlandse uitleg."
+    assert calls and calls[0]["response_mime_type_json"] is True
+
+    with Session(engine) as session:
+        rows = session.exec(
+            select(GrammarCatalog).where(
+                GrammarCatalog.native_language_code == "nl",
+                GrammarCatalog.learning_language_code == "it",
+            )
+        ).all()
+    assert len(rows) == 1
+    assert rows[0].description == "Nederlandse uitleg."
+
+
+def test_generate_job_skips_existing_yaml_without_gemini(tmp_path, monkeypatch):
+    yaml_file = tmp_path / "nl-it.yaml"
+    yaml_file.write_text(
+        "morphology.article.definite_forms:\n  description: existing\n  example: Ciao.\n  cefr: A1\n",
+        encoding="utf-8",
+    )
+
+    def _boom(**_kwargs):
+        raise AssertionError("Gemini should not be called")
+
+    monkeypatch.setattr(grammar_catalog_job, "call_gemini_api", _boom)
+
+    with Session(engine) as session:
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        session.commit()
+        grammar_catalog_job.run(
+            session,
+            pairs=["nl-it"],
+            native=None,
+            learning=None,
+            overwrite=False,
+            dry_run=False,
+            count=1,
+            model_name="test-model",
+            yaml_dir=tmp_path,
+        )
+
+    assert "existing" in yaml_file.read_text(encoding="utf-8")

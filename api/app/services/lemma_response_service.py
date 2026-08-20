@@ -12,7 +12,7 @@ from typing import Iterable, List, Sequence
 
 from sqlmodel import Session, select
 
-from app.models.grammar_article import GrammarArticle
+from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.models import Lemma
 from app.schemas.lemma import (
@@ -109,14 +109,13 @@ def _grammar_tags_by_lemma_id(
     )
     article_title_by_catalog_id: dict[int, str] = {}
     if catalog_ids:
-        articles = session.exec(
-            select(GrammarArticle.grammar_catalog_id, GrammarArticle.title)
-            .where(GrammarArticle.language_code == native_code)
-            .where(GrammarArticle.grammar_catalog_id.in_(catalog_ids))
+        catalogs = session.exec(
+            select(GrammarCatalog.id, GrammarCatalog.title)
+            .where(GrammarCatalog.id.in_(catalog_ids))
         ).all()
         article_title_by_catalog_id = {
-            int(row.grammar_catalog_id): str(row.title or "").strip()
-            for row in articles
+            int(row.id): str(row.title or "").strip()
+            for row in catalogs
         }
 
     cefr_by_catalog_id = fetch_cefr_by_grammar_catalog_ids(session, catalog_ids)

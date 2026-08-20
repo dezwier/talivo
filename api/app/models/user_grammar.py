@@ -1,5 +1,5 @@
 """
-Per-user state for a localized grammar article (read time, favorite).
+Per-user state for a grammar catalog article (read time, favorite).
 """
 from datetime import datetime
 from typing import Optional
@@ -9,20 +9,20 @@ from sqlmodel import Field, SQLModel
 
 
 class UserGrammar(SQLModel, table=True):
-    """One row per (user, grammar_article): cumulative read time and favorite."""
+    """One row per (user, grammar_catalog): cumulative read time and favorite."""
 
     __tablename__ = "user_grammar"
     __table_args__ = (
         UniqueConstraint(
             "user_id",
-            "grammar_article_id",
-            name="uq_user_grammar_user_article",
+            "grammar_catalog_id",
+            name="uq_user_grammar_user_catalog",
         ),
     )
 
     id: Optional[int] = Field(default=None, primary_key=True)
     user_id: int = Field(foreign_key="user.id", index=True)
-    grammar_article_id: int = Field(foreign_key="grammar_article.id", index=True)
+    grammar_catalog_id: int = Field(foreign_key="grammar_catalog.id", index=True)
     is_favorite: bool = Field(default=False)
     total_read_seconds: int = Field(default=0)
     session_started_at: Optional[datetime] = None

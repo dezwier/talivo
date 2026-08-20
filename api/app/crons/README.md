@@ -29,6 +29,7 @@ python -m app.crons.runner --job notifications
 python -m app.crons.runner --job trophies
 python -m app.crons.runner --job lemma_prefill
 python -m app.crons.runner --job image_prefill
+python -m app.crons.runner --job grammar_catalog
 python -m app.crons.runner --job grammar_import
 python -m app.crons.runner --job grammar_tag_lemmas
 python -m app.crons.runner --job grammar_articles
@@ -91,6 +92,31 @@ python -m app.crons.jobs.image_prefill --topics "Vocab A1.*" --topics-only --max
 railway run python -m app.crons.jobs.image_prefill --topics "Vocab A2.*" --topics-only --max-items 20
 ```
 
+### Grammar catalog (generate)
+
+Ask Gemini for a ~100-lesson catalog of learning language T, written for speakers of native language N.
+Writes `api/assets/yaml/grammar_catalog/{native}-{learning}.yaml` and upserts `grammar_catalog`
+via the same helper as import.
+
+Each lesson is `name: { description, example, cefr }`. `description` is native-language text about
+that feature of the learning language. Names use dotted categories
+(`phonology`, `orthography`, `morphology`, `syntax`, `lexicon_semantics`, `pragmatics`, `discourse`).
+
+A pair is required (`--pairs nl-it` or `--native nl --learning it`). Existing YAML or DB rows are
+left alone unless `--overwrite`. Local runs write a file you can commit; a Railway container
+filesystem is ephemeral, so the DB upsert is what production keeps.
+
+Disabled in `crons.yaml` until `params.pairs` (or native+learning) is set.
+
+```bash
+python -m app.crons.jobs.grammar_catalog --pairs nl-it
+python -m app.crons.jobs.grammar_catalog --native nl --learning it --dry-run
+python -m app.crons.jobs.grammar_catalog --overwrite --pairs nl-it --count 100
+python -m app.crons.runner --job grammar_catalog
+```
+
+Uses the Article Gemini model (gemini-2.5-pro unless overridden).
+
 ### Grammar import
 
 Load `api/assets/yaml/grammar_catalog/{native}-{learning}.yaml` into `grammar_catalog`
@@ -100,7 +126,7 @@ Each feature is `name: { description, example, cefr }`. `description` is native-
 text about that feature of the learning language (the current `en-*.yaml` files already
 have English descriptions; use those).
 
-A later catalog-generation cron should call the same
+A later catalog-generation cron (`grammar_catalog`) calls the same
 `upsert_catalog_for_pair` helper rather than writing rows itself.
 
 ```bash
@@ -172,6 +198,7 @@ Run history: admin **Ops** tab (`GET /api/v1/admin/ops/cron-history`). Rows live
 | `notifications` | enabled | every 15 min |
 | `trophies` | enabled | 00:15 daily |
 | `lemma_prefill` | enabled | 00:15 daily |
+| `grammar_catalog` | disabled | Sunday 03:00 |
 | `grammar_import` | disabled | Sunday 04:00 |
 | `grammar_tag_lemmas` | disabled | Sunday 05:00 |
 | `grammar_articles` | disabled | Sunday 06:00 |
