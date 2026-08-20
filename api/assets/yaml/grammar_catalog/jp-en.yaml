@@ -1,0 +1,400 @@
+phonology.consonants.r_l_distinction:
+  description: 日本語にはない/r/と/l/の発音を区別し、正しく発音する練習をします。舌の位置が重要です。
+  example: I'd like a large glass of red wine.
+  cefr: A1
+phonology.consonants.th_unvoiced:
+  description: thinkやthreeの/θ/の音を練習します。舌の先を軽く上の歯で挟んで息を出します。
+  example: I think it's on Thursday.
+  cefr: A1
+phonology.intonation.statement_question:
+  description: 平叙文では文末のイントネーションが下がり、Yes/No疑問文では上がることを学びます。
+  example: He's a doctor. / Is he a doctor?
+  cefr: A1
+orthography.alphabet.roman:
+  description: 英語のアルファベット26文字の大文字と小文字を認識し、書けるようにします。
+  example: The quick brown fox jumps over the lazy dog.
+  cefr: A1
+orthography.capitalization.sentence_start_i:
+  description: 文の始まりの単語と、一人称の「I」は常に大文字で書くというルールを学びます。
+  example: My name is Kenji. I am from Tokyo.
+  cefr: A1
+morphology.article.indefinite:
+  description: 日本語にはない冠詞の概念を学びます。初めて話題に出る数えられる名詞の単数形の前にa/anを置きます。
+  example: I saw a bird in a tree.
+  cefr: A1
+morphology.demonstratives.this_that:
+  description: 近くにある単数のものを指すthisと、遠くにある単数のものを指すthatを使い分けます。
+  example: I like this apple, but I don't like that one.
+  cefr: A1
+morphology.nouns.plurals_regular:
+  description: 日本語と違い、英語では複数のものを表す名詞に-sや-esを付けるのが基本です。
+  example: I have two cats and three dogs.
+  cefr: A1
+morphology.possessives.adjectives:
+  description: 「私の」「あなたの」といった所有を表す形容詞 (my, your, his, her) を名詞の前に置きます。
+  example: This is my bag.
+  cefr: A1
+morphology.pronouns.subject:
+  description: 文の主語として機能する人称代名詞 (I, you, he, she, it, we, they) を学びます。
+  example: She is a doctor and he is a teacher.
+  cefr: A1
+morphology.verbs.be_present:
+  description: be動詞の現在形 (am, is, are) を、主語に合わせて正しく使い分けます。
+  example: I am happy, you are late, and it is cold.
+  cefr: A1
+morphology.verbs.present_simple:
+  description: 現在の習慣や一般的な事実について話すときに、一般動詞の現在形を使います。
+  example: I get up at seven o'clock every morning.
+  cefr: A1
+syntax.imperative.basic:
+  description: 動詞の原形から文を始めることで、命令や指示、お願いをすることができます。
+  example: Please open the window.
+  cefr: A1
+syntax.questions.yes_no_be:
+  description: be動詞を文の最初に置くことで、Yes/Noで答えられる質問文を作ります。
+  example: Are you a student?
+  cefr: A1
+syntax.statements.simple_negative_be:
+  description: be動詞の後にnotを置いて「～ではない」という否定文を作ります。
+  example: He is not my brother.
+  cefr: A1
+syntax.statements.simple_positive_be:
+  description: be動詞を使って「AはBです」という形の簡単な肯定文を作ります。
+  example: This is a pen.
+  cefr: A1
+syntax.word_order.svo:
+  description: 英語の文は基本的に「主語(S) - 動詞(V) - 目的語(O)」の語順であることを理解します。
+  example: I play tennis every weekend.
+  cefr: A1
+lexicon_semantics.greetings.basic:
+  description: Hello, Goodbye, Good morningなどの基本的な挨拶と、簡単な自己紹介の仕方を学びます。
+  example: Hello, my name is Yui. Nice to meet you.
+  cefr: A1
+lexicon_semantics.numbers.1_to_100:
+  description: 1から100までの数字を英語で言えるように練習します。
+  example: There are thirty students in the class.
+  cefr: A1
+pragmatics.politeness.please_thank_you:
+  description: pleaseやthank youを使って、丁寧にお願いをしたり感謝を伝えたりする方法を学びます。
+  example: Could you pass the salt, please? Thank you.
+  cefr: A1
+phonology.consonants.v_sound:
+  description: veryやviolinの/v/の音を練習します。上の歯で下唇を軽く噛んで発音します。
+  example: I have a very old violin.
+  cefr: A2
+phonology.vowels.short_long_i:
+  description: shipの短い/ɪ/の音と、sheepの長い/iː/の音のように、母音の長短を区別して発音します。
+  example: This ship is carrying a lot of sheep.
+  cefr: A2
+morphology.article.definite:
+  description: 話し手と聞き手の間で「どのことか」が分かっている特定の名詞の前にtheを使います。
+  example: The car in front of the house is mine.
+  cefr: A2
+morphology.demonstratives.these_those:
+  description: 近くにある複数のものを指すtheseと、遠くにある複数のものを指すthoseを使い分けます。
+  example: These shoes are new, but those are old.
+  cefr: A2
+morphology.modals.can_ability:
+  description: 「～できる」という能力や可能性を表す助動詞canの使い方を学びます。
+  example: I can play the piano.
+  cefr: A2
+morphology.nouns.plurals_irregular:
+  description: man/menやchild/childrenのように、-sを付けずに不規則な形に変化する複数形を学びます。
+  example: There are two men and three women in the room.
+  cefr: A2
+morphology.verbs.past_simple_be:
+  description: be動詞の過去形 (was, were) を主語に合わせて使い分けます。
+  example: We were at the park yesterday.
+  cefr: A2
+morphology.verbs.past_simple_regular:
+  description: 過去の出来事を話すために、規則動詞の語尾に-edを付けて過去形を作ります。
+  example: I watched a film last night.
+  cefr: A2
+morphology.verbs.present_continuous:
+  description: 「今～している」という進行中の動作を表すために、be動詞 + 動詞の-ing形を使います。
+  example: What are you doing? I'm reading a book.
+  cefr: A2
+morphology.verbs.present_simple_3rd_person:
+  description: 主語が三人称単数 (he, she, it) のとき、現在形の一般動詞に-sや-esを付けるルールを学びます。
+  example: She works in a bank.
+  cefr: A2
+syntax.conjunctions.and_but_or:
+  description: and（そして）、but（しかし）、or（または）といった接続詞を使って、単語や文をつなぎます。
+  example: Would you like tea or coffee?
+  cefr: A2
+syntax.negatives.do_support:
+  description: 一般動詞の否定文を作るには、動詞の前にdon'tやdoesn'tを置きます。
+  example: I don't speak French.
+  cefr: A2
+syntax.prepositions.place_basic:
+  description: 場所を表す基本的な前置詞、in（内部）、on（接触）、at（地点）の使い分けを学びます。
+  example: The keys are on the table in the kitchen.
+  cefr: A2
+syntax.questions.do_support:
+  description: 一般動詞の疑問文を作るには、文の最初にDoやDoesを置く必要があります。
+  example: Do you like coffee?
+  cefr: A2
+syntax.questions.wh_words:
+  description: What, Where, Who, When, Why, Howを使って、具体的な情報を尋ねる質問文を作ります。
+  example: Where do you live?
+  cefr: A2
+syntax.there_is_are.existence:
+  description: 「～があります」と物や人の存在を表すときに使うThere is/areの構文を学びます。
+  example: There is a book on the desk.
+  cefr: A2
+lexicon_semantics.countable_uncountable.basic:
+  description: 数えられる名詞 (book, apple) と数えられない名詞 (water, information) の基本的な区別を学びます。
+  example: I need some water and three apples.
+  cefr: A2
+lexicon_semantics.quantifiers.some_any:
+  description: 肯定文でsomeを、否定文や疑問文でanyを使って、不特定の数量を表します。
+  example: I have some cheese, but I don't have any bread.
+  cefr: A2
+pragmatics.requests.can_i_you:
+  description: Can I...?を使って許可を求めたり、Can you...?を使って人に何かをお願いしたりする方法を学びます。
+  example: Can you help me, please?
+  cefr: A2
+discourse.sequencing.first_then_finally:
+  description: first, then, next, finallyといった単語を使って、出来事や手順を順序立てて説明します。
+  example: First, open the box. Then, read the instructions.
+  cefr: A2
+phonology.stress.word_stress_basic:
+  description: 複数音節の単語において、特定の音節を強く発音する単語ストレスの基本的なパターンを認識します。
+  example: It's a pho-to-graph, not a pho-to-gra-pher.
+  cefr: B1
+morphology.adjectives.comparative:
+  description: 形容詞の語尾に-erを付けたり、前にmoreを置いたりして、2つのものを比較する比較級を学びます。
+  example: This car is more expensive than that one.
+  cefr: B1
+morphology.adjectives.superlative:
+  description: 形容詞の語尾に-estを付けたり、前にthe mostを置いたりして、3つ以上のものの中で一番であることを示す最上級を学びます。
+  example: Mount Fuji is the highest mountain in Japan.
+  cefr: B1
+morphology.modals.must_have_to:
+  description: 義務や必要性を表すmustとhave toのニュアンスの違い（mustは話者の主観、have toは客観的な必要性）を学びます。
+  example: I must finish this report today. / I have to wear a uniform at work.
+  cefr: B1
+morphology.modals.should_advice:
+  description: 「～すべきだ」と、相手にアドバイスや提案をするときに助動詞shouldを使います。
+  example: You should see a doctor.
+  cefr: B1
+morphology.verbs.future_going_to:
+  description: 既に計画している未来の予定や意図を表すときにbe going toを使います。
+  example: I'm going to visit my grandparents next week.
+  cefr: B1
+morphology.verbs.future_will:
+  description: 未来についての予測や、その場で決めた意志を表すときに助動詞willを使います。
+  example: I think it will rain tomorrow.
+  cefr: B1
+morphology.verbs.gerunds_as_subject:
+  description: 動詞の-ing形（動名詞）を文の主語として使い、「～すること」という意味を表します。
+  example: Learning English is interesting.
+  cefr: B1
+morphology.verbs.infinitives_after_verbs:
+  description: want toやdecide toのように、特定の動詞の後にはto不定詞が続くことを学びます。
+  example: I decided to study abroad.
+  cefr: B1
+morphology.verbs.past_continuous:
+  description: 過去のある時点で進行中だった行動を表すために、was/were + 動詞の-ing形を使います。
+  example: I was watching TV when you called me.
+  cefr: B1
+morphology.verbs.past_simple_irregular:
+  description: go-went, see-saw, eat-ateなど、-edを付けずに不規則に変化する重要な動詞の過去形を覚えます。
+  example: We went to the cinema yesterday.
+  cefr: B1
+morphology.verbs.present_perfect_experience:
+  description: 「～したことがある」という経験の有無を話すときに、現在完了形 (have + 過去分詞) を使います。
+  example: Have you ever been to London?
+  cefr: B1
+syntax.conditionals.first_conditional:
+  description: 「もし～なら、～だろう」と、未来に起こりうる可能性のある状況について話すときに使います (If + 現在形, ... will)。
+  example: If it rains tomorrow, we will stay home.
+  cefr: B1
+syntax.prepositions.time:
+  description: at（時刻）、on（曜日・特定の日）、in（月・年・季節）など、時を表す前置詞を正しく使い分けます。
+  example: The meeting is at 3 p.m. on Friday in March.
+  cefr: B1
+syntax.relative_clauses.defining:
+  description: who, which, thatを使って、名詞が誰なのか、何なのかを特定するための説明を加える節を作ります。
+  example: The woman who lives next door is a musician.
+  cefr: B1
+lexicon_semantics.phrasal_verbs.common:
+  description: get upやlook forなど、日常会話で頻繁に使われる基本的な句動詞（動詞＋前置詞/副詞）を学びます。
+  example: I need to look for my keys.
+  cefr: B1
+pragmatics.opinions.i_think:
+  description: I think...やIn my opinion...といった表現を使って、自分の意見を明確に、しかし丁寧に述べます。
+  example: In my opinion, this is the best solution.
+  cefr: B1
+discourse.connectors.reason_result:
+  description: becauseを使って理由を、soを使って結果を示すことで、文と文の論理的な関係を明確にします。
+  example: I was tired, so I went to bed early.
+  cefr: B1
+phonology.intonation.contrastive_stress:
+  description: 文中の特定の単語を強く発音することで、対比や強調の意図を伝える方法を学びます。
+  example: I bought a RED car, not a blue one.
+  cefr: B2
+orthography.spelling.common_patterns:
+  description: i before e except after cのルールや、発音しないサイレントeの役割など、英語のスペルの一般的なパターンを学びます。
+  example: It's necessary to receive the correct information.
+  cefr: B2
+morphology.article.zero_article_institutions:
+  description: go to schoolやbe in hospitalのように、建物そのものではなく、その場所で行われる活動を指す場合に冠詞を省略する用法を学びます。
+  example: My son goes to school by bus.
+  cefr: B2
+morphology.modals.possibility_deduction:
+  description: may, might, must, can'tを使って、現在の事柄に対する可能性や確信度の高い推量を表します。
+  example: He must be tired. He's been working all day.
+  cefr: B2
+morphology.pronouns.relative_whose:
+  description: 「その人の～」「そのモノの～」という所有の関係を表す関係代名詞whoseの使い方を学びます。
+  example: That's the man whose dog bit me.
+  cefr: B2
+morphology.verbs.past_perfect:
+  description: 過去のある時点よりもさらに前の出来事（大過去）を表すために、had + 過去分詞を使います。
+  example: When I arrived at the station, the train had already left.
+  cefr: B2
+morphology.verbs.present_perfect_continuous:
+  description: 過去に始まり現在までずっと続いている行動や、その結果が今に影響していることを表します (have been -ing)。
+  example: I've been waiting for you for an hour.
+  cefr: B2
+morphology.verbs.used_to:
+  description: 「以前は～だったが今は違う」という、過去の習慣や状態を表すused toの用法を学びます。
+  example: I used to live in the countryside.
+  cefr: B2
+syntax.conditionals.second_conditional:
+  description: 「もし今～なら、～だろうに」と、現在の事実に反する仮定や想像について話すときに使います (If + 過去形, ... would)。
+  example: If I had more money, I would travel the world.
+  cefr: B2
+syntax.gerunds_vs_infinitives.meaning_change:
+  description: remember to do（～することを覚えている）とremember doing（～したことを覚えている）のように、動名詞か不定詞かで意味が変わる動詞を学びます。
+  example: I forgot to lock the door.
+  cefr: B2
+syntax.passive_voice.simple:
+  description: 行為者よりも、行為を受けた人やモノを主語にして、「～される」と表現する受動態を学びます。
+  example: This bridge was built in 1950.
+  cefr: B2
+syntax.questions.indirect:
+  description: Can you tell me...?やI was wondering...に続けて、より丁寧で間接的な質問をする方法を学びます。
+  example: Could you tell me where the nearest tube station is?
+  cefr: B2
+syntax.relative_clauses.non_defining:
+  description: コンマで区切り、名詞についての補足的な情報を加える非制限用法の関係詞節を学びます。
+  example: My brother, who lives in London, is a doctor.
+  cefr: B2
+syntax.reported_speech.statements:
+  description: 他人の言ったことを伝える間接話法を学びます。時制を過去にずらす（時制の一致）などのルールが重要です。
+  example: She said that she was tired.
+  cefr: B2
+lexicon_semantics.collocations.common:
+  description: make a mistakeやdo homeworkのように、自然な英語でよく一緒に使われる単語の組み合わせ（コロケーション）を学びます。
+  example: It's important not to make the same mistake twice.
+  cefr: B2
+lexicon_semantics.phrasal_verbs.separable:
+  description: turn on the lightのように目的語が間に入ることができる句動詞と、そうでないものを区別します。
+  example: Could you turn the music down?
+  cefr: B2
+pragmatics.hedging.softening_language:
+  description: sort of, it seems, perhapsといった表現を使って、断定的な言い方を避け、表現を和らげる方法を学びます。
+  example: It seems to be a bit more complicated than we thought.
+  cefr: B2
+discourse.connectors.contrast:
+  description: although, however, despiteといった接続表現を使って、対照的なアイデアを論理的につなぎます。
+  example: Although it was raining, we went for a walk.
+  cefr: B2
+phonology.intonation.attitude:
+  description: イントネーションの微妙な変化によって、皮肉、熱意、疑いといった話し手の態度や感情を表現する方法を学びます。
+  example: Oh, that's just brilliant. (spoken with sarcasm)
+  cefr: C1
+morphology.modals.past_modals:
+  description: could have, should have, might haveといった形を使い、過去の出来事に対する後悔、推量、可能性などを表現します。
+  example: You should have told me earlier.
+  cefr: C1
+morphology.verbs.future_continuous:
+  description: 「（未来のある時点に）～しているだろう」と、未来の特定の時点での進行中の行動を表すwill be + -ing形を学びます。
+  example: This time tomorrow, I'll be flying to New York.
+  cefr: C1
+morphology.verbs.future_perfect:
+  description: 「（未来のある時点までには）～してしまっているだろう」と、未来の完了を表すwill have + 過去分詞を学びます。
+  example: By next year, I will have lived in London for ten years.
+  cefr: C1
+syntax.cleft_sentences.emphasis:
+  description: It was... that...やWhat... is...の構文を使って、文の特定の部分を強調し、聞き手の注意を引く方法を学びます。
+  example: It was John who broke the window, not me.
+  cefr: C1
+syntax.conditionals.third_conditional:
+  description: 「もしあの時～だったら、～だっただろうに」と、過去の事実に反する後悔や想像を表現します (If + 過去完了, ... would have + 過去分詞)。
+  example: If I had studied harder, I would have passed the exam.
+  cefr: C1
+syntax.inversion.negative_adverbials:
+  description: Not onlyやNeverといった否定的な副詞句を文頭に置くことで、主語と助動詞を倒置させ、文を強調します。
+  example: Never have I seen such a beautiful sunset.
+  cefr: C1
+syntax.participle_clauses.conciseness:
+  description: 動詞の-ing形や過去分詞で始まる分詞構文を使って、2つの文を1つにまとめ、より簡潔で洗練された表現をします。
+  example: Feeling tired, I went to bed early.
+  cefr: C1
+syntax.passive_voice.complex:
+  description: have been doneやbe being doneなど、現在完了形や進行形といったより複雑な時制での受動態を学びます。
+  example: The new stadium is being built at the moment.
+  cefr: C1
+lexicon_semantics.idioms.common:
+  description: bite the bullet（歯を食いしばって耐える）やhit the road（出発する）など、日常会話で頻繁に使われるイディオムを学びます。
+  example: It's getting late, I think it's time to hit the road.
+  cefr: C1
+lexicon_semantics.shades_of_meaning:
+  description: walk, stroll, march, strideのように、似た意味を持つ単語間の微妙なニュアンスの違いを理解し、使い分けます。
+  example: He didn't just walk, he strode into the room purposefully.
+  cefr: C1
+pragmatics.formality.register:
+  description: 友人との会話、ビジネスメール、学術論文など、状況に応じてフォーマルとインフォーマルの言葉遣い（レジスター）を使い分けます。
+  example: Could you possibly...? (formal) vs Can you...? (informal)
+  cefr: C1
+discourse.cohesion.referencing:
+  description: this, that, such, the former, the latterといった指示語を効果的に使い、文章の結束性（cohesion）を高めます。
+  example: Both marketing and sales are important. The former creates demand, the latter fulfils it.
+  cefr: C1
+discourse.connectors.advanced:
+  description: nevertheless, moreover, consequentlyなど、よりフォーマルで学術的な文章で使われる高度な接続表現を学びます。
+  example: The task was difficult; nevertheless, we completed it on time.
+  cefr: C1
+phonology.connected_speech.advanced:
+  description: 同化（assimilation）や脱落（elision）など、自然な速さの会話で起こる音声変化のパターンを理解し、聞き取り能力を向上させます。
+  example: 'I''m going to go. (sounds like: ''I''m gonna go.'')'
+  cefr: C2
+morphology.derivational_morphology.word_formation:
+  description: 接頭辞や接尾辞が単語の意味や品詞をどのように変えるかを理解し、語彙を体系的に増やします (e.g., nation -> nationalise)。
+  example: The industrialisation of the country led to profound social changes.
+  cefr: C2
+syntax.conditionals.mixed:
+  description: 過去の条件が現在の結果に影響する場合など、異なる時制を組み合わせた混合型の仮定法を学びます。
+  example: If I had taken that job, I would be rich now.
+  cefr: C2
+syntax.inversion.conditional:
+  description: Had I known...やWere I you...のように、フォーマルな文体でIfを省略し、主語と助動詞を倒置させる条件文を学びます。
+  example: Had I known you were coming, I would have baked a cake.
+  cefr: C2
+syntax.subjunctive.formal:
+  description: 提案、要求、重要性などを表す動詞や形容詞の後に続くthat節で、動詞の原形を使う仮定法現在を学びます。
+  example: The committee recommended that the proposal be rejected.
+  cefr: C2
+lexicon_semantics.idioms.less_common:
+  description: a storm in a teacup（大したことのない大騒ぎ）など、より教養のあるネイティブスピーカーが使う、頻度の低いイディオムを学びます。
+  example: Honestly, this whole argument is just a storm in a teacup.
+  cefr: C2
+lexicon_semantics.puns_wordplay.understanding_humour:
+  description: 同音異義語や多義語を利用した駄洒落や言葉遊びを理解し、英語のユーモアのセンスを養います。
+  example: A bicycle can't stand on its own because it is two-tyred.
+  cefr: C2
+pragmatics.implication.reading_between_lines:
+  description: 直接的には言われていないが、文脈や言い方から暗示されている意図（含意）を正確に読み取る能力を養います。
+  example: 'A: ''Are you coming to the party?'' B: ''I have to work early tomorrow.'' (Implication: No)'
+  cefr: C2
+discourse.rhetorical_devices.emphasis:
+  description: 修辞疑問文、反復、対照法など、聞き手や読み手に強い印象を与えるための修辞技法を認識し、その効果を理解します。
+  example: Is this the kind of society we want to live in?
+  cefr: C2
+discourse.structuring.academic_writing:
+  description: 学術的なエッセイや論文における、序論（thesis statement）、本論（supporting paragraphs）、結論といった構成や論理展開を学びます。
+  example: This essay will first examine the causes of the conflict, then analyse its consequences.
+  cefr: C2

@@ -1430,7 +1430,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get navCourse => 'Corso';
 
   @override
-  String get navChat => 'Chat';
+  String get navChat => 'Conversazioni';
 
   @override
   String get chatStartPrompt => 'Inizia una conversazione';

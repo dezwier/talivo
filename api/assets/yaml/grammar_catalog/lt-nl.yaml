@@ -1,0 +1,582 @@
+phonology.grapheme_phoneme.phoneme_vs_grapheme_basics:
+  description: Nyderlandų kalbos rašyba atspindi garsus, tačiau ryšys tarp raidės ir garso ne visada yra
+    tiesioginis. Šis straipsnis paaiškina pagrindinius principus, kaip raidžių junginiai sukuria vieną
+    garsą.
+  example: vat – vaat
+  cefr: A1
+phonology.consonants.final_devoicing_awareness:
+  description: Olandų kalboje žodžio gale esantys skardieji priebalsiai, pavyzdžiui, 'd' ar 'b', tariami
+    kaip duslieji atitikmenys 't' ir 'p'. Ši taisyklė yra labai svarbi taisyklingam tarimui.
+  example: Ik heb een hond.
+  cefr: A1
+phonology.prosody.word_stress_basics:
+  description: Olandų kalboje kiekvienas žodis turi kirčiuotą skiemenį, kuris tariamas stipriau ir aiškiau.
+    Suprasti kirtį yra svarbu, kad jūsų tarimas būtų natūralus.
+  example: Ik heb een probleem.
+  cefr: A1
+phonology.prosody.intonation_statement_vs_question:
+  description: Sužinokite, kaip balso tono pokytis sakinio pabaigoje padeda atskirti teiginius nuo klausimų
+    flamandų olandų kalboje. Tai esminis įgūdis norint būti suprastam.
+  example: Je komt morgen. / Je komt morgen?
+  cefr: A1
+orthography.spelling.open_closed_syllable_length:
+  description: Supraskite, kaip olandų kalboje balsės ilgis priklauso nuo skiemens tipo. Išmokite, kada
+    rašyti vieną balsę, o kada – dvi, kad jūsų tarimas būtų teisingas.
+  example: De maan schijnt.
+  cefr: A1
+orthography.punctuation.basic_sentence_end_marks:
+  description: Išmokite, kaip olandų (flamandų) kalboje naudoti tašką (.), klaustuką (?) ir šauktuką (!),
+    kad teisingai užbaigtumėte sakinius ir perteiktumėte jų tipą bei toną.
+  example: Kom je mee? Ja!
+  cefr: A1
+orthography.capitalisation.sentence_start_and_proper_nouns:
+  description: Išmokite pagrindines olandų kalbos didžiųjų raidžių rašymo taisykles. Sužinokite, kada
+    rašyti didžiąją raidę sakinio pradžioje bei tikriniuose varduose ir kokie žodžiai, kitaip nei tikitės,
+    rašomi mažąja raide.
+  example: Ik woon in Gent.
+  cefr: A1
+morphology.nouns.gender_de_vs_het_concept:
+  description: Olandų kalboje daiktavardžiai turi gramatinę giminę, kuri lemia artikelio (`de` arba `het`)
+    pasirinkimą. Supraskite šią esminę taisyklę, kad galėtumėte taisyklingai kalbėti ir rašyti.
+  example: De stoel staat naast het bed.
+  cefr: A1
+morphology.articles.definite_de_het_basic:
+  description: Išmokite taisyklingai vartoti olandų kalbos žymimuosius artikelis „de“ ir „het“. Supraskite
+    pagrindines taisykles, kada kuris artikelis yra naudojamas su vienaskaitos ir daugiskaitos daiktavardžiais.
+  example: De kinderen spelen in het park.
+  cefr: A1
+morphology.articles.indefinite_een_basic:
+  description: Išmokite vartoti olandų kalbos nežymimąjį artikelį 'een' su vienaskaitos daiktavardžiais.
+    Supraskite skirtumą tarp 'een' ir žymimųjų artikelių 'de' bei 'het'.
+  example: Ik heb een vraag.
+  cefr: A1
+morphology.nouns.plural_regular_en_and_s:
+  description: Išmokite formuoti olandų kalbos daiktavardžių daugiskaitą su galūnėmis -en ir -s. Supraskite,
+    kaip keičiasi rašyba priklausomai nuo žodžio struktūros.
+  example: Twee honden, drie katten.
+  cefr: A1
+morphology.nouns.diminutive_basic_neuter:
+  description: Sužinokite, kaip olandų kalboje sudaromos mažybinės formos (verkleinwoorden) ir kodėl jos
+    visada yra bevardės giminės (het).
+  example: Het kindje slaapt.
+  cefr: A1
+morphology.pronouns.personal_subject_pronouns:
+  description: Sužinokite, kaip olandų kalboje vartoti asmeninius įvardžius, tokius kaip „ik“ (aš) ir
+    „jij“ (tu), ir kaip juos derinti su veiksmažodžiais. Tai yra esminis žingsnis norint sudaryti paprastus
+    sakinius.
+  example: Wij zijn thuis.
+  cefr: A1
+morphology.verbs.present_tense_regular:
+  description: 'Išmokite asmenuoti taisyklinguosius olandų kalbos veiksmažodžius esamajame laike. Supraskite
+    pagrindinę taisyklę: kamienas ir atitinkama galūnė.'
+  example: Hij werkt vandaag.
+  cefr: A1
+morphology.verbs.core_irregulars_zijn_hebben_gaan:
+  description: Išmokite svarbiausius olandų kalbos netaisyklingus veiksmažodžius „zijn“, „hebben“ ir „gaan“.
+    Šie veiksmažodžiai yra esminiai norint sudaryti pagrindinius sakinius ir suprasti gramatines konstrukcijas.
+  example: Ik ben moe, maar ik ga toch.
+  cefr: A1
+syntax.word_order.main_clause_v2:
+  description: Olandų (flamandų) kalboje pagrindiniuose teigiamuosiuose sakiniuose asmenuojamas veiksmažodis
+    visada yra antroje vietoje. Ši esminė taisyklė, vadinama V2, yra raktas į taisyklingą sakinio struktūrą.
+  example: Vandaag lees ik een boek.
+  cefr: A1
+syntax.questions.yes_no_questions_v1:
+  description: Išmokite, kaip olandų (flamandų) kalboje užduoti klausimus, į kuriuos atsakoma „taip“ arba
+    „ne“. Svarbiausia taisyklė – sakinį pradėti veiksmažodžiu.
+  example: Heb je tijd?
+  cefr: A1
+syntax.questions.wh_questions_basic:
+  description: Sužinokite, kaip olandų (flamandų) kalboje sudaryti klausimus, prasidedančius tokiais žodžiais
+    kaip *wie*, *wat* ar *waar*. Svarbiausia taisyklė – po klausiamojo žodžio veiksmažodis visada eina
+    antroje vietoje.
+  example: Waar woon je?
+  cefr: A1
+syntax.negation.niet_vs_geen_basics:
+  description: Sužinokite, kada naudoti olandų kalbos neiginius 'niet' ir 'geen'. Ši pamoka paaiškins
+    pagrindines taisykles, kaip neigti veiksmažodžius, būdvardžius ir daiktavardžius.
+  example: Ik heb geen geld, en ik kan niet betalen.
+  cefr: A1
+pragmatics.speech_acts.greetings_and_farewells:
+  description: Išmokite pagrindinių olandų (flamandų) kalbos pasisveikinimų ir atsisveikinimų. Sužinokite,
+    kaip tinkamai pasisveikinti ir atsisveikinti priklausomai nuo paros meto ir formalumo lygio.
+  example: Goeiemorgen! Tot straks!
+  cefr: A1
+pragmatics.politeness.je_vs_u_basics:
+  description: Išmokite, kada flamandų kalboje vartoti neformalų įvardį `je/jij`, o kada – mandagų `u`.
+    Šis pasirinkimas yra svarbus mandagumo ženklas.
+  example: Kunt u mij helpen, alstublieft?
+  cefr: A1
+discourse.cohesion.basic_connectors_and_sequence:
+  description: Išmokite sujungti paprastus sakinius olandų kalboje, naudojant pagrindinius jungtukus,
+    tokius kaip *en*, *maar*, *want* ir *dus*. Tai padės jūsų kalbai skambėti sklandžiau ir logiškiau.
+  example: Ik ben moe, dus ik ga naar huis.
+  cefr: A1
+phonology.vowels.schwa_reduction_in_informal_speech:
+  description: Sužinokite, kodėl flamandų kalboje nekirčiuoti balsiai dažnai susilpnėja ir tariami kaip
+    trumpas garsas „e“ (schwa). Tai padės geriau suprasti greitą ir neformalią šneką.
+  example: Dat is eigenlijk niet zo erg.
+  cefr: A2
+phonology.consonants.voice_assimilation:
+  description: Išmokite, kaip olandų (flamandų) kalboje priebalsiai keičia vieni kitų skambesį, kad jūsų
+    tarimas būtų sklandesnis ir natūralesnis. Ši taisyklė ypač svarbi kalbant greitai.
+  example: Ik heb dat boek.
+  cefr: A2
+phonology.flemish.soft_g_vs_hard_g_awareness:
+  description: Sužinokite apie ryškų tarimo skirtumą tarp „minkštojo g“ flamandų olandų kalboje ir „kietojo
+    g“ Nyderlandų olandų kalboje bei kaip šis garsas kinta priklausomai nuo regiono.
+  example: Graag gedaan.
+  cefr: A2
+orthography.spelling.double_consonant_and_vowel_doubling:
+  description: Sužinokite, kaip olandų kalboje priebalsių ir balsių dvigubinimas keičia žodžių tarimą
+    ir reikšmę. Ši taisyklė yra esminė norint teisingai rašyti ir skaityti.
+  example: Ik woon in een straat met smalle huizen.
+  cefr: A2
+orthography.spelling.ij_vs_ei_orthographic_distinction:
+  description: Išmokite atskirti ir teisingai rašyti olandų kalbos žodžius su garsą [ɛi] žyminčiais junginiais
+    „ij“ ir „ei“. Šis vadovas padės įsiminti dažniausiai pasitaikančius žodžius ir išvengti klaidų.
+  example: Ik blijf thuis bij de trein.
+  cefr: A2
+orthography.spelling.dt_rule_present_tense:
+  description: Išmokite olandų kalbos veiksmažodžių esamojo laiko asmenavimo taisykles, ypač kada rašyti
+    galūnes -d ar -t.
+  example: Hij vindt dat goed.
+  cefr: A2
+orthography.spelling.t_kofschip_past_tense_and_participle:
+  description: Sužinokite, kaip naudoti 't kofschip' taisyklę, kad teisingai parinktumėte reguliariųjų
+    olandų kalbos veiksmažodžių būtojo laiko ir dalyvio galūnes -t arba -d.
+  example: Ik werkte gisteren en ik heb hard gewerkt.
+  cefr: A2
+orthography.compounds.headrule_write_together:
+  description: Išmokite pagrindinę olandų kalbos taisyklę – sudurtiniai žodžiai dažniausiai rašomi kartu.
+    Supraskite, kodėl tarpas tarp žodžių gali visiškai pakeisti prasmę.
+  example: Ik heb een keukentafel gekocht.
+  cefr: A2
+morphology.adjectives.buigings_e_rules_basic:
+  description: Išmokite pagrindinę olandų kalbos taisyklę, kada būdvardžiams, einantiems prieš daiktavardį,
+    reikia pridėti galūnę -e, ir svarbiausią išimtį su niekatrosios giminės daiktavardžiais.
+  example: Een rood huis en een rode auto.
+  cefr: A2
+morphology.adjectives.comparatives_and_superlatives:
+  description: Išmokite formuoti ir vartoti olandų (flamandų) kalbos būdvardžių lyginamąjį (-er / meer)
+    ir aukščiausiąjį (-st / meest) laipsnius, įskaitant dažniausiai pasitaikančias netaisyklingas formas.
+  example: Dit is beter dan gisteren.
+  cefr: A2
+morphology.pronouns.object_and_subject_case_choice:
+  description: Išmokite, kada naudoti subjekto įvardžius, tokius kaip *ik* ar *hij*, ir kada rinktis objekto
+    formas, pavyzdžiui, *mij* ar *hem*, ypač po prielinksnių.
+  example: Dat is voor mij, niet voor hem.
+  cefr: A2
+morphology.pronouns.reflexives_zich_zichzelf_basic:
+  description: Išmokite, kaip ir kada olandų kalboje vartoti sangrąžinius įvardžius „zich“ ir pabrėžtinę
+    jo formą „zichzelf“, ypač su trečiuoju asmeniu ir mandagia forma „u“.
+  example: Hij schaamt zich.
+  cefr: A2
+morphology.verbs.separable_verbs_basic:
+  description: Sužinokite apie olandų kalbos atskiriamuosius veiksmažodžius. Šių veiksmažodžių dalelė
+    pagrindiniame sakinyje dažnai atsiduria sakinio gale.
+  example: Ik bel je straks op.
+  cefr: A2
+morphology.verbs.present_perfect_hebben_vs_zijn:
+  description: Išmokite, kada olandų kalboje būtąjį laiką sudaryti su pagalbiniu veiksmažodžiu 'hebben',
+    o kada su 'zijn'. Supraskite pagrindines taisykles, kurios priklauso nuo veiksmažodžio reikšmės.
+  example: Ik heb gewerkt, maar ik ben laat thuisgekomen.
+  cefr: A2
+morphology.verbs.past_participle_ge_and_no_ge_prefixes:
+  description: Sužinokite, kaip teisingai formuoti olandų kalbos būtojo laiko dalyvius. Išmokite, kada
+    naudoti priešdėlį `ge-`, kada jo atsisakyti ir kur jį įterpti skaidomuosiuose veiksmažodžiuose.
+  example: Ik heb het geprobeerd en ik heb het besteld.
+  cefr: A2
+morphology.flemish.address_pronouns_gij_ge_intro:
+  description: '"Gij/ge" yra įprastas neformalus antrojo asmens įvardis flamandų kalboje, vartojamas kartu
+    su "je/jij" ir "u". Supraskite, kaip ir kada jį naudoti.'
+  example: Gij zijt precies te laat.
+  cefr: A2
+morphology.flemish.gij_conjugation_zijt_hebt:
+  description: Sužinokite, kaip flamandų kalboje vartojamas įvardis „gij“ arba „ge“ ir kaip su juo asmenuojami
+    veiksmažodžiai, pavyzdžiui, „zijt“ ir „hebt“. Tai svarbi flamandų tarmės ypatybė, skirianti ją nuo
+    standartinės olandų kalbos.
+  example: Gij hebt gelijk.
+  cefr: A2
+syntax.subordination.core_conjunctions_dat_omdat_als:
+  description: Išmokite sudaryti šalutinius sakinius su jungtukais `dat`, `omdat` ir `als`. Supraskite,
+    kaip keičiasi žodžių tvarka, kai veiksmažodis keliauja į sakinio galą.
+  example: Ik denk dat hij thuis is.
+  cefr: A2
+syntax.subordination.verb_final_basic:
+  description: Sužinokite, kodėl olandų kalbos šalutiniuose sakiniuose asmenuojamas veiksmažodis keliauja
+    į sakinio pabaigą. Tai esminė taisyklė, skirianti pagrindinius ir šalutinius sakinius.
+  example: Omdat het regent, blijf ik binnen.
+  cefr: A2
+syntax.expletives.er_existential_presentative:
+  description: Išmokite naudoti olandų kalbos žodelį „er“ norint nurodyti, kad kažkas egzistuoja (Er is...,
+    Er zijn...). Supraskite jo vietą sakinyje ir atskirkite nuo kitų „er“ funkcijų.
+  example: Er zijn hier twee cafés.
+  cefr: A2
+syntax.pronominal_adverbs.er_daar_hier_waar_plus_preposition:
+  description: Sužinokite, kaip olandų kalboje sujungti prielinksnius su žodeliais `er`, `daar`, `hier`
+    ir `waar`, kad išvengtumėte daiktavardžių kartojimo ir kalbėtumėte sklandžiau.
+  example: Ik reken erop.
+  cefr: A2
+pragmatics.speech_acts.making_plans_and_invitations:
+  description: Išmokite siūlyti veiklas, kviesti draugus ir susitarti dėl susitikimų flamandų olandų kalba.
+    Įsisavinkite, kaip mandagiai priimti arba atmesti kvietimus.
+  example: Zullen we straks iets drinken?
+  cefr: A2
+discourse.cohesion.cause_effect_connectors:
+  description: Išmokite sklandžiai sujungti sakinius ir išreikšti priežastis bei pasekmes olandų kalboje.
+    Naudodami jungtukus *omdat*, *daarom* ir *dus*, jūsų kalba taps logiškesnė ir aiškesnė.
+  example: Ik ben ziek, daarom blijf ik thuis.
+  cefr: A2
+morphology.verbs.imperfectum_past_tense_regular_and_irregular:
+  description: 'Išmokite formuoti olandų kalbos būtojo laiko (imperfectum) formas: taisyklingiems veiksmažodžiams
+    su galūnėmis -te/-de ir dažniausius netaisyklingus veiksmažodžius.'
+  example: Gisteren werkte ik de hele dag.
+  cefr: B1
+morphology.verbs.perfect_vs_imperfect_choice_in_narratives:
+  description: Supraskite, kada olandų kalboje pasakojant apie praeitį naudoti perfectum, o kada – imperfectum.
+    Šis pasirinkimas priklauso nuo konteksto ir keičia pasakojimo dinamiką.
+  example: Ik heb hem gisteren gezien en daarna ging ik naar huis.
+  cefr: B1
+morphology.verbs.future_tense_zullen_vs_gaan:
+  description: Sužinokite, kada olandų kalboje ateičiai išreikšti vartoti pagalbinį veiksmažodį 'zullen',
+    o kada – 'gaan'. Išsiaiškinkite pagrindinius skirtumus ir regioninius ypatumus.
+  example: Ik ga morgen vroeg vertrekken.
+  cefr: B1
+morphology.verbs.conditional_zou_and_polite_modality:
+  description: Sužinokite, kaip naudoti veiksmažodį `zou(den)` su bendratimi olandų kalboje, norint išreikšti
+    hipotetines situacijas, mandagius prašymus ir pasiūlymus.
+  example: Zou je me even kunnen helpen?
+  cefr: B1
+syntax.subordination.relative_clauses_die_dat_wat:
+  description: Sužinokite, kaip olandų kalboje formuoti šalutinius prijungiamuosius sakinius ir kada,
+    priklausomai nuo nurodomo žodžio ar sakinio dalies, naudoti įvardžius `die`, `dat` ar `wat`.
+  example: Dat is de man die hier werkt.
+  cefr: B1
+syntax.subordination.indirect_questions_met_of:
+  description: Išmokite, kaip olandų kalboje formuluoti netiesioginius klausimus, naudojant jungtuką „of“.
+    Supraskite šalutinio sakinio žodžių tvarką ir paverskite tiesioginius klausimus mandagiais teiginiais.
+  example: Ik weet niet of hij komt.
+  cefr: B1
+syntax.word_order.verb_bracket_three_verbs_intro:
+  description: Išmokite, kaip olandų kalboje rikiuojasi trijų ar daugiau veiksmažodžių grupės šalutiniuose
+    sakiniuose. Supraskite galimas žodžių tvarkos variacijas ir kuri yra būdingesnė Flandrijoje.
+  example: Ik dacht dat ik dat niet gedaan zou hebben.
+  cefr: B1
+syntax.pronominal_adverbs.complex_waaraan_waarmee:
+  description: Išmokite, kaip sujungti žodelį *waar* su prielinksniais, pavyzdžiui, *aan*, *mee* ar *op*,
+    ir sudaryti klausimus bei šalutinius sakinius. Ši konstrukcija padės jums sklandžiau kalbėti apie
+    daiktus ir idėjas.
+  example: Waarop wacht je?
+  cefr: B1
+syntax.expletives.er_functions_and_placement:
+  description: Išmokite atskirti ir teisingai vartoti vietą, kiekį ir įvardį nurodantį žodelį „er“ olandų
+    kalbos sakiniuose.
+  example: Ik heb er drie gekocht.
+  cefr: B1
+syntax.progressive.aan_het_infinitive:
+  description: Sužinokite, kaip olandų (flamandų) kalboje išreikšti šiuo metu vykstantį veiksmą naudojant
+    specialią konstrukciją „zijn + aan het + bendratis“. Tai vienas iš populiariausių būdų pabrėžti veiksmo
+    procesą.
+  example: Ik ben aan het koken.
+  cefr: B1
+syntax.progressive.posture_verbs_te:
+  description: Sužinokite, kaip olandų (flamandų) kalboje naudoti padėties veiksmažodžius (zitten, staan,
+    liggen ir kt.) kartu su „te“ ir bendratimi, norint apibūdinti tuo pačiu metu vykstantį veiksmą ir
+    kūno padėtį.
+  example: Ze zit (te) studeren.
+  cefr: B1
+orthography.spelling.pronominal_adverbs_written_together:
+  description: Sužinokite, kada olandų kalboje įvardinius prieveiksmius, tokius kaip *erin*, *waaraan*
+    ar *daarop*, reikia rašyti kartu kaip vieną žodį, o kada – atskirai.
+  example: Ik kan me erin vinden.
+  cefr: B1
+orthography.spelling.between_n_in_compounds:
+  description: Supraskite, kada olandų kalbos sudurtiniuose žodžiuose tarp žodžių dalių reikia įterpti
+    jungiamąją `-n-`. Ši taisyklė priklauso nuo pirmosios žodžio dalies daugiskaitos formos ir turi svarbių
+    išimčių.
+  example: pannenkoek, maar zonnebril
+  cefr: B1
+orthography.punctuation.direct_speech_and_quotes:
+  description: Išmokite taisyklingai vartoti kabutes ir skyrybos ženklus olandų (flamandų) kalbos tiesioginėje
+    kalboje bei sudėtiniuose sakiniuose. Šios taisyklės padės jūsų rašytinei kalbai tapti aiškesnei ir
+    natūralesnei.
+  example: 'Hij zei: "Ik kom straks."'
+  cefr: B1
+lexicon_semantics.motion_verbs_gaan_vs_komen_perspective:
+  description: Išmokite, kada vartoti olandų kalbos veiksmažodžius 'gaan' (eiti) ir 'komen' (ateiti).
+    Supraskite, kaip pasirinkimas priklauso nuo to, kur esate jūs, jūsų pašnekovas ar galutinis kelionės
+    tikslas.
+  example: Ik ga eerst naar de winkel, en dan kom ik naar jou.
+  cefr: B1
+lexicon_semantics.knowledge_verbs_weten_vs_kennen:
+  description: Išmokite skirtumą tarp olandų kalbos veiksmažodžių „weten“ ir „kennen“. Supraskite, kada
+    vartoti „weten“ kalbant apie faktus ir informaciją, o kada – „kennen“ kalbant apie žmones, vietas
+    ar daiktus.
+  example: Ik ken hem niet, maar ik weet zijn naam.
+  cefr: B1
+lexicon_semantics.flemish_everyday_vocabulary_core:
+  description: Atraskite esminius žodžius, naudojamus kasdieniame gyvenime Flandrijoje, ir supraskite,
+    kuo jie skiriasi nuo Nyderlanduose vartojamos olandų kalbos. Ši pamoka padės jums lengviau bendrauti
+    su vietiniais gyventojais Belgijoje.
+  example: Ik heb goesting in frieten.
+  cefr: B1
+pragmatics.modal_particles.intro_core_set:
+  description: Sužinokite, kaip dažniausiai vartojamos olandų kalbos dalelytės, tokios kaip *wel*, *toch*
+    ar *maar*, keičia sakinio toną, mandagumą ir prasmę. Išmokite kalbėti natūraliau ir išraiškingiau.
+  example: Kom eens even hier.
+  cefr: B1
+pragmatics.flemish.marker_allee_intro:
+  description: Atraskite flamandišką žodelį „allee“ – universalų įrankį, kuris pagyvins jūsų pokalbius.
+    Supraskite jo įvairias reikšmes ir pradėkite skambėti kaip vietinis.
+  example: Allee, komaan, we zijn weg!
+  cefr: B1
+pragmatics.register.standard_vs_tussentaal_awareness:
+  description: Supraskite skirtumus tarp standartinės olandų kalbos, neformalios „tussentaal“ ir dialektų
+    Flandrijoje. Išmokite atpažinti, kada ir kokį kalbos registrą flamandai naudoja kasdienėje komunikacijoje.
+  example: In de les spreek ik standaard, maar thuis soms tussentaal.
+  cefr: B1
+discourse.cohesion.contrast_concession_marking:
+  description: Išmokite naudoti olandų kalbos jungtukus, tokius kaip `maar`, `toch` ir `hoewel`, kad išreikštumėte
+    kontrastą ir nuolaidą. Tai padės jūsų argumentams skambėti aiškiau ir logiškiau.
+  example: Het regent, maar we gaan toch.
+  cefr: B1
+discourse.structure.narrative_sequencing:
+  description: Išmokite sklandžiai pasakoti istorijas olandų kalba, tinkamai naudodami laiko jungtukus,
+    įvardžius ir laikus. Tai padės jūsų klausytojams lengvai sekti įvykių eigą.
+  example: Eerst at ik iets, daarna vertrok ik.
+  cefr: B1
+phonology.connected_speech.vowel_reduction_and_schwa_deletion:
+  description: Supraskite, kaip natūralioje flamandų kalboje nekirčiuoti balsiai virsta neutraliu „schwa“
+    garsu arba net visai išnyksta. Šis įgūdis yra būtinas norint sklandžiai suprasti greitą šnekamąją
+    kalbą.
+  example: ’k Heb da nie gezien.
+  cefr: B2
+phonology.flemish.tussentaal_phonology_processes:
+  description: Supraskite kasdienę flamandų kalbą atpažindami būdingus šnekamosios kalbos (tussentaal)
+    garsų trumpinimo ir susiliejimo procesus.
+  example: Da’s nie waar.
+  cefr: B2
+morphology.verbs.ipp_infinitivus_pro_participio:
+  description: Sužinokite, kodėl olandų kalbos sudėtiniuose veiksmažodžių junginiuose būtajame laike pagrindinis
+    veiksmažodis kartais vartojamas bendraties, o ne būtojo laiko dalyvio forma. Šis reiškinys vadinamas
+    IPP efektu.
+  example: Ik heb dat nooit gekund zeggen.
+  cefr: B2
+syntax.word_order.verb_cluster_orders_three_plus_verbs:
+  description: Sužinokite, kaip flamandų kalboje galima keisti veiksmažodžių tvarką sakinio gale, kai
+    jų yra trys ar daugiau. Ši lanksti tvarka priklauso nuo ritmo, regiono ir sakinio struktūros.
+  example: … dat hij dat had kunnen gedaan hebben.
+  cefr: B2
+syntax.word_order.flemish_verb_cluster_preference_and_variation:
+  description: Belgiškajai olandų kalbai būdinga sisteminga veiksmažodžių grupių tvarka, ypač sakinio
+    gale esančiose trijų veiksmažodžių konstrukcijose, kuri skiriasi nuo Nyderlandų olandų kalbos.
+  example: … dat hij het zou gezegd hebben.
+  cefr: B2
+syntax.word_order.flemish_verb_cluster_interruption:
+  description: Sužinokite apie flamandų šnekamajai kalbai būdingą reiškinį, kai šalutinio sakinio pabaigoje
+    esanti veiksmažodžių grupė yra „pertraukiama“ kitais žodžiais. Ši sakinio struktūra skiriasi nuo standartinės
+    olandų kalbos taisyklės, kur veiksmažodžiai visada eina kartu.
+  example: … dat hij dat speelgoed had af moeten nemen.
+  cefr: B2
+syntax.subordination.v2_in_subordinate_clause_special_case:
+  description: Sužinokite apie retą, bet gramatiškai teisingą reiškinį flamandų olandų kalboje, kai šalutiniuose
+    sakiniuose naudojama pagrindinio sakinio žodžių tvarka (V2). Ši struktūra sakiniui suteikia specifinį
+    stilistinį atspalvį.
+  example: Als u hieraan voldoet en u opent een rekening, …
+  cefr: B2
+syntax.passive.worden_vs_zijn_process_vs_result:
+  description: Išmokite skirti olandų kalbos neveikiamosios rūšies formas su 'worden' ir 'zijn'. Supraskite,
+    kada pabrėžiamas pats veiksmas, o kada – jo rezultatas.
+  example: De deur wordt gesloten. / De deur is gesloten.
+  cefr: B2
+syntax.passive.alternative_passive_like_constructions:
+  description: Sužinokite apie alternatyvias neveikiamosios rūšies konstrukcijas olandų kalboje, pavyzdžiui,
+    su veiksmažodžiu 'raken'. Išmokite, kaip jos keičia sakinio prasmę ir stilių, palyginti su įprasta
+    neveikiamąja rūšimi.
+  example: Ze raakten ingesloten.
+  cefr: B2
+syntax.negation.double_negation_in_informal_speech:
+  description: Sužinokite apie flamandų olandų kalboje paplitusį dvigubą neigimą, pavyzdžiui, „nooit geen“.
+    Ši konstrukcija, naudojama pabrėžimui neformalioje kalboje, yra vengtina rašytinėje kalboje.
+  example: Ik heb dat nooit niet gezegd.
+  cefr: B2
+morphology.flemish.diminutive_ke_tussentaal:
+  description: Sužinokite apie flamandų kalboje paplitusias mažybines formas su priesaga -ke, kurios yra
+    būdingos neformaliam stiliui (tussentaal) ir vartojamos greta standartinių formų su -je.
+  example: Ge zijt toch nen toffe kerel, manneke.
+  cefr: B2
+morphology.flemish.pronoun_clitics_and_reduplication:
+  description: Sužinokite apie flamandų kalbos šnekamojoje kalboje dažnai pasitaikančius įvardžių sutrumpinimus
+    ir dvigubinimą. Šios formos, būdingos „tussentaal“, padės geriau suprasti gyvą flamandų kalbą.
+  example: ’k Hebb’k dat nie gedaan.
+  cefr: B2
+morphology.verbs.te_omission_durven_belgian_standard_option:
+  description: Sužinokite, kodėl Belgijos olandų kalboje po veiksmažodžio „durven“ (drįsti) dažnai praleidžiama
+    dalelytė „te“. Šis niuansas padės jūsų kalbai skambėti autentiškiau flamandiškai.
+  example: Durf (te) zeggen wat ge denkt.
+  cefr: B2
+orthography.spelling.hyphen_rules_complex_compounds:
+  description: Išmokite, kada olandų kalboje būtina naudoti brūkšnelį sudėtinguose sudurtiniuose žodžiuose,
+    kad išvengtumėte dviprasmybių ir teisingai sujungtumėte specialius elementus, tokius kaip tikriniai
+    vardai ar santrumpos.
+  example: een doe-het-zelfzaak
+  cefr: B2
+orthography.spelling.apostrophe_plural_and_possessive:
+  description: Šis straipsnis paaiškina, kada ir kaip olandų kalboje taisyklingai vartoti apostrofą daugiskaitos
+    ir savybinėms formoms sudaryti, siekiant išvengti dažnų klaidų.
+  example: Oma’s taart is op.
+  cefr: B2
+orthography.spelling.trema_and_vowel_clash_handling:
+  description: Sužinokite, kaip olandų kalboje naudoti trema (dvi taškai virš balsės), kad atskirtumėte
+    balses skirtinguose skiemenyse, ir kada vietoj jos rinktis brūkšnelį.
+  example: Ik ben geëmotioneerd.
+  cefr: B2
+lexicon_semantics.flemish_gallicisms_and_contact_lexicon:
+  description: Atraskite prancūziškus skolinius flamandų olandų kalboje ir išmokite juos pakeisti standartiniais
+    olandiškais atitikmenimis, kad kalbėtumėte kaip vietiniai.
+  example: Allee, ça va? Nee, grapje.
+  cefr: B2
+pragmatics.modal_particles.mitigation_and_force:
+  description: Išmokite, kaip flamandų kalboje mažos dalelytės, tokios kaip 'eens', 'maar' ar 'toch',
+    gali visiškai pakeisti jūsų nurodymų toną – nuo švelnaus prašymo iki griežto reikalavimo. Šis niuansas
+    yra būtinas norint skambėti natūraliai.
+  example: Doe dat toch even.
+  cefr: B2
+pragmatics.particle_variation_by_region_and_time:
+  description: Supraskite, kaip pragmatinės dalelytės, pavyzdžiui, „eens“ ar „hoor“, skiriasi Flandrijoje
+    ir Nyderlanduose bei kaip jų vartosena keičiasi laikui bėgant. Tai padės jums skambėti natūraliau
+    ir geriau suprasti vietinius gyventojus.
+  example: Dat is wel straf, hoor.
+  cefr: B2
+discourse.argumentation.signposting_and_cohesive_devices:
+  description: Išmokite sklandžiai ir įtikinamai reikšti mintis olandų kalba, naudodami jungtukus ir frazes
+    argumentams struktūruoti. Šis gebėjimas yra esminis norint pasiekti aukštesnį kalbos mokėjimo lygį.
+  example: Ten eerste…, bovendien…, bijgevolg…
+  cefr: B2
+discourse.genre.plain_language_and_formal_messages:
+  description: Išmokite rašyti aiškius ir veiksmingus funkcinius tekstus, pavyzdžiui, el. laiškus ir pranešimus,
+    olandų kalba. Sužinokite, kaip pritaikyti aiškiosios kalbos principus, kad jūsų žinutė pasiektų adresatą.
+  example: Kunt u mij tegen vrijdag laten weten of u aanwezig bent?
+  cefr: B2
+phonology.prosody.sentence_stress_for_focus_and_contrast:
+  description: Išmokite, kaip olandų (flamandų) kalboje sakinio kirtis keičia prasmę, pabrėžia naują informaciją
+    ir išreiškia kontrastą. Šis įgūdis leis jums skambėti natūraliau ir tiksliau perteikti savo mintis.
+  example: IK heb het gedaan, niet hij.
+  cefr: C1
+syntax.word_order.topicalisation_and_emphasis_strategies:
+  description: Išmokite, kaip olandų kalboje keisti žodžių tvarką, siekiant pabrėžti tam tikrą informaciją.
+    Supraskite, kaip veikia topikalizacija ir V2 taisyklė, kad jūsų kalba skambėtų natūraliau ir išraiškingiau.
+  example: Dat boek, dat heb ik wél gelezen.
+  cefr: C1
+syntax.subordination.concession_and_counterexpectation:
+  description: Išmokite naudoti olandų kalbos nuolaidos jungtukus, tokius kaip *hoewel*, *ook al* ir *toch*,
+    kad argumentuodami išreikštumėte netikėtumą ar priešingą lūkesčiams rezultatą. Tai suteiks jūsų kalbai
+    brandumo ir subtilumo.
+  example: Hoewel het duur is, koop ik het toch.
+  cefr: C1
+syntax.negation.scope_and_interaction_with_quantifiers:
+  description: Išmokite tiksliai valdyti neigimo reikšmę olandų kalbos sakiniuose su kiekybiniais žodžiais,
+    tokiais kaip „alle“ ar „iedereen“. Venkite dviprasmybių ir išreikškite savo mintis nepriekaištingai
+    aiškiai.
+  example: Niet iedereen is gekomen.
+  cefr: C1
+lexicon_semantics.discourse_particles.polyfunctionality:
+  description: Supraskite, kaip daugiafunkcės olandų kalbos dalelytės, tokios kaip „wel“, „toch“ ir „eigenlijk“,
+    keičia sakinio prasmę priklausomai nuo konteksto, ir išmokite atpažinti jų perteikiamą požiūrį bei
+    kontrastą.
+  example: Het is eigenlijk wel goed zo.
+  cefr: C1
+lexicon_semantics.collocations_and_phraseology_sophistication:
+  description: Patobulinkite savo olandų (flamandų) kalbos įgūdžius, įvaldydami sudėtingesnes frazes ir
+    kolokacijas. Tai leis jums skambėti natūraliau ir profesionaliau akademinėje bei darbinėje aplinkoje.
+  example: Dat staat buiten kijf.
+  cefr: C1
+lexicon_semantics.register_sensitive_synonyms:
+  description: 'Išmokite pasirinkti tinkamus flamandų kalbos žodžius pagal situaciją: nuo neformalaus
+    pokalbio su draugais iki oficialaus laiško.'
+  example: We nemen contact met u op.
+  cefr: C1
+orthography.capitalisation.days_months_holidays_and_compounds:
+  description: Olandų (flamandų) kalboje galioja savitos didžiųjų raidžių rašymo taisyklės. Savaitės dienos
+    ir mėnesiai rašomi mažąja raide, o oficialios šventės – didžiąja, tačiau iš jų sudaryti dariniai dažnai
+    vėl rašomi mažąja.
+  example: Kerstmis valt in december.
+  cefr: C1
+orthography.diacritics_in_loanwords_and_capitals:
+  description: Išmokite taisyklingai vartoti diakritinius ženklus, tokius kaip trema ir kirčiai, olandų
+    kalbos skoliniuose. Supraskite, kada ir kaip šie ženklai rašomi su didžiosiomis raidėmis.
+  example: Één idee kan veel doen.
+  cefr: C1
+pragmatics.interactional_management_meetings_and_negotiation:
+  description: Išmokite valdyti pokalbį, mandagiai reikšti nesutikimą ir efektyviai vesti derybas flamandų
+    kalba. Šis vadovas padės jums pasitikėti savimi sudėtingose profesinėse situacijose, tokiose kaip
+    susirinkimai ar skundų valdymas.
+  example: Mag ik even inpikken? Ik zou dat anders formuleren.
+  cefr: C1
+pragmatics.flemish_style_understatement_and_evaluation:
+  description: Išmokite atpažinti ir vartoti flamandų kultūrai būdingus nuosaikius pasakymus bei vertinimo
+    sušvelninimą. Tai padės jums skambėti natūraliau ir tinkamiau reiškiant savo nuomonę flamandiškoje
+    aplinkoje.
+  example: ’t Viel eigenlijk nog goed mee.
+  cefr: C1
+discourse.coherence_global_structure_long_texts:
+  description: Išmokite kurti ilgus, sklandžius ir logiškus tekstus olandų (flamandų) kalba, planuodami
+    jų struktūrą ir pasitelkdami tinkamas rišlumo priemones C1 lygiu.
+  example: 'Samengevat: dit zijn de drie kernpunten.'
+  cefr: C1
+discourse.genre.academic_and_professional_writing_conventions:
+  description: Įvaldykite akademinio ir profesinio rašymo olandų (flamandų) kalba subtilybes. Sužinokite,
+    kaip naudoti tinkamas stiliaus priemones, struktūruoti tekstą ir aiškiai reikšti mintis, kad jūsų
+    raštai atitiktų C1 lygio reikalavimus.
+  example: In wat volgt bespreek ik eerst…, vervolgens…, ten slotte…
+  cefr: C1
+pragmatics.irony_and_parody_awareness:
+  description: Išmokite atpažinti ir subtiliai naudoti ironiją bei parodiją flamandų kalboje. Šis C1 lygio
+    įgūdis leis jums suprasti gilesnius kultūrinius niuansus ir bendrauti kaip tikras vietinis.
+  example: Amai, dat was écht briljant…
+  cefr: C1
+phonology.dialectology.recognising_flemish_dialects_and_accents:
+  description: Išmokite atpažinti ir suprasti pagrindinius flamandų dialektus bei akcentus. Ši C2 lygio
+    funkcija padės jums laisvai jaustis bet kokioje kalbinėje situacijoje Flandrijoje.
+  example: Ik versta (bijna) alles, ook met een stevig accent.
+  cefr: C2
+syntax.nonstandard_tussentaal_negative_concord_and_patterns:
+  description: Išmokite atpažinti ir suprasti nestandartines neigimo formas, tokias kaip dvigubas neiginys,
+    būdingas flamandų šnekamajai kalbai (tussentaal). Tai padės geriau suprasti neformalų bendravimą ir
+    kalbėtojų emocijas.
+  example: Ik zie da nie goe nie.
+  cefr: C2
+pragmatics.irony_parody_sarcasm_control:
+  description: Išmokite atpažinti ir tinkamai vartoti flamandišką ironiją, sarkazmą bei žaismingą pašaipą.
+    Supraskite, kada toks humoras yra tinkamas, o kada jo reikėtų vengti, kad bendrautumėte kaip tikras
+    kalbos žinovas.
+  example: Jaja, ‘perfect’ geregeld.
+  cefr: C2
+lexicon_semantics.wordplay_puns_and_creative_compounding:
+  description: Išmokite atpažinti ir kurti flamandų kalbos žodžių žaismus, kalambūrus bei išradingus sudurtinius
+    žodžius. Pasiekite aukščiausią kalbos lygį, pasitelkdami kūrybiškumą ir gilų kalbos struktūros išmanymą.
+  example: Dat is echt typisch Vlaamse gezelligheidsstress.
+  cefr: C2
+discourse.turntaking_native_like_and_backchanneling:
+  description: Išmokite valdyti pokalbio tėkmę kaip tikras flamandas, sklandžiai keisdamiesi replikomis,
+    naudodami pritarimo signalus ir taisydami nesklandumus. Pasiekite C2 lygio meistriškumą, kad jūsų
+    bendravimas būtų visiškai natūralus.
+  example: Mm, ja, inderdaad… wacht, bedoel je dat of dit?
+  cefr: C2
+discourse.literary_register_and_style_shifts:
+  description: Išmokite atpažinti ir valdyti subtilius stiliaus ir registro pokyčius flamandų olandų kalboje,
+    nuo literatūrinės kalbos iki biurokratinio žargono, ir suprasti, kaip kalbos pasirinkimai atspindi
+    numanomą auditoriją bei autoriaus poziciją.
+  example: 'Enerzijds…, anderzijds… — en dan ineens: allee, kom.'
+  cefr: C2
+orthography.editing_proofreading_near_automatic:
+  description: Pasiekite C2 lygį ir redaguokite flamandų kalbos tekstus beveik automatiškai, be vargo
+    pastebėdami subtilias gramatikos, žodžių tvarkos ir oficialios rašybos klaidas.
+  example: Ik corrigeer dt-fouten bijna automatisch.
+  cefr: C2
+pragmatics.sociolinguistic_identity_and_code_switching:
+  description: Išmokite meistriškai keisti flamandų olandų kalbos registrus – standartinę kalbą, „tussentaal“
+    ir dialektą. Supraskite, kaip šis pasirinkimas atspindi jūsų tapatybę ir formuoja santykius su pašnekovais.
+  example: Op het werk standaard; bij vrienden tussentaal.
+  cefr: C2

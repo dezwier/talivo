@@ -11,7 +11,7 @@ enum ChatReplyModality { text, voice }
 
 enum SendAudioOutcome { sent, empty, failed }
 
-/// Owns Chat tab state. No [BuildContext].
+/// Owns Talks tab state. No [BuildContext].
 class ChatController extends ChangeNotifier {
   ChatController({
     ChatService? service,

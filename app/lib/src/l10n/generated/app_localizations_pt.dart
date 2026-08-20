@@ -1421,7 +1421,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get navCourse => 'Curso';
 
   @override
-  String get navChat => 'Chat';
+  String get navChat => 'Conversas';
 
   @override
   String get chatStartPrompt => 'Comece uma conversa';

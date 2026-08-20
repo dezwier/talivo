@@ -1419,7 +1419,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get navCourse => 'Kursas';
 
   @override
-  String get navChat => 'Pokalbis';
+  String get navChat => 'Pokalbiai';
 
   @override
   String get chatStartPrompt => 'Pradėkite pokalbį';
