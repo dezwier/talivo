@@ -22,6 +22,7 @@ Future<GrammarArticleDisplay> loadGrammarArticleDisplay({
   required int grammarCatalogId,
   required String nativeLanguageCode,
   String? learningLanguageCode,
+  int? userId,
   GrammarCatalogFeature? feature,
 }) async {
   GrammarArticle? loadedArticle;
@@ -44,6 +45,7 @@ Future<GrammarArticleDisplay> loadGrammarArticleDisplay({
       final features = await GrammarCatalogService.getFeatures(
         learningLanguageCode: normalizedLearning,
         nativeLanguageCode: normalizedNative,
+        userId: userId,
       );
       for (final f in features) {
         if (f.id == grammarCatalogId) {
@@ -85,6 +87,7 @@ Future<void> showGrammarArticleDrawer({
   required int grammarCatalogId,
   required String nativeLanguageCode,
   String? learningLanguageCode,
+  int? userId,
   GrammarCatalogFeature? feature,
   VoidCallback? onReadingStopped,
   ValueChanged<bool>? onReadChanged,
@@ -95,6 +98,7 @@ Future<void> showGrammarArticleDrawer({
     grammarCatalogId: grammarCatalogId,
     nativeLanguageCode: nativeLanguageCode,
     learningLanguageCode: learningLanguageCode,
+    userId: userId,
     feature: feature,
   );
 

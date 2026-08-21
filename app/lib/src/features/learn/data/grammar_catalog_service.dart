@@ -1,5 +1,6 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/learn/data/grammar_catalog_request_scope.dart';
 
 /// Title-case the last dotted YAML name segment when no LLM title exists.
 String grammarCatalogFallbackTitle(String featureName) {
@@ -199,18 +200,20 @@ class GrammarCatalogService {
   static final Map<String, Future<List<GrammarCatalogFeature>>>
       _featuresInFlight = {};
 
-  static String _featuresKey(String learning, String native) =>
-      '${learning.trim().toLowerCase()}|${native.trim().toLowerCase()}';
-
   /// Fetch language-features catalog features for the user's learning language.
   ///
   /// Returns features sorted by `step` (YAML order). Concurrent callers for the
-  /// same language pair share one in-flight request.
+  /// same user and language pair share one in-flight request.
   static Future<List<GrammarCatalogFeature>> getFeatures({
     required String learningLanguageCode,
     required String nativeLanguageCode,
+    int? userId,
   }) {
-    final key = _featuresKey(learningLanguageCode, nativeLanguageCode);
+    final key = GrammarCatalogRequestScope(
+      userId: userId,
+      learningLanguageCode: learningLanguageCode.trim().toLowerCase(),
+      nativeLanguageCode: nativeLanguageCode.trim().toLowerCase(),
+    ).cacheKey;
     final existing = _featuresInFlight[key];
     if (existing != null) return existing;
     final task = () async {

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/features/learn/data/grammar_catalog_request_scope.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
@@ -46,6 +47,10 @@ class CourseScreen extends StatelessWidget {
         ),
         Expanded(
           child: _CourseBody(
+            key: ValueKey<String>(
+              'course-${user?.id}-${user?.langLearning}-${user?.langNative}',
+            ),
+            userId: user?.id,
             learningLanguageCode: user?.langLearning,
             nativeLanguageCode: user?.langNative,
             isOnline: isOnline,
@@ -59,12 +64,15 @@ class CourseScreen extends StatelessWidget {
 
 class _CourseBody extends StatefulWidget {
   const _CourseBody({
+    super.key,
+    required this.userId,
     required this.learningLanguageCode,
     required this.nativeLanguageCode,
     required this.isOnline,
     required this.isCurrentTab,
   });
 
+  final int? userId;
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
   final bool isOnline;
@@ -92,31 +100,40 @@ class _CourseBodyState extends State<_CourseBody> {
     }
   }
 
+  GrammarCatalogRequestScope? get _currentScope =>
+      GrammarCatalogRequestScope.tryParse(
+        userId: widget.userId,
+        learningLanguageCode: widget.learningLanguageCode,
+        nativeLanguageCode: widget.nativeLanguageCode,
+      );
+
   @override
   void didUpdateWidget(covariant _CourseBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     final languagesChanged =
         oldWidget.learningLanguageCode != widget.learningLanguageCode ||
             oldWidget.nativeLanguageCode != widget.nativeLanguageCode;
-    if (languagesChanged) {
+    final userChanged = oldWidget.userId != widget.userId;
+    if (languagesChanged || userChanged) {
       _lastPairKey = null;
+      _features = const [];
+      _openArticle = null;
+      _selectedFeatureId = null;
+      _selectedCefr = null;
     }
-    if (widget.isCurrentTab && (languagesChanged || !oldWidget.isCurrentTab)) {
-      if (languagesChanged || _features.isEmpty) {
+    if (widget.isCurrentTab &&
+        (languagesChanged || userChanged || !oldWidget.isCurrentTab)) {
+      if (languagesChanged || userChanged || _features.isEmpty) {
         _isLoading = true;
       }
-      _loadFeaturesIfNeeded(force: languagesChanged);
+      _loadFeaturesIfNeeded(force: languagesChanged || userChanged);
     }
   }
 
   Future<void> _loadFeaturesIfNeeded({bool force = false}) async {
     if (!widget.isCurrentTab) return;
-    final learningCode = widget.learningLanguageCode?.trim();
-    final nativeCode = widget.nativeLanguageCode?.trim();
-    if (learningCode == null ||
-        learningCode.isEmpty ||
-        nativeCode == null ||
-        nativeCode.isEmpty) {
+    final requestScope = _currentScope;
+    if (requestScope == null) {
       if (!mounted) return;
       setState(() {
         _features = const [];
@@ -124,38 +141,43 @@ class _CourseBodyState extends State<_CourseBody> {
         _lastPairKey = null;
         _isLoading = false;
         _selectedCefr = null;
+        _openArticle = null;
+        _selectedFeatureId = null;
       });
       return;
     }
-    final pairKey =
-        '${learningCode.toLowerCase()}::${nativeCode.toLowerCase()}';
-    if (!force && _lastPairKey == pairKey && _features.isNotEmpty) {
+    if (!force &&
+        _lastPairKey == requestScope.cacheKey &&
+        _features.isNotEmpty) {
       return;
     }
 
     setState(() {
       _isLoading = true;
       _error = null;
-      _lastPairKey = pairKey;
+      _lastPairKey = requestScope.cacheKey;
     });
     try {
       final features = await GrammarCatalogService.getFeatures(
-        learningLanguageCode: learningCode,
-        nativeLanguageCode: nativeCode,
+        learningLanguageCode: requestScope.learningLanguageCode,
+        nativeLanguageCode: requestScope.nativeLanguageCode,
+        userId: requestScope.userId,
       );
       if (!mounted) return;
+      if (!requestScope.matches(_currentScope)) return;
       setState(() {
         _features = features;
         _selectedCefr = courseCurrentCefr(buildCourseCefrLevels(features));
       });
     } catch (e) {
       if (!mounted) return;
+      if (!requestScope.matches(_currentScope)) return;
       setState(() {
         _error = e.toString();
         _features = const [];
       });
     } finally {
-      if (mounted) {
+      if (mounted && requestScope.matches(_currentScope)) {
         setState(() => _isLoading = false);
       }
     }
@@ -163,26 +185,23 @@ class _CourseBodyState extends State<_CourseBody> {
 
   Future<void> _refreshReadFlagsOnly() async {
     if (!mounted) return;
-    final learningCode = widget.learningLanguageCode?.trim();
-    final nativeCode = widget.nativeLanguageCode?.trim();
-    if (learningCode == null ||
-        learningCode.isEmpty ||
-        nativeCode == null ||
-        nativeCode.isEmpty ||
-        _features.isEmpty) {
+    final requestScope = _currentScope;
+    if (requestScope == null || _features.isEmpty) {
       return;
     }
 
     List<GrammarCatalogFeature> fresh;
     try {
       fresh = await GrammarCatalogService.getFeatures(
-        learningLanguageCode: learningCode,
-        nativeLanguageCode: nativeCode,
+        learningLanguageCode: requestScope.learningLanguageCode,
+        nativeLanguageCode: requestScope.nativeLanguageCode,
+        userId: requestScope.userId,
       );
     } catch (_) {
       return;
     }
     if (!mounted) return;
+    if (!requestScope.matches(_currentScope)) return;
 
     final byId = {for (final f in fresh) f.id: f};
     setState(() {
@@ -252,17 +271,19 @@ class _CourseBodyState extends State<_CourseBody> {
   }
 
   Future<void> _openFeature(GrammarCatalogFeature feature) async {
-    final nativeCode = widget.nativeLanguageCode?.trim();
-    if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
+    final requestScope = _currentScope;
+    if (requestScope == null || !widget.isOnline) return;
     final featureId = feature.id;
     setState(() => _selectedFeatureId = featureId);
     final display = await loadGrammarArticleDisplay(
       grammarCatalogId: featureId,
-      nativeLanguageCode: nativeCode,
-      learningLanguageCode: widget.learningLanguageCode,
+      nativeLanguageCode: requestScope.nativeLanguageCode,
+      learningLanguageCode: requestScope.learningLanguageCode,
+      userId: requestScope.userId,
       feature: feature,
     );
     if (!mounted) return;
+    if (!requestScope.matches(_currentScope)) return;
     setState(() => _openArticle = display);
   }
 

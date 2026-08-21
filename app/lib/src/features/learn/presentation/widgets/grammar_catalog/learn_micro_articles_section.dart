@@ -6,6 +6,7 @@ import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
+import 'package:archipelago/src/features/learn/data/grammar_catalog_request_scope.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
@@ -24,12 +25,14 @@ class LearnMicroArticlesSection extends StatefulWidget {
     required this.learningLanguageCode,
     required this.nativeLanguageCode,
     required this.isOnline,
+    this.userId,
     this.isCurrentTab = true,
   });
 
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
   final bool isOnline;
+  final int? userId;
 
   /// When false, catalog loading is deferred until the tab is first shown.
   final bool isCurrentTab;
@@ -65,31 +68,37 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     super.dispose();
   }
 
+  GrammarCatalogRequestScope? get _currentScope =>
+      GrammarCatalogRequestScope.tryParse(
+        userId: widget.userId,
+        learningLanguageCode: widget.learningLanguageCode,
+        nativeLanguageCode: widget.nativeLanguageCode,
+      );
+
   @override
   void didUpdateWidget(covariant LearnMicroArticlesSection oldWidget) {
     super.didUpdateWidget(oldWidget);
     final languagesChanged =
         oldWidget.learningLanguageCode != widget.learningLanguageCode ||
             oldWidget.nativeLanguageCode != widget.nativeLanguageCode;
-    if (languagesChanged) {
+    final userChanged = oldWidget.userId != widget.userId;
+    if (languagesChanged || userChanged) {
       _lastPairKey = null;
+      _features = const [];
     }
-    if (widget.isCurrentTab && (languagesChanged || !oldWidget.isCurrentTab)) {
-      if (languagesChanged || _features.isEmpty) {
+    if (widget.isCurrentTab &&
+        (languagesChanged || userChanged || !oldWidget.isCurrentTab)) {
+      if (languagesChanged || userChanged || _features.isEmpty) {
         _isLoading = true;
       }
-      _loadFeaturesIfNeeded(force: languagesChanged);
+      _loadFeaturesIfNeeded(force: languagesChanged || userChanged);
     }
   }
 
   Future<void> _loadFeaturesIfNeeded({bool force = false}) async {
     if (!widget.isCurrentTab) return;
-    final learningCode = widget.learningLanguageCode?.trim();
-    final nativeCode = widget.nativeLanguageCode?.trim();
-    if (learningCode == null ||
-        learningCode.isEmpty ||
-        nativeCode == null ||
-        nativeCode.isEmpty) {
+    final requestScope = _currentScope;
+    if (requestScope == null) {
       if (!mounted) return;
       setState(() {
         _features = const [];
@@ -99,34 +108,37 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
       });
       return;
     }
-    final pairKey =
-        '${learningCode.toLowerCase()}::${nativeCode.toLowerCase()}';
-    if (!force && _lastPairKey == pairKey && _features.isNotEmpty) {
+    if (!force &&
+        _lastPairKey == requestScope.cacheKey &&
+        _features.isNotEmpty) {
       return;
     }
 
     setState(() {
       _isLoading = true;
       _error = null;
-      _lastPairKey = pairKey;
+      _lastPairKey = requestScope.cacheKey;
     });
     try {
       final features = await GrammarCatalogService.getFeatures(
-        learningLanguageCode: learningCode,
-        nativeLanguageCode: nativeCode,
+        learningLanguageCode: requestScope.learningLanguageCode,
+        nativeLanguageCode: requestScope.nativeLanguageCode,
+        userId: requestScope.userId,
       );
       if (!mounted) return;
+      if (!requestScope.matches(_currentScope)) return;
       setState(() {
         _features = features;
       });
     } catch (e) {
       if (!mounted) return;
+      if (!requestScope.matches(_currentScope)) return;
       setState(() {
         _error = e.toString();
         _features = const [];
       });
     } finally {
-      if (mounted) {
+      if (mounted && requestScope.matches(_currentScope)) {
         setState(() => _isLoading = false);
       }
     }
@@ -134,26 +146,23 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
 
   Future<void> _refreshReadFlagsOnly() async {
     if (!mounted) return;
-    final learningCode = widget.learningLanguageCode?.trim();
-    final nativeCode = widget.nativeLanguageCode?.trim();
-    if (learningCode == null ||
-        learningCode.isEmpty ||
-        nativeCode == null ||
-        nativeCode.isEmpty ||
-        _features.isEmpty) {
+    final requestScope = _currentScope;
+    if (requestScope == null || _features.isEmpty) {
       return;
     }
 
     List<GrammarCatalogFeature> fresh;
     try {
       fresh = await GrammarCatalogService.getFeatures(
-        learningLanguageCode: learningCode,
-        nativeLanguageCode: nativeCode,
+        learningLanguageCode: requestScope.learningLanguageCode,
+        nativeLanguageCode: requestScope.nativeLanguageCode,
+        userId: requestScope.userId,
       );
     } catch (_) {
       return;
     }
     if (!mounted) return;
+    if (!requestScope.matches(_currentScope)) return;
 
     final byId = {for (final f in fresh) f.id: f};
     setState(() {
@@ -233,14 +242,15 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     GrammarCatalogFeature feature, {
     VoidCallback? onAfterReadStateChange,
   }) async {
-    final nativeCode = widget.nativeLanguageCode?.trim();
-    if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
+    final requestScope = _currentScope;
+    if (requestScope == null || !widget.isOnline) return;
     final featureId = feature.id;
     await showGrammarArticleDrawer(
       context: context,
       grammarCatalogId: featureId,
-      nativeLanguageCode: nativeCode,
-      learningLanguageCode: widget.learningLanguageCode,
+      nativeLanguageCode: requestScope.nativeLanguageCode,
+      learningLanguageCode: requestScope.learningLanguageCode,
+      userId: requestScope.userId,
       feature: feature,
       onReadingStopped: () {
         unawaited(_onArticleReadStateChanged(onAfterReadStateChange));

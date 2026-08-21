@@ -78,8 +78,8 @@ class _DictionaryItemFadingTagsRowState
                   const SizedBox(width: 6),
               itemBuilder: (context, index) {
                 final tag = widget.sortedTags[index];
-                final nativeCode =
-                    context.read<AuthProvider>().currentUser?.langNative;
+                final user = context.read<AuthProvider>().currentUser;
+                final nativeCode = user?.langNative;
                 final canOpen = nativeCode != null && nativeCode.trim().isNotEmpty;
                 final colorScheme = Theme.of(context).colorScheme;
                 final cefrLabel = tag.cefr?.trim();
@@ -106,6 +106,7 @@ class _DictionaryItemFadingTagsRowState
                             grammarCatalogId: tag.grammarCatalogId,
                             nativeLanguageCode: nativeCode.trim().toLowerCase(),
                             learningLanguageCode: widget.learningLanguageCode,
+                            userId: user?.id,
                           )
                       : null,
                   borderRadius: BorderRadius.circular(999),

@@ -45,8 +45,12 @@ class GuideScreen extends StatelessWidget {
           ),
         Expanded(
           child: LearnMicroArticlesSection(
+            key: ValueKey<String>(
+              'guide-catalog-${user?.id}-${user?.langLearning}-${user?.langNative}',
+            ),
             learningLanguageCode: user?.langLearning,
             nativeLanguageCode: user?.langNative,
+            userId: user?.id,
             isOnline: isOnline,
             isCurrentTab: isCurrentTab,
           ),
