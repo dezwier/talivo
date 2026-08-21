@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_articles_drawer.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_category_labels.dart';
@@ -18,6 +19,7 @@ class CourseGooseStep extends StatefulWidget {
     required this.isHere,
     required this.isSelected,
     required this.selectedFeatureId,
+    this.lockedHint,
     required this.onOpen,
     required this.onLockedTap,
   });
@@ -30,8 +32,9 @@ class CourseGooseStep extends StatefulWidget {
   final bool isHere;
   final bool isSelected;
   final int? selectedFeatureId;
+  final String? lockedHint;
   final ValueChanged<GrammarCatalogFeature> onOpen;
-  final VoidCallback? onLockedTap;
+  final ValueChanged<BuildContext>? onLockedTap;
 
   static String stepKey(String categoryKey) =>
       'course-step-${categoryKey.replaceAll(' ', '-')}';
@@ -44,9 +47,18 @@ class CourseGooseStep extends StatefulWidget {
 }
 
 class _CourseGooseStepState extends State<CourseGooseStep> {
+  void _onLockedTap(BuildContext tapContext) {
+    final hint = widget.lockedHint;
+    if (hint != null && hint.isNotEmpty) {
+      AppSnackbar.showNeutralAt(tapContext, message: hint);
+      return;
+    }
+    widget.onLockedTap?.call(tapContext);
+  }
+
   void _onContinueTap() {
     if (widget.locked) {
-      widget.onLockedTap?.call();
+      _onLockedTap(context);
       return;
     }
     widget.onOpen(widget.step.openFeature);
@@ -62,7 +74,7 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
 
   void _showArticlesDrawer() {
     if (widget.locked) {
-      widget.onLockedTap?.call();
+      _onLockedTap(context);
       return;
     }
     final l10n = AppLocalizations.of(context)!;
@@ -138,7 +150,7 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
               isHere: widget.isHere,
               isSelected: widget.isSelected,
               onOpen: _onNodeTap,
-              onLockedTap: widget.onLockedTap,
+              onLockedTap: _onLockedTap,
             ),
           ),
           Positioned(
@@ -152,7 +164,13 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
                   labelKey: CourseGooseStep.labelKey(widget.step.categoryKey),
                   fill: fill,
                   faded: widget.faded && !widget.isHere,
-                  onTap: _onLabelTap,
+                  onTap: (tapContext) {
+                    if (widget.locked) {
+                      _onLockedTap(tapContext);
+                    } else {
+                      _onLabelTap();
+                    }
+                  },
                 ),
               ),
             ),
@@ -186,7 +204,7 @@ class _StepNode extends StatelessWidget {
   final bool isHere;
   final bool isSelected;
   final VoidCallback onOpen;
-  final VoidCallback? onLockedTap;
+  final ValueChanged<BuildContext>? onLockedTap;
 
   @override
   Widget build(BuildContext context) {
@@ -203,7 +221,7 @@ class _StepNode extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             key: ValueKey<String>(CourseGooseStep.stepKey(step.categoryKey)),
-            onTap: locked ? onLockedTap : onOpen,
+            onTap: locked ? () => onLockedTap?.call(context) : onOpen,
             customBorder: const CircleBorder(),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
@@ -303,14 +321,14 @@ class _StepLabelBadge extends StatelessWidget {
   final String labelKey;
   final List<Color> fill;
   final bool faded;
-  final VoidCallback onTap;
+  final ValueChanged<BuildContext> onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return GestureDetector(
       key: ValueKey<String>(labelKey),
-      onTap: onTap,
+      onTap: () => onTap(context),
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(999),
@@ -435,17 +453,9 @@ List<Color> _courseGooseStepFill({
 }) {
   final List<Color> gradient;
   if (isHere) {
-    gradient = const [
-      Color(0xFFC5D9B8),
-      kCourseGooseDoneGreenSoft,
-      kCourseGooseDoneGreenDeep,
-    ];
+    gradient = kCourseGooseGreenGradient;
   } else if (isComplete && !locked) {
-    gradient = const [
-      Color(0xFFF5D76E),
-      kCourseGooseCurrentGold,
-      kCourseGooseCurrentGoldDeep,
-    ];
+    gradient = kCourseGooseGoldGradient;
   } else {
     gradient = const [
       Color(0xFFD1D5DB),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
@@ -32,7 +33,7 @@ Widget _board({
   required bool isCurrentLevel,
   String? currentCategoryKey,
   required ValueChanged<GrammarCatalogFeature> onOpen,
-  VoidCallback? onLockedTap,
+  ValueChanged<BuildContext>? onLockedTap,
 }) {
   return MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -74,7 +75,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('syntax'))));
+    await tester
+        .tap(find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))));
     await tester.pumpAndSettle();
 
     expect(opened, isNull);
@@ -86,13 +88,18 @@ void main() {
     );
     expect(sheet.initialChildSize, 0.4);
     expect(sheet.maxChildSize, 0.9);
-    expect(find.textContaining('Article 2'), findsOneWidget);
-    expect(find.textContaining('Article 3'), findsOneWidget);
+    expect(find.textContaining('Article 1'), findsWidgets);
+    expect(find.textContaining('Article 2'), findsNothing);
 
-    await tester.tap(find.textContaining('Article 3'));
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const ValueKey('course-articles-drawer')),
+        matching: find.textContaining('Article 1'),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    expect(opened?.id, 3);
+    expect(opened?.id, 1);
   });
 
   testWidgets('list overlay shows a fallback title when the article is missing',
@@ -135,7 +142,7 @@ void main() {
         locked: true,
         isCurrentLevel: false,
         onOpen: (_) => opened = true,
-        onLockedTap: () => lockedTapped = true,
+        onLockedTap: (_) => lockedTapped = true,
       ),
     );
     await tester.pumpAndSettle();
@@ -146,6 +153,35 @@ void main() {
 
     expect(opened, isFalse);
     expect(lockedTapped, isTrue);
+  });
+
+  testWidgets('later steps than current are locked', (tester) async {
+    var opened = false;
+    var lockedTapped = false;
+    await tester.pumpWidget(
+      _board(
+        steps: buildCourseCategorySteps([
+          _feature(id: 1, cefr: 'A1', name: 'phonology.vowels'),
+          _feature(id: 2, cefr: 'A1', name: 'syntax.order'),
+        ]),
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'phonology',
+        onOpen: (_) => opened = true,
+        onLockedTap: (_) => lockedTapped = true,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('syntax'))));
+    await tester.pump();
+
+    expect(opened, isFalse);
+    expect(lockedTapped, isFalse);
+    expect(find.byKey(AppSnackbar.inlineBadgeKey), findsOneWidget);
+    expect(
+        find.text('Finish The sounds to unlock The sentences'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('done step shows a check and current step shows Continue',

@@ -71,8 +71,14 @@ def get_raw(key: str | PlatformConfigKey) -> Any:
     meta = meta_for_key(key_str)
     overrides = _ensure_snapshot()
     if key_str in overrides:
-        return overrides[key_str]
-    return _default_for(meta)
+        value = overrides[key_str]
+    else:
+        value = _default_for(meta)
+    if key_str == PlatformConfigKey.CRON_JOBS.value and isinstance(value, dict):
+        from app.crons.config import order_cron_jobs_config
+
+        return order_cron_jobs_config(value)
+    return value
 
 
 def get_int(key: str | PlatformConfigKey) -> int:
@@ -290,6 +296,13 @@ def list_for_admin(session: Session) -> list[dict[str, Any]]:
             from app.services.language_availability_service import all_language_codes
 
             effective = sorted(all_language_codes(session))
+        if enum_key == PlatformConfigKey.CRON_JOBS:
+            from app.crons.config import order_cron_jobs_config
+
+            if isinstance(default, dict):
+                default = order_cron_jobs_config(default)
+            if isinstance(effective, dict):
+                effective = order_cron_jobs_config(effective)
         row = session.get(AppSetting, key) if has_override else None
         resolved = _resolved_effective_for_admin(enum_key, effective)
         items.append(

@@ -25,6 +25,53 @@ GrammarCatalogFeature _feature({
 }
 
 void main() {
+  group('courseCefrTabGradient', () {
+    test('A tabs use the step green gradient', () {
+      expect(courseCefrTabGradient('A1'), kCourseGooseGreenGradient);
+      expect(courseCefrTabGradient('a2'), kCourseGooseGreenGradient);
+      expect(courseCefrTabAccent('A1'), kCourseGooseDoneGreenDeep);
+    });
+
+    test('B tabs use a matching blue gradient', () {
+      expect(courseCefrTabGradient('B1'), kCourseGooseBlueGradient);
+      expect(courseCefrTabGradient('B2'), kCourseGooseBlueGradient);
+      expect(courseCefrTabAccent('B1'), kCourseGooseBlueDeep);
+    });
+
+    test('C tabs use the step gold gradient', () {
+      expect(courseCefrTabGradient('C1'), kCourseGooseGoldGradient);
+      expect(courseCefrTabGradient('C2'), kCourseGooseGoldGradient);
+      expect(courseCefrTabAccent('C1'), kCourseGooseCurrentGoldDeep);
+    });
+  });
+
+  group('coursePathBackgroundAsset', () {
+    test('uses a distinct landscape per CEFR level', () {
+      expect(coursePathBackgroundAsset('A1'), kCoursePathBackgroundA1);
+      expect(coursePathBackgroundAsset(null), kCoursePathBackgroundA1);
+      expect(
+        coursePathBackgroundAsset('A2'),
+        'assets/images/course_path_background_a2.jpg',
+      );
+      expect(
+        coursePathBackgroundAsset('B1'),
+        'assets/images/course_path_background_b1.jpg',
+      );
+      expect(
+        coursePathBackgroundAsset('B2'),
+        'assets/images/course_path_background_b2.jpg',
+      );
+      expect(
+        coursePathBackgroundAsset('C1'),
+        'assets/images/course_path_background_c1.jpg',
+      );
+      expect(
+        coursePathBackgroundAsset('C2'),
+        'assets/images/course_path_background_c2.jpg',
+      );
+    });
+  });
+
   group('courseGooseTrack', () {
     test('places one path point per category step', () {
       final track = courseGooseTrack(count: 7, width: 360);
@@ -110,7 +157,8 @@ void main() {
       final a = courseGooseTrack(count: 7, width: 360, seed: 7);
       final b = courseGooseTrack(count: 7, width: 360, seed: 7);
       final c = courseGooseTrack(count: 7, width: 360, seed: 11);
-      expect(a.steps.map((s) => s.dx).toList(), b.steps.map((s) => s.dx).toList());
+      expect(
+          a.steps.map((s) => s.dx).toList(), b.steps.map((s) => s.dx).toList());
       final startOnLeft = a.steps.first.dx < a.center.dx;
       final sameSideXs = [
         for (int i = 0; i < a.steps.length; i++)
