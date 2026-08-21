@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
 
 class CourseCefrPathCard extends StatelessWidget {
   const CourseCefrPathCard({
@@ -23,7 +22,7 @@ class CourseCefrPathCard extends StatelessWidget {
   final int? selectedFeatureId;
   final ValueChanged<String> onSelectedCefr;
   final ValueChanged<GrammarCatalogFeature> onOpenFeature;
-  final void Function(String cefr) onLockedTap;
+  final void Function(String cefr, BuildContext tapContext) onLockedTap;
 
   @override
   Widget build(BuildContext context) {
@@ -62,21 +61,15 @@ class CourseCefrPathCard extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(
-            child: Opacity(
-              opacity: 0.24,
-              child: Image.asset(
-                CourseGooseBoard.backgroundAsset,
-                fit: BoxFit.cover,
-                alignment: const Alignment(0.0, -0.2),
-              ),
-            ),
+            child: CourseGoosePathBackground(cefr: selected.cefr),
           ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
+                child: Row(
                   children: [
                     for (final level in levels)
                       Expanded(
@@ -85,28 +78,31 @@ class CourseCefrPathCard extends StatelessWidget {
                           selected: level.cefr == selected.cefr,
                           unlocked: courseCefrLevelUnlocked(level.cefr, levels),
                           complete: level.isComplete,
-                          onTap: () => onSelectedCefr(level.cefr),
+                          onTap: (tapContext) {
+                            onSelectedCefr(level.cefr);
+                            if (!courseCefrLevelUnlocked(level.cefr, levels)) {
+                              onLockedTap(level.cefr, tapContext);
+                            }
+                          },
                         ),
                       ),
                   ],
                 ),
-                const SizedBox(height: 18),
-                Expanded(
-                  child: CourseGooseBoard(
-                    steps: categorySteps,
-                    locked: !isUnlocked,
-                    isCurrentLevel: isCurrentLevel,
-                    cefr: selected.cefr,
-                    currentCategoryKey: isCurrentLevel && isUnlocked
-                        ? courseCurrentCategoryKey(categorySteps)
-                        : null,
-                    selectedFeatureId: selectedFeatureId,
-                    onOpen: onOpenFeature,
-                    onLockedTap: () => onLockedTap(selected!.cefr),
-                  ),
-                ),
-              ],
-            ),
+              ),
+              CourseGooseBoard(
+                steps: categorySteps,
+                locked: !isUnlocked,
+                isCurrentLevel: isCurrentLevel,
+                cefr: selected.cefr,
+                currentCategoryKey: isCurrentLevel && isUnlocked
+                    ? courseCurrentCategoryKey(categorySteps)
+                    : null,
+                selectedFeatureId: selectedFeatureId,
+                onOpen: onOpenFeature,
+                onLockedTap: (tapContext) =>
+                    onLockedTap(selected!.cefr, tapContext),
+              ),
+            ],
           ),
         ],
       ),
@@ -127,53 +123,76 @@ class _CefrTabChip extends StatelessWidget {
   final bool selected;
   final bool unlocked;
   final bool complete;
-  final VoidCallback onTap;
+  final ValueChanged<BuildContext> onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final pastel = grammarCatalogCefrPastelBg(cefr, colorScheme);
-    final onPastel = grammarCatalogOnPastelBg(pastel, colorScheme);
+    final fill = courseCefrTabGradient(cefr);
+    final accent = courseCefrTabAccent(cefr);
+    final labelColor = selected
+        ? Colors.white
+        : unlocked
+            ? accent
+            : colorScheme.onSurface.withValues(alpha: 0.45);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: Material(
-        color: selected ? pastel : Colors.transparent,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           key: ValueKey<String>('course-tab-$cefr'),
-          onTap: onTap,
+          onTap: () => onTap(context),
           borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  cefr,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: selected
-                        ? onPastel
-                        : colorScheme.onSurface.withValues(alpha: 0.7),
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              gradient: selected
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: fill,
+                    )
+                  : null,
+              border: selected
+                  ? Border.all(
+                      color: Colors.white.withValues(alpha: 0.92),
+                      width: 1.4,
+                    )
+                  : null,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    cefr,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: labelColor,
+                    ),
                   ),
-                ),
-                if (!unlocked) ...[
-                  const SizedBox(width: 3),
-                  Icon(
-                    Icons.lock_rounded,
-                    size: 12,
-                    color: colorScheme.onSurface.withValues(alpha: 0.45),
-                  ),
-                ] else if (complete) ...[
-                  const SizedBox(width: 3),
-                  const Icon(
-                    Icons.check_rounded,
-                    size: 13,
-                    color: kCourseGooseDoneGreenDeep,
-                  ),
+                  if (!unlocked) ...[
+                    const SizedBox(width: 3),
+                    Icon(
+                      Icons.lock_rounded,
+                      size: 12,
+                      color: selected
+                          ? Colors.white.withValues(alpha: 0.9)
+                          : colorScheme.onSurface.withValues(alpha: 0.45),
+                    ),
+                  ] else if (complete) ...[
+                    const SizedBox(width: 3),
+                    Icon(
+                      Icons.check_rounded,
+                      size: 13,
+                      color: selected ? Colors.white : accent,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

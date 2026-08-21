@@ -82,6 +82,20 @@ def yaml_jobs_as_config_dict() -> dict[str, dict[str, Any]]:
     }
 
 
+def order_cron_jobs_config(value: dict[str, Any] | None) -> dict[str, Any]:
+    """Rebuild a cron_jobs map in crons.yaml order. Unknown ids stay at the end."""
+    defaults = yaml_jobs_as_config_dict()
+    src = value if isinstance(value, dict) else {}
+    out: dict[str, Any] = {}
+    for job_id, default_entry in defaults.items():
+        raw = src.get(job_id, default_entry)
+        out[job_id] = raw if isinstance(raw, dict) else default_entry
+    for job_id, raw in src.items():
+        if job_id not in out and isinstance(raw, dict):
+            out[job_id] = raw
+    return out
+
+
 def _apply_db_overlay(jobs: list[CronJobDef]) -> list[CronJobDef]:
     try:
         from app.services.platform_config import get_raw

@@ -7,12 +7,12 @@ void main() {
   testWidgets('course loading shows a pulsing path without a spinner',
       (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
-          body: SizedBox(
-            width: 360,
-            height: 640,
-            child: CourseLoadingPlaceholder(),
+          body: ListView(
+            children: const [
+              CourseLoadingPlaceholder(),
+            ],
           ),
         ),
       ),

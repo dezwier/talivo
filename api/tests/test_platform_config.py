@@ -432,6 +432,32 @@ def test_cron_jobs_patch_overlay_and_reset(client: TestClient):
     assert restored["lemma_prefill"].schedule == "15 0 * * *"
 
 
+def test_admin_cron_jobs_list_uses_yaml_order_even_if_overlay_is_scrambled(
+    client: TestClient,
+):
+    reset_cache_for_tests()
+    from app.crons.config import yaml_jobs_as_config_dict
+
+    with Session(engine) as session:
+        headers, _ = _admin_headers(session)
+
+    expected = list(yaml_jobs_as_config_dict())
+    jobs = get_raw(PlatformConfigKey.CRON_JOBS)
+    scrambled = {key: jobs[key] for key in reversed(list(jobs))}
+    patch_resp = client.patch(
+        "/api/v1/admin/platform-config",
+        headers=headers,
+        json={"updates": {PlatformConfigKey.CRON_JOBS.value: scrambled}},
+    )
+    assert patch_resp.status_code == 200
+    reset_cache_for_tests()
+    get_resp = client.get("/api/v1/admin/platform-config", headers=headers)
+    assert get_resp.status_code == 200
+    item = next(i for i in get_resp.json()["items"] if i["key"] == "cron_jobs")
+    assert list(item["default"]) == expected
+    assert list(item["effective"]) == expected
+
+
 def test_cron_jobs_patch_rejects_unknown_id(client: TestClient):
     reset_cache_for_tests()
     with Session(engine) as session:

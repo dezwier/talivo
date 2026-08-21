@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_category_labels.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_step.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class CourseGooseBoard extends StatelessWidget {
-  static const backgroundAsset = 'assets/images/course_path_background.jpg';
-
   const CourseGooseBoard({
     super.key,
     required this.steps,
@@ -28,7 +28,7 @@ class CourseGooseBoard extends StatelessWidget {
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
-  final VoidCallback? onLockedTap;
+  final ValueChanged<BuildContext>? onLockedTap;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +64,7 @@ class _CourseGoosePathView extends StatelessWidget {
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
-  final VoidCallback? onLockedTap;
+  final ValueChanged<BuildContext>? onLockedTap;
 
   @override
   Widget build(BuildContext context) {
@@ -81,15 +81,10 @@ class _CourseGoosePathView extends StatelessWidget {
           startOnLeft: courseGooseStartsOnLeft(cefr),
         );
         final contentSize = track.size;
-        final boundedHeight = constraints.hasBoundedHeight &&
-            constraints.maxHeight.isFinite &&
-            constraints.maxHeight > 0;
-        final viewportHeight = boundedHeight
-            ? constraints.maxHeight
-            : (contentSize.height <= 0 ? 48.0 : contentSize.height);
-        final board = SizedBox(
+        final height = contentSize.height <= 0 ? 48.0 : contentSize.height;
+        return SizedBox(
           width: contentSize.width,
-          height: contentSize.height,
+          height: height,
           child: _CourseGooseStepsLayer(
             steps: steps,
             track: track,
@@ -101,45 +96,34 @@ class _CourseGoosePathView extends StatelessWidget {
             onLockedTap: onLockedTap,
           ),
         );
-        return SizedBox(
-          height: viewportHeight,
-          child: CourseGooseEdgeFade(
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: board,
-            ),
-          ),
-        );
       },
     );
   }
 }
 
-class CourseGooseEdgeFade extends StatelessWidget {
-  const CourseGooseEdgeFade({super.key, required this.child});
+class CourseGoosePathBackground extends StatelessWidget {
+  const CourseGoosePathBackground({
+    super.key,
+    this.cefr,
+    this.opacity = 0.24,
+  });
 
-  final Widget child;
+  final String? cefr;
+  final double opacity;
 
   @override
   Widget build(BuildContext context) {
-    return ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (bounds) {
-        final height = bounds.height <= 0 ? 1.0 : bounds.height;
-        final t = (kCourseGooseViewportFade / height).clamp(0.0, 0.22);
-        return LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: const [
-            Color(0x00FFFFFF),
-            Color(0xFFFFFFFF),
-            Color(0xFFFFFFFF),
-            Color(0x00FFFFFF),
-          ],
-          stops: [0, t, 1 - t, 1],
-        ).createShader(bounds);
-      },
-      child: child,
+    return IgnorePointer(
+      child: Opacity(
+        opacity: opacity,
+        child: Image.asset(
+          coursePathBackgroundAsset(cefr),
+          fit: BoxFit.cover,
+          alignment: Alignment.topCenter,
+          width: double.infinity,
+          height: double.infinity,
+        ),
+      ),
     );
   }
 }
@@ -163,13 +147,24 @@ class _CourseGooseStepsLayer extends StatelessWidget {
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
-  final VoidCallback? onLockedTap;
+  final ValueChanged<BuildContext>? onLockedTap;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final currentIndex = currentCategoryKey == null
         ? -1
         : steps.indexWhere((s) => s.categoryKey == currentCategoryKey);
+    final currentName = currentIndex >= 0
+        ? courseCategoryAccessibleName(l10n, steps[currentIndex].categoryKey)
+        : null;
+    bool isAhead(int i) {
+      return isCurrentLevel &&
+          currentIndex >= 0 &&
+          i > currentIndex &&
+          !steps[i].isComplete;
+    }
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -183,17 +178,19 @@ class _CourseGooseStepsLayer extends StatelessWidget {
             step: steps[i],
             center: i < track.steps.length ? track.steps[i] : Offset.zero,
             boardWidth: track.size.width,
-            locked: locked,
-            faded: locked ||
-                (isCurrentLevel &&
-                    currentIndex >= 0 &&
-                    i > currentIndex &&
-                    !steps[i].isComplete),
+            locked: locked || isAhead(i),
+            faded: locked || isAhead(i),
             isHere: isCurrentLevel &&
                 !locked &&
                 currentCategoryKey == steps[i].categoryKey,
             isSelected: steps[i].containsFeatureId(selectedFeatureId),
             selectedFeatureId: selectedFeatureId,
+            lockedHint: !locked && currentName != null && isAhead(i)
+                ? l10n.courseLevelLocked(
+                    currentName,
+                    courseCategoryAccessibleName(l10n, steps[i].categoryKey),
+                  )
+                : null,
             onOpen: onOpen,
             onLockedTap: onLockedTap,
           ),

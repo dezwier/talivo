@@ -266,13 +266,14 @@ class _CourseBodyState extends State<_CourseBody> {
     setState(() => _openArticle = display);
   }
 
-  void _onLockedTap(List<CourseCefrLevel> levels, String cefr) {
+  void _onLockedTap(
+      List<CourseCefrLevel> levels, String cefr, BuildContext tapContext) {
     final hint = courseUnlockHint(cefr, levels);
     if (hint == null) return;
     final l10n = AppLocalizations.of(context)!;
-    AppSnackbar.showWarning(
-      context,
-      l10n.courseLevelLocked(hint.level, hint.nextLevel),
+    AppSnackbar.showNeutralAt(
+      tapContext,
+      message: l10n.courseLevelLocked(hint.level, hint.nextLevel),
     );
   }
 
@@ -295,58 +296,56 @@ class _CourseBodyState extends State<_CourseBody> {
       children: [
         AppRefreshIndicator(
           onRefresh: () => _loadFeaturesIfNeeded(force: true),
-          child: Padding(
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _CourseTitleRow(
-                  favorites: favs,
-                  selectedFeatureId: _selectedFeatureId,
-                  onOpenCatalog: () =>
-                      unawaited(GuideScreen.openAsRoute(context)),
-                  onOpenFavorite: _openFeature,
+            children: [
+              _CourseTitleRow(
+                favorites: favs,
+                selectedFeatureId: _selectedFeatureId,
+                onOpenCatalog: () =>
+                    unawaited(GuideScreen.openAsRoute(context)),
+                onOpenFavorite: _openFeature,
+              ),
+              const SizedBox(height: 12),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    l10n.guideCatalogLoadError,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.error,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 12),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+              if (_isLoading && _features.isEmpty)
+                const CourseLoadingPlaceholder()
+              else if (_features.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 48),
+                  child: Center(
                     child: Text(
-                      l10n.guideCatalogLoadError,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.error,
+                      l10n.guideCatalogEmpty,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurface.withValues(alpha: 0.7),
                       ),
                     ),
                   ),
-                if (_isLoading && _features.isEmpty)
-                  const Expanded(child: CourseLoadingPlaceholder())
-                else if (_features.isEmpty)
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        l10n.guideCatalogEmpty,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurface.withValues(alpha: 0.7),
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  Expanded(
-                    child: CourseCefrPathCard(
-                      levels: levels,
-                      selectedCefr: selectedCefr,
-                      currentCefr: currentCefr,
-                      selectedFeatureId: _selectedFeatureId,
-                      onSelectedCefr: (cefr) {
-                        setState(() => _selectedCefr = cefr);
-                      },
-                      onOpenFeature: _openFeature,
-                      onLockedTap: (cefr) => _onLockedTap(levels, cefr),
-                    ),
-                  ),
-              ],
-            ),
+                )
+              else
+                CourseCefrPathCard(
+                  levels: levels,
+                  selectedCefr: selectedCefr,
+                  currentCefr: currentCefr,
+                  selectedFeatureId: _selectedFeatureId,
+                  onSelectedCefr: (cefr) {
+                    setState(() => _selectedCefr = cefr);
+                  },
+                  onOpenFeature: _openFeature,
+                  onLockedTap: (cefr, tapContext) =>
+                      _onLockedTap(levels, cefr, tapContext),
+                ),
+            ],
           ),
         ),
         if (openArticle != null)

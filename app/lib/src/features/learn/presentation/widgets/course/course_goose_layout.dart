@@ -8,7 +8,6 @@ const kCourseCefrOrder = <String>['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const kCourseMaxCategorySteps = 7;
 
-const kCourseGooseViewportFade = 36.0;
 const kCourseGooseStepSize = 66.0;
 const kCourseGooseCurrentStepSize = 80.0;
 const kCourseGooseBoardPad = kCourseGooseCurrentStepSize / 2 + 6;
@@ -25,6 +24,61 @@ const Color kCourseGooseCurrentGoldDeep = Color(0xFFB8860B);
 const Color kCourseGooseStarGold = Color(0xFFFFCA28);
 const Color kCourseGoosePathGreen = Color(0xFF97B68A);
 const Color kCourseGoosePathGrey = Color(0xFFB4B8B2);
+const Color kCourseGooseBlueHighlight = Color(0xFFC5D4E8);
+const Color kCourseGooseBlueSoft = Color(0xFF8AADC4);
+const Color kCourseGooseBlueDeep = Color(0xFF3E5F7A);
+
+const kCourseGooseGreenGradient = <Color>[
+  Color(0xFFC5D9B8),
+  kCourseGooseDoneGreenSoft,
+  kCourseGooseDoneGreenDeep,
+];
+
+const kCourseGooseGoldGradient = <Color>[
+  Color(0xFFF5D76E),
+  kCourseGooseCurrentGold,
+  kCourseGooseCurrentGoldDeep,
+];
+
+const kCourseGooseBlueGradient = <Color>[
+  kCourseGooseBlueHighlight,
+  kCourseGooseBlueSoft,
+  kCourseGooseBlueDeep,
+];
+
+List<Color> courseCefrTabGradient(String cefr) {
+  switch (courseNormalizeCefr(cefr)) {
+    case 'B1':
+    case 'B2':
+      return kCourseGooseBlueGradient;
+    case 'C1':
+    case 'C2':
+      return kCourseGooseGoldGradient;
+    default:
+      return kCourseGooseGreenGradient;
+  }
+}
+
+Color courseCefrTabAccent(String cefr) => courseCefrTabGradient(cefr).last;
+
+const kCoursePathBackgroundA1 = 'assets/images/course_path_background.jpg';
+
+String coursePathBackgroundAsset(String? cefr) {
+  switch (courseNormalizeCefr(cefr ?? '')) {
+    case 'A2':
+      return 'assets/images/course_path_background_a2.jpg';
+    case 'B1':
+      return 'assets/images/course_path_background_b1.jpg';
+    case 'B2':
+      return 'assets/images/course_path_background_b2.jpg';
+    case 'C1':
+      return 'assets/images/course_path_background_c1.jpg';
+    case 'C2':
+      return 'assets/images/course_path_background_c2.jpg';
+    default:
+      return kCoursePathBackgroundA1;
+  }
+}
 
 class CourseCefrLevel {
   const CourseCefrLevel({
@@ -58,8 +112,7 @@ class CourseCategoryStep {
   final String categoryKey;
   final List<GrammarCatalogFeature> items;
 
-  bool get isComplete =>
-      items.isNotEmpty && items.every((f) => f.articleRead);
+  bool get isComplete => items.isNotEmpty && items.every((f) => f.articleRead);
 
   GrammarCatalogFeature get openFeature {
     for (final f in items) {
@@ -193,8 +246,7 @@ String courseCategoryKeyForFeature(GrammarCatalogFeature feature) {
   );
 }
 
-int _featureStepRank(GrammarCatalogFeature feature) =>
-    feature.step ?? 1 << 30;
+int _featureStepRank(GrammarCatalogFeature feature) => feature.step ?? 1 << 30;
 
 int _categoryStepRank(List<GrammarCatalogFeature> items) {
   var rank = 1 << 30;
@@ -313,7 +365,8 @@ void _sampleCPath({
     final cp2 = Offset(b.dx.clamp(minX, maxX), b.dy - vert);
     const samples = 36;
     for (int s = 1; s <= samples; s++) {
-      _appendSample(dense, cumulative, _cubicPoint(a, cp1, cp2, b, s / samples));
+      _appendSample(
+          dense, cumulative, _cubicPoint(a, cp1, cp2, b, s / samples));
     }
   }
 }
