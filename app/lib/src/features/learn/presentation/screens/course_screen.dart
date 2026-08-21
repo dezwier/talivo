@@ -8,13 +8,12 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_articles_screen.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_category_labels.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_favorites_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_header_action_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_loading_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
@@ -82,7 +81,7 @@ class _CourseBodyState extends State<_CourseBody> {
   String? _lastPairKey;
   String? _selectedCefr;
   int? _selectedFeatureId;
-  CourseCategoryStep? _articlesStep;
+  GrammarArticleDisplay? _openArticle;
 
   @override
   void initState() {
@@ -257,25 +256,14 @@ class _CourseBodyState extends State<_CourseBody> {
     if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
     final featureId = feature.id;
     setState(() => _selectedFeatureId = featureId);
-    await showGrammarArticleDrawer(
-      context: context,
+    final display = await loadGrammarArticleDisplay(
       grammarCatalogId: featureId,
       nativeLanguageCode: nativeCode,
       learningLanguageCode: widget.learningLanguageCode,
       feature: feature,
-      onReadingStopped: () {
-        unawaited(_onArticleReadStateChanged());
-      },
-      onReadChanged: (read) {
-        _patchFeatureRead(featureId, read);
-      },
-      onReadMutationApplied: () {
-        unawaited(_onArticleReadStateChanged());
-      },
-      onFavoriteChanged: (favorite) {
-        _patchFeatureFavorite(featureId, favorite);
-      },
     );
+    if (!mounted) return;
+    setState(() => _openArticle = display);
   }
 
   void _onLockedTap(List<CourseCefrLevel> levels, String cefr) {
@@ -301,7 +289,7 @@ class _CourseBodyState extends State<_CourseBody> {
       GrammarCatalogGroupBy.cefr,
     );
 
-    final articlesStep = _articlesStep;
+    final openArticle = _openArticle;
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -354,9 +342,6 @@ class _CourseBodyState extends State<_CourseBody> {
                         setState(() => _selectedCefr = cefr);
                       },
                       onOpenFeature: _openFeature,
-                      onShowArticles: (step) {
-                        setState(() => _articlesStep = step);
-                      },
                       onLockedTap: (cefr) => _onLockedTap(levels, cefr),
                     ),
                   ),
@@ -364,17 +349,26 @@ class _CourseBodyState extends State<_CourseBody> {
             ),
           ),
         ),
-        if (articlesStep != null)
-          CourseArticlesScreen(
-            title: courseCategoryAccessibleName(
-              l10n,
-              articlesStep.categoryKey,
-            ),
-            categoryKey: articlesStep.categoryKey,
-            features: articlesStep.items,
-            selectedFeatureId: _selectedFeatureId,
-            onSelect: _openFeature,
-            onDismiss: () => setState(() => _articlesStep = null),
+        if (openArticle != null)
+          GrammarArticleScreen(
+            article: openArticle.article,
+            feature: openArticle.feature,
+            taggedLemmas: openArticle.taggedLemmas,
+            learningLanguageCode: widget.learningLanguageCode,
+            nativeLanguageCode: widget.nativeLanguageCode,
+            onDismiss: () => setState(() => _openArticle = null),
+            onReadingStopped: () {
+              unawaited(_onArticleReadStateChanged());
+            },
+            onReadChanged: (read) {
+              _patchFeatureRead(openArticle.article.id, read);
+            },
+            onReadMutationApplied: () {
+              unawaited(_onArticleReadStateChanged());
+            },
+            onFavoriteChanged: (favorite) {
+              _patchFeatureFavorite(openArticle.article.id, favorite);
+            },
           ),
       ],
     );

@@ -6,16 +6,23 @@ import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_read_host.dart';
 
-Future<void> showGrammarArticleDrawer({
-  required BuildContext context,
+class GrammarArticleDisplay {
+  const GrammarArticleDisplay({
+    required this.article,
+    this.feature,
+    this.taggedLemmas = const [],
+  });
+
+  final GrammarArticle article;
+  final GrammarCatalogFeature? feature;
+  final List<GrammarTaggedLemma> taggedLemmas;
+}
+
+Future<GrammarArticleDisplay> loadGrammarArticleDisplay({
   required int grammarCatalogId,
   required String nativeLanguageCode,
   String? learningLanguageCode,
   GrammarCatalogFeature? feature,
-  VoidCallback? onReadingStopped,
-  ValueChanged<bool>? onReadChanged,
-  VoidCallback? onReadMutationApplied,
-  ValueChanged<bool>? onFavoriteChanged,
 }) async {
   GrammarArticle? loadedArticle;
   try {
@@ -45,7 +52,7 @@ Future<void> showGrammarArticleDrawer({
         }
       }
     } catch (_) {
-      // Keep drawer usable even if metadata lookup fails.
+      // Keep the article usable even if metadata lookup fails.
     }
   }
 
@@ -66,12 +73,37 @@ Future<void> showGrammarArticleDrawer({
     taggedResponse = null;
   }
 
-  if (!context.mounted) return;
-  await showGrammarArticleBottomSheet(
-    context: context,
+  return GrammarArticleDisplay(
     article: article,
     feature: resolvedFeature,
     taggedLemmas: taggedResponse?.lemmas ?? const [],
+  );
+}
+
+Future<void> showGrammarArticleDrawer({
+  required BuildContext context,
+  required int grammarCatalogId,
+  required String nativeLanguageCode,
+  String? learningLanguageCode,
+  GrammarCatalogFeature? feature,
+  VoidCallback? onReadingStopped,
+  ValueChanged<bool>? onReadChanged,
+  VoidCallback? onReadMutationApplied,
+  ValueChanged<bool>? onFavoriteChanged,
+}) async {
+  final display = await loadGrammarArticleDisplay(
+    grammarCatalogId: grammarCatalogId,
+    nativeLanguageCode: nativeLanguageCode,
+    learningLanguageCode: learningLanguageCode,
+    feature: feature,
+  );
+
+  if (!context.mounted) return;
+  await showGrammarArticleBottomSheet(
+    context: context,
+    article: display.article,
+    feature: display.feature,
+    taggedLemmas: display.taggedLemmas,
     isLoadingTaggedLemmas: false,
     learningLanguageCode: learningLanguageCode,
     nativeLanguageCode: nativeLanguageCode,

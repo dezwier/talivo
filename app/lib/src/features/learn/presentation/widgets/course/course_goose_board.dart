@@ -16,7 +16,6 @@ class CourseGooseBoard extends StatelessWidget {
     this.currentCategoryKey,
     this.selectedFeatureId,
     required this.onOpen,
-    required this.onShowArticles,
     this.onLockedTap,
   });
 
@@ -29,7 +28,6 @@ class CourseGooseBoard extends StatelessWidget {
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
-  final ValueChanged<CourseCategoryStep> onShowArticles;
   final VoidCallback? onLockedTap;
 
   @override
@@ -42,7 +40,6 @@ class CourseGooseBoard extends StatelessWidget {
       currentCategoryKey: currentCategoryKey,
       selectedFeatureId: selectedFeatureId,
       onOpen: onOpen,
-      onShowArticles: onShowArticles,
       onLockedTap: onLockedTap,
     );
   }
@@ -57,7 +54,6 @@ class _CourseGoosePathView extends StatelessWidget {
     required this.currentCategoryKey,
     required this.selectedFeatureId,
     required this.onOpen,
-    required this.onShowArticles,
     required this.onLockedTap,
   });
 
@@ -68,7 +64,6 @@ class _CourseGoosePathView extends StatelessWidget {
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
-  final ValueChanged<CourseCategoryStep> onShowArticles;
   final VoidCallback? onLockedTap;
 
   @override
@@ -103,7 +98,6 @@ class _CourseGoosePathView extends StatelessWidget {
             currentCategoryKey: currentCategoryKey,
             selectedFeatureId: selectedFeatureId,
             onOpen: onOpen,
-            onShowArticles: onShowArticles,
             onLockedTap: onLockedTap,
           ),
         );
@@ -159,7 +153,6 @@ class _CourseGooseStepsLayer extends StatelessWidget {
     required this.currentCategoryKey,
     required this.selectedFeatureId,
     required this.onOpen,
-    required this.onShowArticles,
     required this.onLockedTap,
   });
 
@@ -170,7 +163,6 @@ class _CourseGooseStepsLayer extends StatelessWidget {
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
-  final ValueChanged<CourseCategoryStep> onShowArticles;
   final VoidCallback? onLockedTap;
 
   @override
@@ -203,7 +195,6 @@ class _CourseGooseStepsLayer extends StatelessWidget {
             isSelected: steps[i].containsFeatureId(selectedFeatureId),
             selectedFeatureId: selectedFeatureId,
             onOpen: onOpen,
-            onShowArticles: onShowArticles,
             onLockedTap: onLockedTap,
           ),
       ],

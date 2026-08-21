@@ -14,7 +14,6 @@ class CourseCefrPathCard extends StatelessWidget {
     this.selectedFeatureId,
     required this.onSelectedCefr,
     required this.onOpenFeature,
-    required this.onShowArticles,
     required this.onLockedTap,
   });
 
@@ -24,7 +23,6 @@ class CourseCefrPathCard extends StatelessWidget {
   final int? selectedFeatureId;
   final ValueChanged<String> onSelectedCefr;
   final ValueChanged<GrammarCatalogFeature> onOpenFeature;
-  final ValueChanged<CourseCategoryStep> onShowArticles;
   final void Function(String cefr) onLockedTap;
 
   @override
@@ -104,7 +102,6 @@ class CourseCefrPathCard extends StatelessWidget {
                         : null,
                     selectedFeatureId: selectedFeatureId,
                     onOpen: onOpenFeature,
-                    onShowArticles: onShowArticles,
                     onLockedTap: () => onLockedTap(selected!.cefr),
                   ),
                 ),

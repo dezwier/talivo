@@ -8,8 +8,9 @@ Run from the api/ directory:
   python -m app.crons.jobs.grammar_catalog --pairs nl-it
   python -m app.crons.runner --job grammar_catalog
 
-The scheduled job is disabled by default. Without --pairs it generates for
-user language pairs, busiest first (most users with that native–learning pair).
+The scheduled job runs daily at 01:00 UTC (max 1 catalog). Without --pairs it
+generates for user language pairs, busiest first (most users with that
+native–learning pair).
 Existing YAML or DB rows are left alone unless --overwrite.
 Each run generates at most 1 catalog (`--max`; `0` = unlimited).
 

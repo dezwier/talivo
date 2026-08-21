@@ -1,0 +1,487 @@
+introduction.language.family:
+  description: Understanding Amharic as a Semitic language, which uses a root-and-pattern system for word
+    formation, especially for verbs.
+  example: ሰበረ (säbärä - he broke), ስብራት (səbrat - breakage), መስበር (mäsbär - to break)
+  cefr: A1
+introduction.script.overview:
+  description: Introducing the Amharic script (ፊደል - Fidel), an abugida where each character represents
+    a consonant-vowel syllable, unlike the English alphabet.
+  example: ሀ ሄ ሆ (ha he ho)
+  cefr: A1
+phonology.consonants.ejectives:
+  description: Producing ejective consonants (like ፕ, ጥ, ጭ, ቅ, ጽ), which are pronounced with a sharp burst
+    of air and have no equivalent in English.
+  example: ጠረጴዛ (t'äräp'p'eza - table)
+  cefr: A1
+phonology.vowels.seven_vowels:
+  description: Distinguishing and producing the seven core vowel sounds of Amharic.
+  example: ቤት (bet - house), ቡና (bunna - coffee)
+  cefr: A1
+orthography.fidel.vowel_marking:
+  description: Recognising the seven vowel forms (orders) for each consonant character, indicated by modifications
+    to the base shape.
+  example: ለ ሉ ሊ ላ ሌ ል ሎ (lä lu li la le lə lo)
+  cefr: A1
+morphology.nouns.definiteness_suffix:
+  description: Using suffixes to mark definiteness ('the'), such as '-u' for masculine nouns and '-wa'
+    for feminine nouns, instead of a separate article.
+  example: ቤቱ ትልቅ ነው። (betu tələq näw - The house is big.)
+  cefr: A1
+morphology.nouns.gender:
+  description: Recognising that all Amharic nouns have either masculine or feminine grammatical gender,
+    which affects agreement.
+  example: ትልቅ ቤት (tələq bet - big house (m.)), ትልቅ መኪና (tələq mäkina - big car (f.))
+  cefr: A1
+morphology.nouns.plural_formation_regular:
+  description: Forming regular plurals by adding the suffix '-ኦች' (-očč) to nouns.
+  example: ቤቶች (betočč - houses)
+  cefr: A1
+morphology.pronouns.subject:
+  description: Using the independent subject pronouns for 'I', 'you', 'he', 'she', etc.
+  example: እኔ ተማሪ ነኝ። (əne tämari näñ - I am a student.)
+  cefr: A1
+morphology.verbs.negation_prefix_al:
+  description: Negating verbs in the perfect tense by adding the prefix 'አል-' (al-) and the suffix '-ም'
+    (-m).
+  example: ምሳ አልበላሁም። (məsa albällahumm - I did not eat lunch.)
+  cefr: A1
+morphology.verbs.perfect_tense_basic:
+  description: Forming the perfect tense, used for completed actions in the past, by applying suffixes
+    to the verb root.
+  example: ወደ ገበያ ሄድኩ። (wädä gäbäya hedku - I went to the market.)
+  cefr: A1
+morphology.verbs.verb_to_be_location:
+  description: Using the verb 'አለ' (allä) to express existence ('there is/are') or location ('is at'),
+    distinct from the main copula.
+  example: መጽሐፉ ጠረጴዛ ላይ አለ። (mäs'əhafu t'äräp'p'eza lay allä - The book is on the table.)
+  cefr: A1
+morphology.verbs.verb_to_be_present:
+  description: Using the copula (e.g., 'ነኝ', 'ነህ', 'ነሽ') to link a subject with a noun or adjective, equivalent
+    to 'am/is/are'.
+  example: እሱ ሐኪም ነው። (əssu hakim näw - He is a doctor.)
+  cefr: A1
+syntax.possession.have_construction:
+  description: Expressing possession using the verb 'አለ' (allä) with object suffixes, literally meaning
+    'there is to me', instead of a direct verb 'to have'.
+  example: እኔ መኪና አለኝ። (əne mäkina alläñ - I have a car.)
+  cefr: A1
+syntax.possession.of_genitive:
+  description: Showing possession using the prefix 'የ-' (yä-), similar to 'of' or 's in English.
+  example: የተማሪው መጽሐፍ (yätämariw mäs'əhaf - the student's book)
+  cefr: A1
+syntax.questions.wh_words_basic:
+  description: Asking basic information questions using question words like 'ማን' (man - who), 'ምን' (mən
+    - what), and 'የት' (yät - where).
+  example: ስምህ ማን ነው? (səməh man näw? - What is your name?)
+  cefr: A1
+syntax.word_order.sov:
+  description: Using the standard Subject-Object-Verb (SOV) word order in main clauses, a fundamental
+    difference from English's SVO structure.
+  example: እሷ ቡና ትጠጣለች። (əsswa bunna tətt'ätt'alläčč - She drinks coffee.)
+  cefr: A1
+lexicon_semantics.greetings.basic:
+  description: Using essential greetings like 'ሰላም' (sälam) and 'እንደምን ነህ/ነሽ' (əndämən näh/näš).
+  example: ሰላም! እንደምን ነሽ? (sälam! əndämən näš? - Hello! How are you? (to a female))
+  cefr: A1
+lexicon_semantics.numbers.1_to_10:
+  description: Counting from one to ten in Amharic.
+  example: አንድ፣ ሁለት፣ ሦስት። (and, hulätt, sost - one, two, three.)
+  cefr: A1
+pragmatics.politeness.pronouns:
+  description: Distinguishing between informal ('አንተ'/'አንቺ') and formal/respectful ('እርስዎ') second-person
+    pronouns.
+  example: እርስዎ ከየት ነዎት? (ərswo käyät näwot? - Where are you from? (formal))
+  cefr: A1
+phonology.consonants.gemination:
+  description: Distinguishing between single and doubled (geminated) consonants, as this length difference
+    can change a word's meaning.
+  example: አለ (alä - he said) vs. አለ (allä - there is)
+  cefr: A2
+orthography.fidel.labiovelars:
+  description: Recognising and pronouncing the labialised velar consonants, which are special characters
+    representing a consonant followed by a 'w' sound.
+  example: ቋንቋ (qwanqwa - language)
+  cefr: A2
+orthography.punctuation.basic:
+  description: Using Amharic punctuation, such as the full stop '።' (arat netib), comma '፣', and semicolon
+    '፤'.
+  example: ትምህርት ቤት ሄድኩ፤ ከዚያም ወደ ቤት ተመለስኩ። (təməhrt bet hedku; käzziam wädä bet tämälässku - I went to
+    school; then I returned home.)
+  cefr: A2
+morphology.nouns.possessive_suffixes:
+  description: Attaching possessive suffixes directly to nouns to indicate 'my', 'your', 'his', 'her',
+    etc.
+  example: ቤቴ አዲስ ነው። (bete addis näw - My house is new.)
+  cefr: A2
+morphology.pronouns.object_suffixes_verbs:
+  description: Attaching object pronoun suffixes to the end of verbs to indicate 'me', 'you', 'him', 'her',
+    etc.
+  example: አየሁሽ። (ayyähuš - I saw you (f. informal).)
+  cefr: A2
+morphology.verbs.imperfect_tense_basic:
+  description: Forming the imperfect tense, used for present or future actions, by adding prefixes and
+    suffixes to the verb stem.
+  example: ነገ እመጣለሁ። (nägä əmät'allähu - I will come tomorrow.)
+  cefr: A2
+morphology.verbs.infinitive_prefix_ma:
+  description: Forming the infinitive ('to do something') by using the prefix 'መ-' (mä-) with the verb
+    stem.
+  example: መዋኘት እወዳለሁ። (mäwañät əwäddallähu - I like to swim.)
+  cefr: A2
+morphology.verbs.jussive_imperative:
+  description: Forming commands (imperative) and suggestions (jussive) using specific verb forms.
+  example: ና! (na! - Come! (to a male)), እንሂድ (ənnəhid - Let's go).
+  cefr: A2
+morphology.verbs.negation_prefix_ay:
+  description: Negating verbs in the imperfect tense using the prefix 'አይ-' (ay-) and the suffix '-ም'
+    (-m).
+  example: ቡና አልወድምም። (bunna alwäddəmm - I don't like coffee.)
+  cefr: A2
+morphology.verbs.relative_clauses_yamm:
+  description: Creating basic relative clauses ('the man who...', 'the book that...') using the prefix
+    'የሚ-' (yämmə-) with imperfect verbs.
+  example: የሚሰራው ሰው ወንድሜ ነው። (yämmisäraw säw wändəmme näw - The man who is working is my brother.)
+  cefr: A2
+morphology.verbs.subject_agreement_full:
+  description: Ensuring the verb ending correctly agrees with the subject in person, number, and gender
+    in both perfect and imperfect tenses.
+  example: እነሱ ይሰራሉ። (ənnässu yəsärallu - They work.)
+  cefr: A2
+syntax.adjectives.position:
+  description: Placing adjectives before the nouns they modify, similar to English.
+  example: ቀይ መኪና ገዛሁ። (qäyy mäkina gäzzahu - I bought a red car.)
+  cefr: A2
+syntax.comparison.comparative:
+  description: Making comparisons using the preposition 'ከ-' (kä-)... and the verb 'ይበልጣል' (yəbält'al),
+    meaning 'more than'.
+  example: አዲስ አበባ ከባህር ዳር ትበልጣለች። (addis abäba käbahər dar təbält'alläčč - Addis Ababa is bigger than
+    Bahir Dar.)
+  cefr: A2
+syntax.conjunctions.and_nna:
+  description: Connecting nouns, phrases, and clauses using the conjunction '-ና' (-nna), which often attaches
+    to the first word.
+  example: ዳቦና ቅቤ እፈልጋለሁ። (dabonna qəbe əfälləgallähu - I want bread and butter.)
+  cefr: A2
+syntax.postpositions.basic:
+  description: Using postpositions, which follow a noun, instead of prepositions. Common examples include
+    'ላይ' (lay - on) and 'ውስጥ' (wəst' - in).
+  example: ውሃው ብርጭቆ ውስጥ ነው። (wəhaw bərč'əqqo wəst' näw - The water is in the glass.)
+  cefr: A2
+syntax.questions.yes_no_particle:
+  description: Forming yes/no questions by adding the particle 'ወይ' (wäy) at the end of a statement or
+    by using rising intonation.
+  example: ሻይ ትፈልጋለህ ወይ? (šay təfälləgalläh wäy? - Do you want tea?)
+  cefr: A2
+lexicon_semantics.food_drink.vocabulary:
+  description: Learning essential vocabulary for common Ethiopian foods and drinks.
+  example: እንጀራና ወጥ መብላት እፈልጋለሁ። (ənğäranna wät' mäblat əfälləgallähu - I want to eat injera and wot.)
+  cefr: A2
+lexicon_semantics.time.telling_time:
+  description: Learning the phrases and structure for telling time in Amharic.
+  example: አሁን ስንት ሰዓት ነው? (ahun sənt sä'at näw? - What time is it now?)
+  cefr: A2
+pragmatics.requests.polite_forms:
+  description: Using polite expressions like 'እባክህ/እባክሽ' (əbakkəh/əbakkəš - please) when making requests.
+  example: እባክህ በሩን ዝጋው። (əbakkəh bärrun zəgaw - Please close the door (to a male).)
+  cefr: A2
+discourse.connectors.sequential_converb:
+  description: Introducing the converb (or gerund), a special verb form ending in '-o' or '-e' used to
+    link a sequence of actions performed by the same subject.
+  example: ተነስቼ ፊቴን ታጠብኩ። (tänäsəčče fiten tat'äbku - Having got up, I washed my face.)
+  cefr: A2
+phonology.intonation.complex_questions:
+  description: Using intonation to convey nuance, doubt, or surprise in more complex questions and statements.
+  example: እውነት ነው የምትለው? (əwnät näw yämməttəläw? - Is what you're saying really true?)
+  cefr: B1
+morphology.adjectives.derivation:
+  description: Deriving adjectives from nouns or verbs using common suffixes like '-አም' (-am) or '-ኛ'
+    (-ñña).
+  example: ኃይለኛ ሰው (hayläñña säw - a powerful person)
+  cefr: B1
+morphology.nouns.abstract_nouns:
+  description: Forming abstract nouns from verbs or adjectives using suffixes like '-ነት' (-ənnät).
+  example: ደግነት (däggənät - kindness), ፍቅር (fəqər - love)
+  cefr: B1
+morphology.verbs.compound_tense_present_continuous:
+  description: Forming the present continuous tense by combining the imperfect verb with the auxiliary
+    verb 'አለ' (allä).
+  example: ደብዳቤ እየጻፍኩ ነው። (däbdabbe əyyäs'afku näw - I am writing a letter.)
+  cefr: B1
+morphology.verbs.conditional_clauses_b:
+  description: Forming conditional ('if') clauses by prefixing 'ብ-' (bə-) to a verb in the perfect tense.
+  example: ገንዘብ ቢኖረኝ መኪና እገዛ ነበር። (gänzäb binoräñ mäkina əgäza näbbär - If I had money, I would buy a
+    car.)
+  cefr: B1
+morphology.verbs.converb_gerund_usage:
+  description: Mastering the converb (gerund) to create more complex sentences describing sequential or
+    causal actions, replacing 'and then'.
+  example: ገበያ ሄዶ አትክልት ገዛ። (gäbäya hedo atəkəlt gäzza - He went to the market and bought vegetables.)
+  cefr: B1
+morphology.verbs.derived_stems_causative:
+  description: Forming causative verbs by adding the prefix 'አ-' (a-) to the verb root, changing 'do'
+    to 'make do' or 'cause to do'.
+  example: ልጁን እንዲበላ አደረገችው። (ləğun əndibäla adärrägäččəw - She made the child eat.)
+  cefr: B1
+morphology.verbs.derived_stems_passive:
+  description: Forming passive or reflexive verbs by adding the prefix 'ተ-' (tä-) to the verb root, changing
+    'do' to 'be done'.
+  example: በሩ ተከፈተ። (bärru täkäffätä - The door was opened.)
+  cefr: B1
+morphology.verbs.object_suffixes_complex:
+  description: Using object suffixes with different verb forms, including imperatives and infinitives.
+  example: እሱን መርዳት አለብን። (əssun märdat alläbbən - We have to help him.)
+  cefr: B1
+syntax.adverbs.formation_and_placement:
+  description: Forming adverbs, often by using the preposition 'በ-' (bä-), and understanding their typical
+    placement before the verb.
+  example: በፍጥነት ይሮጣል። (bäfət'nät yərot'all - He runs quickly.)
+  cefr: B1
+syntax.negation.double_negatives:
+  description: Mastering the standard double negation structure in Amharic, where a negative prefix on
+    the verb is accompanied by a negative suffix.
+  example: ማንም ሰው አልመጣም። (manəmm säw almät't'amm - Nobody came.)
+  cefr: B1
+syntax.purpose_clauses.l_infinitive:
+  description: Expressing purpose ('in order to') by prefixing 'ለ-' (lä-) to the infinitive form of a
+    verb.
+  example: ለመማር ወደ ትምህርት ቤት እሄዳለሁ። (lämmamar wädä təməhrt bet əhedallähu - I go to school in order to
+    learn.)
+  cefr: B1
+syntax.relative_clauses.placement:
+  description: Understanding that relative clauses, which modify a noun, always follow the noun they describe.
+  example: ትናንት ያየሁት ፊልም ጥሩ ነበር። (tənant yayyähut film t'əru näbbär - The film that I saw yesterday was
+    good.)
+  cefr: B1
+syntax.subordinate_clauses.because_salahona:
+  description: Expressing cause or reason using 'ስለሆነ' (səlä-honä) or by prefixing 'ስለ-' (səlä-) to a
+    verb.
+  example: ስለዘነበ አልወጣሁም። (səläzänäbä alwät'tahumm - I didn't go out because it rained.)
+  cefr: B1
+lexicon_semantics.idioms.common_body_parts:
+  description: Understanding common idioms that use parts of the body, such as 'ሆድ' (hod - stomach) or
+    'ልብ' (ləbb - heart).
+  example: ሆዴን አሞኛል። (hoden ammoññal - I have a stomach ache / I feel bad for someone.)
+  cefr: B1
+lexicon_semantics.kinship.terms:
+  description: Learning specific and extended kinship terms for family members, which can be more detailed
+    than in English.
+  example: የአክስቴ ልጅ የአጎቴ ልጅ ነው። (yä'akəste ləğ yä'agote ləğ näw - My maternal aunt's child is my paternal
+    uncle's child.)
+  cefr: B1
+pragmatics.invitations.accepting_declining:
+  description: Understanding the cultural norms for extending, accepting, and politely declining invitations.
+  example: ስለጋበዝከኝ አመሰግናለሁ ግን አልችልም። (səlägabbäzkäñ amäsäggənallähu gən aləčələmm - Thank you for inviting
+    me, but I can't.)
+  cefr: B1
+discourse.topic_comment.structure:
+  description: Recognising the common topic-comment sentence structure, where the topic is introduced
+    first, followed by a statement about it.
+  example: ይህ መጽሐፍ፣ በጣም ነው የምወደው። (yəh mäs'əhaf, bät'am näw yämməwäddäw - This book, I like it very much.)
+  cefr: B1
+morphology.verbs.compound_tense_past_continuous:
+  description: Forming the past continuous tense ('was/were doing') by combining the imperfect verb with
+    the auxiliary verb 'ነበር' (näbbär).
+  example: ስልክ ስትደውል፣ ቴሌቪዥን እያየሁ ነበር። (səlk səttədäwwəl, televižn əyayyähu näbbär - When you called, I
+    was watching television.)
+  cefr: B2
+morphology.verbs.derived_stems_reciprocal:
+  description: Using the 'ተ-' (tä-) prefix with a modified verb stem to express reciprocal actions ('each
+    other').
+  example: ተያዩ። (täyayyu - They saw each other.)
+  cefr: B2
+morphology.verbs.frequentative_stem:
+  description: Forming the frequentative verb stem, which indicates a repeated or intensive action, by
+    reduplicating part of the root.
+  example: ሰባበረ (säbabbärä - he smashed to pieces) from ሰበረ (säbärä - he broke)
+  cefr: B2
+morphology.verbs.optative_mood:
+  description: Expressing wishes or hopes using specific verb constructions, often involving the jussive.
+  example: ሰላም ይሁን! (sälam yəhun! - May there be peace!)
+  cefr: B2
+morphology.verbs.relative_imperfect:
+  description: Using the relative prefix 'የ-' (yä-) with the perfect tense to describe something that
+    has happened.
+  example: የጻፈው ደብዳቤ ጠፋ። (yäs'afäw däbdabbe t'äffa - The letter that he wrote is lost.)
+  cefr: B2
+syntax.cleft_sentences.focus:
+  description: Using cleft sentences with the copula 'ነው' (näw) to place focus on a particular element
+    of the sentence.
+  example: ትናንት ነበር የመጣው። (tənant näbbär yämät't'aw - It was yesterday that he came.)
+  cefr: B2
+syntax.impersonal_constructions.it_seems:
+  description: Using impersonal verbs and constructions to express general truths or observations.
+  example: እንደሚመስለው፣ ነገ ይዘንባል። (əndämimäsläw, nägä yəzänball - As it seems, it will rain tomorrow.)
+  cefr: B2
+syntax.reported_speech.indala:
+  description: Reporting speech using the conjunction 'እንዳለ' (əndalä) or by prefixing 'እንድ-' (ənd-) to
+    the main verb.
+  example: እንደሚመጣ ነገረኝ። (əndämimät'a nägäräñ - He told me that he would come.)
+  cefr: B2
+syntax.subordinate_clauses.temporal:
+  description: Using various conjunctions and prefixes like 'ከ... በኋላ' (kä... bähwala - after) and 'በፊት'
+    (bäfit - before) to form temporal clauses.
+  example: ከመሄድህ በፊት ደውልልኝ። (kämähedəh bäfit däwwəlləñ - Call me before you go.)
+  cefr: B2
+syntax.subordinate_clauses.while_s:
+  description: Using the prefix 'ስ-' (sə-) with the imperfect to create clauses meaning 'while' or 'as'.
+  example: እየበላሁ ሳለ፣ ስልኩ ጮኸ። (əyyäbällahu sallä, səlk'u č'ohä - While I was eating, the phone rang.)
+  cefr: B2
+lexicon_semantics.collocations.common:
+  description: Recognising and using common word pairings (collocations) that sound natural to native
+    speakers.
+  example: ከባድ ዝናብ (käbbad zənab - heavy rain)
+  cefr: B2
+lexicon_semantics.measure_words.quantifiers:
+  description: Using appropriate quantifiers and measure words for countable and uncountable nouns.
+  example: አንድ ብርጭቆ ውሃ (and bərč'əqqo wəha - a glass of water)
+  cefr: B2
+lexicon_semantics.proverbs.understanding:
+  description: Understanding the meaning and cultural context of common Amharic proverbs.
+  example: ቀስ በቀስ፣ እንቁላል በእግሩ ይሄዳል። (qäss bəqäss, ənqulal bə'əgru yəhedal - Slowly by slowly, an egg walks
+    on its legs.)
+  cefr: B2
+pragmatics.hedging.softening_statements:
+  description: Using words and phrases like 'ይመስለኛል' (yəmäsläññal - it seems to me) to soften claims and
+    express opinions less directly.
+  example: ይህ ትክክል አይመስለኝም። (yəh təkkəkkəl ayəmäsläññəmm - This doesn't seem right to me.)
+  cefr: B2
+pragmatics.politeness.honorific_verbs:
+  description: Using specific honorific verb forms and vocabulary when addressing elders or people of
+    high status.
+  example: እባክዎ ይቀመጡ። (əbakkəwo yəqqämät'u - Please be seated (very formal).)
+  cefr: B2
+discourse.connectors.contrast_gin:
+  description: Using discourse markers like 'ግን' (gən - but) and 'ሆኖም' (honəmm - however) to show contrast
+    between clauses and ideas.
+  example: ብዙ ሞከርኩ፣ ግን አልተሳካልኝም። (bəzu mokkärku, gən altäsakkaläññəmm - I tried a lot, but I didn't succeed.)
+  cefr: B2
+discourse.emphasis.fronting:
+  description: Moving a word or phrase to the beginning of a sentence for emphasis, a common feature in
+    Amharic discourse.
+  example: እሱን ነው ያየሁት። (əssun näw yayyähut - It was him that I saw.)
+  cefr: B2
+discourse.narrative.tense_choice:
+  description: Choosing between the perfect and imperfect tenses to structure a narrative, distinguishing
+    between background information and main events.
+  example: ፀሐይዋ ስትጠልቅ፣ ወደ ቤቱ ተመለሰ። (s'ähaywa sətt'ät'əlq, wädä betu tämälläsa - As the sun was setting,
+    he returned to his house.)
+  cefr: B2
+morphology.verbs.archaic_forms_literature:
+  description: Recognising archaic verb conjugations and forms commonly found in literature, poetry, and
+    religious texts.
+  example: ይቤ (yəbe - he said (archaic form))
+  cefr: C1
+morphology.verbs.derived_stems_combinations:
+  description: Understanding and forming verbs with multiple derivational prefixes, such as the passive-causative.
+  example: አስተማረ (astämarä - he taught), ተማረ (tämarä - he learned), አስተማረ (astämmarä - he caused to be
+    taught)
+  cefr: C1
+morphology.verbs.gerund_vs_converb_nuance:
+  description: Distinguishing the subtle semantic differences between the converb and other non-finite
+    verb forms in complex sentences.
+  example: እየሮጠ መጣ። (əyyärot'ä mät't'a - He came running.) vs. ሮጦ መጣ። (rot'o mät't'a - He ran and then
+    came.)
+  cefr: C1
+syntax.complex_sentences.embedding:
+  description: Analysing and constructing sentences with multiple levels of subordinate and embedded clauses.
+  example: የገዛችው መኪና የሰረቀው ሰው መሆኑን አላወቀችም ነበር። (yägäzzaččəw mäkina yäsärräqäw säw mähonun alawwäqäččəmm
+    näbbär - She didn't know that the car she bought was one that the man had stolen.)
+  cefr: C1
+syntax.subordinate_clauses.concessive:
+  description: Forming concessive clauses ('although', 'even though') using constructions with '-ም እንኳ'
+    (-mm ənkwa).
+  example: ቢዘንብም እንኳ ወደ ሥራ እሄዳለሁ። (bizänbəmm ənkwa wädä səra əhedallähu - Even though it may rain, I will
+    go to work.)
+  cefr: C1
+syntax.word_order.stylistic_variation:
+  description: Analysing how deviations from the standard SOV word order are used for stylistic effect
+    in literature and formal speech.
+  example: መጣ እሱ ትናንት። (mät't'a əssu tənant - He came yesterday (verb-first for emphasis).)
+  cefr: C1
+lexicon_semantics.abstract_concepts.philosophy:
+  description: Discussing abstract philosophical or political concepts using appropriate high-level vocabulary.
+  example: የፍትሕና የነፃነት ጥያቄ (yäfətəḥənna yänäṣṣanät' t'əyyaqe - the question of justice and freedom)
+  cefr: C1
+lexicon_semantics.euphemisms.common:
+  description: Understanding and using common euphemisms for sensitive topics like death or illness.
+  example: አረፉ (aräfu - they rested (a respectful way to say 'they passed away'))
+  cefr: C1
+lexicon_semantics.semantic_shifts.loanwords:
+  description: Understanding how the meanings of loanwords from English, Italian, or Arabic have shifted
+    in Amharic.
+  example: ፖሊስ (p'olis - police, but can also mean 'a police officer')
+  cefr: C1
+pragmatics.formality.register_shifting:
+  description: Shifting vocabulary, grammar, and address forms to match different levels of formality,
+    from casual conversation to a formal presentation.
+  example: ምን አዲስ ነገር አለ? (mən addis nägär allä? - What's new? (informal)) vs. የተከበሩ አቶ... (yätäkäbbäru
+    ato... - The honorable Mr... (formal))
+  cefr: C1
+pragmatics.irony.verbal_cues:
+  description: Recognising verbal irony and sarcasm through intonation, context, and specific lexical
+    choices.
+  example: ጎበዝ! (gobäz! - Clever! (can be said sarcastically))
+  cefr: C1
+discourse.argumentation.rhetorical_devices:
+  description: Identifying and using rhetorical questions and other devices to build a persuasive argument
+    in formal speech or writing.
+  example: ይህ ካልሆነ ታዲያ ምንድነው? (yəh kalhonä taddiya məndənäw? - If not this, then what is it?)
+  cefr: C1
+discourse.cohesion.referential_chains:
+  description: Tracking participants and topics through a longer text using pronouns, demonstratives,
+    and lexical repetition.
+  example: አንድ ንጉሥ ነበር። ይህ ንጉሥ... እሱ... (and nəgus näbbär. yəh nəgus... əssu... - There was a king. This
+    king... he...)
+  cefr: C1
+discourse.proverbs.usage:
+  description: Using proverbs and common sayings appropriately in conversation to add colour or make a
+    point.
+  example: ለሰው ልጅ አገሩ፣ ለወፍ ሰማይ ነው። (läsäw ləğ agäru, läwäf sämay näw - For a human their country, for
+    a bird the sky.)
+  cefr: C1
+morphology.etymology.geez_roots:
+  description: Tracing the etymology of Amharic words back to their Ge'ez roots, particularly in religious
+    and literary contexts.
+  example: ቤተ ክርስቲያን (betä krəstiyan - church, from Ge'ez 'house of Christians')
+  cefr: C2
+syntax.ellipsis.omission_in_context:
+  description: Understanding when and how parts of a sentence can be omitted in conversation when the
+    context makes the meaning clear.
+  example: 'ትመጣለህ? - እመጣለሁ። (təmät''alläh? - əmät''allähu.) can be shortened to: ትመጣለህ? - አዎ። (təmät''alläh?
+    - awo.)'
+  cefr: C2
+syntax.non_finite_clauses.advanced:
+  description: Analysing the syntax of complex non-finite clauses beyond the basic infinitive and converb.
+  example: እሱ ሳይመጣ ስብሰባው ተጀመረ። (əssu sayəmäṭa səbsäbaw täğämmärä - The meeting started without him coming.)
+  cefr: C2
+lexicon_semantics.neologisms.modern_terms:
+  description: Understanding and using newly coined words for technology, science, and modern concepts.
+  example: ኮምፒውተር (kompəyutär - computer), ድረ ገጽ (därä gäs' - website)
+  cefr: C2
+lexicon_semantics.regionalisms.amharic_dialects:
+  description: Recognising key lexical and phonological differences between standard Addis Ababa Amharic
+    and other regional varieties (e.g., Gojjami, Gonderi).
+  example: አንቺ (anči - you (f.)) vs. አንሺ (anši) in some dialects.
+  cefr: C2
+pragmatics.implicature.reading_between_lines:
+  description: Inferring unstated meaning (implicature) from context, tone, and culturally specific cues.
+  example: ምናልባት። (mənalbat - Perhaps. (can politely mean 'no'))
+  cefr: C2
+pragmatics.politeness.advanced_honorifics:
+  description: Mastering the most subtle forms of respect, including self-deprecating language and honorifics
+    embedded in compound verbs.
+  example: ክቡርነትዎ (kəburənätəwo - Your Excellency)
+  cefr: C2
+discourse.historical_texts.interpretation:
+  description: Reading and interpreting historical Amharic texts, accounting for changes in grammar, vocabulary,
+    and orthography over time.
+  example: A passage from the Fetha Nagast or royal chronicles.
+  cefr: C2
+discourse.humour.puns_and_wordplay:
+  description: Understanding and appreciating humour based on puns, ambiguity, and wordplay (ቅኔ - qəne).
+  example: A play on words that is highly context-dependent.
+  cefr: C2
+discourse.stylistics.literary_amharic:
+  description: Analysing the stylistic choices of different authors and poets in Amharic literature.
+  example: Analysis of a passage from a novel by Haddis Alemayehu.
+  cefr: C2
