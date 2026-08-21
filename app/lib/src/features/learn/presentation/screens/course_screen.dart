@@ -8,10 +8,11 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_level_tile.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_favorites_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_header_action_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_favorites_section.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -76,7 +77,7 @@ class _CourseBodyState extends State<_CourseBody> {
   String? _error;
   List<GrammarCatalogFeature> _features = const [];
   String? _lastPairKey;
-  String? _expandedCefr;
+  String? _selectedCefr;
   int? _selectedFeatureId;
 
   @override
@@ -119,7 +120,7 @@ class _CourseBodyState extends State<_CourseBody> {
         _error = null;
         _lastPairKey = null;
         _isLoading = false;
-        _expandedCefr = null;
+        _selectedCefr = null;
       });
       return;
     }
@@ -142,7 +143,7 @@ class _CourseBodyState extends State<_CourseBody> {
       if (!mounted) return;
       setState(() {
         _features = features;
-        _expandedCefr = courseCurrentCefr(buildCourseCefrLevels(features));
+        _selectedCefr = courseCurrentCefr(buildCourseCefrLevels(features));
       });
     } catch (e) {
       if (!mounted) return;
@@ -194,28 +195,28 @@ class _CourseBodyState extends State<_CourseBody> {
           articleFavorite: u.articleFavorite,
         );
       }).toList();
-      _followCurrentLevelIfExpandedCompleted();
+      _followCurrentLevelIfSelectedCompleted();
     });
   }
 
-  void _followCurrentLevelIfExpandedCompleted() {
+  void _followCurrentLevelIfSelectedCompleted() {
     final levels = buildCourseCefrLevels(_features);
     final current = courseCurrentCefr(levels);
     if (current == null) return;
-    final expanded = _expandedCefr;
-    if (expanded == null) {
-      _expandedCefr = current;
+    final selected = _selectedCefr;
+    if (selected == null) {
+      _selectedCefr = current;
       return;
     }
-    CourseCefrLevel? expandedLevel;
+    CourseCefrLevel? selectedLevel;
     for (final level in levels) {
-      if (level.cefr == expanded) {
-        expandedLevel = level;
+      if (level.cefr == selected) {
+        selectedLevel = level;
         break;
       }
     }
-    if (expandedLevel != null && expandedLevel.isComplete) {
-      _expandedCefr = current;
+    if (selectedLevel != null && selectedLevel.isComplete) {
+      _selectedCefr = current;
     }
   }
 
@@ -227,7 +228,19 @@ class _CourseBodyState extends State<_CourseBody> {
         }
         return f.copyWith(articleRead: articleRead);
       }).toList();
-      _followCurrentLevelIfExpandedCompleted();
+      _followCurrentLevelIfSelectedCompleted();
+    });
+  }
+
+  void _patchFeatureFavorite(int grammarCatalogFeatureId, bool isFavorite) {
+    setState(() {
+      _features = _features.map((f) {
+        if (f.id != grammarCatalogFeatureId ||
+            f.articleFavorite == isFavorite) {
+          return f;
+        }
+        return f.copyWith(articleFavorite: isFavorite);
+      }).toList();
     });
   }
 
@@ -255,6 +268,9 @@ class _CourseBodyState extends State<_CourseBody> {
       onReadMutationApplied: () {
         unawaited(_onArticleReadStateChanged());
       },
+      onFavoriteChanged: (favorite) {
+        _patchFeatureFavorite(featureId, favorite);
+      },
     );
   }
 
@@ -275,7 +291,7 @@ class _CourseBodyState extends State<_CourseBody> {
     final colorScheme = theme.colorScheme;
     final levels = buildCourseCefrLevels(_features);
     final currentCefr = courseCurrentCefr(levels);
-    final expandedCefr = _expandedCefr ?? currentCefr;
+    final selectedCefr = _selectedCefr ?? currentCefr;
     final favs = favoriteGrammarCatalogFeaturesInGroupOrder(
       _features,
       GrammarCatalogGroupBy.cefr,
@@ -288,7 +304,10 @@ class _CourseBodyState extends State<_CourseBody> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           _CourseTitleRow(
+            favorites: favs,
+            selectedFeatureId: _selectedFeatureId,
             onOpenCatalog: () => unawaited(GuideScreen.openAsRoute(context)),
+            onOpenFavorite: _openFeature,
           ),
           const SizedBox(height: 12),
           if (_error != null)
@@ -316,35 +335,18 @@ class _CourseBodyState extends State<_CourseBody> {
                 ),
               ),
             )
-          else ...[
-            CourseCefrAccordion(
+          else
+            CourseCefrPathCard(
               levels: levels,
-              expandedCefr: expandedCefr,
+              selectedCefr: selectedCefr,
               currentCefr: currentCefr,
               selectedFeatureId: _selectedFeatureId,
-              onExpandedChanged: (cefr, expanded) {
-                setState(() {
-                  if (expanded) {
-                    _expandedCefr = cefr;
-                  } else if (_expandedCefr == cefr) {
-                    _expandedCefr = null;
-                  }
-                });
+              onSelectedCefr: (cefr) {
+                setState(() => _selectedCefr = cefr);
               },
               onOpenFeature: _openFeature,
               onLockedTap: (cefr) => _onLockedTap(levels, cefr),
             ),
-            const SizedBox(height: 12),
-            GrammarCatalogFavoritesSection(
-              favs: favs,
-              theme: theme,
-              colorScheme: colorScheme,
-              groupBy: GrammarCatalogGroupBy.cefr,
-              alwaysExpanded: true,
-              selectedFeatureId: _selectedFeatureId,
-              onOpenFeature: _openFeature,
-            ),
-          ],
         ],
       ),
     );
@@ -352,9 +354,17 @@ class _CourseBodyState extends State<_CourseBody> {
 }
 
 class _CourseTitleRow extends StatelessWidget {
-  const _CourseTitleRow({required this.onOpenCatalog});
+  const _CourseTitleRow({
+    required this.favorites,
+    required this.selectedFeatureId,
+    required this.onOpenCatalog,
+    required this.onOpenFavorite,
+  });
 
+  final List<GrammarCatalogFeature> favorites;
+  final int? selectedFeatureId;
   final VoidCallback onOpenCatalog;
+  final ValueChanged<GrammarCatalogFeature> onOpenFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -378,46 +388,16 @@ class _CourseTitleRow extends StatelessWidget {
             ),
           ),
         ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.18),
-                blurRadius: 5,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
-          child: OutlinedButton.icon(
-            onPressed: onOpenCatalog,
-            style: OutlinedButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              minimumSize: const Size(0, 40),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              side: BorderSide(
-                color: colorScheme.outline.withValues(alpha: 0.35),
-                width: 0.8,
-              ),
-              backgroundColor: colorScheme.surface,
-              foregroundColor: colorScheme.onSurface.withValues(alpha: 0.82),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            icon: Icon(
-              Icons.menu_book_outlined,
-              size: 16,
-              color: colorScheme.onSurface.withValues(alpha: 0.8),
-            ),
-            label: Text(
-              l10n.courseOpenCatalog,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
+        CourseFavoritesButton(
+          favorites: favorites,
+          selectedFeatureId: selectedFeatureId,
+          onOpenFeature: onOpenFavorite,
+        ),
+        const SizedBox(width: 8),
+        CourseHeaderActionButton(
+          icon: Icons.menu_book_outlined,
+          label: l10n.courseOpenCatalog,
+          onPressed: onOpenCatalog,
         ),
       ],
     );

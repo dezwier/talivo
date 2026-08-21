@@ -1,12 +1,15 @@
 """Native–learning pair identity for grammar catalogs."""
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlmodel import Session
 
 from app.models.grammar_catalog import GrammarCatalog
+from app.models.language import Language
+from app.models.user import User
 
 _PAIR_ERROR = (
     "grammar catalog pair must be '{{native}}-{{learning}}' "
@@ -90,3 +93,59 @@ def filter_catalog_pairs(
         t = learning.strip().lower()
         selected = [p for p in selected if p.learning == t]
     return selected, warnings
+
+
+def user_counts_by_pair(session: Session) -> dict[str, int]:
+    """Distinct users per native–learning pair (learning != native, both codes set)."""
+    native = func.lower(func.trim(User.lang_native))
+    learning = func.lower(func.trim(User.lang_learning))
+    stmt = (
+        select(native, learning, func.count(func.distinct(User.id)))
+        .where(User.lang_native.isnot(None))
+        .where(User.lang_learning.isnot(None))
+        .where(func.trim(User.lang_native) != "")
+        .where(func.trim(User.lang_learning) != "")
+        .where(native != learning)
+        .group_by(native, learning)
+    )
+    out: dict[str, int] = {}
+    for n_raw, t_raw, count in session.exec(stmt).all():
+        n = str(n_raw or "").strip().lower()
+        t = str(t_raw or "").strip().lower()
+        if len(n) != 2 or len(t) != 2 or not n.isalpha() or not t.isalpha():
+            continue
+        out[format_grammar_pair_stem(n, t)] = int(count or 0)
+    return out
+
+
+def list_user_language_pairs(session: Session) -> list[GrammarPair]:
+    """User native–learning pairs whose codes exist in the languages table."""
+    pairs: list[GrammarPair] = []
+    for stem in user_counts_by_pair(session):
+        pair = parse_grammar_pair_stem(stem)
+        if session.get(Language, pair.native) is None:
+            continue
+        if session.get(Language, pair.learning) is None:
+            continue
+        pairs.append(pair)
+    return pairs
+
+
+def order_pairs_by_busyness(
+    pairs: Sequence[GrammarPair],
+    *,
+    user_counts: Mapping[str, int],
+) -> list[GrammarPair]:
+    """Most users with that native–learning pair first; ties keep input order."""
+    input_order = {p.stem: i for i, p in enumerate(pairs)}
+    return sorted(
+        pairs,
+        key=lambda p: (-int(user_counts.get(p.stem, 0)), input_order[p.stem]),
+    )
+
+
+def rank_pairs_by_busyness(session: Session, pairs: Sequence[GrammarPair]) -> list[GrammarPair]:
+    """Order pairs by how many users have that native–learning pair (busiest first)."""
+    if not pairs:
+        return []
+    return order_pairs_by_busyness(pairs, user_counts=user_counts_by_pair(session))

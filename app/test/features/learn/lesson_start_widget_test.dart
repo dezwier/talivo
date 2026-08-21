@@ -48,6 +48,7 @@ void main() {
                   leitnerDistribution: dist,
                   userId: 1,
                   onGenerateAndStartLesson: (_, __) async {},
+                  onCreatePressed: () {},
                   isOnline: true,
                 ),
               ),
@@ -79,6 +80,26 @@ void main() {
           l10n.learnStartNewCardsSmallPrint(4),
         ),
         findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(
+            ElevatedButton, l10n.learnStartPracticeLearnedCards),
+        findsOneWidget,
+      );
+      expect(
+        find.widgetWithText(ElevatedButton, l10n.learnStartReviewDueCards),
+        findsOneWidget,
+      );
+      final createButtonFinder =
+          find.widgetWithText(ElevatedButton, l10n.navCreate);
+      expect(createButtonFinder, findsOneWidget);
+      expect(
+        find.text(l10n.learnStartCreateCardsSmallPrint),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSize(createButtonFinder).height,
+        tester.getSize(newCardsButtonFinder).height,
       );
     },
   );

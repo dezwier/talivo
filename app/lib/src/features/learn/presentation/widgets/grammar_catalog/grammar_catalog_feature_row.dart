@@ -15,6 +15,7 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
     this.step,
     this.isRead = false,
     this.dimWhenRead = true,
+    this.showReadCheck = false,
   });
 
   final VoidCallback onTap;
@@ -30,6 +31,8 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
   final bool isRead;
   /// When false, read articles stay full opacity (e.g. favorites card).
   final bool dimWhenRead;
+  /// When true, a Talivo-green check is shown for read articles.
+  final bool showReadCheck;
 
   @override
   Widget build(BuildContext context) {
@@ -122,6 +125,14 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (showReadCheck && isRead) ...[
+                      const SizedBox(width: 8),
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        size: 18,
+                        color: Color(0xFF6B8E5A),
+                      ),
+                    ],
                   ],
                 ),
               ),

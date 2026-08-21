@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-String _normalizeCategoryLabel(String value) {
+String grammarCatalogNormalizeCategory(String value) {
   final normalized = value
       .trim()
       .toLowerCase()
@@ -50,47 +50,30 @@ String grammarCatalogToTitleCase(String input) {
       .join(' ');
 }
 
-int grammarCatalogStableHash(String value) {
-  var hash = 0;
-  for (final codeUnit in value.codeUnits) {
-    hash = (hash * 31 + codeUnit) & 0x7fffffff;
-  }
-  return hash;
-}
-
 IconData grammarCatalogCategoryIcon(String categoryLabel) {
   if (categoryLabel.trim().isEmpty) return Icons.book_rounded;
 
-  final normalized = _normalizeCategoryLabel(categoryLabel);
+  final normalized = grammarCatalogNormalizeCategory(categoryLabel);
   switch (normalized) {
     case 'introduction':
       return Icons.wb_sunny_rounded;
     case 'phonology':
-      return Icons.hearing_rounded;
+      return Icons.graphic_eq_rounded;
+    case 'orthography':
+      return Icons.spellcheck_rounded;
+    case 'morphology':
+      return Icons.extension_rounded;
+    case 'syntax':
+      return Icons.account_tree_rounded;
     case 'lexicon semantics':
-      return Icons.library_books_rounded;
+      return Icons.menu_book_rounded;
     case 'pragmatics':
       return Icons.chat_bubble_rounded;
+    case 'discourse':
+      return Icons.forum_rounded;
     default:
-      break;
+      return Icons.book_rounded;
   }
-
-  const icons = <IconData>[
-    Icons.translate_rounded,
-    Icons.rule_rounded,
-    Icons.format_list_bulleted_rounded,
-    Icons.g_translate_rounded,
-    Icons.spellcheck_rounded,
-    Icons.subtitles_rounded,
-    Icons.filter_alt_rounded,
-    Icons.format_quote_rounded,
-    Icons.auto_awesome_rounded,
-    Icons.change_history_rounded,
-    Icons.tonality_rounded,
-    Icons.grid_view_rounded,
-  ];
-  final idx = grammarCatalogStableHash(normalized) % icons.length;
-  return icons[idx];
 }
 
 Color grammarCatalogCefrPastelBg(String cefr, ColorScheme colorScheme) {
@@ -130,7 +113,7 @@ Color grammarCatalogCategoryPastelBg(
   String categoryLabel,
   ColorScheme colorScheme,
 ) {
-  final normalized = _normalizeCategoryLabel(categoryLabel);
+  final normalized = grammarCatalogNormalizeCategory(categoryLabel);
   if (normalized.isEmpty) return colorScheme.surfaceContainerHighest;
   final isDarkTheme = colorScheme.brightness == Brightness.dark;
   switch (normalized) {
@@ -187,7 +170,7 @@ String grammarCatalogCefrShortExplanation(String cefr) {
 }
 
 String grammarCatalogCategoryShortExplanation(String categoryLabel) {
-  final normalized = _normalizeCategoryLabel(categoryLabel);
+  final normalized = grammarCatalogNormalizeCategory(categoryLabel);
   switch (normalized) {
     case 'introduction':
       return 'Foundational basics: script, categories, and first concepts to get started.';

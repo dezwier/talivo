@@ -102,13 +102,14 @@ Each lesson is `name: { description, example, cefr }`. `description` is native-l
 that feature of the learning language. Names use dotted categories
 (`phonology`, `orthography`, `morphology`, `syntax`, `lexicon_semantics`, `pragmatics`, `discourse`).
 
-A pair is required (`--pairs nl-it` or `--native nl --learning it`). Existing YAML or DB rows are
-left alone unless `--overwrite`. Overwrite also drops articles, lemma tags, and user article
-progress for that pair so the catalog DELETE is not blocked by foreign keys. Local runs write a
-file you can commit; a Railway container filesystem is ephemeral, so the DB upsert is what
-production keeps.
+A pair may be given (`--pairs nl-it` or `--native nl --learning it`). With no pair
+filter, the job walks user language pairs, busiest first (most users with that
+native–learning pair). Existing YAML or DB rows are left alone unless `--overwrite`. Overwrite also
+drops articles, lemma tags, and user article progress for that pair so the catalog
+DELETE is not blocked by foreign keys. Local runs write a file you can commit; a
+Railway container filesystem is ephemeral, so the DB upsert is what production keeps.
 
-Disabled in `crons.yaml` until `params.pairs` (or native+learning) is set.
+Disabled in `crons.yaml` by default.
 
 ```bash
 python -m app.crons.jobs.grammar_catalog --pairs nl-it
@@ -155,7 +156,7 @@ python -m app.crons.jobs.grammar_tag_lemmas --overwrite --pairs en-it
 
 ### Grammar articles
 
-Generate one localized grammar article per catalog row (Gemini Pro). N and T come from the catalog pair; missing articles are the demand signal.
+Generate one localized grammar article per catalog row (Gemini Pro). N and T come from the catalog pair; missing articles are the demand signal. Pairs are ordered by how many users have that native–learning pair (busiest first); within a pair, lower `step` is generated first (missing step last).
 
 ```bash
 python -m app.crons.jobs.grammar_articles

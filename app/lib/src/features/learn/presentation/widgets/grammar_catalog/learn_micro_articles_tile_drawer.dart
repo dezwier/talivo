@@ -104,7 +104,7 @@ class LearnMicroArticlesTileDrawer extends StatelessWidget {
                           cefr: feature.cefr,
                           showCategoryIcon: tile.showCategoryIconOnRows,
                           step: feature.step,
-                          title: feature.articleTitle,
+                          title: feature.displayTitle,
                           description: feature.articleDescription,
                           isRead: feature.articleRead,
                         ),

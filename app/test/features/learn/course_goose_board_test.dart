@@ -3,17 +3,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_step.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 GrammarCatalogFeature _feature({
   required int id,
   required String cefr,
   bool articleRead = false,
+  String name = 'phonology.example',
+  String? articleTitle,
 }) {
   return GrammarCatalogFeature(
     id: id,
-    name: 'phonology.example',
-    articleTitle: 'Article $id',
+    name: name,
+    articleTitle: articleTitle ?? 'Article $id',
     articleDescription: 'Desc $id',
     cefr: cefr,
     lemmaCount: 0,
@@ -22,155 +26,291 @@ GrammarCatalogFeature _feature({
   );
 }
 
-void main() {
-  testWidgets('unlocked step tap calls onOpen', (tester) async {
-    GrammarCatalogFeature? opened;
-    final features = [
-      _feature(id: 1, cefr: 'A1'),
-      _feature(id: 2, cefr: 'A1'),
-    ];
-
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseGooseBoard(
-            features: features,
-            locked: false,
-            isCurrentLevel: true,
-            currentFeatureId: 1,
-            onOpen: (feature) => opened = feature,
-          ),
+Widget _board({
+  required List<CourseCategoryStep> steps,
+  required bool locked,
+  required bool isCurrentLevel,
+  String? currentCategoryKey,
+  required ValueChanged<GrammarCatalogFeature> onOpen,
+  VoidCallback? onLockedTap,
+}) {
+  return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    home: Scaffold(
+      body: SizedBox(
+        width: 360,
+        height: 640,
+        child: CourseGooseBoard(
+          steps: steps,
+          locked: locked,
+          isCurrentLevel: isCurrentLevel,
+          currentCategoryKey: currentCategoryKey,
+          onOpen: onOpen,
+          onLockedTap: onLockedTap,
         ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  testWidgets('unlocked step tap lists category articles instead of opening one',
+      (tester) async {
+    GrammarCatalogFeature? opened;
+    await tester.pumpWidget(
+      _board(
+        steps: buildCourseCategorySteps([
+          _feature(id: 1, cefr: 'A1', name: 'phonology.vowels'),
+          _feature(id: 2, cefr: 'A1', name: 'syntax.order'),
+          _feature(id: 3, cefr: 'A1', name: 'syntax.questions'),
+        ]),
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'phonology',
+        onOpen: (feature) => opened = feature,
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('course-step-1')));
-    await tester.pump();
+    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('syntax'))));
+    await tester.pumpAndSettle();
 
-    expect(opened?.id, 1);
+    expect(opened, isNull);
+    expect(find.textContaining('Article 2'), findsOneWidget);
+    expect(find.textContaining('Article 3'), findsOneWidget);
+
+    await tester.tap(find.textContaining('Article 3'));
+    await tester.pumpAndSettle();
+
+    expect(opened?.id, 3);
+  });
+
+  testWidgets('list overlay shows a fallback title when the article is missing',
+      (tester) async {
+    await tester.pumpWidget(
+      _board(
+        steps: buildCourseCategorySteps([
+          _feature(
+            id: 1,
+            cefr: 'A1',
+            name: 'phonology.consonants.palatalization_basics',
+            articleTitle: '',
+          ),
+        ]),
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'phonology',
+        onOpen: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Palatalization Basics'), findsWidgets);
   });
 
   testWidgets('locked step tap does not call onOpen', (tester) async {
     var opened = false;
     var lockedTapped = false;
-    final features = [
+    final steps = buildCourseCategorySteps([
       _feature(id: 10, cefr: 'A2'),
-      _feature(id: 11, cefr: 'A2'),
-    ];
+    ]);
 
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseGooseBoard(
-            features: features,
-            locked: true,
-            isCurrentLevel: false,
-            onOpen: (_) => opened = true,
-            onLockedTap: () => lockedTapped = true,
-          ),
-        ),
+      _board(
+        steps: steps,
+        locked: true,
+        isCurrentLevel: false,
+        onOpen: (_) => opened = true,
+        onLockedTap: () => lockedTapped = true,
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('course-step-10')));
+    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))));
     await tester.pump();
 
     expect(opened, isFalse);
     expect(lockedTapped, isTrue);
   });
 
-  testWidgets('read step keeps its number and has no check icon',
+  testWidgets('done step shows a check and current step shows Continue',
       (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseGooseBoard(
-            features: [
-              _feature(id: 1, cefr: 'A1', articleRead: true),
-              _feature(id: 2, cefr: 'A1'),
-              _feature(id: 3, cefr: 'A1'),
-            ],
-            locked: false,
-            isCurrentLevel: true,
-            currentFeatureId: 2,
-            nextCefr: 'A2',
-            onOpen: (_) {},
+      _board(
+        steps: buildCourseCategorySteps([
+          _feature(
+            id: 1,
+            cefr: 'A1',
+            name: 'phonology.vowels',
+            articleRead: true,
           ),
-        ),
+          _feature(id: 2, cefr: 'A1', name: 'orthography.letters'),
+        ]),
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'orthography',
+        onOpen: (_) {},
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('1'), findsOneWidget);
-    expect(find.text('2'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
-    expect(find.byIcon(Icons.check_rounded), findsNothing);
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-continue')), findsOneWidget);
+    expect(find.text('The sounds'), findsOneWidget);
+    expect(find.text('The letters'), findsOneWidget);
+    expect(find.text('Article 2'), findsOneWidget);
   });
 
-  testWidgets('center step shows the next CEFR level', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseGooseBoard(
-            features: [
-              _feature(id: 1, cefr: 'B1'),
-              _feature(id: 2, cefr: 'B1'),
-            ],
-            locked: false,
-            isCurrentLevel: true,
-            currentFeatureId: 1,
-            nextCefr: 'B2',
-            onOpen: (_) {},
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('course-level-step')), findsOneWidget);
-    expect(find.text('B2'), findsOneWidget);
-    expect(find.text('B1'), findsNothing);
-  });
-
-  testWidgets('locked center step tap does not open an article',
+  testWidgets('labels sit below the step nodes, including the current step',
       (tester) async {
-    var opened = false;
-    var lockedTapped = false;
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseGooseBoard(
-            features: [
-              _feature(id: 10, cefr: 'A2'),
-              _feature(id: 11, cefr: 'A2'),
-            ],
-            locked: true,
-            isCurrentLevel: false,
-            nextCefr: 'B1',
-            onOpen: (_) => opened = true,
-            onNextLevelLockedTap: () => lockedTapped = true,
+      _board(
+        steps: buildCourseCategorySteps([
+          _feature(
+            id: 1,
+            cefr: 'A1',
+            name: 'phonology.vowels',
+            articleRead: true,
           ),
-        ),
+          _feature(id: 2, cefr: 'A1', name: 'orthography.letters'),
+        ]),
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'orthography',
+        onOpen: (_) {},
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('course-level-step')));
+    for (final category in ['phonology', 'orthography']) {
+      final node = tester.getRect(
+        find.byKey(ValueKey(CourseGooseStep.stepKey(category))),
+      );
+      final label = tester.getRect(
+        find.byKey(ValueKey(CourseGooseStep.labelKey(category))),
+      );
+      expect(label.top, greaterThan(node.center.dy));
+      expect(label.bottom, greaterThan(node.bottom - 2));
+      expect((label.center.dx - node.center.dx).abs(), lessThan(24));
+    }
+  });
+
+  testWidgets('Continue sits on the current step, not the next one',
+      (tester) async {
+    await tester.pumpWidget(
+      _board(
+        steps: buildCourseCategorySteps([
+          _feature(id: 1, cefr: 'A1', name: 'orthography.letters'),
+          _feature(id: 2, cefr: 'A1', name: 'phonology.vowels'),
+          _feature(id: 3, cefr: 'A1', name: 'syntax.order'),
+        ]),
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'orthography',
+        onOpen: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final continueBox =
+        tester.getRect(find.byKey(const ValueKey('course-continue')));
+    final currentBox = tester.getRect(
+      find.byKey(ValueKey(CourseGooseStep.stepKey('orthography'))),
+    );
+    final nextBox = tester.getRect(
+      find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))),
+    );
+    final toCurrentDy =
+        (continueBox.center.dy - currentBox.center.dy).abs();
+    final toNextDy = (continueBox.center.dy - nextBox.center.dy).abs();
+    expect(continueBox.center.dy, lessThan(nextBox.top));
+    expect(toCurrentDy, lessThan(toNextDy));
+    expect(toCurrentDy, lessThan(4));
+    expect(continueBox.overlaps(currentBox), isTrue);
+  });
+
+  testWidgets('Continue opens the next unread article', (tester) async {
+    GrammarCatalogFeature? opened;
+    await tester.pumpWidget(
+      _board(
+        steps: buildCourseCategorySteps([
+          _feature(
+            id: 1,
+            cefr: 'A1',
+            name: 'phonology.vowels',
+            articleRead: true,
+          ),
+          _feature(id: 2, cefr: 'A1', name: 'orthography.letters'),
+        ]),
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'orthography',
+        onOpen: (feature) => opened = feature,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('course-continue')));
     await tester.pump();
 
-    expect(opened, isFalse);
-    expect(lockedTapped, isTrue);
+    expect(opened?.id, 2);
+  });
+
+  testWidgets('does not show a next-CEFR token', (tester) async {
+    await tester.pumpWidget(
+      _board(
+        steps: buildCourseCategorySteps([
+          _feature(id: 1, cefr: 'B1'),
+        ]),
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'phonology',
+        onOpen: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('course-level-step')), findsNothing);
+    expect(find.text('B2'), findsNothing);
+  });
+
+  testWidgets('label tap lists category articles with a check on read ones',
+      (tester) async {
+    GrammarCatalogFeature? opened;
+    await tester.pumpWidget(
+      _board(
+        steps: buildCourseCategorySteps([
+          _feature(
+            id: 1,
+            cefr: 'A1',
+            name: 'phonology.vowels',
+            articleRead: true,
+          ),
+          _feature(id: 2, cefr: 'A1', name: 'orthography.letters'),
+        ]),
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'orthography',
+        onOpen: (feature) => opened = feature,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(ValueKey(CourseGooseStep.labelKey('phonology'))),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Article 1'), findsWidgets);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+
+    await tester.tap(find.textContaining('Article 1').first);
+    await tester.pumpAndSettle();
+
+    expect(opened?.id, 1);
   });
 }

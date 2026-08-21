@@ -6,15 +6,35 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_cata
 
 const kCourseCefrOrder = <String>['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
-const kCourseGooseMaxViewportHeight = 400.0;
-const kCourseGooseStepSize = 34.0;
-const kCourseGooseCurrentStepSize = 40.0;
-const kCourseGooseBoardPad = kCourseGooseCurrentStepSize / 2 + 8;
-const kCourseGooseCenterStepSize = kCourseGooseStepSize;
-const kCourseGooseMinStepSeparation = kCourseGooseStepSize + 10;
+const kCourseMaxCategorySteps = 7;
+const kCourseCategoryOrder = <String>[
+  'introduction',
+  'orthography',
+  'phonology',
+  'morphology',
+  'syntax',
+  'lexicon semantics',
+  'discourse',
+  'pragmatics',
+];
 
-const Color kCourseGooseReadSage = Color(0xFF6B8E5A);
+const kCourseGooseMaxViewportHeight = 560.0;
+const kCourseGooseStepSize = 56.0;
+const kCourseGooseCurrentStepSize = 68.0;
+const kCourseGooseBoardPad = kCourseGooseCurrentStepSize / 2 + 6;
+const kCourseGooseMinStepSeparation = 108.0;
+const kCourseGooseLabelBelow = 28.0;
+const kCourseGooseBottomClearance = kCourseGooseLabelBelow + 8;
+const kCourseGooseContinueTuck = 16.0;
+
+const Color kCourseGooseDoneGreen = Color(0xFF6B8E5A);
+const Color kCourseGooseDoneGreenSoft = Color(0xFF97B68A);
+const Color kCourseGooseDoneGreenDeep = Color(0xFF4D7D50);
 const Color kCourseGooseCurrentGold = Color.fromARGB(255, 223, 175, 17);
+const Color kCourseGooseCurrentGoldDeep = Color(0xFFB8860B);
+const Color kCourseGooseStarGold = Color(0xFFFFCA28);
+const Color kCourseGoosePathGreen = Color(0xFF97B68A);
+const Color kCourseGoosePathGrey = Color(0xFFB4B8B2);
 
 class CourseCefrLevel {
   const CourseCefrLevel({
@@ -36,6 +56,34 @@ class CourseCefrLevel {
       if (!f.articleRead) return f;
     }
     return null;
+  }
+}
+
+class CourseCategoryStep {
+  const CourseCategoryStep({
+    required this.categoryKey,
+    required this.items,
+  });
+
+  final String categoryKey;
+  final List<GrammarCatalogFeature> items;
+
+  bool get isComplete =>
+      items.isNotEmpty && items.every((f) => f.articleRead);
+
+  GrammarCatalogFeature get openFeature {
+    for (final f in items) {
+      if (!f.articleRead) return f;
+    }
+    return items.first;
+  }
+
+  bool containsFeatureId(int? id) {
+    if (id == null) return false;
+    for (final f in items) {
+      if (f.id == id) return true;
+    }
+    return false;
   }
 }
 
@@ -149,6 +197,70 @@ String? courseNextCefr(String cefr) {
   return kCourseCefrOrder[index + 1];
 }
 
+String courseCategoryKeyForFeature(GrammarCatalogFeature feature) {
+  return grammarCatalogNormalizeCategory(
+    grammarCatalogCategoryFromFeatureName(feature.name),
+  );
+}
+
+List<CourseCategoryStep> buildCourseCategorySteps(
+  List<GrammarCatalogFeature> features,
+) {
+  final map = <String, List<GrammarCatalogFeature>>{};
+  final seen = <String>[];
+  for (final feature in features) {
+    final key = courseCategoryKeyForFeature(feature);
+    if (key.isEmpty) continue;
+    final bucket = map.putIfAbsent(key, () {
+      seen.add(key);
+      return <GrammarCatalogFeature>[];
+    });
+    bucket.add(feature);
+  }
+
+  final orderIndex = <String, int>{
+    for (int i = 0; i < kCourseCategoryOrder.length; i++)
+      kCourseCategoryOrder[i]: i,
+  };
+  seen.sort((a, b) {
+    final aIndex = orderIndex[a] ?? 999;
+    final bIndex = orderIndex[b] ?? 999;
+    if (aIndex != bIndex) return aIndex.compareTo(bIndex);
+    return a.compareTo(b);
+  });
+
+  var steps = [
+    for (final key in seen)
+      CourseCategoryStep(
+        categoryKey: key,
+        items: courseFeaturesSortedForLevel(map[key]!),
+      ),
+  ];
+
+  if (steps.length > kCourseMaxCategorySteps) {
+    final head = steps.sublist(0, kCourseMaxCategorySteps - 1);
+    final tail = steps.sublist(kCourseMaxCategorySteps - 1);
+    final mergedItems = <GrammarCatalogFeature>[
+      for (final step in tail) ...step.items,
+    ];
+    steps = [
+      ...head,
+      CourseCategoryStep(
+        categoryKey: tail.first.categoryKey,
+        items: courseFeaturesSortedForLevel(mergedItems),
+      ),
+    ];
+  }
+  return steps;
+}
+
+String? courseCurrentCategoryKey(List<CourseCategoryStep> steps) {
+  for (final step in steps) {
+    if (!step.isComplete) return step.categoryKey;
+  }
+  return null;
+}
+
 class CourseGooseTrack {
   const CourseGooseTrack({
     required this.size,
@@ -163,20 +275,6 @@ class CourseGooseTrack {
   final Offset center;
 }
 
-Offset _pointAtArc(List<Offset> points, List<double> cumulative, double s) {
-  if (points.isEmpty) return Offset.zero;
-  if (s <= 0) return points.first;
-  if (s >= cumulative.last) return points.last;
-  var i = 1;
-  while (i < cumulative.length && cumulative[i] < s) {
-    i++;
-  }
-  final s0 = cumulative[i - 1];
-  final s1 = cumulative[i];
-  final t = (s1 - s0) < 1e-9 ? 0.0 : (s - s0) / (s1 - s0);
-  return Offset.lerp(points[i - 1], points[i], t)!;
-}
-
 void _appendSample(
   List<Offset> dense,
   List<double> cumulative,
@@ -187,110 +285,48 @@ void _appendSample(
   cumulative.add(cumulative.last + (point - prev).distance);
 }
 
-bool _stepsOverlap(List<Offset> steps, double minSep) {
-  for (int i = 0; i < steps.length; i++) {
-    for (int j = i + 1; j < steps.length; j++) {
-      if ((steps[i] - steps[j]).distance < minSep) return true;
+Offset _cubicPoint(Offset a, Offset c1, Offset c2, Offset b, double t) {
+  final u = 1 - t;
+  final uu = u * u;
+  final tt = t * t;
+  return Offset(
+    uu * u * a.dx + 3 * uu * t * c1.dx + 3 * u * tt * c2.dx + tt * t * b.dx,
+    uu * u * a.dy + 3 * uu * t * c1.dy + 3 * u * tt * c2.dy + tt * t * b.dy,
+  );
+}
+
+/// One C per hop: leave going down, bulge outward, arrive from above.
+void _sampleCPath({
+  required List<Offset> nodes,
+  required double minX,
+  required double maxX,
+  required List<Offset> dense,
+  required List<double> cumulative,
+}) {
+  dense.add(nodes.first);
+  for (int i = 0; i < nodes.length - 1; i++) {
+    final a = nodes[i];
+    final b = nodes[i + 1];
+    final drop = b.dy - a.dy;
+    final span = b.dx - a.dx;
+    final curl = span.abs() * 0.42;
+    final goingRight = span >= 0;
+    final cp1 = Offset(
+      (a.dx + (goingRight ? -curl : curl)).clamp(minX, maxX),
+      a.dy + drop * 0.9,
+    );
+    final cp2 = Offset(
+      (b.dx + (goingRight ? curl : -curl)).clamp(minX, maxX),
+      b.dy - drop * 0.9,
+    );
+    const samples = 36;
+    for (int s = 1; s <= samples; s++) {
+      _appendSample(dense, cumulative, _cubicPoint(a, cp1, cp2, b, s / samples));
     }
   }
-  return false;
 }
 
-void _appendWaveSpan({
-  required List<Offset> dense,
-  required List<double> cumulative,
-  required Offset end,
-  required double waveAmp,
-}) {
-  final start = dense.last;
-  final len = (end - start).distance;
-  final samples = math.max(8, (len / 0.7).ceil());
-  for (int i = 1; i <= samples; i++) {
-    final t = i / samples;
-    final along = Offset.lerp(start, end, t)!;
-    final bow = 16 * t * t * (1 - t) * (1 - t);
-    _appendSample(
-      dense,
-      cumulative,
-      Offset(along.dx, along.dy + waveAmp * bow),
-    );
-  }
-}
-
-void _appendArc({
-  required List<Offset> dense,
-  required List<double> cumulative,
-  required double cx,
-  required double cy,
-  required double radiusX,
-  required double radiusY,
-  required double startAngle,
-  required double endAngle,
-  bool clockwise = false,
-}) {
-  var delta = endAngle - startAngle;
-  if (clockwise && delta > 0) delta -= 2 * math.pi;
-  if (!clockwise && delta < 0) delta += 2 * math.pi;
-  final arcLen = ((radiusX + radiusY) / 2) * delta.abs();
-  final samples = math.max(12, (arcLen / 0.7).ceil());
-  for (int i = 1; i <= samples; i++) {
-    final angle = startAngle + delta * i / samples;
-    _appendSample(
-      dense,
-      cumulative,
-      Offset(
-        cx + radiusX * math.cos(angle),
-        cy + radiusY * math.sin(angle),
-      ),
-    );
-  }
-}
-
-void _sampleGooseWave({
-  required double cx,
-  required double amplitude,
-  required double y0,
-  required int rows,
-  required double turnRadius,
-  required double rowPitch,
-  required double waveAmp,
-  required List<Offset> dense,
-  required List<double> cumulative,
-}) {
-  final r = turnRadius;
-  final left = cx - amplitude + r;
-  final right = cx + amplitude - r;
-  dense.add(Offset(left, y0));
-  for (int row = 0; row < rows; row++) {
-    final y = y0 + row * rowPitch;
-    final goingRight = row.isEven;
-    final xEnd = goingRight ? right : left;
-    _appendWaveSpan(
-      dense: dense,
-      cumulative: cumulative,
-      end: Offset(xEnd, y),
-      waveAmp: waveAmp,
-    );
-    if (row == rows - 1) break;
-    final capCx = xEnd;
-    final capCy = y + rowPitch / 2;
-    _appendArc(
-      dense: dense,
-      cumulative: cumulative,
-      cx: capCx,
-      cy: capCy,
-      radiusX: r,
-      radiusY: rowPitch / 2,
-      startAngle: -math.pi / 2,
-      endAngle: math.pi / 2,
-      clockwise: !goingRight,
-    );
-  }
-}
-
-/// Smooth left–right wave: start top-left, go right, then a rounded turn
-/// down and left, down and right, and so on. The next-level token is the
-/// last step on the same path.
+/// One descending ribbon of C-curves. Steps alternate left/right on that path.
 CourseGooseTrack courseGooseTrack({
   required int count,
   required double width,
@@ -306,75 +342,41 @@ CourseGooseTrack courseGooseTrack({
 
   const pad = kCourseGooseBoardPad;
   const spacing = kCourseGooseMinStepSeparation;
-  final total = count + 1;
-  final needed = (total - 1) * spacing;
-  final turnRadius = spacing * 0.55;
-  final rowPitch = spacing * 1.45;
-  final waveAmp = 12.0;
-  final amplitude = math.max(spacing, width / 2 - pad);
-  final cx = width / 2;
-  final y0 = pad;
-  final span = math.max(
-    spacing,
-    2 * (amplitude - turnRadius) + math.pi * (rowPitch / 2),
+  final trackLeft = pad;
+  final trackRight = math.max(trackLeft + spacing, width - pad);
+  final cx = (trackLeft + trackRight) / 2;
+  final nodeAmp = (trackRight - trackLeft) / 2 * 0.78;
+  final drop = math.max(
+    kCourseGooseStepSize + 16 + kCourseGooseLabelBelow,
+    spacing * 0.72,
   );
-  var rows = math.max(1, (needed / span).ceil());
+  final height = math.max(0.0, (count - 1) * drop);
 
-  late List<Offset> dense;
-  late List<double> cumulative;
-  late double height;
-  var steps = <Offset>[];
+  final steps = [
+    for (int i = 0; i < count; i++)
+      Offset(
+        cx - nodeAmp * (i.isEven ? 1.0 : -1.0),
+        pad + height * i / math.max(1, count - 1),
+      ),
+  ];
 
-  for (var attempt = 0; attempt < 16; attempt++) {
-    height = pad * 2 + (rows - 1) * rowPitch;
-    dense = <Offset>[];
-    cumulative = <double>[0];
-    _sampleGooseWave(
-      cx: cx,
-      amplitude: amplitude,
-      y0: y0,
-      rows: rows,
-      turnRadius: turnRadius,
-      rowPitch: rowPitch,
-      waveAmp: waveAmp,
-      dense: dense,
-      cumulative: cumulative,
-    );
-
-    if (cumulative.isEmpty || cumulative.last <= 0) break;
-
-    final length = cumulative.last;
-    if (length < needed && attempt < 15) {
-      rows += 1;
-      continue;
-    }
-
-    steps = [
-      for (int i = 0; i < total; i++)
-        _pointAtArc(dense, cumulative, length * i / (total - 1)),
-    ];
-    if (steps.length == total && !_stepsOverlap(steps, spacing - 0.01)) {
-      break;
-    }
-    rows += 1;
-  }
+  final dense = <Offset>[];
+  final cumulative = <double>[0];
+  _sampleCPath(
+    nodes: steps,
+    minX: 8,
+    maxX: math.max(9, width - 8),
+    dense: dense,
+    cumulative: cumulative,
+  );
 
   return CourseGooseTrack(
-    size: Size(width, math.max(height, pad * 2 + rowPitch)),
+    size: Size(
+      width,
+      pad * 2 + height + kCourseGooseBottomClearance,
+    ),
     path: dense,
     steps: steps,
-    center: Offset(cx, height / 2),
+    center: Offset(cx, pad + height / 2),
   );
-}
-
-List<String> courseLegendCategories(List<GrammarCatalogFeature> features) {
-  final seen = <String>{};
-  final out = <String>[];
-  for (final feature in features) {
-    final category = grammarCatalogCategoryFromFeatureName(feature.name);
-    final key = category.trim().toLowerCase();
-    if (key.isEmpty || !seen.add(key)) continue;
-    out.add(category);
-  }
-  return out;
 }

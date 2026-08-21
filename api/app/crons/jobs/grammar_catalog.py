@@ -8,11 +8,12 @@ Run from the api/ directory:
   python -m app.crons.jobs.grammar_catalog --pairs nl-it
   python -m app.crons.runner --job grammar_catalog
 
-The scheduled job is disabled by default. Set params.pairs (or native+learning)
-before enabling it — it will not invent a pair.
+The scheduled job is disabled by default. Without --pairs it generates for
+user language pairs, busiest first (most users with that native–learning pair).
+Existing YAML or DB rows are left alone unless --overwrite.
 
 Options:
-  --pairs / --native --learning   Required pair(s) to generate.
+  --pairs / --native --learning   Optional pair filter(s). Default: user pairs.
   --overwrite   Replace existing YAML and catalog rows for that pair.
                 Also deletes articles, lemma tags, and user article progress.
   --dry-run     Print the pair/path/prompt; do not call Gemini or write.
@@ -38,7 +39,12 @@ from app.services.grammar_catalog_service.catalog_upsert import (
 from app.services.grammar_catalog_service.generate_prompt import (
     build_catalog_generation_prompt,
 )
-from app.services.grammar_catalog_service.pair import GrammarPair, parse_grammar_pair_stem
+from app.services.grammar_catalog_service.pair import (
+    GrammarPair,
+    list_user_language_pairs,
+    parse_grammar_pair_stem,
+    rank_pairs_by_busyness,
+)
 from app.services.grammar_catalog_service.yaml_io import (
     DEFAULT_YAML_DIR,
     catalog_entries_from_features,
@@ -82,23 +88,26 @@ def _language_name(session: Session, code: str) -> str:
 
 
 def resolve_generate_pairs(
+    session: Session,
     *,
     pairs: list[str] | None,
     native: str | None,
     learning: str | None,
 ) -> list[GrammarPair]:
-    """Require explicit pair identity; do not scan existing catalogs."""
-    if pairs:
-        return [parse_grammar_pair_stem(p) for p in pairs]
+    """Explicit --pairs, native+learning, or user language pairs (busiest first)."""
     n = (native or "").strip().lower() or None
     t = (learning or "").strip().lower() or None
-    if n and t:
-        return [GrammarPair(native=n, learning=t)]
-    if n or t:
-        raise ValueError("both native and learning are required unless pairs is set")
-    raise ValueError(
-        "specify --pairs NATIVE-LEARNING (e.g. nl-it) or both --native and --learning"
-    )
+    if pairs:
+        selected = [parse_grammar_pair_stem(p) for p in pairs]
+    elif n and t:
+        selected = [GrammarPair(native=n, learning=t)]
+    else:
+        selected = list_user_language_pairs(session)
+        if n:
+            selected = [p for p in selected if p.native == n]
+        if t:
+            selected = [p for p in selected if p.learning == t]
+    return rank_pairs_by_busyness(session, selected)
 
 
 def _already_present(session: Session, pair: GrammarPair, yaml_path: Path) -> str | None:
@@ -196,7 +205,12 @@ def run(
     model_name: str,
     yaml_dir: Path | None = None,
 ) -> None:
-    resolved = resolve_generate_pairs(pairs=pairs, native=native, learning=learning)
+    resolved = resolve_generate_pairs(
+        session, pairs=pairs, native=native, learning=learning
+    )
+    if not resolved:
+        print("No matching language pairs. Nothing to do.", flush=True)
+        return
     directory = yaml_dir if yaml_dir is not None else DEFAULT_YAML_DIR
     print(f"Using model: {model_name}", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
@@ -247,7 +261,8 @@ def run_catalog_job(
     yaml_dir: Path | None = None,
 ) -> int:
     try:
-        resolve_generate_pairs(pairs=pairs, native=native, learning=learning)
+        if pairs:
+            [parse_grammar_pair_stem(p) for p in pairs]
     except ValueError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
@@ -282,7 +297,7 @@ def main() -> int:
         nargs="*",
         default=None,
         metavar="NATIVE-LEARNING",
-        help="Pair stems to generate (e.g. nl-it).",
+        help="Pair stems to generate (e.g. nl-it). Default: user language pairs, busiest first.",
     )
     parser.add_argument("--native", default=None, metavar="CODE", help="Native language code.")
     parser.add_argument(

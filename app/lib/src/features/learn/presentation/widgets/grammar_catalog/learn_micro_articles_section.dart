@@ -386,7 +386,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     final resumeTile = LearnMicroArticlesTileData(
       key: _resumeTileKey,
       title: resumeTitle,
-      subtitle: resumeFeature?.articleTitle ??
+      subtitle: resumeFeature?.displayTitle ??
           l10n.grammarCatalogResumeLearningSectionTitle,
       icon: Icons.play_circle_rounded,
       iconBg: resumeBg,

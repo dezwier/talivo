@@ -121,7 +121,7 @@ class GrammarCatalogFavoritesSection extends StatelessWidget {
             cefr: favs[i].cefr,
             showCategoryIcon: groupBy == GrammarCatalogGroupBy.category,
             step: favs[i].step,
-            title: favs[i].articleTitle,
+            title: favs[i].displayTitle,
             description: favs[i].articleDescription,
             isRead: favs[i].articleRead,
             dimWhenRead: false,

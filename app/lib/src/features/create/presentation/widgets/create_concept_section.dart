@@ -41,11 +41,13 @@ part 'create_concept_section_image_actions.dart';
 class CreateConceptSection extends StatefulWidget {
   final void Function()? onNavigateToProfile;
   final void Function()? onNavigateToCards;
+  final VoidCallback? onDismiss;
 
   const CreateConceptSection({
     super.key,
     this.onNavigateToProfile,
     this.onNavigateToCards,
+    this.onDismiss,
   });
 
   @override
@@ -349,6 +351,7 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
               children: [
                 CreateConceptTitleRow(
                   onStartTutorial: _startCreateTutorial,
+                  onDismiss: widget.onDismiss,
                 ),
                 const SizedBox(height: 12),
                 Form(
@@ -467,7 +470,19 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
                       const SizedBox(height: 16),
                       RepaintBoundary(
                         key: _tutorialTopicsKey,
-                        child: _buildTopicsCard(context),
+                        child: CreateTopicChipsRow(
+                          topics: _controller.topics,
+                          selectedTopicIds: _controller.selectedTopics
+                              .map((topic) => topic.id)
+                              .toSet(),
+                          isLoading: _controller.isLoadingTopics,
+                          enabled: _controller.isLoggedIn,
+                          onTopicPressed: (topic) =>
+                              _controller.setSelectedTopic(topic),
+                          onTopicLongPressed: _openTopicDrawer,
+                          onAddTopicPressed: _openCreateTopicDrawer,
+                          onManagePressed: _openManageTopicDecks,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       RepaintBoundary(
@@ -605,40 +620,6 @@ class _CreateConceptSectionState extends State<CreateConceptSection> {
     }
     if (!_controller.isLoggedIn) return;
     showCommunityDecksDrawer(context);
-  }
-
-  Widget _buildTopicsCard(BuildContext context) {
-    final decoration = BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(
-        color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-        width: 1.0,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.05),
-          blurRadius: 4,
-          offset: const Offset(0, 2),
-        ),
-      ],
-    );
-    return Container(
-      width: double.infinity,
-      decoration: decoration,
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
-      child: CreateTopicChipsRow(
-        topics: _controller.topics,
-        selectedTopicIds:
-            _controller.selectedTopics.map((topic) => topic.id).toSet(),
-        isLoading: _controller.isLoadingTopics,
-        enabled: _controller.isLoggedIn,
-        onTopicPressed: (topic) => _controller.setSelectedTopic(topic),
-        onTopicLongPressed: _openTopicDrawer,
-        onAddTopicPressed: _openCreateTopicDrawer,
-        onManagePressed: _openManageTopicDecks,
-      ),
-    );
   }
 
   Widget _buildCreateButton(BuildContext context) {

@@ -541,9 +541,9 @@
   "learnLearningCards": "Mokomos",
   "learnNewCards": "Naujos",
   "learnCardsPerBinTitle": "Kortelė ir dėžutės",
-  "learnStartNewCards": "Mokytis naujų kortelių",
-  "learnStartPracticeLearnedCards": "Praktikuoti išmoktas korteles",
-  "learnStartReviewDueCards": "Kartoti laukiančias korteles",
+  "learnStartNewCards": "Mokytis",
+  "learnStartPracticeLearnedCards": "Praktika",
+  "learnStartReviewDueCards": "Kartoti",
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
       "cardsToLearn": {
@@ -561,6 +561,7 @@
   },
   "learnStartPracticeLearnedCardsSmallPrint": "Laisva praktika su {count} mėlynomis kortelėmis",
   "learnStartReviewDueCardsSmallPrint": "Įsiminimo testas nustatytais kartojimo intervalais",
+  "learnStartCreateCardsSmallPrint": "Kurkite korteles iš nuotraukų ir antraščių",
   "learnFinishLesson": "Baigti pamoką",
   "learnSwipeForgot": "Pamiršau",
   "learnSwipeKnow": "Žinau",
@@ -569,6 +570,15 @@
   "guideScreenDescription": "Trumpi straipsniai apie garsus, rašybą, gramatiką, reikšmę ir kalbos vartoseną.",
   "courseScreenDescription": "Eikite CEFR keliu ir skaitykite straipsnius po vieną žingsnį. Katalogą galite atidaryti bet kada ir naršyti laisvai.",
   "courseOpenCatalog": "Katalogas",
+  "courseContinue": "Tęsti",
+  "courseCategoryBasics": "Pagrindai",
+  "courseCategoryLetters": "Raidės",
+  "courseCategorySounds": "Garsai",
+  "courseCategoryWords": "Žodžiai",
+  "courseCategorySentences": "Sakiniai",
+  "courseCategoryMeaning": "Reikšmė",
+  "courseCategoryContext": "Kontekstas",
+  "courseCategoryConversations": "Pokalbis",
   "courseLevelLocked": "Užbaikite {level}, kad atrakintumėte {nextLevel}",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Šiai kalbai dar nėra straipsnių.",
@@ -977,6 +987,7 @@
       }
     }
   },
+  "grammarArticleScheduledNotice": "Šis straipsnis numatytas parašyti. Grįžkite po kelių dienų.",
   "offlineReconnectToContinue": "Prisijunkite, kad tęstumėte.",
   "offlineReconnectAndRetry": "Prisijunkite ir bandykite dar kartą.",
   "offlinePlaceholderTitle": "Nėra ryšio",

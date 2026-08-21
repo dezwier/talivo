@@ -39,6 +39,7 @@ from app.services.grammar_catalog_service.pair import (
     filter_catalog_pairs,
     list_catalog_pairs,
     parse_grammar_pair_stem,
+    rank_pairs_by_busyness,
 )
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import (
@@ -47,7 +48,6 @@ from app.services.platform_config import (
 )
 
 logger = logging.getLogger(__name__)
-_CEFR_ORDER: dict[str, int] = {"A1": 0, "A2": 1, "B1": 2, "B2": 3, "C1": 4, "C2": 5}
 
 
 def _db_target_line(database_url: str) -> str:
@@ -98,6 +98,7 @@ def _fetch_features(
             GrammarCatalog.name,
             GrammarCatalog.description,
             GrammarCatalog.cefr,
+            GrammarCatalog.step,
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
             GrammarCatalog.text,
@@ -114,6 +115,7 @@ def _fetch_features(
             GrammarCatalog.name,
             GrammarCatalog.description,
             GrammarCatalog.cefr,
+            GrammarCatalog.step,
             GrammarCatalog.text,
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
@@ -123,13 +125,14 @@ def _fetch_features(
     rows = list(session.exec(stmt).all())
     features: list[dict[str, Any]] = []
     for row in rows:
-        fid, name, desc, cefr, native, learning, text, occ = row
+        fid, name, desc, cefr, step, native, learning, text, occ = row
         features.append(
             {
                 "id": int(fid),
                 "name": str(name or "").strip(),
                 "description": str(desc or "").strip(),
                 "cefr": str(cefr or "").strip(),
+                "step": int(step) if step is not None else None,
                 "native_language_code": str(native or "").strip().lower(),
                 "learning_language_code": str(learning or "").strip().lower(),
                 "text": str(text or "").strip(),
@@ -137,8 +140,14 @@ def _fetch_features(
             }
         )
 
-    def sort_key(f: dict[str, Any]) -> tuple[int, int]:
-        return (-f["occurrences"], _CEFR_ORDER.get(f["cefr"], 99))
+    pair_order = {p.stem: i for i, p in enumerate(pairs)}
+
+    def sort_key(f: dict[str, Any]) -> tuple[int, int, int, str]:
+        stem = f"{f['native_language_code']}-{f['learning_language_code']}"
+        step = f["step"]
+        # Within a pair: lower curriculum step first; missing step last.
+        has_step = 0 if step is None else 1
+        return (pair_order.get(stem, 10**9), -has_step, step or 0, f["name"])
 
     features.sort(key=sort_key)
     return features
@@ -194,6 +203,8 @@ def run(
         print("No matching native–learning pairs with grammar_catalog rows. Nothing to do.", flush=True)
         return
 
+    selected = rank_pairs_by_busyness(session, selected)
+
     print(f"Using model: {model_name}", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
     print(
@@ -225,12 +236,13 @@ def run(
         t_name = _language_name(session, t_code, lang_name_cache)
         n_name = _language_name(session, n_code, lang_name_cache)
         cefr = feat["cefr"]
+        step = feat["step"]
         occurrences = feat["occurrences"]
 
         print(
             f"── [{idx}/{len(features)}] Feature id={feat['id']} | {feat['name']!r} "
             f"| pair={n_code}-{t_code} (N={n_name}, T={t_name}) "
-            f"| occurrences={occurrences} | CEFR={cefr} ──",
+            f"| step={step} | occurrences={occurrences} | CEFR={cefr} ──",
             flush=True,
         )
 

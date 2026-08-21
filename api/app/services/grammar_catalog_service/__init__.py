@@ -16,6 +16,7 @@ from app.services.grammar_catalog_service.pair import (
     format_grammar_pair_stem,
     list_catalog_pairs,
     parse_grammar_pair_stem,
+    rank_pairs_by_busyness,
 )
 from app.services.grammar_catalog_service.tagged_lemmas import (
     TAGGED_LEMMAS_ARTICLE_MAX,
@@ -33,5 +34,6 @@ __all__ = [
     "format_grammar_pair_stem",
     "list_catalog_pairs",
     "parse_grammar_pair_stem",
+    "rank_pairs_by_busyness",
     "upsert_catalog_for_pair",
 ]

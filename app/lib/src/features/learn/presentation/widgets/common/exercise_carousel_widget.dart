@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/learn/domain/lesson_scenario.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_widget.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
+import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 
 /// Widget that displays a carousel of exercises
@@ -183,8 +184,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     final colorScheme = theme.colorScheme;
     final cleanedExerciseTypeName =
         exerciseTypeName.replaceFirst(RegExp(r'^\d+\.\d+\s+'), '');
-    final subtleForeground =
-        colorScheme.onSurface.withValues(alpha: 0.3);
+    final subtleForeground = colorScheme.onSurface.withValues(alpha: 0.3);
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
       color: subtleForeground,
       fontSize: AppTypography.scaleFontSize(12),
@@ -199,7 +199,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     final iconData = _resolveScenarioIcon(widget.lessonScenario);
 
     return SizedBox(
-      height: _headerBarHeight,
+      height: CircularHeaderActionButton.size,
       child: Center(
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -232,49 +232,22 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
     );
   }
 
-  static const double _headerBarHeight = 30;
-  static const double _headerActionIconSize = 18;
-
-  Widget _buildHeaderActionButton(
-    BuildContext context, {
+  Widget _buildHeaderActionButton({
     required IconData icon,
     required VoidCallback? onPressed,
     required String tooltip,
     bool muted = false,
   }) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final foreground = colorScheme.onSurface.withValues(
-      alpha: muted ? 0.24 : 0.78,
-    );
-
-    return Tooltip(
-      message: tooltip,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: colorScheme.surfaceContainerHigh,
-          foregroundColor: foreground,
-          disabledBackgroundColor:
-              colorScheme.surfaceContainerHigh.withValues(alpha: 0.55),
-          disabledForegroundColor: foreground,
-          elevation: 0,
-          visualDensity: VisualDensity.standard,
-          padding: EdgeInsets.zero,
-          minimumSize: const Size(_headerBarHeight, _headerBarHeight),
-          maximumSize: const Size(_headerBarHeight, _headerBarHeight),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(_headerBarHeight / 2),
-          ),
-        ),
-        child: Icon(icon, size: _headerActionIconSize),
-      ),
+    return CircularHeaderActionButton(
+      icon: icon,
+      onPressed: onPressed,
+      tooltip: tooltip,
+      muted: muted,
     );
   }
 
   Widget _buildBackButton(BuildContext context) {
     return _buildHeaderActionButton(
-      context,
       icon: Icons.arrow_back_rounded,
       onPressed: isFirstExercise ? null : _handlePrevious,
       tooltip: 'Previous',
@@ -284,7 +257,6 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
 
   Widget _buildDismissButton(BuildContext context) {
     return _buildHeaderActionButton(
-      context,
       icon: Icons.close_rounded,
       onPressed: widget.onDismiss,
       tooltip: 'Dismiss lesson',
@@ -340,7 +312,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
           if (widget.onDismiss != null)
             _buildDismissButton(context)
           else
-            const SizedBox(width: _headerBarHeight),
+            const SizedBox(width: CircularHeaderActionButton.size),
         ],
       ),
     );
@@ -393,8 +365,7 @@ class _ExerciseCarouselWidgetState extends State<ExerciseCarouselWidget> {
 
     final isPracticeLesson =
         widget.lessonScenario == LessonScenario.practiceCards;
-    final isSwipeExercise =
-        currentExercise.type == ExerciseType.swipeExercise;
+    final isSwipeExercise = currentExercise.type == ExerciseType.swipeExercise;
     final usesSharedNextButton = _usesSharedNextButton(currentExercise.type);
     final showSharedNextButton = usesSharedNextButton &&
         (!_isMatchImageAudioExercise(currentExercise.type) ||

@@ -1271,6 +1271,33 @@ class AppLocalizationsNl extends AppLocalizations {
   String get courseOpenCatalog => 'Catalogus';
 
   @override
+  String get courseContinue => 'Doorgaan';
+
+  @override
+  String get courseCategoryBasics => 'De basis';
+
+  @override
+  String get courseCategoryLetters => 'De letters';
+
+  @override
+  String get courseCategorySounds => 'De klanken';
+
+  @override
+  String get courseCategoryWords => 'De woorden';
+
+  @override
+  String get courseCategorySentences => 'De zinnen';
+
+  @override
+  String get courseCategoryMeaning => 'De betekenis';
+
+  @override
+  String get courseCategoryContext => 'De context';
+
+  @override
+  String get courseCategoryConversations => 'Het gesprek';
+
+  @override
   String courseLevelLocked(String level, String nextLevel) {
     return 'Rond $level af om $nextLevel te ontgrendelen';
   }
@@ -1311,13 +1338,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get learnStartLesson => 'Les starten';
 
   @override
-  String get learnStartNewCards => 'Nieuwe kaarten leren';
+  String get learnStartNewCards => 'Leren';
 
   @override
-  String get learnStartPracticeLearnedCards => 'Geleerde kaarten oefenen';
+  String get learnStartPracticeLearnedCards => 'Oefenen';
 
   @override
-  String get learnStartReviewDueCards => 'Te herhalen kaarten';
+  String get learnStartReviewDueCards => 'Herhalen';
 
   @override
   String learnStartNewCardsSmallPrint(int cardsToLearn) {
@@ -1332,6 +1359,10 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get learnStartReviewDueCardsSmallPrint =>
       'Retentietest op vaste herhaaltijden';
+
+  @override
+  String get learnStartCreateCardsSmallPrint =>
+      'Maak flitskaarten van je foto\'s en bijschriften';
 
   @override
   String get learnFinishLesson => 'Les afronden';
@@ -2399,6 +2430,10 @@ class AppLocalizationsNl extends AppLocalizations {
   String grammarArticleButtonsNextArticleCaption(String title) {
     return '$title';
   }
+
+  @override
+  String get grammarArticleScheduledNotice =>
+      'Dit artikel wordt nog geschreven. Kom over een paar dagen terug.';
 
   @override
   String get offlineReconnectToContinue =>

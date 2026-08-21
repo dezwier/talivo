@@ -11,6 +11,7 @@ from app.core.database import engine
 from app.crons.jobs import grammar_catalog as grammar_catalog_job
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.language import Language
+from app.models.models import User
 from app.services.grammar_catalog_service.generate_prompt import (
     build_catalog_generation_prompt,
 )
@@ -59,21 +60,56 @@ def _spread_features(n: int = 100) -> list[dict[str, str]]:
     return out
 
 
-def test_resolve_generate_pairs_requires_explicit_pair():
-    with pytest.raises(ValueError, match="specify"):
-        grammar_catalog_job.resolve_generate_pairs(pairs=None, native=None, learning=None)
-    with pytest.raises(ValueError, match="both"):
-        grammar_catalog_job.resolve_generate_pairs(pairs=None, native="nl", learning=None)
-    assert grammar_catalog_job.resolve_generate_pairs(
-        pairs=None, native="nl", learning="it"
-    ) == [GrammarPair(native="nl", learning="it")]
-    assert grammar_catalog_job.resolve_generate_pairs(
-        pairs=["nl-it"], native=None, learning=None
-    ) == [GrammarPair(native="nl", learning="it")]
+def test_resolve_generate_pairs_explicit_and_user_pairs(client, test_user):
+    user, _headers = test_user
+    with Session(engine) as session:
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        db_user = session.get(User, user.id)
+        assert db_user is not None
+        db_user.lang_native = "en"
+        db_user.lang_learning = "it"
+        session.add(db_user)
+        session.commit()
+        assert grammar_catalog_job.resolve_generate_pairs(
+            session, pairs=None, native="nl", learning="it"
+        ) == [GrammarPair(native="nl", learning="it")]
+        assert grammar_catalog_job.resolve_generate_pairs(
+            session, pairs=["nl-it"], native=None, learning=None
+        ) == [GrammarPair(native="nl", learning="it")]
+        user_pairs = grammar_catalog_job.resolve_generate_pairs(
+            session, pairs=None, native=None, learning=None
+        )
+        assert GrammarPair(native="en", learning="it") in user_pairs
 
 
-def test_run_catalog_job_without_pair_returns_error():
-    assert grammar_catalog_job.run_catalog_job() == 1
+def test_catalog_resolve_orders_busiest_pair_first(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.pair.user_counts_by_pair",
+        lambda _session: {"nl-it": 5, "en-it": 1},
+    )
+    with Session(engine) as session:
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        session.commit()
+        resolved = grammar_catalog_job.resolve_generate_pairs(
+            session, pairs=None, native=None, learning=None
+        )
+        stems = [p.stem for p in resolved]
+        assert stems.index("nl-it") < stems.index("en-it")
+        explicit = grammar_catalog_job.resolve_generate_pairs(
+            session, pairs=["en-it", "nl-it"], native=None, learning=None
+        )
+        assert [p.stem for p in explicit] == ["nl-it", "en-it"]
+
+
+def test_run_catalog_job_without_pairs_dry_run_ok(client, monkeypatch):
+    monkeypatch.setattr(
+        grammar_catalog_job,
+        "call_gemini_api",
+        lambda **_kwargs: (_ for _ in ()).throw(AssertionError("Gemini should not run")),
+    )
+    assert grammar_catalog_job.run_catalog_job(dry_run=True) == 0
 
 
 def test_prompt_is_native_about_learning_and_matches_existing_shape():

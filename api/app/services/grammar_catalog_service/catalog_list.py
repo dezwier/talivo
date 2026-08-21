@@ -13,21 +13,15 @@ from app.schemas.grammar_catalog import (
 )
 from app.services.filter_service import apply_user_id_filter
 from app.services.grammar_catalog_service.helpers import (
+    feature_article_description,
     feature_article_favorite,
     feature_article_read,
+    feature_article_title,
 )
 from app.services.lemma_script_service import build_default_script_text_subquery
 from app.services.user_grammar_service import user_grammar_map_for_catalogs
 
 __all__ = ["build_grammar_catalog_list_response"]
-
-
-def _feature_description(feature: GrammarCatalog) -> str:
-    """Prefer the LLM article blurb; otherwise the YAML native-language description."""
-    text = str(feature.article_description or "").strip()
-    if text:
-        return text
-    return str(feature.description or "").strip()
 
 
 def build_grammar_catalog_list_response(
@@ -85,8 +79,8 @@ def build_grammar_catalog_list_response(
                 name=f.name,
                 cefr=f.cefr,
                 step=f.step,
-                article_title=str(f.title or "").strip(),
-                article_description=_feature_description(f),
+                article_title=feature_article_title(f),
+                article_description=feature_article_description(f),
                 lemma_count=lemma_count_by_catalog_id.get(int(f.id), 0) if f.id is not None else 0,
                 article_read=feature_article_read(
                     f.id,

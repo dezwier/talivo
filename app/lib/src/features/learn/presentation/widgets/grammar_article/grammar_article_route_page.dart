@@ -30,6 +30,7 @@ class GrammarArticleRoutePage extends StatelessWidget {
   final bool isLoadingTaggedLemmas;
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
+
   /// Nested grammar stack that pushed this route — [NavigatorState.pop] matches the swipe.
   final NavigatorState? grammarNavigator;
   final VoidCallback? onReadingStopped;
@@ -74,7 +75,7 @@ class GrammarArticleRoutePage extends StatelessWidget {
       backgroundColor: Colors.transparent,
       body: GrammarArticleInlineDragPop(
         onPop: popArticle,
-        child: article.id <= 0
+        child: article.id <= 0 || !article.hasBody
             ? body
             : GrammarArticleReadHost(
                 grammarArticleId: article.id,

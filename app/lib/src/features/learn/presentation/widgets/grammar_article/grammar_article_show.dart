@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_read_host.dart';
@@ -14,11 +15,17 @@ Future<void> showGrammarArticleDrawer({
   VoidCallback? onReadingStopped,
   ValueChanged<bool>? onReadChanged,
   VoidCallback? onReadMutationApplied,
+  ValueChanged<bool>? onFavoriteChanged,
 }) async {
-  final article = await GrammarCatalogService.getArticle(
-    grammarCatalogId: grammarCatalogId,
-    nativeLanguageCode: nativeLanguageCode,
-  );
+  GrammarArticle? loadedArticle;
+  try {
+    loadedArticle = await GrammarCatalogService.getArticle(
+      grammarCatalogId: grammarCatalogId,
+      nativeLanguageCode: nativeLanguageCode,
+    );
+  } on NotFoundException {
+    loadedArticle = null;
+  }
 
   GrammarCatalogFeature? resolvedFeature = feature;
   final normalizedLearning = learningLanguageCode?.trim().toLowerCase();
@@ -42,6 +49,14 @@ Future<void> showGrammarArticleDrawer({
     }
   }
 
+  final article = loadedArticle?.withFeatureFallback(resolvedFeature) ??
+      (resolvedFeature != null
+          ? GrammarArticle.fromFeature(resolvedFeature)
+          : null);
+  if (article == null) {
+    throw NotFoundException('Grammar article not found');
+  }
+
   GrammarTaggedLemmasResponse? taggedResponse;
   try {
     taggedResponse = await GrammarCatalogService.getTaggedLemmas(
@@ -63,6 +78,7 @@ Future<void> showGrammarArticleDrawer({
     onReadingStopped: onReadingStopped,
     onReadChanged: onReadChanged,
     onReadMutationApplied: onReadMutationApplied,
+    onFavoriteChanged: onFavoriteChanged,
   );
 }
 
@@ -104,7 +120,7 @@ Future<void> showGrammarArticleBottomSheet({
           onReadMutationApplied: onReadMutationApplied,
         ),
       );
-      if (article.id <= 0) {
+      if (article.id <= 0 || !article.hasBody) {
         return sheet;
       }
       return GrammarArticleReadHost(

@@ -24,6 +24,7 @@ class GrammarArticleActionsBar extends StatefulWidget {
   final VoidCallback? onGoToNextArticle;
   final ValueChanged<bool>? onFavoriteChanged;
   final ValueChanged<bool>? onReadChanged;
+
   /// Called after [GrammarCatalogService.setArticleRead] completes (catalog can re-fetch flags).
   final VoidCallback? onReadMutationApplied;
 
@@ -49,8 +50,7 @@ class _GrammarArticleActionsBarState extends State<GrammarArticleActionsBar> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.article.id != widget.article.id ||
         oldWidget.feature?.id != widget.feature?.id ||
-        oldWidget.feature?.articleFavorite !=
-            widget.feature?.articleFavorite) {
+        oldWidget.feature?.articleFavorite != widget.feature?.articleFavorite) {
       setState(() {
         _favorite = widget.feature?.articleFavorite ?? false;
       });
@@ -103,9 +103,11 @@ class _GrammarArticleActionsBarState extends State<GrammarArticleActionsBar> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final showFavorite = auth.isLoggedIn &&
+        widget.article.hasBody &&
         widget.article.id > 0 &&
         widget.feature != null;
-    final showRead = auth.isLoggedIn && widget.article.id > 0;
+    final showRead =
+        auth.isLoggedIn && widget.article.hasBody && widget.article.id > 0;
     final showNext =
         widget.nextFeature != null && widget.onGoToNextArticle != null;
 
@@ -183,9 +185,7 @@ class _GrammarArticleActionsBarState extends State<GrammarArticleActionsBar> {
                 const SizedBox(height: 4),
                 Text(
                   l10n.grammarArticleButtonsNextArticleCaption(
-                    widget.nextFeature!.articleTitle.isEmpty
-                        ? widget.nextFeature!.name
-                        : widget.nextFeature!.articleTitle,
+                    widget.nextFeature!.displayTitle,
                   ),
                   style: theme.textTheme.labelMedium?.copyWith(
                     fontWeight: FontWeight.w600,

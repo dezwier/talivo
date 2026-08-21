@@ -58,12 +58,15 @@ class LearnScreen extends StatefulWidget {
   final bool omitScreenHeader;
 
   /// When set, replaces the hub [ListView] so the parent can compose Learn
-  /// above Create / topic decks / the dictionary list in one scroll view.
+  /// above topic decks / the dictionary list in one scroll view.
   final Widget Function(
     BuildContext context,
     Widget learnHub,
     RefreshCallback onLearnRefresh,
   )? hubBuilder;
+
+  /// Opens the create-card flow from the Learn hub Create button.
+  final VoidCallback? onCreatePressed;
 
   final int? singleConceptLessonRequestId;
   final int singleConceptLessonRequestKey;
@@ -76,6 +79,7 @@ class LearnScreen extends StatefulWidget {
     this.onNavigateToProfile,
     this.omitScreenHeader = false,
     this.hubBuilder,
+    this.onCreatePressed,
     this.singleConceptLessonRequestId,
     this.singleConceptLessonRequestKey = 0,
     this.onSingleConceptLessonRequestConsumed,

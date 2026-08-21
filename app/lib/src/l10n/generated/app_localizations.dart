@@ -2418,6 +2418,60 @@ abstract class AppLocalizations {
   /// **'Catalog'**
   String get courseOpenCatalog;
 
+  /// No description provided for @courseContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get courseContinue;
+
+  /// No description provided for @courseCategoryBasics.
+  ///
+  /// In en, this message translates to:
+  /// **'The basics'**
+  String get courseCategoryBasics;
+
+  /// No description provided for @courseCategoryLetters.
+  ///
+  /// In en, this message translates to:
+  /// **'The letters'**
+  String get courseCategoryLetters;
+
+  /// No description provided for @courseCategorySounds.
+  ///
+  /// In en, this message translates to:
+  /// **'The sounds'**
+  String get courseCategorySounds;
+
+  /// No description provided for @courseCategoryWords.
+  ///
+  /// In en, this message translates to:
+  /// **'The words'**
+  String get courseCategoryWords;
+
+  /// No description provided for @courseCategorySentences.
+  ///
+  /// In en, this message translates to:
+  /// **'The sentences'**
+  String get courseCategorySentences;
+
+  /// No description provided for @courseCategoryMeaning.
+  ///
+  /// In en, this message translates to:
+  /// **'The meaning'**
+  String get courseCategoryMeaning;
+
+  /// No description provided for @courseCategoryContext.
+  ///
+  /// In en, this message translates to:
+  /// **'The context'**
+  String get courseCategoryContext;
+
+  /// No description provided for @courseCategoryConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation'**
+  String get courseCategoryConversations;
+
   /// No description provided for @courseLevelLocked.
   ///
   /// In en, this message translates to:
@@ -2487,19 +2541,19 @@ abstract class AppLocalizations {
   /// No description provided for @learnStartNewCards.
   ///
   /// In en, this message translates to:
-  /// **'Learn New Cards'**
+  /// **'Learn'**
   String get learnStartNewCards;
 
   /// No description provided for @learnStartPracticeLearnedCards.
   ///
   /// In en, this message translates to:
-  /// **'Practice Learned Cards'**
+  /// **'Practice'**
   String get learnStartPracticeLearnedCards;
 
   /// No description provided for @learnStartReviewDueCards.
   ///
   /// In en, this message translates to:
-  /// **'Review Due Cards'**
+  /// **'Review'**
   String get learnStartReviewDueCards;
 
   /// No description provided for @learnStartNewCardsSmallPrint.
@@ -2519,6 +2573,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retention test at specific review times'**
   String get learnStartReviewDueCardsSmallPrint;
+
+  /// No description provided for @learnStartCreateCardsSmallPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Make flashcards from your photos and captions'**
+  String get learnStartCreateCardsSmallPrint;
 
   /// No description provided for @learnFinishLesson.
   ///
@@ -4403,6 +4463,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{title}'**
   String grammarArticleButtonsNextArticleCaption(String title);
+
+  /// No description provided for @grammarArticleScheduledNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This article is scheduled to be written. Come back in a few days.'**
+  String get grammarArticleScheduledNotice;
 
   /// No description provided for @offlineReconnectToContinue.
   ///

@@ -1287,6 +1287,33 @@ class AppLocalizationsDe extends AppLocalizations {
   String get courseOpenCatalog => 'Katalog';
 
   @override
+  String get courseContinue => 'Weiter';
+
+  @override
+  String get courseCategoryBasics => 'Die Grundlagen';
+
+  @override
+  String get courseCategoryLetters => 'Die Buchstaben';
+
+  @override
+  String get courseCategorySounds => 'Die Laute';
+
+  @override
+  String get courseCategoryWords => 'Die Wörter';
+
+  @override
+  String get courseCategorySentences => 'Die Sätze';
+
+  @override
+  String get courseCategoryMeaning => 'Die Bedeutung';
+
+  @override
+  String get courseCategoryContext => 'Der Kontext';
+
+  @override
+  String get courseCategoryConversations => 'Das Gespräch';
+
+  @override
   String courseLevelLocked(String level, String nextLevel) {
     return 'Schließen Sie $level ab, um $nextLevel freizuschalten';
   }
@@ -1328,13 +1355,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get learnStartLesson => 'Karten lernen';
 
   @override
-  String get learnStartNewCards => 'Lernen Sie neue Karten';
+  String get learnStartNewCards => 'Lernen';
 
   @override
-  String get learnStartPracticeLearnedCards => 'Üben Sie gelernte Karten';
+  String get learnStartPracticeLearnedCards => 'Üben';
 
   @override
-  String get learnStartReviewDueCards => 'Überprüfen Sie fällige Karten';
+  String get learnStartReviewDueCards => 'Wiederholen';
 
   @override
   String learnStartNewCardsSmallPrint(int cardsToLearn) {
@@ -1349,6 +1376,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get learnStartReviewDueCardsSmallPrint =>
       'Aufbewahrungstest zu bestimmten Überprüfungszeiten';
+
+  @override
+  String get learnStartCreateCardsSmallPrint =>
+      'Karten aus Fotos und Bildunterschriften erstellen';
 
   @override
   String get learnFinishLesson => 'Beenden Sie die Lektion';
@@ -2435,6 +2466,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String grammarArticleButtonsNextArticleCaption(String title) {
     return '$title';
   }
+
+  @override
+  String get grammarArticleScheduledNotice =>
+      'Dieser Artikel ist zur Erstellung vorgesehen. Schau in ein paar Tagen wieder vorbei.';
 
   @override
   String get offlineReconnectToContinue =>

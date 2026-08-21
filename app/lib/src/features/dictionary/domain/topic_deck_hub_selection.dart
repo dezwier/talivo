@@ -17,29 +17,29 @@ abstract final class TopicDeckHubSelection {
     return topics.where((t) => isPersonalHubTopic(t, userId)).toList();
   }
 
+  /// True when the hub should highlight All rather than individual decks.
+  ///
+  /// A full hub-deck selection is All even if no-topic cards are off, so cold
+  /// start (every deck id selected) does not light up every tile.
   static bool isAllSelected({
     required Set<int> selectedTopicIds,
     required Set<int> hubTopicIds,
-    required bool showLemmasWithoutTopic,
   }) {
     if (hubTopicIds.isEmpty) return true;
     final selectedHub = selectedTopicIds.intersection(hubTopicIds);
-    return showLemmasWithoutTopic &&
-        ConceptFilterSheetPrefs.isFullTopicSelection(
-          selectedHub,
-          hubTopicIds,
-        );
+    return ConceptFilterSheetPrefs.isFullTopicSelection(
+      selectedHub,
+      hubTopicIds,
+    );
   }
 
   static Set<int> highlightedTopicIds({
     required Set<int> selectedTopicIds,
     required Set<int> hubTopicIds,
-    required bool showLemmasWithoutTopic,
   }) {
     if (isAllSelected(
       selectedTopicIds: selectedTopicIds,
       hubTopicIds: hubTopicIds,
-      showLemmasWithoutTopic: showLemmasWithoutTopic,
     )) {
       return const <int>{};
     }

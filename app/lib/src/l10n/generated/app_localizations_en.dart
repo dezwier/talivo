@@ -1271,6 +1271,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courseOpenCatalog => 'Catalog';
 
   @override
+  String get courseContinue => 'Continue';
+
+  @override
+  String get courseCategoryBasics => 'The basics';
+
+  @override
+  String get courseCategoryLetters => 'The letters';
+
+  @override
+  String get courseCategorySounds => 'The sounds';
+
+  @override
+  String get courseCategoryWords => 'The words';
+
+  @override
+  String get courseCategorySentences => 'The sentences';
+
+  @override
+  String get courseCategoryMeaning => 'The meaning';
+
+  @override
+  String get courseCategoryContext => 'The context';
+
+  @override
+  String get courseCategoryConversations => 'The conversation';
+
+  @override
   String courseLevelLocked(String level, String nextLevel) {
     return 'Finish $level to unlock $nextLevel';
   }
@@ -1311,13 +1338,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get learnStartLesson => 'Learn Cards';
 
   @override
-  String get learnStartNewCards => 'Learn New Cards';
+  String get learnStartNewCards => 'Learn';
 
   @override
-  String get learnStartPracticeLearnedCards => 'Practice Learned Cards';
+  String get learnStartPracticeLearnedCards => 'Practice';
 
   @override
-  String get learnStartReviewDueCards => 'Review Due Cards';
+  String get learnStartReviewDueCards => 'Review';
 
   @override
   String learnStartNewCardsSmallPrint(int cardsToLearn) {
@@ -1332,6 +1359,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get learnStartReviewDueCardsSmallPrint =>
       'Retention test at specific review times';
+
+  @override
+  String get learnStartCreateCardsSmallPrint =>
+      'Make flashcards from your photos and captions';
 
   @override
   String get learnFinishLesson => 'Finish lesson';
@@ -2392,6 +2423,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String grammarArticleButtonsNextArticleCaption(String title) {
     return '$title';
   }
+
+  @override
+  String get grammarArticleScheduledNotice =>
+      'This article is scheduled to be written. Come back in a few days.';
 
   @override
   String get offlineReconnectToContinue => 'Reconnect to continue.';
