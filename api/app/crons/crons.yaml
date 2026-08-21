@@ -20,55 +20,12 @@ jobs:
     schedule: "15 0 * * *"
     params: {}
 
-  - id: grammar_catalog
-    enabled: true
-    schedule: "0 1 * * *"
-    params:
-      overwrite: false
-      pairs: null
-      native: null
-      learning: null
-      count: 100
-      max_pairs: 1
-      dry_run: false
-
-  - id: grammar_import
+  - id: image_prefill
     enabled: false
-    schedule: "0 4 * * 0"
-    params:
-      overwrite: false
-      pairs: null
-      native: null
-      learning: null
-
-  - id: grammar_tag_lemmas
-    enabled: false
-    schedule: "0 5 * * 0"
-    params:
-      overwrite: false
-      pairs: null
-      native: null
-      learning: null
-
-  - id: grammar_articles
-    enabled: true
-    schedule: "0 1 * * *"
-    params:
-      overwrite: false
-      pairs: null
-      native: null
-      learning: null
-      max_features: null
-      max_pairs: 20
-
-  - id: grammar_breakdown_prefill
-    enabled: false
-    schedule: "0 7 * * 0"
+    schedule: "0 9 * * 0"
     params:
       max_items: 100
-      languages: null
       topics: null
-      topics_only: false
       dry_run: false
 
   - id: lemma_prefill
@@ -81,10 +38,53 @@ jobs:
         - "Vocab A1 - Nouns"
       dry_run: false
 
-  - id: image_prefill
+  - id: grammar_breakdown_prefill
     enabled: false
-    schedule: "0 9 * * 0"
+    schedule: "0 7 * * 0"
     params:
       max_items: 100
+      languages: null
       topics: null
+      topics_only: false
       dry_run: false
+
+  - id: grammar_import
+    enabled: false
+    schedule: "0 4 * * 0"
+    params:
+      overwrite: false
+      pairs: null
+      native: null
+      learning: null
+
+  - id: grammar_catalog
+    enabled: true
+    schedule: "0 1 * * *"
+    params:
+      overwrite: false
+      pairs: null
+      native: null
+      learning: null
+      count: 100
+      max_pairs: 1
+      dry_run: false
+
+  - id: grammar_articles
+    enabled: true
+    schedule: "0 1 * * *"
+    params:
+      overwrite: false
+      pairs: null
+      native: null
+      learning: null
+      max_features: null
+      max_pairs: 20
+
+  - id: grammar_tag_lemmas
+    enabled: false
+    schedule: "0 5 * * 0"
+    params:
+      overwrite: false
+      pairs: null
+      native: null
+      learning: null

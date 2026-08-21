@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
+import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_inline_drag_pop.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_read_host.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
 
@@ -61,43 +63,49 @@ class GrammarArticleScreen extends StatelessWidget {
             child: body,
           );
 
-    return Material(
-      key: const ValueKey<String>('grammar-article-screen'),
-      color: colorScheme.surface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Icon(
-                  grammarCatalogCategoryIcon(categoryLabel),
-                  size: 20,
-                  color: colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+    return LockScaffoldDrawerDrag(
+      child: GrammarArticleInlineDragPop(
+        onPop: onDismiss,
+        child: Material(
+          key: const ValueKey<String>('grammar-article-screen'),
+          color: colorScheme.surface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Icon(
+                      grammarCatalogCategoryIcon(categoryLabel),
+                      size: 20,
+                      color: colorScheme.primary,
                     ),
-                  ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    CircularHeaderActionButton(
+                      icon: Icons.close_rounded,
+                      onPressed: onDismiss,
+                      tooltip:
+                          MaterialLocalizations.of(context).closeButtonTooltip,
+                    ),
+                  ],
                 ),
-                CircularHeaderActionButton(
-                  icon: Icons.close_rounded,
-                  onPressed: onDismiss,
-                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                ),
-              ],
-            ),
+              ),
+              Expanded(child: hosted),
+            ],
           ),
-          Expanded(child: hosted),
-        ],
+        ),
       ),
     );
   }

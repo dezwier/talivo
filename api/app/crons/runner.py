@@ -210,13 +210,13 @@ def _run_lemma_prefill(params: dict[str, Any]) -> int:
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "notifications": _run_notifications,
     "trophies": _run_trophies,
-    "grammar_catalog": _run_grammar_catalog,
-    "grammar_import": _run_grammar_import,
-    "grammar_tag_lemmas": _run_grammar_tag_lemmas,
-    "grammar_articles": _run_grammar_articles,
-    "grammar_breakdown_prefill": _run_grammar_breakdown_prefill,
-    "lemma_prefill": _run_lemma_prefill,
     "image_prefill": _run_image_prefill,
+    "lemma_prefill": _run_lemma_prefill,
+    "grammar_breakdown_prefill": _run_grammar_breakdown_prefill,
+    "grammar_import": _run_grammar_import,
+    "grammar_catalog": _run_grammar_catalog,
+    "grammar_articles": _run_grammar_articles,
+    "grammar_tag_lemmas": _run_grammar_tag_lemmas,
 }
 
 
@@ -300,7 +300,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--job",
         metavar="ID",
-        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, grammar_catalog, grammar_import, grammar_tag_lemmas, grammar_articles, grammar_breakdown_prefill, lemma_prefill, image_prefill.",
+        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, image_prefill, lemma_prefill, grammar_breakdown_prefill, grammar_import, grammar_catalog, grammar_articles, grammar_tag_lemmas.",
     )
     args = parser.parse_args(argv)
 
