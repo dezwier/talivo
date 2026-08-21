@@ -1273,6 +1273,33 @@ class AppLocalizationsLt extends AppLocalizations {
   String get courseOpenCatalog => 'Katalogas';
 
   @override
+  String get courseContinue => 'Tęsti';
+
+  @override
+  String get courseCategoryBasics => 'Pagrindai';
+
+  @override
+  String get courseCategoryLetters => 'Raidės';
+
+  @override
+  String get courseCategorySounds => 'Garsai';
+
+  @override
+  String get courseCategoryWords => 'Žodžiai';
+
+  @override
+  String get courseCategorySentences => 'Sakiniai';
+
+  @override
+  String get courseCategoryMeaning => 'Reikšmė';
+
+  @override
+  String get courseCategoryContext => 'Kontekstas';
+
+  @override
+  String get courseCategoryConversations => 'Pokalbis';
+
+  @override
   String courseLevelLocked(String level, String nextLevel) {
     return 'Užbaikite $level, kad atrakintumėte $nextLevel';
   }
@@ -1313,13 +1340,13 @@ class AppLocalizationsLt extends AppLocalizations {
   String get learnStartLesson => 'Pradėti pamoką';
 
   @override
-  String get learnStartNewCards => 'Mokytis naujų kortelių';
+  String get learnStartNewCards => 'Mokytis';
 
   @override
-  String get learnStartPracticeLearnedCards => 'Praktikuoti išmoktas korteles';
+  String get learnStartPracticeLearnedCards => 'Praktika';
 
   @override
-  String get learnStartReviewDueCards => 'Kartoti laukiančias korteles';
+  String get learnStartReviewDueCards => 'Kartoti';
 
   @override
   String learnStartNewCardsSmallPrint(int cardsToLearn) {
@@ -1334,6 +1361,10 @@ class AppLocalizationsLt extends AppLocalizations {
   @override
   String get learnStartReviewDueCardsSmallPrint =>
       'Įsiminimo testas nustatytais kartojimo intervalais';
+
+  @override
+  String get learnStartCreateCardsSmallPrint =>
+      'Kurkite korteles iš nuotraukų ir antraščių';
 
   @override
   String get learnFinishLesson => 'Baigti pamoką';
@@ -2400,6 +2431,10 @@ class AppLocalizationsLt extends AppLocalizations {
   String grammarArticleButtonsNextArticleCaption(String title) {
     return '$title';
   }
+
+  @override
+  String get grammarArticleScheduledNotice =>
+      'Šis straipsnis numatytas parašyti. Grįžkite po kelių dienų.';
 
   @override
   String get offlineReconnectToContinue => 'Prisijunkite, kad tęstumėte.';

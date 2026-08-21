@@ -376,14 +376,13 @@ class DictionaryScreenState extends State<DictionaryScreen> {
     if (_allTopics.isEmpty) return;
     final hubIds = _personalHubTopics().map((t) => t.id).toSet();
     final selected = _controller.selectedTopicIds;
-    final allProvider = _controller.allAvailableTopicIds ??
-        _allTopics.map((t) => t.id).toSet();
+    final allProvider =
+        _controller.allAvailableTopicIds ?? _allTopics.map((t) => t.id).toSet();
     final looksLikeAll = selected.isEmpty ||
         ConceptFilterSheetPrefs.isFullTopicSelection(selected, allProvider) ||
         TopicDeckHubSelection.isAllSelected(
           selectedTopicIds: selected,
           hubTopicIds: hubIds,
-          showLemmasWithoutTopic: _controller.showLemmasWithoutTopic,
         );
     if (looksLikeAll) {
       _controller.batchUpdateFilters(
@@ -809,8 +808,9 @@ class DictionaryScreenState extends State<DictionaryScreen> {
         final viewportTop = (scrollBox != null && scrollBox.hasSize)
             ? scrollBox.localToGlobal(Offset.zero).dy
             : 0.0;
-        final target = (_scrollController.offset + titleTop - viewportTop - extraTop)
-            .clamp(0.0, _scrollController.position.maxScrollExtent);
+        final target =
+            (_scrollController.offset + titleTop - viewportTop - extraTop)
+                .clamp(0.0, _scrollController.position.maxScrollExtent);
         unawaited(
           _scrollController.animateTo(
             target,

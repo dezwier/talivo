@@ -13,7 +13,7 @@ class GrammarCatalogFeatureResponse(BaseModel):
     cefr: str
     step: Optional[int] = None
     # Title/description shown in the Learn -> Grammar catalog UI.
-    # Title comes from the LLM article when present.
+    # Title comes from the LLM article when present, otherwise a readable YAML name.
     # Description prefers the LLM article blurb, then the YAML catalog blurb.
     article_title: str = ''
     article_description: str = ''

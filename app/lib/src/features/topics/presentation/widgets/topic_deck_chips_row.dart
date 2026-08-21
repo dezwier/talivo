@@ -83,95 +83,130 @@ class TopicDeckChipsRow extends StatelessWidget {
       );
     }
 
-    if (isLoading) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          headerRow(),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16.0),
-            child: Center(
-              child: SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(strokeWidth: 1.5),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        headerRow(),
-        const SizedBox(height: 12),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final tileExtent = tileExtentFor(constraints.maxWidth);
-            final tileHeight = tileExtent - tileHeightShrink;
-            final tiles = <Widget>[
-              if (leadingBuilder != null) leadingBuilder!(tileExtent, tileHeight),
-              for (final topic in topics)
-                TopicDeckTile(
-                  topic: topic,
-                  selected: selectedTopicIds.contains(topic.id),
-                  width: tileExtent,
-                  height: tileHeight,
-                  selectedGreen: selectedGreen,
-                  onPressed: () => onTopicPressed(topic),
-                  onLongPressed: onTopicLongPressed == null
-                      ? null
-                      : () => onTopicLongPressed!(topic),
-                ),
-            ];
-            final rowCount = topics.length >= twoRowMinTopicCount ? 2 : 1;
-            final gridHeight = rowCount * tileHeight + (rowCount - 1) * gap;
-            if (rowCount == 1) {
-              return SizedBox(
-                height: tileHeight,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: tiles.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: gap),
-                  itemBuilder: (_, index) => tiles[index],
-                ),
-              );
-            }
-            final columnCount = (tiles.length / rowCount).ceil();
-            final gridWidth = columnCount * tileExtent + (columnCount - 1) * gap;
-            return SizedBox(
-              height: gridHeight,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: gridWidth,
-                  height: gridHeight,
-                  child: Wrap(
-                    direction: Axis.vertical,
-                    spacing: gap,
-                    runSpacing: gap,
-                    children: tiles,
+    final body = isLoading
+        ? Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              headerRow(),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16.0),
+                child: Center(
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 1.5),
                   ),
                 ),
               ),
-            );
-          },
-        ),
-      ],
-    );
+            ],
+          )
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              headerRow(),
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final tileExtent = tileExtentFor(constraints.maxWidth);
+                  final tileHeight = tileExtent - tileHeightShrink;
+                  final tiles = <Widget>[
+                    if (leadingBuilder != null)
+                      leadingBuilder!(tileExtent, tileHeight),
+                    for (final topic in topics)
+                      TopicDeckTile(
+                        topic: topic,
+                        selected: selectedTopicIds.contains(topic.id),
+                        width: tileExtent,
+                        height: tileHeight,
+                        selectedGreen: selectedGreen,
+                        onPressed: () => onTopicPressed(topic),
+                        onLongPressed: onTopicLongPressed == null
+                            ? null
+                            : () => onTopicLongPressed!(topic),
+                      ),
+                  ];
+                  final rowCount = topics.length >= twoRowMinTopicCount ? 2 : 1;
+                  final gridHeight =
+                      rowCount * tileHeight + (rowCount - 1) * gap;
+                  if (rowCount == 1) {
+                    return SizedBox(
+                      height: tileHeight,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: tiles.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: gap),
+                        itemBuilder: (_, index) => tiles[index],
+                      ),
+                    );
+                  }
+                  final columnCount = (tiles.length / rowCount).ceil();
+                  final gridWidth =
+                      columnCount * tileExtent + (columnCount - 1) * gap;
+                  return SizedBox(
+                    height: gridHeight,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: SizedBox(
+                        width: gridWidth,
+                        height: gridHeight,
+                        child: Wrap(
+                          direction: Axis.vertical,
+                          spacing: gap,
+                          runSpacing: gap,
+                          children: tiles,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+
+    return _TopicDecksSectionCard(child: body);
   }
 
   static double tileExtentFor(double maxWidth) {
     if (!maxWidth.isFinite || maxWidth <= 0) {
       return minTileExtent;
     }
-    final raw =
-        (maxWidth - gap * (targetVisibleColumns.floor())) / targetVisibleColumns;
+    final raw = (maxWidth - gap * (targetVisibleColumns.floor())) /
+        targetVisibleColumns;
     return raw.clamp(minTileExtent, maxTileExtent);
+  }
+}
+
+/// Same bordered surface card used for topic decks on Create and Cards.
+class _TopicDecksSectionCard extends StatelessWidget {
+  final Widget child;
+
+  const _TopicDecksSectionCard({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: colorScheme.outline.withValues(alpha: 0.2),
+          width: 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+      child: child,
+    );
   }
 }
 
@@ -316,12 +351,13 @@ class TopicDeckNewTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final fill = theme.colorScheme.surfaceContainerHighest;
     final borderColor = theme.colorScheme.outline.withValues(alpha: 0.38);
     return SizedBox(
       width: width,
       height: height,
       child: Material(
-        color: theme.colorScheme.surface,
+        color: fill,
         borderRadius: BorderRadius.circular(TopicDeckChipsRow.tileRadius),
         child: InkWell(
           onTap: enabled ? onPressed : null,
@@ -387,11 +423,12 @@ class TopicDeckBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final fill = theme.colorScheme.surfaceContainerHighest;
     return SizedBox(
       width: width,
       height: height,
       child: Material(
-        color: theme.colorScheme.surface,
+        color: fill,
         borderRadius: BorderRadius.circular(TopicDeckChipsRow.tileRadius),
         child: InkWell(
           onTap: onPressed,
@@ -405,6 +442,7 @@ class TopicDeckBox extends StatelessWidget {
                 height: height,
                 padding: const EdgeInsets.fromLTRB(5, 5, 5, 4),
                 decoration: BoxDecoration(
+                  color: fill,
                   borderRadius:
                       BorderRadius.circular(TopicDeckChipsRow.tileRadius),
                   border: Border.all(
@@ -434,7 +472,7 @@ class TopicDeckBox extends StatelessWidget {
                       color: selectedGreen,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: theme.colorScheme.surface,
+                        color: fill,
                         width: 1.5,
                       ),
                     ),

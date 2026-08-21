@@ -1275,6 +1275,33 @@ class AppLocalizationsPt extends AppLocalizations {
   String get courseOpenCatalog => 'Catálogo';
 
   @override
+  String get courseContinue => 'Continuar';
+
+  @override
+  String get courseCategoryBasics => 'O básico';
+
+  @override
+  String get courseCategoryLetters => 'As letras';
+
+  @override
+  String get courseCategorySounds => 'Os sons';
+
+  @override
+  String get courseCategoryWords => 'As palavras';
+
+  @override
+  String get courseCategorySentences => 'As frases';
+
+  @override
+  String get courseCategoryMeaning => 'O significado';
+
+  @override
+  String get courseCategoryContext => 'O contexto';
+
+  @override
+  String get courseCategoryConversations => 'A conversa';
+
+  @override
   String courseLevelLocked(String level, String nextLevel) {
     return 'Conclua $level para desbloquear $nextLevel';
   }
@@ -1315,13 +1342,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get learnStartLesson => 'Aprenda Cartões';
 
   @override
-  String get learnStartNewCards => 'Aprenda novos cartões';
+  String get learnStartNewCards => 'Aprender';
 
   @override
-  String get learnStartPracticeLearnedCards => 'Pratique cartões aprendidos';
+  String get learnStartPracticeLearnedCards => 'Praticar';
 
   @override
-  String get learnStartReviewDueCards => 'Revise os cartões de vencimento';
+  String get learnStartReviewDueCards => 'Revisar';
 
   @override
   String learnStartNewCardsSmallPrint(int cardsToLearn) {
@@ -1336,6 +1363,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get learnStartReviewDueCardsSmallPrint =>
       'Teste de retenção em momentos de revisão específicos';
+
+  @override
+  String get learnStartCreateCardsSmallPrint =>
+      'Crie cartões com fotos e legendas';
 
   @override
   String get learnFinishLesson => 'Concluir lição';
@@ -2414,6 +2445,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String grammarArticleButtonsNextArticleCaption(String title) {
     return '$title';
   }
+
+  @override
+  String get grammarArticleScheduledNotice =>
+      'Este artigo está previsto para ser escrito. Volte daqui a alguns dias.';
 
   @override
   String get offlineReconnectToContinue => 'Reconecte para continuar.';

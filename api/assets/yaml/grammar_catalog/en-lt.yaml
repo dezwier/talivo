@@ -1,468 +1,477 @@
-orthography.alphabet.lithuanian_letters_and_collation:
-  description: 'Recognise the 32-letter Lithuanian alphabet (including diacritic letters) and the standard letter order used for sorting and dictionaries.'
-  example: 'Ą Č Ę Ė Į Š Ų Ū Ž'
+phonology.pronunciation.palatalisation:
+  description: Distinguishing between 'hard' and 'soft' (palatalised) consonants, a key feature of Lithuanian
+    phonology that affects the preceding vowel.
+  example: Prašau sūrio, o ne sūrio.
   cefr: A1
-orthography.diacritics.special_letters_and_meaning:
-  description: 'Read and write Lithuanian diacritic letters accurately (they change pronunciation and meaning; they are not optional accents).'
-  example: 'ačiū; šuo; žodis'
+phonology.pronunciation.rolled_r:
+  description: Producing the alveolar trill or 'rolled r' sound, which is distinct from the English 'r'.
+  example: Rytas yra labai gražus.
   cefr: A1
-orthography.digraphs_and_multigraphs_basic:
-  description: 'Recognise common Lithuanian digraphs (e.g., ch, dz, dž, ie, uo) and read them as letter combinations with stable pronunciation patterns.'
-  example: 'choras; džiugu; ie; uo'
+phonology.pronunciation.vowels:
+  description: Distinguishing between the different vowel sounds, including the long/short pairs and the
+    unique sound of 'ė'.
+  example: Kėdė stovi prie ežero.
   cefr: A1
-orthography.spelling_principles_phonemic_vs_etymological:
-  description: 'Understand that Lithuanian spelling is partly phonemic and partly historical/etymological, so spelling sometimes preserves older distinctions.'
-  example: 'į / y; ų / ū (same vowel sound in many contexts)'
+orthography.alphabet.special_letters:
+  description: Recognising and pronouncing the letters with diacritics unique to Lithuanian, such as ą,
+    č, ę, ė, į, š, ų, ū, and ž.
+  example: Žalios žąsys žolėje žaidžia.
   cefr: A1
-orthography.punctuation.sentence_end_marks:
-  description: 'Use sentence-ending punctuation for basic meaning and intonation (full stop, question mark, exclamation mark).'
-  example: 'Tu čia. / Tu čia? / Tu čia!'
+morphology.adjectives.gender_agreement:
+  description: Matching the ending of an adjective to the gender of the noun it describes.
+  example: Tai yra gražus miestas ir graži diena.
   cefr: A1
-phonology.vowels.inventory_and_basic_pronunciation:
-  description: 'Learn the Lithuanian vowel inventory and how basic vowel letters map to pronunciation in careful speech.'
-  example: 'a e i o u; ė; ū'
+morphology.articles.absence:
+  description: There are no articles like 'a/an' or 'the' in Lithuanian. The noun itself conveys the meaning.
+  example: Aš matau namą.
   cefr: A1
-phonology.vowels.length_short_vs_long:
-  description: 'Distinguish short vs long vowels (a central feature for both pronunciation and listening).'
-  example: 'būti (long ū); gali (short a/i in many contexts)'
+morphology.nouns.case_accusative_singular:
+  description: Using the accusative case to mark the direct object of a verb in the singular.
+  example: Aš geriu kavą.
   cefr: A1
-phonology.diphthongs_common:
-  description: 'Recognise common Lithuanian diphthongs in pronunciation and spelling (important for rhythm, stress, and intelligibility).'
-  example: 'laikas; laukas; meilė; muilas'
+morphology.nouns.case_locative_singular:
+  description: Using the locative case to express location ('in', 'at') for singular nouns.
+  example: Knyga yra kambaryje.
   cefr: A1
-phonology.consonants.hard_vs_soft_palatalization:
-  description: 'Hear and produce the contrast between non-palatalised (“hard”) and palatalised (“soft”) consonants (a core Lithuanian distinction).'
-  example: 'šuo / šiuo'
+morphology.nouns.case_nominative:
+  description: Using the nominative case (the dictionary form) for the subject of a verb.
+  example: Mokytoja rašo lentoje.
   cefr: A1
-phonology.consonant_clusters_and_assimilation_intro:
-  description: 'Get comfortable with consonant clusters and common sound adjustments (e.g., voicing assimilation) that affect real pronunciation.'
-  example: 'kasdamas (pronounced with assimilation in connected speech)'
+morphology.nouns.gender:
+  description: Identifying the grammatical gender of nouns, which is typically masculine (ending in -as,
+    -is, -us) or feminine (ending in -a, -ė).
+  example: Stalas yra didelis, o kėdė yra maža.
   cefr: A1
-phonology.stress_basics_free_accent_awareness:
-  description: 'Understand that Lithuanian stress is largely unpredictable (“free stress”), so stress placement often must be learned with the word.'
-  example: 'stresas (stress can vary by word; learn stress as part of vocabulary)'
+morphology.nouns.number_plural_nominative:
+  description: Forming the nominative plural of common masculine and feminine nouns.
+  example: Automobiliai stovi gatvėje.
   cefr: A1
-phonology.intonation.basic_statement_vs_question:
-  description: 'Use basic intonation to distinguish statements vs questions (especially in short, everyday phrases).'
-  example: 'Tu ateisi. / Tu ateisi?'
+morphology.pronouns.personal_nominative:
+  description: Using personal pronouns (aš, tu, jis, ji, mes, jūs, jie, jos) as the subject of a sentence.
+  example: Mes mokomės lietuvių kalbos.
   cefr: A1
-morphology.pronouns.personal_basic:
-  description: 'Use personal pronouns for common subjects and addressees (including singular vs plural ‘you’).'
-  example: 'Aš einu. Tu eini. Jūs einate.'
+morphology.verbs.present_tense_regular:
+  description: Conjugating regular verbs in the present tense, noting that the third-person form is the
+    same for singular and plural.
+  example: Jis gyvena Vilniuje, ir jie gyvena Vilniuje.
   cefr: A1
-morphology.verb.infinitive_and_dictionary_form:
-  description: 'Recognise Lithuanian infinitives (typically ending in -ti) as the dictionary form and base for many patterns.'
-  example: 'dirbti; skaityti; būti'
+morphology.verbs.to_be_present:
+  description: Conjugating the essential verb 'būti' (to be) in the present tense.
+  example: Aš esu studentas, o tu esi studentė.
   cefr: A1
-morphology.verb.present_tense_person_number:
-  description: 'Conjugate present tense verbs for person and number; use endings to identify the subject.'
-  example: 'Aš dirbu, tu dirbi, jis dirba, mes dirbame.'
+syntax.negation.simple_ne:
+  description: Making a verb negative by adding the prefix 'ne-'. Unlike in English, this is the only
+    word needed for simple negation.
+  example: Aš nesuprantu.
   cefr: A1
-morphology.verb.būti_present_irregular:
-  description: 'Learn the highly frequent, irregular patterns of ‘to be’ (būti), including common present forms.'
-  example: 'Aš esu čia. / Ji yra namie.'
+syntax.questions.yes_no_ar:
+  description: Forming simple yes/no questions by placing the particle 'ar' at the beginning of a statement.
+  example: Ar tu kalbi angliškai?
   cefr: A1
-morphology.noun.gender_masculine_feminine:
-  description: 'Identify noun gender (masculine vs feminine) because it drives agreement and many endings.'
-  example: 'vyras (m), moteris (f)'
+syntax.word_order.svo:
+  description: Forming basic statements using the neutral Subject-Verb-Object (SVO) word order.
+  example: Vaikas skaito knygą.
   cefr: A1
-morphology.noun.plural_basics:
-  description: 'Form and recognise plural nouns in common patterns; link singular/plural meaning to endings.'
-  example: 'knyga → knygos; vyras → vyrai'
+lexicon_semantics.greetings.basic:
+  description: Using essential greetings and farewells for different times of day, such as 'Laba diena'
+    and 'Viso gero'.
+  example: Laba diena, kaip sekasi?
   cefr: A1
-morphology.noun.case.nominative_predication:
-  description: 'Use nominative as the basic citation form and the typical case for subjects and predicate nominals.'
-  example: 'Knyga įdomi.'
+lexicon_semantics.numbers.1_to_10:
+  description: Recognising and pronouncing the numbers from one to ten.
+  example: Turiu du brolius ir tris seseris.
   cefr: A1
-morphology.noun.case.accusative_direct_object_basics:
-  description: 'Use accusative for direct objects in simple transitive clauses.'
-  example: 'Aš skaitau knygą.'
+pragmatics.formality.tu_vs_jus:
+  description: Distinguishing between the informal 'tu' (you, singular) and the formal or plural 'jūs'
+    (you).
+  example: Ar Jūs norėtumėte arbatos?
   cefr: A1
-syntax.basic_svo_and_word_order_neutral:
-  description: 'Build neutral sentences with predominant SVO order, while recognising that Lithuanian can reorder elements for emphasis.'
-  example: 'Aš skaitau knygą.'
-  cefr: A1
-syntax.negation.ne_prefix_basic:
-  description: 'Negate a verb with ne- and keep the verb fully conjugated (person/number still show).'
-  example: 'Aš neskaitau.'
-  cefr: A1
-syntax.questions.ar_and_wh_words:
-  description: 'Form yes/no questions with ar and content questions with basic wh-words.'
-  example: 'Ar tu ateisi? / Kur tu gyveni?'
-  cefr: A1
-pragmatics.greetings_and_farewells_basic:
-  description: 'Use standard greetings and farewells appropriate to everyday interactions.'
-  example: 'Labas! / Laba diena. / Viso gero!'
-  cefr: A1
-discourse.basic_connectors_and_turn_taking:
-  description: 'Use basic connectors and short turn-taking tokens to keep conversation flowing.'
-  example: 'ir; bet; taip; gerai'
-  cefr: A1
-orthography.spelling.ne_prefix_written_together:
-  description: 'Write negation ne- together with verbs (and many other words) as a single orthographic word in standard spelling.'
-  example: 'nedarau; neturiu'
+phonology.pronunciation.affricates:
+  description: Distinguishing between the dental affricate 'c' [ts] and the postalveolar affricates 'č'
+    [tʃ] and 'dž' [dʒ].
+  example: Cukrus, česnakas ir džemas.
   cefr: A2
-orthography.quotation_marks_lithuanian_style:
-  description: 'Use Lithuanian quotation marks in formal writing and user interfaces, and recognise them in reading.'
-  example: 'Ji pasakė: „Ačiū.“'
+morphology.adjectives.case_agreement:
+  description: Ensuring that adjectives agree with the nouns they modify not only in gender and number,
+    but also in case.
+  example: Aš matau didelį raudoną automobilį.
   cefr: A2
-orthography.comma_in_lists_and_simple_coordination:
-  description: 'Use commas for basic list punctuation and avoid overusing them in simple coordination.'
-  example: 'Perku obuolius, kriaušes ir bananus.'
+morphology.nouns.case_dative_singular:
+  description: Using the dative case for the indirect object to indicate 'to' or 'for' a person.
+  example: Aš duodu knygą sesei.
   cefr: A2
-orthography.capitalisation_sentence_start_and_proper_names:
-  description: 'Apply Lithuanian capitalisation conventions (sentence starts, proper names, titles) in basic writing.'
-  example: 'Šiandien skaitau knygą.'
+morphology.nouns.case_genitive_singular:
+  description: Using the genitive case for singular nouns to show possession, equivalent to 'of' or 's
+    in English.
+  example: Tai yra mano draugo knyga.
   cefr: A2
-phonology.orthography_pairs_į_vs_y_and_ų_vs_ū:
-  description: 'Recognise that some letter pairs historically differ but often represent the same vowel quality in modern standard pronunciation (important for spelling accuracy).'
-  example: 'būtų; įdomus; yda'
+morphology.nouns.case_instrumental_singular:
+  description: Using the instrumental case to express the means by which something is done, translated
+    as 'with' or 'by'.
+  example: Aš rašau pieštuku.
   cefr: A2
-morphology.noun.declensions_overview:
-  description: 'Learn that Lithuanian nouns follow declension classes (based on nominative/genitive patterns) and practise the most frequent ones.'
-  example: 'vyras → vyro; žmona → žmonos'
+morphology.pronouns.case_declension:
+  description: Declining personal pronouns in the main cases, such as accusative ('mane', 'tave') and
+    dative ('man', 'tau').
+  example: Jis man padeda.
   cefr: A2
-morphology.noun.case.genitive_possession_and_quantity:
-  description: 'Use genitive for possession and common ‘of’ relationships, especially in noun phrases.'
-  example: 'sesers knyga; puodelis arbatos'
+morphology.pronouns.possessive:
+  description: Using the genitive forms of personal pronouns (mano, tavo, jo, jos) to show possession.
+    These forms do not change.
+  example: Mano vardas yra Jonas.
   cefr: A2
-morphology.noun.case.dative_recipient_and_beneficiary:
-  description: 'Use dative to mark recipients/beneficiaries and other non-core participants.'
-  example: 'Duodu draugui knygą.'
+morphology.verbs.aspect_introduction:
+  description: 'Understanding the concept of verbal aspect: imperfective for ongoing or repeated actions,
+    and perfective for completed actions.'
+  example: Aš skaičiau knygą (imperfective) ir aš perskaičiau knygą (perfective).
   cefr: A2
-morphology.noun.case.instrumental_means_and_comitative:
-  description: 'Use instrumental to express ‘with/by means of’ and common comitative relationships.'
-  example: 'Rašau pieštuku. / Einu su draugu.'
+morphology.verbs.future_tense:
+  description: Forming the future tense by adding endings to the infinitive stem.
+  example: Rytoj aš eisiu į kiną.
   cefr: A2
-morphology.noun.case.locative_place_basic:
-  description: 'Use locative for basic location expressions (often with implied or explicit spatial meaning).'
-  example: 'Gyvenu mieste.'
+morphology.verbs.past_tense_simple:
+  description: Forming the simple past tense for regular verbs to talk about completed actions.
+  example: Vakar aš daug dirbau.
   cefr: A2
-morphology.noun.case.vocative_address:
-  description: 'Use vocative forms to address people directly (common in family and informal address).'
-  example: 'Tėti, ateik!'
+morphology.verbs.reflexive_si:
+  description: Identifying reflexive verbs, which have the particle '-si' at the end and indicate the
+    action is performed on the subject itself.
+  example: Aš mokausi lietuvių kalbos.
   cefr: A2
-morphology.adjectives.agreement_gender_number_case:
-  description: 'Make adjectives agree with nouns in gender, number, and case in both attributive and predicative positions.'
-  example: 'graži knyga; gražios knygos'
+syntax.negation.double_negation:
+  description: Using multiple negative words in a single sentence is grammatically correct and required
+    in Lithuanian.
+  example: Niekas nieko nežino.
   cefr: A2
-morphology.adjectives.degrees_of_comparison_regular:
-  description: 'Form comparative and superlative adjectives regularly and keep agreement with the noun.'
-  example: 'geras → geresnis → geriausias'
+syntax.negation.genitive_case:
+  description: In a negative sentence, the direct object takes the genitive case instead of the accusative.
+  example: Aš nematau namo.
   cefr: A2
-morphology.adverbs.basic_formation_and_use:
-  description: 'Use common adverb formation and placement to describe actions (frequency, manner, time).'
-  example: 'greitai skaitau; dažnai dirbu'
+syntax.questions.interrogative_words:
+  description: Asking for information using question words like 'kas' (who/what), 'kur' (where), 'kada'
+    (when), and 'kodėl' (why).
+  example: Kur tu gyveni?
   cefr: A2
-morphology.pronouns.possessive_and_reflexive:
-  description: 'Use possessive pronouns and the reflexive ‘self’ series for ownership and self-reference.'
-  example: 'mano knyga; savo knyga'
+syntax.word_order.flexibility:
+  description: Recognising that while SVO is neutral, word order can be changed to emphasise different
+    parts of the sentence.
+  example: Knygą skaito vaikas. (The book is what the child is reading).
   cefr: A2
-morphology.pronouns.demonstratives_and_interrogatives:
-  description: 'Use demonstratives (‘this/that’) and interrogatives to point, select, and ask precisely.'
-  example: 'šis žmogus; tas namas; kuris?'
+lexicon_semantics.diminutives.introduction:
+  description: Recognising and using common diminutive forms of nouns to express smallness, cuteness,
+    or affection.
+  example: Pažiūrėk, koks mažas šuniukas!
   cefr: A2
-morphology.numerals.cardinals_and_basic_noun_agreement:
-  description: 'Use cardinal numbers in everyday counting and match the noun pattern in the most common cases.'
-  example: 'du žmonės; penkios knygos'
+lexicon_semantics.motion_verbs.eiti_vs_vaziuoti:
+  description: 'Distinguishing between verbs of motion based on method: ''eiti'' for walking and ''važiuoti''
+    for travelling by vehicle.'
+  example: Aš einu į parduotuvę, o jis važiuoja į darbą.
   cefr: A2
-morphology.verb.past_tense_basic:
-  description: 'Use the simple past to talk about completed or ongoing events in the past.'
-  example: 'Vakar dirbau.'
+lexicon_semantics.motion_verbs.unidirectional_vs_multidirectional:
+  description: Distinguishing between unidirectional motion (e.g., 'eiti' - to go once) and multidirectional
+    or habitual motion (e.g., 'vaikščioti' - to walk around).
+  example: Aš einu į darbą, bet savaitgaliais vaikštau po parką.
   cefr: A2
-morphology.verb.future_tense_basic:
-  description: 'Use the future tense to talk about planned or expected future events.'
-  example: 'Rytoj dirbsiu.'
+pragmatics.requests.polite_forms:
+  description: Making polite requests using 'prašau' (please) and the conditional form of the verb.
+  example: Ar galėtumėte paduoti druską?
   cefr: A2
-morphology.verb.imperative_basic:
-  description: 'Form and use imperative forms for direct instructions, requests, and invitations.'
-  example: 'Ateik! / Skaityk!'
+discourse.conjunctions.basic:
+  description: Connecting ideas using the basic conjunctions 'ir' (and), 'bet' (but), and the contrastive
+    'o' (and/but).
+  example: Aš mėgstu kavą, o ji mėgsta arbatą.
   cefr: A2
-morphology.verb.reflexive_si_and_meanings:
-  description: 'Recognise reflexive verbs (-si/-s-) and common reflexive meanings (self-directed, reciprocal, middle-like meanings).'
-  example: 'Aš prausiuosi. / Jie susitinka.'
-  cefr: A2
-morphology.verb.modals_and_necessity_expressions:
-  description: 'Use common modal verbs and necessity patterns to express ability, permission, and obligation.'
-  example: 'Galiu padėti. / Reikia eiti.'
-  cefr: A2
-syntax.prepositions_and_basic_case_government:
-  description: 'Use common prepositions with the cases they govern (a major driver of correct endings).'
-  example: 'į miestą; iš miesto; su draugu; be pinigų'
-  cefr: A2
-syntax.possession_turėti_vs_genitive_phrases:
-  description: 'Choose between ‘have’ (turėti) and genitive noun phrases to express possession appropriately.'
-  example: 'Aš turiu laiką. / Tai sesers knyga.'
-  cefr: A2
-syntax.dative_experiencer_common_patterns:
-  description: 'Use the dative experiencer pattern for feelings/likes/states (a frequent Lithuanian construction).'
-  example: 'Man patinka kava. / Man šalta.'
-  cefr: A2
-syntax.coordination_and_simple_complex_sentences:
-  description: 'Join ideas with basic coordination (and/but/or) and maintain correct agreement across the clause.'
-  example: 'Aš dirbu, bet pavargau.'
-  cefr: A2
-lexicon_semantics.time_expressions_days_months_basic:
-  description: 'Use everyday time expressions and learn the most common lexical items for schedules and routines.'
-  example: 'šiandien; vakar; rytoj; ryte; vakare'
-  cefr: A2
-pragmatics.address_tu_vs_jūs_basics:
-  description: 'Choose tu vs jūs appropriately for social distance, politeness, and context; match verb forms to the chosen address.'
-  example: 'Tu gali? / Ar jūs galite padėti?'
-  cefr: A2
-pragmatics.polite_words_and_routine_formulas:
-  description: 'Use high-frequency politeness formulas for everyday interaction (requests, apologies, permission).'
-  example: 'Prašau. / Atsiprašau. / Ar galima?'
-  cefr: A2
-discourse.simple_narrative_sequence_markers:
-  description: 'Use basic discourse sequencing markers to tell simple stories and explain steps.'
-  example: 'Pirmiausia valgiau, tada išėjau.'
-  cefr: A2
-orthography.comma_with_subordinate_clause_intro:
-  description: 'Use commas to separate subordinate clauses from main clauses in basic sentence patterns.'
-  example: 'Žinau, kad tu ateisi.'
+morphology.adjectives.comparison:
+  description: Forming the comparative (-esnis) and superlative (-iausias) degrees of adjectives.
+  example: Vilnius yra didesnis už Kauną, bet Londonas yra didžiausias.
   cefr: B1
-morphology.verb.past_iterative_habitual:
-  description: 'Use the past iterative (habitual) tense to express ‘used to / would (habitually)’ meanings.'
-  example: 'Anksčiau čia dirbdavau.'
+morphology.nouns.case_vocative:
+  description: Using the vocative case, which has its own distinct endings, to directly address a person
+    or thing.
+  example: Laba diena, pone Jonai!
   cefr: B1
-morphology.verb.conditional_mood_tariamoji:
-  description: 'Use the conditional mood for hypotheticals, polite requests, and conditional ‘if’ sentences.'
-  example: 'Dirbčiau, jei turėčiau laiko.'
+morphology.numerals.declension:
+  description: Declining cardinal numbers (vienas, du, trys, keturi) to agree in case and gender with
+    the nouns they quantify.
+  example: Aš matau du vyrus ir dvi moteris.
   cefr: B1
-morphology.verb.perfect_tenses_with_būti:
-  description: 'Form and interpret perfect tenses with būti + participle to express ‘have done / had done’ meanings.'
-  example: 'Esu skaitęs šią knygą.'
+morphology.participles.past_active:
+  description: Forming and using past active participles to describe a completed action by a noun.
+  example: Mačiau išėjusį žmogų.
   cefr: B1
-morphology.verb.aspect_prefixed_verbs_basic:
-  description: 'Understand the imperfective/perfective distinction as a meaning difference often expressed via prefixes and derivational patterns.'
-  example: 'pirkti → nupirkti'
+morphology.participles.past_passive:
+  description: Forming and using past passive participles to describe something that has been done to
+    an object.
+  example: Laiškas buvo parašytas vakar.
   cefr: B1
-morphology.word_formation.verb_prefix_semantics_common:
-  description: 'Learn the most frequent verb prefixes and their typical semantic contributions (direction, completion, repetition, intensity).'
-  example: 'eiti → išeiti; rašyti → perrašyti'
+morphology.participles.present_active:
+  description: Forming and using present active participles, which act like adjectives describing an ongoing
+    action.
+  example: Mačiau bėgantį vaiką.
   cefr: B1
-morphology.word_formation.diminutives_and_expressive_suffixes:
-  description: 'Recognise and use diminutives and expressive suffixes to add affection, smallness, or evaluative nuance.'
-  example: 'namas → namelis'
+morphology.verbs.aspect_pairs:
+  description: Mastering common imperfective/perfective verb pairs to accurately describe the status of
+    an action.
+  example: Aš visada perku pieną (imperfective), bet šiandien jau nupirkau (perfective).
   cefr: B1
-morphology.word_formation.nominalisations_imas_ymas:
-  description: 'Use common nominalisation patterns (e.g., -imas/-ymas) to turn actions into nouns and build more abstract speech.'
-  example: 'mokyti → mokymas; skaityti → skaitymas'
+morphology.verbs.conditional_mood:
+  description: Forming and using the conditional mood to talk about hypothetical situations, often translated
+    as 'would'.
+  example: Jei turėčiau laiko, keliaučiau po pasaulį.
   cefr: B1
-morphology.word_formation.common_adjective_suffixes:
-  description: 'Use frequent adjective-forming suffixes to expand vocabulary systematically and recognise register/meaning shifts.'
-  example: 'medis → medinis; mokslas → mokslinis'
+morphology.verbs.imperative_mood:
+  description: Forming commands and requests using the imperative mood for both 'tu' and 'jūs'.
+  example: Eik greičiau! Eikite greičiau!
   cefr: B1
-syntax.genitive_of_negation:
-  description: 'Use the genitive of negation: direct objects that are accusative in positive clauses often become genitive under verbal negation.'
-  example: 'Matau draugą. / Nematąu draugo.'
+morphology.verbs.past_iterative:
+  description: Using the past iterative tense with the '-dav-' infix to describe actions that used to
+    happen repeatedly in the past.
+  example: Vaikystėje mes dažnai žaisdavome lauke.
   cefr: B1
-syntax.negative_concord_negative_pronouns:
-  description: 'Use strict negative concord with negative pronouns: negative indefinites typically co-occur with a negated verb.'
-  example: 'Niekas nieko nematė.'
+syntax.impersonal.reikia_reiketi:
+  description: Expressing necessity or need using the impersonal verb 'reikia' followed by the dative
+    case and an infinitive.
+  example: Man reikia eiti namo.
   cefr: B1
-syntax.subordinate_complement_clauses_kad_jog:
-  description: 'Build complement clauses (that-clauses) with kad/jog after verbs of saying, thinking, knowing, and perception.'
-  example: 'Manau, kad jis ateis.'
+syntax.purpose_clauses.kad_plus_conditional:
+  description: Expressing purpose ('in order to') using the conjunction 'kad' followed by a verb in the
+    conditional mood.
+  example: Aš mokausi, kad galėčiau gauti gerą darbą.
   cefr: B1
-syntax.subordinate_adverbial_clauses_time_reason_condition:
-  description: 'Use common adverbial subordinators to express time, cause, and condition without losing agreement and tense control.'
-  example: 'Kai baigsiu, paskambinsiu. / Jei galėsiu, padėsiu.'
+syntax.relative_clauses.kuris_kuri:
+  description: Joining clauses with the relative pronoun 'kuris' (masc.) / 'kuri' (fem.), which must agree
+    with the noun it refers to.
+  example: Tai yra knyga, kurią aš skaitau.
   cefr: B1
-syntax.relative_clauses_kuris:
-  description: 'Form relative clauses with kuris/kurį/kuria… and punctuate them correctly in writing.'
-  example: 'Žmogus, kuris čia gyvena, dirba mokykloje.'
+lexicon_semantics.idioms.common_phrases:
+  description: Understanding and using common idiomatic expressions whose meanings are not literal.
+  example: Jis jaučiasi kaip žuvis vandenyje.
   cefr: B1
-syntax.indirect_questions_in_subordinate_clauses:
-  description: 'Use question words inside subordinate clauses to report questions, uncertainty, or investigation.'
-  example: 'Nežinau, kur jis gyvena.'
+lexicon_semantics.motion_verbs.prefixed:
+  description: Understanding how prefixes like 'į-', 'iš-', 'per-', 'at-' change the direction and meaning
+    of basic motion verbs.
+  example: Jis įėjo į kambarį, o paskui išėjo.
   cefr: B1
-syntax.word_order_information_structure_intro:
-  description: 'Use word order flexibly to highlight topic vs focus (what is known vs what is new), beyond neutral SVO.'
-  example: 'Knygą skaitau aš. (emphasis shift)'
+lexicon_semantics.prepositions.case_government:
+  description: Learning which grammatical case is required after common prepositions (e.g., 'su' + Instrumental,
+    'prie' + Genitive).
+  example: Aš kalbu su draugu prie stalo.
   cefr: B1
-syntax.comparatives_negu_kaip:
-  description: 'Form comparatives and choose common comparative markers (e.g., ‘than’ constructions) to compare people/things clearly.'
-  example: 'Šis kelias trumpesnis negu tas.'
+pragmatics.giving_advice.reiketu_patarti:
+  description: Giving advice politely using the conditional form 'reikėtų' (one should) or verbs like
+    'patarti' (to advise).
+  example: Tau reikėtų daugiau ilsėtis.
   cefr: B1
-syntax.partitive_genitive_and_measure_expressions:
-  description: 'Use partitive/measure-style genitive patterns for quantities, substances, and ‘some of’ readings.'
-  example: 'Duok vandens. / Puodelis arbatos.'
+discourse.connectors.reason_and_result:
+  description: Using subordinate conjunctions like 'nes' (because), 'kad' (that), and 'todėl' (therefore)
+    to link clauses.
+  example: Aš neinu į lauką, nes lyja lietus.
   cefr: B1
-lexicon_semantics.quantifiers_and_partitives:
-  description: 'Use quantifiers and partitives (much/many/a little/a few) and understand how they interact with case and countability.'
-  example: 'daug darbo; mažai laiko; šiek tiek pieno'
-  cefr: B1
-lexicon_semantics.motion_verbs_and_direction_prefixes:
-  description: 'Use core motion verbs and frequent directional meanings created by prefixes (enter/exit/approach/return).'
-  example: 'eiti; ateiti; išeiti; grįžti'
-  cefr: B1
-lexicon_semantics.modal_particles_probability:
-  description: 'Express probability and uncertainty with common lexical markers and understand their pragmatic force.'
-  example: 'Gal ateisiu. / Turbūt vėluoju.'
-  cefr: B1
-pragmatics.requests_and_suggestions_with_modals:
-  description: 'Make polite requests and suggestions by choosing appropriate modal wording and softeners.'
-  example: 'Ar galėtum padėti? / Gal galime pradėti?'
-  cefr: B1
-pragmatics.disagreement_and_softening:
-  description: 'Disagree and negotiate politely using softeners, partial agreement, and hedging strategies.'
-  example: 'Gal ne visai sutinku, bet suprantu.'
-  cefr: B1
-discourse.connectors_contrast_cause_result:
-  description: 'Use discourse connectors to build clear argument structure (contrast, cause, result) in longer turns.'
-  example: 'tačiau; todėl; vis dėlto'
-  cefr: B1
-discourse.reference_tracking_pronouns_and_zero_subjects:
-  description: 'Track participants across sentences using pronouns and optional subject expression, minimising ambiguity.'
-  example: 'Atėjau. Pavargau. (subject implicit)'
-  cefr: B1
-orthography.advanced_comma_rules_relative_parenthetical:
-  description: 'Apply advanced comma rules for relative clauses, parentheticals, and complex clause boundaries in careful writing.'
-  example: 'Knyga, kurią pirkau vakar, buvo brangi.'
+phonology.intonation.pitch_accent:
+  description: Recognising the basic difference between the two pitch accents (acute and circumflex) and
+    how they can distinguish words.
+  example: Kąsti (to bite) vs. kasti (to dig).
   cefr: B2
-orthography.dialogue_and_dash_usage:
-  description: 'Recognise and use common Lithuanian dialogue punctuation conventions (including dashes) in narratives and transcripts.'
-  example: '— Ar eini? — Einu.'
-  cefr: B2
-orthography.foreign_names_spelling_and_inflection:
-  description: 'Handle foreign names in Lithuanian text (original vs adapted spelling) and understand how names can be inflected to fit Lithuanian morphology.'
-  example: 'George’as (in a sentence, with Lithuanian endings)'
-  cefr: B2
-phonology.prosody_dictionary_accents_intro:
-  description: 'Interpret dictionary stress/tone notation (acute, grave, tilde/circumflex) used to mark stress, quantity, and pitch accent distinctions.'
-  example: 'á / ì / ã (dictionary-style stress marks)'
-  cefr: B2
-morphology.adjectives.definite_pronominal_forms:
-  description: 'Use pronominal (‘definite’) adjective forms (long forms) and understand their definiteness/uniqueness/terminology functions.'
-  example: 'raudonas obuolys / raudonasis obuolys'
-  cefr: B2
-morphology.participles.adjectival_active:
-  description: 'Use active participles as adjectives to describe nouns (ongoing vs completed actions) while keeping full agreement.'
-  example: 'skaitantis žmogus; skaitęs žmogus'
-  cefr: B2
-morphology.participles.adjectival_passive:
-  description: 'Use passive participles to describe states and ongoing passive processes; recognise their role in terminology.'
-  example: 'rašomas laiškas; parašytas laiškas'
-  cefr: B2
-morphology.participles.necessity_participle_tinas:
-  description: 'Recognise and use the necessity participle (-tinas) to express ‘to be done / necessary’ meanings in formal style.'
-  example: 'spręstinas klausimas'
-  cefr: B2
-morphology.adverbial_participles.pusdalyvis:
-  description: 'Use pusdalyvis to express a secondary action with the same agent (often ‘while doing X, (I) did Y’).'
-  example: 'Eidamas namo, sutikau draugą.'
+morphology.adjectives.definite_vs_indefinite:
+  description: Distinguishing between the indefinite (e.g., 'geras') and definite (e.g., 'gerasis') forms
+    of adjectives, where the definite form specifies a particular item.
+  example: Geras žmogus padėjo, bet gerasis žmogus buvo mano brolis.
   cefr: B2
 morphology.adverbial_participles.padalyvis:
-  description: 'Use padalyvis to express a secondary action where the clause subject is typically not the agent of that action.'
-  example: 'Einant namo, pradėjo lyti.'
+  description: Using impersonal adverbial participles (-ant, -us) to form subordinate clauses of time,
+    cause, or condition.
+  example: Saulei tekant, paukščiai pradeda čiulbėti.
   cefr: B2
-morphology.adverbial_participles.būdinys:
-  description: 'Recognise būdinys forms used to intensify or reinforce the meaning of a verb in expressive style.'
-  example: 'Šaukte šaukė.'
+morphology.adverbial_participles.pusdalyvis:
+  description: Using the gerund (pusdalyvis), ending in -damas/-dama, to describe a simultaneous action
+    performed by the subject of the main verb.
+  example: Eidamas namo, aš klausiausi muzikos.
   cefr: B2
-syntax.passive_voice_būti_plus_participle:
-  description: 'Form the analytic passive with būti + passive participle; choose participle type for ‘being done’ vs ‘done’ readings.'
-  example: 'Knyga yra skaitoma. / Knyga yra perskaityta.'
+morphology.nouns.irregular_declensions:
+  description: Learning the declension patterns of common irregular nouns like 'šuo' (dog) or 'duktė'
+    (daughter).
+  example: Aš vedžioju savo šunį parke.
   cefr: B2
-syntax.impersonal_passive_ma_ta:
-  description: 'Use the -ma/-ta impersonal construction to express actions without a specific subject (‘people/one do…’, prohibitions, general statements).'
-  example: 'Čia nerūkoma. / Čia kalbama lietuviškai.'
+morphology.participles.necessity_butinasis:
+  description: Using the participle of necessity, ending in '-tinas', to express that something must or
+    should be done.
+  example: Tai yra skaitytina knyga.
   cefr: B2
-syntax.agent_in_passive_genitive:
-  description: 'Express the agent in passive-like constructions with a genitive phrase when needed, and know when active is preferred stylistically.'
-  example: 'Knyga yra mokytojo skaitoma.'
+morphology.verbs.reflexive_nuances:
+  description: Understanding the varied meanings of reflexive verbs, which can express reciprocal, passive,
+    or intransitive actions.
+  example: Mes susitikome mieste. (reciprocal)
   cefr: B2
-syntax.nonfinite_clauses_infinitive_and_case_patterns:
-  description: 'Handle infinitive and non-finite complement patterns where case and word order may differ from simple finite clauses.'
-  example: 'Noriu skaityti knygą.'
+syntax.clauses.concessive:
+  description: Expressing concession or contrast using conjunctions like 'nors' (although) and phrases
+    like 'vis tiek' (still, anyway).
+  example: Nors lijo, mes vis tiek ėjome pasivaikščioti.
   cefr: B2
-lexicon_semantics.sentence_particles_gi_juk_tik_net:
-  description: 'Use frequent Lithuanian sentence/focus particles to manage shared knowledge, emphasis, limitation, and ‘even’ readings.'
-  example: 'Juk sakiau! / Tik minutę. / Net aš supratau.'
+syntax.impersonal.passive_voice:
+  description: Constructing the passive voice using the verb 'būti' (to be) plus a past passive participle.
+  example: Namas buvo pastatytas pernai.
   cefr: B2
-lexicon_semantics.focus_particles_tik_and_net:
-  description: 'Control scope and meaning differences between ‘only’ and ‘even’ type particles (often subtle but discourse-critical).'
-  example: 'Tik jis atėjo. / Net jis atėjo.'
+syntax.reported_speech.netiesiogine_kalba:
+  description: Reporting what someone said indirectly, which often involves changing the verb mood to
+    the conditional.
+  example: Jis sakė, kad ateitų vėliau.
   cefr: B2
-pragmatics.register_choices_formal_informal_style:
-  description: 'Choose wording and grammar appropriate to register (casual chat vs formal email; direct vs mitigated requests).'
-  example: 'Paduok druską. / Ar galėtumėte paduoti druską?'
+syntax.subordinate_clauses.complex:
+  description: Constructing and understanding complex sentences with multiple levels of subordinate clauses.
+  example: Žmogus, kuris gyvena name, esančiame prie upės, sakė, kad matė keistą šviesą.
   cefr: B2
-discourse.discourse_markers_nu_na_va_tai_va:
-  description: 'Recognise and use high-frequency discourse markers for stance, transitions, repair, and topic management.'
-  example: 'Na, nežinau. / Nu gerai. / Tai va.'
+lexicon_semantics.abstract_nouns.suffixes:
+  description: Forming abstract nouns from other words using common suffixes like '-umas', '-ybė', and
+    '-imas'.
+  example: Laisvė ir grožis yra svarbios vertybės.
   cefr: B2
-discourse.text_structuring_markers:
-  description: 'Structure longer explanations with sequencing markers and paragraph-level organisation cues.'
-  example: 'Pirmiausia… antra… galiausiai…'
+lexicon_semantics.collocations.verb_noun:
+  description: Learning common verb-noun pairings that may not translate directly from English, such as
+    'laikyti egzaminą' (to take an exam).
+  example: Rytoj aš laikysiu svarbų egzaminą.
   cefr: B2
-phonology.prosody_pitch_accent_acute_vs_circumflex:
-  description: 'Understand Lithuanian pitch accent as a contrast on heavy syllables (acute vs circumflex), mainly visible in dictionaries and careful descriptions.'
-  example: 'káltas vs kal̃tas (dictionary accent contrast)'
+lexicon_semantics.verbal_prefixes.aspect_and_meaning:
+  description: Analysing how a wide range of prefixes not only make verbs perfective but also add specific
+    nuances of meaning.
+  example: Jis parašė laišką (wrote), bet prirašė klaidų (added mistakes while writing).
+  cefr: B2
+pragmatics.formality.register:
+  description: Distinguishing between formal, neutral, and informal registers in both spoken and written
+    Lithuanian.
+  example: Sveiki, gerbiamas pone. (Formal) vs. Labas, Jonai! (Informal)
+  cefr: B2
+pragmatics.hedging.softening_language:
+  description: Using phrases, modal verbs, and the conditional mood to soften statements, express uncertainty,
+    or be more polite.
+  example: Man atrodo, kad galbūt tai nėra geriausia idėja.
+  cefr: B2
+discourse.cohesion.anaphoric_reference:
+  description: Using pronouns and other linguistic devices to refer back to people or things mentioned
+    earlier in a text.
+  example: Pamačiau katiną. Jis buvo juodas.
+  cefr: B2
+discourse.emphasis.word_order:
+  description: Manipulating word order consciously for stylistic effect, such as fronting an object for
+    emphasis.
+  example: Šią knygą aš jau skaičiau tris kartus.
+  cefr: B2
+phonology.intonation.contrastive_stress:
+  description: Using sentence stress and intonation to highlight contrast, correct misinformation, or
+    place special focus on a word.
+  example: Aš noriu RAUDONO, o ne mėlyno megztinio.
   cefr: C1
-phonology.prosody_stress_classes_fixed_vs_mobile:
-  description: 'Learn major stress mobility patterns (fixed vs mobile accentuation classes) that affect inflection and word families.'
-  example: 'mokytojas (stress pattern may shift across forms; learn class-based patterns)'
+morphology.diminutives.multiple_degrees:
+  description: Understanding how multiple diminutive suffixes can be stacked to express fine gradations
+    of affection or size.
+  example: Mano mažas sūnelis žaidžia su mažu paukšteliuku.
   cefr: C1
-morphology.accentuation_in_inflection:
-  description: 'Track how inflection can trigger stress shift and interact with vowel length and tonal marking in advanced vocabulary.'
-  example: '3rd person vs 1st/2nd person stress shift in some past forms (learn through paradigms)'
+morphology.dual_number.vestiges:
+  description: Recognising the archaic dual number, which survives in some pronouns (e.g., 'mudu' - we
+    two, 'judu' - you two) and dialects.
+  example: Mudu su broliu eisime žvejoti.
   cefr: C1
-morphology.verb.indirect_mood_evidential:
-  description: 'Use the indirect mood (participial speech) to signal reported information, inference, or narrative style, and recognise its tense system.'
-  example: 'Jis esąs pavargęs.'
+morphology.participles.attributive_vs_predicative:
+  description: Understanding the syntactic and semantic differences when a participle is used directly
+    before a noun (attributive) versus after a verb like 'būti' (predicative).
+  example: Verkiantis vaikas (attributive) vs. Vaikas yra verkiantis (predicative).
   cefr: C1
-morphology.verb.inchoative_tenses:
-  description: 'Recognise inchoative periphrastic tenses (with būti + be- participle) and their aspectual meaning (‘be starting/continuing to…’ in narrative style).'
-  example: 'Buvau beskaitąs, kai paskambino.'
+morphology.supine.purpose_construction:
+  description: Using the rare supine form of the verb (ending in '-tų') after a verb of motion to express
+    purpose.
+  example: Jie išėjo grybautų.
   cefr: C1
-syntax.advanced_word_order_focus_and_scrambling:
-  description: 'Use scrambling and clause-peripheral placement to encode focus, contrast, and discourse relations without changing core grammatical roles.'
-  example: 'Šiandien knygą skaitau aš, ne tu.'
+syntax.ellipsis.contextual_omission:
+  description: Recognising contexts, especially in dialogue, where parts of a sentence are grammatically
+    omitted because they are understood.
+  example: – Ar eisi į kiną? – Eisiu.
   cefr: C1
-lexicon_semantics.sentence_particles_system_and_scope:
-  description: 'Analyse particles as a system (scope, position, interaction with negation and focus) to interpret stance and presuppositions reliably.'
-  example: 'Juk gi tu žinai. / Tai tik juokas.'
+syntax.inversion.stylistic:
+  description: Using non-standard word order, such as verb-subject inversion, for literary or rhetorical
+    effect.
+  example: Atėjo žiema.
   cefr: C1
-discourse.advanced_marker_combinations_and_pragmatic_nuance:
-  description: 'Interpret combinations of discourse markers as signals of segment relations (contrast, continuation, repair) and speaker attitude.'
-  example: 'Tai va, tada dabar…'
+syntax.participles.absolute_constructions:
+  description: Using adverbial participles in dative absolute constructions, where the participle's subject
+    is different from the main clause's subject.
+  example: Jam bemiegant, suskambo telefonas.
   cefr: C1
-discourse.genre_conventions_official_and_academic_style:
-  description: 'Write and parse official/academic Lithuanian with genre conventions (terminology, formality, dense clause structure).'
-  example: 'Prašome pateikti prašymą raštu.'
+lexicon_semantics.loanwords.adaptation:
+  description: Recognising how words borrowed from other languages are adapted to fit Lithuanian phonology
+    and morphology.
+  example: Kompjuteris, futbolas, pica.
   cefr: C1
-pragmatics.address_switching_and_impoliteness_strategies:
-  description: 'Understand that switching between tu and jūs can signal relationship changes and can function strategically (politeness or impoliteness).'
-  example: 'Gal pereikime prie ‘tu’?'
+lexicon_semantics.polysemy.subtle_meanings:
+  description: Differentiating between the subtle shades of meaning in words that have multiple, related
+    definitions.
+  example: Laisva vieta (free seat) vs. laisvas žmogus (free person).
   cefr: C1
-orthography.dictionary_stress_and_tone_marks:
-  description: 'Read accent marks in dictionaries and teaching materials (acute/grave/tilde) for stress, quantity, and tone, even though they are not normally written.'
-  example: 'á / ì / ã (used in dictionaries, not everyday spelling)'
+pragmatics.euphemisms.cultural_norms:
+  description: Understanding culturally appropriate euphemisms and indirect ways of speaking about sensitive
+    topics.
+  example: Jis iškeliavo anapilin. (He passed away.)
   cefr: C1
-orthography.punctuation_colon_semicolon_parentheses_style:
-  description: 'Use higher-level punctuation (colon, semicolon, parentheses) to structure dense written Lithuanian clearly.'
-  example: 'Yra trys dalys: įžanga, dėstymas, išvada.'
+pragmatics.irony_sarcasm.linguistic_cues:
+  description: Identifying the linguistic and intonational cues that signal irony or sarcasm in spoken
+    and written language.
+  example: Na, tiesiog puikus oras pasivaikščioti! (sakoma per pūgą)
   cefr: C1
-morphology.dual_number_relics_and_dialect_usage:
-  description: 'Recognise relic dual forms and dialectal dual usage as part of advanced competence and exposure to non-standard varieties.'
-  example: 'du; abu (dual-related remnants in the standard language)'
+discourse.information_flow.fronting_and_postponing:
+  description: Analysing how moving elements to the beginning (fronting) or end (postponing) of a sentence
+    affects focus and information flow.
+  example: Būtent Vilniuje aš noriu gyventi.
+  cefr: C1
+discourse.topic_comment.structure:
+  description: Analysing sentences based on their information structure, identifying the topic (known
+    information) and the comment (new information).
+  example: Apie šį filmą (topic), aš girdėjau daug gerų atsiliepimų (comment).
+  cefr: C1
+phonology.dialectal_variation.aukstaitiu_zemaitiu:
+  description: Recognising the main phonological and lexical differences between the two major Lithuanian
+    dialects, Aukštaitian (Highland) and Žemaitian (Lowland/Samogitian).
+  example: Aukštaičių 'duona' yra žemaičių 'douna'.
   cefr: C2
-phonology.dialectal_pronunciation_variation:
-  description: 'Understand that pronunciation can vary across Lithuanian dialect areas; learn to recognise major differences without losing comprehension.'
-  example: 'Tarimas gali skirtis pagal regioną (tarmių įtaka).'
+morphology.archaisms.literary_forms:
+  description: Recognising archaic grammatical forms and vocabulary that may be encountered in older literature
+    or used for stylistic effect.
+  example: Bernelis prajojo pro šalį.
   cefr: C2
-orthography.historical_standardisation_and_spelling_changes:
-  description: 'Know key facts about Lithuanian orthographic standardisation and older spelling practices to read historical texts and understand modern norms.'
-  example: 'senesni rašybos variantai (istoriniai tekstai)'
+morphology.derivational.productivity:
+  description: Analysing the productive rules of word formation, including how prefixes, suffixes, and
+    compounding are used to create new words.
+  example: Iš 'dirbti' (to work) kyla 'darbas', 'darbuotojas', 'dirbtuvė', 'bendradarbiauti'.
   cefr: C2
-lexicon_semantics.dialect_and_slang_wordstock:
-  description: 'Handle dialect vocabulary, slang, and sociolectal choices; learn how these affect meaning, politeness, and identity.'
-  example: 'Šnekamoji kalba vs norminė kalba (žodyno skirtumai).'
+syntax.complex_participle_clauses.sakinio_dalys:
+  description: Analysing complex sentences where entire clauses, acting as subjects or objects, are constructed
+    using participles.
+  example: Išėjusieji iš salės praleido svarbiausią dalį.
   cefr: C2
-discourse.rhetorical_devices_idioms_and_register:
-  description: 'Interpret rhetorical devices, idioms, and register-driven stylistic choices in persuasive, literary, and humorous texts.'
-  example: 'Tai buvo tik lašas jūroje. (idiomatic style)'
+syntax.non_finite_clauses.advanced:
+  description: Mastering the full syntactic range of non-finite verb forms (infinitives, participles,
+    gerunds) in constructing sophisticated sentences.
+  example: Norėti – tai dar nereiškia galėti.
+  cefr: C2
+lexicon_semantics.etymology.word_origins:
+  description: Developing an understanding of the Indo-European roots of the native Lithuanian lexicon
+    and the history of its vocabulary.
+  example: Žodis 'avis' yra giminingas lotynų 'ovis' ir sanskrito 'avis'.
+  cefr: C2
+lexicon_semantics.neologisms.word_creation:
+  description: Understanding the processes by which new words (neologisms) are coined, often from native
+    roots, and become accepted into the standard language.
+  example: Žodis 'mįslainis' buvo pasiūlytas kaip lietuviškas atitikmuo 'krosvordui'.
+  cefr: C2
+pragmatics.implicature.reading_between_lines:
+  description: Inferring meaning that is implied but not explicitly stated (implicature) based on context
+    and conversational maxims.
+  example: – Ar tau patiko filmas? – Na, aktoriai buvo geri.
+  cefr: C2
+discourse.genre_analysis.text_types:
+  description: Differentiating and analysing the specific linguistic conventions, vocabulary, and structures
+    of various text genres like legal documents, academic articles, and journalism.
+  example: Teisiniame tekste vartojami terminai, tokie kaip 'ieškovas' ir 'atsakovas'.
+  cefr: C2
+discourse.rhetorical_devices.stylistics:
+  description: Identifying and analysing common rhetorical devices such as metaphor, metonymy, and parallelism
+    in literary and persuasive texts.
+  example: Jo širdis – akmuo.
   cefr: C2

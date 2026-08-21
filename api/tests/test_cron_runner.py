@@ -14,7 +14,7 @@ def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
     assert job.params.get("topics") == ["Vocab A1 - Nouns"]
 
 
-def test_grammar_catalog_job_is_disabled_until_pairs_are_set():
+def test_grammar_catalog_job_is_disabled_by_default():
     job = next(j for j in load_cron_config().jobs if j.id == "grammar_catalog")
     assert job.enabled is False
     assert job.schedule == "0 3 * * 0"

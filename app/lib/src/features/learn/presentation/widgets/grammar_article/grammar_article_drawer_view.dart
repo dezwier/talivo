@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_actions_bar.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_heading.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_markdown.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_meta_chips.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_lemma_carousel.dart';
@@ -32,6 +33,7 @@ class GrammarArticleDrawerView extends StatefulWidget {
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
   final ScrollController? scrollController;
+
   /// Sheet chrome (handle, top radius) vs full-page scroll in nested [Navigator] route.
   final bool isInlineNavigator;
   final GrammarCatalogFeature? nextFeature;
@@ -94,23 +96,17 @@ class _GrammarArticleDrawerViewState extends State<GrammarArticleDrawerView> {
           nativeLanguageCode: widget.nativeLanguageCode,
         ),
         const SizedBox(height: 22),
-        Text(
-          widget.article.title,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w900,
+        GrammarArticleHeading(
+          title: widget.article.headingTitle(widget.feature),
+          description: widget.article.description,
+          hasBody: widget.article.hasBody,
+        ),
+        if (widget.article.hasBody) ...[
+          const SizedBox(height: 10),
+          GrammarArticleMarkdownBody(
+            data: widget.article.text,
           ),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          widget.article.description,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 10),
-        GrammarArticleMarkdownBody(
-          data: widget.article.text,
-        ),
+        ],
         GrammarArticleActionsBar(
           article: widget.article,
           feature: widget.feature,
@@ -177,8 +173,8 @@ class _GrammarArticleDrawerViewState extends State<GrammarArticleDrawerView> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: theme.colorScheme.onSurface
-                            .withValues(alpha: 0.3),
+                        color:
+                            theme.colorScheme.onSurface.withValues(alpha: 0.3),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),

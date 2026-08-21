@@ -160,7 +160,7 @@ class GrammarCatalogGroupCard extends StatelessWidget {
                     cefr: group.items[i].cefr,
                     showCategoryIcon: groupBy == GrammarCatalogGroupBy.cefr,
                     step: group.items[i].step,
-                    title: group.items[i].articleTitle,
+                    title: group.items[i].displayTitle,
                     description: group.items[i].articleDescription,
                     isRead: group.items[i].articleRead,
                   ),

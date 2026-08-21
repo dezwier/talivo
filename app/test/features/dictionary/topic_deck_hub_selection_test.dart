@@ -25,13 +25,13 @@ void main() {
   group('TopicDeckHubSelection', () {
     const hubIds = {1, 2, 3};
 
-    test('All is selected when every hub deck is on and no-topic cards are included',
+    test(
+        'All is selected when every hub deck is on, and individual decks are not highlighted',
         () {
       expect(
         TopicDeckHubSelection.isAllSelected(
           selectedTopicIds: hubIds,
           hubTopicIds: hubIds,
-          showLemmasWithoutTopic: true,
         ),
         isTrue,
       );
@@ -39,7 +39,6 @@ void main() {
         TopicDeckHubSelection.highlightedTopicIds(
           selectedTopicIds: hubIds,
           hubTopicIds: hubIds,
-          showLemmasWithoutTopic: true,
         ),
         isEmpty,
       );
@@ -50,7 +49,6 @@ void main() {
         TopicDeckHubSelection.isAllSelected(
           selectedTopicIds: const {},
           hubTopicIds: const {},
-          showLemmasWithoutTopic: true,
         ),
         isTrue,
       );
@@ -61,7 +59,6 @@ void main() {
         TopicDeckHubSelection.isAllSelected(
           selectedTopicIds: const {2},
           hubTopicIds: hubIds,
-          showLemmasWithoutTopic: false,
         ),
         isFalse,
       );
@@ -69,7 +66,6 @@ void main() {
         TopicDeckHubSelection.highlightedTopicIds(
           selectedTopicIds: const {2},
           hubTopicIds: hubIds,
-          showLemmasWithoutTopic: false,
         ),
         {2},
       );
@@ -77,7 +73,8 @@ void main() {
 
     test('personal hub topics exclude unfollowed public catalogs', () {
       const userId = 10;
-      final owned = _topic(id: 1, createdByUserId: userId, userTopicOwner: true);
+      final owned =
+          _topic(id: 1, createdByUserId: userId, userTopicOwner: true);
       final shared = _topic(
         id: 2,
         createdByUserId: 99,

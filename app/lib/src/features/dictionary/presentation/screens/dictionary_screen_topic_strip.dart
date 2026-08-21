@@ -7,12 +7,10 @@ extension _DictionaryScreenTopicStrip on DictionaryScreenState {
     final allSelected = TopicDeckHubSelection.isAllSelected(
       selectedTopicIds: _controller.selectedTopicIds,
       hubTopicIds: hubIds,
-      showLemmasWithoutTopic: _controller.showLemmasWithoutTopic,
     );
     final highlighted = TopicDeckHubSelection.highlightedTopicIds(
       selectedTopicIds: _controller.selectedTopicIds,
       hubTopicIds: hubIds,
-      showLemmasWithoutTopic: _controller.showLemmasWithoutTopic,
     );
     final isLoggedIn = _controller.currentUser != null;
     final isOnline =
@@ -38,28 +36,43 @@ extension _DictionaryScreenTopicStrip on DictionaryScreenState {
           onPressed: _toggleCardsFlashcardTestingMode,
         ),
     ];
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: TopicDeckChipsRow(
-        titleKey: _topicDecksTitleKey,
-        topics: hubTopics,
-        selectedTopicIds: highlighted,
-        isLoading: _isLoadingTopics,
-        enabled: isLoggedIn,
-        titleActions: titleActions,
-        leadingBuilder: (width, height) {
-          return TopicDeckAllTile(
-            label: l10n.cardsAllDecks,
-            selected: allSelected,
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 2, 8, 16),
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: colorScheme.outline.withValues(alpha: 0.22),
+            ),
+          ),
+          TopicDeckChipsRow(
+            titleKey: _topicDecksTitleKey,
+            topics: hubTopics,
+            selectedTopicIds: highlighted,
+            isLoading: _isLoadingTopics,
             enabled: isLoggedIn,
-            width: width,
-            height: height,
-            onPressed: () => _selectAllTopicDecks(hubIds),
-          );
-        },
-        onTopicPressed: _selectSingleTopicDeck,
-        onTopicLongPressed: _openHubTopicDrawer,
-        onManagePressed: _openManageTopicDecks,
+            titleActions: titleActions,
+            leadingBuilder: (width, height) {
+              return TopicDeckAllTile(
+                label: l10n.cardsAllDecks,
+                selected: allSelected,
+                enabled: isLoggedIn,
+                width: width,
+                height: height,
+                onPressed: () => _selectAllTopicDecks(hubIds),
+              );
+            },
+            onTopicPressed: _selectSingleTopicDeck,
+            onTopicLongPressed: _openHubTopicDrawer,
+            onManagePressed: _openManageTopicDecks,
+          ),
+        ],
       ),
     );
   }

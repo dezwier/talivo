@@ -1,6 +1,24 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 
+/// Title-case the last dotted YAML name segment when no LLM title exists.
+String grammarCatalogFallbackTitle(String featureName) {
+  final parts = [
+    for (final part in featureName.split('.'))
+      if (part.trim().isNotEmpty)
+        part.trim().replaceAll(RegExp(r'[_-]+'), ' ').trim(),
+  ].where((part) => part.isNotEmpty).toList();
+  if (parts.isEmpty) return '';
+  return parts.last
+      .split(RegExp(r'\s+'))
+      .map((word) {
+        if (word.isEmpty) return word;
+        final lower = word.toLowerCase();
+        return '${lower[0].toUpperCase()}${lower.substring(1)}';
+      })
+      .join(' ');
+}
+
 /// One language-features catalog feature (e.g. YAML entry), returned from `/grammar-catalog`.
 class GrammarCatalogFeature {
   GrammarCatalogFeature({
@@ -24,6 +42,13 @@ class GrammarCatalogFeature {
   final int? step;
   final bool articleRead;
   final bool articleFavorite;
+
+  /// LLM article title when present; otherwise a readable YAML name.
+  String get displayTitle {
+    final titled = articleTitle.trim();
+    if (titled.isNotEmpty) return titled;
+    return grammarCatalogFallbackTitle(name);
+  }
 
   factory GrammarCatalogFeature.fromJson(Map<String, dynamic> json) {
     return GrammarCatalogFeature(
@@ -131,6 +156,42 @@ class GrammarArticle {
       totalReadSeconds: (json['total_read_seconds'] as int?) ?? 0,
       articleRead: json['article_read'] as bool? ?? false,
     );
+  }
+
+  /// Catalog metadata when the LLM article body has not been written yet.
+  factory GrammarArticle.fromFeature(GrammarCatalogFeature feature) {
+    return GrammarArticle(
+      id: feature.id,
+      title: feature.displayTitle,
+      description: feature.articleDescription,
+      text: '',
+    );
+  }
+
+  bool get hasBody => text.trim().isNotEmpty;
+
+  GrammarArticle withFeatureFallback(GrammarCatalogFeature? feature) {
+    if (feature == null) return this;
+    final nextTitle = title.isNotEmpty ? title : feature.displayTitle;
+    final nextDescription =
+        description.isNotEmpty ? description : feature.articleDescription;
+    final nextId = id > 0 ? id : feature.id;
+    if (nextTitle == title && nextDescription == description && nextId == id) {
+      return this;
+    }
+    return GrammarArticle(
+      id: nextId,
+      title: nextTitle,
+      description: nextDescription,
+      text: text,
+      totalReadSeconds: totalReadSeconds,
+      articleRead: articleRead,
+    );
+  }
+
+  String headingTitle(GrammarCatalogFeature? feature) {
+    if (title.trim().isNotEmpty) return title.trim();
+    return feature?.displayTitle ?? '';
   }
 }
 

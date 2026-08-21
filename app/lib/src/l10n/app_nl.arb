@@ -541,9 +541,9 @@
   "learnLearningCards": "Lerend",
   "learnNewCards": "Nieuw",
   "learnCardsPerBinTitle": "Kaart en bakken",
-  "learnStartNewCards": "Nieuwe kaarten leren",
-  "learnStartPracticeLearnedCards": "Geleerde kaarten oefenen",
-  "learnStartReviewDueCards": "Te herhalen kaarten",
+  "learnStartNewCards": "Leren",
+  "learnStartPracticeLearnedCards": "Oefenen",
+  "learnStartReviewDueCards": "Herhalen",
   "@learnStartNewCardsSmallPrint": {
     "placeholders": {
       "cardsToLearn": {
@@ -561,6 +561,7 @@
   },
   "learnStartPracticeLearnedCardsSmallPrint": "Vrij oefenen met {count} blauwe kaarten",
   "learnStartReviewDueCardsSmallPrint": "Retentietest op vaste herhaaltijden",
+  "learnStartCreateCardsSmallPrint": "Maak flitskaarten van je foto's en bijschriften",
   "learnFinishLesson": "Les afronden",
   "learnSwipeForgot": "Ik wist het niet",
   "learnSwipeKnow": "Ik weet het",
@@ -569,6 +570,15 @@
   "guideScreenDescription": "Korte artikelen over klanken, schrift, grammatica, betekenis en taalgebruik.",
   "courseScreenDescription": "Volg het CEFR-pad en lees artikelen stap voor stap. Open wanneer je wilt de catalogus om vrij te bladeren.",
   "courseOpenCatalog": "Catalogus",
+  "courseContinue": "Doorgaan",
+  "courseCategoryBasics": "De basis",
+  "courseCategoryLetters": "De letters",
+  "courseCategorySounds": "De klanken",
+  "courseCategoryWords": "De woorden",
+  "courseCategorySentences": "De zinnen",
+  "courseCategoryMeaning": "De betekenis",
+  "courseCategoryContext": "De context",
+  "courseCategoryConversations": "Het gesprek",
   "courseLevelLocked": "Rond {level} af om {nextLevel} te ontgrendelen",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Nog geen artikelen voor deze taal.",
@@ -977,6 +987,7 @@
       }
     }
   },
+  "grammarArticleScheduledNotice": "Dit artikel wordt nog geschreven. Kom over een paar dagen terug.",
   "offlineReconnectToContinue": "Maak opnieuw verbinding om door te gaan.",
   "offlineReconnectAndRetry": "Maak opnieuw verbinding en probeer opnieuw.",
   "offlinePlaceholderTitle": "Geen verbinding",

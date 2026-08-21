@@ -125,7 +125,8 @@ class GrammarCatalogWideArticlePanel extends StatelessWidget {
                                 ),
                                 label: Text(feat?.cefr ?? ''),
                                 backgroundColor: cefrBg,
-                                labelStyle: theme.textTheme.labelSmall?.copyWith(
+                                labelStyle:
+                                    theme.textTheme.labelSmall?.copyWith(
                                   color: cefrOnBg,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -144,23 +145,17 @@ class GrammarCatalogWideArticlePanel extends StatelessWidget {
                           nativeLanguageCode: nativeLanguageCode,
                         ),
                         const SizedBox(height: 10),
-                        Text(
-                          art.title,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w900,
+                        GrammarArticleHeading(
+                          title: art.headingTitle(feat),
+                          description: art.description,
+                          hasBody: art.hasBody,
+                        ),
+                        if (art.hasBody) ...[
+                          const SizedBox(height: 10),
+                          GrammarArticleMarkdownBody(
+                            data: art.text,
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          art.description,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        GrammarArticleMarkdownBody(
-                          data: art.text,
-                        ),
+                        ],
                         GrammarArticleActionsBar(
                           article: art,
                           feature: feat,
@@ -182,7 +177,7 @@ class GrammarCatalogWideArticlePanel extends StatelessWidget {
                 ),
               ],
             );
-            if (art.id <= 0) {
+            if (art.id <= 0 || !art.hasBody) {
               return wideArticleColumn;
             }
             return GrammarArticleReadHost(

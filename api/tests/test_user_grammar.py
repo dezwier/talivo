@@ -241,3 +241,39 @@ def test_reading_stop_creates_duration_event(client: TestClient, test_user: tupl
         assert len(events) == 1
         assert events[0].duration_seconds >= 100
         assert events[0].learning_language == "en"
+
+
+def test_get_article_without_body_returns_catalog_metadata(
+    client: TestClient, test_user: tuple
+):
+    _, headers = test_user
+    with Session(engine) as session:
+        if session.exec(select(Language).where(Language.code == "en")).first() is None:
+            session.add(Language(code="en", name="English (British)"))
+            session.flush()
+        gc = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="en",
+            name="g.pending.feature",
+            description="YAML native blurb about this feature.",
+            example="e",
+            cefr="A1",
+            step=2,
+        )
+        session.add(gc)
+        session.commit()
+        session.refresh(gc)
+        cid = int(gc.id)
+
+    r = client.get(
+        f"/api/v1/grammar-catalog/{cid}/article",
+        params={"language_code": "en"},
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["id"] == cid
+    assert data["title"] == "Feature"
+    assert data["description"] == "YAML native blurb about this feature."
+    assert data["text"] == ""
+    assert data["article_read"] is False

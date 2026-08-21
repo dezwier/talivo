@@ -16,15 +16,38 @@ from app.services.admin_analytics_service.grammar import get_grammar_lemma_dimen
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
+    order_pairs_by_busyness,
     parse_grammar_pair_stem,
+    rank_pairs_by_busyness,
 )
 from app.services.lemma_response_service import attach_grammar_tags
+from app.services.grammar_catalog_service.helpers import feature_name_fallback_title
+
+
+def test_feature_name_fallback_title_uses_leaf_segment():
+    assert (
+        feature_name_fallback_title("phonology.consonants.palatalization_basics")
+        == "Palatalization Basics"
+    )
+    assert feature_name_fallback_title("morphology.articles") == "Articles"
+    assert feature_name_fallback_title("") == ""
 
 
 def _ensure_lang(session: Session, code: str, name: str) -> None:
     if session.get(Language, code) is None:
         session.add(Language(code=code, name=name))
         session.flush()
+
+
+def test_order_pairs_by_busyness_user_counts_only():
+    en_it = GrammarPair(native="en", learning="it")
+    nl_it = GrammarPair(native="nl", learning="it")
+    jp_it = GrammarPair(native="jp", learning="it")
+    ordered = order_pairs_by_busyness(
+        [en_it, nl_it, jp_it],
+        user_counts={"nl-it": 5, "en-it": 1, "jp-it": 0},
+    )
+    assert [p.stem for p in ordered] == ["nl-it", "en-it", "jp-it"]
 
 
 def test_parse_grammar_pair_stem_accepts_native_learning():
@@ -171,6 +194,82 @@ def test_dictionary_badges_skip_tags_for_other_native(client, test_user):
 
     assert [t.title for t in en_tags] == ["English articles"]
     assert [t.title for t in nl_tags] == ["Nederlandse lidwoorden"]
+
+
+def test_fetch_features_orders_busiest_pair_then_step_ascending(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.pair.user_counts_by_pair",
+        lambda _session: {"nl-it": 5, "en-it": 1},
+    )
+    with Session(engine) as session:
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        low = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="syntax.low",
+            description="d",
+            example="e",
+            cefr="A1",
+            step=1,
+        )
+        high = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="syntax.high",
+            description="d",
+            example="e",
+            cefr="C1",
+            step=9,
+        )
+        missing = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="syntax.missing",
+            description="d",
+            example="e",
+            cefr="A1",
+            step=None,
+        )
+        other_high = GrammarCatalog(
+            native_language_code="nl",
+            learning_language_code="it",
+            name="syntax.nl.high",
+            description="d",
+            example="e",
+            cefr="A1",
+            step=4,
+        )
+        other_low = GrammarCatalog(
+            native_language_code="nl",
+            learning_language_code="it",
+            name="syntax.nl.low",
+            description="d",
+            example="e",
+            cefr="A1",
+            step=2,
+        )
+        session.add_all([low, high, missing, other_high, other_low])
+        session.commit()
+
+        features = grammar_articles._fetch_features(
+            session,
+            pairs=rank_pairs_by_busyness(
+                session,
+                [
+                    GrammarPair(native="en", learning="it"),
+                    GrammarPair(native="nl", learning="it"),
+                ],
+            ),
+        )
+
+    assert [f["name"] for f in features] == [
+        "syntax.nl.low",
+        "syntax.nl.high",
+        "syntax.low",
+        "syntax.high",
+        "syntax.missing",
+    ]
 
 
 def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch):

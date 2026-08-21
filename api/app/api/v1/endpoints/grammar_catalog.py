@@ -23,6 +23,10 @@ from app.services.grammar_catalog_service import (
     build_grammar_catalog_list_response,
     build_tagged_lemmas_response,
 )
+from app.services.grammar_catalog_service.helpers import (
+    feature_article_description,
+    feature_article_title,
+)
 from app.services.lemma_service import validate_language_codes
 from app.services.user_grammar_service import (
     article_read_from_row,
@@ -208,16 +212,16 @@ async def get_grammar_article(
     session: Session = Depends(get_session),
     current_user: User | None = Depends(get_current_user_optional),
 ):
-    """Fetch the article for a grammar catalog feature. Response id is the catalog id."""
+    """Fetch the article for a grammar catalog feature. Response id is the catalog id.
+
+    Catalog rows without LLM article text still return title/description
+    (YAML description when the article blurb is empty) and an empty body.
+    """
     code = language_code.strip().lower()
     validate_language_codes(session, [code])
 
     catalog = session.get(GrammarCatalog, grammar_catalog_id)
-    if (
-        catalog is None
-        or not catalog_has_article(catalog)
-        or str(catalog.native_language_code or "").strip().lower() != code
-    ):
+    if catalog is None or str(catalog.native_language_code or "").strip().lower() != code:
         raise HTTPException(status_code=404, detail="Grammar article not found")
 
     total_read = 0
@@ -235,9 +239,9 @@ async def get_grammar_article(
 
     return GrammarArticleResponse(
         id=int(catalog.id) if catalog.id is not None else 0,
-        title=str(catalog.title or ""),
-        description=str(catalog.article_description or catalog.description or ""),
-        text=str(catalog.text or ""),
+        title=feature_article_title(catalog),
+        description=feature_article_description(catalog),
+        text=str(catalog.text or "").strip(),
         total_read_seconds=total_read,
         article_read=read_flag,
     )
