@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_read_host.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
 
 class GrammarCatalogWideArticlePanel extends StatelessWidget {
   const GrammarCatalogWideArticlePanel({
@@ -54,7 +55,38 @@ class GrammarCatalogWideArticlePanel extends StatelessWidget {
         child: Builder(
           builder: (context) {
             if (isLoadingArticle && article == null) {
-              return const Center(child: CircularProgressIndicator());
+              return LearnPulsingPlaceholder(
+                builder: (context, fill) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      learnPlaceholderBone(fill, width: 220, height: 22),
+                      const SizedBox(height: 16),
+                      learnPlaceholderBone(
+                        fill,
+                        width: double.infinity,
+                        height: 12,
+                      ),
+                      const SizedBox(height: 8),
+                      learnPlaceholderBone(
+                        fill,
+                        width: double.infinity,
+                        height: 12,
+                      ),
+                      const SizedBox(height: 8),
+                      learnPlaceholderBone(fill, width: 180, height: 12),
+                      const SizedBox(height: 22),
+                      learnPlaceholderBone(
+                        fill,
+                        width: double.infinity,
+                        height: 12,
+                      ),
+                      const SizedBox(height: 8),
+                      learnPlaceholderBone(fill, width: 240, height: 12),
+                    ],
+                  );
+                },
+              );
             }
             final art = article;
             if (art == null) {

@@ -7,25 +7,15 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_cata
 const kCourseCefrOrder = <String>['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const kCourseMaxCategorySteps = 7;
-const kCourseCategoryOrder = <String>[
-  'introduction',
-  'orthography',
-  'phonology',
-  'morphology',
-  'syntax',
-  'lexicon semantics',
-  'discourse',
-  'pragmatics',
-];
 
-const kCourseGooseMaxViewportHeight = 560.0;
-const kCourseGooseStepSize = 56.0;
-const kCourseGooseCurrentStepSize = 68.0;
+const kCourseGooseViewportFade = 36.0;
+const kCourseGooseStepSize = 66.0;
+const kCourseGooseCurrentStepSize = 80.0;
 const kCourseGooseBoardPad = kCourseGooseCurrentStepSize / 2 + 6;
-const kCourseGooseMinStepSeparation = 108.0;
+const kCourseGooseMinStepSeparation = 124.0;
 const kCourseGooseLabelBelow = 28.0;
 const kCourseGooseBottomClearance = kCourseGooseLabelBelow + 8;
-const kCourseGooseContinueTuck = 16.0;
+const kCourseGooseContinueTuck = 18.0;
 
 const Color kCourseGooseDoneGreen = Color(0xFF6B8E5A);
 const Color kCourseGooseDoneGreenSoft = Color(0xFF97B68A);
@@ -203,34 +193,43 @@ String courseCategoryKeyForFeature(GrammarCatalogFeature feature) {
   );
 }
 
+int _featureStepRank(GrammarCatalogFeature feature) =>
+    feature.step ?? 1 << 30;
+
+int _categoryStepRank(List<GrammarCatalogFeature> items) {
+  var rank = 1 << 30;
+  for (final feature in items) {
+    final next = _featureStepRank(feature);
+    if (next < rank) rank = next;
+  }
+  return rank;
+}
+
 List<CourseCategoryStep> buildCourseCategorySteps(
   List<GrammarCatalogFeature> features,
 ) {
   final map = <String, List<GrammarCatalogFeature>>{};
-  final seen = <String>[];
   for (final feature in features) {
     final key = courseCategoryKeyForFeature(feature);
     if (key.isEmpty) continue;
-    final bucket = map.putIfAbsent(key, () {
-      seen.add(key);
-      return <GrammarCatalogFeature>[];
-    });
-    bucket.add(feature);
+    map.putIfAbsent(key, () => <GrammarCatalogFeature>[]).add(feature);
   }
 
-  final orderIndex = <String, int>{
-    for (int i = 0; i < kCourseCategoryOrder.length; i++)
-      kCourseCategoryOrder[i]: i,
-  };
-  seen.sort((a, b) {
-    final aIndex = orderIndex[a] ?? 999;
-    final bIndex = orderIndex[b] ?? 999;
-    if (aIndex != bIndex) return aIndex.compareTo(bIndex);
-    return a.compareTo(b);
-  });
+  final keys = map.keys.toList()
+    ..sort((a, b) {
+      final aItems = map[a]!;
+      final bItems = map[b]!;
+      final aRank = _categoryStepRank(aItems);
+      final bRank = _categoryStepRank(bItems);
+      if (aRank != bRank) return aRank.compareTo(bRank);
+      final aId = courseFeaturesSortedForLevel(aItems).first.id;
+      final bId = courseFeaturesSortedForLevel(bItems).first.id;
+      if (aId != bId) return aId.compareTo(bId);
+      return a.compareTo(b);
+    });
 
   var steps = [
-    for (final key in seen)
+    for (final key in keys)
       CourseCategoryStep(
         categoryKey: key,
         items: courseFeaturesSortedForLevel(map[key]!),
@@ -295,7 +294,8 @@ Offset _cubicPoint(Offset a, Offset c1, Offset c2, Offset b, double t) {
   );
 }
 
-/// One C per hop: leave going down, bulge outward, arrive from above.
+/// One C per hop: leave the node downward through its center, bulge across,
+/// and arrive at the next node from above through its center.
 void _sampleCPath({
   required List<Offset> nodes,
   required double minX,
@@ -308,17 +308,9 @@ void _sampleCPath({
     final a = nodes[i];
     final b = nodes[i + 1];
     final drop = b.dy - a.dy;
-    final span = b.dx - a.dx;
-    final curl = span.abs() * 0.42;
-    final goingRight = span >= 0;
-    final cp1 = Offset(
-      (a.dx + (goingRight ? -curl : curl)).clamp(minX, maxX),
-      a.dy + drop * 0.9,
-    );
-    final cp2 = Offset(
-      (b.dx + (goingRight ? curl : -curl)).clamp(minX, maxX),
-      b.dy - drop * 0.9,
-    );
+    final vert = drop * 0.78;
+    final cp1 = Offset(a.dx.clamp(minX, maxX), a.dy + vert);
+    final cp2 = Offset(b.dx.clamp(minX, maxX), b.dy - vert);
     const samples = 36;
     for (int s = 1; s <= samples; s++) {
       _appendSample(dense, cumulative, _cubicPoint(a, cp1, cp2, b, s / samples));
@@ -326,10 +318,17 @@ void _sampleCPath({
   }
 }
 
-/// One descending ribbon of C-curves. Steps alternate left/right on that path.
+/// Even CEFR tabs (A1, B1, C1) start on the left; odd tabs start on the right.
+bool courseGooseStartsOnLeft(String? cefr) =>
+    courseCefrOrderIndex(cefr ?? '').isEven;
+
+/// One descending ribbon of C-curves. Steps alternate left/right on that path,
+/// with a stable per-step x jitter so they don't sit on one vertical line.
 CourseGooseTrack courseGooseTrack({
   required int count,
   required double width,
+  int seed = 0,
+  bool startOnLeft = true,
 }) {
   if (count <= 0 || width <= 0) {
     return CourseGooseTrack(
@@ -345,17 +344,22 @@ CourseGooseTrack courseGooseTrack({
   final trackLeft = pad;
   final trackRight = math.max(trackLeft + spacing, width - pad);
   final cx = (trackLeft + trackRight) / 2;
-  final nodeAmp = (trackRight - trackLeft) / 2 * 0.78;
+  final half = math.max(1.0, (trackRight - trackLeft) / 2);
+  final minAmp = half * 0.36;
+  final maxAmp = half * 0.88;
   final drop = math.max(
-    kCourseGooseStepSize + 16 + kCourseGooseLabelBelow,
-    spacing * 0.72,
+    kCourseGooseStepSize + 28 + kCourseGooseLabelBelow,
+    spacing * 0.82,
   );
   final height = math.max(0.0, (count - 1) * drop);
+  final rng = math.Random(seed);
 
   final steps = [
     for (int i = 0; i < count; i++)
       Offset(
-        cx - nodeAmp * (i.isEven ? 1.0 : -1.0),
+        cx +
+            ((i.isEven == startOnLeft) ? -1.0 : 1.0) *
+                (minAmp + rng.nextDouble() * (maxAmp - minAmp)),
         pad + height * i / math.max(1, count - 1),
       ),
   ];

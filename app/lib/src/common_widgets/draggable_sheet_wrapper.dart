@@ -13,6 +13,7 @@ class DraggableSheetWrapper extends StatefulWidget {
   final double initialChildSize;
   final double minChildSize;
   final double maxChildSize;
+  final List<double>? snapSizes;
 
   /// Defaults: open at 0.9; snap back to 0.9 when released; dismiss when settled at 0.25.
   const DraggableSheetWrapper({
@@ -21,6 +22,7 @@ class DraggableSheetWrapper extends StatefulWidget {
     this.initialChildSize = 0.9,
     this.minChildSize = 0.25,
     this.maxChildSize = 0.9,
+    this.snapSizes,
   });
 
   @override
@@ -68,6 +70,7 @@ class _DraggableSheetWrapperState extends State<DraggableSheetWrapper> {
       maxChildSize: widget.maxChildSize,
       expand: false,
       snap: true,
+      snapSizes: widget.snapSizes,
       builder: (context, scrollController) =>
           widget.childBuilder(scrollController),
     );

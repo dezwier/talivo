@@ -281,3 +281,50 @@ def test_generate_job_skips_existing_yaml_without_gemini(tmp_path, monkeypatch):
         )
 
     assert "existing" in yaml_file.read_text(encoding="utf-8")
+
+
+def test_generate_job_respects_max_pairs(tmp_path, monkeypatch, capsys):
+    calls: list[dict] = []
+
+    def _fake_gemini(**kwargs):
+        calls.append(kwargs)
+        return (
+            {"features": [_feature("morphology.article.definite_forms")]},
+            {"total_tokens": 1, "cost_usd": 0.0},
+        )
+
+    monkeypatch.setattr(grammar_catalog_job, "call_gemini_api", _fake_gemini)
+    monkeypatch.setattr(
+        grammar_catalog_job,
+        "get_gemini_grammar_article_temperature",
+        lambda: 0.0,
+    )
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.pair.user_counts_by_pair",
+        lambda _session: {"nl-it": 5, "en-it": 1},
+    )
+
+    with Session(engine) as session:
+        _ensure_lang(session, "en", "English")
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        session.commit()
+        grammar_catalog_job.run(
+            session,
+            pairs=["en-it", "nl-it"],
+            native=None,
+            learning=None,
+            overwrite=False,
+            dry_run=False,
+            count=1,
+            model_name="test-model",
+            yaml_dir=tmp_path,
+            max_pairs=1,
+        )
+
+    out = capsys.readouterr().out
+    assert "Candidates: 2 missing catalogs; will generate 1" in out
+    assert "Pairs: nl-it" in out
+    assert (tmp_path / "nl-it.yaml").is_file()
+    assert not (tmp_path / "en-it.yaml").is_file()
+    assert len(calls) == 1

@@ -1,0 +1,441 @@
+phonology.consonants.d_affricates:
+  description: Distinguishing between 'dž' (like 'j' in 'judge') and the soft 'đ' (a sound with no direct
+    English equivalent, similar to 'd' in 'due').
+  example: Đak nosi džemper.
+  cefr: A1
+phonology.consonants.palatal_affricates:
+  description: Distinguishing between the hard 'č' (like 'ch' in 'church') and the soft 'ć' (a sound with
+    no direct English equivalent, similar to 't' in 'tune').
+  example: Čekam te u kući.
+  cefr: A1
+phonology.consonants.palatal_fricatives:
+  description: Mastering the sounds 'š' (like 'sh' in 'shoe') and 'ž' (like the 's' in 'pleasure' or 'treasure').
+  example: Želim šolju čaja.
+  cefr: A1
+phonology.consonants.rolled_r:
+  description: Producing the rolled or trilled 'r' sound, which is distinct from the English 'r'.
+  example: Riba rano roni.
+  cefr: A1
+phonology.intonation.yes_no_question:
+  description: Using a rising intonation at the end of a statement to turn it into a simple yes/no question,
+    similar to informal English.
+  example: Ideš u grad?
+  cefr: A1
+phonology.vowels.pure_vowels:
+  description: Bosnian vowels are 'pure' and short, unlike the diphthongs common in English. For example,
+    'o' is always like the 'o' in 'lot', not 'go'.
+  example: To je dobro.
+  cefr: A1
+orthography.alphabet.phonetic_principle:
+  description: Bosnian uses a phonetic alphabet where each letter consistently corresponds to a single
+    sound, making pronunciation predictable once the sounds are learned.
+  example: Svako slovo je jedan zvuk.
+  cefr: A1
+morphology.adjectives.agreement_nominative:
+  description: Adjectives must agree in gender and number with the noun they describe. The adjective's
+    ending changes to match the noun.
+  example: Dobar dan, dobra noć, dobro jutro.
+  cefr: A1
+morphology.articles.no_articles:
+  description: Bosnian has no articles like 'a', 'an', or 'the'. The meaning is determined by context
+    or other words like demonstrative pronouns.
+  example: Imam knjigu.
+  cefr: A1
+morphology.cases.accusative_direct_object:
+  description: The accusative case is used for the direct object of a verb, showing who or what receives
+    the action. Noun endings change from the nominative form.
+  example: Čitam knjigu.
+  cefr: A1
+morphology.cases.nominative:
+  description: The nominative case is the basic, dictionary form of a noun, used for the subject of a
+    sentence.
+  example: Pas spava.
+  cefr: A1
+morphology.nouns.gender_by_ending:
+  description: 'Identifying a noun''s gender by its ending in the basic form: masculine usually ends in
+    a consonant, feminine in ''-a'', and neuter in ''-o'' or ''-e''.'
+  example: Student (m), žena (f), pismo (n).
+  cefr: A1
+morphology.nouns.grammatical_gender:
+  description: 'Every noun has one of three grammatical genders: masculine, feminine, or neuter. This
+    is a core concept that affects adjectives and pronouns.'
+  example: Veliki prozor, crvena vrata, novo selo.
+  cefr: A1
+morphology.pronouns.personal_nominative:
+  description: 'Using the personal pronouns for the subject of a sentence: ''ja'' (I), ''ti'' (you), ''on/ona/ono''
+    (he/she/it), ''mi'' (we), ''vi'' (you), ''oni/one/ona'' (they).'
+  example: Mi smo ovdje.
+  cefr: A1
+morphology.verbs.present_biti:
+  description: Conjugating the essential verb 'biti' (to be) in the present tense, which has both long
+    ('jesam') and short ('sam') forms.
+  example: Ja sam student.
+  cefr: A1
+syntax.conjunctions.basic_coordination:
+  description: Connecting simple ideas and clauses using the fundamental conjunctions 'i' (and), 'ali'
+    (but), and 'ili' (or).
+  example: Želim kafu i sok.
+  cefr: A1
+syntax.negation.negating_biti:
+  description: 'The verb ''to be'' has special negative forms where ''ne'' merges with the verb: ''nisam''
+    (I am not), ''nisi'' (you are not), ''nije'' (he/she/it is not).'
+  example: Nisam umoran.
+  cefr: A1
+syntax.negation.verb_negation_ne:
+  description: To make a verb negative, place the particle 'ne' directly before it as a separate word.
+  example: On ne radi danas.
+  cefr: A1
+syntax.pronouns.pro_drop:
+  description: The subject pronoun (ja, ti, on...) is usually omitted in sentences because the verb ending
+    already indicates who is performing the action.
+  example: Govorim bosanski.
+  cefr: A1
+syntax.questions.da_li:
+  description: A common way to form a yes/no question is to place the phrase 'Da li' at the beginning
+    of a statement.
+  example: Da li govoriš engleski?
+  cefr: A1
+lexicon_semantics.numbers.0_to_10:
+  description: Learning to count from zero to ten.
+  example: Imam dva brata.
+  cefr: A1
+pragmatics.formality.ti_vs_vi:
+  description: Using 'ti' for the informal 'you' (with friends, family, children) and 'vi' for the formal
+    'you' (with strangers, elders) or as the plural 'you'.
+  example: Kako si? (informal) / Kako ste? (formal/plural)
+  cefr: A1
+morphology.cases.dative_indirect_object:
+  description: The dative case is used for the indirect object, indicating to whom or for whom an action
+    is done, often translated with 'to' or 'for'.
+  example: Dajem ti poklon.
+  cefr: A2
+morphology.cases.genitive:
+  description: The genitive case is highly versatile, primarily used to show possession (of), but also
+    for negation and quantities.
+  example: Ovo je kuća mog prijatelja.
+  cefr: A2
+morphology.cases.genitive_of_negation:
+  description: When a verb is negated, its direct object often changes from the accusative case to the
+    genitive case.
+  example: Nemam vremena.
+  cefr: A2
+morphology.cases.genitive_quantities:
+  description: Using the genitive plural after numbers 5 and above, and after words expressing quantity
+    like 'puno' (a lot) or 'malo' (a little).
+  example: Imam pet prijatelja.
+  cefr: A2
+morphology.cases.instrumental_with_s:
+  description: The instrumental case with the preposition 's(a)' is used to express 'with' whom or 'along
+    with' what something is done.
+  example: Idem u kino s prijateljima.
+  cefr: A2
+morphology.cases.locative_prepositions:
+  description: The locative case is always used with a preposition (like 'u', 'na', 'o') to talk about
+    the location of something or the topic of a conversation.
+  example: Živim u Sarajevu.
+  cefr: A2
+morphology.pronouns.personal_accusative:
+  description: Using the accusative forms of personal pronouns ('mene', 'tebe', 'njega', 'nju'...) when
+    they are the direct object of a verb.
+  example: Vidio sam ga jučer.
+  cefr: A2
+morphology.pronouns.possessive_adjectives:
+  description: Possessive adjectives like 'moj' (my) and 'tvoj' (your) must agree in gender, number, and
+    case with the noun they modify, not with the owner.
+  example: Vidiš li moju novu haljinu?
+  cefr: A2
+morphology.verbs.aspect_introduction:
+  description: 'Most verbs come in pairs: imperfective (for ongoing, repeated, or incomplete actions)
+    and perfective (for completed, one-time actions). This concept is crucial and often replaces English
+    continuous tenses.'
+  example: Čitao sam knjigu. (I was reading) / Pročitao sam knjigu. (I have read)
+  cefr: A2
+morphology.verbs.future_tense_htjeti:
+  description: Forming the future tense using the clitic forms of the verb 'htjeti' (to want) followed
+    by the infinitive of the main verb.
+  example: Sutra ću te nazvati.
+  cefr: A2
+morphology.verbs.motion_prefixed:
+  description: Understanding how prefixes like 'do-', 'o-', 'u-', 'iz-' are added to verbs of motion to
+    give them a specific direction or meaning (e.g., 'doći' - to arrive, 'otići' - to leave).
+  example: Kada si došao?
+  cefr: A2
+morphology.verbs.past_tense_perfect:
+  description: Forming the most common past tense (the perfect) using the present tense of 'biti' (to
+    be) and a past participle, which must agree in gender with the subject.
+  example: Jučer sam radio.
+  cefr: A2
+morphology.verbs.present_tense_regular:
+  description: Forming the present tense of regular verbs, which involves removing the infinitive ending
+    and adding the correct personal ending.
+  example: Oni često putuju.
+  cefr: A2
+syntax.clitics.second_position_rule:
+  description: Short, unstressed words (clitics), like auxiliary verbs and pronouns, must cluster together
+    in the second position of a clause, right after the first word or phrase.
+  example: Ja sam ga vidio. / Vidio sam ga.
+  cefr: A2
+syntax.questions.li_enclitic:
+  description: Forming yes/no questions by adding the particle '-li' to the verb and moving the verb to
+    the first position in the sentence.
+  example: Govoriš li bosanski?
+  cefr: A2
+discourse.topic_comment.word_order:
+  description: While word order is flexible, sentences commonly follow a 'topic-comment' structure, where
+    known information comes first and new information comes last.
+  example: Knjigu čita dječak. (The book is being read by a boy - emphasis on the boy).
+  cefr: A2
+morphology.adjectives.agreement_cases:
+  description: Adjectives must agree with their nouns not just in gender and number, but also in all seven
+    grammatical cases, requiring a full set of declension endings.
+  example: Razgovaram sa starim prijateljem.
+  cefr: B1
+morphology.adjectives.comparison:
+  description: Forming the comparative (usually by adding '-iji', '-ji', or '-ši') and superlative (by
+    adding 'naj-' to the comparative) forms of adjectives.
+  example: Ovaj grad je veći, ali onaj je najljepši.
+  cefr: B1
+morphology.adjectives.definite_indefinite:
+  description: Distinguishing between the definite (long) and indefinite (short) forms of adjectives.
+    The definite form is used for specific, known items, while the indefinite is for general, unknown
+    items.
+  example: Kupio sam stari auto. (an old car) / Stari auto je u garaži. (The old car is in the garage)
+  cefr: B1
+morphology.cases.instrumental_without_preposition:
+  description: The instrumental case without a preposition is used to indicate the tool, means, or manner
+    by which something is done.
+  example: Pišem olovkom.
+  cefr: B1
+morphology.cases.vocative:
+  description: The vocative case is used for directly addressing people or things. It often has a special
+    ending, especially for masculine and feminine nouns.
+  example: Ana, dođi ovamo!
+  cefr: B1
+morphology.numbers.declension_1_to_4:
+  description: The numbers 'jedan' (one), 'dva' (two), 'tri' (three), and 'četiri' (four) change their
+    form to agree with the gender and case of the noun they modify.
+  example: Razgovaram sa dvije prijateljice.
+  cefr: B1
+morphology.pronouns.reflexive_svoj:
+  description: Using the special reflexive possessive pronoun 'svoj' (one's own) when the possessor is
+    the subject of the same clause. Using 'njegov' or 'njen' would imply it belongs to someone else.
+  example: On voli svoju ženu.
+  cefr: B1
+morphology.verbs.aspect_pairs:
+  description: Actively learning to recognise and use common imperfective/perfective verb pairs, as they
+    are fundamental to expressing meaning correctly.
+  example: Svaki dan kupujem hljeb. (I buy bread every day) / Danas sam kupio hljeb. (Today I bought bread)
+  cefr: B1
+morphology.verbs.conditional_mood:
+  description: Forming the conditional mood (to express 'would') using the special auxiliary 'bih, bi,
+    bi...' and the past participle of the main verb.
+  example: Rado bih putovao.
+  cefr: B1
+morphology.verbs.imperative:
+  description: Forming commands (the imperative mood) for both the informal 'ti' and formal/plural 'vi'
+    forms.
+  example: Čitaj! / Čitajte!
+  cefr: B1
+morphology.verbs.reflexive_se:
+  description: Using the reflexive pronoun 'se' for actions done to oneself ('I wash myself'), as well
+    as for reciprocal ('we see each other') and impersonal actions.
+  example: Zovem se Adnan.
+  cefr: B1
+syntax.clauses.relative_koji:
+  description: Introducing relative clauses with the pronoun 'koji' (who, which, that), which must agree
+    in gender and number with the noun it refers to, and take the correct case for its role in its own
+    clause.
+  example: To je čovjek kojeg sam vidio jučer.
+  cefr: B1
+syntax.clauses.temporal_kad_dok:
+  description: Using temporal conjunctions to connect clauses, such as 'kad' (when), 'dok' (while), and
+    'prije nego što' (before).
+  example: Nazovi me kad stigneš.
+  cefr: B1
+syntax.impersonal.treba_da:
+  description: Expressing necessity or obligation impersonally with constructions like 'treba da' (one
+    should) followed by a verb in the present tense.
+  example: Treba da ideš sada.
+  cefr: B1
+lexicon_semantics.prepositions.u_vs_na:
+  description: Mastering the distinction between prepositions 'u' (in) and 'na' (on), which does not always
+    map directly from English, especially with institutions, islands, and abstract concepts.
+  example: Student je na fakultetu. (The student is at the faculty)
+  cefr: B1
+pragmatics.politeness.softening_requests:
+  description: Using the conditional mood or phrases like 'molim vas' (please) and 'da li biste mogli'
+    (could you) to make requests and questions more polite.
+  example: Da li biste mi mogli pomoći?
+  cefr: B1
+morphology.cases.dative_of_interest:
+  description: Using the dative case to indicate the person who is emotionally or physically affected
+    by a state, often translated with 'to me' or as the subject in English.
+  example: Hladno mi je. (I am cold / lit. To me it is cold.)
+  cefr: B2
+morphology.nouns.collective_nouns:
+  description: Recognising collective nouns (e.g., 'cvijeće' - flowers, 'kamenje' - stones) which are
+    grammatically singular (usually neuter) but have a plural meaning.
+  example: U bašti ima puno lijepog cvijeća.
+  cefr: B2
+morphology.nouns.plural_only_nouns:
+  description: Recognising nouns that only exist in the plural form (pluralia tantum), such as 'vrata'
+    (door/doors), 'naočale' (glasses), or 'hlače' (trousers).
+  example: Gdje su mi naočale?
+  cefr: B2
+morphology.participles.present_adverbial:
+  description: Using the present adverbial participle (e.g., 'čitajući' - while reading) to describe an
+    action that is happening at the same time as the action of the main verb.
+  example: Slušao je muziku, čitajući novine.
+  cefr: B2
+morphology.verbs.aspect_in_tenses:
+  description: Understanding how aspect interacts with tense. For example, perfective verbs cannot normally
+    be used in the present tense to describe a current action, but can be used for future or habitual
+    actions in complex sentences.
+  example: Uvijek prvo pročitam upute.
+  cefr: B2
+morphology.verbs.iterative_aspect:
+  description: Identifying iterative verbs, a subtype of imperfective verbs (often ending in '-ivati')
+    that specifically denote a repeated or habitual action.
+  example: Posjećivao nas je svake nedjelje.
+  cefr: B2
+syntax.clauses.purpose_da:
+  description: Expressing purpose using a 'da' clause with a verb in the present tense, where English
+    would typically use 'to' + infinitive.
+  example: Došao sam da ti pomognem.
+  cefr: B2
+syntax.impersonal.se_constructions:
+  description: Using the reflexive particle 'se' with a third-person singular verb to form general, impersonal
+    statements, equivalent to 'one says' or 'it is said'.
+  example: Kaže se da je to istina.
+  cefr: B2
+syntax.speech.reported_speech:
+  description: Reporting what someone said using 'da' (that) or 'kako' (how) clauses. Unlike English,
+    there is no backshifting of tenses; the tense of the original statement is preserved.
+  example: Rekao je da dolazi sutra.
+  cefr: B2
+syntax.voice.passive_construction:
+  description: Forming the passive voice using the appropriate tense of the verb 'biti' (to be) or 'bivati'
+    (to be, imperfective) and the passive past participle of the main verb.
+  example: Knjiga je napisana.
+  cefr: B2
+syntax.word_order.stylistic_flexibility:
+  description: Manipulating the flexible word order for emphasis or stylistic effect, such as moving the
+    object or an adverbial phrase to the beginning of the sentence.
+  example: Tebe volim, a ne njega.
+  cefr: B2
+lexicon_semantics.false_friends.common_pitfalls:
+  description: Identifying common false friends between English and Bosnian, such as 'aktuelan' (current/topical,
+    not actual) or 'simpatičan' (likeable/charming, not sympathetic).
+  example: To je vrlo aktuelna tema.
+  cefr: B2
+discourse.connectors.contrast_and_concession:
+  description: Using advanced discourse connectors to structure arguments, such as 'međutim' (however),
+    'ipak' (nevertheless), 'iako' (although), and 'uprkos tome' (despite that).
+  example: Iako je padala kiša, otišli smo u šetnju.
+  cefr: B2
+phonology.accent.pitch_accent_intro:
+  description: An introduction to the concept of pitch accent, where the four different accent types (rising/falling,
+    long/short) can distinguish between words that are otherwise spelled the same.
+  example: Pȃs (belt) vs. pás (dog).
+  cefr: C1
+morphology.derivation.agent_nouns:
+  description: Forming nouns that denote a person who performs an action, using common suffixes like '-ač'
+    (igrač - player), '-telj' (pisac - writer), or '-nik' (radnik - worker).
+  example: On je poznati pisac.
+  cefr: C1
+morphology.nouns.diminutives_augmentatives:
+  description: Forming and understanding the meaning of diminutives (to express smallness, cuteness, or
+    affection, e.g., 'prozorčić' - little window) and augmentatives (to express largeness, e.g., 'nosina'
+    - big nose).
+  example: Popij malo vodice.
+  cefr: C1
+morphology.participles.active_past:
+  description: Forming and using the active past participle (e.g., 'pao' - fallen) to create relative
+    clauses in a more concise way.
+  example: Vojnik, pao u borbi, postao je heroj.
+  cefr: C1
+morphology.verbs.aorist_tense:
+  description: Recognising and understanding the aorist tense, a simple past tense used for completed
+    actions, which is now primarily found in literature and narrative storytelling.
+  example: Oni dođoše kasno.
+  cefr: C1
+morphology.verbs.imperfect_tense:
+  description: Recognising and understanding the imperfect tense, a past tense used for ongoing, repeated,
+    or descriptive actions in the past, also mainly confined to literary or formal language.
+  example: Dok on govoraše, svi slušahu.
+  cefr: C1
+syntax.conditionals.mixed_types:
+  description: Constructing mixed conditional sentences, where the condition is in the past but the result
+    is in the present (e.g., 'If you had listened, you would know now').
+  example: Da si me slušao, sada bi znao odgovor.
+  cefr: C1
+syntax.gerunds.verbal_nouns:
+  description: Using verbal nouns (typically ending in '-nje') which function as nouns but retain the
+    meaning of the verb, similar to gerunds in English.
+  example: Čitanje je važno za obrazovanje.
+  cefr: C1
+lexicon_semantics.prefixes.meaning_changes:
+  description: Analysing how a wide range of prefixes ('pre-', 'iz-', 'do-', 'na-', 'raz-', etc.) systematically
+    alter the meaning and aspect of a base verb.
+  example: Pisati (to write), upisati (to enroll), prepisati (to copy), opisati (to describe).
+  cefr: C1
+pragmatics.idioms.common_expressions:
+  description: Understanding and using common idiomatic expressions whose meanings are not deducible from
+    the individual words.
+  example: To mi ide na živce. (That gets on my nerves.)
+  cefr: C1
+discourse.fillers.hesitation_markers:
+  description: Using common filler words and hesitation markers like 'ovaj' (this one), 'znači' (it means),
+    'pa' (well), and 'kako da kažem' (how should I say) to sound more natural in spontaneous speech.
+  example: Pa, ovaj, mislim da je to dobra ideja.
+  cefr: C1
+phonology.accent.post_accentual_length:
+  description: Recognising and producing non-accented long vowels, which often occur in specific grammatical
+    endings like the genitive plural.
+  example: Imam puno dobrih prijateljā.
+  cefr: C2
+morphology.derivation.abstract_nouns:
+  description: Forming abstract nouns from adjectives or verbs using common suffixes like '-ost' (mladost
+    - youth), '-ota' (ljepota - beauty), or '-oća' (hladnoća - coldness).
+  example: Cijenim iskrenost iznad svega.
+  cefr: C2
+morphology.participles.past_adverbial:
+  description: Using the past adverbial participle (e.g., 'pročitavši' - having read), formed from perfective
+    verbs, to describe an action that was completed before the action of the main verb.
+  example: Uradivši zadaću, otišao je van.
+  cefr: C2
+syntax.conditionals.unreal_past:
+  description: Expressing hypothetical or unreal conditions in the past (the third conditional), typically
+    using 'da' + perfect tense in the condition clause and the conditional in the result clause.
+  example: Da sam znao, bio bih došao.
+  cefr: C2
+syntax.inversion.poetic_and_rhetorical:
+  description: Recognising and interpreting non-standard word order (inversion) used for poetic or rhetorical
+    effect in literature, speeches, and formal writing.
+  example: Doći će dani ljepši no ovi.
+  cefr: C2
+lexicon_semantics.collocations.verb_noun:
+  description: Mastering common verb-noun collocations that are not always directly translatable, such
+    as 'donijeti odluku' (to make a decision, lit. 'to bring a decision').
+  example: Vlada je donijela novi zakon.
+  cefr: C2
+lexicon_semantics.loanwords.turcisms_germanisms:
+  description: Recognising common loanwords in Bosnian from Turkish (e.g., 'džezva', 'čaršija', 'jastuk')
+    and German (e.g., 'šaraf', 'šminka') and understanding their cultural context and usage.
+  example: Hajde da popijemo kafu iz džezve.
+  cefr: C2
+pragmatics.subtlety.irony_and_sarcasm:
+  description: Recognising linguistic and intonational cues for irony, sarcasm, and understatement, which
+    can differ from those in English.
+  example: Baš si mi pomogao. (You've been a great help. - can be sincere or sarcastic)
+  cefr: C2
+discourse.cohesion.lexical_chains:
+  description: Creating textual cohesion and avoiding repetition by using synonyms, antonyms, hypernyms
+    (general terms), and hyponyms (specific terms).
+  example: Vidio je psa. Životinja je izgledala uplašeno.
+  cefr: C2
+discourse.register.formal_vs_informal:
+  description: Distinguishing between formal (academic, official) and informal (colloquial) language registers,
+    including differences in vocabulary, grammar, and sentence structure.
+  example: Poštovani, obraćam Vam se... (Formal) vs. Hej, pišem ti jer... (Informal)
+  cefr: C2

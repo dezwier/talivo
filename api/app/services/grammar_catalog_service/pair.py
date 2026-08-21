@@ -149,3 +149,18 @@ def rank_pairs_by_busyness(session: Session, pairs: Sequence[GrammarPair]) -> li
     if not pairs:
         return []
     return order_pairs_by_busyness(pairs, user_counts=user_counts_by_pair(session))
+
+
+DEFAULT_MAX_PER_RUN = 50
+
+
+def normalize_max_per_run(
+    value: int | None, *, default: int = DEFAULT_MAX_PER_RUN
+) -> int | None:
+    """None → `default`; 0 or negative → unlimited."""
+    if value is None:
+        return default
+    n = int(value)
+    if n <= 0:
+        return None
+    return n

@@ -1,0 +1,454 @@
+introduction.writing_system.overview:
+  description: 'Susipažinimas su trimis japonų rašto sistemomis: hiragana, katakana ir kandži. Supratimas,
+    kada kuri sistema naudojama.'
+  example: 日本語はひらがなとカタカナと漢字を使います。
+  cefr: A1
+phonology.consonants.geminates:
+  description: Atpažinti ir tarti dvigubus priebalsius (sokuon), žymimus maža っ (tsu). Jie sukuria trumpą
+    pauzę prieš priebalsį.
+  example: きて (kite - ateik) vs. きって (kitte - pašto ženklas)
+  cefr: A1
+phonology.consonants.r_sound:
+  description: Išmokti tarti japonų kalbos 'r' garsą (らりるれろ), kuris yra tarpinis tarp lietuvių 'r' ir
+    'l'.
+  example: さくら (sakura - vyšnios žiedas)
+  cefr: A1
+phonology.vowels.five_vowels:
+  description: Atpažinti ir taisyklingai tarti penkis japonų kalbos balsius (a, i, u, e, o), kurie yra
+    trumpesni ir aiškesni nei lietuvių kalboje.
+  example: あか (aka - raudona)
+  cefr: A1
+phonology.vowels.long_vowels:
+  description: Atpažinti ir tarti ilguosius balsius, kurie keičia žodžio reikšmę. Hiraganoje jie žymimi
+    pridedant papildomą balsį.
+  example: おばさん (obasan - teta) vs. おばあさん (obaasan - močiutė)
+  cefr: A1
+orthography.hiragana.basic_syllabary:
+  description: Išmokti atpažinti ir rašyti pagrindinius 46 hiraganos skiemenis, kurie yra fonetinio japonų
+    rašto pagrindas.
+  example: あ、い、う、え、お
+  cefr: A1
+orthography.kanji.introduction:
+  description: Suprasti kandži (logografinių ženklų) vaidmenį japonų kalboje. Išmokti pirmuosius pagrindinius
+    kandži, tokius kaip skaičiai ar gamtos reiškiniai.
+  example: 一、二、三、人、日、木
+  cefr: A1
+orthography.katakana.basic_syllabary:
+  description: Išmokti atpažinti ir rašyti pagrindinius 46 katakanos skiemenis, naudojamus skoliniams,
+    užsienio vardams ir pabrėžimui.
+  example: リトアニア (Ritoania)
+  cefr: A1
+morphology.particles.inclusion_mo:
+  description: Naudoti dalelytę も (mo) reikšmei „taip pat“ išreikšti. Ji pakeičia は (wa) arba が (ga).
+  example: 私も学生です。(Watashi mo gakusei desu. - Aš taip pat esu studentas.)
+  cefr: A1
+morphology.particles.possession_no:
+  description: Naudoti dalelytę の (no) nuosavybei ar priklausomybei išreikšti, panašiai kaip lietuvių
+    kalbos kilmininko linksnis.
+  example: これは私の本です。(Kore wa watashi no hon desu. - Tai yra mano knyga.)
+  cefr: A1
+morphology.particles.question_marker_ka:
+  description: Paversti teigiamąjį sakinį klausimu, gale pridedant dalelytę か (ka). Intonacija nekyla
+    kaip lietuvių kalboje.
+  example: あなたは学生ですか。(Anata wa gakusei desu ka? - Ar jūs esate studentas?)
+  cefr: A1
+morphology.particles.topic_marker_wa:
+  description: Naudoti dalyviaženklį は (wa) sakinio temai pažymėti – tam, apie ką kalbama. Tai skiriasi
+    nuo veiksnio žymėjimo.
+  example: 私は学生です。(Watashi wa gakusei desu. - Aš esu studentas.)
+  cefr: A1
+morphology.verbs.masu_form_negative:
+  description: Sudaryti mandagios formos neiginį, pakeičiant -ます (-masu) į -ません (-masen).
+  example: 私はテレビを見ません。(Watashi wa terebi o mimasen. - Aš nežiūriu televizoriaus.)
+  cefr: A1
+morphology.verbs.masu_form_present:
+  description: Naudoti mandagią veiksmažodžių formą -ます (-masu) esamajam ir būsimajam laikui išreikšti.
+    Ši forma nepriklauso nuo asmens ar skaičiaus.
+  example: 毎日、日本語を勉強します。(Mainichi, nihongo o benkyō shimasu. - Kiekvieną dieną mokausi japonų kalbos.)
+  cefr: A1
+syntax.sentence_structure.noun_predicate:
+  description: Formuoti paprastus teigiamuosius sakinius su daiktavardžiu, naudojant konstrukciją „X は
+    Y です“ (X yra Y).
+  example: これは本です。(Kore wa hon desu. - Tai yra knyga.)
+  cefr: A1
+syntax.word_order.sov_structure:
+  description: 'Suprasti ir taikyti pagrindinę japonų sakinio struktūrą: Veiksnys-Papildinys-Tarininys
+    (SOV). Veiksmažodis visada yra sakinio gale.'
+  example: 私は本を読みます。(Watashi wa hon o yomimasu. - Aš skaitau knygą.)
+  cefr: A1
+lexicon_semantics.demonstratives.kore_sore_are:
+  description: Naudoti įvardžius これ (kore), それ (sore), あれ (are) daiktams nurodyti, atsižvelgiant į jų
+    atstumą nuo kalbėtojo ir pašnekovo.
+  example: これはペンです。(Kore wa pen desu. - Tai (šalia manęs) yra rašiklis.)
+  cefr: A1
+lexicon_semantics.numbers.1_to_10:
+  description: Išmokti skaičiuoti nuo vieno iki dešimties.
+  example: いち、に、さん、し、ご、ろく、しち、はち、きゅう、じゅう
+  cefr: A1
+pragmatics.greetings.basic:
+  description: Išmokti ir tinkamai vartoti pagrindinius pasisveikinimus, tokius kaip おはようございます (ohayō
+    gozaimasu), こんにちは (konnichiwa), こんばんは (konbanwa).
+  example: こんにちは、田中さん。(Konnichiwa, Tanaka-san. - Laba diena, pone Tanaka.)
+  cefr: A1
+pragmatics.politeness.desu_masu:
+  description: Suprasti, kad です (desu) ir -ます (-masu) formos yra mandagus, neutralus kalbos stilius (teineigo),
+    tinkamas daugelyje kasdienių situacijų.
+  example: はじめまして。どうぞよろしく。(Hajimemashite. Dōzo yoroshiku. - Malonu susipažinti. Tikiuosi malonaus bendravimo.)
+  cefr: A1
+orthography.kanji.radicals:
+  description: Suprasti kandži radikalų (šaknų) sistemą. Radikalai padeda atpažinti, grupuoti ir ieškoti
+    kandži žodyne.
+  example: 部首：人、水、木、心
+  cefr: A2
+morphology.adjectives.i_adjectives:
+  description: Atpažinti ir naudoti い-būdvardžius (i-adjectives), kurie baigiasi raide い ir asmenuojami
+    panašiai kaip veiksmažodžiai.
+  example: この本は面白いです。(Kono hon wa omoshiroi desu. - Ši knyga yra įdomi.)
+  cefr: A2
+morphology.adjectives.na_adjectives:
+  description: Atpažinti ir naudoti な-būdvardžius (na-adjectives), kurie veikia panašiai kaip daiktavardžiai
+    ir jungiami su daiktavardžiu per な (na).
+  example: 静かな部屋が好きです。(Shizuka na heya ga suki desu. - Mėgstu tylius kambarius.)
+  cefr: A2
+morphology.adjectives.past_tense:
+  description: Keisti būdvardžius į būtąjį laiką. い-būdvardžiai keičia galūnę į -かった (-katta), o な-būdvardžiai
+    naudoja でした (deshita).
+  example: 昨日は暑かったです。(Kinō wa atsukatta desu. - Vakar buvo karšta.)
+  cefr: A2
+morphology.particles.conjunction_to:
+  description: Naudoti dalelytę と (to) daiktavardžiams sujungti, reiškiant „ir“. Tai naudojama baigtiniams
+    sąrašams.
+  example: パンと牛乳を買いました。(Pan to gyūnyū o kaimashita. - Nupirkau duonos ir pieno.)
+  cefr: A2
+morphology.particles.direction_e:
+  description: Naudoti dalelytę へ (e) judėjimo krypčiai nurodyti. Ji yra panaši į に (ni), bet labiau pabrėžia
+    pačią kryptį.
+  example: 東京へ行きます。(Tōkyō e ikimasu. - Važiuoju į Tokiją.)
+  cefr: A2
+morphology.particles.location_ni_de:
+  description: Skirti vietos dalelytes に (ni) ir で (de). に (ni) žymi egzistavimo vietą arba kryptį, o
+    で (de) – veiksmo atlikimo vietą.
+  example: 図書館で勉強します。(Toshokan de benkyō shimasu. - Mokausi bibliotekoje.)
+  cefr: A2
+morphology.particles.object_marker_o:
+  description: Naudoti dalelytę を (o) tiesioginiam papildiniui pažymėti – daiktui, į kurį nukreiptas veiksmas.
+  example: リンゴを食べます。(Ringo o tabemasu. - Valgau obuolį.)
+  cefr: A2
+morphology.particles.subject_marker_ga:
+  description: Naudoti dalyviaženklį が (ga) sakinio veiksniui pažymėti, ypač kai įvedama nauja informacija
+    arba pabrėžiamas veiksnys.
+  example: 猫がいます。(Neko ga imasu. - Yra katė.)
+  cefr: A2
+morphology.verbs.masu_form_past:
+  description: Sudaryti mandagios formos būtąjį laiką, pakeičiant -ます (-masu) į -ました (-mashita).
+  example: 昨日、映画を見ました。(Kinō, eiga o mimashita. - Vakar žiūrėjau filmą.)
+  cefr: A2
+morphology.verbs.masu_form_past_negative:
+  description: Sudaryti mandagios formos būtojo laiko neiginį, naudojant -ませんでした (-masen deshita).
+  example: 今朝、何も食べませんでした。(Kesa, nani mo tabemasen deshita. - Šįryt nieko nevalgiau.)
+  cefr: A2
+morphology.verbs.plain_form_dictionary:
+  description: Atpažinti ir naudoti paprastąją veiksmažodžių formą (žodyno formą), kuri naudojama neformaliame
+    stiliuje ir sudėtingesnėse gramatinėse konstrukcijose.
+  example: 読む (yomu - skaityti)
+  cefr: A2
+morphology.verbs.te_form_basic:
+  description: Išmokti sudaryti veiksmažodžio て-formą (te-form), kuri yra būtina veiksmų sekai, prašymams
+    ir daugeliui kitų konstrukcijų sudaryti.
+  example: 起きて、顔を洗って、ご飯を食べます。(Okite, kao o aratte, gohan o tabemasu. - Atsikeliu, nusiprausiu veidą ir
+    valgau.)
+  cefr: A2
+syntax.particles.wa_vs_ga:
+  description: Pradėti skirti temos žymeklį は (wa) nuo veiksnio žymeklio が (ga). は (wa) nurodo temą, o
+    が (ga) – konkretų veiksnį.
+  example: 象は鼻が長いです。(Zō wa hana ga nagai desu. - Drambliai (tema) turi ilgas nosis (veiksnys).)
+  cefr: A2
+syntax.requests.te_kudasai:
+  description: Formuoti mandagius prašymus, naudojant veiksmažodžio て-formą su ください (kudasai).
+  example: これを読んでください。(Kore o yonde kudasai. - Prašau, perskaitykite tai.)
+  cefr: A2
+lexicon_semantics.counters.introduction:
+  description: Suprasti skaičiavimo priedėlių (skaitiklių) sistemą. Skirtingiems objektams skaičiuoti
+    naudojami skirtingi priedėliai.
+  example: 猫が二匹います。(Neko ga nihiki imasu. - Yra dvi katės.)
+  cefr: A2
+lexicon_semantics.frequency_adverbs.basic:
+  description: Naudoti dažnumo prieveiksmius, tokius kaip いつも (itsumo - visada), よく (yoku - dažnai), ときどき
+    (tokidoki - kartais), あまり (amari - nelabai).
+  example: 私は時々映画を見ます。(Watashi wa tokidoki eiga o mimasu. - Aš kartais žiūriu filmus.)
+  cefr: A2
+pragmatics.invitations.masenka_mashou:
+  description: Kviesti ką nors ką nors daryti, naudojant -ませんか (-masen ka?) mandagiam pasiūlymui ir -ましょう
+    (-mashō) entuziastingam sutikimui ar siūlymui.
+  example: 一緒に映画を見ませんか。(Issho ni eiga o mimasen ka? - Gal pažiūrėkime filmą kartu?)
+  cefr: A2
+discourse.conjunctions.kara_node:
+  description: Naudoti priežasties jungtukus から (kara) ir ので (node). から (kara) yra subjektyvesnis, o ので
+    (node) – objektyvesnis ir mandagesnis.
+  example: 雨が降っているから、傘を持っていきます。(Ame ga futte iru kara, kasa o motte ikimasu. - Kadangi lyja, pasiimsiu
+    skėtį.)
+  cefr: A2
+phonology.pitch_accent.basic_patterns:
+  description: Susipažinti su toninio kirčio (pitch accent) koncepcija. Išmokti atpažinti pagrindinius
+    kirčiavimo modelius, kurie gali keisti žodžio reikšmę.
+  example: はし (hashi - lazdelės) vs. はし (hashi - tiltas)
+  cefr: B1
+morphology.nominalization.koto_no:
+  description: Paversti veiksmažodį ar sakinį daiktavardžiu, naudojant こと (koto) abstraktiems dalykams
+    ir の (no) konkretesniems veiksmams.
+  example: 本を読むことが好きです。(Hon o yomu koto ga suki desu. - Mėgstu skaityti knygas (pats skaitymo procesas).)
+  cefr: B1
+morphology.verbs.plain_form_all_tenses:
+  description: 'Išmokti visas pagrindines paprastosios veiksmažodžių formos asmenuotes: teigiamą, neigiamą,
+    esamojo ir būtojo laiko.'
+  example: 読む (yomu), 読まない (yomanai), 読んだ (yonda), 読まなかった (yomanakatta)
+  cefr: B1
+morphology.verbs.potential_form:
+  description: Išreikšti gebėjimą ką nors daryti, naudojant galimybės veiksmažodžio formą (potential form).
+  example: 私は漢字が読めます。(Watashi wa kanji ga yomemasu. - Aš galiu skaityti kandži.)
+  cefr: B1
+morphology.verbs.transitive_intransitive_pairs:
+  description: Atpažinti ir teisingai vartoti tranzityvinių (veiksmas nukreiptas į objektą) ir intranzityvinių
+    (veiksmas vyksta savaime) veiksmažodžių poras.
+  example: ドアを開ける (doa o akeru - atidaryti duris) vs. ドアが開く (doa ga aku - durys atsidaro)
+  cefr: B1
+morphology.verbs.volitional_form:
+  description: Naudoti ketinimo formą (volitional form), norint išreikšti ketinimą ar pasiūlymą. Paprasta
+    forma atitinka mandagųjį -ましょう (-mashō).
+  example: 映画を見よう。(Eiga o miyō. - Pažiūrėkim filmą.)
+  cefr: B1
+syntax.comparisons.yori_hodo_no_hou_ga:
+  description: Formuoti palyginamuosius sakinius, naudojant より (yori - nei), の方が (no hō ga - labiau) ir
+    ほど (hodo - ne tiek, kiek).
+  example: バスより電車の方が速いです。(Basu yori densha no hō ga hayai desu. - Traukinys yra greitesnis už autobusą.)
+  cefr: B1
+syntax.conditionals.tara:
+  description: Naudoti sąlygos formą ～たら (~tara) hipotetinėms arba realioms sąlygoms išreikšti. Tai labiausiai
+    paplitusi sąlygos forma.
+  example: 時間があったら、旅行したいです。(Jikan ga attara, ryokō shitai desu. - Jei turėčiau laiko, norėčiau keliauti.)
+  cefr: B1
+syntax.conditionals.to_ba_nara:
+  description: 'Skirti ir naudoti kitas sąlygos formas: と (to) natūraliai pasekmei, ば (ba) formaliai sąlygai,
+    なら (nara) temos apribojimui.'
+  example: 春になると、桜が咲きます。(Haru ni naru to, sakura ga sakimasu. - Kai ateina pavasaris, pražysta sakuros.)
+  cefr: B1
+syntax.giving_receiving.ageru_kureru_morau:
+  description: Teisingai vartoti davimo ir gavimo veiksmažodžius (あげる, くれる, もらう), atsižvelgiant į tai,
+    kas kam duoda (kalbėtojo perspektyva).
+  example: 私は山田さんに花をあげました。(Watashi wa Yamada-san ni hana o agemashita. - Aš padovanojau gėlių p. Jamadai.)
+  cefr: B1
+syntax.obligation.nakereba_narimasen:
+  description: Išreikšti prievolę ar būtinybę, naudojant konstrukciją ～なければなりません (~nakereba narimasen)
+    arba jos trumpesnę formą ～ないと (~naito).
+  example: 宿題をしなければなりません。(Shukudai o shinakereba narimasen. - Turiu padaryti namų darbus.)
+  cefr: B1
+syntax.relative_clauses.basic:
+  description: Formuoti šalutinius pažyminio sakinius, kurie apibūdina daiktavardį. Japonų kalboje jie
+    eina prieš daiktavardį be jokių santykinių įvardžių.
+  example: 昨日見た映画は面白かったです。(Kinō mita eiga wa omoshirokatta desu. - Filmas, kurį vakar mačiau, buvo įdomus.)
+  cefr: B1
+lexicon_semantics.onomatopoeia.giongo_gitaigo:
+  description: Susipažinti su gausia japonų kalbos onomatopėjų (garsų pamėgdžiojimų) ir ideofonų (būsenų
+    apibūdinimų) sistema.
+  example: 雨がざあざあ降っている。(Ame ga zāzā futte iru. - Lyja kaip iš kibiro.)
+  cefr: B1
+pragmatics.honorifics.keigo_introduction:
+  description: 'Susipažinti su pagarbiąja kalba (keigo). Suprasti tris pagrindines kategorijas: pagarbiąją
+    (sonkeigo), nuolankiąją (kenjōgo) ir mandagiąją (teineigo).'
+  example: 先生がいらっしゃいます。(Sensei ga irasshaimasu. - Mokytojas yra čia. (pagarbi forma))
+  cefr: B1
+discourse.reporting_speech.to_iu_to_omou:
+  description: Perpasakoti kieno nors žodžius ar mintis, naudojant ～と言う (~to iu) citavimui ir ～と思う (~to
+    omou) nuomonei išreikšti.
+  example: 彼は明日来ると言いました。(Kare wa ashita kuru to iimashita. - Jis sakė, kad ateis rytoj.)
+  cefr: B1
+morphology.particles.emphasis_koso:
+  description: Naudoti dalelytę こそ (koso) norint pabrėžti prieš ją einantį žodį, reiškiant „būtent“, „kaip
+    tik“.
+  example: これこそ私が探していた本です。(Kore koso watashi ga sagashite ita hon desu. - Būtent šios knygos aš ir ieškojau.)
+  cefr: B2
+morphology.suffixes.garu:
+  description: Naudoti priesagą ～がる (~garu) kalbant apie kito asmens jausmus ar norus, kurie matomi iš
+    išorės.
+  example: 彼は犬を怖がっています。(Kare wa inu o kowagatte imasu. - Jis bijo šunų (tai matosi iš jo elgesio).)
+  cefr: B2
+morphology.verbs.causative_form:
+  description: Sudaryti ir naudoti liepiamąją-skatinamąją (causative) veiksmažodžių formą, norint išreikšti,
+    kad kas nors verčia arba leidžia kitam atlikti veiksmą.
+  example: 母は私に部屋を掃除させました。(Haha wa watashi ni heya o sōji sasemashita. - Mama privertė mane tvarkyti kambarį.)
+  cefr: B2
+morphology.verbs.causative_passive_form:
+  description: Sujungti liepiamąją ir neveikiamąją rūšis, norint išreikšti, kad buvai priverstas ką nors
+    daryti.
+  example: 私は部長にレポートを書かされました。(Watashi wa buchō ni repōto o kakasaremashita. - Buvau viršininko priverstas
+    rašyti ataskaitą.)
+  cefr: B2
+morphology.verbs.passive_form:
+  description: Sudaryti ir naudoti neveikiamosios rūšies (passive) veiksmažodžius. Japonų kalboje ji dažnai
+    naudojama išreikšti nepatogumą ar nemalonią patirtį.
+  example: 弟にケーキを食べられました。(Otōto ni kēki o taberaremashita. - Brolis suvalgė mano tortą (ir aš dėl to nusiminęs).)
+  cefr: B2
+syntax.auxiliary_verbs.te_iku_te_kuru:
+  description: Naudoti ～ていく (~te iku) ir ～てくる (~te kuru) su pagrindiniu veiksmažodžiu, norint parodyti
+    veiksmo kryptį laike ar erdvėje.
+  example: これから暖かくなっていきます。(Korekara atatakaku natte ikimasu. - Nuo dabar šiltės.)
+  cefr: B2
+syntax.auxiliary_verbs.te_oku:
+  description: Naudoti pagalbinį veiksmažodį ～ておく (~te oku) veiksmui, atliekamam iš anksto, ruošiantis
+    ateičiai.
+  example: 旅行の前に、ホテルを予約しておきます。(Ryokō no mae ni, hoteru o yoyaku shite okimasu. - Prieš kelionę iš anksto
+    užsakysiu viešbutį.)
+  cefr: B2
+syntax.auxiliary_verbs.te_shimau:
+  description: Naudoti pagalbinį veiksmažodį ～てしまう (~te shimau) veiksmui, kuris buvo negrįžtamai užbaigtas,
+    dažnai su apgailestavimo atspalviu.
+  example: 財布を忘れてしまいました。(Saifu o wasurete shimaimashita. - Deja, pamiršau piniginę.)
+  cefr: B2
+syntax.expressing_appearance.sou_da:
+  description: Išreikšti spėjimą, pagrįstą išvaizda, naudojant ～そうだ (~sō da) po veiksmažodžio kamieno
+    arba būdvardžio.
+  example: このケーキは美味しそうですね。(Kono kēki wa oishisō desu ne. - Šis pyragas atrodo skanus.)
+  cefr: B2
+syntax.expressing_hearsay.sou_da:
+  description: Perteikti iš kitų girdėtą informaciją, naudojant konstrukciją ～そうだ (~sō da) po paprastosios
+    veiksmažodžio formos.
+  example: 天気予報によると、明日は雨だそうです。(Tenki yohō ni yoru to, ashita wa ame da sō desu. - Pasak orų prognozės,
+    rytoj lis.)
+  cefr: B2
+syntax.hypothetical.toshitemo:
+  description: Išreikšti hipotetinę situaciją su „net jeigu“, naudojant ～としても (~to shitemo).
+  example: たとえ雨が降ったとしても、行きます。(Tatoe ame ga futta to shitemo, ikimasu. - Net jeigu ir lis, aš eisiu.)
+  cefr: B2
+syntax.purpose.tameni_youni:
+  description: Skirti ir naudoti tikslo konstrukcijas ～ために (~tame ni) valingam veiksmui ir ～ように (~yō ni)
+    nevalingam rezultatui ar būsenai.
+  example: 家を買うために、貯金しています。(Ie o kau tame ni, chokin shite imasu. - Taupau pinigus, kad nusipirkčiau namą.)
+  cefr: B2
+lexicon_semantics.formal_expressions.written_language:
+  description: Atpažinti ir naudoti formalesnius, dažnai rašytinėje kalboje pasitaikančius žodžius ir
+    konstrukcijas.
+  example: しかし (shikashi - tačiau) vs. でも (demo - bet)
+  cefr: B2
+pragmatics.honorifics.sonkeigo_kenjogo:
+  description: Aktyviai naudoti pagarbiąją (sonkeigo) kalbą, kalbant apie aukštesnio statuso asmenis,
+    ir nuolankiąją (kenjōgo), kalbant apie save.
+  example: 社長がご覧になります。(Shachō ga goran ni narimasu. - Direktorius žiūrės. (sonkeigo))
+  cefr: B2
+discourse.connectives.soreni_soretomo:
+  description: Naudoti sudėtingesnius jungtukus, tokius kaip それに (soreni - be to), それとも (soretomo - arba),
+    そのため (sonotame - dėl to).
+  example: 今日は寒いです。それに、風も強いです。(Kyō wa samui desu. Soreni, kaze mo tsuyoi desu. - Šiandien šalta. Be to,
+    ir vėjas stiprus.)
+  cefr: B2
+morphology.particles.advanced_usage_sae_bakari:
+  description: Įvaldyti niuansuotą dalelyčių, tokių kaip さえ (sae - net), ばかり (bakari - tik, ką tik), vartojimą.
+  example: 彼はひらがなさえ読めない。(Kare wa hiragana sae yomenai. - Jis net hiraganos nemoka skaityti.)
+  cefr: C1
+morphology.suffixes.ppoi_rashii:
+  description: Skirti priesagas ～っぽい (~ppoi) ir ～らしい (~rashii), kurios abi reiškia „panašus į“, bet turi
+    skirtingus niuansus.
+  example: 彼は子供っぽい。(Kare wa kodomoppoi. - Jis elgiasi vaikiškai (neigiamas atspalvis).)
+  cefr: C1
+morphology.verbs.imperative_form:
+  description: Atpažinti ir suprasti liepiamąją nuosaką (imperative form), kuri yra labai tiesmuka ir
+    vartojama retai, pvz., kariuomenėje ar kritinėse situacijose.
+  example: 走れ！(Hashire! - Bėk!)
+  cefr: C1
+syntax.advanced_conditionals.toshitara:
+  description: Naudoti sudėtingas sąlygos konstrukcijas, tokias kaip ～としたら (~to shitara), norint išreikšti
+    labai mažai tikėtiną arba priešingą faktui hipotezę.
+  example: もし宝くじが当たったとしたら、世界一周旅行をします。(Moshi takarakuji ga atatta to shitara, sekai isshū ryokō o shimasu.
+    - Jei (hipotetiškai) laimėčiau loterijoje, keliaučiau aplink pasaulį.)
+  cefr: C1
+syntax.constructions.beki_da:
+  description: Išreikšti stiprią socialinę ar moralinę prievolę, naudojant ～べきだ (~beki da).
+  example: 学生はもっと勉強するべきだ。(Gakusei wa motto benkyō suru beki da. - Studentai turėtų daugiau mokytis.)
+  cefr: C1
+syntax.constructions.koto_ni_naru_suru:
+  description: Skirti ～ことになる (~koto ni naru), kai sprendimas priimamas išoriškai, ir ～ことにする (~koto ni
+    suru), kai sprendimą priima pats kalbėtojas.
+  example: 来年、日本へ行くことになりました。(Rainen, Nihon e iku koto ni narimashita. - Buvo nuspręsta, kad kitais metais
+    vyksiu į Japoniją.)
+  cefr: C1
+syntax.constructions.wake_da:
+  description: Naudoti konstrukciją わけだ (wake da) loginei išvadai ar paaiškinimui pateikti, reiškiant
+    „nenuostabu, kad...“, „štai kodėl...“.
+  example: 道理で寒いはずだ。雪が降っている。(Dōri de samui wake da. Yuki ga futte iru. - Nenuostabu, kad šalta. Sninga.)
+  cefr: C1
+syntax.inversion.emphasis:
+  description: Atpažinti ir naudoti inversiją (žodžių tvarkos keitimą) sakinyje, siekiant pabrėžti tam
+    tikrą informaciją.
+  example: 知らなかったよ、そんなこと。(Shiranakatta yo, sonna koto. - Nežinojau aš to! (pabrėžiama))
+  cefr: C1
+lexicon_semantics.nuance.synonym_differences:
+  description: Tiksliai skirti artimų sinonimų reikšmes ir vartojimo kontekstus.
+  example: 考える (kangaeru - mąstyti, svarstyti) vs. 思う (omou - galvoti, jausti)
+  cefr: C1
+lexicon_semantics.yojijukugo.four_character_idioms:
+  description: Atpažinti ir suprasti yojijukugo – keturių kandži idiomų, kurios perteikia sudėtingas idėjas.
+  example: 一期一会 (ichigo ichie - kiekvienas susitikimas yra unikalus)
+  cefr: C1
+pragmatics.honorifics.bika_go:
+  description: Naudoti bika-go (gražinamąją kalbą), pridedant お (o) arba ご (go) prie daiktavardžių, siekiant
+    suteikti kalbai bendro mandagumo ir rafinuotumo.
+  example: お茶をどうぞ。(O-cha o dōzo. - Prašom arbatos.)
+  cefr: C1
+discourse.hedging.to_ka_nado:
+  description: Naudoti kalbos sušvelninimo (hedging) priemones, tokias kaip ～とか (~to ka), ～など (~nado),
+    siekiant išvengti kategoriškų teiginių.
+  example: コーヒーとか飲みませんか。(Kōhī toka nomimasen ka? - Gal išgerkime kavos ar ko nors panašaus?)
+  cefr: C1
+discourse.literary_forms.classical_grammar:
+  description: Atpažinti pagrindinius klasikinės japonų kalbos gramatikos elementus, kurie kartais pasitaiko
+    literatūroje, posakiuose ar formalioje kalboje.
+  example: 我思う、故に我あり。(Ware omou, yue ni ware ari. - Mąstau, vadinasi, esu.)
+  cefr: C1
+morphology.archaic_forms.in_proverbs:
+  description: Atpažinti archajiškas gramatines formas ir žodyną, išlikusį patarlėse ir istoriniuose posakiuose.
+  example: 猿も木から落ちる。(Saru mo ki kara ochiru. - Net beždžionės nukrenta nuo medžių.)
+  cefr: C2
+morphology.particles.advanced_combinations:
+  description: Suprasti ir naudoti sudėtingas dalelyčių kombinacijas, tokias kaip にとって (ni totte - kam
+    nors), に関して (ni kanshite - apie), をめぐって (o megutte - dėl).
+  example: この問題に関して、意見があります。(Kono mondai ni kanshite, iken ga arimasu. - Turiu nuomonę šiuo klausimu.)
+  cefr: C2
+syntax.constructions.dake_de_naku:
+  description: Naudoti formalią konstrukciją ～だけでなく (~dake de naku), reiškiant „ne tik..., bet ir...“.
+  example: 彼は英語だけでなく、フランス語も話せる。(Kare wa eigo dake de naku, furansugo mo hanaseru. - Jis kalba ne tik angliškai,
+    bet ir prancūziškai.)
+  cefr: C2
+syntax.constructions.monoda:
+  description: Naudoti ～ものだ (~mono da) išreikšti bendrą tiesą, nostalgiją ar stiprią emociją.
+  example: 子供の頃はよく川で遊んだものだ。(Kodomo no koro wa yoku kawa de asonda mono da. - Vaikystėje dažnai žaisdavau
+    upėje (nostalgija).)
+  cefr: C2
+syntax.constructions.ni_suginai:
+  description: Naudoti konstrukciją ～にすぎない (~ni suginai), norint pabrėžti, kad kažkas yra „ne daugiau
+    nei...“, „tik...“.
+  example: それはただの言い訳にすぎない。(Sore wa tada no iiwake ni suginai. - Tai yra ne daugiau nei pasiteisinimas.)
+  cefr: C2
+syntax.constructions.o_yorokobi_moshiagemasu:
+  description: Suprasti ir naudoti itin formalias, iš anksto paruoštas frazes, būdingas oficialiems laiškams
+    ir sveikinimams.
+  example: 謹んでお慶び申し上げます。(Tsutsushinde o-yorokobi mōshiagemasu. - Nuolankiai reiškiu savo džiaugsmą/sveikinimus.)
+  cefr: C2
+lexicon_semantics.dialectal_variations.kansai_ben:
+  description: Atpažinti pagrindinius Kansai regiono dialekto (Kansai-ben) bruožus, tokius kaip žodyno
+    ir gramatikos skirtumai.
+  example: ありがとう (arigatō) vs. おおきに (ōkini)
+  cefr: C2
+pragmatics.advanced_honorifics.specialized_keigo:
+  description: Įvaldyti specializuotą keigo, naudojamą verslo, aptarnavimo sferos ar labai formaliuose
+    kontekstuose.
+  example: 少々お待ちくださいませ。(Shōshō omachi kudasaimase. - Prašome truputį palaukti (labai mandagu).)
+  cefr: C2
+pragmatics.gendered_language.role_and_nuance:
+  description: Suprasti tradicinius vyrų ir moterų kalbos skirtumus (dansei-go, josei-go) ir jų kintantį
+    vaidmenį šiuolaikinėje visuomenėje.
+  example: 私 (watashi) vs. 僕 (boku) vs. 俺 (ore)
+  cefr: C2
+discourse.rhetorical_devices.stylistic_choices:
+  description: Atpažinti ir analizuoti retorines priemones, tokias kaip metaforos, pasikartojimai ir stilistiniai
+    pasirinkimai literatūroje ir viešosiose kalbose.
+  example: 空は泣いていた。(Sora wa naite ita. - Dangus verkė.)
+  cefr: C2

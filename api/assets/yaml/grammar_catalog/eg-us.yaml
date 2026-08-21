@@ -1,0 +1,423 @@
+introduction.script.latin_alphabet:
+  description: التعرف على الحروف الإنجليزية الكبيرة (capital) والصغيرة (small) وكيفية نطقها.
+  example: The quick brown fox jumps over the lazy dog.
+  cefr: A1
+introduction.writing.left_to_right:
+  description: الكتابة والقراءة في اللغة الإنجليزية تكون من اليسار إلى اليمين، على عكس اللغة العربية.
+  example: My name is Sam.
+  cefr: A1
+phonology.consonants.p_sound:
+  description: التدرب على نطق صوت /p/، وهو صوت غير موجود في اللغة العربية ويختلف عن صوت /b/.
+  example: Please park the car.
+  cefr: A1
+phonology.consonants.v_sound:
+  description: تعلم نطق صوت /v/ بشكل صحيح، وهو صوت غير موجود في اللغة العربية ويختلف عن صوت /f/.
+  example: I have a very nice view.
+  cefr: A1
+phonology.vowels.short_a_e_i:
+  description: التمييز بين أصوات الحروف المتحركة القصيرة الأساسية مثل في كلمات 'cat', 'bed', 'sit'.
+  example: The big red cat sat on the mat.
+  cefr: A1
+orthography.capitalization.sentence_start:
+  description: في الإنجليزية، يجب أن تبدأ كل جملة جديدة بحرف كبير (capital letter).
+  example: He lives in New York. His sister lives in Cairo.
+  cefr: A1
+morphology.adjectives.possessive:
+  description: استخدام صفات الملكية (my, your, his, her, its, our, their) قبل الأسماء للتعبير عن الملكية.
+  example: This is my book.
+  cefr: A1
+morphology.articles.indefinite_a_an:
+  description: استخدام أدوات التنكير 'a' و 'an' قبل الأسماء المفردة غير المحددة، وهو مفهوم ليس له مقابل
+    مباشر في العربية.
+  example: She is an engineer.
+  cefr: A1
+morphology.demonstratives.this_that:
+  description: استخدام أسماء الإشارة 'this' للقريب المفرد و 'that' للبعيد المفرد.
+  example: I like this shirt, but I don't like that one.
+  cefr: A1
+morphology.nouns.plurals_regular:
+  description: تكوين صيغة الجمع لمعظم الأسماء عن طريق إضافة '-s' أو '-es' في نهاية الكلمة.
+  example: I have two brothers and three sisters.
+  cefr: A1
+morphology.pronouns.subject:
+  description: استخدام ضمائر الفاعل (I, you, he, she, it, we, they) التي تأتي قبل الفعل.
+  example: She works at a bank.
+  cefr: A1
+morphology.verbs.simple_present_regular:
+  description: استخدام زمن المضارع البسيط للتعبير عن الحقائق والعادات، مع إضافة '-s' للفعل مع he/she/it.
+  example: He plays football every Friday.
+  cefr: A1
+morphology.verbs.to_be_present:
+  description: استخدام فعل 'to be' (am, is, are) في المضارع. على عكس العربي، لا يمكن حذفه في الجمل الاسمية.
+  example: I am a student.
+  cefr: A1
+syntax.negation.be_verb_not:
+  description: نفي الجمل التي تحتوي على فعل 'to be' عن طريق إضافة 'not' بعد الفعل.
+  example: He is not from Egypt.
+  cefr: A1
+syntax.questions.be_verb_inversion:
+  description: تكوين سؤال بـ 'هل' عن طريق وضع فعل 'to be' في بداية الجملة قبل الفاعل.
+  example: Is she a teacher?
+  cefr: A1
+syntax.sentences.simple_statements:
+  description: تكوين جمل خبرية بسيطة باستخدام فاعل وفعل.
+  example: They live in a big house.
+  cefr: A1
+syntax.word_order.svo_basic:
+  description: الجملة في الإنجليزية تتبع ترتيب ثابت وهو فاعل-فعل-مفعول (Subject-Verb-Object).
+  example: The boy eats an apple.
+  cefr: A1
+lexicon_semantics.numbers.1_to_100:
+  description: التعرف على الأرقام من 1 إلى 100 وكيفية نطقها وكتابتها.
+  example: There are twenty-five students in the class.
+  cefr: A1
+lexicon_semantics.prepositions.place_in_on_at:
+  description: 'استخدام حروف الجر الأساسية للمكان: ''in'' للأماكن المغلقة، ''on'' للأسطح، و ''at'' لنقطة
+    محددة.'
+  example: The keys are on the table in the room at the entrance.
+  cefr: A1
+pragmatics.greetings.basic:
+  description: استخدام التحيات الأساسية والرد عليها في المواقف اليومية.
+  example: Hello, how are you? - I'm fine, thank you.
+  cefr: A1
+phonology.consonants.th_sounds:
+  description: 'التفريق بين صوتي ''th'' المختلفين: الصوت المهموس /θ/ (think) والصوت المجهور /ð/ (this).'
+  example: I think this is their brother.
+  cefr: A2
+phonology.vowels.long_vs_short:
+  description: التمييز بين أصوات الحروف المتحركة الطويلة والقصيرة، مثل الفرق بين 'ship' و 'sheep'.
+  example: He wants to live on a ship, not with the sheep.
+  cefr: A2
+orthography.punctuation.period_question_mark:
+  description: استخدام النقطة (.) في نهاية الجملة الخبرية وعلامة الاستفهام (؟) في نهاية السؤال.
+  example: Do you like coffee? Yes, I do.
+  cefr: A2
+morphology.adverbs.frequency:
+  description: استخدام ظروف التكرار (always, usually, sometimes, never) لوصف عدد مرات حدوث الفعل.
+  example: I always drink coffee in the morning.
+  cefr: A2
+morphology.articles.definite_the_basic:
+  description: استخدام أداة التعريف 'the' للإشارة إلى شيء محدد ومعروف للمتكلم والمستمع.
+  example: The car in front of the house is mine.
+  cefr: A2
+morphology.demonstratives.these_those:
+  description: استخدام أسماء الإشارة 'these' للقريب الجمع و 'those' للبعيد الجمع.
+  example: These apples are fresh, but those bananas are not.
+  cefr: A2
+morphology.modals.can_cant:
+  description: استخدام الفعل المساعد 'can' للتعبير عن القدرة أو الإمكانية، و 'can't' للنفي.
+  example: I can swim, but I can't fly.
+  cefr: A2
+morphology.nouns.plurals_irregular:
+  description: التعرف على صيغ الجمع الشاذة لبعض الأسماء مثل 'man' (men) و 'child' (children).
+  example: There are three men and five children in the park.
+  cefr: A2
+morphology.pronouns.object:
+  description: استخدام ضمائر المفعول به (me, you, him, her, it, us, them) التي تأتي بعد الفعل أو حرف الجر.
+  example: She gave me the book.
+  cefr: A2
+morphology.verbs.present_continuous:
+  description: استخدام زمن المضارع المستمر (am/is/are + verb-ing) لوصف الأحداث التي تقع الآن.
+  example: She is reading a book right now.
+  cefr: A2
+morphology.verbs.simple_past_irregular_common:
+  description: التعرف على صيغة الماضي البسيط للأفعال الشاذة الشائعة مثل 'go' (went) و 'see' (saw).
+  example: I went to the market and saw my friend.
+  cefr: A2
+morphology.verbs.simple_past_regular:
+  description: تكوين زمن الماضي البسيط للأفعال المنتظمة عن طريق إضافة '-ed' إلى نهاية الفعل.
+  example: We watched a movie yesterday.
+  cefr: A2
+syntax.existential.there_is_are:
+  description: استخدام 'There is' للمفرد و 'There are' للجمع للتعبير عن وجود شيء ما.
+  example: There is a cat on the chair.
+  cefr: A2
+syntax.negation.do_not_does_not:
+  description: استخدام 'do not' (don't) و 'does not' (doesn't) لنفي الأفعال في زمن المضارع البسيط.
+  example: He doesn't live here.
+  cefr: A2
+syntax.questions.do_does:
+  description: استخدام الفعل المساعد 'do' أو 'does' لتكوين أسئلة في زمن المضارع البسيط.
+  example: Do you speak English?
+  cefr: A2
+syntax.word_order.adjective_before_noun:
+  description: في الإنجليزية، الصفة تأتي دائماً قبل الاسم الذي تصفه، على عكس الترتيب في اللغة العربية.
+  example: It's a beautiful big house.
+  cefr: A2
+lexicon_semantics.phrasal_verbs.basic:
+  description: التعرف على مفهوم الأفعال المركبة (phrasal verbs) وفهم معنى بعض الأمثلة الشائعة مثل 'wake
+    up' و 'turn on'.
+  example: Please turn on the light.
+  cefr: A2
+lexicon_semantics.prepositions.time_in_on_at:
+  description: 'استخدام حروف الجر للزمن: ''in'' للشهور والسنوات، ''on'' للأيام والتواريخ، و ''at'' للساعات.'
+  example: The meeting is at 10 AM on Monday in July.
+  cefr: A2
+pragmatics.requests.can_i_have:
+  description: استخدام صيغ بسيطة لتقديم الطلبات في المواقف اليومية مثل المطاعم والمحلات.
+  example: Can I have a coffee, please?
+  cefr: A2
+discourse.conjunctions.and_but:
+  description: استخدام أدوات الربط 'and' للإضافة و 'but' للتعبير عن التناقض لربط جملتين بسيطتين.
+  example: I like tea, but my brother likes coffee.
+  cefr: A2
+phonology.connected_speech.linking:
+  description: فهم وممارسة ربط الكلمات في الكلام السريع، حيث يرتبط صوت ساكن بصوت متحرك.
+  example: I'd like an apple. (anapple)
+  cefr: B1
+phonology.stress.word_stress_nouns_verbs:
+  description: ملاحظة كيف يمكن أن يتغير نبر الكلمة (stress) ليغير نوعها من اسم إلى فعل، مثل 'record' و
+    'present'.
+  example: I need to record a new record.
+  cefr: B1
+morphology.adjectives.comparative:
+  description: تكوين صيغ المقارنة للصفات (أطول من، أغلى من) باستخدام '-er' أو 'more'.
+  example: My car is faster than your car.
+  cefr: B1
+morphology.adjectives.superlative:
+  description: تكوين صيغ التفضيل العليا (الأطول، الأغلى) باستخدام '-est' أو 'the most'.
+  example: This is the most expensive hotel in the city.
+  cefr: B1
+morphology.modals.must_have_to:
+  description: التفريق بين 'must' للإلزام الشخصي القوي و 'have to' للإلزام الخارجي أو القواعد.
+  example: I must finish this report. I have to wear a uniform at work.
+  cefr: B1
+morphology.modals.should_advice:
+  description: استخدام الفعل المساعد 'should' لتقديم النصيحة أو التعبير عن الرأي.
+  example: You should see a doctor.
+  cefr: B1
+morphology.verbs.future_will_vs_going_to:
+  description: التفريق بين استخدام 'will' للقرارات الفورية والتنبؤات، و 'be going to' للخطط والنوايا المستقبلية.
+  example: It's cold, I will close the window. I'm going to travel next month.
+  cefr: B1
+morphology.verbs.past_continuous:
+  description: استخدام زمن الماضي المستمر (was/were + verb-ing) لوصف حدث كان مستمراً في الماضي عندما قاطعه
+    حدث آخر.
+  example: I was watching TV when the phone rang.
+  cefr: B1
+morphology.verbs.present_perfect_experience:
+  description: استخدام زمن المضارع التام (have/has + past participle) للتحدث عن التجارب السابقة في الحياة.
+  example: I have been to London twice.
+  cefr: B1
+morphology.verbs.used_to:
+  description: استخدام 'used to' للتحدث عن عادات أو حالات كانت صحيحة في الماضي ولكنها لم تعد كذلك الآن.
+  example: I used to live in Alexandria.
+  cefr: B1
+syntax.conditionals.first_conditional:
+  description: استخدام الجملة الشرطية من النوع الأول (If + present, will + verb) للتحدث عن مواقف مستقبلية
+    محتملة.
+  example: If it rains tomorrow, we will stay home.
+  cefr: B1
+syntax.gerunds.after_verbs:
+  description: استخدام صيغة المصدر (verb-ing) بعد أفعال معينة مثل 'enjoy', 'finish', 'avoid'.
+  example: I enjoy listening to music.
+  cefr: B1
+syntax.infinitives.after_verbs:
+  description: استخدام صيغة 'to + verb' بعد أفعال معينة مثل 'want', 'need', 'decide'.
+  example: She decided to study medicine.
+  cefr: B1
+syntax.relative_clauses.who_which_that:
+  description: استخدام ضمائر الوصل 'who' للأشخاص و 'which' للأشياء و 'that' لكليهما لربط الجمل.
+  example: The man who lives next door is a doctor.
+  cefr: B1
+lexicon_semantics.collocations.common:
+  description: التعرف على التلازمات اللفظية الشائعة، وهي كلمات تأتي معًا بشكل طبيعي مثل 'make a mistake'
+    وليس 'do a mistake'.
+  example: Don't worry, it's okay to make a mistake.
+  cefr: B1
+lexicon_semantics.prepositions.movement:
+  description: استخدام حروف الجر التي تصف الحركة مثل 'to', 'from', 'into', 'across'.
+  example: He walked across the bridge and into the park.
+  cefr: B1
+pragmatics.requests.polite_could_would:
+  description: استخدام 'Could you' و 'Would you' لتقديم طلبات أكثر تهذيبًا ورسمية.
+  example: Could you please pass the salt?
+  cefr: B1
+discourse.conjunctions.so_because:
+  description: استخدام 'so' لإظهار النتيجة و 'because' لإظهار السبب.
+  example: I was tired, so I went to bed early.
+  cefr: B1
+phonology.intonation.expressing_emotion:
+  description: التعرف على كيف تعبر نغمة الصوت عن مشاعر مختلفة مثل المفاجأة أو السعادة أو عدم التصديق.
+  example: You won the lottery? That's amazing!
+  cefr: B2
+phonology.stress.sentence_stress:
+  description: فهم كيف أن نبر (stress) كلمات معينة في الجملة يمكن أن يغير المعنى أو التركيز.
+  example: I didn't say HE stole the money.
+  cefr: B2
+orthography.punctuation.comma_basics:
+  description: استخدام الفاصلة (comma) بشكل صحيح في القوائم وبعد الجمل التمهيدية.
+  example: I need to buy milk, bread, and eggs.
+  cefr: B2
+morphology.modals.possibility_may_might:
+  description: استخدام 'may' و 'might' للتعبير عن الاحتمالية في الحاضر أو المستقبل، مع كون 'might' أقل
+    تأكيدًا.
+  example: It might rain later, so take an umbrella.
+  cefr: B2
+morphology.verbs.future_continuous:
+  description: استخدام المستقبل المستمر (will be + verb-ing) لوصف حدث سيكون قيد التنفيذ في وقت محدد في
+    المستقبل.
+  example: This time tomorrow, I will be flying to Paris.
+  cefr: B2
+morphology.verbs.passive_voice_simple:
+  description: تكوين واستخدام صيغة المبني للمجهول للتركيز على الحدث أو المفعول به بدلاً من الفاعل.
+  example: The pyramids were built thousands of years ago.
+  cefr: B2
+morphology.verbs.past_perfect:
+  description: استخدام الماضي التام (had + past participle) لوصف حدث وقع قبل حدث آخر في الماضي.
+  example: When I arrived, the movie had already started.
+  cefr: B2
+morphology.verbs.present_perfect_continuous:
+  description: استخدام المضارع التام المستمر (have/has been + verb-ing) للتركيز على مدة نشاط بدأ في الماضي
+    وما زال مستمراً.
+  example: I have been waiting for you for an hour.
+  cefr: B2
+syntax.conditionals.second_conditional:
+  description: استخدام الجملة الشرطية من النوع الثاني (If + past, would + verb) للتحدث عن مواقف خيالية
+    أو غير محتملة في الحاضر.
+  example: If I had a million dollars, I would travel the world.
+  cefr: B2
+syntax.gerunds_vs_infinitives.meaning_change:
+  description: فهم كيف يتغير معنى بعض الأفعال مثل 'stop' و 'remember' عند استخدام المصدر (gerund) أو (infinitive)
+    بعدها.
+  example: He stopped to smoke. (He stopped for a cigarette) vs. He stopped smoking. (He quit)
+  cefr: B2
+syntax.question_tags.basic:
+  description: إضافة أسئلة قصيرة في نهاية الجملة (question tags) لتأكيد المعلومة أو طلب الموافقة.
+  example: It's a beautiful day, isn't it?
+  cefr: B2
+syntax.relative_clauses.non_defining:
+  description: استخدام جمل الوصل غير التعريفية (non-defining) التي تضيف معلومات إضافية وتكون بين فاصلتين.
+  example: My brother, who lives in Dubai, is a pilot.
+  cefr: B2
+syntax.reported_speech.statements:
+  description: تحويل الكلام المباشر إلى كلام منقول، مع الانتباه لتغيير الأزمنة والضمائر.
+  example: She said, "I am tired." -> She said that she was tired.
+  cefr: B2
+lexicon_semantics.adjectives.ed_vs_ing:
+  description: التفريق بين الصفات المنتهية بـ '-ed' لوصف الشعور (bored) والصفات المنتهية بـ '-ing' لوصف
+    المسبب للشعور (boring).
+  example: The movie was boring, so I felt bored.
+  cefr: B2
+lexicon_semantics.articles.zero_article_generalizations:
+  description: فهم متى لا نستخدم أداة التعريف (zero article) عند التحدث عن المفاهيم العامة أو الأسماء
+    غير المعدودة بشكل عام.
+  example: I believe that education is important.
+  cefr: B2
+lexicon_semantics.phrasal_verbs.separable_inseparable:
+  description: التمييز بين الأفعال المركبة التي يمكن فصلها (separable) والتي لا يمكن فصلها (inseparable).
+  example: Turn the TV on. (Separable) / Look after your brother. (Inseparable)
+  cefr: B2
+pragmatics.opinions.agreeing_disagreeing:
+  description: تعلم عبارات مهذبة للتعبير عن الموافقة أو الرفض في المحادثات.
+  example: I see your point, but I have a different perspective.
+  cefr: B2
+discourse.markers.contrast_however_on_the_other_hand:
+  description: استخدام علامات الخطاب لإظهار التناقض بين الأفكار بشكل أكثر رسمية.
+  example: The city is vibrant and exciting. However, it can be very expensive.
+  cefr: B2
+phonology.intonation.sarcasm_irony:
+  description: التعرف على كيف يمكن لنبرة الصوت أن تغير معنى الجملة تمامًا للتعبير عن السخرية.
+  example: Oh, another meeting? How wonderful.
+  cefr: C1
+morphology.modals.past_modals_of_deduction:
+  description: استخدام الأفعال المساعدة في الماضي (must have, might have, can't have) للتعبير عن الاستنتاج
+    أو الاحتمالية حول أحداث الماضي.
+  example: The ground is wet. It must have rained last night.
+  cefr: C1
+morphology.verbs.future_perfect:
+  description: استخدام المستقبل التام (will have + past participle) لوصف حدث سيكتمل قبل نقطة زمنية معينة
+    في المستقبل.
+  example: By next year, I will have graduated from university.
+  cefr: C1
+morphology.verbs.passive_voice_complex:
+  description: استخدام المبني للمجهول مع الأزمنة المعقدة والأفعال المساعدة.
+  example: The project should have been finished last week.
+  cefr: C1
+morphology.verbs.past_perfect_continuous:
+  description: استخدام الماضي التام المستمر (had been + verb-ing) للتركيز على مدة نشاط حدث قبل نقطة أخرى
+    في الماضي.
+  example: He had been working there for ten years before he quit.
+  cefr: C1
+syntax.cleft_sentences.emphasis:
+  description: استخدام الجمل المشقوقة (cleft sentences) مثل 'It was...' و 'What I need is...' للتركيز
+    على جزء معين من الجملة.
+  example: It was my brother who broke the window, not me.
+  cefr: C1
+syntax.conditionals.third_conditional:
+  description: استخدام الجملة الشرطية من النوع الثالث (If + past perfect, would have + p.p.) للتحدث عن
+    مواقف خيالية في الماضي ونتائجها.
+  example: If I had studied harder, I would have passed the exam.
+  cefr: C1
+syntax.inversion.negative_adverbials:
+  description: استخدام صيغة القلب (inversion) بعد الظروف النافية في بداية الجملة للتأكيد، مثل 'Not only...'.
+  example: Not only did he arrive late, but he also forgot his presentation.
+  cefr: C1
+syntax.relative_clauses.reduced:
+  description: اختصار جمل الوصل عن طريق حذف ضمير الوصل والفعل المساعد.
+  example: 'The woman talking to John is my boss. (from: The woman who is talking...)'
+  cefr: C1
+syntax.reported_speech.questions_commands:
+  description: تحويل الأسئلة والأوامر من الكلام المباشر إلى الكلام المنقول.
+  example: '"Where are you going?" -> He asked me where I was going.'
+  cefr: C1
+lexicon_semantics.idioms.common:
+  description: فهم واستخدام التعابير الاصطلاحية الشائعة التي لا يمكن فهمها من معنى الكلمات الفردية.
+  example: Let's call it a day, I'm exhausted.
+  cefr: C1
+lexicon_semantics.phrasal_verbs.three_part:
+  description: التعرف على الأفعال المركبة المكونة من ثلاثة أجزاء واستخدامها بشكل صحيح.
+  example: I'm really looking forward to the vacation.
+  cefr: C1
+pragmatics.hedging.softening_language:
+  description: استخدام لغة التحوط (hedging) لجعل العبارات أقل قطعية وأكثر تهذيبًا، خاصة في الكتابة الأكاديمية.
+  example: It seems that this could be a possible solution.
+  cefr: C1
+discourse.markers.structuring_arguments:
+  description: استخدام علامات الخطاب المتقدمة لتنظيم الحجج في الكتابة والكلام الرسمي.
+  example: Furthermore, the data suggests a clear correlation.
+  cefr: C1
+phonology.assimilation_elision.natural_speech:
+  description: فهم الظواهر الصوتية المتقدمة مثل الإدغام (assimilation) والحذف (elision) التي تحدث في الكلام
+    الطبيعي السريع.
+  example: 'I''m going to go. (sounds like: I''m gonna go)'
+  cefr: C2
+orthography.punctuation.advanced_comma_semicolon:
+  description: إتقان الاستخدام المتقدم لعلامات الترقيم مثل الفاصلة المنقوطة (semicolon) والفاصلة في الجمل
+    المعقدة.
+  example: Some people love cats; others prefer dogs.
+  cefr: C2
+morphology.verbs.subjunctive:
+  description: التعرف على صيغة المصدر (subjunctive) واستخدامها في الجمل الرسمية للتعبير عن الطلبات أو
+    الاقتراحات أو الحالات الافتراضية.
+  example: The committee recommended that he be given the award.
+  cefr: C2
+syntax.conditionals.mixed_conditionals:
+  description: استخدام الجمل الشرطية المختلطة للربط بين حالة افتراضية في الماضي ونتيجتها في الحاضر (أو
+    العكس).
+  example: If I had taken that job, I would be rich now.
+  cefr: C2
+syntax.inversion.conditional:
+  description: استخدام صيغة القلب (inversion) في الجمل الشرطية عن طريق حذف 'if' وتقديم الفعل المساعد.
+  example: Had I known you were coming, I would have baked a cake.
+  cefr: C2
+lexicon_semantics.collocations.academic_formal:
+  description: إتقان التلازمات اللفظية المستخدمة في السياقات الأكاديمية والرسمية.
+  example: The study aims to provide a comprehensive analysis of the results.
+  cefr: C2
+lexicon_semantics.idioms.less_common:
+  description: فهم واستخدام التعابير الاصطلاحية الأقل شيوعًا والتي تدل على طلاقة عالية في اللغة.
+  example: We have to address the elephant in the room.
+  cefr: C2
+lexicon_semantics.nuance.synonym_distinctions:
+  description: فهم الفروق الدقيقة في المعنى والاستخدام بين الكلمات المترادفة.
+  example: He's 'childish' (negative), but his sense of humor is 'childlike' (positive).
+  cefr: C2
+pragmatics.implicature.reading_between_lines:
+  description: القدرة على فهم المعنى الضمني وغير المباشر في المحادثات، أو ما يُعرف بـ 'القراءة بين السطور'.
+  example: 'A: ''Are you coming to the party?'' B: ''I have to work early tomorrow.'' (Implication: No)'
+  cefr: C2
+discourse.cohesion.advanced_linking_devices:
+  description: استخدام أدوات ربط متقدمة ومتنوعة لإنشاء نص متماسك وسلس على مستوى عالٍ.
+  example: Notwithstanding the challenges, the team persevered.
+  cefr: C2

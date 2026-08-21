@@ -11,6 +11,7 @@ Run from the api/ directory:
 The scheduled job is disabled by default. Without --pairs it generates for
 user language pairs, busiest first (most users with that native–learning pair).
 Existing YAML or DB rows are left alone unless --overwrite.
+Each run generates at most 1 catalog (`--max`; `0` = unlimited).
 
 Options:
   --pairs / --native --learning   Optional pair filter(s). Default: user pairs.
@@ -18,6 +19,7 @@ Options:
                 Also deletes articles, lemma tags, and user article progress.
   --dry-run     Print the pair/path/prompt; do not call Gemini or write.
   --count       Target lesson count (default 100).
+  --max         Max catalogs to generate this run (default 1; 0 = unlimited).
 """
 from __future__ import annotations
 
@@ -42,6 +44,7 @@ from app.services.grammar_catalog_service.generate_prompt import (
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
     list_user_language_pairs,
+    normalize_max_per_run,
     parse_grammar_pair_stem,
     rank_pairs_by_busyness,
 )
@@ -61,6 +64,7 @@ from app.services.platform_config import (
 logger = logging.getLogger(__name__)
 
 _DEFAULT_COUNT = 100
+_DEFAULT_MAX_PER_RUN = 1
 _GEMINI_TIMEOUT_SECONDS = 180
 _GEMINI_MAX_OUTPUT_TOKENS = 32768
 
@@ -204,6 +208,7 @@ def run(
     count: int,
     model_name: str,
     yaml_dir: Path | None = None,
+    max_pairs: int | None = None,
 ) -> None:
     resolved = resolve_generate_pairs(
         session, pairs=pairs, native=native, learning=learning
@@ -214,11 +219,34 @@ def run(
     directory = yaml_dir if yaml_dir is not None else DEFAULT_YAML_DIR
     print(f"Using model: {model_name}", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
-    print(f"Pairs: {', '.join(p.stem for p in resolved)}", flush=True)
-    print("", flush=True)
+
+    if overwrite:
+        candidates = list(resolved)
+        already_present = 0
+    else:
+        candidates = [
+            p
+            for p in resolved
+            if _already_present(session, p, yaml_path_for_pair(p.stem, directory)) is None
+        ]
+        already_present = len(resolved) - len(candidates)
+    if not candidates:
+        print(
+            f"Candidates: 0 missing catalogs (already present={already_present}). Nothing to do.",
+            flush=True,
+        )
+        return
+
+    queue = candidates if max_pairs is None else candidates[:max_pairs]
+    extra = f" (already present={already_present})" if already_present else ""
+    print(
+        f"Candidates: {len(candidates)} missing catalogs; will generate {len(queue)}{extra}",
+        flush=True,
+    )
+    print(f"Pairs: {', '.join(p.stem for p in queue)}", flush=True)
 
     generated = skipped = failed = dry = 0
-    for pair in resolved:
+    for pair in queue:
         try:
             result = _generate_one(
                 session,
@@ -232,8 +260,7 @@ def run(
         except Exception as exc:
             session.rollback()
             failed += 1
-            print(f"  ERROR {pair.stem}: {exc}", flush=True)
-            print("", flush=True)
+            print(f"ERROR {pair.stem}: {exc}", flush=True)
             continue
         if result == "generated":
             generated += 1
@@ -241,7 +268,6 @@ def run(
             skipped += 1
         else:
             dry += 1
-        print("", flush=True)
 
     print(
         f"Done. generated={generated}, skipped={skipped}, dry_run={dry}, failed={failed}",
@@ -259,6 +285,7 @@ def run_catalog_job(
     count: int = _DEFAULT_COUNT,
     model_name: str | None = None,
     yaml_dir: Path | None = None,
+    max_pairs: int | None = _DEFAULT_MAX_PER_RUN,
 ) -> int:
     try:
         if pairs:
@@ -284,6 +311,7 @@ def run_catalog_job(
             count=count,
             model_name=m,
             yaml_dir=yaml_dir,
+            max_pairs=normalize_max_per_run(max_pairs, default=_DEFAULT_MAX_PER_RUN),
         )
     return 0
 
@@ -323,6 +351,15 @@ def main() -> int:
         help=f"Target number of lessons (default {_DEFAULT_COUNT}).",
     )
     parser.add_argument(
+        "--max",
+        "--max-pairs",
+        dest="max_pairs",
+        type=int,
+        default=_DEFAULT_MAX_PER_RUN,
+        metavar="N",
+        help="Max catalogs to generate this run (default 1; 0 = unlimited).",
+    )
+    parser.add_argument(
         "--model",
         default=None,
         help="Gemini model id (default: Article model / gemini-2.5-pro).",
@@ -339,6 +376,7 @@ def main() -> int:
         dry_run=args.dry_run,
         count=args.count,
         model_name=args.model,
+        max_pairs=args.max_pairs,
     )
 
 

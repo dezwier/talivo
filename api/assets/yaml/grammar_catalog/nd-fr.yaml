@@ -1,0 +1,494 @@
+phonology.liaison.basic:
+  description: De 'liaison', waarbij een medeklinker aan het eind van een woord wordt uitgesproken als
+    het volgende woord met een klinker begint. Dit is verplicht in bepaalde woordgroepen.
+  example: Vous êtes ici.
+  cefr: A1
+phonology.vowels.nasal:
+  description: De uitspraak van Franse nasale klinkers (zoals in 'un bon vin blanc'), die niet in het
+    Nederlands voorkomen en waarbij de lucht door de neus ontsnapt.
+  example: C'est un bon vin blanc.
+  cefr: A1
+phonology.vowels.u_vs_ou:
+  description: Het onderscheid maken tussen de Franse 'u'-klank (zoals in 'salut', met getuite lippen)
+    en de 'ou'-klank (zoals in 'bonjour', klinkt als de Nederlandse 'oe').
+  example: Tu as vu le loup ?
+  cefr: A1
+orthography.accents.acute_grave:
+  description: 'Het gebruik en de uitspraak van de meest voorkomende accenten: het accent aigu (é), het
+    accent grave (è, à, ù) en het accent circonflexe (ê, î, ô).'
+  example: Mon père est un élève.
+  cefr: A1
+orthography.silent_letters.final_consonants:
+  description: Veel medeklinkers aan het einde van een Frans woord (-s, -t, -d, -p, -x, -z) worden niet
+    uitgesproken, in tegenstelling tot het Nederlands.
+  example: Il est petit et grand.
+  cefr: A1
+morphology.adjectives.basic_agreement:
+  description: Bijvoeglijke naamwoorden passen zich in geslacht en getal aan het zelfstandig naamwoord
+    aan. Een vrouwelijke vorm wordt vaak gemaakt door een '-e' toe te voegen.
+  example: Un petit garçon, une petite fille.
+  cefr: A1
+morphology.article.definite:
+  description: De bepaalde lidwoorden 'le' (mannelijk), 'la' (vrouwelijk), 'l'' (voor een klinker) en
+    'les' (meervoud), vergelijkbaar met 'de' en 'het'.
+  example: Le garçon regarde la fille.
+  cefr: A1
+morphology.article.indefinite:
+  description: De onbepaalde lidwoorden 'un' (mannelijk) en 'une' (vrouwelijk), die beide overeenkomen
+    met het Nederlandse 'een'.
+  example: J'ai un frère et une sœur.
+  cefr: A1
+morphology.gender.masculine_feminine:
+  description: 'In het Frans hebben alle zelfstandige naamwoorden een geslacht: mannelijk of vrouwelijk.
+    Dit is anders dan het Nederlands, waar we ''de'' (gemeenschappelijk) en ''het'' (onzijdig) gebruiken.'
+  example: La table est grande, le livre est petit.
+  cefr: A1
+morphology.nouns.plural_s:
+  description: De meest voorkomende meervoudsvorming door een -s toe te voegen, die meestal niet wordt
+    uitgesproken.
+  example: Les étudiants sont intelligents.
+  cefr: A1
+morphology.verbs.avoir:
+  description: De vervoeging van het onregelmatige en essentiële werkwoord 'avoir' (hebben) in de tegenwoordige
+    tijd.
+  example: Elle a un chat.
+  cefr: A1
+morphology.verbs.etre:
+  description: De vervoeging van het onregelmatige en essentiële werkwoord 'être' (zijn) in de tegenwoordige
+    tijd.
+  example: Je suis néerlandais.
+  cefr: A1
+morphology.verbs.present_er:
+  description: De regelmatige vervoeging van de grootste groep werkwoorden, die op -er, in de tegenwoordige
+    tijd.
+  example: Nous parlons français.
+  cefr: A1
+syntax.negation.ne_pas:
+  description: 'De ontkenning wordt gevormd met twee delen: ''ne'' voor het werkwoord en ''pas'' erna.
+    Dit is een vaste structuur.'
+  example: Je ne comprends pas.
+  cefr: A1
+syntax.questions.est_ce_que:
+  description: Een eenvoudige manier om een ja/nee-vraag te stellen is door 'Est-ce que' aan het begin
+    van een bevestigende zin te plaatsen.
+  example: Est-ce que tu aimes le fromage ?
+  cefr: A1
+syntax.questions.interrogative_words:
+  description: Vraagwoorden zoals 'qui' (wie), 'quoi' (wat), 'où' (waar), 'quand' (wanneer) en 'comment'
+    (hoe).
+  example: Où est la gare ?
+  cefr: A1
+syntax.word_order.svo:
+  description: De basiswoordvolgorde in Franse zinnen is Onderwerp-Werkwoord-Object (SVO), anders dan
+    de Nederlandse V2-regel in hoofdzinnen.
+  example: Marie mange une pomme.
+  cefr: A1
+lexicon_semantics.greetings.formal_informal:
+  description: Basisbegroetingen en afscheidsformules, en het verschil tussen formeel ('Bonjour Madame')
+    en informeel ('Salut Paul').
+  example: Bonjour, comment allez-vous ?
+  cefr: A1
+pragmatics.politeness.svp_merci:
+  description: Essentiële beleefdheidsuitdrukkingen zoals 's'il vous plaît' (alstublieft) en 'merci' (dank
+    u/wel).
+  example: Un café, s'il vous plaît.
+  cefr: A1
+pragmatics.tu_vs_vous.introduction:
+  description: Het onderscheid tussen 'tu' (jij/je) voor informele situaties en 'vous' (u/jullie) voor
+    formele situaties en meervoud.
+  example: Tu es mon ami. Vous êtes mon professeur.
+  cefr: A1
+phonology.intonation.yes_no_question:
+  description: Een ja/nee-vraag vormen door simpelweg de intonatie aan het einde van een bevestigende
+    zin te verhogen. Dit is gebruikelijk in gesproken taal.
+  example: Tu viens demain ?
+  cefr: A2
+orthography.cedilla_trema:
+  description: Het gebruik van de cédille (ç) om een s-klank te maken voor een a, o, of u, en het trema
+    (ë, ï) om klinkers apart uit te spreken.
+  example: Le garçon parle français, mais c'est naïf.
+  cefr: A2
+morphology.adjectives.irregular_forms:
+  description: Onregelmatige vormen van veelvoorkomende bijvoeglijke naamwoorden, zoals 'beau/bel/belle'
+    en 'vieux/vieil/vieille'.
+  example: C'est un bel homme.
+  cefr: A2
+morphology.adjectives.placement:
+  description: De meeste bijvoeglijke naamwoorden komen na het zelfstandig naamwoord, in tegenstelling
+    tot het Nederlands, maar een paar veelvoorkomende (zoals 'beau', 'grand', 'petit') komen ervoor.
+  example: J'ai une voiture rouge.
+  cefr: A2
+morphology.article.partitive:
+  description: De delende lidwoorden 'du', 'de la', 'de l'' en 'des' gebruiken om een onbepaalde hoeveelheid
+    aan te duiden, een concept dat niet direct in het Nederlands bestaat.
+  example: Je voudrais du pain et de la confiture.
+  cefr: A2
+morphology.nouns.plural_x_al:
+  description: Onregelmatige meervoudsvormen, zoals woorden op -eau die -eaux krijgen en de meeste woorden
+    op -al die -aux krijgen.
+  example: Les châteaux sont de beaux bâtiments.
+  cefr: A2
+morphology.participle.agreement_etre:
+  description: Bij de passé composé met 'être' past het voltooid deelwoord zich aan in geslacht en getal
+    aan het onderwerp, iets wat in het Nederlands niet gebeurt.
+  example: Ils sont partis, elles sont parties.
+  cefr: A2
+morphology.verbs.aller_present:
+  description: De vervoeging en het gebruik van het onregelmatige werkwoord 'aller' (gaan) in de tegenwoordige
+    tijd.
+  example: Je vais à Paris.
+  cefr: A2
+morphology.verbs.passe_compose_avoir:
+  description: De voltooid tegenwoordige tijd (passé composé) vormen met het hulpwerkwoord 'avoir' en
+    een voltooid deelwoord om een afgeronde actie in het verleden uit te drukken.
+  example: Hier, j'ai mangé une pizza.
+  cefr: A2
+morphology.verbs.passe_compose_etre:
+  description: De passé composé gebruiken met 'être' voor een specifieke groep werkwoorden (vaak van beweging)
+    en voor alle wederkerende werkwoorden.
+  example: Elle est allée au cinéma.
+  cefr: A2
+morphology.verbs.pronominal:
+  description: Wederkerende werkwoorden ('verbes pronominaux') zoals 'se laver' (zich wassen), die vaker
+    voorkomen en soms een andere betekenis hebben dan in het Nederlands.
+  example: Je me lève à sept heures.
+  cefr: A2
+morphology.verbs.vouloir_pouvoir_devoir:
+  description: De vervoeging en het gebruik van de veelvoorkomende modale werkwoorden 'vouloir' (willen),
+    'pouvoir' (kunnen) en 'devoir' (moeten).
+  example: Je ne peux pas venir.
+  cefr: A2
+syntax.future.proche:
+  description: De nabije toekomst ('futur proche') vormen met de tegenwoordige tijd van 'aller' + infinitief,
+    vergelijkbaar met 'gaan' + infinitief in het Nederlands.
+  example: Je vais regarder un film ce soir.
+  cefr: A2
+syntax.imperative.basic:
+  description: De gebiedende wijs ('impératif') voor bevelen en verzoeken, met zijn specifieke vormen
+    voor 'tu', 'nous' en 'vous'.
+  example: Mange ta soupe !
+  cefr: A2
+syntax.negation.jamais_rien_personne:
+  description: Andere ontkenningen dan 'ne...pas', zoals 'ne...jamais' (nooit), 'ne...rien' (niets) en
+    'ne...personne' (niemand).
+  example: Je ne vois personne.
+  cefr: A2
+syntax.pronouns.direct_object:
+  description: Directe lijdend voorwerpspronomina ('le', 'la', 'les') en hun afwijkende plaatsing vóór
+    het werkwoord.
+  example: Tu vois le chat ? Oui, je le vois.
+  cefr: A2
+syntax.pronouns.indirect_object:
+  description: Indirecte meewerkend voorwerpspronomina ('lui', 'leur') en hun plaatsing vóór het werkwoord.
+  example: Je parle à ma mère. Je lui parle.
+  cefr: A2
+syntax.relatives.qui:
+  description: Het betrekkelijk voornaamwoord 'qui' (die, dat) gebruiken als onderwerp van de bijzin.
+  example: C'est l'homme qui habite ici.
+  cefr: A2
+lexicon_semantics.prepositions.place:
+  description: Basisvoorzetsels van plaats zoals 'à' (in, te), 'dans' (in), 'sur' (op), 'sous' (onder),
+    'devant' (voor) en 'derrière' (achter).
+  example: Le chat est sur la table.
+  cefr: A2
+lexicon_semantics.time.expressions:
+  description: Uitdrukkingen om tijd aan te duiden, zoals 'hier', 'aujourd'hui', 'demain', 'le matin',
+    'le soir'.
+  example: Demain, je vais travailler.
+  cefr: A2
+morphology.adjectives.comparative_superlative:
+  description: De trappen van vergelijking vormen met 'plus... que' (meer... dan), 'moins... que' (minder...
+    dan) en 'aussi... que' (even... als), en de overtreffende trap.
+  example: Il est plus grand que son frère.
+  cefr: B1
+morphology.demonstratives.adjectives_pronouns:
+  description: 'Aanwijzende voornaamwoorden gebruiken: ''ce'', ''cet'', ''cette'', ''ces'' (deze/die)
+    en de zelfstandige vormen ''celui'', ''celle'', ''ceux'', ''celles'' (diegene).'
+  example: Je préfère cette voiture-ci, pas celle-là.
+  cefr: B1
+morphology.possessives.adjectives_pronouns:
+  description: 'Bezittelijke voornaamwoorden gebruiken: ''mon'', ''ton'', ''son'' (mijn, jouw, zijn/haar)
+    en de zelfstandige vormen ''le mien'', ''le tien'', ''le sien'' (de mijne, de jouwe, de zijne/hare).'
+  example: C'est ton livre ? Non, c'est le mien.
+  cefr: B1
+morphology.verbs.conditionnel_present:
+  description: De 'conditionnel présent' gebruiken voor beleefde verzoeken, advies en hypothetische situaties
+    ('zou').
+  example: Je voudrais un croissant, s'il vous plaît.
+  cefr: B1
+morphology.verbs.futur_simple:
+  description: De 'futur simple' vormen en gebruiken voor toekomstige gebeurtenissen of voorspellingen.
+    Deze tijd wordt gevormd door een uitgang aan de infinitief toe te voegen.
+  example: L'année prochaine, je voyagerai en France.
+  cefr: B1
+morphology.verbs.imparfait:
+  description: De 'imparfait' (onvoltooid verleden tijd) gebruiken voor beschrijvingen, gewoontes en doorlopende
+    acties in het verleden.
+  example: Quand j'étais petit, je jouais au football.
+  cefr: B1
+morphology.verbs.venir_de:
+  description: De recente verleden tijd ('passé récent') uitdrukken met de constructie 'venir de' + infinitief,
+    om te zeggen dat iets net is gebeurd.
+  example: Il vient de partir.
+  cefr: B1
+syntax.conditionals.si_present_futur:
+  description: Realistische voorwaardelijke zinnen ('si'-zinnen) maken met 'si' + présent, gevolgd door
+    de futur simple.
+  example: Si j'ai le temps, je t'appellerai.
+  cefr: B1
+syntax.pronouns.en:
+  description: Het bijwoordelijk voornaamwoord 'en' gebruiken om een hoeveelheid of een idee ingeleid
+    door 'de' te vervangen, vergelijkbaar met 'er' in het Nederlands.
+  example: Vous voulez du café ? Oui, j'en veux bien.
+  cefr: B1
+syntax.pronouns.object_pronoun_order:
+  description: De vaste volgorde van meerdere voorwerpspronomina wanneer ze samen voor het werkwoord staan
+    (bv. 'me le', 'le lui').
+  example: Il me le donne.
+  cefr: B1
+syntax.pronouns.y:
+  description: Het bijwoordelijk voornaamwoord 'y' gebruiken om een plaats of een idee ingeleid door 'à'
+    te vervangen. Dit concept bestaat niet in het Nederlands.
+  example: Tu vas à Paris ? Oui, j'y vais demain.
+  cefr: B1
+syntax.questions.inversion_simple:
+  description: Vragen stellen door inversie van onderwerp en werkwoord in formele taal, wat een alternatief
+    is voor 'est-ce que'.
+  example: Parlez-vous anglais ?
+  cefr: B1
+syntax.relatives.ou:
+  description: Het betrekkelijk voornaamwoord 'où' (waar) gebruiken om een plaats of een tijdstip aan
+    te duiden.
+  example: C'est la ville où je suis né.
+  cefr: B1
+syntax.relatives.que:
+  description: Het betrekkelijk voornaamwoord 'que' (die, dat) gebruiken als lijdend voorwerp van de bijzin.
+  example: Le livre que je lis est intéressant.
+  cefr: B1
+syntax.tense.passe_compose_vs_imparfait:
+  description: Het cruciale verschil tussen de passé composé (voor specifieke, afgeronde acties) en de
+    imparfait (voor achtergrond, beschrijving en gewoontes) in een verhaal.
+  example: Il faisait beau quand soudain il a commencé à pleuvoir.
+  cefr: B1
+lexicon_semantics.false_friends.common:
+  description: Veelvoorkomende 'valse vrienden' tussen het Nederlands en Frans, zoals 'actuellement' (momenteel)
+    vs. 'actueel' (d'actualité) en 'blesser' (verwonden) vs. 'blussen'.
+  example: Actuellement, je travaille à Amsterdam.
+  cefr: B1
+pragmatics.opinions.giving:
+  description: Zinnen om je mening te uiten, zoals 'Je pense que...', 'À mon avis...' en 'Je crois que...'.
+  example: À mon avis, ce film est excellent.
+  cefr: B1
+discourse.connectors.cause_reason:
+  description: Verbindingswoorden gebruiken om een oorzaak of reden aan te geven, zoals 'parce que' (omdat),
+    'car' (want) en 'puisque' (aangezien).
+  example: Je reste à la maison parce qu'il pleut.
+  cefr: B1
+morphology.participle.present_gerondif:
+  description: Het tegenwoordig deelwoord ('participe présent') en het gerundium ('gérondif') met 'en'
+    gebruiken om gelijktijdigheid, een oorzaak of een manier aan te geven.
+  example: Elle chante en faisant la vaisselle.
+  cefr: B2
+morphology.verbs.falloir_valoir:
+  description: Onpersoonlijke werkwoorden zoals 'il faut' (het is nodig), 'il vaut mieux' (het is beter)
+    en 'il s'agit de' (het gaat om) correct gebruiken.
+  example: Il faut partir maintenant.
+  cefr: B2
+morphology.verbs.passe_simple.recognition:
+  description: De 'passé simple' herkennen, een literaire verleden tijd die voornamelijk in geschreven
+    taal (romans, geschiedenisboeken) wordt gebruikt voor hoofdevenementen.
+  example: Le roi mourut en 1715.
+  cefr: B2
+morphology.verbs.plus_que_parfait:
+  description: De 'plus-que-parfait' (voltooid verleden tijd) gebruiken om een actie te beschrijven die
+    plaatsvond vóór een andere actie in het verleden.
+  example: Quand je suis arrivé, il avait déjà mangé.
+  cefr: B2
+morphology.verbs.subjonctif_present.conjunctions:
+  description: De subjonctif gebruiken na bepaalde voegwoorden zoals 'bien que' (hoewel), 'pour que' (opdat)
+    en 'avant que' (voordat).
+  example: Je t'aide pour que tu finisses plus vite.
+  cefr: B2
+morphology.verbs.subjonctif_present.introduction:
+  description: De 'subjonctif présent' herkennen en gebruiken na uitdrukkingen van wil, wens, emotie,
+    twijfel of noodzaak. Deze wijs heeft geen directe equivalent in het Nederlands.
+  example: Il faut que tu viennes.
+  cefr: B2
+syntax.conditionals.si_imparfait_conditionnel:
+  description: Hypothetische 'si'-zinnen maken over het heden of de toekomst met 'si' + imparfait, gevolgd
+    door de conditionnel présent.
+  example: Si j'étais riche, j'achèterais un château.
+  cefr: B2
+syntax.emphasis.mise_en_relief:
+  description: Zinsdelen benadrukken met constructies als 'c'est... qui' (voor het onderwerp) en 'c'est...
+    que' (voor andere zinsdelen).
+  example: C'est Marie qui a gagné.
+  cefr: B2
+syntax.negation.ne_que:
+  description: De beperkende uitdrukking 'ne...que' (slechts, alleen maar) gebruiken, die geen echte ontkenning
+    is.
+  example: Il n'a que vingt ans.
+  cefr: B2
+syntax.passive.voix_passive:
+  description: De lijdende vorm ('voix passive') vormen met 'être' + voltooid deelwoord + 'par' of 'de'.
+  example: La lettre a été écrite par le directeur.
+  cefr: B2
+syntax.pronouns.disjunctive:
+  description: Beklemtoonde persoonlijke voornaamwoorden ('moi', 'toi', 'lui', 'elle'...) gebruiken na
+    voorzetsels of voor nadruk.
+  example: Je le fais pour toi.
+  cefr: B2
+syntax.relatives.dont:
+  description: Het betrekkelijk voornaamwoord 'dont' (waarvan, waarover) gebruiken om een aanvulling met
+    'de' te vervangen.
+  example: C'est le film dont tout le monde parle.
+  cefr: B2
+syntax.relatives.lequel:
+  description: De samengestelde betrekkelijke voornaamwoorden ('lequel', 'laquelle', etc.) gebruiken na
+    een voorzetsel, zoals 'avec lequel' (waarmee).
+  example: C'est l'ordinateur avec lequel je travaille.
+  cefr: B2
+syntax.speech.discours_indirect:
+  description: Directe rede omzetten in indirecte rede ('discours indirect'), met aandacht voor de veranderingen
+    in tijd, voornaamwoorden en bijwoorden.
+  example: Il a dit qu'il viendrait le lendemain.
+  cefr: B2
+lexicon_semantics.prepositions.countries_cities:
+  description: De juiste voorzetsels ('à', 'en', 'au', 'aux') gebruiken voor steden, en mannelijke, vrouwelijke
+    of meervoudige landen.
+  example: J'habite en France, au Portugal, aux Pays-Bas.
+  cefr: B2
+lexicon_semantics.register.formal_informal:
+  description: Het verschil herkennen en toepassen tussen formeel ('vous', complexere zinnen) en informeel
+    taalgebruik ('tu', 'on', spreektaal zoals 'bouquin' voor boek).
+  example: Je kiffe ce bouquin. (informeel) / J'apprécie beaucoup ce livre. (formeel)
+  cefr: B2
+pragmatics.suggestions.making_responding:
+  description: Manieren om voorstellen te doen ('Et si on allait...?', 'On pourrait...') en erop te reageren
+    (accepteren, weigeren, een tegenvoorstel doen).
+  example: Et si on allait au restaurant ce soir ?
+  cefr: B2
+discourse.connectors.consequence_goal:
+  description: Verbindingswoorden gebruiken om een gevolg ('donc', 'alors', 'par conséquent') of een doel
+    ('pour', 'afin de') uit te drukken.
+  example: Il pleut, donc je prends mon parapluie.
+  cefr: B2
+morphology.adverbs.formation_placement:
+  description: De vorming van bijwoorden op '-ment' en hun plaatsing in de zin, inclusief uitzonderingen
+    en de plaatsing bij samengestelde tijden.
+  example: Elle a rapidement compris la situation.
+  cefr: C1
+morphology.participle.agreement_direct_object:
+  description: De complexe regel voor de overeenkomst van het voltooid deelwoord met een voorafgaand lijdend
+    voorwerp bij het hulpwerkwoord 'avoir'.
+  example: La pomme que j'ai mangée était délicieuse.
+  cefr: C1
+morphology.verbs.conditionnel_passe:
+  description: De 'conditionnel passé' gebruiken om spijt of verwijt uit te drukken, of voor een hypothetische
+    situatie in het verleden.
+  example: J'aurais dû travailler plus.
+  cefr: C1
+morphology.verbs.futur_anterieur:
+  description: De 'futur antérieur' (voltooid toekomende tijd) gebruiken om een actie te beschrijven die
+    voltooid zal zijn vóór een ander toekomstig moment.
+  example: Quand tu arriveras, j'aurai déjà fini.
+  cefr: C1
+morphology.verbs.subjonctif_passe:
+  description: De 'subjonctif passé' gebruiken om een voorgaande actie uit te drukken in een bijzin die
+    de subjonctif vereist.
+  example: Je suis content que tu sois venu.
+  cefr: C1
+syntax.causative.faire_laisser:
+  description: De causatieve constructie met 'faire' + infinitief (laten doen) en 'laisser' + infinitief
+    (laten gebeuren/toelaten) gebruiken.
+  example: Je fais réparer ma voiture.
+  cefr: C1
+syntax.conditionals.si_plus_que_parfait:
+  description: Irreële, hypothetische 'si'-zinnen over het verleden maken met 'si' + plus-que-parfait,
+    gevolgd door de conditionnel passé.
+  example: Si tu m'avais téléphoné, je serais venu.
+  cefr: C1
+syntax.inversion.complex:
+  description: Inversie van onderwerp en werkwoord toepassen in complexere zinnen voor een formele of
+    literaire stijl, bijvoorbeeld na bepaalde bijwoorden ('à peine', 'peut-être').
+  example: Peut-être est-il déjà parti.
+  cefr: C1
+syntax.relatives.compound:
+  description: Complexe betrekkelijke bijzinnen vormen, inclusief die met de neutrale vormen 'ce qui'
+    (dat wat, onderwerp), 'ce que' (dat wat, lijdend voorwerp) en 'ce dont' (dat waarover).
+  example: Ce qui m'inquiète, c'est ton silence.
+  cefr: C1
+lexicon_semantics.idioms.common:
+  description: Veelvoorkomende idiomatische uitdrukkingen begrijpen en gebruiken om natuurlijker te klinken.
+  example: Il pleut des cordes.
+  cefr: C1
+lexicon_semantics.nuances.paronymes:
+  description: Het subtiele verschil begrijpen tussen woorden die op elkaar lijken (paroniemen), zoals
+    'éminent' (vooraanstaand) en 'imminent' (op handen zijnd).
+  example: Une décision imminente a été prise par cet éminent professeur.
+  cefr: C1
+pragmatics.hedging.nuancing_statements:
+  description: Taal gebruiken om beweringen af te zwakken of te nuanceren ('il semblerait que', 'd'une
+    certaine manière', 'en quelque sorte').
+  example: Il semblerait que la situation s'améliore.
+  cefr: C1
+discourse.argumentation.structure:
+  description: Een gestructureerd betoog opzetten met een duidelijke inleiding, argumenten (thèse, antithèse)
+    en een synthese of conclusie.
+  example: D'une part, ... D'autre part, ... En conclusion, ...
+  cefr: C1
+discourse.connectors.advanced:
+  description: Geavanceerde verbindingswoorden gebruiken voor concessie ('certes', 'néanmoins', 'toutefois')
+    en oppositie ('tandis que', 'or').
+  example: Certes, il est intelligent, néanmoins il est paresseux.
+  cefr: C1
+morphology.verbs.double_compound:
+  description: Dubbele samengestelde tijden (bv. 'passé surcomposé') herkennen, die in sommige regionale
+    dialecten en oudere teksten voorkomen om een voltooide actie aan te duiden.
+  example: Dès qu'il a eu fini, il est parti.
+  cefr: C2
+morphology.verbs.subjonctif_imparfait.recognition:
+  description: De 'subjonctif imparfait' en 'plus-que-parfait' herkennen, die voornamelijk in klassieke
+    literatuur voorkomen en de 'concordance des temps' volgen.
+  example: Il fallait qu'il vînt.
+  cefr: C2
+syntax.inversion.stylistic:
+  description: Stylistische inversie toepassen voor literaire of retorische effecten, die afwijkt van
+    de standaard zinsstructuur, bijvoorbeeld door het onderwerp achter het werkwoord te plaatsen.
+  example: Ainsi parlait le prophète.
+  cefr: C2
+syntax.participle.absolute_construction:
+  description: De 'construction absolue' met een deelwoord gebruiken om een bijzin te vervangen, een kenmerk
+    van verfijnde geschreven taal.
+  example: Le chat parti, les souris dansent.
+  cefr: C2
+syntax.word_order.adjective_meaning_change:
+  description: De betekenisverandering van bepaalde bijvoeglijke naamwoorden afhankelijk van hun plaatsing
+    voor (figuurlijk) of na (letterlijk) het zelfstandig naamwoord.
+  example: Un grand homme (een groot man) vs. un homme grand (een lange man).
+  cefr: C2
+lexicon_semantics.etymology.cognates:
+  description: De etymologische relatie tussen Franse en Nederlandse woorden begrijpen om de woordenschat
+    te verdiepen en subtiele betekenisverschillen te doorgronden.
+  example: Le mot 'forêt' vient du latin 'forestis', lié au germanique 'forst'.
+  cefr: C2
+lexicon_semantics.register.argot:
+  description: Enkele veelvoorkomende woorden uit 'argot' (straattaal) en 'verlan' (omgekeerde woorden)
+    herkennen om hedendaagse informele taal te begrijpen.
+  example: Laisse tomber, c'est un truc de ouf.
+  cefr: C2
+pragmatics.cultural_references.understanding:
+  description: Culturele, historische en politieke verwijzingen in de Franse taal en media begrijpen die
+    voor niet-ingewijden onduidelijk kunnen zijn.
+  example: C'est une situation kafkaïenne.
+  cefr: C2
+discourse.rhetoric.figures_of_speech:
+  description: Veelvoorkomende stijlfiguren zoals metaforen, metonymie, litotes en ironie in Franse teksten
+    herkennen en interpreteren.
+  example: Va, je ne te hais point. (litotes pour 'je t'aime')
+  cefr: C2
+discourse.style.nominalisation:
+  description: Nominalisatie gebruiken (het omzetten van werkwoorden of bijvoeglijke naamwoorden in zelfstandige
+    naamwoorden) voor een beknopte, formele en academische stijl.
+  example: La construction de ce pont a pris deux ans.
+  cefr: C2

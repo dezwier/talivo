@@ -196,7 +196,7 @@ def test_dictionary_badges_skip_tags_for_other_native(client, test_user):
     assert [t.title for t in nl_tags] == ["Nederlandse lidwoorden"]
 
 
-def test_fetch_features_orders_busiest_pair_then_step_ascending(client, monkeypatch):
+def test_fetch_features_orders_cefr_then_busiest_pair_then_step(client, monkeypatch):
     monkeypatch.setattr(
         "app.services.grammar_catalog_service.pair.user_counts_by_pair",
         lambda _session: {"nl-it": 5, "en-it": 1},
@@ -204,52 +204,64 @@ def test_fetch_features_orders_busiest_pair_then_step_ascending(client, monkeypa
     with Session(engine) as session:
         _ensure_lang(session, "it", "Italian")
         _ensure_lang(session, "nl", "Dutch")
-        low = GrammarCatalog(
-            native_language_code="en",
-            learning_language_code="it",
-            name="syntax.low",
-            description="d",
-            example="e",
-            cefr="A1",
-            step=1,
+        session.add_all(
+            [
+                GrammarCatalog(
+                    native_language_code="en",
+                    learning_language_code="it",
+                    name="syntax.en.a1.low",
+                    description="d",
+                    example="e",
+                    cefr="A1",
+                    step=1,
+                ),
+                GrammarCatalog(
+                    native_language_code="en",
+                    learning_language_code="it",
+                    name="syntax.en.a1.missing",
+                    description="d",
+                    example="e",
+                    cefr="A1",
+                    step=None,
+                ),
+                GrammarCatalog(
+                    native_language_code="en",
+                    learning_language_code="it",
+                    name="syntax.en.a2",
+                    description="d",
+                    example="e",
+                    cefr="A2",
+                    step=1,
+                ),
+                GrammarCatalog(
+                    native_language_code="nl",
+                    learning_language_code="it",
+                    name="syntax.nl.a1.high",
+                    description="d",
+                    example="e",
+                    cefr="A1",
+                    step=4,
+                ),
+                GrammarCatalog(
+                    native_language_code="nl",
+                    learning_language_code="it",
+                    name="syntax.nl.a1.low",
+                    description="d",
+                    example="e",
+                    cefr="A1",
+                    step=2,
+                ),
+                GrammarCatalog(
+                    native_language_code="nl",
+                    learning_language_code="it",
+                    name="syntax.nl.a2",
+                    description="d",
+                    example="e",
+                    cefr="A2",
+                    step=1,
+                ),
+            ]
         )
-        high = GrammarCatalog(
-            native_language_code="en",
-            learning_language_code="it",
-            name="syntax.high",
-            description="d",
-            example="e",
-            cefr="C1",
-            step=9,
-        )
-        missing = GrammarCatalog(
-            native_language_code="en",
-            learning_language_code="it",
-            name="syntax.missing",
-            description="d",
-            example="e",
-            cefr="A1",
-            step=None,
-        )
-        other_high = GrammarCatalog(
-            native_language_code="nl",
-            learning_language_code="it",
-            name="syntax.nl.high",
-            description="d",
-            example="e",
-            cefr="A1",
-            step=4,
-        )
-        other_low = GrammarCatalog(
-            native_language_code="nl",
-            learning_language_code="it",
-            name="syntax.nl.low",
-            description="d",
-            example="e",
-            cefr="A1",
-            step=2,
-        )
-        session.add_all([low, high, missing, other_high, other_low])
         session.commit()
 
         features = grammar_articles._fetch_features(
@@ -264,15 +276,48 @@ def test_fetch_features_orders_busiest_pair_then_step_ascending(client, monkeypa
         )
 
     assert [f["name"] for f in features] == [
-        "syntax.nl.low",
-        "syntax.nl.high",
-        "syntax.low",
-        "syntax.high",
-        "syntax.missing",
+        "syntax.nl.a1.low",
+        "syntax.nl.a1.high",
+        "syntax.en.a1.low",
+        "syntax.en.a1.missing",
+        "syntax.nl.a2",
+        "syntax.en.a2",
     ]
 
 
-def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch):
+def test_article_queue_summary_counts_levels_and_pairs():
+    rows = [
+        {
+            "cefr": "A1",
+            "native_language_code": "nl",
+            "learning_language_code": "it",
+        },
+        {
+            "cefr": "a1",
+            "native_language_code": "en",
+            "learning_language_code": "it",
+        },
+        {
+            "cefr": "A2",
+            "native_language_code": "nl",
+            "learning_language_code": "it",
+        },
+    ]
+    lines = grammar_articles._queue_combo_lines(rows)
+    assert lines == [
+        "A1: nl-it (1), en-it (1)",
+        "A2: nl-it (1)",
+    ]
+    assert grammar_articles._queue_combo_lines(rows[:2]) == ["A1: nl-it (1), en-it (1)"]
+    assert grammar_articles._planned_count(10, None, None) == 10
+    assert grammar_articles._planned_count(10, 3, 8) == 3
+    assert grammar_articles._planned_count(10, None, 4) == 4
+    assert grammar_articles.normalize_max_per_run(None) == 50
+    assert grammar_articles.normalize_max_per_run(50) == 50
+    assert grammar_articles.normalize_max_per_run(0) is None
+
+
+def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, capsys):
     client.get("/health")
     with Session(engine) as session:
         _ensure_lang(session, "it", "Italian")
@@ -317,6 +362,12 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch):
             learning=None,
             model_name="test-model",
         )
+
+    out = capsys.readouterr().out
+    assert "SKIP" not in out
+    assert "Candidates: 1 missing articles; will generate 1" in out
+    assert "A1: en-it (1)" in out
+    assert "OK [1/1] en-it A1 step=1 syntax.job.test" in out
 
     with Session(engine) as session:
         catalog = session.get(GrammarCatalog, catalog_id)

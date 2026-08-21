@@ -1,0 +1,485 @@
+phonology.consonants.r_sound:
+  description: Producing the French 'r' sound, which is articulated in the back of the throat, unlike
+    the English 'r'.
+  example: Le train arrive à trois heures.
+  cefr: A1
+phonology.linking.liaison_simple:
+  description: Pronouncing a normally silent final consonant when the next word begins with a vowel, as
+    in 'les amis'.
+  example: Vous avez un enfant.
+  cefr: A1
+phonology.vowels.nasal:
+  description: Recognising and producing the four main nasal vowel sounds (as in 'vin', 'vent', 'bon',
+    'brun'), which do not exist in English.
+  example: C'est un bon vin blanc.
+  cefr: A1
+orthography.accents.acute_grave:
+  description: Understanding the function of the acute accent (é) and grave accent (è, à, ù) in pronunciation
+    and to distinguish words.
+  example: Mon père préfère le café.
+  cefr: A1
+morphology.article.definite_forms:
+  description: Using the definite articles 'le' (masculine), 'la' (feminine), 'l'' (before a vowel), and
+    'les' (plural) to mean 'the'.
+  example: J'aime le fromage et les frites.
+  cefr: A1
+morphology.article.indefinite_forms:
+  description: Using the indefinite articles 'un' (masculine) and 'une' (feminine) for 'a' or 'an', and
+    'des' for 'some'.
+  example: Il a un chien et une voiture.
+  cefr: A1
+morphology.nouns.gender_introduction:
+  description: Understanding that all French nouns have a grammatical gender, either masculine or feminine,
+    which affects associated words.
+  example: Le livre est sur la table.
+  cefr: A1
+morphology.prepositions.a_de_simple:
+  description: Using the basic prepositions 'à' (to, at, in) and 'de' (of, from) in common contexts.
+  example: Je viens de Paris pour aller à Lyon.
+  cefr: A1
+morphology.pronouns.subject:
+  description: Using subject pronouns (je, tu, il, elle, on, nous, vous, ils, elles) to indicate who is
+    performing an action.
+  example: Elle chante et ils dansent.
+  cefr: A1
+morphology.verbs.aller:
+  description: Using the common irregular verb 'aller' (to go) in the present tense.
+  example: Je vais au marché.
+  cefr: A1
+morphology.verbs.etre_avoir:
+  description: Using the essential irregular verbs 'être' (to be) and 'avoir' (to have) in the present
+    tense.
+  example: J'ai faim et tu es fatigué.
+  cefr: A1
+morphology.verbs.present_er:
+  description: Conjugating regular verbs ending in -er in the present tense by changing the ending for
+    each subject.
+  example: Nous parlons français.
+  cefr: A1
+syntax.adjectives.agreement_simple:
+  description: Making adjectives agree in gender (masculine/feminine) and number (singular/plural) with
+    the noun they describe.
+  example: La grande maison est bleue.
+  cefr: A1
+syntax.adjectives.placement_after_noun:
+  description: Placing most adjectives after the noun, which is the reverse of the typical English word
+    order.
+  example: C'est une voiture rouge.
+  cefr: A1
+syntax.negation.ne_pas:
+  description: Forming negative sentences by placing 'ne' before the verb and 'pas' after it.
+  example: Je ne comprends pas.
+  cefr: A1
+syntax.questions.intonation:
+  description: Asking a simple yes/no question by raising the pitch of your voice at the end of a statement.
+  example: Tu aimes le chocolat ?
+  cefr: A1
+syntax.tense.futur_proche:
+  description: Forming the near future tense using the conjugated verb 'aller' followed by an infinitive,
+    similar to 'going to' in English.
+  example: Nous allons manger au restaurant.
+  cefr: A1
+lexicon_semantics.greetings.basic:
+  description: Using essential greetings and farewells appropriate for different times of day.
+  example: Bonjour, ça va ? Au revoir !
+  cefr: A1
+lexicon_semantics.numbers.1_to_20:
+  description: Recognising and using numbers from one to twenty.
+  example: Il y a seize chaises.
+  cefr: A1
+pragmatics.formality.tu_vs_vous_intro:
+  description: Understanding the crucial distinction between 'tu' (informal 'you') for friends and family,
+    and 'vous' (formal or plural 'you').
+  example: Tu es mon ami. Vous êtes mon professeur.
+  cefr: A1
+phonology.linking.enchainement:
+  description: Linking a final pronounced consonant to the vowel of the next word, creating a smooth syllable
+    flow.
+  example: Elle habite à Paris.
+  cefr: A2
+phonology.vowels.u_vs_ou:
+  description: Distinguishing between the vowel sound 'u' /y/ (lips pursed) and 'ou' /u/ (as in English
+    'you').
+  example: J'ai vu la roue sous la rue.
+  cefr: A2
+orthography.accents.cedilla_circumflex:
+  description: Using the cedilla (ç) to create a soft 's' sound before 'a', 'o', 'u', and the circumflex
+    (ê) to alter vowel sounds.
+  example: Le garçon français est à l'hôtel.
+  cefr: A2
+morphology.article.partitive:
+  description: Using partitive articles ('du', 'de la', 'de l'') to talk about an unspecified amount of
+    an uncountable noun, like 'some' in English.
+  example: Je voudrais du pain et de la confiture.
+  cefr: A2
+morphology.pronouns.direct_object:
+  description: Using direct object pronouns ('me', 'te', 'le', 'la', 'nous', 'vous', 'les') and placing
+    them before the verb.
+  example: Tu vois le chat ? Oui, je le vois.
+  cefr: A2
+morphology.pronouns.disjunctive:
+  description: Using stressed pronouns ('moi', 'toi', 'lui', 'elle'...) for emphasis or after prepositions.
+  example: Viens avec moi !
+  cefr: A2
+morphology.verbs.imperfect_intro:
+  description: Using the imperfect tense ('imparfait') to describe past habits, ongoing actions, or background
+    settings.
+  example: Quand j'étais petit, je jouais au football.
+  cefr: A2
+morphology.verbs.passe_compose_avoir:
+  description: Forming the most common past tense, the 'passé composé', using the auxiliary verb 'avoir'
+    with a past participle.
+  example: Hier, j'ai mangé une pomme.
+  cefr: A2
+morphology.verbs.passe_compose_etre:
+  description: Forming the 'passé composé' with the auxiliary 'être' for a specific set of verbs, mostly
+    related to movement and state.
+  example: Elle est allée au cinéma.
+  cefr: A2
+morphology.verbs.past_participle_agreement:
+  description: Making the past participle agree in gender and number with the subject when using 'être'
+    as the auxiliary verb.
+  example: Ils sont partis, et elles sont restées.
+  cefr: A2
+morphology.verbs.present_ir_re:
+  description: Conjugating regular verbs ending in -ir (like 'finir') and -re (like 'vendre') in the present
+    tense.
+  example: Tu finis ton travail et il vend sa voiture.
+  cefr: A2
+morphology.verbs.pronominal_intro:
+  description: Recognising and using reflexive verbs (e.g., 'se laver', to wash oneself), where the action
+    is done to the subject.
+  example: Je me lève à sept heures.
+  cefr: A2
+morphology.verbs.vouloir_pouvoir_devoir:
+  description: Using the key semi-modal verbs 'vouloir' (to want), 'pouvoir' (to be able), and 'devoir'
+    (to have to).
+  example: Je dois partir mais je veux rester.
+  cefr: A2
+syntax.adjectives.placement_before_noun:
+  description: Placing a small group of common adjectives (related to Beauty, Age, Goodness, Size) before
+    the noun.
+  example: C'est une belle et jeune femme.
+  cefr: A2
+syntax.comparison.simple:
+  description: Making comparisons using 'plus ... que' (more ... than), 'moins ... que' (less ... than),
+    and 'aussi ... que' (as ... as).
+  example: Marie est plus grande que son frère.
+  cefr: A2
+syntax.negation.partitive_de:
+  description: Using 'de' or 'd'' instead of a partitive or indefinite article ('du', 'un', 'des') in
+    a negative sentence.
+  example: Je n'ai pas de frères.
+  cefr: A2
+syntax.questions.est_ce_que:
+  description: Forming questions by placing 'est-ce que' at the beginning of a statement, without changing
+    word order.
+  example: Est-ce que vous parlez anglais ?
+  cefr: A2
+lexicon_semantics.numbers.up_to_100:
+  description: Using numbers up to 100, including the different structures for 70 ('soixante-dix') and
+    80 ('quatre-vingts').
+  example: Ce livre coûte quatre-vingt-quinze euros.
+  cefr: A2
+lexicon_semantics.time.telling_time:
+  description: Telling the time, often using the 24-hour clock system common in France.
+  example: Le rendez-vous est à quatorze heures trente.
+  cefr: A2
+pragmatics.politeness.requests:
+  description: Making polite requests using the conditional of 'vouloir' ('je voudrais') or 'pouvoir'
+    ('pourriez-vous').
+  example: Je voudrais un café, s'il vous plaît.
+  cefr: A2
+phonology.rhythm.syllabic_stress:
+  description: Applying stress to the final syllable of a rhythmic group or phrase, rather than on individual
+    words as in English.
+  example: Je ne sais PAS. / Je ne sais pas ce qu'il FAUT.
+  cefr: B1
+orthography.silent_letters.final_consonants:
+  description: Recognising that many final consonants (-d, -p, -s, -t, -x, -z) are typically silent in
+    French.
+  example: Il fait froid et il est tard.
+  cefr: B1
+morphology.adjectives.demonstrative:
+  description: Using demonstrative adjectives 'ce' (this/that, m.), 'cet' (before m. vowel), 'cette' (f.),
+    and 'ces' (these/those, pl.).
+  example: Je préfère ce pantalon et cette chemise.
+  cefr: B1
+morphology.adjectives.possessive:
+  description: Using possessive adjectives ('mon', 'ton', 'son'...) which agree with the gender and number
+    of the noun possessed, not the possessor.
+  example: Son amie (his or her friend) a pris sa voiture (his or her car).
+  cefr: B1
+morphology.pronouns.en_adverbial:
+  description: Using the pronoun 'en' to replace a quantity or a noun phrase introduced by 'de'.
+  example: Vous voulez du gâteau ? Oui, j'en veux un peu.
+  cefr: B1
+morphology.pronouns.indirect_object:
+  description: Using indirect object pronouns 'lui' (to him/her) and 'leur' (to them) and placing them
+    before the verb.
+  example: Je lui donne le livre.
+  cefr: B1
+morphology.pronouns.y_adverbial:
+  description: Using the pronoun 'y' to replace a place or a noun phrase introduced by 'à'.
+  example: Tu penses à tes vacances ? Oui, j'y pense tout le temps.
+  cefr: B1
+morphology.verbs.conditional_present:
+  description: Using the present conditional to express hypothetical situations, give advice, or make
+    polite requests.
+  example: Si j'avais le temps, je voyagerais plus.
+  cefr: B1
+morphology.verbs.futur_simple:
+  description: Forming and using the 'futur simple' tense to talk about future events, distinct from the
+    near future ('futur proche').
+  example: Demain, nous visiterons le musée.
+  cefr: B1
+morphology.verbs.passe_compose_vs_imparfait:
+  description: Choosing between the 'passé composé' for specific, completed actions and the 'imparfait'
+    for descriptions and background context in the past.
+  example: Il pleuvait quand je suis sorti.
+  cefr: B1
+morphology.verbs.subjunctive_present_intro:
+  description: Using the present subjunctive mood after expressions of will, emotion, doubt, or necessity,
+    which is much more common than in English.
+  example: Il faut que tu partes maintenant.
+  cefr: B1
+syntax.clauses.relative_qui_que:
+  description: Connecting clauses with the relative pronouns 'qui' (who, which, that - as a subject) and
+    'que' (who, which, that - as an object).
+  example: C'est le film que j'ai vu et qui m'a plu.
+  cefr: B1
+syntax.if_clauses.type_1:
+  description: Forming realistic conditional sentences ('if' clauses) using 'si' with the present tense,
+    followed by the future tense.
+  example: S'il pleut, nous resterons à la maison.
+  cefr: B1
+syntax.prepositions.location:
+  description: Using the correct prepositions ('en', 'au', 'aux', 'à') for countries, continents, and
+    cities.
+  example: J'habite en France, à Paris.
+  cefr: B1
+syntax.pronouns.double_object_order:
+  description: Learning the specific order of direct, indirect, and adverbial pronouns when more than
+    one is used before the verb.
+  example: Il me le donne.
+  cefr: B1
+lexicon_semantics.false_friends.common:
+  description: Identifying common false friends (words that look similar but have different meanings),
+    such as 'actuellement' (currently) and 'librairie' (bookshop).
+  example: Actuellement, je travaille dans une librairie.
+  cefr: B1
+pragmatics.opinions.expressing:
+  description: Using common phrases to introduce an opinion, such as 'je pense que', 'je crois que', and
+    'à mon avis'.
+  example: À mon avis, ce film est excellent.
+  cefr: B1
+discourse.connectors.basic:
+  description: Using basic logical connectors like 'donc' (so), 'alors' (so, then), 'car' (because), and
+    'pourtant' (however) to link ideas.
+  example: Il est fatigué, donc il va se coucher.
+  cefr: B1
+phonology.intonation.complex_sentences:
+  description: Using appropriate intonation contours for complex sentences, including rising tone for
+    subordinate clauses and falling tone at the end.
+  example: Quand tu arriveras, appelle-moi.
+  cefr: B2
+morphology.gerund.en_participe_present:
+  description: Using the gerund ('en' + present participle) to express simultaneity or manner, often translating
+    to 'while' or 'by' + '-ing'.
+  example: Elle chante en faisant la vaisselle.
+  cefr: B2
+morphology.pronouns.demonstrative:
+  description: Using demonstrative pronouns ('celui', 'celle', 'ceux', 'celles') to mean 'the one(s)'
+    or 'that which', often followed by '-ci' or '-là'.
+  example: Je ne veux pas cette robe, je préfère celle-là.
+  cefr: B2
+morphology.verbs.conditional_past:
+  description: Using the past conditional to talk about hypothetical past events ('would have') or to
+    express past regrets.
+  example: J'aurais dû étudier davantage.
+  cefr: B2
+morphology.verbs.plus_que_parfait:
+  description: Using the pluperfect tense ('plus-que-parfait') to describe an action that occurred before
+    another past action.
+  example: Il avait déjà mangé quand je suis arrivé.
+  cefr: B2
+morphology.verbs.subjunctive_after_conjunctions:
+  description: Using the subjunctive mood after certain conjunctions, such as 'bien que' (although), 'avant
+    que' (before), and 'pour que' (so that).
+  example: Je t'appelle avant que tu ne partes.
+  cefr: B2
+morphology.verbs.subjunctive_vs_indicative:
+  description: Distinguishing between verbs of opinion that take the subjunctive (doubt) versus the indicative
+    (certainty).
+  example: Je ne pense pas qu'il vienne. (subjunctive) vs. Je pense qu'il vient. (indicative)
+  cefr: B2
+syntax.clauses.relative_dont:
+  description: Using the relative pronoun 'dont' to replace 'de' + noun, often translating to 'whose'
+    or 'of which'.
+  example: C'est le livre dont je t'ai parlé.
+  cefr: B2
+syntax.clauses.relative_lequel:
+  description: Using complex relative pronouns ('lequel', 'auquel', 'duquel') which agree in gender and
+    number and are used after prepositions.
+  example: La chaise sur laquelle tu es assis est cassée.
+  cefr: B2
+syntax.if_clauses.type_2:
+  description: Forming hypothetical conditional sentences about the present or future using 'si' with
+    the 'imparfait', followed by the conditional.
+  example: Si j'étais riche, j'achèterais un château.
+  cefr: B2
+syntax.negation.complex:
+  description: Using more complex negative structures like 'ne ... que' (only), 'ne ... ni ... ni' (neither
+    ... nor), and 'ne ... aucun' (not any).
+  example: Il ne boit ni thé ni café.
+  cefr: B2
+syntax.passive_voice.formation:
+  description: Forming the passive voice using the verb 'être' with a past participle, and using 'par'
+    to introduce the agent.
+  example: La lettre a été écrite par le directeur.
+  cefr: B2
+syntax.prepositions.after_verbs_adjectives:
+  description: Learning which verbs and adjectives are followed by the preposition 'à' and which are followed
+    by 'de' before an infinitive.
+  example: J'ai décidé de partir. Il commence à pleuvoir.
+  cefr: B2
+lexicon_semantics.verbs.causative_faire:
+  description: Using the causative construction 'faire' + infinitive to express 'to have something done'
+    or 'to make someone do something'.
+  example: Je me suis fait couper les cheveux.
+  cefr: B2
+lexicon_semantics.verbs.jouer_a_vs_de:
+  description: Distinguishing between 'jouer à' for sports and games, and 'jouer de' for musical instruments.
+  example: Il joue au tennis et elle joue du piano.
+  cefr: B2
+pragmatics.formality.register:
+  description: Distinguishing between formal ('soutenu'), standard ('courant'), and informal ('familier')
+    language registers.
+  example: Une bagnole (familier) vs. une voiture (courant).
+  cefr: B2
+discourse.connectors.logic:
+  description: Using more sophisticated logical connectors to structure an argument, such as 'cependant'
+    (however) and 'par conséquent' (consequently).
+  example: Il a beaucoup étudié ; par conséquent, il a réussi son examen.
+  cefr: B2
+discourse.reporting_speech.indirect:
+  description: Reporting what someone said indirectly, which often requires changing tenses, pronouns,
+    and time expressions.
+  example: Il a dit qu'il viendrait le lendemain.
+  cefr: B2
+morphology.derivation.suffixes_prefixes:
+  description: Using common prefixes (re-, dé-, in-) and suffixes (-tion, -ment, -able) to understand
+    and form new words.
+  example: C'est incroyable mais réalisable.
+  cefr: C1
+morphology.verbs.future_anterior:
+  description: Using the 'futur antérieur' (future perfect) to describe an action that will be completed
+    before another future action.
+  example: Quand tu arriveras, j'aurai déjà fini mon travail.
+  cefr: C1
+morphology.verbs.passe_simple:
+  description: Recognising the 'passé simple', a literary past tense used in formal writing and narration
+    instead of the 'passé composé'.
+  example: Le roi entra dans la salle.
+  cefr: C1
+morphology.verbs.subjunctive_imperfect:
+  description: Recognising the imperfect subjunctive, a formal and literary tense used in past-tense subordinate
+    clauses requiring the subjunctive.
+  example: Il fallait qu'il partît.
+  cefr: C1
+syntax.if_clauses.type_3:
+  description: Forming past unreal conditional sentences using 'si' with the 'plus-que-parfait', followed
+    by the past conditional.
+  example: Si tu m'avais téléphoné, je serais venu.
+  cefr: C1
+syntax.inversion.complex:
+  description: Using subject-verb inversion in questions with pronouns and for stylistic effect in formal
+    written clauses.
+  example: Peut-être est-il déjà parti.
+  cefr: C1
+syntax.participle_clauses.absolute:
+  description: Using participle clauses to add information to a sentence in a concise, literary style.
+  example: Le repas terminé, les invités partirent.
+  cefr: C1
+syntax.prepositions.nuances:
+  description: Understanding the subtle nuances between prepositions of time and place, such as 'dans'
+    vs. 'en'.
+  example: Je pars en vacances dans trois jours.
+  cefr: C1
+lexicon_semantics.idioms.common:
+  description: Understanding and using common French idioms whose meanings are not literal.
+  example: Il pleut des cordes.
+  cefr: C1
+lexicon_semantics.verlan.introduction:
+  description: Recognising 'verlan', a type of slang where syllables are inverted, as a feature of informal
+    and youth language.
+  example: Laisse tomber (let it go) devient 'laisse béton'.
+  cefr: C1
+pragmatics.hedging.attenuation:
+  description: Using expressions and modal verbs to soften claims, express politeness, or indicate uncertainty.
+  example: Il semblerait que la situation soit compliquée.
+  cefr: C1
+pragmatics.implicature.sous_entendus:
+  description: Understanding implicit meaning ('sous-entendus') and what is suggested but not explicitly
+    stated in conversation.
+  example: 'Il n''est pas très courageux. (Meaning: He is a coward.)'
+  cefr: C1
+discourse.connectors.advanced:
+  description: Mastering advanced discourse markers to structure complex arguments, such as 'd'une part
+    ... d'autre part' and 'certes'.
+  example: Certes, l'idée est bonne, mais sa mise en œuvre est difficile.
+  cefr: C1
+discourse.emphasis.mise_en_relief:
+  description: Using structures like 'c'est ... qui' and 'c'est ... que' to emphasise a specific part
+    of the sentence.
+  example: C'est Marie qui a gagné le prix.
+  cefr: C1
+morphology.verbs.passe_anterieur:
+  description: Recognising the 'passé antérieur', a literary tense used after conjunctions of time to
+    denote an action immediately preceding another past action.
+  example: Dès qu'il eut fini, il sortit.
+  cefr: C2
+morphology.verbs.subjunctive_past:
+  description: Using the past subjunctive to express subjectivity (doubt, emotion) about a completed past
+    action.
+  example: Je doute qu'il ait compris la leçon.
+  cefr: C2
+syntax.negation.expletive_ne:
+  description: Understanding the 'ne explétif', a non-negative 'ne' used in formal subordinate clauses
+    after expressions of fear, doubt, or prevention.
+  example: Je crains qu'il ne soit trop tard.
+  cefr: C2
+syntax.word_order.stylistic_variation:
+  description: Recognising and using non-standard word order for stylistic emphasis, particularly in formal
+    and literary contexts.
+  example: Grande fut sa surprise.
+  cefr: C2
+lexicon_semantics.etymology.cognates_history:
+  description: Understanding the historical linguistic relationship between French and English, particularly
+    Norman French influence, to better grasp vocabulary.
+  example: Le gouvernement (government) a approuvé la législation (legislation).
+  cefr: C2
+lexicon_semantics.regional_variations.francophonie:
+  description: Recognising major lexical differences between the French of France and other parts of the
+    French-speaking world (e.g., Quebec, Belgium).
+  example: En France on dit 'dîner', au Québec on dit 'souper'.
+  cefr: C2
+pragmatics.humour.wordplay:
+  description: Appreciating French humour, which often relies on puns ('calembours') and cultural references.
+  example: Tu es impayable ! (You're priceless/a real character!)
+  cefr: C2
+discourse.cohesion.anaphora_cataphora:
+  description: Mastering advanced cohesive devices, including complex pronominal reference and nominalisation,
+    to create sophisticated and fluid text.
+  example: Cette décision, il la regrettera longtemps.
+  cefr: C2
+discourse.rhetoric.argumentation:
+  description: Analysing and employing advanced rhetorical structures common in French academic and formal
+    argumentation.
+  example: Examinons d'abord la thèse, puis l'antithèse, avant de proposer une synthèse.
+  cefr: C2
+discourse.style.literary_devices:
+  description: Identifying common literary and rhetorical devices in French texts, such as metaphor, simile,
+    and irony.
+  example: La vie est un voyage plein de surprises.
+  cefr: C2

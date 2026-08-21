@@ -20,6 +20,13 @@ def test_grammar_catalog_job_is_disabled_by_default():
     assert job.schedule == "0 3 * * 0"
     assert job.params.get("count") == 100
     assert job.params.get("pairs") is None
+    assert job.params.get("max_pairs") == 1
+
+
+def test_grammar_articles_job_defaults_max_pairs_to_fifty():
+    job = next(j for j in load_cron_config().jobs if j.id == "grammar_articles")
+    assert job.enabled is False
+    assert job.params.get("max_pairs") == 50
 
 
 def test_cron_env_enabled_toggle_is_ignored(monkeypatch):
