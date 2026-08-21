@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
+import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
@@ -53,5 +54,64 @@ void main() {
     await tester.tap(find.byType(CircularHeaderActionButton));
     await tester.pump();
     expect(dismissed, isTrue);
+  });
+
+  testWidgets(
+      'left-edge swipe dismisses the article instead of opening the drawer',
+      (tester) async {
+    var dismissed = false;
+    final auth = AuthProvider();
+    final lock = ScaffoldDrawerDragLockController();
+    addTearDown(auth.dispose);
+    addTearDown(lock.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: ScaffoldDrawerDragLockScope(
+          controller: lock,
+          child: ListenableBuilder(
+            listenable: lock,
+            builder: (context, _) {
+              return MaterialApp(
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: Scaffold(
+                  drawerEnableOpenDragGesture: lock.dragEnabled,
+                  drawer: const Drawer(child: Text('Info drawer')),
+                  body: GrammarArticleScreen(
+                    article: GrammarArticle.fromFeature(feature),
+                    feature: feature,
+                    taggedLemmas: const [],
+                    learningLanguageCode: 'it',
+                    nativeLanguageCode: 'en',
+                    onDismiss: () => dismissed = true,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(lock.dragEnabled, isFalse);
+    expect(find.text('Info drawer'), findsNothing);
+
+    await tester.dragFrom(const Offset(8, 400), const Offset(280, 0));
+    await tester.pumpAndSettle();
+
+    expect(dismissed, isTrue);
+    expect(find.text('Info drawer'), findsNothing);
   });
 }

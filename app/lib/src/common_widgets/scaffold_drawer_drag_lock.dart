@@ -1,0 +1,85 @@
+import 'package:flutter/material.dart';
+
+/// Counts open article (or similar) overlays that should own the left-edge swipe
+/// instead of the home [Scaffold] info drawer.
+class ScaffoldDrawerDragLockController extends ChangeNotifier {
+  int _locks = 0;
+
+  bool get dragEnabled => _locks == 0;
+
+  void acquire() {
+    _locks += 1;
+    notifyListeners();
+  }
+
+  void release() {
+    if (_locks == 0) return;
+    _locks -= 1;
+    notifyListeners();
+  }
+}
+
+class ScaffoldDrawerDragLockScope extends InheritedWidget {
+  const ScaffoldDrawerDragLockScope({
+    super.key,
+    required this.controller,
+    required super.child,
+  });
+
+  final ScaffoldDrawerDragLockController controller;
+
+  static ScaffoldDrawerDragLockController? maybeOf(BuildContext context) {
+    return context
+        .getInheritedWidgetOfExactType<ScaffoldDrawerDragLockScope>()
+        ?.controller;
+  }
+
+  @override
+  bool updateShouldNotify(covariant ScaffoldDrawerDragLockScope oldWidget) {
+    return oldWidget.controller != controller;
+  }
+}
+
+/// Disables the ancestor home-scaffold drawer edge swipe while mounted.
+class LockScaffoldDrawerDrag extends StatefulWidget {
+  const LockScaffoldDrawerDrag({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<LockScaffoldDrawerDrag> createState() => _LockScaffoldDrawerDragState();
+}
+
+class _LockScaffoldDrawerDragState extends State<LockScaffoldDrawerDrag> {
+  ScaffoldDrawerDragLockController? _controller;
+  bool _acquired = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final next = ScaffoldDrawerDragLockScope.maybeOf(context);
+    if (next == _controller) return;
+    _release();
+    _controller = next;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _acquired || _controller == null) return;
+      _controller!.acquire();
+      _acquired = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    _release();
+    super.dispose();
+  }
+
+  void _release() {
+    if (!_acquired) return;
+    _controller?.release();
+    _acquired = false;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

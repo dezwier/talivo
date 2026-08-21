@@ -6,6 +6,22 @@ from unittest.mock import patch
 from app.crons.config import load_cron_config
 from app.crons.runner import cron_matches_now, run_scheduled_pass
 
+_CRON_JOB_ORDER = [
+    "notifications",
+    "trophies",
+    "image_prefill",
+    "lemma_prefill",
+    "grammar_breakdown_prefill",
+    "grammar_import",
+    "grammar_catalog",
+    "grammar_articles",
+    "grammar_tag_lemmas",
+]
+
+
+def test_cron_yaml_job_order():
+    assert [j.id for j in load_cron_config().jobs] == _CRON_JOB_ORDER
+
 
 def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
     job = next(j for j in load_cron_config().jobs if j.id == "lemma_prefill")

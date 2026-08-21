@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_inline_drag_pop.dart';
@@ -73,15 +74,17 @@ class GrammarArticleRoutePage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: GrammarArticleInlineDragPop(
-        onPop: popArticle,
-        child: article.id <= 0 || !article.hasBody
-            ? body
-            : GrammarArticleReadHost(
-                grammarArticleId: article.id,
-                onReadingStopped: onReadingStopped,
-                child: body,
-              ),
+      body: LockScaffoldDrawerDrag(
+        child: GrammarArticleInlineDragPop(
+          onPop: popArticle,
+          child: article.id <= 0 || !article.hasBody
+              ? body
+              : GrammarArticleReadHost(
+                  grammarArticleId: article.id,
+                  onReadingStopped: onReadingStopped,
+                  child: body,
+                ),
+        ),
       ),
     );
   }

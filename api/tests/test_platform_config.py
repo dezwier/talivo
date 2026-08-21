@@ -382,7 +382,17 @@ def test_admin_list_shows_all_codes_as_effective_when_default(client: TestClient
 def test_cron_jobs_default_matches_yaml():
     reset_cache_for_tests()
     jobs = get_raw(PlatformConfigKey.CRON_JOBS)
-    assert "notifications" in jobs
+    assert list(jobs) == [
+        "notifications",
+        "trophies",
+        "image_prefill",
+        "lemma_prefill",
+        "grammar_breakdown_prefill",
+        "grammar_import",
+        "grammar_catalog",
+        "grammar_articles",
+        "grammar_tag_lemmas",
+    ]
     assert jobs["notifications"]["enabled"] is True
     assert jobs["notifications"]["schedule"] == "*/15 * * * *"
     assert "media_mtime_backfill" not in jobs

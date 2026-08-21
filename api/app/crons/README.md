@@ -27,13 +27,13 @@ python -m app.crons.runner
 # Run one job once (ignores schedule; still uses YAML/DB params)
 python -m app.crons.runner --job notifications
 python -m app.crons.runner --job trophies
-python -m app.crons.runner --job lemma_prefill
 python -m app.crons.runner --job image_prefill
-python -m app.crons.runner --job grammar_catalog
+python -m app.crons.runner --job lemma_prefill
+python -m app.crons.runner --job grammar_breakdown_prefill
 python -m app.crons.runner --job grammar_import
+python -m app.crons.runner --job grammar_catalog
 python -m app.crons.runner --job grammar_articles
 python -m app.crons.runner --job grammar_tag_lemmas
-python -m app.crons.runner --job grammar_breakdown_prefill
 ```
 
 `--job` still runs a job that is `enabled: false` in YAML. Use it to debug or to fire a disabled weekly job by hand.
@@ -69,17 +69,6 @@ python -m app.crons.jobs.trophies --period-start 2025-02-24 --week
 python -m app.crons.jobs.trophies --since 2025-01-01
 ```
 
-### Lemma prefill
-
-Generate missing/incomplete lemmas (Gemini). Default `--max-items` is 100.
-
-```bash
-python -m app.crons.jobs.lemma_prefill
-python -m app.crons.jobs.lemma_prefill --dry-run
-python -m app.crons.jobs.lemma_prefill --max-items 20 --languages nl ja
-python -m app.crons.jobs.lemma_prefill --topics 12 "Vocab A1" "Vocab A1.*"
-```
-
 ### Image prefill
 
 Generate missing concept images to **Cloudflare R2** (stamps `concept.image_mtime`). Requires R2 keys and `boto3` (`pip install -r requirements.txt`). There is no local volume, `ASSETS_PATH`, or Railway SSH path.
@@ -92,35 +81,26 @@ python -m app.crons.jobs.image_prefill --topics "Vocab A1.*" --topics-only --max
 railway run python -m app.crons.jobs.image_prefill --topics "Vocab A2.*" --topics-only --max-items 20
 ```
 
-### Grammar catalog (generate)
+### Lemma prefill
 
-Ask Gemini for a ~100-lesson catalog of learning language T, written for speakers of native language N.
-Writes `api/assets/yaml/grammar_catalog/{native}-{learning}.yaml` and upserts `grammar_catalog`
-via the same helper as import.
-
-Each lesson is `name: { description, example, cefr }`. `description` is native-language text about
-that feature of the learning language. Names use dotted categories
-(`phonology`, `orthography`, `morphology`, `syntax`, `lexicon_semantics`, `pragmatics`, `discourse`).
-
-A pair may be given (`--pairs nl-it` or `--native nl --learning it`). With no pair
-filter, the job walks user language pairs, busiest first (most users with that
-native–learning pair). Existing YAML or DB rows are left alone unless `--overwrite`. Overwrite also
-drops articles, lemma tags, and user article progress for that pair so the catalog
-DELETE is not blocked by foreign keys. Each run generates at most 1 catalog (`--max`;
-`0` = unlimited). Local runs write a file you can commit; a
-Railway container filesystem is ephemeral, so the DB upsert is what production keeps.
-
-Scheduled daily at 01:00 UTC (max 1 catalog), before `grammar_articles` in the same tick.
+Generate missing/incomplete lemmas (Gemini). Default `--max-items` is 100.
 
 ```bash
-python -m app.crons.jobs.grammar_catalog --pairs nl-it
-python -m app.crons.jobs.grammar_catalog --max 1
-python -m app.crons.jobs.grammar_catalog --native nl --learning it --dry-run
-python -m app.crons.jobs.grammar_catalog --overwrite --pairs nl-it --count 100
-python -m app.crons.runner --job grammar_catalog
+python -m app.crons.jobs.lemma_prefill
+python -m app.crons.jobs.lemma_prefill --dry-run
+python -m app.crons.jobs.lemma_prefill --max-items 20 --languages nl ja
+python -m app.crons.jobs.lemma_prefill --topics 12 "Vocab A1" "Vocab A1.*"
 ```
 
-Uses the Article Gemini model (gemini-2.5-pro unless overridden).
+### Grammar breakdown prefill
+
+Cache `grammar_breakdown` for dictionary-visible lemmas.
+
+```bash
+python -m app.crons.jobs.grammar_breakdown_prefill --dry-run
+python -m app.crons.jobs.grammar_breakdown_prefill --max-items 20 --languages nl
+python -m app.crons.jobs.grammar_breakdown_prefill --topics "Vocab A1.*" --topics-only
+```
 
 ### Grammar import
 
@@ -144,17 +124,35 @@ python -m app.crons.jobs.grammar_import --overwrite --pairs en-it
 `--overwrite` deletes existing catalog rows for that pair (articles, lemma tags,
 and user article progress) before import. Default is upsert + sync step order.
 
-### Grammar tag lemmas
+### Grammar catalog (generate)
 
-Tag sentence lemmas with catalog features for each native–learning pair (Gemini).
-Word and phrase lemmas are skipped. Default skips lemmas already tagged for that pair.
+Ask Gemini for a ~100-lesson catalog of learning language T, written for speakers of native language N.
+Writes `api/assets/yaml/grammar_catalog/{native}-{learning}.yaml` and upserts `grammar_catalog`
+via the same helper as import.
+
+Each lesson is `name: { description, example, cefr }`. `description` is native-language
+text about that feature of the learning language. Names use dotted categories
+(`phonology`, `orthography`, `morphology`, `syntax`, `lexicon_semantics`, `pragmatics`, `discourse`).
+
+A pair may be given (`--pairs nl-it` or `--native nl --learning it`). With no pair
+filter, the job walks user language pairs, busiest first (most users with that
+native–learning pair). Existing YAML or DB rows are left alone unless `--overwrite`. Overwrite also
+drops articles, lemma tags, and user article progress for that pair so the catalog
+DELETE is not blocked by foreign keys. Each run generates at most 1 catalog (`--max`;
+`0` = unlimited). Local runs write a file you can commit; a
+Railway container filesystem is ephemeral, so the DB upsert is what production keeps.
+
+Scheduled daily at 01:00 UTC (max 1 catalog), before `grammar_articles` in the same tick.
 
 ```bash
-python -m app.crons.jobs.grammar_tag_lemmas
-python -m app.crons.jobs.grammar_tag_lemmas --pairs en-it
-python -m app.crons.jobs.grammar_tag_lemmas --learning it
-python -m app.crons.jobs.grammar_tag_lemmas --overwrite --pairs en-it
+python -m app.crons.jobs.grammar_catalog --pairs nl-it
+python -m app.crons.jobs.grammar_catalog --max 1
+python -m app.crons.jobs.grammar_catalog --native nl --learning it --dry-run
+python -m app.crons.jobs.grammar_catalog --overwrite --pairs nl-it --count 100
+python -m app.crons.runner --job grammar_catalog
 ```
+
+Uses the Article Gemini model (gemini-2.5-pro unless overridden).
 
 ### Grammar articles
 
@@ -167,14 +165,16 @@ python -m app.crons.jobs.grammar_articles --pairs en-it --max-features 5 --max 1
 python -m app.crons.jobs.grammar_articles --overwrite --learning it
 ```
 
-### Grammar breakdown prefill
+### Grammar tag lemmas
 
-Cache `grammar_breakdown` for dictionary-visible lemmas.
+Tag sentence lemmas with catalog features for each native–learning pair (Gemini).
+Word and phrase lemmas are skipped. Default skips lemmas already tagged for that pair.
 
 ```bash
-python -m app.crons.jobs.grammar_breakdown_prefill --dry-run
-python -m app.crons.jobs.grammar_breakdown_prefill --max-items 20 --languages nl
-python -m app.crons.jobs.grammar_breakdown_prefill --topics "Vocab A1.*" --topics-only
+python -m app.crons.jobs.grammar_tag_lemmas
+python -m app.crons.jobs.grammar_tag_lemmas --pairs en-it
+python -m app.crons.jobs.grammar_tag_lemmas --learning it
+python -m app.crons.jobs.grammar_tag_lemmas --overwrite --pairs en-it
 ```
 
 ### Starter topic backfill (one-off)
@@ -205,12 +205,12 @@ Run history: admin **Ops** tab (`GET /api/v1/admin/ops/cron-history`). Rows live
 | --- | --- | --- |
 | `notifications` | enabled | every 15 min |
 | `trophies` | enabled | 00:15 daily |
-| `lemma_prefill` | enabled | 00:15 daily |
-| `grammar_catalog` | enabled | 01:00 daily (max 1) |
-| `grammar_import` | disabled | Sunday 04:00 |
-| `grammar_tag_lemmas` | disabled | Sunday 05:00 |
-| `grammar_articles` | enabled | 01:00 daily (max 20), after catalog |
-| `grammar_breakdown_prefill` | disabled | Sunday 07:00 |
 | `image_prefill` | disabled | Sunday 09:00 |
+| `lemma_prefill` | enabled | 00:15 daily |
+| `grammar_breakdown_prefill` | disabled | Sunday 07:00 |
+| `grammar_import` | disabled | Sunday 04:00 |
+| `grammar_catalog` | enabled | 01:00 daily (max 1) |
+| `grammar_articles` | enabled | 01:00 daily (max 20), after catalog |
+| `grammar_tag_lemmas` | disabled | Sunday 05:00 |
 
 Platform tick must stay at least as frequent as the finest job (`*/15` today). Changing a job’s schedule in YAML does not change Railway’s `cronSchedule`; keep them aligned.

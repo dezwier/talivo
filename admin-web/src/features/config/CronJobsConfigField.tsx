@@ -1,15 +1,21 @@
 import type { PlatformConfigItem } from '../../lib/contracts/adminPlatformConfigContract'
-import { cronJobsFromItem, type CronJobConfigDraft, type CronJobsDraft } from './cronJobsDraft'
+import {
+  cronJobsFromItem,
+  sortedCronJobIds,
+  type CronJobConfigDraft,
+  type CronJobsDraft,
+} from './cronJobsDraft'
 
 const JOB_LABELS: Record<string, string> = {
   notifications: 'Notifications',
   trophies: 'Trophies',
-  lemma_prefill: 'Lemma prefill',
-  grammar_import: 'Grammar import',
-  grammar_tag_lemmas: 'Grammar tags',
-  grammar_articles: 'Grammar articles',
-  grammar_breakdown_prefill: 'Grammar breakdowns',
   image_prefill: 'Image prefill',
+  lemma_prefill: 'Lemma prefill',
+  grammar_breakdown_prefill: 'Grammar breakdowns',
+  grammar_import: 'Grammar import',
+  grammar_catalog: 'Grammar catalog',
+  grammar_articles: 'Grammar articles',
+  grammar_tag_lemmas: 'Grammar tags',
 }
 
 type Props = {
@@ -21,7 +27,7 @@ type Props = {
 
 export function CronJobsConfigField({ item, draft, onDraftChange, onReset }: Props) {
   const current = draft ?? cronJobsFromItem(item)
-  const jobIds = Object.keys(current)
+  const jobIds = sortedCronJobIds(Object.keys(current))
 
   function patchJob(id: string, patch: Partial<CronJobConfigDraft>) {
     onDraftChange({

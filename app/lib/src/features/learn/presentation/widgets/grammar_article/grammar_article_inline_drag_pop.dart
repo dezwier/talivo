@@ -20,7 +20,8 @@ class GrammarArticleInlineDragPop extends StatefulWidget {
       _GrammarArticleInlineDragPopState();
 }
 
-class _GrammarArticleInlineDragPopState extends State<GrammarArticleInlineDragPop>
+class _GrammarArticleInlineDragPopState
+    extends State<GrammarArticleInlineDragPop>
     with SingleTickerProviderStateMixin {
   double _dragTowardBack = 0;
   double _visualDx = 0;
@@ -132,7 +133,7 @@ class _GrammarArticleInlineDragPopState extends State<GrammarArticleInlineDragPo
         },
         onHorizontalDragEnd: _handleEnd,
         onHorizontalDragCancel: _handleCancel,
-        behavior: HitTestBehavior.deferToChild,
+        behavior: HitTestBehavior.opaque,
         child: widget.child,
       ),
     );

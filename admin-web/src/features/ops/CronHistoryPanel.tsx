@@ -6,6 +6,7 @@ import {
   type AdminOpsCronHistoryStatus,
   type AdminOpsCronRun,
 } from '../../lib/contracts/adminOpsContract'
+import { sortedCronJobIds } from '../config/cronJobsDraft'
 
 const CRON_COPY: Record<string, { label: string; what: string }> = {
   notifications: {
@@ -16,29 +17,33 @@ const CRON_COPY: Record<string, { label: string; what: string }> = {
     label: 'Trophies',
     what: 'Awards trophies that became due.',
   },
+  image_prefill: {
+    label: 'Image prefill',
+    what: 'Generates missing concept images.',
+  },
   lemma_prefill: {
     label: 'Lemma prefill',
     what: 'Fills missing lemmas on a small daily batch.',
-  },
-  grammar_import: {
-    label: 'Grammar import',
-    what: 'Imports native–learning grammar catalogs from YAML.',
-  },
-  grammar_tag_lemmas: {
-    label: 'Grammar tags',
-    what: 'Tags lemmas with grammar features.',
-  },
-  grammar_articles: {
-    label: 'Grammar articles',
-    what: 'Generates grammar articles.',
   },
   grammar_breakdown_prefill: {
     label: 'Grammar breakdowns',
     what: 'Prefills grammar breakdowns.',
   },
-  image_prefill: {
-    label: 'Image prefill',
-    what: 'Generates missing concept images.',
+  grammar_import: {
+    label: 'Grammar import',
+    what: 'Imports native–learning grammar catalogs from YAML.',
+  },
+  grammar_catalog: {
+    label: 'Grammar catalog',
+    what: 'Generates native–learning grammar catalogs.',
+  },
+  grammar_articles: {
+    label: 'Grammar articles',
+    what: 'Generates grammar articles.',
+  },
+  grammar_tag_lemmas: {
+    label: 'Grammar tags',
+    what: 'Tags lemmas with grammar features.',
   },
 }
 
@@ -153,7 +158,11 @@ export function CronHistoryPanel() {
     )
   }
 
-  const enabled = data.jobs.filter((job) => job.enabled)
+  const order = sortedCronJobIds(data.jobs.map((job) => job.id))
+  const byId = new Map(data.jobs.map((job) => [job.id, job]))
+  const enabled = order
+    .map((id) => byId.get(id))
+    .filter((job): job is AdminOpsCronHistoryJob => job != null && job.enabled)
   const failed = enabled.filter((job) => job.status === 'failed').length
 
   return (
