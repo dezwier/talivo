@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_articles_drawer.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_category_labels.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
@@ -18,7 +19,6 @@ class CourseGooseStep extends StatefulWidget {
     required this.isSelected,
     required this.selectedFeatureId,
     required this.onOpen,
-    required this.onShowArticles,
     required this.onLockedTap,
   });
 
@@ -31,7 +31,6 @@ class CourseGooseStep extends StatefulWidget {
   final bool isSelected;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
-  final ValueChanged<CourseCategoryStep> onShowArticles;
   final VoidCallback? onLockedTap;
 
   static String stepKey(String categoryKey) =>
@@ -54,19 +53,26 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
   }
 
   void _onNodeTap() {
-    _showArticlesScreen();
+    _showArticlesDrawer();
   }
 
   void _onLabelTap() {
-    _showArticlesScreen();
+    _showArticlesDrawer();
   }
 
-  void _showArticlesScreen() {
+  void _showArticlesDrawer() {
     if (widget.locked) {
       widget.onLockedTap?.call();
       return;
     }
-    widget.onShowArticles(widget.step);
+    final l10n = AppLocalizations.of(context)!;
+    showCourseArticlesDrawer(
+      context: context,
+      title: courseCategoryAccessibleName(l10n, widget.step.categoryKey),
+      features: widget.step.items,
+      selectedFeatureId: widget.selectedFeatureId,
+      onSelect: widget.onOpen,
+    );
   }
 
   @override

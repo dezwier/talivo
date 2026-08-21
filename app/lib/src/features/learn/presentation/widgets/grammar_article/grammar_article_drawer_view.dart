@@ -19,6 +19,7 @@ class GrammarArticleDrawerView extends StatefulWidget {
     required this.nativeLanguageCode,
     this.scrollController,
     this.isInlineNavigator = false,
+    this.showHeadingTitle = true,
     this.nextFeature,
     this.onGoToNextArticle,
     this.onFavoriteChanged,
@@ -36,6 +37,7 @@ class GrammarArticleDrawerView extends StatefulWidget {
 
   /// Sheet chrome (handle, top radius) vs full-page scroll in nested [Navigator] route.
   final bool isInlineNavigator;
+  final bool showHeadingTitle;
   final GrammarCatalogFeature? nextFeature;
   final VoidCallback? onGoToNextArticle;
   final ValueChanged<bool>? onFavoriteChanged;
@@ -100,6 +102,7 @@ class _GrammarArticleDrawerViewState extends State<GrammarArticleDrawerView> {
           title: widget.article.headingTitle(widget.feature),
           description: widget.article.description,
           hasBody: widget.article.hasBody,
+          showTitle: widget.showHeadingTitle,
         ),
         if (widget.article.hasBody) ...[
           const SizedBox(height: 10),

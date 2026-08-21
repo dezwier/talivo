@@ -110,7 +110,7 @@ DELETE is not blocked by foreign keys. Each run generates at most 1 catalog (`--
 `0` = unlimited). Local runs write a file you can commit; a
 Railway container filesystem is ephemeral, so the DB upsert is what production keeps.
 
-Disabled in `crons.yaml` by default.
+Scheduled daily at 01:00 UTC (max 1 catalog), before `grammar_articles` in the same tick.
 
 ```bash
 python -m app.crons.jobs.grammar_catalog --pairs nl-it
@@ -158,7 +158,7 @@ python -m app.crons.jobs.grammar_tag_lemmas --overwrite --pairs en-it
 
 ### Grammar articles
 
-Generate one localized grammar article per catalog row (Gemini Pro). N and T come from the catalog pair; missing articles are the demand signal. Generation order is CEFR ascending (A1 then A2 …), then busiest language pair (most users with that native–learning pair), then lower `step` (missing step last). Each run writes at most 50 articles (`--max`; `0` = unlimited).
+Generate one localized grammar article per catalog row (Gemini Pro). N and T come from the catalog pair; missing articles are the demand signal. Generation order is CEFR ascending (A1 then A2 …), then busiest language pair (most users with that native–learning pair), then lower `step` (missing step last). The scheduled job writes at most 20 articles; the CLI default `--max` is 50 (`0` = unlimited).
 
 ```bash
 python -m app.crons.jobs.grammar_articles
@@ -206,10 +206,10 @@ Run history: admin **Ops** tab (`GET /api/v1/admin/ops/cron-history`). Rows live
 | `notifications` | enabled | every 15 min |
 | `trophies` | enabled | 00:15 daily |
 | `lemma_prefill` | enabled | 00:15 daily |
-| `grammar_catalog` | disabled | Sunday 03:00 |
+| `grammar_catalog` | enabled | 01:00 daily (max 1) |
 | `grammar_import` | disabled | Sunday 04:00 |
 | `grammar_tag_lemmas` | disabled | Sunday 05:00 |
-| `grammar_articles` | disabled | Sunday 06:00 |
+| `grammar_articles` | enabled | 01:00 daily (max 20), after catalog |
 | `grammar_breakdown_prefill` | disabled | Sunday 07:00 |
 | `image_prefill` | disabled | Sunday 09:00 |
 

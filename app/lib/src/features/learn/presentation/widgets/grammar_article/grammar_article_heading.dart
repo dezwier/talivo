@@ -9,11 +9,13 @@ class GrammarArticleHeading extends StatelessWidget {
     required this.title,
     required this.description,
     required this.hasBody,
+    this.showTitle = true,
   });
 
   final String title;
   final String description;
   final bool hasBody;
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +28,7 @@ class GrammarArticleHeading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (trimmedTitle.isNotEmpty) ...[
+        if (showTitle && trimmedTitle.isNotEmpty) ...[
           Text(
             trimmedTitle,
             style: theme.textTheme.titleLarge?.copyWith(

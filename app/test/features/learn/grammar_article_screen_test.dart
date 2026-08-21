@@ -1,0 +1,57 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+
+import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
+import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
+import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+void main() {
+  testWidgets('article screen shows a close control and the article body',
+      (tester) async {
+    var dismissed = false;
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: GrammarArticle.fromFeature(feature),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              onDismiss: () => dismissed = true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+        find.byKey(const ValueKey('grammar-article-screen')), findsOneWidget);
+    expect(find.byType(CircularHeaderActionButton), findsOneWidget);
+    expect(find.text('Definite articles'), findsOneWidget);
+    expect(find.text('How the article works.'), findsOneWidget);
+
+    await tester.tap(find.byType(CircularHeaderActionButton));
+    await tester.pump();
+    expect(dismissed, isTrue);
+  });
+}

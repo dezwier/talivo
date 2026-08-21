@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_articles_screen.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_category_labels.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_step.dart';
@@ -41,76 +38,20 @@ Widget _board({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
-      body: _BoardHost(
-        steps: steps,
-        locked: locked,
-        isCurrentLevel: isCurrentLevel,
-        currentCategoryKey: currentCategoryKey,
-        onOpen: onOpen,
-        onLockedTap: onLockedTap,
+      body: SizedBox(
+        width: 360,
+        height: 640,
+        child: CourseGooseBoard(
+          steps: steps,
+          locked: locked,
+          isCurrentLevel: isCurrentLevel,
+          currentCategoryKey: currentCategoryKey,
+          onOpen: onOpen,
+          onLockedTap: onLockedTap,
+        ),
       ),
     ),
   );
-}
-
-class _BoardHost extends StatefulWidget {
-  const _BoardHost({
-    required this.steps,
-    required this.locked,
-    required this.isCurrentLevel,
-    this.currentCategoryKey,
-    required this.onOpen,
-    this.onLockedTap,
-  });
-
-  final List<CourseCategoryStep> steps;
-  final bool locked;
-  final bool isCurrentLevel;
-  final String? currentCategoryKey;
-  final ValueChanged<GrammarCatalogFeature> onOpen;
-  final VoidCallback? onLockedTap;
-
-  @override
-  State<_BoardHost> createState() => _BoardHostState();
-}
-
-class _BoardHostState extends State<_BoardHost> {
-  CourseCategoryStep? _articlesStep;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final articlesStep = _articlesStep;
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        SizedBox(
-          width: 360,
-          height: 640,
-          child: CourseGooseBoard(
-            steps: widget.steps,
-            locked: widget.locked,
-            isCurrentLevel: widget.isCurrentLevel,
-            currentCategoryKey: widget.currentCategoryKey,
-            onOpen: widget.onOpen,
-            onShowArticles: (step) => setState(() => _articlesStep = step),
-            onLockedTap: widget.onLockedTap,
-          ),
-        ),
-        if (articlesStep != null)
-          CourseArticlesScreen(
-            title: courseCategoryAccessibleName(
-              l10n,
-              articlesStep.categoryKey,
-            ),
-            categoryKey: articlesStep.categoryKey,
-            features: articlesStep.items,
-            onSelect: widget.onOpen,
-            onDismiss: () => setState(() => _articlesStep = null),
-          ),
-      ],
-    );
-  }
 }
 
 void main() {
@@ -138,9 +79,13 @@ void main() {
 
     expect(opened, isNull);
     expect(
-        find.byKey(const ValueKey('course-articles-screen')), findsOneWidget);
-    expect(find.byType(DraggableScrollableSheet), findsNothing);
-    expect(find.byType(CircularHeaderActionButton), findsOneWidget);
+        find.byKey(const ValueKey('course-articles-drawer')), findsOneWidget);
+    expect(find.byType(DraggableScrollableSheet), findsOneWidget);
+    final sheet = tester.widget<DraggableScrollableSheet>(
+      find.byType(DraggableScrollableSheet),
+    );
+    expect(sheet.initialChildSize, 0.4);
+    expect(sheet.maxChildSize, 0.9);
     expect(find.textContaining('Article 2'), findsOneWidget);
     expect(find.textContaining('Article 3'), findsOneWidget);
 
@@ -148,12 +93,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened?.id, 3);
-    expect(
-        find.byKey(const ValueKey('course-articles-screen')), findsOneWidget);
-
-    await tester.tap(find.byType(CircularHeaderActionButton));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('course-articles-screen')), findsNothing);
   });
 
   testWidgets('list overlay shows a fallback title when the article is missing',

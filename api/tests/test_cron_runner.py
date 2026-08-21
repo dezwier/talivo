@@ -14,19 +14,20 @@ def test_lemma_prefill_yaml_schedule_is_daily_not_every_fifteen_minutes():
     assert job.params.get("topics") == ["Vocab A1 - Nouns"]
 
 
-def test_grammar_catalog_job_is_disabled_by_default():
+def test_grammar_catalog_job_runs_nightly_with_max_one():
     job = next(j for j in load_cron_config().jobs if j.id == "grammar_catalog")
-    assert job.enabled is False
-    assert job.schedule == "0 3 * * 0"
+    assert job.enabled is True
+    assert job.schedule == "0 1 * * *"
     assert job.params.get("count") == 100
     assert job.params.get("pairs") is None
     assert job.params.get("max_pairs") == 1
 
 
-def test_grammar_articles_job_defaults_max_pairs_to_fifty():
+def test_grammar_articles_job_runs_nightly_after_catalog_with_max_twenty():
     job = next(j for j in load_cron_config().jobs if j.id == "grammar_articles")
-    assert job.enabled is False
-    assert job.params.get("max_pairs") == 50
+    assert job.enabled is True
+    assert job.schedule == "0 1 * * *"
+    assert job.params.get("max_pairs") == 20
 
 
 def test_cron_env_enabled_toggle_is_ignored(monkeypatch):
@@ -85,6 +86,14 @@ def test_scheduled_pass_runs_lemma_prefill_only_in_0015_tick():
     with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
         run_scheduled_pass(datetime(2026, 8, 13, 0, 30, tzinfo=utc))
     assert [call.args[0].id for call in run_job.call_args_list] == ["notifications"]
+
+    with patch("app.crons.runner.run_single_job", return_value=0) as run_job:
+        run_scheduled_pass(datetime(2026, 8, 13, 1, 0, tzinfo=utc))
+    assert [call.args[0].id for call in run_job.call_args_list] == [
+        "notifications",
+        "grammar_catalog",
+        "grammar_articles",
+    ]
 
 
 def test_scheduled_pass_logs_duration(caplog):

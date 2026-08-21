@@ -1,0 +1,442 @@
+introduction.script.fidel:
+  description: Kennismaking met het Amhaarse schrift, de Fidel (ፊደል). In tegenstelling tot het Latijnse
+    alfabet is dit een abugida, waarbij elk teken een medeklinker-klinkercombinatie voorstelt.
+  example: ሀ ለ ሐ መ ሠ ረ ሰ ሸ ቀ በ ተ ቸ ነ
+  cefr: A1
+phonology.consonants.ejectives:
+  description: De 'explosieve' ejectieve klanken zoals ጽ (ts'), ቕ (q') en ጥ (t') leren herkennen en uitspreken.
+    Deze klanken, die niet bestaan in het Nederlands, worden gevormd door de stemspleet te sluiten.
+  example: ጠረጴዛው ላይ ጽዋ አለ። (Er staat een kopje op de tafel.)
+  cefr: A1
+phonology.consonants.gemination:
+  description: Het verschil horen en maken tussen enkele en dubbele medeklinkers (geminatie). Dit kan
+    de betekenis van een woord veranderen, vergelijkbaar met 'zon' vs. 'zonne' in het Nederlands.
+  example: አለ (alä - hij zei) vs. አለ (allä - er is)
+  cefr: A1
+phonology.vowels.seven_vowels:
+  description: De zeven klinkers van het Amhaars herkennen en correct uitspreken. Let op het subtiele
+    verschil tussen 'ä' (ə) en 'a' (a).
+  example: ሰባት (säbat - zeven)
+  cefr: A1
+orthography.reading.basic_syllables:
+  description: De zeven klinkervormen (ordes) van de medeklinkers leren lezen. De basisvorm van een letter
+    eindigt meestal op de klinker 'ä'.
+  example: በ (bä), ቡ (bu), ቢ (bi), ባ (ba), ቤ (be), ብ (bə), ቦ (bo)
+  cefr: A1
+morphology.nouns.definite_article:
+  description: Een achtervoegsel zoals '-u' of '-itu' gebruiken om een zelfstandig naamwoord bepaald te
+    maken ('de'/'het'), in plaats van een apart lidwoord.
+  example: ቤቱ ትልቅ ነው። (Het huis is groot.)
+  cefr: A1
+morphology.nouns.possessive_suffixes:
+  description: Bezittingen aanduiden door een achtervoegsel aan het zelfstandig naamwoord toe te voegen,
+    in plaats van een apart bezittelijk voornaamwoord ('mijn', 'jouw') te gebruiken.
+  example: ይህ መጽሐፌ ነው። (Dit is mijn boek.)
+  cefr: A1
+morphology.pronouns.independent:
+  description: De persoonlijke voornaamwoorden (ik, jij, hij, zij, etc.) als losstaande woorden gebruiken.
+    Deze worden vaak weggelaten omdat de werkwoordsvorm de persoon al aangeeft.
+  example: እኔ ተማሪ ነኝ። (Ik ben een student.)
+  cefr: A1
+morphology.verbs.perfect_tense_intro:
+  description: De voltooid tegenwoordige tijd (perfectum) gebruiken om handelingen in het verleden te
+    beschrijven. De vervoeging verandert op basis van de persoon.
+  example: ትናንት ፊልም አየሁ። (Gisteren heb ik een film gezien.)
+  cefr: A1
+morphology.verbs.to_be_present:
+  description: Het werkwoord 'zijn' (ነ) in de tegenwoordige tijd vervoegen. Dit is een onregelmatig hulpwerkwoord
+    dat essentieel is voor basiszinnen.
+  example: እሷ ሐኪም ናት። (Zij is een dokter.)
+  cefr: A1
+syntax.adjectives.precede_noun:
+  description: Bijvoeglijke naamwoorden (adjectieven) komen altijd vóór het zelfstandig naamwoord dat
+    ze beschrijven, net als in het Nederlands.
+  example: ትልቁ ቤት ቀይ ነው። (Het grote huis is rood.)
+  cefr: A1
+syntax.negation.simple:
+  description: Een zin ontkennend maken door het voorvoegsel 'አል-' (al-) en het achtervoegsel '-ም' (-m)
+    rond het werkwoord te plaatsen.
+  example: ቡና አልወድምም። (Ik hou niet van koffie.)
+  cefr: A1
+syntax.postpositions.basic:
+  description: Het concept van postposities begrijpen. In plaats van voorzetsels zoals 'in' of 'op', gebruikt
+    het Amhaars achterzetsels die na het zelfstandig naamwoord komen.
+  example: ከቤት ውጭ። (Buiten het huis.)
+  cefr: A1
+syntax.questions.yes_no:
+  description: Een ja/nee-vraag vormen door de intonatie aan het einde van een zin te verhogen. Er is
+    geen woordvolgorde-inversie zoals in het Nederlands.
+  example: ሻይ ትፈልጋለህ? (Wil je thee?)
+  cefr: A1
+syntax.word_order.sov:
+  description: In het Amhaars staat het werkwoord altijd aan het einde van de zin (SOV-volgorde). Dit
+    is een belangrijk verschil met het Nederlands, waar het werkwoord vaak op de tweede plaats staat.
+  example: እኔ መጽሐፍ አነባለሁ። (Ik lees een boek.)
+  cefr: A1
+lexicon_semantics.conjunctions.and:
+  description: Het voegwoord '-ና' (-nna) gebruiken om woorden of zinsdelen te verbinden, wat overeenkomt
+    met 'en'.
+  example: ዳቦና ቅቤ እፈልጋለሁ። (Ik wil brood en boter.)
+  cefr: A1
+lexicon_semantics.greetings.formal_informal:
+  description: Basisbegroetingen zoals 'hallo' en 'hoe gaat het' leren, en het onderscheid maken tussen
+    formele en informele contexten.
+  example: ሰላም! እንደምን ነህ? (Hallo! Hoe gaat het met je?)
+  cefr: A1
+lexicon_semantics.numbers.1_to_10:
+  description: De getallen van één tot tien leren tellen en gebruiken.
+  example: አንድ፣ ሁለት፣ ሦስት፣ አራት፣ አምስት።
+  cefr: A1
+lexicon_semantics.question_words.basic:
+  description: De basisvraagwoorden 'wie' (ማን), 'wat' (ምን), 'waar' (የት) en 'wanneer' (መቼ) gebruiken.
+  example: ስምህ ማን ነው? (Wat is je naam?)
+  cefr: A1
+pragmatics.address.formal_you:
+  description: Het onderscheid maken en gebruiken tussen de informele 'jij' (አንተ/አንቺ) en de formele of
+    meervoudsvorm 'u' (እርስዎ/እናንተ).
+  example: እርስዎ ከየት ነዎት? (Waar komt u vandaan?)
+  cefr: A1
+phonology.palatalization.common_cases:
+  description: Palatalisatie herkennen, waarbij medeklinkers zoals /d/ en /t/ veranderen naar /dʒ/ (ጅ)
+    en /tʃ/ (ች) in bepaalde morfologische contexten.
+  example: ወደደ (wäddädä - hij hield van) -> ወዳጅ (wädaj - vriend)
+  cefr: A2
+orthography.punctuation.marks:
+  description: De unieke leestekens in het Amhaars herkennen, zoals de 'woord-separator' (፡), de punt
+    (።) en de komma (፣).
+  example: ሰላም፣ እንደምን ነህ።
+  cefr: A2
+morphology.adjectives.from_verbs:
+  description: Bijvoeglijke naamwoorden afleiden van werkwoorden, vaak door het patroon te veranderen.
+  example: ቀይ (qäyy - rood) van ቀላ (qälla - rood worden)
+  cefr: A2
+morphology.nouns.plural_formation:
+  description: De meest voorkomende manier om meervouden te vormen met het achtervoegsel '-ኦች' (-očč).
+  example: እነዚህ መጻሕፍት ናቸው። (Dit zijn boeken.)
+  cefr: A2
+morphology.verbs.imperative:
+  description: De gebiedende wijs (imperatief) gebruiken om bevelen of instructies te geven. Er zijn verschillende
+    vormen voor mannelijk, vrouwelijk en meervoud.
+  example: ና! (Kom! [m.]) / ነይ! (Kom! [f.])
+  cefr: A2
+morphology.verbs.imperfect_tense:
+  description: De onvoltooid tegenwoordige tijd (imperfectum) gebruiken voor gewoontes, doorlopende handelingen
+    en toekomstige gebeurtenissen.
+  example: በየቀኑ ወደ ሥራ እሄዳለሁ። (Ik ga elke dag naar het werk.)
+  cefr: A2
+morphology.verbs.object_markers:
+  description: Het lijdend voorwerp als een achtervoegsel aan het werkwoord hechten, in plaats van losse
+    woorden zoals 'mij' of 'hem' te gebruiken.
+  example: አየሁሽ። (Ik zag jou [v.].)
+  cefr: A2
+morphology.verbs.to_have:
+  description: Bezittingen uitdrukken met de constructie '... አለ- + object suffix' (alle- + object suffix),
+    wat letterlijk 'er is voor mij/jou/etc.' betekent. Er is geen direct equivalent van het werkwoord
+    'hebben'.
+  example: መኪና አለኝ። (Ik heb een auto.)
+  cefr: A2
+morphology.verbs.triliteral_roots:
+  description: Het concept van drieletterige medeklinkerwortels (bijv. س-ب-ر, s-b-r voor 'breken') begrijpen,
+    die de basis vormen voor de meeste werkwoorden.
+  example: ሰበረ (säbbärä - hij brak), ይሰብራል (yǝsäbral - hij breekt), ስባሪ (sǝbari - een stuk)
+  cefr: A2
+syntax.comparatives.basic:
+  description: Vergelijkingen maken met 'meer dan' door de postpositie 'ከ-' (kä-) te gebruiken, wat 'van'
+    of 'dan' betekent.
+  example: አህመድ ከፋጡማ ይረዝማል። (Ahmed is langer dan Fatuma.)
+  cefr: A2
+syntax.genitive.noun_noun:
+  description: Een bezitsrelatie tussen twee zelfstandige naamwoorden uitdrukken met het voorvoegsel 'የ-'
+    (yä-), vergelijkbaar met 'van de' of een genitief-s.
+  example: የቤቱ በር ተከፈተ። (De deur van het huis ging open.)
+  cefr: A2
+syntax.postpositions.complex:
+  description: Complexere postposities gebruiken die vaak bestaan uit een zelfstandig naamwoord en een
+    achterzetsel, zoals 'bovenop' (ላይ) of 'binnenin' (ውስጥ).
+  example: ውሻው ከጠረጴዛው በታች ነው። (De hond is onder de tafel.)
+  cefr: A2
+syntax.questions.wh_questions:
+  description: Vragen stellen met vraagwoorden (wie, wat, waar, etc.). In tegenstelling tot het Nederlands
+    blijft het vraagwoord op zijn plaats in de zin (in-situ).
+  example: ማን መጣ? (Wie is er gekomen?)
+  cefr: A2
+lexicon_semantics.family.core_members:
+  description: Woorden voor directe familieleden zoals moeder (እናት), vader (አባት), broer (ወንድም) en zus
+    (እህት) leren.
+  example: ወንድሜ አዲስ አበባ ይኖራል። (Mijn broer woont in Addis Abeba.)
+  cefr: A2
+lexicon_semantics.obligation.allebet:
+  description: Verplichting uitdrukken met de constructie '... አለ- + -በት' (alle- + -bbät), wat letterlijk
+    'er is op hem/haar' betekent.
+  example: ወደ ቤት መሄድ አለብኝ። (Ik moet naar huis gaan.)
+  cefr: A2
+lexicon_semantics.time.telling_time:
+  description: 'De tijd aangeven en vragen hoe laat het is. Let op: de Ethiopische dag begint bij zonsopgang,
+    niet om middernacht.'
+  example: ስንት ሰዓት ነው? (Hoe laat is het?)
+  cefr: A2
+lexicon_semantics.weather.expressions:
+  description: Praten over het weer met veelvoorkomende uitdrukkingen voor zon, regen en temperatuur.
+  example: ዛሬ አየሩ ጥሩ ነው። (Het is mooi weer vandaag.)
+  cefr: A2
+pragmatics.politeness.requests:
+  description: Beleefde verzoeken formuleren met uitdrukkingen zoals 'እባክህ' (ǝbakǝh - alsjeblieft [m.])
+    en de jussieve werkwoordsvorm.
+  example: እባክህ በሩን ዝጋ። (Sluit alsjeblieft de deur.)
+  cefr: A2
+discourse.connectors.and_but:
+  description: De voegwoorden 'en' (-ና) en 'maar' (ግን) gebruiken om zinnen met elkaar te verbinden en
+    contrast aan te geven.
+  example: እሱ ረጅም ነው ግን እኔ አጭር ነኝ። (Hij is lang, maar ik ben klein.)
+  cefr: A2
+phonology.intonation.contrastive_stress:
+  description: Klemtoon en intonatie gebruiken om specifieke delen van een zin te benadrukken en contrast
+    aan te geven.
+  example: እኔ ነኝ የመጣሁት እንጂ እሱ አይደለም። (Ík ben gekomen, niet hij.)
+  cefr: B1
+orthography.numbers.geez_numerals:
+  description: De traditionele Ge'ez-cijfers (፩, ፪, ፫) herkennen, hoewel Arabische cijfers (1, 2, 3) vaker
+    worden gebruikt.
+  example: ምዕራፍ ፩ (Hoofdstuk 1)
+  cefr: B1
+morphology.adverbs.formation:
+  description: Bijwoorden van manier vormen, vaak door 'በ-' (bä-) te combineren met een zelfstandig naamwoord.
+  example: በፍጥነት ሮጠ። (Hij rende snel.)
+  cefr: B1
+morphology.nouns.instrumental:
+  description: Het instrument waarmee een handeling wordt uitgevoerd aangeven met het voorvoegsel 'በ-'
+    (bä-).
+  example: በብዕር እጽፋለሁ። (Ik schrijf met een pen.)
+  cefr: B1
+morphology.verbs.derived_stems_causative:
+  description: De causatieve stam van een werkwoord vormen met 'አ-' (a-) of 'አስ-' (as-), om aan te geven
+    dat je iemand iets laat doen.
+  example: ልጁን እንዲበላ አደረገችው። (Zij liet het kind eten.)
+  cefr: B1
+morphology.verbs.derived_stems_passive:
+  description: De passieve of reflexieve stam van een werkwoord vormen met het voorvoegsel 'ተ-' (tä-),
+    om aan te geven dat de handeling wordt ondergaan of op het onderwerp zelf terugslaat.
+  example: በሩ ተከፈተ። (De deur werd geopend / ging open.)
+  cefr: B1
+morphology.verbs.gerundive:
+  description: De gerundiumvorm op '-o' gebruiken om een reeks van handelingen te beschrijven, waarbij
+    de eerste handeling voltooid is voordat de tweede begint.
+  example: ተነስቶ ወደ በሩ ሄደ። (Hij stond op en liep naar de deur.)
+  cefr: B1
+morphology.verbs.jussive_mood:
+  description: De jussieve wijs gebruiken voor indirecte bevelen, wensen, suggesties en in ontkennende
+    bevelen.
+  example: እንዳትሄድ! (Ga niet!)
+  cefr: B1
+syntax.relative_clauses.ye_prefix:
+  description: Betrekkelijke bijzinnen (relatieve clausules) vormen met het voorvoegsel 'የ-' (yä-) op
+    het werkwoord. Dit is een fundamenteel andere structuur dan het Nederlandse 'die' of 'dat'.
+  example: ትናንት ያየሁት ፊልም ጥሩ ነበር። (De film die ik gisteren zag, was goed.)
+  cefr: B1
+syntax.reported_speech.direct_indirect:
+  description: Leren hoe je iemands woorden direct of indirect kunt weergeven, vaak met het werkwoord
+    'አለ' (alä - zeggen).
+  example: 'እመጣለሁ አለ። (Hij zei: ''Ik kom'' / Hij zei dat hij zou komen.)'
+  cefr: B1
+syntax.subordinate_clauses.while_when:
+  description: Tijdsbepalende bijzinnen introduceren met 'ሲ-' (si- 'terwijl/wanneer') en 'ከ-' (kä- 'nadat').
+  example: እሱ ሲመጣ እኔ እሄዳለሁ። (Wanneer hij komt, ga ik.)
+  cefr: B1
+syntax.superlatives.from_all:
+  description: De overtreffende trap ('de grootste') vormen door 'ከሁሉም' (kähullum - van allen) te gebruiken
+    in een vergelijkende constructie.
+  example: ይህ ተራራ ከሁሉም ይበልጣል። (Deze berg is de hoogste van allemaal.)
+  cefr: B1
+lexicon_semantics.conjunctions.because_if:
+  description: Oorzaak en voorwaarde uitdrukken met voegwoorden zoals 'ስለ' (sǝlä - omdat) en 'ከሆነ' (kähonä
+    - als).
+  example: ስለምወድህ ነው የመጣሁት። (Ik ben gekomen omdat ik van je hou.)
+  cefr: B1
+lexicon_semantics.idioms.common:
+  description: Enkele veelvoorkomende idiomatische uitdrukkingen begrijpen die niet letterlijk vertaald
+    kunnen worden.
+  example: 'ሆዴን በላኝ። (Letterlijk: Het at mijn buik. Betekenis: Ik maakte me zorgen.)'
+  cefr: B1
+lexicon_semantics.modals.can_be_able:
+  description: Het vermogen om iets te doen uitdrukken met het werkwoord 'መቻል' (mäčal - kunnen).
+  example: አማርኛ መናገር እችላለሁ። (Ik kan Amhaars spreken.)
+  cefr: B1
+pragmatics.honorifics.titles:
+  description: Gepaste titels zoals 'አቶ' (Ato - Meneer), 'ወይዘሮ' (Wäyzäro - Mevrouw) en 'ወይዘሪት' (Wäyzärit
+    - Juffrouw) gebruiken.
+  example: አቶ በቀለ ዛሬ አይመጡም። (Meneer Bekele komt vandaag niet.)
+  cefr: B1
+discourse.narrative.past_events:
+  description: Een reeks gebeurtenissen in het verleden vertellen met een combinatie van het perfectum
+    en het gerundium om de flow van het verhaal te behouden.
+  example: ትናንት ገበያ ሄጄ አትክልት ገዝቼ ወደ ቤት ተመለስኩ። (Gisteren ging ik naar de markt, kocht groenten en keerde
+    terug naar huis.)
+  cefr: B1
+discourse.topic.marker_new:
+  description: Het gebruik van 'ነው' (näw) aan het einde van een zin om het belangrijkste nieuwe informatie-element
+    (de focus) te markeren.
+  example: ትናንት የመጣው አበበ ነው። (Het is Abebe die gisteren kwam.)
+  cefr: B1
+morphology.nouns.irregular_plurals:
+  description: Onregelmatige meervoudsvormen herkennen, die vaak voorkomen bij leenwoorden of oudere Amhaarse
+    woorden.
+  example: ሰው (säw - persoon) -> ሰዎች (säwočč - mensen); ቤት (bet - huis) -> ቤቶች (betočč - huizen)
+  cefr: B2
+morphology.verbs.compound_tenses:
+  description: Samengestelde tijden gebruiken met hulpwerkwoorden zoals 'ነበረ' (näbbärä) om nuances zoals
+    de voltooid verleden tijd uit te drukken.
+  example: እሱ ከመምጣቱ በፊት በልቼ ነበር። (Ik had gegeten voordat hij kwam.)
+  cefr: B2
+morphology.verbs.derived_stems_reciprocal:
+  description: De wederkerige stam ('elkaar ...') van een werkwoord vormen met 'ተ-' (tä-) en een specifiek
+    patroon, vaak met geminatie.
+  example: ተዋደዱ። (Ze hielden van elkaar.)
+  cefr: B2
+morphology.verbs.frequentative:
+  description: De frequentatieve stam van een werkwoord herkennen en gebruiken, die een herhaalde of intense
+    actie aangeeft, vaak gevormd door reduplicatie van een medeklinker.
+  example: ሰባበረ (säbabärä - hij brak het in stukken) van ሰበረ (säbbärä - hij brak).
+  cefr: B2
+syntax.cleft_sentences.focus:
+  description: Gekloofde zinnen gebruiken met 'ነው' (näw) om een specifiek zinsdeel te benadrukken, vergelijkbaar
+    met 'Het is... die/dat...'.
+  example: ትናንት የገዛሁት መኪናውን ነው። (Het is de auto die ik gisteren kocht.)
+  cefr: B2
+syntax.conditional.if_clauses:
+  description: Voorwaardelijke zinnen ('als... dan...') construeren voor zowel reële als hypothetische
+    situaties.
+  example: ገንዘብ ቢኖረኝ ኖሮ ዓለምን እዞር ነበር። (Als ik geld had gehad, zou ik de wereld rondreizen.)
+  cefr: B2
+syntax.relative_clauses.object_of_preposition:
+  description: Complexe relatieve clausules vormen waarbij het relatieve voornaamwoord het object is van
+    een postpositie.
+  example: የተነጋገርኩበት ሰው እዚህ አለ። (De persoon met wie ik sprak is hier.)
+  cefr: B2
+lexicon_semantics.abstract_nouns.formation:
+  description: Abstracte zelfstandige naamwoorden vormen met achtervoegsels zoals '-ነት' (-nnät), vergelijkbaar
+    met '-heid' of '-schap' in het Nederlands.
+  example: ደግነት (däggǝnnät - vriendelijkheid)
+  cefr: B2
+lexicon_semantics.collocations.common_pairs:
+  description: Veelvoorkomende woordcombinaties (collocaties) herkennen die natuurlijk klinken voor moedertaalsprekers.
+  example: ውሳኔ ወሰነ (wǝssane wässänä - een beslissing beslissen/nemen)
+  cefr: B2
+lexicon_semantics.proverbs.understanding:
+  description: De betekenis van veelvoorkomende Ethiopische spreekwoorden en gezegden begrijpen, die vaak
+    culturele waarden weerspiegelen.
+  example: ቀስ በቀስ እንቁላል በእግሩ ይሄዳል። (Langzaam maar zeker loopt een ei op zijn poten.)
+  cefr: B2
+lexicon_semantics.synonyms.nuances:
+  description: De subtiele betekenisverschillen tussen synoniemen begrijpen, zoals tussen 'ፈጣን' (fäṭan)
+    en 'త్వሎ' (ṭǝwlo) voor 'snel'.
+  example: ፈጣን መኪና (een snelle auto) vs. ቶሎ ና (kom snel).
+  cefr: B2
+pragmatics.euphemisms.sensitive_topics:
+  description: Eufemismen en indirecte taal gebruiken om over gevoelige onderwerpen zoals de dood te praten.
+  example: አረፉ (aräfu - zij rustten) in plaats van ሞቱ (motu - zij stierven).
+  cefr: B2
+pragmatics.hedging.softening_language:
+  description: Manieren leren om uitspraken af te zwakken of voorzichtiger te maken, bijvoorbeeld met
+    'ይመስለኛል' (yǝmäsläňňal - het lijkt me).
+  example: ይህ ትክክል ይመስለኛል። (Dit lijkt me correct.)
+  cefr: B2
+discourse.argument.expressing_opinion:
+  description: Je mening geven en onderbouwen met uitdrukkingen als 'በእኔ አስተያየት' (bäne astäyayät - naar
+    mijn mening).
+  example: በእኔ አስተያየት፣ ይህ መጽሐፍ በጣም አስደሳች ነው። (Naar mijn mening is dit boek erg interessant.)
+  cefr: B2
+discourse.cohesion.demonstratives:
+  description: Aanwijzende voornaamwoorden (ይህ - dit, ያ - dat) gebruiken om naar eerder genoemde concepten
+    te verwijzen en samenhang in een tekst te creëren.
+  example: አንድ ውሻ አየሁ። ያ ውሻ በጣም ትልቅ ነበር። (Ik zag een hond. Die hond was erg groot.)
+  cefr: B2
+morphology.verbs.archaic_forms:
+  description: Archaïsche of literaire werkwoordsvormen herkennen die men kan tegenkomen in oudere teksten
+    of poëzie.
+  example: ይቤ (yǝbe - hij zei, archaïsch) in plaats van አለ (alä).
+  cefr: C1
+morphology.verbs.derived_stems_complex:
+  description: Complexe combinaties van afgeleide werkwoordstammen begrijpen, zoals de passief-causatieve
+    stam ('laten worden gedaan').
+  example: እንዲጻፍ ተደረገ። (Er werd voor gezorgd dat het geschreven werd.)
+  cefr: C1
+syntax.nominalization.complex_phrases:
+  description: Complexe nominalisaties (het veranderen van een werkwoord of bijzin in een zelfstandig
+    naamwoord) gebruiken om informatie compacter weer te geven.
+  example: መምጣቱ አስደሰተኝ። (Zijn komst maakte me blij.)
+  cefr: C1
+syntax.word_order.stylistic_variation:
+  description: Afwijkingen van de standaard SOV-woordvolgorde herkennen en begrijpen, die worden gebruikt
+    voor stilistische effecten of nadruk in literaire of poëtische taal.
+  example: መጣ እሱ ትናንት። (Hij kwam gisteren. - met nadruk op 'kwam')
+  cefr: C1
+lexicon_semantics.etymology.geez_influence:
+  description: De invloed van Ge'ez, de klassieke liturgische taal, op de Amhaarse woordenschat herkennen,
+    vooral in religieuze en formele contexten.
+  example: መንግሥት (mängǝśt - regering) van het Ge'ez werkwoord 'regeren'.
+  cefr: C1
+lexicon_semantics.loanwords.arabic_italian:
+  description: Leenwoorden uit andere talen zoals het Arabisch, Italiaans en Engels herkennen en hun fonologische
+    aanpassingen begrijpen.
+  example: ፖሊስ (polis - politie), በናና (banana - banaan), ሰዓት (sä'at - uur, van het Arabisch)
+  cefr: C1
+pragmatics.humor.wordplay:
+  description: Vormen van Ethiopische humor begrijpen, inclusief 'qǝne' (ቅኔ), een poëtische vorm die gebaseerd
+    is op dubbelzinnigheid en woordspelingen ('wax and gold').
+  example: Een complexe 'qǝne' zin die twee betekenissen heeft.
+  cefr: C1
+pragmatics.proverbs.contextual_use:
+  description: Spreekwoorden en gezegden niet alleen begrijpen, maar ook correct en contextueel gepast
+    gebruiken in een gesprek.
+  example: Een gesprek waarin een spreekwoord wordt gebruikt om een punt te maken.
+  cefr: C1
+discourse.register.formal_writing:
+  description: Het onderscheid tussen gesproken en formele geschreven taal begrijpen, inclusief het gebruik
+    van complexere zinsstructuren en een verfijndere woordenschat.
+  example: በመሆኑም ይህንን ጉዳይ በጥልቀት መመርመር ያስፈልጋል። (Daarom is het noodzakelijk deze kwestie grondig te onderzoeken.)
+  cefr: C1
+discourse.rhetorical_devices.parallelism:
+  description: Rhetorische middelen zoals parallellisme en herhaling in formele toespraken en teksten
+    identificeren.
+  example: ለሀገራችን ሰላም፣ ለህዝባችን አንድነት እንተጋለን። (Voor de vrede van ons land, voor de eenheid van ons volk,
+    zullen we ons inspannen.)
+  cefr: C1
+phonology.prosody.poetic_meter:
+  description: Het metrum en de prosodie van traditionele Amhaarse poëzie en liederen begrijpen.
+  example: Het ritme van een traditioneel lied analyseren.
+  cefr: C2
+morphology.quadriliteral_roots.patterns:
+  description: De structuur en vervoegingspatronen van werkwoorden met een vierletterige medeklinkerwortel
+    begrijpen, die vaak acties beschrijven die repetitief of complex zijn.
+  example: መንከባከብ (mänkäbakkäb - zorgen voor) van de wortel k-b-k-b.
+  cefr: C2
+syntax.embedding.multiple_clauses:
+  description: Zeer complexe zinnen met meerdere niveaus van ingebedde bijzinnen analyseren en produceren.
+  example: ትናንት የመጣው ሰው የገዛው መጽሐፍ የጠፋበት ልጅ እዚህ ነው። (De jongen wiens boek, dat de man die gisteren kwam
+    kocht, verloren is, is hier.)
+  cefr: C2
+lexicon_semantics.neologisms.modern_terms:
+  description: Moderne neologismen en de manier waarop nieuwe technische en wetenschappelijke termen in
+    het Amhaars worden gevormd of geleend, begrijpen.
+  example: ኮምፒውተር (kompyutär - computer) vs. een puristische term zoals 'የአዕምሮ መሣሪያ'.
+  cefr: C2
+lexicon_semantics.regional_dialects.differences:
+  description: De belangrijkste lexicale en fonologische verschillen tussen de belangrijkste regionale
+    varianten van het Amhaars (bijv. Gojjami, Wollo) herkennen.
+  example: Het gebruik van 'አንቺ' vs. 'አንች' voor 'jij' (v.).
+  cefr: C2
+pragmatics.cultural_references.deep_understanding:
+  description: Diepgewortelde culturele en historische verwijzingen in taal begrijpen die voor niet-ingewijden
+    onduidelijk kunnen zijn.
+  example: Een verwijzing naar de Slag bij Adwa in een modern politiek debat.
+  cefr: C2
+discourse.academic.style:
+  description: De conventies van academisch schrijven in het Amhaars begrijpen, inclusief de structuur
+    van een paper en het gebruik van formele citatietechnieken.
+  example: ይህ ጥናት እንደሚያሳየው... (Zoals deze studie aantoont...)
+  cefr: C2
+discourse.literary_analysis.qene:
+  description: De complexe poëtische vorm 'qǝne' (ቅኔ) analyseren, waarbij de 'was' (oppervlakkige betekenis)
+    en 'goud' (diepere, verborgen betekenis) worden geïdentificeerd.
+  example: Analyse van een klassiek 'qǝne' gedicht.
+  cefr: C2
