@@ -14,6 +14,7 @@ class CourseCefrPathCard extends StatelessWidget {
     this.selectedFeatureId,
     required this.onSelectedCefr,
     required this.onOpenFeature,
+    required this.onShowArticles,
     required this.onLockedTap,
   });
 
@@ -23,6 +24,7 @@ class CourseCefrPathCard extends StatelessWidget {
   final int? selectedFeatureId;
   final ValueChanged<String> onSelectedCefr;
   final ValueChanged<GrammarCatalogFeature> onOpenFeature;
+  final ValueChanged<CourseCategoryStep> onShowArticles;
   final void Function(String cefr) onLockedTap;
 
   @override
@@ -75,7 +77,6 @@ class CourseCefrPathCard extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   children: [
@@ -92,16 +93,20 @@ class CourseCefrPathCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                CourseGooseBoard(
-                  steps: categorySteps,
-                  locked: !isUnlocked,
-                  isCurrentLevel: isCurrentLevel,
-                  currentCategoryKey: isCurrentLevel && isUnlocked
-                      ? courseCurrentCategoryKey(categorySteps)
-                      : null,
-                  selectedFeatureId: selectedFeatureId,
-                  onOpen: onOpenFeature,
-                  onLockedTap: () => onLockedTap(selected!.cefr),
+                Expanded(
+                  child: CourseGooseBoard(
+                    steps: categorySteps,
+                    locked: !isUnlocked,
+                    isCurrentLevel: isCurrentLevel,
+                    cefr: selected.cefr,
+                    currentCategoryKey: isCurrentLevel && isUnlocked
+                        ? courseCurrentCategoryKey(categorySteps)
+                        : null,
+                    selectedFeatureId: selectedFeatureId,
+                    onOpen: onOpenFeature,
+                    onShowArticles: onShowArticles,
+                    onLockedTap: () => onLockedTap(selected!.cefr),
+                  ),
                 ),
               ],
             ),

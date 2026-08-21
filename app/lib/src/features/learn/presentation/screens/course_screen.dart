@@ -8,10 +8,13 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_articles_screen.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_category_labels.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_favorites_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_header_action_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_loading_placeholder.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
@@ -79,6 +82,7 @@ class _CourseBodyState extends State<_CourseBody> {
   String? _lastPairKey;
   String? _selectedCefr;
   int? _selectedFeatureId;
+  CourseCategoryStep? _articlesStep;
 
   @override
   void initState() {
@@ -297,58 +301,82 @@ class _CourseBodyState extends State<_CourseBody> {
       GrammarCatalogGroupBy.cefr,
     );
 
-    return AppRefreshIndicator(
-      onRefresh: () => _loadFeaturesIfNeeded(force: true),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          _CourseTitleRow(
-            favorites: favs,
-            selectedFeatureId: _selectedFeatureId,
-            onOpenCatalog: () => unawaited(GuideScreen.openAsRoute(context)),
-            onOpenFavorite: _openFeature,
+    final articlesStep = _articlesStep;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        AppRefreshIndicator(
+          onRefresh: () => _loadFeaturesIfNeeded(force: true),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _CourseTitleRow(
+                  favorites: favs,
+                  selectedFeatureId: _selectedFeatureId,
+                  onOpenCatalog: () =>
+                      unawaited(GuideScreen.openAsRoute(context)),
+                  onOpenFavorite: _openFeature,
+                ),
+                const SizedBox(height: 12),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      l10n.guideCatalogLoadError,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.error,
+                      ),
+                    ),
+                  ),
+                if (_isLoading && _features.isEmpty)
+                  const Expanded(child: CourseLoadingPlaceholder())
+                else if (_features.isEmpty)
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        l10n.guideCatalogEmpty,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurface.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  Expanded(
+                    child: CourseCefrPathCard(
+                      levels: levels,
+                      selectedCefr: selectedCefr,
+                      currentCefr: currentCefr,
+                      selectedFeatureId: _selectedFeatureId,
+                      onSelectedCefr: (cefr) {
+                        setState(() => _selectedCefr = cefr);
+                      },
+                      onOpenFeature: _openFeature,
+                      onShowArticles: (step) {
+                        setState(() => _articlesStep = step);
+                      },
+                      onLockedTap: (cefr) => _onLockedTap(levels, cefr),
+                    ),
+                  ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                l10n.guideCatalogLoadError,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colorScheme.error,
-                ),
-              ),
+        ),
+        if (articlesStep != null)
+          CourseArticlesScreen(
+            title: courseCategoryAccessibleName(
+              l10n,
+              articlesStep.categoryKey,
             ),
-          if (_isLoading && _features.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 48),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_features.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Text(
-                l10n.guideCatalogEmpty,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-            )
-          else
-            CourseCefrPathCard(
-              levels: levels,
-              selectedCefr: selectedCefr,
-              currentCefr: currentCefr,
-              selectedFeatureId: _selectedFeatureId,
-              onSelectedCefr: (cefr) {
-                setState(() => _selectedCefr = cefr);
-              },
-              onOpenFeature: _openFeature,
-              onLockedTap: (cefr) => _onLockedTap(levels, cefr),
-            ),
-        ],
-      ),
+            categoryKey: articlesStep.categoryKey,
+            features: articlesStep.items,
+            selectedFeatureId: _selectedFeatureId,
+            onSelect: _openFeature,
+            onDismiss: () => setState(() => _articlesStep = null),
+          ),
+      ],
     );
   }
 }

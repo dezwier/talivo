@@ -68,19 +68,19 @@ void main() {
       }
     });
 
-    test('starts top-left then alternates down-right and down-left', () {
+    test('starts at the top and alternates left and right', () {
       final track = courseGooseTrack(count: 7, width: 360);
       expect(track.steps.first.dx, lessThan(track.center.dx));
       expect(track.steps.first.dy, lessThan(track.center.dy));
-      expect(track.steps[1].dx, greaterThan(track.steps.first.dx));
-      expect(track.steps[1].dy, greaterThan(track.steps.first.dy));
-      expect(track.steps[2].dx, lessThan(track.steps[1].dx));
-      expect(track.steps[2].dy, greaterThan(track.steps[1].dy));
-      expect(track.steps[3].dx, greaterThan(track.steps[2].dx));
       expect(track.steps.last.dy, greaterThan(track.steps.first.dy));
-      for (final step in track.steps) {
-        expect(step.dx, inInclusiveRange(0, track.size.width));
-        expect(step.dy, inInclusiveRange(0, track.size.height));
+      for (int i = 0; i < track.steps.length; i++) {
+        final onLeft = track.steps[i].dx < track.center.dx;
+        expect(onLeft, i.isEven);
+        expect(track.steps[i].dx, inInclusiveRange(0, track.size.width));
+        expect(track.steps[i].dy, inInclusiveRange(0, track.size.height));
+        if (i > 0) {
+          expect(track.steps[i].dy, greaterThan(track.steps[i - 1].dy));
+        }
       }
     });
 
@@ -90,30 +90,118 @@ void main() {
       expect(large.size.height, greaterThan(small.size.height));
     });
 
-    test('keeps steps inside the padded board', () {
-      final track = courseGooseTrack(count: 7, width: 360);
+    test('keeps consecutive steps on opposite halves', () {
+      final leftFirst = courseGooseTrack(count: 7, width: 360, seed: 42);
+      final rightFirst = courseGooseTrack(
+        count: 7,
+        width: 360,
+        seed: 42,
+        startOnLeft: false,
+      );
+      for (int i = 0; i < leftFirst.steps.length; i++) {
+        expect(leftFirst.steps[i].dx, greaterThan(kCourseGooseBoardPad - 1));
+        expect(leftFirst.steps[i].dx, lessThan(360 - kCourseGooseBoardPad + 1));
+        expect(leftFirst.steps[i].dx < leftFirst.center.dx, i.isEven);
+        expect(rightFirst.steps[i].dx < rightFirst.center.dx, i.isOdd);
+      }
+    });
+
+    test('jitters x within each half and stays stable for a seed', () {
+      final a = courseGooseTrack(count: 7, width: 360, seed: 7);
+      final b = courseGooseTrack(count: 7, width: 360, seed: 7);
+      final c = courseGooseTrack(count: 7, width: 360, seed: 11);
+      expect(a.steps.map((s) => s.dx).toList(), b.steps.map((s) => s.dx).toList());
+      final startOnLeft = a.steps.first.dx < a.center.dx;
+      final sameSideXs = [
+        for (int i = 0; i < a.steps.length; i++)
+          if ((a.steps[i].dx < a.center.dx) == startOnLeft) a.steps[i].dx,
+      ];
+      expect(sameSideXs.toSet().length, greaterThan(1));
+      expect(
+        a.steps.map((s) => s.dx.round()).toList(),
+        isNot(c.steps.map((s) => s.dx.round()).toList()),
+      );
+    });
+
+    test('different CEFR seeds change x even with the same category count', () {
+      final keys = ['orthography', 'phonology', 'syntax'];
+      final a1 = Object.hashAll(['A1', ...keys]);
+      final a2 = Object.hashAll(['A2', ...keys]);
+      final trackA1 = courseGooseTrack(count: 3, width: 360, seed: a1);
+      final trackA2 = courseGooseTrack(count: 3, width: 360, seed: a2);
+      expect(
+        trackA1.steps.map((s) => s.dx.round()).toList(),
+        isNot(trackA2.steps.map((s) => s.dx.round()).toList()),
+      );
+    });
+
+    test('even CEFR levels start left and odd levels start right', () {
+      expect(courseGooseStartsOnLeft('A1'), isTrue);
+      expect(courseGooseStartsOnLeft('A2'), isFalse);
+      expect(courseGooseStartsOnLeft('B1'), isTrue);
+      expect(courseGooseStartsOnLeft('B2'), isFalse);
+      expect(courseGooseStartsOnLeft('C1'), isTrue);
+      expect(courseGooseStartsOnLeft('C2'), isFalse);
+      final a1 = courseGooseTrack(
+        count: 3,
+        width: 360,
+        startOnLeft: courseGooseStartsOnLeft('A1'),
+      );
+      final a2 = courseGooseTrack(
+        count: 3,
+        width: 360,
+        startOnLeft: courseGooseStartsOnLeft('A2'),
+      );
+      expect(a1.steps.first.dx, lessThan(a1.center.dx));
+      expect(a2.steps.first.dx, greaterThan(a2.center.dx));
+    });
+
+    test('path passes through each step center', () {
+      final track = courseGooseTrack(count: 7, width: 360, seed: 3);
       for (final step in track.steps) {
-        expect(step.dx, greaterThan(kCourseGooseBoardPad - 1));
-        expect(step.dx, lessThan(360 - kCourseGooseBoardPad + 1));
+        final nearest = track.path
+            .map((p) => (p - step).distance)
+            .reduce((a, b) => a < b ? a : b);
+        expect(nearest, lessThan(1.5));
+      }
+    });
+
+    test('path arrives at each step from above its center', () {
+      final track = courseGooseTrack(count: 7, width: 360, seed: 3);
+      for (int i = 1; i < track.steps.length; i++) {
+        final node = track.steps[i];
+        final approach = [
+          for (final point in track.path)
+            if (point.dy < node.dy - 4 && point.dy > node.dy - 28) point,
+        ];
+        expect(approach, isNotEmpty, reason: 'step $i should have an approach');
+        for (final point in approach) {
+          expect(
+            (point.dx - node.dx).abs(),
+            lessThan(16),
+            reason: 'step $i should be entered through its center',
+          );
+        }
       }
     });
   });
 
   group('buildCourseCategorySteps', () {
-    test('groups articles by category in canonical order', () {
+    test('groups articles by category in article-step order', () {
       final steps = buildCourseCategorySteps([
-        _feature(id: 3, cefr: 'A1', step: 3, name: 'syntax.word_order'),
+        _feature(id: 3, cefr: 'A1', step: 4, name: 'syntax.word_order'),
         _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
         _feature(id: 2, cefr: 'A1', step: 2, name: 'phonology.stress'),
-        _feature(id: 4, cefr: 'A1', step: 4, name: 'orthography.letters'),
+        _feature(id: 4, cefr: 'A1', step: 3, name: 'phonology.rhythm'),
+        _feature(id: 5, cefr: 'A1', step: 5, name: 'orthography.letters'),
       ]);
 
       expect(steps.map((s) => s.categoryKey).toList(), [
-        'orthography',
         'phonology',
         'syntax',
+        'orthography',
       ]);
-      expect(steps[1].items.map((f) => f.id).toList(), [1, 2]);
+      expect(steps[0].items.map((f) => f.id).toList(), [1, 2, 4]);
     });
 
     test('merges overflow into the last step when there are more than 7', () {

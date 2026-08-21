@@ -1,11 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_category_labels.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_list_overlay.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -21,6 +18,7 @@ class CourseGooseStep extends StatefulWidget {
     required this.isSelected,
     required this.selectedFeatureId,
     required this.onOpen,
+    required this.onShowArticles,
     required this.onLockedTap,
   });
 
@@ -33,6 +31,7 @@ class CourseGooseStep extends StatefulWidget {
   final bool isSelected;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
+  final ValueChanged<CourseCategoryStep> onShowArticles;
   final VoidCallback? onLockedTap;
 
   static String stepKey(String categoryKey) =>
@@ -46,19 +45,6 @@ class CourseGooseStep extends StatefulWidget {
 }
 
 class _CourseGooseStepState extends State<CourseGooseStep> {
-  OverlayEntry? _entry;
-
-  @override
-  void dispose() {
-    _removeOverlay();
-    super.dispose();
-  }
-
-  void _removeOverlay() {
-    _entry?.remove();
-    _entry = null;
-  }
-
   void _onContinueTap() {
     if (widget.locked) {
       widget.onLockedTap?.call();
@@ -68,48 +54,19 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
   }
 
   void _onNodeTap() {
-    if (widget.locked) {
-      widget.onLockedTap?.call();
-      return;
-    }
-    _showArticlesOverlay();
+    _showArticlesScreen();
   }
 
   void _onLabelTap() {
+    _showArticlesScreen();
+  }
+
+  void _showArticlesScreen() {
     if (widget.locked) {
       widget.onLockedTap?.call();
       return;
     }
-    _showArticlesOverlay();
-  }
-
-  void _showArticlesOverlay() {
-    if (_entry != null) {
-      setState(_removeOverlay);
-      return;
-    }
-    final box = context.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return;
-    final overlay = Overlay.of(context);
-    final overlayBox = overlay.context.findRenderObject() as RenderBox?;
-    if (overlayBox == null) return;
-    final origin = box.localToGlobal(Offset.zero, ancestor: overlayBox);
-    final top = origin.dy + widget.center.dy + 18;
-    _entry = insertCourseListOverlay(
-      context: context,
-      top: top,
-      onDismiss: () => setState(_removeOverlay),
-      child: CourseArticleList(
-        features: widget.step.items,
-        selectedFeatureId: widget.selectedFeatureId,
-        showReadCheck: true,
-        onSelect: (feature) {
-          setState(_removeOverlay);
-          widget.onOpen(feature);
-        },
-      ),
-    );
-    setState(() {});
+    widget.onShowArticles(widget.step);
   }
 
   @override
@@ -118,7 +75,6 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
     final label = courseCategoryAccessibleName(l10n, widget.step.categoryKey);
     final size =
         widget.isHere ? kCourseGooseCurrentStepSize : kCourseGooseStepSize;
-    const labelMaxWidth = 108.0;
     const tuck = kCourseGooseContinueTuck;
     final nodeLeft = widget.center.dx - size / 2;
     final nodeTop = widget.center.dy - size / 2;
@@ -130,9 +86,6 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
     final continueLeft = continueOnRight
         ? widget.center.dx + size / 2 - tuck
         : widget.center.dx - size / 2 - continueWidth + tuck;
-    final labelLeft = (widget.center.dx - labelMaxWidth / 2)
-        .clamp(4.0, math.max(4.0, widget.boardWidth - labelMaxWidth - 4))
-        .toDouble();
     final nextTitle = widget.step.openFeature.displayTitle;
     final fill = _courseGooseStepFill(
       isHere: widget.isHere,
@@ -160,6 +113,7 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
               height: size,
               width: continueWidth,
               child: OverflowBox(
+                minHeight: 0,
                 maxHeight: double.infinity,
                 alignment: Alignment.centerLeft,
                 child: continueChip,
@@ -182,15 +136,19 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
             ),
           ),
           Positioned(
-            left: labelLeft,
+            left: widget.center.dx,
             top: nodeTop + size - 10,
-            width: labelMaxWidth,
-            child: _StepLabelBadge(
-              label: label,
-              labelKey: CourseGooseStep.labelKey(widget.step.categoryKey),
-              fill: fill,
-              faded: widget.faded && !widget.isHere,
-              onTap: _onLabelTap,
+            child: FractionalTranslation(
+              translation: const Offset(-0.5, 0),
+              child: UnconstrainedBox(
+                child: _StepLabelBadge(
+                  label: label,
+                  labelKey: CourseGooseStep.labelKey(widget.step.categoryKey),
+                  fill: fill,
+                  faded: widget.faded && !widget.isHere,
+                  onTap: _onLabelTap,
+                ),
+              ),
             ),
           ),
         ],
@@ -347,41 +305,39 @@ class _StepLabelBadge extends StatelessWidget {
     return GestureDetector(
       key: ValueKey<String>(labelKey),
       onTap: onTap,
-      child: Center(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: fill,
-            ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: faded ? 0.65 : 1),
-              width: 1.8,
-            ),
-            boxShadow: faded
-                ? const []
-                : [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      blurRadius: 5,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: fill,
           ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                height: 1.1,
-                color: Colors.white.withValues(alpha: faded ? 0.78 : 1),
-              ),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: faded ? 0.65 : 1),
+            width: 1,
+          ),
+          boxShadow: faded
+              ? const []
+              : [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    blurRadius: 5,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            softWrap: false,
+            overflow: TextOverflow.visible,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              height: 1.1,
+              color: Colors.white.withValues(alpha: faded ? 0.78 : 1),
             ),
           ),
         ),

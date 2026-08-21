@@ -29,6 +29,7 @@ jobs:
       native: null
       learning: null
       count: 100
+      max_pairs: 1
       dry_run: false
 
   - id: grammar_import
@@ -58,7 +59,7 @@ jobs:
       native: null
       learning: null
       max_features: null
-      max_pairs: null
+      max_pairs: 50
 
   - id: grammar_breakdown_prefill
     enabled: false

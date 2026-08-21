@@ -12,18 +12,24 @@ class CourseGooseBoard extends StatelessWidget {
     required this.steps,
     required this.locked,
     required this.isCurrentLevel,
+    this.cefr,
     this.currentCategoryKey,
     this.selectedFeatureId,
     required this.onOpen,
+    required this.onShowArticles,
     this.onLockedTap,
   });
 
   final List<CourseCategoryStep> steps;
   final bool locked;
   final bool isCurrentLevel;
+
+  /// Selected CEFR tab. Seeds x jitter so A1 and A2 paths differ even with the same categories.
+  final String? cefr;
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
+  final ValueChanged<CourseCategoryStep> onShowArticles;
   final VoidCallback? onLockedTap;
 
   @override
@@ -32,9 +38,11 @@ class CourseGooseBoard extends StatelessWidget {
       steps: steps,
       locked: locked,
       isCurrentLevel: isCurrentLevel,
+      cefr: cefr,
       currentCategoryKey: currentCategoryKey,
       selectedFeatureId: selectedFeatureId,
       onOpen: onOpen,
+      onShowArticles: onShowArticles,
       onLockedTap: onLockedTap,
     );
   }
@@ -45,18 +53,22 @@ class _CourseGoosePathView extends StatelessWidget {
     required this.steps,
     required this.locked,
     required this.isCurrentLevel,
+    required this.cefr,
     required this.currentCategoryKey,
     required this.selectedFeatureId,
     required this.onOpen,
+    required this.onShowArticles,
     required this.onLockedTap,
   });
 
   final List<CourseCategoryStep> steps;
   final bool locked;
   final bool isCurrentLevel;
+  final String? cefr;
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
+  final ValueChanged<CourseCategoryStep> onShowArticles;
   final VoidCallback? onLockedTap;
 
   @override
@@ -67,13 +79,19 @@ class _CourseGoosePathView extends StatelessWidget {
         final track = courseGooseTrack(
           count: steps.length,
           width: width,
+          seed: Object.hashAll([
+            cefr ?? '',
+            for (final step in steps) step.categoryKey,
+          ]),
+          startOnLeft: courseGooseStartsOnLeft(cefr),
         );
         final contentSize = track.size;
-        final viewportHeight = contentSize.height <= 0
-            ? 48.0
-            : contentSize.height < kCourseGooseMaxViewportHeight
-                ? contentSize.height
-                : kCourseGooseMaxViewportHeight;
+        final boundedHeight = constraints.hasBoundedHeight &&
+            constraints.maxHeight.isFinite &&
+            constraints.maxHeight > 0;
+        final viewportHeight = boundedHeight
+            ? constraints.maxHeight
+            : (contentSize.height <= 0 ? 48.0 : contentSize.height);
         final board = SizedBox(
           width: contentSize.width,
           height: contentSize.height,
@@ -85,16 +103,49 @@ class _CourseGoosePathView extends StatelessWidget {
             currentCategoryKey: currentCategoryKey,
             selectedFeatureId: selectedFeatureId,
             onOpen: onOpen,
+            onShowArticles: onShowArticles,
             onLockedTap: onLockedTap,
           ),
         );
         return SizedBox(
           height: viewportHeight,
-          child: contentSize.height > viewportHeight
-              ? SingleChildScrollView(child: board)
-              : board,
+          child: CourseGooseEdgeFade(
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: board,
+            ),
+          ),
         );
       },
+    );
+  }
+}
+
+class CourseGooseEdgeFade extends StatelessWidget {
+  const CourseGooseEdgeFade({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (bounds) {
+        final height = bounds.height <= 0 ? 1.0 : bounds.height;
+        final t = (kCourseGooseViewportFade / height).clamp(0.0, 0.22);
+        return LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: const [
+            Color(0x00FFFFFF),
+            Color(0xFFFFFFFF),
+            Color(0xFFFFFFFF),
+            Color(0x00FFFFFF),
+          ],
+          stops: [0, t, 1 - t, 1],
+        ).createShader(bounds);
+      },
+      child: child,
     );
   }
 }
@@ -108,6 +159,7 @@ class _CourseGooseStepsLayer extends StatelessWidget {
     required this.currentCategoryKey,
     required this.selectedFeatureId,
     required this.onOpen,
+    required this.onShowArticles,
     required this.onLockedTap,
   });
 
@@ -118,6 +170,7 @@ class _CourseGooseStepsLayer extends StatelessWidget {
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
+  final ValueChanged<CourseCategoryStep> onShowArticles;
   final VoidCallback? onLockedTap;
 
   @override
@@ -150,6 +203,7 @@ class _CourseGooseStepsLayer extends StatelessWidget {
             isSelected: steps[i].containsFeatureId(selectedFeatureId),
             selectedFeatureId: selectedFeatureId,
             onOpen: onOpen,
+            onShowArticles: onShowArticles,
             onLockedTap: onLockedTap,
           ),
       ],

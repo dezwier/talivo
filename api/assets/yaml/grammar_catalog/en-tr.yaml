@@ -1,0 +1,453 @@
+phonology.consonant_mutation.ktcp:
+  description: Understanding that the final consonants k, t, ç, p often soften to ğ, d, c, b when a suffix
+    starting with a vowel is added.
+  example: Kitap -> Kitabı okuyorum.
+  cefr: A1
+phonology.vowel_harmony.major:
+  description: Applying the 'e-a' vowel harmony rule, where suffixes must match the front/back quality
+    of the vowels in the word stem.
+  example: Elmalar sepette.
+  cefr: A1
+phonology.vowel_harmony.minor:
+  description: Applying the 'i-ı-u-ü' (minor) vowel harmony rule, where the suffix vowel changes based
+    on the preceding vowel.
+  example: Okulun kapısı kapalı.
+  cefr: A1
+orthography.alphabet.special_chars:
+  description: 'Recognising and pronouncing the six Turkish letters not found in the English alphabet:
+    ç, ğ, ı, ö, ş, ü.'
+  example: Yağmurda şemsiyesiz yürüdüm.
+  cefr: A1
+orthography.vowels.dotted_undotted_i:
+  description: Distinguishing between the sounds and spelling of the dotted 'i' (as in 'see') and the
+    undotted 'ı' (as in the 'a' in 'sofa').
+  example: Işık ılık.
+  cefr: A1
+morphology.cases.ablative:
+  description: Using the ablative case suffix '-den/-dan/-ten/-tan' to express origin or movement 'from'
+    a place.
+  example: Okuldan geliyorum.
+  cefr: A1
+morphology.cases.dative:
+  description: Using the dative case suffix '-e/-a' to indicate direction or the recipient of an action
+    ('to').
+  example: Eve gidiyorum.
+  cefr: A1
+morphology.cases.locative:
+  description: Using the locative case suffix '-de/-da/-te/-ta' to express location ('in', 'on', 'at').
+  example: Anahtarlar evde.
+  cefr: A1
+morphology.nouns.plural:
+  description: Forming noun plurals by adding the suffix -lar or -ler, according to vowel harmony.
+  example: Kitaplar masada.
+  cefr: A1
+morphology.pronouns.personal:
+  description: 'Using the personal pronouns: ben (I), sen (you), o (he/she/it), biz (we), siz (you plural/formal),
+    onlar (they).'
+  example: O, bir öğretmen.
+  cefr: A1
+morphology.verbs.negation_ma_me:
+  description: Negating verbs by inserting the '-ma' or '-me' suffix before the tense marker.
+  example: Ben okula gitmiyorum.
+  cefr: A1
+morphology.verbs.personal_endings_present:
+  description: Attaching personal endings to verbs in the present continuous tense to indicate the subject.
+  example: Sen kahve içiyorsun.
+  cefr: A1
+morphology.verbs.present_continuous:
+  description: Forming the present continuous tense for actions happening now, using the '-iyor' suffix.
+  example: Ben Türkçe öğreniyorum.
+  cefr: A1
+syntax.possession.var_yok_have:
+  description: Expressing possession ('to have') by combining a pronoun in the genitive case with 'var'
+    or 'yok'.
+  example: Benim bir kedim var.
+  cefr: A1
+syntax.questions.particle_mi:
+  description: Forming yes/no questions by adding the separate question particle 'mi/mı/mu/mü' after the
+    verb.
+  example: O, doktor mu?
+  cefr: A1
+syntax.word_order.sov:
+  description: Constructing basic declarative sentences using the standard Subject-Object-Verb (SOV) word
+    order.
+  example: Kedi süt içiyor.
+  cefr: A1
+lexicon_semantics.existence.var_yok:
+  description: Using 'var' to express existence ('there is/are') and 'yok' for non-existence ('there isn't/aren't').
+  example: Masada bir kitap var.
+  cefr: A1
+lexicon_semantics.numbers.1_to_10:
+  description: Learning to count from one to ten in Turkish.
+  example: İki elma ve üç portakal.
+  cefr: A1
+pragmatics.formality.sen_vs_siz:
+  description: Distinguishing between the informal 'sen' (you) and the formal or plural 'siz' (you).
+  example: Siz nasılsınız?
+  cefr: A1
+discourse.greetings.basic:
+  description: Using common greetings and farewells for different times of day and situations.
+  example: Merhaba, nasılsın?
+  cefr: A1
+morphology.adjectives.comparative_daha:
+  description: Forming comparative adjectives by placing 'daha' ('more') before the adjective.
+  example: İstanbul, Ankara'dan daha büyük.
+  cefr: A2
+morphology.adjectives.superlative_en:
+  description: Forming superlative adjectives by placing 'en' ('most') before the adjective.
+  example: Bu, en sevdiğim film.
+  cefr: A2
+morphology.buffer_letters.y_n_s:
+  description: Using the buffer consonants 'y', 'n', and 's' to separate vowel-ending stems from vowel-starting
+    suffixes.
+  example: Arabaya bindi.
+  cefr: A2
+morphology.cases.accusative:
+  description: Using the accusative case suffix '-i/ı/u/ü' to mark a specific, definite direct object.
+  example: Elmayı yedim.
+  cefr: A2
+morphology.nouns.compound_nouns:
+  description: Forming compound nouns, where the second noun takes a third-person possessive suffix.
+  example: Otobüs durağı çok kalabalık.
+  cefr: A2
+morphology.nouns.genitive_case:
+  description: Using the genitive case suffix '-in/ın/un/ün' on the possessor in a possessive phrase.
+  example: Ayşe'nin kitabı nerede?
+  cefr: A2
+morphology.nouns.possessive_suffixes:
+  description: Adding possessive suffixes directly to nouns to indicate ownership (e.g., -im for 'my',
+    -in for 'your').
+  example: Bu benim arabam.
+  cefr: A2
+morphology.questions.wh_words:
+  description: Asking for information using question words like 'kim' (who), 'ne' (what), 'nerede' (where),
+    and 'ne zaman' (when).
+  example: Parti ne zaman başlıyor?
+  cefr: A2
+morphology.verbs.aorist_tense_r:
+  description: Using the aorist (simple present) tense with '-r' for habits, general truths, and polite
+    requests.
+  example: Her sabah kahve içerim.
+  cefr: A2
+morphology.verbs.future_tense:
+  description: Expressing future actions and intentions with the '-ecek/-acak' suffix.
+  example: Yarın seni arayacağım.
+  cefr: A2
+morphology.verbs.simple_past_di:
+  description: Forming the definite or witnessed past tense using the '-di' suffix to talk about completed
+    actions.
+  example: Dün sinemaya gittim.
+  cefr: A2
+syntax.conjunctions.cunku_bu_yuzden:
+  description: Connecting clauses to show cause and effect with 'çünkü' ('because') and 'bu yüzden' ('therefore').
+  example: Hastayım, bu yüzden işe gitmedim.
+  cefr: A2
+syntax.possession.genitive_possessive_compound:
+  description: Forming a complete possessive phrase by marking both the possessor (with the genitive case)
+    and the possessed item (with a possessive suffix).
+  example: Öğretmenin arabası yeni.
+  cefr: A2
+syntax.postpositions.gibi_kadar:
+  description: Using common postpositions like 'gibi' ('like', 'as') and 'kadar' ('as much as', 'until').
+  example: Buz gibi su içtim.
+  cefr: A2
+syntax.postpositions.ile:
+  description: Using the postposition 'ile' ('with', 'and'), often attached to the noun as a suffix '-(y)le/-(y)la'.
+  example: Arkadaşımla konuştum.
+  cefr: A2
+syntax.relative_clauses.participle_en:
+  description: Forming a simple relative clause modifying the subject using the '-en/-an' participle ('the
+    one who...').
+  example: Koşan çocuk düştü.
+  cefr: A2
+lexicon_semantics.ability.ebilmek:
+  description: Expressing ability ('can', 'be able to') by adding the '-ebilmek/-abilmek' suffix to a
+    verb stem.
+  example: Çok iyi yüzebilirim.
+  cefr: A2
+lexicon_semantics.time.once_sonra:
+  description: Using 'önce' ('before') and 'sonra' ('after') with the ablative case to sequence events.
+  example: Yemekten sonra kahve içelim.
+  cefr: A2
+pragmatics.requests.aorist_mi:
+  description: Making polite requests by using the aorist tense in a question form.
+  example: Pencereyi açar mısınız?
+  cefr: A2
+discourse.connectors.ve_ama_veya:
+  description: Linking words and simple clauses with the basic conjunctions 've' (and), 'ama' (but), and
+    'veya' (or).
+  example: Çay veya kahve ister misin?
+  cefr: A2
+morphology.derivation.adjective_from_noun_li_siz:
+  description: Creating adjectives from nouns by adding '-li' ('with', '-ful') or '-siz' ('without', '-less').
+  example: Şekerli çay sevmem, şekersiz içerim.
+  cefr: B1
+morphology.verbs.conditional_se:
+  description: Forming conditional 'if' clauses by adding the '-se/-sa' suffix to the verb stem.
+  example: Yağmur yağarsa evde kalacağım.
+  cefr: B1
+morphology.verbs.evidential_past_mis:
+  description: Using the unwitnessed or reported past tense with '-miş' for information learned indirectly.
+  example: Ali dün gelmiş.
+  cefr: B1
+morphology.verbs.necessitative_meli:
+  description: Expressing necessity or obligation ('must', 'should') with the '-meli/-malı' suffix.
+  example: Daha çok çalışmalıyım.
+  cefr: B1
+morphology.verbs.optative_e:
+  description: Using the optative mood suffix '-e/-a' to make suggestions, especially in the first person
+    ('let's...').
+  example: Hadi sinemaya gidelim.
+  cefr: B1
+morphology.verbs.passive_voice_il:
+  description: Forming the passive voice, where the subject receives the action, using suffixes like '-il'
+    or '-in'.
+  example: Kapı dün gece kilitlendi.
+  cefr: B1
+morphology.verbs.verbal_noun_me:
+  description: Using the '-me/-ma' suffix to create a verbal noun that can take case and possessive endings.
+  example: Onun gelmesini bekliyorum.
+  cefr: B1
+morphology.verbs.verbal_noun_mek:
+  description: Using the infinitive suffix '-mek/-mak' to turn a verb into a noun.
+  example: Yüzmek en sevdiğim spordur.
+  cefr: B1
+syntax.adverbial_clauses.converb_ince:
+  description: Expressing 'when' or 'as soon as' an action happens using the '-ince' converb suffix.
+  example: Eve gelince beni ara.
+  cefr: B1
+syntax.adverbial_clauses.converb_ken:
+  description: Expressing a simultaneous action ('while', 'when') by adding the suffix '-ken' to a verb.
+  example: Ben televizyon izlerken telefon çaldı.
+  cefr: B1
+syntax.purpose_clauses.icin:
+  description: Expressing purpose ('in order to') by combining a verb's infinitive form with the postposition
+    'için'.
+  example: Alışveriş yapmak için markete gitti.
+  cefr: B1
+syntax.relative_clauses.participle_dik:
+  description: Forming relative clauses that modify the object of a verb, using the '-dik' participle
+    and possessive endings.
+  example: Okuduğum kitap çok ilginçti.
+  cefr: B1
+syntax.relative_clauses.participle_ecek:
+  description: Forming relative clauses about future actions using the '-ecek/-acak' participle.
+  example: Yarın okuyacağımız makale çok uzun.
+  cefr: B1
+syntax.reported_speech.diye:
+  description: Reporting speech or thoughts by quoting them and adding 'diye' followed by a main verb
+    like 'söylemek' or 'düşünmek'.
+  example: '''Yarın geleceğim'' diye söz verdi.'
+  cefr: B1
+syntax.subordinate_clauses.verbal_noun_dative:
+  description: Creating subordinate clauses by adding case endings, like the dative, to verbal nouns.
+  example: Yurt dışına gitmeye karar verdim.
+  cefr: B1
+lexicon_semantics.reflexive.kendi:
+  description: Using the reflexive pronoun 'kendi' ('-self') with possessive endings to emphasize the
+    subject.
+  example: Yemeği kendim yaptım.
+  cefr: B1
+pragmatics.politeness.diminutives:
+  description: Using diminutive suffixes like '-cik' and '-ceğiz' to express affection, smallness, or
+    endearment.
+  example: Kedicik çok tatlı.
+  cefr: B1
+discourse.markers.yani_aslinda:
+  description: Using common discourse markers like 'yani' ('I mean', 'so') and 'aslında' ('actually',
+    'in fact') to clarify or elaborate.
+  example: Aslında, ben o filmi daha önce izledim.
+  cefr: B1
+morphology.derivation.noun_from_verb_lik:
+  description: Creating abstract nouns from adjectives or other nouns using the versatile '-lik' suffix.
+  example: Güzellik görecelidir.
+  cefr: B2
+morphology.questions.degil_mi:
+  description: Using the tag question 'değil mi?' ('isn't it?', 'right?') to seek confirmation.
+  example: Hava bugün çok güzel, değil mi?
+  cefr: B2
+morphology.verbs.causative_dir_t:
+  description: Forming causative verbs ('to make/have someone do something') by adding suffixes like '-dir',
+    '-t', or '-ir' to the verb stem.
+  example: Öğretmen mektubu öğrenciye yazdırdı.
+  cefr: B2
+morphology.verbs.potential_negative_eme:
+  description: Expressing inability ('cannot') with the negative potential suffix '-eme/-ama'.
+  example: Gürültüden dolayı uyuyamadım.
+  cefr: B2
+morphology.verbs.reciprocal_is:
+  description: Forming reciprocal verbs to express a mutual action ('each other') with the '-iş' suffix.
+  example: İki lider toplantıdan sonra selamlaştı.
+  cefr: B2
+morphology.verbs.reflexive_in:
+  description: Forming reflexive verbs, where the subject acts upon itself, by adding the '-in' suffix.
+  example: Kadın aynanın karşısında süslendi.
+  cefr: B2
+syntax.adverbial_clauses.converb_dikten_sonra:
+  description: Expressing 'after doing something' by combining the '-dikten' suffix with 'sonra'.
+  example: Okul bittikten sonra arkadaşlarla buluştuk.
+  cefr: B2
+syntax.adverbial_clauses.converb_erek:
+  description: Expressing the manner of an action ('by doing', '-ing') with the adverbial converb '-erek/-arak'.
+  example: Koşarak otobüse yetişti.
+  cefr: B2
+syntax.adverbial_clauses.converb_ip:
+  description: Linking a sequence of actions by the same subject using the '-ip' converb, avoiding repetition
+    of the subject and tense.
+  example: Eve gelip hemen yattı.
+  cefr: B2
+syntax.adverbial_clauses.converb_meden_once:
+  description: Expressing 'before doing something' by combining the '-meden' suffix with 'önce'.
+  example: Yatmadan önce dişlerimi fırçalarım.
+  cefr: B2
+syntax.conditionals.type_2_3:
+  description: Forming hypothetical and counterfactual conditional sentences ('if I were...', 'if I had...').
+  example: Piyangoyu kazansaydım, dünyayı gezerdim.
+  cefr: B2
+syntax.subordinate_clauses.complex_chains:
+  description: Understanding and creating complex sentences by chaining multiple participles and verbal
+    nouns.
+  example: Dün aldığım kitabı okumaya başladım.
+  cefr: B2
+syntax.word_order.emphasis:
+  description: Varying the standard SOV word order to place emphasis on the element immediately preceding
+    the verb.
+  example: Ben dün Ankara'ya gittim. (Emphasis on 'I')
+  cefr: B2
+lexicon_semantics.idioms.deyimler:
+  description: Recognising and understanding the meaning of common Turkish idioms (deyimler).
+  example: Bu sınavda etekleri tutuştu.
+  cefr: B2
+lexicon_semantics.past_tense.di_vs_mis:
+  description: Understanding the nuances between the definite past '-di' (witnessed) and the indefinite
+    past '-miş' (inferred or reported).
+  example: Anahtarımı kaybettim. Meğer evdeymiş!
+  cefr: B2
+pragmatics.hedging.galiba_sanirim:
+  description: Using adverbs and verbs like 'galiba' ('probably'), 'sanırım' ('I think'), and 'herhalde'
+    ('I suppose') to express uncertainty.
+  example: Sanırım yarın yağmur yağacak.
+  cefr: B2
+discourse.connectors.oysa_halbuki:
+  description: Using advanced adversative connectors like 'oysa' and 'halbuki' ('whereas', 'however',
+    'and yet') to show strong contrast.
+  example: Herkes onun yorgun olduğunu sanıyordu, halbuki enerjisi çok yüksekti.
+  cefr: B2
+discourse.topic_shifting.gelince:
+  description: Using the '-e gelince' construction to shift topic, meaning 'as for...' or 'when it comes
+    to...'.
+  example: Yemekler harikaydı; servise gelince, o kadar iyi değildi.
+  cefr: B2
+morphology.derivation.adverb_from_adjective_ce:
+  description: Forming adverbs of manner from adjectives using the '-ce/-ca' suffix.
+  example: Çocukça davranma.
+  cefr: C1
+morphology.derivation.verb_from_noun_les:
+  description: Creating verbs from nouns or adjectives using the '-leş/-laş' suffix to indicate a change
+    of state.
+  example: Hava aniden güzelleşti.
+  cefr: C1
+morphology.verbs.converb_cesine:
+  description: Using the converb '-(ce)sine/-(ca)sına' to form adverbs meaning 'as if' or 'in a ...-like
+    manner'.
+  example: Her şeyi bilircesine konuşuyordu.
+  cefr: C1
+morphology.verbs.converb_eli:
+  description: Using the converb '-(y)eli/-(y)alı' to express the duration of time 'since' an action occurred.
+  example: Seni görmeyeli yıllar oldu.
+  cefr: C1
+syntax.adverbial_clauses.converb_meksizin:
+  description: Using the formal converb '-meksizin/-maksızın' to mean 'without doing something'.
+  example: Hiç düşünmeksizin teklifi kabul etti.
+  cefr: C1
+syntax.embedding.multiple_clauses:
+  description: Constructing and deconstructing complex sentences with multiple levels of embedded relative
+    and nominalised clauses.
+  example: Dün tanıştığım adamın yazdığı kitabı okuyorum.
+  cefr: C1
+syntax.inversion.stylistic:
+  description: Recognising and using non-canonical word order (inversion) for poetic or stylistic effect
+    in literature and speech.
+  example: Güzeldir o şimdi kim bilir nerelerde.
+  cefr: C1
+syntax.nominalization.complex_subjects:
+  description: Using long nominalised clauses with '-me' or '-dik' as the subject of a main verb.
+  example: Onun bu kadar çabuk pes etmesi herkesi şaşırttı.
+  cefr: C1
+lexicon_semantics.collocations.kalip_ifadeler:
+  description: Mastering common collocations and set phrases to produce more natural-sounding Turkish.
+  example: Bu konuda bir karara varmak zorundayız.
+  cefr: C1
+lexicon_semantics.loanwords.arabic_persian:
+  description: Identifying common loanwords from Arabic and Persian and understanding their sometimes
+    irregular plural forms.
+  example: Bu evrakların tashihi gerekiyor.
+  cefr: C1
+pragmatics.humour.irony:
+  description: Recognising verbal irony, sarcasm, and other forms of humour that rely on cultural and
+    linguistic context.
+  example: Harika bir fikir, daha önce kimsenin aklına gelmemiştir kesin.
+  cefr: C1
+pragmatics.implication.ima_etmek:
+  description: Understanding and using subtle language, implication, and indirect speech to convey meaning.
+  example: Bu odanın biraz havaya ihtiyacı var galiba.
+  cefr: C1
+discourse.cohesion.referential_chains:
+  description: Tracking participants and topics through long passages using pronouns, zero anaphora, and
+    complex nominal phrases.
+  example: Ahmet geldi. Bir süre oturdu, sonra sessizce kalkıp gitti.
+  cefr: C1
+discourse.register.formal_written:
+  description: Recognising the features of formal written Turkish, such as heavy use of nominalisations
+    and passive voice.
+  example: Söz konusu yasanın uygulanmasına yönelik çalışmalar başlatılmıştır.
+  cefr: C1
+phonology.prosody.regional_accents:
+  description: Recognising the key phonological and prosodic features of major regional accents, such
+    as those from the Black Sea or Aegean regions.
+  example: Haçan ne ediyorsun? (Black Sea dialect)
+  cefr: C2
+morphology.obsolete_suffixes.historical_texts:
+  description: Recognising archaic grammatical forms and suffixes, such as the old instrumental '-in',
+    found in Ottoman or early Republican texts.
+  example: Yazın gelir, kışın gider.
+  cefr: C2
+syntax.clefting.emphasis_structures:
+  description: Using cleft-like structures, often involving the copula '-dir', to create strong emphasis
+    on a particular element.
+  example: Beni arayan Ahmet'tir.
+  cefr: C2
+syntax.ellipsis.formal_contexts:
+  description: Understanding ellipsis, the omission of words, in complex sentences where the context makes
+    the meaning clear.
+  example: Biri geldi, diğeri gitti.
+  cefr: C2
+lexicon_semantics.etymology.oz_turkce:
+  description: Distinguishing between words of pure Turkish origin ('Öztürkçe') and loanwords for stylistic
+    or register-specific purposes.
+  example: Bu yanıt, sorunu çözmek için yeterli değil. (yanıt vs. cevap)
+  cefr: C2
+lexicon_semantics.nuance.near_synonyms:
+  description: Differentiating between near-synonyms with subtle differences in connotation, register,
+    or collocation.
+  example: O, sadece 'bakmak' ile 'görmek' arasındaki farkı anlattı.
+  cefr: C2
+pragmatics.politeness.historical_forms:
+  description: Understanding historical or highly formal forms of address and politeness, such as those
+    used in Ottoman court language.
+  example: Zat-ı alinizin teşriflerini beklemekteyiz.
+  cefr: C2
+pragmatics.proverbs.atasozleri:
+  description: Understanding the meaning and appropriate use of common Turkish proverbs (atasözleri).
+  example: Damlaya damlaya göl olur.
+  cefr: C2
+discourse.analysis.political_speech:
+  description: Analysing the structure, vocabulary, and persuasive techniques commonly employed in political
+    discourse.
+  example: Aziz milletim, bu tarihi günde bir aradayız.
+  cefr: C2
+discourse.rhetoric.literary_devices:
+  description: Identifying and analysing rhetorical devices such as metaphor, simile, and personification
+    in literary and formal texts.
+  example: Güneş, altın bir tepsi gibi parlıyordu.
+  cefr: C2

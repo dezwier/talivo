@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_articles_screen.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_category_labels.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_step.dart';
@@ -38,24 +41,81 @@ Widget _board({
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
-      body: SizedBox(
-        width: 360,
-        height: 640,
-        child: CourseGooseBoard(
-          steps: steps,
-          locked: locked,
-          isCurrentLevel: isCurrentLevel,
-          currentCategoryKey: currentCategoryKey,
-          onOpen: onOpen,
-          onLockedTap: onLockedTap,
-        ),
+      body: _BoardHost(
+        steps: steps,
+        locked: locked,
+        isCurrentLevel: isCurrentLevel,
+        currentCategoryKey: currentCategoryKey,
+        onOpen: onOpen,
+        onLockedTap: onLockedTap,
       ),
     ),
   );
 }
 
+class _BoardHost extends StatefulWidget {
+  const _BoardHost({
+    required this.steps,
+    required this.locked,
+    required this.isCurrentLevel,
+    this.currentCategoryKey,
+    required this.onOpen,
+    this.onLockedTap,
+  });
+
+  final List<CourseCategoryStep> steps;
+  final bool locked;
+  final bool isCurrentLevel;
+  final String? currentCategoryKey;
+  final ValueChanged<GrammarCatalogFeature> onOpen;
+  final VoidCallback? onLockedTap;
+
+  @override
+  State<_BoardHost> createState() => _BoardHostState();
+}
+
+class _BoardHostState extends State<_BoardHost> {
+  CourseCategoryStep? _articlesStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final articlesStep = _articlesStep;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        SizedBox(
+          width: 360,
+          height: 640,
+          child: CourseGooseBoard(
+            steps: widget.steps,
+            locked: widget.locked,
+            isCurrentLevel: widget.isCurrentLevel,
+            currentCategoryKey: widget.currentCategoryKey,
+            onOpen: widget.onOpen,
+            onShowArticles: (step) => setState(() => _articlesStep = step),
+            onLockedTap: widget.onLockedTap,
+          ),
+        ),
+        if (articlesStep != null)
+          CourseArticlesScreen(
+            title: courseCategoryAccessibleName(
+              l10n,
+              articlesStep.categoryKey,
+            ),
+            categoryKey: articlesStep.categoryKey,
+            features: articlesStep.items,
+            onSelect: widget.onOpen,
+            onDismiss: () => setState(() => _articlesStep = null),
+          ),
+      ],
+    );
+  }
+}
+
 void main() {
-  testWidgets('unlocked step tap lists category articles instead of opening one',
+  testWidgets(
+      'unlocked step tap lists category articles instead of opening one',
       (tester) async {
     GrammarCatalogFeature? opened;
     await tester.pumpWidget(
@@ -77,6 +137,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened, isNull);
+    expect(
+        find.byKey(const ValueKey('course-articles-screen')), findsOneWidget);
+    expect(find.byType(DraggableScrollableSheet), findsNothing);
+    expect(find.byType(CircularHeaderActionButton), findsOneWidget);
     expect(find.textContaining('Article 2'), findsOneWidget);
     expect(find.textContaining('Article 3'), findsOneWidget);
 
@@ -84,6 +148,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(opened?.id, 3);
+    expect(
+        find.byKey(const ValueKey('course-articles-screen')), findsOneWidget);
+
+    await tester.tap(find.byType(CircularHeaderActionButton));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('course-articles-screen')), findsNothing);
   });
 
   testWidgets('list overlay shows a fallback title when the article is missing',
@@ -106,7 +176,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))));
+    await tester
+        .tap(find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))));
     await tester.pumpAndSettle();
 
     expect(find.text('Palatalization Basics'), findsWidgets);
@@ -130,7 +201,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))));
+    await tester
+        .tap(find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))));
     await tester.pump();
 
     expect(opened, isFalse);
@@ -199,6 +271,26 @@ void main() {
     }
   });
 
+  testWidgets('step labels are not ellipsized', (tester) async {
+    await tester.pumpWidget(
+      _board(
+        steps: buildCourseCategorySteps([
+          _feature(id: 1, cefr: 'A1', name: 'discourse.texts'),
+        ]),
+        locked: false,
+        isCurrentLevel: true,
+        currentCategoryKey: 'discourse',
+        onOpen: (_) {},
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final text = tester.widget<Text>(find.text('The conversation'));
+    expect(text.maxLines, isNull);
+    expect(text.overflow, TextOverflow.visible);
+    expect(text.softWrap, isFalse);
+  });
+
   testWidgets('Continue sits on the current step, not the next one',
       (tester) async {
     await tester.pumpWidget(
@@ -224,13 +316,44 @@ void main() {
     final nextBox = tester.getRect(
       find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))),
     );
-    final toCurrentDy =
-        (continueBox.center.dy - currentBox.center.dy).abs();
+    final toCurrentDy = (continueBox.center.dy - currentBox.center.dy).abs();
     final toNextDy = (continueBox.center.dy - nextBox.center.dy).abs();
     expect(continueBox.center.dy, lessThan(nextBox.top));
     expect(toCurrentDy, lessThan(toNextDy));
     expect(toCurrentDy, lessThan(4));
     expect(continueBox.overlaps(currentBox), isTrue);
+  });
+
+  testWidgets('Continue height follows the article title', (tester) async {
+    Future<double> heightFor(String title) async {
+      await tester.pumpWidget(
+        _board(
+          steps: buildCourseCategorySteps([
+            _feature(
+              id: 1,
+              cefr: 'A1',
+              name: 'orthography.letters',
+              articleTitle: title,
+            ),
+          ]),
+          locked: false,
+          isCurrentLevel: true,
+          currentCategoryKey: 'orthography',
+          onOpen: (_) {},
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester
+          .getRect(find.byKey(const ValueKey('course-continue')))
+          .height;
+    }
+
+    final shortHeight = await heightFor('Articles');
+    final longHeight = await heightFor(
+      'A much longer article title that wraps onto a second line',
+    );
+    expect(shortHeight, lessThan(kCourseGooseCurrentStepSize));
+    expect(longHeight, greaterThan(shortHeight + 8));
   });
 
   testWidgets('Continue opens the next unread article', (tester) async {

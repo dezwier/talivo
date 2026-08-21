@@ -14,6 +14,7 @@ OverlayEntry insertCourseListOverlay({
   const margin = 12.0;
   final entry = OverlayEntry(
     builder: (context) {
+      final theme = Theme.of(context);
       return Stack(
         children: [
           Positioned.fill(
@@ -28,9 +29,12 @@ OverlayEntry insertCourseListOverlay({
             top: top,
             child: Material(
               elevation: 10,
-              color: Theme.of(context).colorScheme.surface,
+              color: theme.colorScheme.surface,
               shadowColor: Colors.black.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(color: theme.colorScheme.outlineVariant),
+              ),
               clipBehavior: Clip.antiAlias,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -56,6 +60,9 @@ class CourseArticleList extends StatelessWidget {
     this.selectedFeatureId,
     this.emptyMessage,
     this.showReadCheck = false,
+    this.scrollController,
+    this.backgroundColor,
+    this.shrinkWrap = true,
     required this.onSelect,
   });
 
@@ -63,6 +70,9 @@ class CourseArticleList extends StatelessWidget {
   final int? selectedFeatureId;
   final String? emptyMessage;
   final bool showReadCheck;
+  final ScrollController? scrollController;
+  final Color? backgroundColor;
+  final bool shrinkWrap;
   final ValueChanged<GrammarCatalogFeature> onSelect;
 
   @override
@@ -80,8 +90,14 @@ class CourseArticleList extends StatelessWidget {
       );
     }
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      shrinkWrap: true,
+      controller: scrollController,
+      padding: EdgeInsets.fromLTRB(
+        0,
+        6,
+        0,
+        6 + MediaQuery.paddingOf(context).bottom,
+      ),
+      shrinkWrap: scrollController == null && shrinkWrap,
       children: [
         for (final feature in features)
           GrammarCatalogFeatureRow(
@@ -96,6 +112,7 @@ class CourseArticleList extends StatelessWidget {
             isRead: feature.articleRead,
             dimWhenRead: false,
             showReadCheck: showReadCheck,
+            backgroundColor: backgroundColor,
           ),
       ],
     );

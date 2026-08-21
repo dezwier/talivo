@@ -109,6 +109,7 @@ def _run_grammar_catalog(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
     count = p.get("count", 100)
     model = p.get("model_name") or p.get("model")
+    mp = p.get("max_pairs")
     return grammar_catalog.run_catalog_job(
         pairs=_optional_str_list(p.get("pairs")),
         native=_optional_str(p.get("native")),
@@ -117,6 +118,7 @@ def _run_grammar_catalog(params: dict[str, Any]) -> int:
         dry_run=bool(p.get("dry_run", False)),
         count=int(count) if count is not None else 100,
         model_name=str(model) if model else None,
+        max_pairs=int(mp) if mp is not None else None,
     )
 
 

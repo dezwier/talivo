@@ -1,0 +1,488 @@
+phonology.consonants.h_aspirated:
+  description: Apprendre à prononcer le son /h/ en début de mot, qui est aspiré en anglais contrairement
+    au 'h' muet français.
+  example: He has a happy home.
+  cefr: A1
+phonology.consonants.th_sounds:
+  description: 'Distinguer et produire les deux sons ''th'' : /θ/ (comme dans ''think'') et /ð/ (comme
+    dans ''this''), qui n''existent pas en français.'
+  example: I think this is the third one.
+  cefr: A1
+phonology.vowels.short_i_long_ee:
+  description: Différencier les sons voyelles courts et longs, une distinction cruciale en anglais, comme
+    dans 'ship' (bateau) et 'sheep' (mouton).
+  example: This ship is carrying a lot of sheep.
+  cefr: A1
+orthography.capitalisation.days_months_languages:
+  description: Mettre une majuscule aux jours, mois, nationalités et langues, ce qui n'est pas toujours
+    le cas en français.
+  example: My French class is on Monday in September.
+  cefr: A1
+morphology.adjectives.invariable:
+  description: Utiliser les adjectifs sans jamais les accorder en genre ou en nombre avec le nom qu'ils
+    qualifient.
+  example: She has two beautiful cats.
+  cefr: A1
+morphology.nouns.no_gender:
+  description: Comprendre que les noms en anglais n'ont pas de genre grammatical, ce qui simplifie l'usage
+    des articles et des adjectifs.
+  example: The table is big.
+  cefr: A1
+morphology.nouns.plural_s:
+  description: Former le pluriel de la plupart des noms en ajoutant simplement un '-s', sans changer l'article
+    comme en français.
+  example: I need to buy two new books.
+  cefr: A1
+morphology.pronouns.subject:
+  description: Utiliser les pronoms sujets (I, you, he, she, it, we, they), qui sont obligatoires en anglais,
+    contrairement à certaines constructions françaises.
+  example: She works in London.
+  cefr: A1
+morphology.verbs.be_present:
+  description: Conjuguer le verbe 'to be' (am, is, are) au présent simple pour décrire des états ou des
+    identités.
+  example: I am French and they are British.
+  cefr: A1
+morphology.verbs.have_got:
+  description: Utiliser 'have got' pour exprimer la possession, une forme très courante en anglais britannique.
+  example: I've got two sisters.
+  cefr: A1
+morphology.verbs.present_continuous:
+  description: Utiliser la forme 'be + -ing' (présent continu) pour décrire des actions qui se déroulent
+    au moment où l'on parle.
+  example: Sorry, I can't talk now, I'm working.
+  cefr: A1
+morphology.verbs.present_simple_s:
+  description: Former le présent simple et ne pas oublier d'ajouter le '-s' à la troisième personne du
+    singulier (he, she, it).
+  example: He works from home every Friday.
+  cefr: A1
+syntax.adjectives.position:
+  description: Placer systématiquement les adjectifs avant le nom qu'ils décrivent, contrairement à la
+    tendance générale du français.
+  example: It's a fantastic old red car.
+  cefr: A1
+syntax.negation.dont_doesnt:
+  description: Former des phrases négatives au présent simple en utilisant 'do not' (don't) et 'does not'
+    (doesn't).
+  example: He doesn't live here anymore.
+  cefr: A1
+syntax.questions.do_does:
+  description: Utiliser l'auxiliaire 'do' ou 'does' pour poser des questions au présent simple, une structure
+    qui n'a pas d'équivalent direct en français.
+  example: Do you speak English?
+  cefr: A1
+syntax.word_order.svo:
+  description: Construire des phrases déclaratives simples en respectant l'ordre strict Sujet-Verbe-Objet
+    (SVO).
+  example: My brother plays football.
+  cefr: A1
+lexicon_semantics.articles.a_an:
+  description: Choisir l'article indéfini 'a' ou 'an' en fonction du son qui suit, et non de la lettre.
+  example: I saw an elephant and a lion at the zoo.
+  cefr: A1
+lexicon_semantics.false_friends.actually:
+  description: Ne pas confondre 'actually' qui signifie 'en fait' ou 'en réalité', avec le mot français
+    'actuellement' qui se traduit par 'currently'.
+  example: He looks serious, but actually he's very funny.
+  cefr: A1
+lexicon_semantics.prepositions.in_on_at_place:
+  description: Distinguer les prépositions de lieu 'in' (dans), 'on' (sur) et 'at' (à un endroit précis).
+  example: She is waiting at the bus stop.
+  cefr: A1
+pragmatics.greetings.please_thank_you:
+  description: Utiliser 'please' et 'thank you' de manière systématique, car leur usage est plus fréquent
+    et attendu que 's'il vous plaît' et 'merci'.
+  example: Could I have a coffee, please?
+  cefr: A1
+phonology.intonation.yes_no_questions:
+  description: Utiliser une intonation montante à la fin des questions fermées (réponse par oui/non).
+  example: Are you coming to the party tonight?
+  cefr: A2
+phonology.stress.word_stress_basics:
+  description: Comprendre l'importance de l'accent tonique sur une syllabe dans les mots, un élément clé
+    pour être compris.
+  example: You need to present the present.
+  cefr: A2
+orthography.plurals.irregular:
+  description: Apprendre les pluriels irréguliers les plus courants qui ne se terminent pas en '-s' (men,
+    women, children, feet, teeth).
+  example: Three children were playing with two women.
+  cefr: A2
+morphology.adjectives.comparative:
+  description: Former les comparatifs de supériorité avec '-er' pour les adjectifs courts et 'more' pour
+    les adjectifs longs.
+  example: London is bigger than Paris.
+  cefr: A2
+morphology.adjectives.superlative:
+  description: Former les superlatifs avec 'the ...-est' pour les adjectifs courts et 'the most' pour
+    les adjectifs longs.
+  example: This is the most interesting book I've ever read.
+  cefr: A2
+morphology.verbs.future_going_to:
+  description: Exprimer une intention future ou une prédiction basée sur une évidence présente avec la
+    structure 'be going to'.
+  example: Look at the clouds! It's going to rain.
+  cefr: A2
+morphology.verbs.past_of_be:
+  description: 'Utiliser les formes passées du verbe ''to be'' : ''was'' pour le singulier et ''were''
+    pour le pluriel et ''you''.'
+  example: She was happy, but they were tired.
+  cefr: A2
+morphology.verbs.simple_past_irregular:
+  description: Mémoriser les formes du passé simple des verbes irréguliers les plus fréquents (go-went,
+    see-saw, eat-ate).
+  example: I went to the cinema yesterday.
+  cefr: A2
+morphology.verbs.simple_past_regular:
+  description: Former le passé simple (prétérit) des verbes réguliers en ajoutant la terminaison '-ed'
+    pour parler d'actions terminées.
+  example: We watched a film last night.
+  cefr: A2
+syntax.negation.past_didnt:
+  description: Former des phrases négatives au passé simple en utilisant 'did not' (didn't), suivi de
+    la base verbale.
+  example: I didn't go to work yesterday.
+  cefr: A2
+syntax.quantifiers.some_any:
+  description: Utiliser 'some' dans les phrases affirmatives et les offres, et 'any' dans les questions
+    et les négations.
+  example: I don't have any money, but would you like some tea?
+  cefr: A2
+syntax.questions.past_did:
+  description: Poser des questions au passé simple en utilisant l'auxiliaire 'did', suivi de la base verbale.
+  example: Did you see the match on Sunday?
+  cefr: A2
+syntax.there_is_there_are:
+  description: Utiliser 'there is' (singulier) et 'there are' (pluriel) pour indiquer l'existence de quelque
+    chose, équivalent de 'il y a'.
+  example: There is a cat on the roof.
+  cefr: A2
+lexicon_semantics.false_friends.library_bookshop:
+  description: Ne pas confondre 'library' (bibliothèque, où l'on emprunte des livres) et 'bookshop' (librairie,
+    où l'on achète des livres).
+  example: I'm going to the library to borrow a book.
+  cefr: A2
+lexicon_semantics.modals.can_could:
+  description: Exprimer la capacité avec 'can' et formuler des demandes polies avec 'could'.
+  example: Could you please open the window?
+  cefr: A2
+lexicon_semantics.phrasal_verbs.introduction:
+  description: Comprendre le concept de verbe à particule, où un verbe change de sens avec une préposition
+    (e.g., 'look for' = chercher).
+  example: I need to look for my keys.
+  cefr: A2
+lexicon_semantics.prepositions.in_on_at_time:
+  description: Distinguer les prépositions de temps 'in' (mois, années), 'on' (jours, dates) et 'at' (heures,
+    moments précis).
+  example: The meeting is at 3 p.m. on Tuesday.
+  cefr: A2
+lexicon_semantics.vocabulary.make_vs_do:
+  description: Différencier les usages de 'make' (créer, fabriquer) et 'do' (effectuer une tâche), une
+    source d'erreur fréquente.
+  example: You need to do your homework before you can make a cake.
+  cefr: A2
+pragmatics.requests.polite_forms:
+  description: Formuler des demandes de manière polie en utilisant 'Could you...?' ou 'Would you mind...?',
+    qui sont plus courtois que 'Can you...?'.
+  example: Would you mind closing the door?
+  cefr: A2
+discourse.conjunctions.and_but_so_because:
+  description: Relier des idées simples en utilisant les conjonctions de coordination de base 'and', 'but',
+    'so' et 'because'.
+  example: I was tired, so I went to bed early.
+  cefr: A2
+phonology.pronunciation.ed_ending:
+  description: 'Apprendre les trois prononciations possibles de la terminaison ''-ed'' du passé : /t/,
+    /d/ ou /ɪd/.'
+  example: He wanted, looked and played.
+  cefr: B1
+orthography.homophones.common_pairs:
+  description: Distinguer à l'écrit les homophones courants comme 'their/there/they're' ou 'to/too/two'.
+  example: They're going to their house over there.
+  cefr: B1
+morphology.gerunds_infinitives.after_verbs:
+  description: Savoir si un verbe est suivi d'un gérondif (forme en '-ing') ou d'un infinitif (forme 'to'
+    + verbe).
+  example: I enjoy reading but I want to go out.
+  cefr: B1
+morphology.modals.must_have_to:
+  description: Distinguer l'obligation personnelle ou forte ('must') de l'obligation externe ou d'une
+    règle ('have to').
+  example: I must finish this report, I have to send it by 5 p.m.
+  cefr: B1
+morphology.modals.should_ought_to:
+  description: Donner des conseils ou exprimer une recommandation en utilisant 'should' ou 'ought to'.
+  example: You should see a doctor about that cough.
+  cefr: B1
+morphology.verbs.future_will_vs_going_to:
+  description: Différencier 'will' (décision spontanée, prédiction générale) de 'going to' (intention
+    planifiée, prédiction évidente).
+  example: It's cold. I'll close the window.
+  cefr: B1
+morphology.verbs.past_continuous:
+  description: Utiliser le passé continu ('was/were + -ing') pour décrire une action en cours dans le
+    passé, souvent interrompue par une autre.
+  example: I was watching TV when the phone rang.
+  cefr: B1
+morphology.verbs.present_perfect_experience:
+  description: Utiliser le 'present perfect' (have + participe passé) pour parler d'expériences de vie
+    sans préciser la date.
+  example: I have been to Japan twice.
+  cefr: B1
+morphology.verbs.present_perfect_for_since:
+  description: Utiliser le 'present perfect' avec 'for' (durée) et 'since' (point de départ) pour des
+    actions qui ont commencé dans le passé et continuent.
+  example: She has lived here for ten years.
+  cefr: B1
+morphology.verbs.present_perfect_vs_past:
+  description: Distinguer le 'present perfect', utilisé pour un lien avec le présent, du 'simple past',
+    utilisé pour une action terminée et datée.
+  example: I lost my keys yesterday, and I have lost them again today.
+  cefr: B1
+syntax.conditionals.first_conditional:
+  description: Exprimer une condition réelle ou probable dans le futur en utilisant 'if' + présent, suivi
+    de 'will' + base verbale.
+  example: If it rains tomorrow, we will stay at home.
+  cefr: B1
+syntax.conditionals.second_conditional:
+  description: Exprimer une situation hypothétique ou improbable dans le présent ou le futur avec 'if'
+    + passé, suivi de 'would' + base verbale.
+  example: If I had more money, I would buy a new car.
+  cefr: B1
+syntax.relative_clauses.defining:
+  description: Utiliser 'who', 'which' et 'that' pour ajouter une information essentielle afin d'identifier
+    un nom.
+  example: The man who lives next door is a doctor.
+  cefr: B1
+lexicon_semantics.false_friends.sensible_sensitive:
+  description: Distinguer 'sensible' (raisonnable, sensé) de 'sensitive' (sensible, émotif).
+  example: It was a sensible decision to bring a sensitive person.
+  cefr: B1
+lexicon_semantics.phrasal_verbs.common_separable:
+  description: Maîtriser les verbes à particule séparables, où l'objet peut se placer entre le verbe et
+    la particule.
+  example: Could you turn the music down?
+  cefr: B1
+pragmatics.suggestions.making_suggestions:
+  description: Faire des suggestions en utilisant des structures comme 'Why don't we...?', 'Let's...'
+    ou 'How about...?'.
+  example: How about going to the cinema tonight?
+  cefr: B1
+discourse.connectors.contrast:
+  description: Utiliser des connecteurs comme 'although', 'even though', 'however' et 'despite' pour exprimer
+    un contraste.
+  example: Although it was raining, we went for a walk.
+  cefr: B1
+discourse.reporting_verbs.say_tell:
+  description: Différencier 'say' (dire quelque chose) de 'tell' (dire à quelqu'un), une distinction importante
+    dans le discours rapporté.
+  example: She said she was tired and told me to leave.
+  cefr: B1
+phonology.intonation.contrastive_stress:
+  description: Utiliser l'accent de phrase pour mettre en évidence une information spécifique ou pour
+    corriger une information erronée.
+  example: I didn't say he STOLE the money, I said he BORROWED it.
+  cefr: B2
+morphology.modals.speculation_past:
+  description: Spéculer sur des événements passés en utilisant 'must have', 'might have' et 'can't have'
+    + participe passé.
+  example: The ground is wet, it must have rained last night.
+  cefr: B2
+morphology.modals.speculation_present:
+  description: Exprimer des degrés de certitude sur une situation présente en utilisant 'must' (quasi-certitude),
+    'may/might/could' (possibilité) et 'can't' (impossibilité).
+  example: He isn't answering his phone, he must be busy.
+  cefr: B2
+morphology.verbs.passive_voice:
+  description: Former et utiliser la voix passive lorsque l'agent de l'action est inconnu, évident ou
+    moins important que l'action elle-même.
+  example: My car was stolen last night.
+  cefr: B2
+morphology.verbs.past_perfect:
+  description: Utiliser le 'past perfect' (had + participe passé) pour situer une action avant une autre
+    action dans le passé.
+  example: When I arrived, the train had already left.
+  cefr: B2
+morphology.verbs.reported_speech:
+  description: Rapporter les paroles de quelqu'un en appliquant les changements de temps ('backshift'),
+    de pronoms et d'adverbes nécessaires.
+  example: He said, 'I am busy today' becomes 'He said that he was busy that day'.
+  cefr: B2
+syntax.causative.have_get_something_done:
+  description: Utiliser la structure causative 'have/get something done' pour indiquer que l'on fait faire
+    quelque chose par quelqu'un d'autre.
+  example: I'm having my hair cut tomorrow.
+  cefr: B2
+syntax.conditionals.third_conditional:
+  description: Parler de situations passées hypothétiques et de leurs conséquences irréelles avec 'if'
+    + past perfect, 'would have' + participe passé.
+  example: If I had studied harder, I would have passed the exam.
+  cefr: B2
+syntax.question_tags.formation_use:
+  description: Former et utiliser les 'question tags' pour confirmer une information ou engager la conversation,
+    en inversant l'auxiliaire et le sujet.
+  example: It's a lovely day, isn't it?
+  cefr: B2
+syntax.relative_clauses.non_defining:
+  description: Utiliser des propositions relatives non-restrictives, entre virgules, pour donner des informations
+    supplémentaires mais non essentielles.
+  example: My brother, who lives in Manchester, is a musician.
+  cefr: B2
+syntax.relative_clauses.whose_whom_where:
+  description: Utiliser les pronoms relatifs plus avancés 'whose' (possession), 'whom' (objet, formel)
+    et 'where' (lieu).
+  example: That's the woman whose dog is always barking.
+  cefr: B2
+lexicon_semantics.collocations.common_patterns:
+  description: Apprendre les combinaisons de mots fréquentes (collocations) pour un anglais plus naturel,
+    comme 'make a mistake' ou 'heavy rain'.
+  example: Don't worry about making a few mistakes.
+  cefr: B2
+lexicon_semantics.idioms.body_parts:
+  description: Comprendre et utiliser des expressions idiomatiques courantes liées aux parties du corps.
+  example: It costs an arm and a leg.
+  cefr: B2
+lexicon_semantics.phrasal_verbs.three_part:
+  description: Comprendre et utiliser des verbes à particule composés de trois éléments (verbe + adverbe
+    + préposition).
+  example: I'm really looking forward to my holiday.
+  cefr: B2
+pragmatics.politeness.hedging:
+  description: Utiliser des expressions pour atténuer ses affirmations et paraître moins direct, comme
+    'it seems that', 'sort of', 'a bit'.
+  example: It's a bit cold in here, isn't it?
+  cefr: B2
+pragmatics.question_tags.intonation:
+  description: Distinguer l'intonation descendante (vraie confirmation) de l'intonation montante (vraie
+    question) dans les 'question tags'.
+  example: You're coming with us, aren't you? (falling vs rising)
+  cefr: B2
+discourse.connectors.purpose_reason_result:
+  description: Utiliser une gamme de connecteurs pour exprimer le but ('in order to'), la cause ('due
+    to') et la conséquence ('as a result').
+  example: The flight was delayed due to bad weather.
+  cefr: B2
+discourse.emphasis.so_such:
+  description: Utiliser 'so' + adjectif/adverbe et 'such' + (a/an) + nom pour ajouter de l'emphase.
+  example: It was such a good film that I saw it twice.
+  cefr: B2
+phonology.elision_assimilation.connected_speech:
+  description: Reconnaître les phénomènes de la parole connectée (élision, assimilation) pour mieux comprendre
+    l'anglais parlé rapidement.
+  example: '''I''m going to'' often sounds like ''I''m gonna''.'
+  cefr: C1
+morphology.modals.subtle_nuances:
+  description: Distinguer les nuances subtiles de sens et de formalité entre les verbes modaux (e.g.,
+    'may' vs 'might' pour la probabilité).
+  example: It may rain, but it's unlikely. It might rain, though.
+  cefr: C1
+morphology.verbs.future_perfect_continuous:
+  description: Maîtriser les temps futurs complexes comme le 'future perfect' (will have + pp) et le 'future
+    continuous' (will be + -ing).
+  example: By next year, I will have been working here for a decade.
+  cefr: C1
+syntax.cleft_sentences.emphasis:
+  description: Utiliser des phrases clivées ('It is... that...', 'What... is...') pour mettre en évidence
+    une partie spécifique de la phrase.
+  example: It was the traffic that made me late, not my alarm clock.
+  cefr: C1
+syntax.conditionals.mixed:
+  description: Former des phrases conditionnelles mixtes qui combinent une condition passée avec un résultat
+    présent, ou vice-versa.
+  example: If I had taken that job, I would be living in New York now.
+  cefr: C1
+syntax.inversion.negative_adverbials:
+  description: Utiliser l'inversion sujet-verbe après des adverbes négatifs ou restrictifs en début de
+    phrase pour un effet d'emphase.
+  example: Never have I seen such a beautiful sunset.
+  cefr: C1
+syntax.participle_clauses.reducing_clauses:
+  description: Utiliser des propositions participiales (avec '-ing' ou le participe passé) pour rendre
+    le discours plus concis et élégant.
+  example: Feeling tired, she went to bed early.
+  cefr: C1
+lexicon_semantics.collocations.advanced:
+  description: Maîtriser des collocations moins courantes et plus spécifiques à certains domaines (e.g.,
+    'inclement weather', 'vested interest').
+  example: The event was cancelled due to inclement weather.
+  cefr: C1
+lexicon_semantics.connotation.word_choice:
+  description: Choisir des mots en fonction de leur connotation (positive, négative, neutre) pour exprimer
+    des nuances précises.
+  example: He is very determined, but some might call him stubborn.
+  cefr: C1
+lexicon_semantics.idioms.abstract:
+  description: Comprendre et utiliser des expressions idiomatiques plus abstraites ou culturelles.
+  example: That's a whole new ball game.
+  cefr: C1
+lexicon_semantics.phrasal_verbs.register:
+  description: Distinguer le registre des verbes à particule (souvent informels) et apprendre leurs équivalents
+    plus formels en un seul mot.
+  example: We need to put off the meeting. (informal) / We need to postpone the meeting. (formal)
+  cefr: C1
+pragmatics.understatement.british_style:
+  description: Comprendre et utiliser la litote ('understatement'), une caractéristique de la communication
+    britannique, pour minimiser l'importance de quelque chose.
+  example: '''It''s a bit chilly'' when it''s freezing cold.'
+  cefr: C1
+discourse.markers.structuring_arguments:
+  description: Utiliser des marqueurs discursifs avancés pour structurer un argument de manière logique
+    et cohérente ('Furthermore', 'In contrast', 'To conclude').
+  example: Furthermore, the evidence suggests a different conclusion.
+  cefr: C1
+discourse.register.formal_writing:
+  description: Adapter son style d'écriture à un contexte formel en évitant les contractions, le langage
+    familier et en utilisant des structures de phrases complexes.
+  example: It is imperative that we consider all available options.
+  cefr: C1
+phonology.intonation.attitudinal:
+  description: Utiliser l'intonation pour exprimer des attitudes subtiles comme le sarcasme, l'enthousiasme
+    ou le doute, au-delà du sens littéral des mots.
+  example: '''That''s a brilliant idea.'' (said with flat intonation to mean the opposite)'
+  cefr: C2
+morphology.subjunctive.formal_use:
+  description: Reconnaître et utiliser le subjonctif (base verbale) dans des contextes formels après des
+    verbes de suggestion, de demande ou d'importance.
+  example: The committee recommended that he be given the award.
+  cefr: C2
+syntax.ellipsis.omitting_words:
+  description: Utiliser l'ellipse (omission de mots) de manière appropriée dans la parole et l'écrit pour
+    éviter la répétition et créer un style plus fluide.
+  example: Some people like tea, others coffee.
+  cefr: C2
+syntax.inversion.conditionals:
+  description: Utiliser l'inversion dans les phrases conditionnelles formelles en omettant 'if' ('Had
+    I known...', 'Were you to...', 'Should you...').
+  example: Had I known you were coming, I would have baked a cake.
+  cefr: C2
+lexicon_semantics.false_friends.subtle:
+  description: Maîtriser les faux-amis les plus subtils et leurs contextes d'usage, qui peuvent induire
+    en erreur même les locuteurs avancés.
+  example: He's a very sympathetic character. (meaning 'likeable', not 'compatissant')
+  cefr: C2
+lexicon_semantics.idioms.literary_historical:
+  description: Comprendre des expressions idiomatiques ayant des origines littéraires, bibliques ou historiques.
+  example: It was a Catch-22 situation.
+  cefr: C2
+lexicon_semantics.puns_wordplay.understanding_humour:
+  description: Reconnaître et apprécier les jeux de mots et les calembours, qui sont une facette importante
+    de l'humour britannique.
+  example: A bicycle can't stand on its own because it is two-tired.
+  cefr: C2
+pragmatics.implicature.reading_between_lines:
+  description: Développer la capacité à comprendre ce qui est sous-entendu mais non dit explicitement
+    dans une conversation.
+  example: 'A: ''Are you going to Mark''s party?'' B: ''Well, I have to work early tomorrow.'' (Implication:
+    No)'
+  cefr: C2
+discourse.cohesion.advanced_devices:
+  description: Utiliser des procédés de cohésion avancés (substitution, référence, anaphore) pour créer
+    des textes complexes et élégants.
+  example: He wanted to win; to do so would be the culmination of his career.
+  cefr: C2
+discourse.rhetorical_devices.persuasion:
+  description: Reconnaître et utiliser des figures de style (métaphores, questions rhétoriques, parallélisme)
+    pour la persuasion.
+  example: To err is human; to forgive, divine.
+  cefr: C2

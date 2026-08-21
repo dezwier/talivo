@@ -16,6 +16,7 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
     this.isRead = false,
     this.dimWhenRead = true,
     this.showReadCheck = false,
+    this.backgroundColor,
   });
 
   final VoidCallback onTap;
@@ -33,6 +34,7 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
   final bool dimWhenRead;
   /// When true, a Talivo-green check is shown for read articles.
   final bool showReadCheck;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +49,7 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
     return Material(
       color: isSelected
           ? colorScheme.primaryContainer.withValues(alpha: 0.14)
-          : colorScheme.surface,
+          : (backgroundColor ?? colorScheme.surface),
       child: InkWell(
         onTap: onTap,
         child: Padding(

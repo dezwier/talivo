@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/concept_drawer/concept_image_widget.dart';
 import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_item.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
 import 'package:archipelago/src/utils/html_entity_decoder.dart';
 
 class GrammarLemmaCarousel extends StatelessWidget {
@@ -22,9 +23,27 @@ class GrammarLemmaCarousel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      return const SizedBox(
+      return SizedBox(
         height: 202,
-        child: Center(child: CircularProgressIndicator()),
+        child: LearnPulsingPlaceholder(
+          builder: (context, fill) {
+            return ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Padding(
+                    padding: EdgeInsets.only(right: i == 2 ? 0 : 10),
+                    child: learnPlaceholderBone(
+                      fill,
+                      width: 148,
+                      height: 202,
+                      radius: 12,
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       );
     }
     if (lemmas.isEmpty) {

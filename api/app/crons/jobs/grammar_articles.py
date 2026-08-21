@@ -16,6 +16,7 @@ Options:
   --pairs      Only these pair stems (e.g. en-it).
   --native     Only pairs with this native language code.
   --learning   Only pairs with this learning language code.
+  --max        Max articles to write this run (default 50; 0 = unlimited).
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from collections import Counter
 from typing import Any, Optional
 from urllib.parse import urlparse
 
@@ -38,9 +40,12 @@ from app.services.grammar_catalog_service.pair import (
     GrammarPair,
     filter_catalog_pairs,
     list_catalog_pairs,
+    normalize_max_per_run,
     parse_grammar_pair_stem,
     rank_pairs_by_busyness,
+    DEFAULT_MAX_PER_RUN,
 )
+from app.services.grammar_catalog_service.yaml_io import CEFR_LEVELS
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import (
     get_gemini_grammar_article_model,
@@ -48,6 +53,8 @@ from app.services.platform_config import (
 )
 
 logger = logging.getLogger(__name__)
+_CEFR_ORDER = {level: i for i, level in enumerate(CEFR_LEVELS)}
+_DEFAULT_MAX_PER_RUN = DEFAULT_MAX_PER_RUN
 
 
 def _db_target_line(database_url: str) -> str:
@@ -142,15 +149,63 @@ def _fetch_features(
 
     pair_order = {p.stem: i for i, p in enumerate(pairs)}
 
-    def sort_key(f: dict[str, Any]) -> tuple[int, int, int, str]:
+    def sort_key(f: dict[str, Any]) -> tuple[int, int, int, int, str]:
         stem = f"{f['native_language_code']}-{f['learning_language_code']}"
         step = f["step"]
-        # Within a pair: lower curriculum step first; missing step last.
+        # CEFR band first (A1…C2), then busiest pair, then lower step; missing last.
         has_step = 0 if step is None else 1
-        return (pair_order.get(stem, 10**9), -has_step, step or 0, f["name"])
+        return (
+            _CEFR_ORDER.get(str(f["cefr"] or "").strip().upper(), 99),
+            pair_order.get(stem, 10**9),
+            -has_step,
+            step or 0,
+            f["name"],
+        )
 
     features.sort(key=sort_key)
     return features
+
+
+def _pair_stem(feat: dict[str, Any]) -> str:
+    return f"{feat['native_language_code']}-{feat['learning_language_code']}"
+
+
+def _is_candidate(feat: dict[str, Any], *, overwrite: bool) -> bool:
+    if overwrite:
+        return True
+    return not bool(str(feat.get("text") or "").strip())
+
+
+def _planned_count(candidate_count: int, max_features: int | None, max_pairs: int | None) -> int:
+    n = candidate_count
+    if max_features is not None:
+        n = min(n, max_features)
+    if max_pairs is not None:
+        n = min(n, max_pairs)
+    return n
+
+
+def _queue_combo_lines(features: list[dict[str, Any]]) -> list[str]:
+    """One line per CEFR band: pair counts for that level (generation order)."""
+    combo: Counter[tuple[str, str]] = Counter()
+    pair_order: list[str] = []
+    seen_pairs: set[str] = set()
+    extra_cefr: list[str] = []
+    for feat in features:
+        cefr = str(feat.get("cefr") or "").strip().upper() or "?"
+        stem = _pair_stem(feat)
+        combo[(cefr, stem)] += 1
+        if stem not in seen_pairs:
+            seen_pairs.add(stem)
+            pair_order.append(stem)
+        if cefr not in _CEFR_ORDER and cefr not in extra_cefr:
+            extra_cefr.append(cefr)
+    lines: list[str] = []
+    for cefr in list(CEFR_LEVELS) + extra_cefr:
+        parts = [f"{stem} ({combo[(cefr, stem)]})" for stem in pair_order if combo[(cefr, stem)]]
+        if parts:
+            lines.append(f"{cefr}: {', '.join(parts)}")
+    return lines
 
 
 def _validate_llm_output(llm_data: object) -> Optional[tuple[str, str, str]]:
@@ -207,60 +262,49 @@ def run(
 
     print(f"Using model: {model_name}", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
-    print(
-        f"Catalog pairs: {', '.join(p.stem for p in selected)} ({len(selected)})",
-        flush=True,
-    )
 
     features = _fetch_features(session, pairs=selected)
     if not features:
         print("No grammar_catalog features found (after grouping). Nothing to do.", flush=True)
         return
 
-    print(f"Features to process: {len(features)}", flush=True)
-    print("", flush=True)
+    candidates = [f for f in features if _is_candidate(f, overwrite=overwrite)]
+    already_present = len(features) - len(candidates)
+    if not candidates:
+        print(
+            f"Candidates: 0 missing articles (already present={already_present}). Nothing to do.",
+            flush=True,
+        )
+        return
+
+    queue = candidates if max_features is None else candidates[:max_features]
+    will_do = _planned_count(len(candidates), max_features, max_pairs)
+    extra = f" (already present={already_present})" if already_present else ""
+    print(f"Candidates: {len(candidates)} missing articles; will generate {will_do}{extra}", flush=True)
+    for line in _queue_combo_lines(candidates[:will_do]):
+        print(line, flush=True)
 
     lang_name_cache: dict[str, str] = {}
-
     total_generated = 0
-    total_skipped = 0
     total_failed = 0
     generated_in_run = 0
 
-    for idx, feat in enumerate(features, start=1):
-        if max_features is not None and idx > max_features:
-            break
-
+    for feat in queue:
         t_code = feat["learning_language_code"]
         n_code = feat["native_language_code"]
         t_name = _language_name(session, t_code, lang_name_cache)
         n_name = _language_name(session, n_code, lang_name_cache)
         cefr = feat["cefr"]
         step = feat["step"]
-        occurrences = feat["occurrences"]
-
-        print(
-            f"── [{idx}/{len(features)}] Feature id={feat['id']} | {feat['name']!r} "
-            f"| pair={n_code}-{t_code} (N={n_name}, T={t_name}) "
-            f"| step={step} | occurrences={occurrences} | CEFR={cefr} ──",
-            flush=True,
-        )
+        stem = _pair_stem(feat)
 
         catalog = session.get(GrammarCatalog, feat["id"])
         if catalog is None:
             total_failed += 1
-            print("  ERROR catalog row missing", flush=True)
-            print("", flush=True)
+            print(f"ERROR {stem} {cefr} step={step} {feat['name']} catalog row missing", flush=True)
             continue
 
-        has_article = catalog_has_article(catalog)
-        if overwrite:
-            has_article = False
-
-        if has_article:
-            total_skipped += 1
-            print("  SKIP (already exists)", flush=True)
-            print("", flush=True)
+        if catalog_has_article(catalog) and not overwrite:
             continue
 
         prompt = f"""Language T (full name): {t_name}
@@ -287,15 +331,13 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
             )
         except Exception as e:
             total_failed += 1
-            print(f"  ERROR Gemini failed: {e}", flush=True)
-            print("", flush=True)
+            print(f"ERROR {stem} {cefr} step={step} {feat['name']} Gemini failed: {e}", flush=True)
             continue
 
         validated = _validate_llm_output(llm_data)
         if validated is None:
             total_failed += 1
-            print("  ERROR invalid JSON output", flush=True)
-            print("", flush=True)
+            print(f"ERROR {stem} {cefr} step={step} {feat['name']} invalid JSON output", flush=True)
             continue
 
         desc, text, feature_title = validated
@@ -309,27 +351,21 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
         except Exception as e:
             session.rollback()
             total_failed += 1
-            print(f"  ERROR DB insert failed: {e}", flush=True)
-            print("", flush=True)
+            print(f"ERROR {stem} {cefr} step={step} {feat['name']} DB insert failed: {e}", flush=True)
             continue
 
         total_generated += 1
         generated_in_run += 1
         print(
-            f"  OK generated | tokens={usage.get('total_tokens', 0)} "
-            f"cost=${usage.get('cost_usd', 0):.6f}",
+            f"OK [{generated_in_run}/{will_do}] {stem} {cefr} step={step} {feat['name']} "
+            f"tokens={usage.get('total_tokens', 0)} cost=${usage.get('cost_usd', 0):.6f}",
             flush=True,
         )
-        print("", flush=True)
 
         if max_pairs is not None and generated_in_run >= max_pairs:
             break
 
-    print(
-        "Done. "
-        f"generated={total_generated}, skipped={total_skipped}, failed={total_failed}",
-        flush=True,
-    )
+    print(f"Done. generated={total_generated}, failed={total_failed}", flush=True)
 
 
 def run_articles_job(
@@ -340,7 +376,7 @@ def run_articles_job(
     learning: str | None = None,
     model_name: str | None = None,
     max_features: int | None = None,
-    max_pairs: int | None = None,
+    max_pairs: int | None = 50,
 ) -> int:
     if pairs is not None and len(pairs) == 0:
         print("ERROR: pairs list must be non-empty when provided", file=sys.stderr)
@@ -363,7 +399,7 @@ def run_articles_job(
             learning=learning.strip().lower() if learning else None,
             model_name=m,
             max_features=max_features,
-            max_pairs=max_pairs,
+            max_pairs=normalize_max_per_run(max_pairs),
         )
     return 0
 
@@ -399,13 +435,16 @@ def main() -> int:
         "--max-features",
         type=int,
         default=None,
-        help="Stop after processing N features (for validation/testing). Default: all.",
+        help="Stop after considering N missing-article candidates. Default: all.",
     )
     parser.add_argument(
+        "--max",
         "--max-pairs",
+        dest="max_pairs",
         type=int,
-        default=None,
-        help="Stop after generating N articles total (for validation/testing). Default: unlimited.",
+        default=_DEFAULT_MAX_PER_RUN,
+        metavar="N",
+        help="Max articles to write this run (default 50; 0 = unlimited).",
     )
     args = parser.parse_args()
 

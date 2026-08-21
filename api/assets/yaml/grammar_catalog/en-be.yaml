@@ -1,0 +1,477 @@
+introduction.script.cyrillic_alphabet:
+  description: Learning the 32 letters of the Belarusian Cyrillic alphabet, noting similarities and key
+    differences with the Latin alphabet.
+  example: Беларускі алфавіт мае 32 літары. (The Belarusian alphabet has 32 letters.)
+  cefr: A1
+phonology.consonants.hard_vs_soft:
+  description: Distinguishing between 'hard' and 'soft' (palatalised) consonants, a crucial feature that
+    changes word meanings.
+  example: Кут (corner) / Куць (to forge).
+  cefr: A1
+phonology.pronunciation.voicing_devoicing:
+  description: Voiced consonants at the end of a word are pronounced as their unvoiced counterparts, unlike
+    in English.
+  example: Хлеб (bread) is pronounced [хлеп].
+  cefr: A1
+phonology.vowels.the_vowel_y:
+  description: Producing the vowel 'ы', which has no direct equivalent in English and is pronounced with
+    the tongue pulled back.
+  example: Мы былі ў горадзе. (We were in the city.)
+  cefr: A1
+orthography.spelling.dzekanne_tsekanne:
+  description: Pronouncing 'д' and 'т' as 'дз' [dz] and 'ц' [ts] before soft vowels, a hallmark of Belarusian
+    pronunciation.
+  example: Дзеці ідуць у школу. (The children are going to school.)
+  cefr: A1
+orthography.spelling.letter_u_short:
+  description: Recognising and using the unique Belarusian letter 'ў' (non-syllabic u), which sounds like
+    the 'w' in 'wow'.
+  example: Ён пайшоў дадому. (He went home.)
+  cefr: A1
+morphology.cases.accusative_direct_object:
+  description: Using the accusative case to mark the direct object of a verb, the thing being acted upon.
+  example: Я бачу машыну. (I see the car.)
+  cefr: A1
+morphology.cases.nominative_subject:
+  description: Using the nominative case for the subject of a sentence, which is the dictionary form of
+    a noun.
+  example: Настаўнік працуе ў школе. (The teacher works at the school.)
+  cefr: A1
+morphology.cases.prepositional_location:
+  description: Using the prepositional (or locative) case with prepositions like 'у' (in) and 'на' (on)
+    to talk about location.
+  example: Кніга ляжыць на стале. (The book is lying on the table.)
+  cefr: A1
+morphology.nouns.grammatical_gender:
+  description: Nouns have one of three genders (masculine, feminine, neuter) which affects other words,
+    unlike English's natural gender.
+  example: Мой брат (my brother), мая сястра (my sister), маё акно (my window).
+  cefr: A1
+morphology.nouns.no_articles:
+  description: Belarusian does not use articles like 'a/an' or 'the'. The meaning is determined by context.
+  example: Гэта стол. (This is [a] table.)
+  cefr: A1
+morphology.pronouns.personal:
+  description: Using the personal pronouns for 'I', 'you', 'he', 'she', 'it', 'we', 'they'.
+  example: Я чытаю, а яны пішуць. (I am reading, and they are writing.)
+  cefr: A1
+morphology.verbs.present_tense_be:
+  description: The verb 'to be' (быць) is usually omitted in the present tense, similar to a verbless
+    sentence.
+  example: Яна студэнтка. (She [is] a student.)
+  cefr: A1
+morphology.verbs.present_tense_conjugation:
+  description: Conjugating regular verbs in the present tense according to the person and number of the
+    subject.
+  example: Я жыву, ты жывеш, ён жыве. (I live, you live, he lives.)
+  cefr: A1
+syntax.negation.simple_negation_ne:
+  description: Forming negative sentences by placing the particle 'не' directly before the verb, without
+    an auxiliary like 'do'.
+  example: Я не разумею. (I do not understand.)
+  cefr: A1
+syntax.possession.u_miane_yosts:
+  description: Expressing possession with the structure 'У + [owner in genitive] + ёсць + [thing]', literally
+    'At me there is...'.
+  example: У мяне ёсць кот. (I have a cat.)
+  cefr: A1
+syntax.questions.intonation:
+  description: Turning a statement into a yes/no question by using a rising intonation at the end of the
+    sentence.
+  example: Ты гаворыш па-беларуску? (Do you speak Belarusian?)
+  cefr: A1
+syntax.word_order.basic_svo:
+  description: While word order is flexible, the most neutral and common structure for a statement is
+    Subject-Verb-Object (SVO).
+  example: Хлопчык чытае кнігу. (The boy is reading a book.)
+  cefr: A1
+pragmatics.address.ty_vs_vy:
+  description: Distinguishing between the informal 'ты' (you) and the formal/plural 'вы' (you), a key
+    social distinction.
+  example: Як ты? (How are you? - informal) / Як Вы? (How are you? - formal)
+  cefr: A1
+phonology.stress.unpredictable_stress:
+  description: Recognising that word stress is not fixed and can fall on any syllable, changing the pronunciation
+    of vowels.
+  example: За́мак (castle) vs. замо́к (lock).
+  cefr: A2
+orthography.spelling.vowel_reduction_akannie:
+  description: Understanding 'akannie', the rule where unstressed 'о' and 'э' are pronounced and often
+    written as 'а'.
+  example: Малако (milk) is pronounced [малако], not [молоко].
+  cefr: A2
+morphology.adjectives.agreement_nominative:
+  description: Making adjectives agree in gender, number, and case with the nouns they describe.
+  example: добры дзень (good day), добрая кава (good coffee), добрае надвор'е (good weather).
+  cefr: A2
+morphology.cases.dative_indirect_object:
+  description: Using the dative case to mark the indirect object, the recipient of an action, often translated
+    with 'to'.
+  example: Я даю кнігу сястры. (I am giving the book to my sister.)
+  cefr: A2
+morphology.cases.genitive_negation_niama:
+  description: Using the genitive case after 'няма' (there isn't/aren't) to express absence.
+  example: Тут няма хлеба. (There is no bread here.)
+  cefr: A2
+morphology.cases.genitive_possession:
+  description: Using the genitive case to show possession, similar to 'of' or 's' in English.
+  example: Гэта дом майго брата. (This is my brother's house.)
+  cefr: A2
+morphology.cases.instrumental_with_by:
+  description: Using the instrumental case to indicate the tool or means by which an action is done, translated
+    as 'with' or 'by'.
+  example: Яна піша алоўкам. (She is writing with a pencil.)
+  cefr: A2
+morphology.nouns.plural_cases_basic:
+  description: Applying case endings to plural nouns, focusing on the accusative and prepositional cases.
+  example: Я бачу студэнтаў. (I see the students.)
+  cefr: A2
+morphology.nouns.plural_nominative:
+  description: Forming the plural of nouns in the nominative case, noting the different endings for each
+    gender.
+  example: сталы (tables), кнігі (books), вокны (windows).
+  cefr: A2
+morphology.pronouns.possessive:
+  description: Using possessive pronouns (my, your, his, her, etc.) and making them agree with the noun
+    they modify.
+  example: Гэта мая машына. (This is my car.)
+  cefr: A2
+morphology.verbs.aspect_intro:
+  description: 'Verbs come in pairs: imperfective for ongoing or repeated actions, and perfective for
+    completed, one-off actions.'
+  example: Я чытаў кнігу (I was reading) / Я прачытаў кнігу (I read/finished the book).
+  cefr: A2
+morphology.verbs.future_imperfective:
+  description: Forming the future tense for ongoing or repeated actions using the future of 'быць' (to
+    be) plus the infinitive.
+  example: Я буду чытаць. (I will be reading.)
+  cefr: A2
+morphology.verbs.future_perfective:
+  description: Forming the future tense for completed actions by conjugating the perfective verb as if
+    it were in the present tense.
+  example: Я прачытаю. (I will read [and finish it].)
+  cefr: A2
+morphology.verbs.past_tense:
+  description: Forming the past tense, which agrees with the subject in gender (in the singular) and number,
+    not person.
+  example: Ён чытаў, яна чытала, яно чытала, яны чыталі. (He read, she read, it read, they read.)
+  cefr: A2
+syntax.conjunctions.i_a_ale:
+  description: Distinguishing between the conjunctions 'і' (and, joining similar ideas), 'а' (and/but,
+    for contrast), and 'але' (but, for contradiction).
+  example: Я люблю чай, а яна любіць каву. (I like tea, and she likes coffee.)
+  cefr: A2
+syntax.questions.interrogative_words:
+  description: Asking information questions using interrogative words like хто (who), што (what), дзе
+    (where), and калі (when).
+  example: Дзе знаходзіцца вакзал? (Where is the train station?)
+  cefr: A2
+lexicon_semantics.motion_verbs.idti_khodit:
+  description: 'Differentiating basic verbs of motion: ''ісці'' for unidirectional movement and ''хадзіць''
+    for multidirectional or habitual movement.'
+  example: Я іду ў краму. (I am going to the shop now.) / Я хаджу ў краму кожны дзень. (I go to the shop
+    every day.)
+  cefr: A2
+lexicon_semantics.numbers.cardinal_1_to_100:
+  description: Learning to count with cardinal numbers and understanding how they interact with nouns.
+  example: У мяне дваццаць адна кніга. (I have twenty-one books.)
+  cefr: A2
+pragmatics.greetings.time_of_day:
+  description: Using appropriate greetings for the time of day, such as 'Добрай раніцы' (Good morning)
+    and 'Добры вечар' (Good evening).
+  example: Добры вечар, спадар Пятро! (Good evening, Mr Piatro!)
+  cefr: A2
+discourse.topic_comment.word_order:
+  description: Understanding how word order can shift to place the 'topic' (old information) first and
+    the 'comment' (new information) last.
+  example: Кнігу чытае хлопчык. (It's the boy who is reading the book.)
+  cefr: A2
+morphology.adjectives.comparative:
+  description: Forming comparative adjectives to mean 'more ...', using suffixes or the word 'больш'.
+  example: Гэты дом большы за той. (This house is bigger than that one.)
+  cefr: B1
+morphology.adjectives.full_declension:
+  description: Declining adjectives through all six cases in singular and plural, ensuring they agree
+    with their nouns.
+  example: Я размаўляю з новым сябрам. (I am talking with a new friend.)
+  cefr: B1
+morphology.adjectives.superlative:
+  description: Forming superlative adjectives to mean 'the most ...', using the prefix 'най-' and a suffix.
+  example: Гэта самая цікавая кніга. (This is the most interesting book.)
+  cefr: B1
+morphology.gerunds.imperfective:
+  description: Using imperfective verbal adverbs (gerunds) to describe a simultaneous background action,
+    similar to '-ing' in English.
+  example: Чытаючы кнігу, яна піла каву. (While reading the book, she drank coffee.)
+  cefr: B1
+morphology.numbers.declension:
+  description: Declining cardinal numbers when they are used with nouns in different cases.
+  example: Я размаўляў з двума сябрамі. (I was talking with two friends.)
+  cefr: B1
+morphology.participles.active_past:
+  description: Forming and using past active participles to describe who performed a past action.
+  example: Студэнт, які напісаў тэст, атрымаў добрую адзнаку. (The student who wrote the test got a good
+    mark.)
+  cefr: B1
+morphology.participles.active_present:
+  description: Forming and using present active participles, which act like adjectives describing an ongoing
+    action (e.g., 'the reading boy').
+  example: Я бачу хлопчыка, які чытае кнігу. (I see a boy who is reading a book.)
+  cefr: B1
+morphology.pronouns.demonstrative_declension:
+  description: Declining demonstrative pronouns like 'гэты' (this) and 'той' (that) through all cases.
+  example: Я не бачыў гэтага фільма. (I haven't seen this film.)
+  cefr: B1
+morphology.verbs.aspect_pairs:
+  description: Recognising and using common imperfective/perfective verb pairs, which are often formed
+    with prefixes.
+  example: пісаць / напісаць (to write), рабіць / зрабіць (to do/make).
+  cefr: B1
+morphology.verbs.imperative_mood:
+  description: Forming commands and requests using the imperative mood for both 'ты' and 'вы' forms.
+  example: Чытай! (Read! - informal) / Чытайце! (Read! - formal/plural)
+  cefr: B1
+morphology.verbs.reflexive_verbs_sia:
+  description: Using reflexive verbs ending in '-ся' to describe actions done to oneself, or for reciprocal
+    or passive meanings.
+  example: Я мыюся кожную раніцу. (I wash myself every morning.)
+  cefr: B1
+syntax.clauses.relative_yaki:
+  description: Using the relative pronoun 'які' (which/who/that) to introduce clauses that describe a
+    noun.
+  example: Гэта кніга, якую я купіў учора. (This is the book that I bought yesterday.)
+  cefr: B1
+syntax.clauses.subordinate_shto:
+  description: Connecting clauses with 'што' (that) to report speech, thoughts, or facts.
+  example: Яна сказала, што прыйдзе заўтра. (She said that she would come tomorrow.)
+  cefr: B1
+syntax.conditionals.if_clauses_kali:
+  description: Forming real conditional sentences using 'калі' (if) to talk about possible situations
+    and their consequences.
+  example: Калі будзе добрае надвор'е, мы пойдзем гуляць. (If the weather is good, we will go for a walk.)
+  cefr: B1
+syntax.purpose.clauses_with_kab:
+  description: Expressing purpose using 'каб' (in order to/so that), which requires the verb to be in
+    the past tense form.
+  example: Я працую, каб зарабіць грошы. (I work in order to earn money.)
+  cefr: B1
+lexicon_semantics.knowledge.vedats_vs_znats:
+  description: Distinguishing between 'ведаць' (to know a fact, to know about something) and 'знаць' (to
+    know a person, to be familiar with).
+  example: Я ведаю, што ён тут. (I know that he is here.) / Я знаю гэтага чалавека. (I know this person.)
+  cefr: B1
+lexicon_semantics.motion_verbs.prefixed:
+  description: Adding prefixes to verbs of motion to specify direction (e.g., in, out, up, down, away).
+  example: увайсці (to enter), выйсці (to exit), прыйсці (to arrive).
+  cefr: B1
+discourse.particles.emphasis_zh_zha:
+  description: Using the particle 'ж' (or 'жа' after a consonant) to add emphasis, contrast, or insistence.
+  example: Я ж табе казаў! (But I told you!)
+  cefr: B1
+phonology.intonation.emotional_coloring:
+  description: Recognising how subtle changes in intonation can convey emotions like surprise, doubt,
+    or enthusiasm.
+  example: Няўжо? (Really? / You don't say!)
+  cefr: B2
+orthography.spelling.apostrophe_and_soft_sign:
+  description: Distinguishing the functions of the apostrophe (separates prefix from soft vowel) and the
+    soft sign (palatalises consonant).
+  example: аб'ява (announcement) vs. соль (salt).
+  cefr: B2
+morphology.adjectives.short_forms:
+  description: Using the short, predicative forms of adjectives, which are common in formal or literary
+    styles.
+  example: Дзень быў ясен. (The day was clear.)
+  cefr: B2
+morphology.gerunds.perfective:
+  description: Using perfective verbal adverbs (gerunds) to describe a completed action that precedes
+    the main verb's action.
+  example: Прачытаўшы ліст, ён адразу патэлефанаваў. (Having read the letter, he immediately called.)
+  cefr: B2
+morphology.nouns.animate_accusative:
+  description: For masculine animate nouns, the accusative case form is the same as the genitive, unlike
+    for inanimate nouns.
+  example: Я бачу стол (I see a table) vs. Я бачу брата (I see a brother).
+  cefr: B2
+morphology.numbers.collective:
+  description: Using collective numerals like 'двое' (a group of two), 'трое' (a group of three) with
+    mixed-gender groups or certain nouns.
+  example: У пакоі было трое дзяцей. (There were three children in the room.)
+  cefr: B2
+morphology.participles.passive_past:
+  description: Forming and using past passive participles to describe something that has had an action
+    done to it (e.g., 'a written letter').
+  example: Гэта кніга, напісаная маім любімым аўтарам. (This is a book written by my favourite author.)
+  cefr: B2
+morphology.participles.passive_present:
+  description: Forming and using present passive participles to describe an object undergoing an action
+    (e.g., 'the book being read').
+  example: Праблема, якая абмяркоўваецца, вельмі важная. (The problem being discussed is very important.)
+  cefr: B2
+morphology.verbs.aspect_nuances:
+  description: Understanding subtle differences in aspect usage, such as the imperfective for process/attempt
+    vs. the perfective for result.
+  example: Ён здаваў экзамен (he was taking the exam) vs. Ён здаў экзамен (he passed the exam).
+  cefr: B2
+syntax.impersonal.constructions_treba_mozhna:
+  description: Using impersonal constructions with adverbs like 'трэба' (it is necessary) and 'можна'
+    (it is possible), often with a dative object.
+  example: Мне трэба ісці. (I need to go.)
+  cefr: B2
+syntax.mood.subjunctive_b_by:
+  description: Forming hypothetical or conditional sentences ('would') using the particle 'б' or 'бы'
+    with the past tense.
+  example: Я хацеў бы купіць гэту кнігу. (I would like to buy this book.)
+  cefr: B2
+syntax.negation.double_negatives:
+  description: Using double or multiple negatives in a sentence, which is standard grammar and reinforces
+    the negation, unlike in English.
+  example: Я ніколі нічога не казаў. (I never said anything.)
+  cefr: B2
+syntax.reported_speech.indirect_questions:
+  description: Reporting questions indirectly, keeping the original question word but using statement
+    word order.
+  example: Ён спытаў, дзе я жыву. (He asked where I live.)
+  cefr: B2
+syntax.word_order.inversion_for_emphasis:
+  description: Intentionally changing standard word order to emphasise a particular part of the sentence.
+  example: Менавіта яго я бачыў учора. (It was him that I saw yesterday.)
+  cefr: B2
+lexicon_semantics.idioms.common_phrases:
+  description: Understanding and using common idiomatic expressions whose meanings are not literal.
+  example: Ён варон лічыць. (He is counting crows. / He is daydreaming.)
+  cefr: B2
+lexicon_semantics.time.telling_time:
+  description: Telling time using constructions that differ significantly from English, often involving
+    ordinal numbers and the genitive case.
+  example: Зараз чвэрць на пятую. (It's a quarter past four.)
+  cefr: B2
+pragmatics.opinions.expressing_agreement:
+  description: Using various phrases to express agreement, disagreement, and opinions politely.
+  example: На маю думку, гэта добрая ідэя. (In my opinion, this is a good idea.)
+  cefr: B2
+discourse.connectors.logical_relations:
+  description: Using discourse connectors to structure arguments, such as 'па-першае' (firstly), 'акрамя
+    таго' (moreover), 'такім чынам' (thus).
+  example: З аднаго боку, гэта праўда. (On the one hand, it's true.)
+  cefr: B2
+morphology.nouns.diminutives_augmentatives:
+  description: Using a wide range of suffixes to form diminutives (expressing smallness or affection)
+    and augmentatives (expressing largeness).
+  example: стол (table) -> столік (little table); дом (house) -> даміна (huge house).
+  cefr: C1
+morphology.nouns.vocative_case_traces:
+  description: Recognising traces of the vocative case used for direct address, especially in traditional
+    or literary contexts.
+  example: Ой, сынку! (Oh, my son!)
+  cefr: C1
+morphology.participles.clauses:
+  description: Replacing relative clauses with more concise participial phrases, a common feature of formal
+    and written language.
+  example: Кніга, напісаная аўтарам, стала папулярнай. (The book, written by the author, became popular.)
+  cefr: C1
+morphology.verbs.iterative_aspect:
+  description: Recognising a sub-type of imperfective aspect used for repeated, habitual actions in the
+    past, often with specific suffixes.
+  example: Раней я хадзіў туды. (I used to go there.)
+  cefr: C1
+syntax.clauses.concessive_khots:
+  description: Constructing concessive clauses with 'хоць' (although/even though) to express contrast.
+  example: Хоць ішоў дождж, мы пайшлі гуляць. (Although it was raining, we went for a walk.)
+  cefr: C1
+syntax.comparison.chem_tym:
+  description: Using the 'чым..., тым...' construction to express 'the more..., the more...'.
+  example: Чым больш ты чытаеш, тым больш ведаеш. (The more you read, the more you know.)
+  cefr: C1
+syntax.ellipsis.omitting_verbs:
+  description: Understanding contexts where verbs, especially verbs of motion, can be omitted in colloquial
+    speech.
+  example: Я — у краму. (I'm off to the shop.)
+  cefr: C1
+syntax.voice.passive_constructions:
+  description: Forming the passive voice using either reflexive verbs in '-ся' or past passive participles.
+  example: Дом будуецца. (The house is being built.) / Дом быў пабудаваны. (The house was built.)
+  cefr: C1
+lexicon_semantics.collocations.verb_noun:
+  description: Mastering common verb-noun collocations that may not translate directly from English.
+  example: прымаць рашэнне (to make a decision, lit. 'to accept a decision').
+  cefr: C1
+lexicon_semantics.false_friends.internationalisms:
+  description: Identifying international words that have a different meaning or nuance in Belarusian compared
+    to English.
+  example: '''фамілія'' means surname, not family.'
+  cefr: C1
+lexicon_semantics.register.formal_vs_colloquial:
+  description: Distinguishing between words and phrases appropriate for formal, official contexts versus
+    informal, everyday conversation.
+  example: спадар (Mr. - formal) vs. мужчына (man - neutral/informal).
+  cefr: C1
+pragmatics.hedging.expressing_uncertainty:
+  description: Using words and phrases like 'магчыма', 'здаецца', 'напэўна' to soften statements and express
+    degrees of certainty.
+  example: Здаецца, ён мае рацыю. (It seems he is right.)
+  cefr: C1
+discourse.cohesion.anaphora_cataphora:
+  description: Analysing how pronouns and other referential devices link different parts of a text together.
+  example: Вось ён, мой новы дом. (Here it is, my new house.)
+  cefr: C1
+discourse.style.official_vs_literary:
+  description: Recognising the distinct grammatical and lexical features of different written styles,
+    such as bureaucratic or poetic language.
+  example: Згодна з вышэйпададзеным... (In accordance with the aforementioned... - official style).
+  cefr: C1
+phonology.intonation.irony_sarcasm:
+  description: Detecting irony and sarcasm through specific, often subtle, intonational contours that
+    contradict the literal meaning of words.
+  example: Ну, геніяльна проста! (Well, just brilliant! - can be ironic).
+  cefr: C2
+morphology.archaism.obsolete_forms:
+  description: Recognising archaic grammatical forms and vocabulary encountered in historical texts or
+    used for stylistic effect in modern literature.
+  example: Вочы (eyes) is the modern form of the dual вока.
+  cefr: C2
+morphology.exceptions.low_frequency_patterns:
+  description: Mastering rare and irregular declension and conjugation patterns found in a limited number
+    of words.
+  example: The plural of 'чалавек' (person) is 'людзі' (people).
+  cefr: C2
+syntax.complex_structures.literary_syntax:
+  description: Analysing and using highly complex sentence structures with multiple levels of subordination,
+    typical of classic literature.
+  example: Дом, вокны якога выходзілі ў сад, дзе спявалі птушкі, стаяў на ўзгорку. (The house, whose windows
+    looked out onto the garden where birds sang, stood on a hill.)
+  cefr: C2
+syntax.non_clausal.nominalization:
+  description: Using nominalisation (creating nouns from verbs or adjectives) to create dense, information-rich
+    phrases, common in academic and technical writing.
+  example: Выкананне плана з'яўляецца прыярытэтам. (The fulfillment of the plan is a priority.)
+  cefr: C2
+lexicon_semantics.connotations.cultural_historical:
+  description: Understanding the deep cultural and historical connotations of certain words and concepts
+    that are not apparent from their literal definitions.
+  example: Слова 'шляхта' мае багатую гістарычную канатацыю. (The word 'shliakhta' [nobility] has a rich
+    historical connotation.)
+  cefr: C2
+lexicon_semantics.wordplay.puns:
+  description: Recognising and appreciating puns and wordplay that rely on polysemy (multiple meanings)
+    or homophony (similar sounds).
+  example: Лепш сініца ў руках, чым журавель у небе. (A titmouse in the hand is better than a crane in
+    the sky. - a proverb)
+  cefr: C2
+pragmatics.implicature.reading_between_lines:
+  description: Inferring meaning that is not explicitly stated, based on context, cultural norms, and
+    shared knowledge.
+  example: — Ты пойдзеш на вечарыну? — У мяне заўтра экзамен. (— Are you going to the party? — I have
+    an exam tomorrow. [implying 'no'])
+  cefr: C2
+discourse.intertextuality.cultural_references:
+  description: Understanding allusions to Belarusian literature, history, folklore, and other cultural
+    products within a text.
+  example: Спасылкі на творы Быкава часта сустракаюцца ў сучаснай публіцыстыцы. (References to Bykaŭ's
+    works are often found in modern journalism.)
+  cefr: C2
+discourse.rhetoric.stylistic_devices:
+  description: Identifying and analysing rhetorical devices such as metaphor, metonymy, and hyperbole
+    in literary and publicistic texts.
+  example: Яго словы былі вострыя, як нож. (His words were sharp as a knife.)
+  cefr: C2

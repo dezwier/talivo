@@ -43,6 +43,7 @@ void main() {
             currentCefr: 'A1',
             onSelectedCefr: (cefr) => selected = cefr,
             onOpenFeature: (_) {},
+            onShowArticles: (_) {},
             onLockedTap: (_) {},
           ),
         ),
@@ -76,6 +77,7 @@ void main() {
             currentCefr: 'A1',
             onSelectedCefr: (_) {},
             onOpenFeature: (_) {},
+            onShowArticles: (_) {},
             onLockedTap: (_) {},
           ),
         ),
@@ -84,5 +86,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+  });
+
+  testWidgets('path card fills the viewport and fades the path edges',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final levels = buildCourseCefrLevels([
+      _feature(id: 1, cefr: 'A1'),
+      _feature(id: 2, cefr: 'A2'),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CourseCefrPathCard(
+            levels: levels,
+            selectedCefr: 'A1',
+            currentCefr: 'A1',
+            onSelectedCefr: (_) {},
+            onOpenFeature: (_) {},
+            onShowArticles: (_) {},
+            onLockedTap: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final card = tester.getSize(find.byType(CourseCefrPathCard));
+    expect(card.height, closeTo(800, 1));
+    expect(find.byType(ShaderMask), findsWidgets);
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
   });
 }

@@ -1,0 +1,490 @@
+phonology.consonants.ich_ach_laut:
+  description: 'Distinguishing between the two ''ch'' sounds: the soft ''ich-Laut'' (after front vowels)
+    and the hard ''ach-Laut'' (after back vowels).'
+  example: Ich spreche auch Deutsch.
+  cefr: A1
+phonology.vowels.front_rounded:
+  description: Pronouncing the rounded front vowels 'ü' and 'ö', which do not exist in English, by shaping
+    the lips for 'oo' while saying 'ee' or 'eh'.
+  example: Möchten Sie müde sein?
+  cefr: A1
+orthography.nouns.capitalisation:
+  description: All nouns are capitalised in German, unlike in English where only proper nouns are.
+  example: Der Hund und die Katze spielen im Garten.
+  cefr: A1
+orthography.special_characters.eszett:
+  description: Recognising and using the letter 'ß' (Eszett), which represents a voiceless 's' sound,
+    typically after a long vowel or diphthong.
+  example: Ich heiße Gruß.
+  cefr: A1
+morphology.articles.definite_accusative:
+  description: Using the definite articles 'den', 'die', 'das' for direct objects in the accusative case,
+    noting the change for masculine nouns.
+  example: Ich sehe den Mann.
+  cefr: A1
+morphology.articles.definite_nominative:
+  description: Using the definite articles 'der', 'die', 'das' for subjects in the nominative case.
+  example: Der Mann ist hier.
+  cefr: A1
+morphology.articles.indefinite_nominative_accusative:
+  description: Using indefinite articles 'ein/eine' in the nominative and 'einen/eine' in the accusative
+    case, which must agree with the noun's gender.
+  example: Ein Mann liest ein Buch.
+  cefr: A1
+morphology.nouns.grammatical_gender:
+  description: 'Recognising that every noun has a grammatical gender: masculine (der), feminine (die),
+    or neuter (das), which does not always follow natural gender.'
+  example: Der Tisch, die Lampe, das Buch.
+  cefr: A1
+morphology.nouns.plurals_common:
+  description: Forming plurals for common nouns, which follow several different patterns, unlike the more
+    regular '-s' in English.
+  example: ein Apfel, zwei Äpfel; ein Kind, zwei Kinder.
+  cefr: A1
+morphology.pronouns.formal_informal_you:
+  description: Using the formal 'Sie' and informal 'du' for 'you', a key social distinction absent in
+    modern English.
+  example: Sprechen Sie Englisch? / Sprichst du Englisch?
+  cefr: A1
+morphology.verbs.modal_verbs_present:
+  description: Using basic modal verbs like 'können' (can) and 'möchten' (would like), which alter their
+    stem vowel for singular pronouns.
+  example: Ich kann schwimmen.
+  cefr: A1
+morphology.verbs.present_tense_regular:
+  description: Conjugating regular verbs in the present tense by adding personal endings to the verb stem.
+  example: Ich lerne, du lernst, er lernt.
+  cefr: A1
+morphology.verbs.present_tense_sein_haben:
+  description: Conjugating the essential irregular verbs 'sein' (to be) and 'haben' (to have) in the present
+    tense.
+  example: Ich bin müde und habe Hunger.
+  cefr: A1
+syntax.negation.nicht:
+  description: Using 'nicht' to negate verbs or entire clauses, typically placed towards the end of the
+    clause, before the element it negates.
+  example: Ich komme heute nicht.
+  cefr: A1
+syntax.questions.w_questions:
+  description: Forming information questions with a question word (W-Wort) in first position, followed
+    immediately by the verb.
+  example: Wo wohnen Sie?
+  cefr: A1
+syntax.questions.yes_no:
+  description: Forming yes/no questions by placing the conjugated verb in the first position (V1).
+  example: Lernst du Deutsch?
+  cefr: A1
+syntax.word_order.v2_main_clause:
+  description: The conjugated verb is always the second element in a main declarative clause, regardless
+    of what element is in the first position.
+  example: Heute lerne ich Deutsch.
+  cefr: A1
+lexicon_semantics.prepositions.accusative_only:
+  description: Using prepositions that are always followed by the accusative case, such as 'für', 'durch',
+    and 'ohne'.
+  example: Das ist für dich.
+  cefr: A1
+lexicon_semantics.prepositions.dative_only:
+  description: Using prepositions that are always followed by the dative case, such as 'mit', 'nach',
+    and 'aus'.
+  example: Ich fahre mit dem Bus.
+  cefr: A1
+pragmatics.greetings.formal_informal:
+  description: Distinguishing between formal and informal greetings and farewells depending on the social
+    context.
+  example: Guten Tag, Herr Schmidt. / Hallo, Anna.
+  cefr: A1
+phonology.consonants.final_devoicing:
+  description: Pronouncing voiced final consonants like 'b', 'd', 'g' as their voiceless counterparts
+    'p', 't', 'k'.
+  example: Der Hund wird wie 'Hunt' ausgesprochen.
+  cefr: A2
+phonology.vowels.length_distinction:
+  description: Distinguishing between long and short vowels, which can change a word's meaning and is
+    often indicated by spelling.
+  example: Staat (state) vs. Stadt (city).
+  cefr: A2
+morphology.adjectives.declension_after_definite:
+  description: Declining adjectives after a definite article (weak declension), which mostly take an '-e'
+    or '-en' ending.
+  example: Ich sehe den großen Baum.
+  cefr: A2
+morphology.adjectives.predicative:
+  description: Adjectives used after verbs like 'sein' (to be) are not declined and have no ending, unlike
+    when they precede a noun.
+  example: Das Auto ist schnell.
+  cefr: A2
+morphology.cases.dative:
+  description: Using the dative case for indirect objects, marked on articles and pronouns, to indicate
+    the recipient or beneficiary of an action.
+  example: Ich gebe dem Mann das Buch.
+  cefr: A2
+morphology.possessives.declension:
+  description: Declining possessive determiners like 'mein' and 'dein' according to the gender and case
+    of the noun they modify.
+  example: Das ist meine Tasche.
+  cefr: A2
+morphology.pronouns.personal_dative_accusative:
+  description: Using personal pronouns in the accusative ('mich', 'dich') and dative ('mir', 'dir') cases.
+  example: Er hilft mir.
+  cefr: A2
+morphology.verbs.imperative:
+  description: Forming commands (imperative mood) for 'du', 'ihr', and 'Sie', each of which has a distinct
+    form.
+  example: Komm her! / Kommen Sie bitte herein!
+  cefr: A2
+morphology.verbs.modal_verbs_past:
+  description: Using modal verbs in the simple past (Präteritum), which is common in both spoken and written
+    language.
+  example: Ich konnte nicht schlafen.
+  cefr: A2
+morphology.verbs.perfect_tense_haben:
+  description: Forming the perfect tense (conversational past) with the auxiliary 'haben' and a past participle,
+    which goes to the end of the clause.
+  example: Ich habe ein Buch gelesen.
+  cefr: A2
+morphology.verbs.perfect_tense_sein:
+  description: Forming the perfect tense with the auxiliary 'sein' for verbs of motion or change of state.
+  example: Wir sind nach Berlin gefahren.
+  cefr: A2
+morphology.verbs.separable_prefixes:
+  description: Understanding verbs with separable prefixes, where the prefix moves to the end of the clause
+    in the present and simple past tenses.
+  example: Ich rufe dich an.
+  cefr: A2
+syntax.conjunctions.coordinating:
+  description: Using coordinating conjunctions like 'und', 'aber', 'oder' which connect two main clauses
+    without changing the V2 word order.
+  example: Ich komme, aber mein Freund bleibt zu Hause.
+  cefr: A2
+syntax.negation.kein:
+  description: Using 'kein' to negate nouns, functioning like 'not a' or 'no' in English, and declining
+    it like the indefinite article 'ein'.
+  example: Ich habe keine Zeit.
+  cefr: A2
+syntax.word_order.subordinate_clause_verb_final:
+  description: The conjugated verb moves to the final position in a subordinate clause introduced by a
+    conjunction like 'weil' or 'dass'.
+  example: Ich lerne Deutsch, weil ich in Berlin arbeiten will.
+  cefr: A2
+syntax.word_order.time_manner_place:
+  description: Following the general adverbial order of Time-Manner-Place (TeKaMoLo) within a clause.
+  example: Ich fahre heute mit dem Zug nach Hamburg.
+  cefr: A2
+lexicon_semantics.false_friends.basic:
+  description: Recognising common false friends between English and German, such as 'aktuell' (current)
+    vs. 'actual', or 'bekommen' (to get/receive) vs. 'to become'.
+  example: Die Nachrichten sind aktuell.
+  cefr: A2
+lexicon_semantics.prepositions.two_way:
+  description: Using two-way prepositions (e.g., 'in', 'an', 'auf') which take the accusative for motion
+    towards a place and the dative for a static location.
+  example: Ich gehe in die Küche. / Ich bin in der Küche.
+  cefr: A2
+lexicon_semantics.verbs.reflexive:
+  description: Using reflexive verbs with a reflexive pronoun in the accusative or dative case, which
+    is more common than in English.
+  example: Ich wasche mich.
+  cefr: A2
+pragmatics.modal_particles.doch_ja:
+  description: Using simple modal particles like 'doch' (for contradiction) and 'ja' (for shared knowledge)
+    to add nuance and emotional colour.
+  example: Du kommst nicht mit? Doch!
+  cefr: A2
+morphology.adjectives.comparative_superlative:
+  description: Forming and declining comparative and superlative adjectives, including common irregular
+    forms.
+  example: Berlin ist größer als Bonn.
+  cefr: B1
+morphology.adjectives.declension_after_indefinite:
+  description: Declining adjectives after an indefinite article (mixed declension), where the ending signals
+    the case and gender more strongly.
+  example: Ich sehe einen großen Baum.
+  cefr: B1
+morphology.adjectives.declension_no_article:
+  description: Declining adjectives with no preceding article (strong declension), where the ending fully
+    indicates the case, gender, and number.
+  example: Guter Wein ist teuer.
+  cefr: B1
+morphology.cases.genitive:
+  description: Using the genitive case to show possession, which is marked on articles and nouns and is
+    more common in formal German than in English.
+  example: Das ist das Auto meines Vaters.
+  cefr: B1
+morphology.verbs.inseparable_prefixes:
+  description: Recognising verbs with inseparable prefixes (e.g., 'be-', 'er-', 'ver-') which are never
+    split from the verb and are unstressed.
+  example: Ich verstehe die Frage.
+  cefr: B1
+morphology.verbs.passive_voice_werden:
+  description: Forming the processual passive voice using the auxiliary verb 'werden' and a past participle
+    to describe an action in progress.
+  example: Das Haus wird gebaut.
+  cefr: B1
+morphology.verbs.simple_past_prateritum:
+  description: Using the simple past tense (Präteritum), which is common in written narratives and with
+    modal and auxiliary verbs.
+  example: Er las ein Buch, als ich kam.
+  cefr: B1
+morphology.verbs.subjunctive_2_konjunktiv_2_politeness:
+  description: Using the Konjunktiv II for polite requests and hypothetical situations, similar to 'would'
+    or 'could' in English.
+  example: Könnten Sie mir helfen?
+  cefr: B1
+morphology.verbs.subjunctive_2_unreal_conditions:
+  description: Forming unreal conditional sentences using Konjunktiv II, often with the 'würde' + infinitive
+    construction.
+  example: Wenn ich Zeit hätte, würde ich reisen.
+  cefr: B1
+syntax.clauses.indirect_questions:
+  description: Forming indirect questions, where the question word introduces a subordinate clause with
+    the verb at the end.
+  example: Ich weiß nicht, wo der Bahnhof ist.
+  cefr: B1
+syntax.clauses.infinitive_with_zu:
+  description: Using infinitive clauses with 'zu', often corresponding to English 'to + verb', after certain
+    verbs and expressions.
+  example: Ich versuche, Deutsch zu lernen.
+  cefr: B1
+syntax.clauses.relative_clauses:
+  description: Forming relative clauses using relative pronouns ('der', 'die', 'das') which agree in gender
+    and number with the noun they modify, but take their case from their function in the clause.
+  example: Das ist der Mann, der Deutsch spricht.
+  cefr: B1
+syntax.word_order.adverbial_conjunctions:
+  description: Using adverbial conjunctions like 'deshalb' or 'trotzdem' which occupy the first position,
+    forcing the verb into second position (inversion).
+  example: Ich bin müde, deshalb gehe ich ins Bett.
+  cefr: B1
+lexicon_semantics.compounds.da_wo:
+  description: Forming 'da-' and 'wo-' compounds to refer to things with prepositions (e.g., 'darauf',
+    'worüber'), avoiding stranding prepositions.
+  example: Worüber sprecht ihr? Wir sprechen darüber.
+  cefr: B1
+lexicon_semantics.expressions.lassen:
+  description: Using the versatile verb 'lassen' to mean 'to let', 'to have something done', or 'to leave'.
+  example: Ich lasse mein Auto reparieren.
+  cefr: B1
+lexicon_semantics.verbs.prepositional_objects:
+  description: Learning verbs that require a specific prepositional object, which often do not correspond
+    directly to English.
+  example: Ich warte auf den Bus.
+  cefr: B1
+pragmatics.politeness.softening_requests:
+  description: Using various strategies, including Konjunktiv II and modal particles, to soften requests
+    and sound less direct.
+  example: Wärst du so nett und würdest das Fenster schließen?
+  cefr: B1
+discourse.connectors.causal_concessive:
+  description: Using connectors for cause ('weil', 'da') and concession ('obwohl', 'trotzdem') to build
+    logical arguments.
+  example: Obwohl es regnet, gehen wir spazieren.
+  cefr: B1
+orthography.punctuation.comma_rules:
+  description: Applying the stricter German comma rules, especially the requirement to separate all subordinate
+    clauses from main clauses with a comma.
+  example: Ich glaube, dass du Recht hast.
+  cefr: B2
+morphology.adjectives.extended_attributive_phrases:
+  description: Understanding and creating complex adjectival phrases placed between the article and the
+    noun, a hallmark of written German.
+  example: Der gestern von mir gekaufte Tisch war teuer.
+  cefr: B2
+morphology.adjectives.participles_as_adjectives:
+  description: Using present and past participles as declined adjectives before a noun to create descriptive
+    phrases.
+  example: Das weinende Kind; das gestohlene Auto.
+  cefr: B2
+morphology.nouns.nominalisation:
+  description: Forming nouns from verbs or adjectives, a common feature of formal and academic German.
+  example: Das Rauchen ist hier verboten.
+  cefr: B2
+morphology.verbs.future_perfect_futur_2:
+  description: Using the future perfect tense (Futur II) to express assumptions about the past or actions
+    that will be completed in the future.
+  example: Er wird wohl den Zug verpasst haben.
+  cefr: B2
+morphology.verbs.past_perfect_plusquamperfekt:
+  description: Using the past perfect tense (Plusquamperfekt) to describe an action that occurred before
+    another past action.
+  example: Ich hatte schon gegessen, als sie ankam.
+  cefr: B2
+morphology.verbs.statal_passive_zustandspassiv:
+  description: Using the statal passive with 'sein' to describe a state or result, contrasting with the
+    processual passive with 'werden'.
+  example: Die Tür ist geschlossen.
+  cefr: B2
+morphology.verbs.subjunctive_1_konjunktiv_1:
+  description: Using Konjunktiv I for indirect speech, primarily in formal or journalistic contexts, to
+    report what someone else has said.
+  example: Der Politiker sagte, er sei unschuldig.
+  cefr: B2
+syntax.clauses.infinitive_without_zu:
+  description: Identifying cases where an infinitive is used without 'zu', such as after modal verbs,
+    verbs of perception, or 'lassen'.
+  example: Ich sehe ihn kommen.
+  cefr: B2
+syntax.clauses.um_zu_ohne_zu_statt_zu:
+  description: Using infinitive clauses with 'um...zu' (in order to), 'ohne...zu' (without), and '(an)statt...zu'
+    (instead of) to show purpose or manner.
+  example: Ich lerne, um die Prüfung zu bestehen.
+  cefr: B2
+syntax.word_order.inversion_after_clauses:
+  description: Inverting the subject and verb in a main clause that follows a subordinate clause, as the
+    clause occupies the first position.
+  example: Als ich ankam, schlief er schon.
+  cefr: B2
+syntax.word_order.nachfeld:
+  description: Understanding the 'Nachfeld', the part of a sentence that can come after the final verb
+    bracket, often for comparisons or subordinate clauses.
+  example: Er ist größer als ich.
+  cefr: B2
+lexicon_semantics.idioms.body_parts:
+  description: Understanding common idioms involving body parts, which often differ from their English
+    counterparts.
+  example: Ich drücke dir die Daumen.
+  cefr: B2
+lexicon_semantics.prepositions.genitive:
+  description: Using prepositions that require the genitive case, common in formal language (e.g., 'während',
+    'trotz', 'wegen').
+  example: Während des Krieges war das Leben schwer.
+  cefr: B2
+lexicon_semantics.verbs.functional_verb_structures:
+  description: Using functional verb structures (Funktionsverbgefüge), where a verb and noun combination
+    expresses a single verbal idea, common in formal language.
+  example: Wir stellen Ihnen die Informationen zur Verfügung.
+  cefr: B2
+pragmatics.modal_particles.advanced:
+  description: Understanding the subtle meanings of modal particles like 'eigentlich', 'ruhig', and 'schon'
+    to convey attitude and context.
+  example: Du kannst ruhig schon anfangen.
+  cefr: B2
+discourse.connectors.complex:
+  description: Using more complex two-part connectors like 'entweder...oder', 'sowohl...als auch', and
+    'weder...noch' to link ideas.
+  example: Er spricht sowohl Englisch als auch Deutsch.
+  cefr: B2
+discourse.structuring.formal_texts:
+  description: Using discourse markers to structure formal written arguments (e.g., 'einerseits...andererseits',
+    'zusammenfassend').
+  example: Einerseits ist die Stadt schön, andererseits ist sie sehr teuer.
+  cefr: B2
+phonology.intonation.emotional_nuance:
+  description: Recognising how intonation conveys sarcasm, irony, and other subtle emotional nuances that
+    are not explicit in the text.
+  example: Na, das hast du ja super gemacht.
+  cefr: C1
+morphology.adjectives.substantivised:
+  description: Using adjectives and participles as nouns (substantivised adjectives), which are capitalised
+    and declined like adjectives.
+  example: Ein Deutscher, die Angestellte, etwas Neues.
+  cefr: C1
+morphology.genitive.partitive:
+  description: Using the genitive to express an indefinite quantity from a larger group (partitive genitive),
+    a feature of elevated language.
+  example: Einer der besten Filme aller Zeiten.
+  cefr: C1
+morphology.nouns.n_declension:
+  description: Recognising and using the n-declension for a group of masculine nouns that add '-(e)n'
+    in all cases except the nominative singular.
+  example: Ich spreche mit dem Studenten.
+  cefr: C1
+morphology.verbs.passive_alternatives:
+  description: Using alternatives to the passive voice, such as 'man'-clauses, reflexive constructions
+    ('sich lassen'), or adjectives ending in '-bar' or '-lich'.
+  example: Dieses Problem lässt sich leicht lösen.
+  cefr: C1
+syntax.participles.participial_clauses:
+  description: Using participial clauses (Partizipialkonstruktionen) to condense relative clauses, a feature
+    of formal written German.
+  example: Am Ziel angekommen, machte er eine Pause.
+  cefr: C1
+syntax.prepositions.prepositional_phrases_as_adjectives:
+  description: Placing prepositional phrases before a noun, connected by hyphens, to function as a single
+    compound adjective.
+  example: Das In-Kraft-Treten des Gesetzes.
+  cefr: C1
+syntax.word_order.stylistic_inversion:
+  description: Using non-standard word order for stylistic emphasis, particularly by placing objects or
+    adverbs in the first position.
+  example: Gekommen ist er nicht.
+  cefr: C1
+lexicon_semantics.collocations.formal:
+  description: Mastering formal collocations (fixed verb-noun pairings) common in academic and professional
+    writing.
+  example: Eine Entscheidung treffen.
+  cefr: C1
+lexicon_semantics.modals.subjective_use:
+  description: Using modal verbs to express subjectivity, probability, or hearsay rather than obligation
+    or ability.
+  example: Er soll sehr reich sein.
+  cefr: C1
+lexicon_semantics.word_formation.prefixes_suffixes:
+  description: Understanding the meaning of common prefixes (e.g., 'ur-', 'erz-') and suffixes (e.g.,
+    '-heit', '-keit', '-ung') for vocabulary expansion.
+  example: Die Freiheit ist ein hohes Gut.
+  cefr: C1
+pragmatics.hedging.distancing_language:
+  description: Using language to hedge, express uncertainty, or distance oneself from a statement, often
+    with subjunctive forms or adverbs.
+  example: Es scheint, als ob die Situation kompliziert wäre.
+  cefr: C1
+discourse.connectors.fine_distinctions:
+  description: Distinguishing between near-synonymous connectors (e.g., 'deshalb', 'deswegen', 'daher')
+    to convey subtle differences in meaning.
+  example: Es regnete, deswegen blieben wir zu Hause.
+  cefr: C1
+discourse.nominal_style.nominalstil:
+  description: Recognising and using the nominal style (Nominalstil), which prefers nouns over verbs,
+    common in bureaucratic and academic texts.
+  example: Die Durchführung des Projekts erfordert Zeit.
+  cefr: C1
+morphology.genitive.adverbial:
+  description: Recognising the adverbial genitive, an older form used in some fixed expressions to modify
+    a verb or adjective.
+  example: Meines Wissens ist das korrekt.
+  cefr: C2
+morphology.verbs.subjunctive_1_past:
+  description: Using the past forms of Konjunktiv I (e.g., 'er habe gesagt') for indirect speech referring
+    to a completed past event.
+  example: Sie berichtete, er habe den Vertrag unterschrieben.
+  cefr: C2
+morphology.verbs.subjunctive_2_past_perfect:
+  description: Using the past perfect subjunctive (Konjunktiv II Plusquamperfekt) for unreal conditions
+    in the past.
+  example: Wenn ich das gewusst hätte, wäre ich nicht gekommen.
+  cefr: C2
+syntax.clauses.absolute_accusative:
+  description: Recognising the rare absolute accusative construction, often with a participle, to add
+    circumstantial information.
+  example: Den Kopf in den Nacken gelegt, betrachtete er die Sterne.
+  cefr: C2
+syntax.word_order.free_word_order_poetry:
+  description: Analysing the highly flexible word order found in poetry and older texts, where case endings
+    maintain clarity.
+  example: Den Mann sah ich.
+  cefr: C2
+lexicon_semantics.archaisms.literary_language:
+  description: Identifying archaic vocabulary and grammatical structures common in classical literature
+    or historical documents.
+  example: Er trachtete danach, sein Ziel zu erreichen.
+  cefr: C2
+lexicon_semantics.puns.wordplay:
+  description: Understanding wordplay and puns that rely on phonological or semantic ambiguity in German.
+  example: Der Name der Bar war 'Zum dichten Dichter'.
+  cefr: C2
+pragmatics.sociolects.regional_variations:
+  description: Recognising key grammatical and lexical features of major German dialects and sociolects
+    to understand authentic, non-standard speech.
+  example: Ich geh' mal auf's Hendl-Fest.
+  cefr: C2
+discourse.rhetorical_devices.stylistics:
+  description: Identifying and using rhetorical devices like chiasmus or anaphora for stylistic effect
+    in advanced writing and speech.
+  example: Die Kunst ist lang, und kurz ist unser Leben.
+  cefr: C2
+discourse.text_types.gattungen:
+  description: Differentiating the stylistic conventions, vocabulary, and grammatical structures of various
+    text types, from legal contracts to opinion pieces.
+  example: In Anbetracht der vorgenannten Umstände wird der Vertrag gekündigt.
+  cefr: C2

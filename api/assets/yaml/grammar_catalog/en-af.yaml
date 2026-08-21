@@ -1,0 +1,482 @@
+introduction.language.overview:
+  description: An overview of Afrikaans as a West Germanic language, highlighting its relationship to
+    Dutch and its major simplifications compared to its parent language.
+  example: Afrikaans is een van die elf amptelike tale van Suid-Afrika.
+  cefr: A1
+phonology.consonants.g_sound:
+  description: Producing the voiced velar fricative /x/ sound for 'g', similar to the 'ch' in Scottish
+    'loch', which is very different from the English 'g'.
+  example: Goeiemôre, hoe gaan dit?
+  cefr: A1
+phonology.vowels.diphthong_ui:
+  description: Pronouncing the diphthong 'ui', which sounds roughly like the 'ay' in 'say' but with rounded
+    lips. It has no direct equivalent in English.
+  example: Die huis is langs die tuin.
+  cefr: A1
+phonology.vowels.pronouncing_n:
+  description: The indefinite article ''n' is pronounced as a short, unstressed vowel sound, similar to
+    the 'a' in 'about', not like the English 'n'.
+  example: Ek wil 'n koppie koffie hê.
+  cefr: A1
+orthography.diacritics.circumflex:
+  description: Recognising the circumflex accent (dakje) on vowels like 'ê', 'ô', 'û' to indicate a longer,
+    more open pronunciation.
+  example: Dis 'n slegte wêreld.
+  cefr: A1
+morphology.articles.definite_indefinite:
+  description: Using the single definite article 'die' (the) and the indefinite article ''n' (a/an). Afrikaans
+    does not have grammatical gender for nouns.
+  example: Die man lees 'n boek.
+  cefr: A1
+morphology.nouns.plurals_simple:
+  description: Forming basic plurals by adding '-e' or '-s' to nouns, similar to English but with different
+    rules for application.
+  example: Ek sien twee honde en drie katte.
+  cefr: A1
+morphology.pronouns.object:
+  description: Using the object pronouns 'my' (me), 'jou' (you), 'hom' (him), 'haar' (her), 'ons' (us),
+    'julle' (you pl.), 'hulle' (them).
+  example: Sy het my gister gesien.
+  cefr: A1
+morphology.pronouns.subject:
+  description: 'Using the basic subject pronouns: ''ek'' (I), ''jy'' (you), ''hy'' (he), ''sy'' (she),
+    ''ons'' (we), ''julle'' (you plural), ''hulle'' (they).'
+  example: Ons gaan nou huis toe.
+  cefr: A1
+morphology.verbs.future_tense_sal:
+  description: Expressing the future using the modal verb 'sal' (will/shall), with the main verb moving
+    to the end of the clause.
+  example: Ek sal jou môre bel.
+  cefr: A1
+morphology.verbs.past_tense_het_ge:
+  description: Forming the simple past tense using the auxiliary verb 'het' (have) and adding the prefix
+    'ge-' to the main verb.
+  example: Ek het gister gewerk.
+  cefr: A1
+morphology.verbs.present_tense_invariable:
+  description: Unlike English, the present tense verb form in Afrikaans does not change for different
+    subjects. The same form is used for 'I', 'you', 'he', 'she', 'we', and 'they'.
+  example: Ek loop, jy loop, ons loop.
+  cefr: A1
+syntax.conjunctions.en_maar_of:
+  description: Connecting simple clauses using the basic coordinating conjunctions 'en' (and), 'maar'
+    (but), and 'of' (or).
+  example: Wil jy tee of koffie hê?
+  cefr: A1
+syntax.negation.double_negative_simple:
+  description: 'Negating a simple sentence requires two negative particles: ''nie'' after the verb and
+    another ''nie'' at the end of the clause.'
+  example: Ek hou nie van koffie nie.
+  cefr: A1
+syntax.questions.yes_no:
+  description: Forming yes/no questions by moving the verb to the first position in the sentence, a process
+    known as inversion.
+  example: Praat jy Afrikaans?
+  cefr: A1
+syntax.word_order.svo:
+  description: Constructing basic sentences using the Subject-Verb-Object (SVO) word order, which is the
+    same as in simple English sentences.
+  example: Die kind skop die bal.
+  cefr: A1
+lexicon_semantics.greetings.basic:
+  description: Using common greetings and farewells for different times of day.
+  example: Goeienaand, en totsiens!
+  cefr: A1
+lexicon_semantics.numbers.1_to_10:
+  description: Recognising and using the numbers from one to ten.
+  example: Ek het drie boeke en vyf penne.
+  cefr: A1
+lexicon_semantics.possession.my_jou_sy_haar:
+  description: Indicating possession with 'my' (my), 'jou' (your), 'sy' (his), and 'haar' (her). Note
+    that 'sy' means 'his', not 'her'.
+  example: Dit is my boek, nie sy boek nie.
+  cefr: A1
+pragmatics.formality.jy_vs_u:
+  description: Understanding the difference between the informal 'jy' (you) and the formal 'u' (you) for
+    showing respect.
+  example: Kan u my asseblief help?
+  cefr: A1
+discourse.markers.asseblief_dankie:
+  description: Using 'asseblief' for 'please' and 'dankie' for 'thank you' in everyday interactions.
+  example: Kan ek die spyskaart kry, asseblief?
+  cefr: A1
+phonology.consonants.r_sound:
+  description: Producing the Afrikaans 'r', which is typically an alveolar tap or trill (rolled 'r'),
+    unlike the common English approximant 'r'.
+  example: Die rooi motor ry regtig vinnig.
+  cefr: A2
+phonology.vowels.diphthong_eu:
+  description: Mastering the pronunciation of the 'eu' diphthong, which is similar to the vowel sound
+    in the French 'deux' or German 'schön'.
+  example: Die reuk van die blomme is heerlik.
+  cefr: A2
+orthography.compounds.writing_together:
+  description: Unlike English, compound nouns in Afrikaans are almost always written as a single, joined
+    word.
+  example: Ons het 'n nuwe wasmasjien gekoop.
+  cefr: A2
+orthography.diacritics.diaeresis:
+  description: Understanding the use of the diaeresis (deelteken) in words like 'geëet' or 'voëls' to
+    indicate that two adjacent vowels should be pronounced as separate syllables.
+  example: Ons het gister by 'n restaurant geëet.
+  cefr: A2
+morphology.adjectives.predicative:
+  description: Using adjectives after a linking verb (like 'is' or 'lyk') without any ending, which is
+    the basic form.
+  example: Die motor is vinnig.
+  cefr: A2
+morphology.diminutives.common_forms:
+  description: Forming and using common diminutives with endings like '-tjie', '-jie', and '-pie' to express
+    smallness, affection, or nuance.
+  example: Kom ons drink 'n koppietjie tee.
+  cefr: A2
+morphology.pronouns.demonstrative:
+  description: Using demonstrative pronouns 'hierdie' (this/these) and 'daardie' (that/those) to point
+    out specific nouns.
+  example: Hierdie boek is interessant, maar daardie een is vervelig.
+  cefr: A2
+morphology.verbs.modal:
+  description: Using modal verbs like 'kan' (can), 'moet' (must), 'mag' (may), and 'wil' (want to), which
+    cause the main verb to move to the end of the clause.
+  example: Ek kan nie vandag kom nie.
+  cefr: A2
+morphology.verbs.past_participle_irregular:
+  description: Learning the past participles of common irregular verbs that do not follow the standard
+    'ge-' prefix rule, such as 'dink' (gedink) vs 'sien' (gesien).
+  example: Ek het die e-pos ontvang.
+  cefr: A2
+morphology.verbs.separable_prefixes:
+  description: Recognising and using separable prefix verbs. In main clauses, the prefix moves to the
+    end of the sentence.
+  example: Ek staan elke oggend sesuur op.
+  cefr: A2
+syntax.imperative.commands:
+  description: Giving commands using the base form of the verb. The polite form often adds 'asseblief'.
+  example: Sit stil en luister!
+  cefr: A2
+syntax.negation.double_negative_complex:
+  description: Applying the double negative rule in more complex sentences, including those with objects
+    and prepositional phrases.
+  example: Sy wil nie vanaand saam met ons na die fliek gaan nie.
+  cefr: A2
+syntax.prepositions.time_place:
+  description: Using common prepositions of time ('om', 'in', 'op') and place ('in', 'op', 'by', 'langs').
+  example: Die vergadering is om tienuur in my kantoor.
+  cefr: A2
+syntax.questions.wh_words:
+  description: Asking information questions using question words like 'wie' (who), 'wat' (what), 'waar'
+    (where), and 'wanneer' (when).
+  example: Waar woon jy?
+  cefr: A2
+syntax.word_order.subordinate_clause_verb_final:
+  description: In a subordinate clause, introduced by conjunctions like 'omdat' (because) or 'dat' (that),
+    the finite verb moves to the very end of the clause.
+  example: Ek is moeg omdat ek die hele nag gewerk het.
+  cefr: A2
+syntax.word_order.v2_inversion:
+  description: In main clauses, if an element other than the subject starts the sentence, the verb must
+    come in the second position, followed by the subject.
+  example: Gister het ek 'n boek gelees.
+  cefr: A2
+lexicon_semantics.false_friends.common:
+  description: Identifying common false friends between English and Afrikaans, such as 'slim' (clever,
+    not thin) and 'gif' (poison, not gift).
+  example: Hy is 'n baie slim student.
+  cefr: A2
+lexicon_semantics.time.telling_time:
+  description: Learning to tell the time, including concepts like 'half' (half past), 'kwart oor' (quarter
+    past), and 'kwart voor' (quarter to).
+  example: Dit is nou kwart voor drie.
+  cefr: A2
+pragmatics.requests.making_polite_requests:
+  description: Phrasing polite requests using 'kan jy asseblief...?' or 'sal jy asseblief...?'.
+  example: Kan jy asseblief die venster toemaak?
+  cefr: A2
+discourse.conjunctions.subordinating:
+  description: Using common subordinating conjunctions like 'omdat' (because), 'terwyl' (while), and 'dat'
+    (that) which trigger verb-final word order.
+  example: Hy bly tuis terwyl dit reën.
+  cefr: A2
+phonology.vowels.long_short:
+  description: Distinguishing between long and short vowel sounds, which can change the meaning of a word,
+    e.g., 'man' vs. 'maan'.
+  example: Die man kyk na die vol maan.
+  cefr: B1
+orthography.capitalisation.rules:
+  description: Applying Afrikaans capitalisation rules, which are similar to English but do not capitalise
+    languages or days of the week.
+  example: Ek leer afrikaans op 'n dinsdag.
+  cefr: B1
+morphology.adjectives.attributive_inflection:
+  description: Adjectives that come before a noun (attributive) often take an '-e' ending, whereas adjectives
+    that follow a linking verb (predicative) do not.
+  example: Dit is 'n groot huis; die huis is groot.
+  cefr: B1
+morphology.adjectives.comparative_superlative:
+  description: Forming comparatives with '-er as' and superlatives with '-ste', similar to English but
+    with consistent application.
+  example: Hierdie berg is hoër as daardie een, maar dit is nie die hoogste nie.
+  cefr: B1
+morphology.nouns.plurals_irregular:
+  description: Learning irregular plural forms, such as those with vowel changes ('stad' -> 'stede') or
+    special endings ('kind' -> 'kinders').
+  example: Daar is baie kinders in die stad.
+  cefr: B1
+morphology.verbs.passive_voice_word:
+  description: Constructing the passive voice using the auxiliary verb 'word' (to become) for the present
+    tense, with the past participle at the end.
+  example: Die boek word deur baie mense gelees.
+  cefr: B1
+morphology.verbs.past_tense_is_ge:
+  description: Using 'is' instead of 'het' as the auxiliary verb in the past tense for verbs of motion
+    or state change.
+  example: Ons is verlede jaar met vakansie na die Kaap gegaan.
+  cefr: B1
+syntax.conditionals.real_sou:
+  description: Forming real conditional sentences (if... then) using 'as' and the future tense marker
+    'sal'.
+  example: As dit reën, sal ons nie gaan nie.
+  cefr: B1
+syntax.infinitives.om_te:
+  description: Using the 'om ... te' construction to form infinitives, which is equivalent to the English
+    'to' + verb.
+  example: Ek het besluit om 'n nuwe taal te leer.
+  cefr: B1
+syntax.negation.with_indefinites:
+  description: Negating sentences with indefinite pronouns, using constructions like 'niemand ... nie'
+    (nobody) and 'niks ... nie' (nothing).
+  example: Niemand het my gebel nie.
+  cefr: B1
+syntax.relative_clauses.wat:
+  description: Using 'wat' as the all-purpose relative pronoun for people and things, which simplifies
+    the who/which/that distinction in English.
+  example: Die man wat daar staan, is my broer.
+  cefr: B1
+syntax.word_order.time_manner_place:
+  description: 'Following the general rule for adverbial order in a sentence: Time, Manner, Place (TMP).'
+  example: Hy het gisteraand rustig by die huis gebly.
+  cefr: B1
+lexicon_semantics.idioms.common:
+  description: Understanding and using common Afrikaans idioms that do not have a direct literal translation
+    in English.
+  example: Moenie die kat aan die stert beetpak nie. (Don't start things the wrong way round.)
+  cefr: B1
+lexicon_semantics.particles.tog_maar_mos:
+  description: Introducing common modal particles like 'tog', 'maar', and 'mos' that add nuance or emphasis
+    and don't have direct English equivalents.
+  example: Kom ons gaan drink maar 'n koffie.
+  cefr: B1
+lexicon_semantics.prepositions.fixed_expressions:
+  description: Learning common fixed expressions with prepositions that differ from English, such as 'kwaad
+    vir' (angry with) or 'verlief op' (in love with).
+  example: Sy is verlief op hom.
+  cefr: B1
+pragmatics.hedging.making_statements_softer:
+  description: Using words like 'miskien' (perhaps), 'dalk' (maybe), or phrases like 'ek dink' (I think)
+    to soften statements.
+  example: Miskien moet ons 'n ander plan maak.
+  cefr: B1
+pragmatics.interjections.common_expressions:
+  description: Using common interjections like 'jislaaik!', 'siestog!', and 'eina!' to express surprise,
+    pity, or pain.
+  example: Eina! Ek het my toon gestamp.
+  cefr: B1
+discourse.connectors.cause_effect:
+  description: Linking ideas using connectors of cause and effect, such as 'daarom' (therefore), 'dus'
+    (so, thus), and 'gevolglik' (consequently).
+  example: Dit het gereën, daarom het ons binne gebly.
+  cefr: B1
+phonology.assimilation.common_patterns:
+  description: Recognising common sound changes (assimilation) in fast speech, such as 'in die' becoming
+    'innie'.
+  example: Die sleutels is innie laai.
+  cefr: B2
+morphology.adjectives.inflection_exceptions:
+  description: Learning the exceptions to the '-e' inflection rule for attributive adjectives, such as
+    with adjectives ending in '-g' after a short vowel.
+  example: Dit is 'n slegte dag.
+  cefr: B2
+morphology.verbs.causative:
+  description: Using the verb 'laat' (to let/make) to form causative constructions, indicating that someone
+    causes something to happen.
+  example: Die onderwyser laat die studente hard werk.
+  cefr: B2
+morphology.verbs.passive_voice_is:
+  description: Forming the passive voice in the past tense using the auxiliary verb 'is' (is/was) with
+    the past participle.
+  example: Die venster is gister gebreek.
+  cefr: B2
+morphology.word_formation.suffixes:
+  description: Understanding how suffixes like '-heid' (-ness), '-skap' (-ship), and '-agtig' (-ish) are
+    used to create new nouns and adjectives.
+  example: Vriendskap is vir my baie belangrik.
+  cefr: B2
+syntax.conditionals.unreal_sou:
+  description: Constructing unreal or hypothetical conditional sentences using 'as', the past tense ('het
+    ge-'), and the modal 'sou'.
+  example: As ek meer geld gehad het, sou ek 'n nuwe motor gekoop het.
+  cefr: B2
+syntax.conjunctions.adversative:
+  description: Using adversative conjunctions like 'egter' (however), 'tog' (yet/still), and 'nietemin'
+    (nevertheless) to express contrast.
+  example: Hy is moeg, maar hy werk egter voort.
+  cefr: B2
+syntax.questions.indirect:
+  description: Forming indirect questions, which use question words but follow subordinate clause (verb-final)
+    word order.
+  example: Ek wonder waar hy is.
+  cefr: B2
+syntax.relative_clauses.prepositional:
+  description: Forming relative clauses involving prepositions, using the 'waar' + preposition structure
+    (e.g., 'waarin', 'waarmee').
+  example: Dit is die huis waarin ek grootgeword het.
+  cefr: B2
+syntax.reported_speech.indirect_statements:
+  description: Reporting what someone said using 'sê dat...' and adjusting pronouns and word order accordingly
+    (verb-final).
+  example: Hy sê dat hy moeg is.
+  cefr: B2
+lexicon_semantics.collocations.common_verb_noun:
+  description: Learning common verb-noun collocations that may differ from their English equivalents,
+    such as 'besluit neem' (make a decision).
+  example: Ons moet vandag 'n belangrike besluit neem.
+  cefr: B2
+lexicon_semantics.formality.register:
+  description: Distinguishing between formal ('amptelik', 'formeel') and informal ('informeel', 'gemaklik')
+    vocabulary and register.
+  example: Die amptelike verslag sal môre vrygestel word.
+  cefr: B2
+lexicon_semantics.nuance.ken_vs_weet:
+  description: Distinguishing between 'ken' (to be familiar with a person/place) and 'weet' (to know a
+    fact), a distinction similar to German 'kennen'/'wissen'.
+  example: Ek ken hom goed, maar ek weet nie waar hy woon nie.
+  cefr: B2
+lexicon_semantics.word_formation.prefixes:
+  description: Recognising how prefixes like 'on-', 'wan-', and 'her-' change the meaning of base words.
+  example: Die werk is nog onvoltooid.
+  cefr: B2
+pragmatics.discourse_markers.structuring_argument:
+  description: Using discourse markers like 'eerstens' (firstly), 'verder' (furthermore), and 'ten slotte'
+    (finally) to structure an argument.
+  example: Eerstens, die plan is te duur; verder, ons het nie genoeg tyd nie.
+  cefr: B2
+pragmatics.politeness.indirectness:
+  description: Understanding and using indirect speech acts to be more polite, for example, phrasing a
+    command as a question.
+  example: Sou dit moontlik wees om die musiek sagter te sit?
+  cefr: B2
+discourse.cohesion.pronoun_reference:
+  description: Using pronouns effectively to refer back to nouns mentioned earlier, ensuring clarity in
+    longer stretches of text.
+  example: Die president het 'n toespraak gelewer. Hy het die ekonomie bespreek.
+  cefr: B2
+phonology.intonation.emotional_nuance:
+  description: Recognising and producing subtle intonation patterns to convey emotions like sarcasm, doubt,
+    or excitement.
+  example: Wel, dit was nou 'n wonderlike idee. (Can be sincere or sarcastic)
+  cefr: C1
+morphology.diminutives.nuance:
+  description: Understanding the subtle, sometimes pejorative or ironic, nuances that can be conveyed
+    through the use of diminutives.
+  example: Hy's 'n regte mannetjie. (Can imply he's cocky or trying to act tough.)
+  cefr: C1
+morphology.nominalisation.creating_nouns:
+  description: Creating abstract nouns from verbs and adjectives using various suffixes, such as '-ing'
+    (from verbs) and '-heid' (from adjectives).
+  example: Sy toewyding aan die saak is bewonderenswaardig.
+  cefr: C1
+morphology.verbs.subjunctive_mood:
+  description: Recognising the remnants of the subjunctive mood in fixed expressions and formal language,
+    often using 'mag' or 'sy'.
+  example: Mag hy in vrede rus.
+  cefr: C1
+syntax.impersonal_constructions.dit_is:
+  description: Using impersonal constructions with 'dit is' (it is) and 'daar is' (there is) in more complex
+    and abstract contexts.
+  example: Dit is belangrik dat almal saamwerk.
+  cefr: C1
+syntax.participle_clauses.adjectival:
+  description: Using present ('-ende') and past ('ge-') participles as adjectives to form complex descriptive
+    phrases before a noun.
+  example: Die deur die storm beskadigde huis is onbewoonbaar.
+  cefr: C1
+syntax.word_order.complex_subordinate_clauses:
+  description: Mastering word order in sentences with multiple nested subordinate clauses, keeping track
+    of where each verb should go.
+  example: Ek weet dat hy gesê het dat hy nie sal kom nie.
+  cefr: C1
+lexicon_semantics.etymology.dutch_heritage:
+  description: Recognising words and grammatical structures that are closer to Dutch, often found in more
+    formal or archaic Afrikaans.
+  example: Die burgemeester het die vergadering geopen. ('Burgemeester' is a formal term from Dutch).
+  cefr: C1
+lexicon_semantics.loanwords.malay_bantu:
+  description: Recognising common loanwords from Malay, Khoisan, and Bantu languages that are integrated
+    into everyday Afrikaans.
+  example: Gooi daai goed in die donga. ('Donga' is from Nguni languages).
+  cefr: C1
+lexicon_semantics.proverbs.understanding_cultural_references:
+  description: Understanding common proverbs and their cultural context, which often reflect historical
+    or agricultural themes.
+  example: Soos 'n boer met 'n pyn in sy sy. (To complain endlessly.)
+  cefr: C1
+pragmatics.irony.detecting:
+  description: Detecting irony and sarcasm, which often relies on context, intonation, and a deep understanding
+    of cultural norms.
+  example: Jy's lekker vroeg vir die vergadering. (Said to someone who is very late.)
+  cefr: C1
+discourse.emphasis.fronting:
+  description: Using fronting (placing an element at the beginning of a sentence) for emphasis, which
+    triggers V2 inversion.
+  example: Daardie boek het ek nog nooit gelees nie.
+  cefr: C1
+discourse.style.formal_vs_colloquial:
+  description: Adapting language style and vocabulary for different contexts, from a formal written report
+    to a casual conversation.
+  example: 'Formeel: Die verrigtinge sal om nege-uur ''n aanvang neem. Informeel: Die ding begin nege-uur.'
+  cefr: C1
+phonology.prosody.rhythm_stress:
+  description: Mastering the natural rhythm and sentence stress of Afrikaans, which is crucial for sounding
+    fluent and being easily understood.
+  example: Ons moet vanMIDDAG die PROJEK KLAARMAAK.
+  cefr: C2
+orthography.archaic.spelling_variants:
+  description: Recognising archaic spellings or word forms that may be encountered in older texts, literature,
+    or formal documents.
+  example: In ou tekste sien mens 'vrijheid' in plaas van 'vryheid'.
+  cefr: C2
+morphology.word_formation.neologisms:
+  description: Understanding and creating neologisms (new words) by combining existing words or using
+    productive affixes, a common feature of the language.
+  example: '''n Blitsverkoper is ''n boek wat baie vinnig verkoop.'
+  cefr: C2
+syntax.ergativity.split_ergative_patterns:
+  description: Recognising subtle patterns that resemble split ergativity, particularly with the pronoun
+    'ons' which serves as both subject and object.
+  example: Ons sien hulle, en hulle sien ons.
+  cefr: C2
+syntax.inversion.stylistic:
+  description: Using inversion not just for V2 rules but also for stylistic or literary effect in creative
+    writing and formal speech.
+  example: Skaars het hy aangekom, of die telefoon het gelui.
+  cefr: C2
+lexicon_semantics.abstract_concepts.philosophical_terms:
+  description: Discussing complex philosophical and abstract concepts using precise and appropriate high-level
+    vocabulary.
+  example: Die fenomenologiese benadering bevraagteken die aard van die syn.
+  cefr: C2
+lexicon_semantics.regionalisms.dialectal_variation:
+  description: Recognising vocabulary and expressions specific to different regions, such as Kaaps (Cape
+    Afrikaans) or Oranjerivier-Afrikaans.
+  example: 'Kaaps: Hoe lyk it? (How''s it going?)'
+  cefr: C2
+pragmatics.humour.puns_wordplay:
+  description: Understanding and appreciating humour based on puns and wordplay, which requires a deep
+    knowledge of vocabulary and double meanings.
+  example: Hoekom is die wiskundeboek hartseer? Want dit het te veel probleme.
+  cefr: C2
+discourse.rhetorical_devices.advanced:
+  description: Identifying and using advanced rhetorical devices such as chiasmus, litotes, and zeugma
+    in formal writing and oratory.
+  example: Ons moet lewe om te werk, nie werk om te lewe nie.
+  cefr: C2

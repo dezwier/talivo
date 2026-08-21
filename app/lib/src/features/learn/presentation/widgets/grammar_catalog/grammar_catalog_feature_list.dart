@@ -7,6 +7,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_cata
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_resume_section.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_loading_placeholder.dart';
 
 class GrammarCatalogFeatureList extends StatelessWidget {
   const GrammarCatalogFeatureList({
@@ -57,7 +58,10 @@ class GrammarCatalogFeatureList extends StatelessWidget {
     }
 
     if (isLoadingFeatures && features.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: LearnMicroArticlesLoadingPlaceholder(),
+      );
     }
 
     if (features.isEmpty) {
