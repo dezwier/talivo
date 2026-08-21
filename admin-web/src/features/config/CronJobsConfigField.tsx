@@ -1,7 +1,7 @@
 import type { PlatformConfigItem } from '../../lib/contracts/adminPlatformConfigContract'
 import {
+  CRON_JOB_ORDER,
   cronJobsFromItem,
-  sortedCronJobIds,
   type CronJobConfigDraft,
   type CronJobsDraft,
 } from './cronJobsDraft'
@@ -27,7 +27,11 @@ type Props = {
 
 export function CronJobsConfigField({ item, draft, onDraftChange, onReset }: Props) {
   const current = draft ?? cronJobsFromItem(item)
-  const jobIds = sortedCronJobIds(Object.keys(current))
+  const known = new Set<string>(CRON_JOB_ORDER)
+  const jobIds = [
+    ...CRON_JOB_ORDER.filter((id) => current[id] != null),
+    ...Object.keys(current).filter((id) => !known.has(id)),
+  ]
 
   function patchJob(id: string, patch: Partial<CronJobConfigDraft>) {
     onDraftChange({
