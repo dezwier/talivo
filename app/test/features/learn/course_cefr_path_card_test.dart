@@ -136,11 +136,13 @@ void main() {
 
     await pumpSelected('A1');
     await tester.pumpAndSettle();
-    expect(_pathBackgroundAsset(tester), kCoursePathBackgroundA1);
+    expect(_pathBackgroundAsset(tester), kCoursePathBackground);
+    expect(_pathBackgroundAlignX(tester), coursePathBackgroundAlignX('A1'));
 
     await pumpSelected('C1');
     await tester.pumpAndSettle();
-    expect(_pathBackgroundAsset(tester), coursePathBackgroundAsset('C1'));
+    expect(_pathBackgroundAsset(tester), kCoursePathBackground);
+    expect(_pathBackgroundAlignX(tester), coursePathBackgroundAlignX('C1'));
   });
 
   testWidgets('locked level has no lock icon on its tab', (tester) async {
@@ -313,4 +315,14 @@ String _pathBackgroundAsset(WidgetTester tester) {
     ),
   );
   return (image.image as AssetImage).assetName;
+}
+
+double _pathBackgroundAlignX(WidgetTester tester) {
+  final box = tester.widget<OverflowBox>(
+    find.descendant(
+      of: find.byType(CourseGoosePathBackground),
+      matching: find.byType(OverflowBox),
+    ),
+  );
+  return (box.alignment as Alignment).x;
 }
