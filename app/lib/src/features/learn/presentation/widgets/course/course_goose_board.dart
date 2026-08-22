@@ -115,12 +115,32 @@ class CourseGoosePathBackground extends StatelessWidget {
     return IgnorePointer(
       child: Opacity(
         opacity: opacity,
-        child: Image.asset(
-          coursePathBackgroundAsset(cefr),
-          fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          width: double.infinity,
-          height: double.infinity,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final width = constraints.maxWidth;
+            final height = constraints.maxHeight;
+            if (width <= 0 || height <= 0) {
+              return const SizedBox.shrink();
+            }
+            final panels = kCourseCefrOrder.length;
+            return ClipRect(
+              child: OverflowBox(
+                alignment: Alignment(coursePathBackgroundAlignX(cefr), 0),
+                minWidth: width * panels,
+                maxWidth: width * panels,
+                minHeight: height,
+                maxHeight: height,
+                child: Image.asset(
+                  kCoursePathBackground,
+                  width: width * panels,
+                  height: height,
+                  fit: BoxFit.fill,
+                  alignment: Alignment.centerLeft,
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

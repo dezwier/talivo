@@ -61,23 +61,19 @@ List<Color> courseCefrTabGradient(String cefr) {
 
 Color courseCefrTabAccent(String cefr) => courseCefrTabGradient(cefr).last;
 
-const kCoursePathBackgroundA1 = 'assets/images/course_path_background.jpg';
+const kCoursePathBackground = 'assets/images/course_path_background.jpg';
 
-String coursePathBackgroundAsset(String? cefr) {
-  switch (courseNormalizeCefr(cefr ?? '')) {
-    case 'A2':
-      return 'assets/images/course_path_background_a2.jpg';
-    case 'B1':
-      return 'assets/images/course_path_background_b1.jpg';
-    case 'B2':
-      return 'assets/images/course_path_background_b2.jpg';
-    case 'C1':
-      return 'assets/images/course_path_background_c1.jpg';
-    case 'C2':
-      return 'assets/images/course_path_background_c2.jpg';
-    default:
-      return kCoursePathBackgroundA1;
-  }
+int coursePathBackgroundPanelIndex(String? cefr) {
+  final index = kCourseCefrOrder.indexOf(courseNormalizeCefr(cefr ?? ''));
+  return index < 0 ? 0 : index;
+}
+
+/// Horizontal [Alignment.x] for the CEFR panel of the shared panorama.
+/// A1 is -1 (left), C2 is 1 (right).
+double coursePathBackgroundAlignX(String? cefr) {
+  final last = kCourseCefrOrder.length - 1;
+  if (last <= 0) return -1;
+  return -1 + 2 * coursePathBackgroundPanelIndex(cefr) / last;
 }
 
 class CourseCefrLevel {

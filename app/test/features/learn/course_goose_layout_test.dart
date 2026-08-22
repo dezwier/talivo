@@ -45,30 +45,16 @@ void main() {
     });
   });
 
-  group('coursePathBackgroundAsset', () {
-    test('uses a distinct landscape per CEFR level', () {
-      expect(coursePathBackgroundAsset('A1'), kCoursePathBackgroundA1);
-      expect(coursePathBackgroundAsset(null), kCoursePathBackgroundA1);
-      expect(
-        coursePathBackgroundAsset('A2'),
-        'assets/images/course_path_background_a2.jpg',
-      );
-      expect(
-        coursePathBackgroundAsset('B1'),
-        'assets/images/course_path_background_b1.jpg',
-      );
-      expect(
-        coursePathBackgroundAsset('B2'),
-        'assets/images/course_path_background_b2.jpg',
-      );
-      expect(
-        coursePathBackgroundAsset('C1'),
-        'assets/images/course_path_background_c1.jpg',
-      );
-      expect(
-        coursePathBackgroundAsset('C2'),
-        'assets/images/course_path_background_c2.jpg',
-      );
+  group('coursePathBackgroundAlignX', () {
+    test('maps A1 to the left of one panorama and C2 to the right', () {
+      expect(coursePathBackgroundPanelIndex('A1'), 0);
+      expect(coursePathBackgroundPanelIndex(null), 0);
+      expect(coursePathBackgroundPanelIndex('A2'), 1);
+      expect(coursePathBackgroundPanelIndex('C1'), 4);
+      expect(coursePathBackgroundPanelIndex('C2'), 5);
+      expect(coursePathBackgroundAlignX('A1'), -1);
+      expect(coursePathBackgroundAlignX('C2'), 1);
+      expect(coursePathBackgroundAlignX('A2'), closeTo(-0.6, 0.001));
     });
   });
 
