@@ -1300,9 +1300,7 @@ class AppLocalizationsLt extends AppLocalizations {
   String get courseCategoryConversations => 'Pokalbis';
 
   @override
-  String courseLevelLocked(String level, String nextLevel) {
-    return 'Užbaikite $level, kad atrakintumėte $nextLevel';
-  }
+  String get courseLocked => 'Užrakinta';
 
   @override
   String courseLevelProgress(int read, int total) {

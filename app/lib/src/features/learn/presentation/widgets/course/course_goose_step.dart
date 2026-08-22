@@ -140,17 +140,19 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
           Positioned(
             left: nodeLeft,
             top: nodeTop,
-            child: _StepNode(
-              step: widget.step,
-              label: label,
-              size: size,
-              fill: fill,
-              locked: widget.locked,
-              faded: widget.faded,
-              isHere: widget.isHere,
-              isSelected: widget.isSelected,
-              onOpen: _onNodeTap,
-              onLockedTap: _onLockedTap,
+            child: AppSnackbarAnchor(
+              child: _StepNode(
+                step: widget.step,
+                label: label,
+                size: size,
+                fill: fill,
+                locked: widget.locked,
+                faded: widget.faded,
+                isHere: widget.isHere,
+                isSelected: widget.isSelected,
+                onOpen: _onNodeTap,
+                onLockedTap: _onLockedTap,
+              ),
             ),
           ),
           Positioned(
@@ -159,18 +161,20 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
             child: FractionalTranslation(
               translation: const Offset(-0.5, 0),
               child: UnconstrainedBox(
-                child: _StepLabelBadge(
-                  label: label,
-                  labelKey: CourseGooseStep.labelKey(widget.step.categoryKey),
-                  fill: fill,
-                  faded: widget.faded && !widget.isHere,
-                  onTap: (tapContext) {
-                    if (widget.locked) {
-                      _onLockedTap(tapContext);
-                    } else {
-                      _onLabelTap();
-                    }
-                  },
+                child: AppSnackbarAnchor(
+                  child: _StepLabelBadge(
+                    label: label,
+                    labelKey: CourseGooseStep.labelKey(widget.step.categoryKey),
+                    fill: fill,
+                    faded: widget.faded && !widget.isHere,
+                    onTap: (tapContext) {
+                      if (widget.locked) {
+                        _onLockedTap(tapContext);
+                      } else {
+                        _onLabelTap();
+                      }
+                    },
+                  ),
                 ),
               ),
             ),

@@ -568,7 +568,7 @@
   "courseCategoryMeaning": "Il significato",
   "courseCategoryContext": "Il contesto",
   "courseCategoryConversations": "La conversazione",
-  "courseLevelLocked": "Completa {level} per sbloccare {nextLevel}",
+  "courseLocked": "Bloccato",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Nessun articolo per questa lingua al momento.",
   "guideCatalogLoadError": "Impossibile caricare gli articoli.",

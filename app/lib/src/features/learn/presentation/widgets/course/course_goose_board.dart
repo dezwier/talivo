@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_category_labels.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_step.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -155,9 +154,6 @@ class _CourseGooseStepsLayer extends StatelessWidget {
     final currentIndex = currentCategoryKey == null
         ? -1
         : steps.indexWhere((s) => s.categoryKey == currentCategoryKey);
-    final currentName = currentIndex >= 0
-        ? courseCategoryAccessibleName(l10n, steps[currentIndex].categoryKey)
-        : null;
     bool isAhead(int i) {
       return isCurrentLevel &&
           currentIndex >= 0 &&
@@ -185,12 +181,8 @@ class _CourseGooseStepsLayer extends StatelessWidget {
                 currentCategoryKey == steps[i].categoryKey,
             isSelected: steps[i].containsFeatureId(selectedFeatureId),
             selectedFeatureId: selectedFeatureId,
-            lockedHint: !locked && currentName != null && isAhead(i)
-                ? l10n.courseLevelLocked(
-                    currentName,
-                    courseCategoryAccessibleName(l10n, steps[i].categoryKey),
-                  )
-                : null,
+            lockedHint:
+                locked || isAhead(i) ? l10n.courseLocked : null,
             onOpen: onOpen,
             onLockedTap: onLockedTap,
           ),

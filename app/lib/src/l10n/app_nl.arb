@@ -579,7 +579,7 @@
   "courseCategoryMeaning": "De betekenis",
   "courseCategoryContext": "De context",
   "courseCategoryConversations": "Het gesprek",
-  "courseLevelLocked": "Rond {level} af om {nextLevel} te ontgrendelen",
+  "courseLocked": "Vergrendeld",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Nog geen artikelen voor deze taal.",
   "guideCatalogLoadError": "Artikelen konden niet worden geladen.",

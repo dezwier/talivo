@@ -1298,9 +1298,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get courseCategoryConversations => 'Het gesprek';
 
   @override
-  String courseLevelLocked(String level, String nextLevel) {
-    return 'Rond $level af om $nextLevel te ontgrendelen';
-  }
+  String get courseLocked => 'Vergrendeld';
 
   @override
   String courseLevelProgress(int read, int total) {

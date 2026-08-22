@@ -299,18 +299,22 @@ class AppSnackbar {
   static OverlayEntry? _inlineEntry;
 
   static const inlineBadgeKey = ValueKey<String>('app-snackbar-inline');
+  static const _inlineGap = 8.0;
 
   /// Compact neutral badge next to [anchor], used for tap-local hints.
+  ///
+  /// Wrap the tappable widget in [AppSnackbarAnchor] so the badge follows
+  /// that widget when its ancestor scrolls. Pass [preferBelow] to pin the
+  /// badge under the tap instead of above it.
   static void showNeutralAt(
     BuildContext anchor, {
     required String message,
     Duration? duration,
+    bool preferBelow = false,
   }) {
     if (!anchor.mounted || message.isEmpty) return;
     final overlay = Overlay.maybeOf(anchor, rootOverlay: true);
     if (overlay == null) return;
-    final box = anchor.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize) return;
 
     if (_inlineEntry != null && _inlineEntry!.mounted) {
       _inlineEntry!.remove();
@@ -318,6 +322,86 @@ class AppSnackbar {
     _inlineEntry = null;
 
     final theme = Theme.of(anchor);
+    final badge = _inlineBadge(theme, message);
+    final link = AppSnackbarAnchor.maybeLinkOf(anchor);
+    late final OverlayEntry entry;
+    if (link != null) {
+      entry = OverlayEntry(
+        builder: (_) => Positioned(
+          left: 0,
+          top: 0,
+          child: CompositedTransformFollower(
+            link: link,
+            showWhenUnlinked: false,
+            targetAnchor:
+                preferBelow ? Alignment.bottomCenter : Alignment.topCenter,
+            followerAnchor:
+                preferBelow ? Alignment.topCenter : Alignment.bottomCenter,
+            offset: Offset(0, preferBelow ? _inlineGap : -_inlineGap),
+            child: IgnorePointer(child: badge),
+          ),
+        ),
+      );
+    } else {
+      final box = anchor.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) return;
+      final layout = _inlineLayout(
+        anchor: anchor,
+        theme: theme,
+        message: message,
+        box: box,
+        preferBelow: preferBelow,
+      );
+      entry = OverlayEntry(
+        builder: (_) => Positioned(
+          left: layout.left,
+          top: layout.top,
+          width: layout.width,
+          child: badge,
+        ),
+      );
+    }
+
+    overlay.insert(entry);
+    _inlineEntry = entry;
+    final d = duration ?? _shortDuration;
+    Future.delayed(d, () {
+      if (_inlineEntry != entry) return;
+      if (entry.mounted) entry.remove();
+      _inlineEntry = null;
+    });
+  }
+
+  static Widget _inlineBadge(ThemeData theme, String message) {
+    final textStyle = theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurface.withValues(alpha: 0.88),
+          fontWeight: FontWeight.w600,
+        ) ??
+        TextStyle(color: theme.colorScheme.onSurface);
+    return Material(
+      key: inlineBadgeKey,
+      color: theme.colorScheme.surfaceContainerHighest,
+      elevation: 3,
+      shadowColor: Colors.black.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Text(
+          message,
+          style: textStyle,
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+
+  static ({double left, double top, double width}) _inlineLayout({
+    required BuildContext anchor,
+    required ThemeData theme,
+    required String message,
+    required RenderBox box,
+    required bool preferBelow,
+  }) {
     final mq = MediaQuery.of(anchor);
     final screenW = mq.size.width;
     final maxBubbleW = (screenW * 0.78).clamp(160.0, 320.0);
@@ -328,61 +412,74 @@ class AppSnackbar {
           fontWeight: FontWeight.w600,
         ) ??
         TextStyle(color: theme.colorScheme.onSurface);
-
     final textPainter = TextPainter(
       text: TextSpan(text: message, style: textStyle),
       textDirection: Directionality.of(anchor),
       maxLines: 4,
     )..layout(maxWidth: maxBubbleW - horizontalPad * 2);
-
     final bubbleW =
         (textPainter.width + horizontalPad * 2).clamp(0.0, maxBubbleW);
     final bubbleH = textPainter.height + verticalPad * 2;
-
     final pos = box.localToGlobal(Offset.zero);
     final size = box.size;
     final left = (pos.dx + size.width / 2 - bubbleW / 2)
         .clamp(8.0, screenW - bubbleW - 8.0);
-    const gap = 8.0;
-    var top = pos.dy - bubbleH - gap;
-    final minTop = mq.padding.top + 8.0;
-    if (top < minTop) {
-      top = pos.dy + size.height + gap;
+    final below = pos.dy + size.height + _inlineGap;
+    if (preferBelow) {
+      return (left: left, top: below, width: bubbleW);
     }
+    var top = pos.dy - bubbleH - _inlineGap;
+    final minTop = mq.padding.top + 8.0;
+    if (top < minTop) top = below;
+    return (left: left, top: top, width: bubbleW);
+  }
+}
 
-    final d = duration ?? _shortDuration;
-    late OverlayEntry entry;
-    entry = OverlayEntry(
-      builder: (_) => Positioned(
-        left: left,
-        top: top,
-        width: bubbleW,
-        child: Material(
-          key: inlineBadgeKey,
-          color: theme.colorScheme.surfaceContainerHighest,
-          elevation: 3,
-          shadowColor: Colors.black.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(8),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: horizontalPad,
-              vertical: verticalPad,
-            ),
-            child: Text(
-              message,
-              style: textStyle,
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
+/// Marks a tappable widget so [AppSnackbar.showNeutralAt] can follow it
+/// when an ancestor [Scrollable] moves.
+class AppSnackbarAnchor extends StatefulWidget {
+  const AppSnackbarAnchor({super.key, required this.child});
+
+  final Widget child;
+
+  static LayerLink? maybeLinkOf(BuildContext context) {
+    if (context is StatefulElement &&
+        context.state is _AppSnackbarAnchorState) {
+      return (context.state as _AppSnackbarAnchorState)._link;
+    }
+    return context
+        .getInheritedWidgetOfExactType<_AppSnackbarAnchorScope>()
+        ?.link;
+  }
+
+  @override
+  State<AppSnackbarAnchor> createState() => _AppSnackbarAnchorState();
+}
+
+class _AppSnackbarAnchorState extends State<AppSnackbarAnchor> {
+  final LayerLink _link = LayerLink();
+
+  @override
+  Widget build(BuildContext context) {
+    return _AppSnackbarAnchorScope(
+      link: _link,
+      child: CompositedTransformTarget(
+        link: _link,
+        child: widget.child,
       ),
     );
-    overlay.insert(entry);
-    _inlineEntry = entry;
-    Future.delayed(d, () {
-      if (_inlineEntry != entry) return;
-      if (entry.mounted) entry.remove();
-      _inlineEntry = null;
-    });
   }
+}
+
+class _AppSnackbarAnchorScope extends InheritedWidget {
+  const _AppSnackbarAnchorScope({
+    required this.link,
+    required super.child,
+  });
+
+  final LayerLink link;
+
+  @override
+  bool updateShouldNotify(_AppSnackbarAnchorScope oldWidget) =>
+      link != oldWidget.link;
 }

@@ -152,7 +152,10 @@ void main() {
     await tester.pump();
 
     expect(opened, isFalse);
-    expect(lockedTapped, isTrue);
+    expect(lockedTapped, isFalse);
+    expect(find.byKey(AppSnackbar.inlineBadgeKey), findsOneWidget);
+    expect(find.text('Locked'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('later steps than current are locked', (tester) async {
@@ -179,8 +182,60 @@ void main() {
     expect(opened, isFalse);
     expect(lockedTapped, isFalse);
     expect(find.byKey(AppSnackbar.inlineBadgeKey), findsOneWidget);
-    expect(
-        find.text('Finish The sounds to unlock The sentences'), findsOneWidget);
+    expect(find.text('Locked'), findsOneWidget);
+    final stepTop = tester
+        .getTopLeft(find.byKey(ValueKey(CourseGooseStep.stepKey('syntax'))))
+        .dy;
+    final badgeBottom =
+        tester.getBottomLeft(find.byKey(AppSnackbar.inlineBadgeKey)).dy;
+    expect(badgeBottom, lessThan(stepTop));
+    expect(stepTop - badgeBottom, lessThan(24));
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('locked step badge follows scroll', (tester) async {
+    final scrollController = ScrollController();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ListView(
+            controller: scrollController,
+            children: [
+              const SizedBox(height: 240),
+              SizedBox(
+                width: 360,
+                height: 640,
+                child: CourseGooseBoard(
+                  steps: buildCourseCategorySteps([
+                    _feature(id: 1, cefr: 'A1', name: 'phonology.vowels'),
+                    _feature(id: 2, cefr: 'A1', name: 'syntax.order'),
+                  ]),
+                  locked: false,
+                  isCurrentLevel: true,
+                  currentCategoryKey: 'phonology',
+                  onOpen: (_) {},
+                ),
+              ),
+              const SizedBox(height: 800),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(ValueKey(CourseGooseStep.stepKey('syntax'))));
+    await tester.pump();
+
+    final before =
+        tester.getTopLeft(find.byKey(AppSnackbar.inlineBadgeKey));
+    scrollController.jumpTo(120);
+    await tester.pump();
+    final after = tester.getTopLeft(find.byKey(AppSnackbar.inlineBadgeKey));
+
+    expect(after.dy, closeTo(before.dy - 120, 2));
     await tester.pump(const Duration(seconds: 2));
   });
 

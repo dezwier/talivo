@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 
-class CourseCefrPathCard extends StatelessWidget {
+/// Top padding 12 + chip ~36 + bottom padding 18.
+const _kCourseCefrTabBandHeight = 66.0;
+
+class CourseCefrPathCard extends StatefulWidget {
   const CourseCefrPathCard({
     super.key,
     required this.levels,
@@ -25,21 +29,101 @@ class CourseCefrPathCard extends StatelessWidget {
   final void Function(String cefr, BuildContext tapContext) onLockedTap;
 
   @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    CourseCefrLevel? selected;
-    for (final level in levels) {
-      if (level.cefr == selectedCefr) {
-        selected = level;
-        break;
+  State<CourseCefrPathCard> createState() => _CourseCefrPathCardState();
+}
+
+class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
+  late final PageController _pageController;
+  final Map<String, GlobalKey> _tabKeys = {};
+  bool _snappingBack = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: _indexOf(widget.selectedCefr));
+  }
+
+  @override
+  void didUpdateWidget(covariant CourseCefrPathCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_pageController.hasClients) return;
+    if (oldWidget.selectedCefr == widget.selectedCefr) return;
+    final next = _indexOf(widget.selectedCefr);
+    if ((_pageController.page?.round() ?? next) == next) return;
+    _pageController.jumpToPage(next);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  int _indexOf(String? cefr) {
+    final index = widget.levels.indexWhere((level) => level.cefr == cefr);
+    return index < 0 ? 0 : index;
+  }
+
+  int _lastUnlockedIndex() {
+    var last = 0;
+    for (var i = 0; i < widget.levels.length; i++) {
+      if (courseCefrLevelUnlocked(widget.levels[i].cefr, widget.levels)) {
+        last = i;
       }
     }
-    selected ??= levels.isEmpty ? null : levels.first;
-    if (selected == null) return const SizedBox.shrink();
+    return last;
+  }
 
-    final isUnlocked = courseCefrLevelUnlocked(selected.cefr, levels);
-    final categorySteps = buildCourseCategorySteps(selected.items);
-    final isCurrentLevel = currentCefr == selected.cefr;
+  GlobalKey _tabKey(String cefr) =>
+      _tabKeys.putIfAbsent(cefr, GlobalKey.new);
+
+  void _onPageChanged(int index) {
+    if (_snappingBack || index < 0 || index >= widget.levels.length) return;
+    final level = widget.levels[index];
+    if (!courseCefrLevelUnlocked(level.cefr, widget.levels)) {
+      _snappingBack = true;
+      final back = _lastUnlockedIndex();
+      final tapContext = _tabKey(level.cefr).currentContext ?? context;
+      widget.onLockedTap(level.cefr, tapContext);
+      _pageController
+          .animateToPage(
+            back,
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+          )
+          .whenComplete(() {
+        if (mounted) _snappingBack = false;
+      });
+      return;
+    }
+    if (level.cefr != widget.selectedCefr) {
+      widget.onSelectedCefr(level.cefr);
+    }
+  }
+
+  void _onTabTap(CourseCefrLevel level, BuildContext tapContext) {
+    if (!courseCefrLevelUnlocked(level.cefr, widget.levels)) {
+      widget.onLockedTap(level.cefr, tapContext);
+      return;
+    }
+    final index = _indexOf(level.cefr);
+    if (_pageController.hasClients &&
+        (_pageController.page?.round() ?? index) != index) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    } else if (level.cefr != widget.selectedCefr) {
+      widget.onSelectedCefr(level.cefr);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final levels = widget.levels;
+    if (levels.isEmpty) return const SizedBox.shrink();
 
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -58,53 +142,111 @@ class CourseCefrPathCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: CourseGoosePathBackground(cefr: selected.cefr),
-          ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
-                child: Row(
-                  children: [
-                    for (final level in levels)
-                      Expanded(
-                        child: _CefrTabChip(
-                          cefr: level.cefr,
-                          selected: level.cefr == selected.cefr,
-                          unlocked: courseCefrLevelUnlocked(level.cefr, levels),
-                          complete: level.isComplete,
-                          onTap: (tapContext) {
-                            onSelectedCefr(level.cefr);
-                            if (!courseCefrLevelUnlocked(level.cefr, levels)) {
-                              onLockedTap(level.cefr, tapContext);
-                            }
-                          },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          return AnimatedBuilder(
+            animation: _pageController,
+            builder: (context, child) {
+              final page = _pageController.hasClients
+                  ? (_pageController.page ??
+                      _indexOf(widget.selectedCefr).toDouble())
+                  : _indexOf(widget.selectedCefr).toDouble();
+              final left = page.floor().clamp(0, levels.length - 1);
+              final right = page.ceil().clamp(0, levels.length - 1);
+              final t = (page - left).clamp(0.0, 1.0);
+              final height = _kCourseCefrTabBandHeight +
+                  Tween<double>(
+                    begin: courseGooseBoardHeightFor(
+                      level: levels[left],
+                      width: width,
+                    ),
+                    end: courseGooseBoardHeightFor(
+                      level: levels[right],
+                      width: width,
+                    ),
+                  ).transform(t);
+              return SizedBox(
+                height: height,
+                child: child,
+              );
+            },
+            child: Stack(
+              children: [
+                PageView.builder(
+                  key: const ValueKey<String>('course-path-pages'),
+                  controller: _pageController,
+                  itemCount: levels.length,
+                  onPageChanged: _onPageChanged,
+                  itemBuilder: (context, index) {
+                    final level = levels[index];
+                    final isUnlocked =
+                        courseCefrLevelUnlocked(level.cefr, levels);
+                    final categorySteps =
+                        buildCourseCategorySteps(level.items);
+                    final isCurrentLevel = widget.currentCefr == level.cefr;
+                    return Stack(
+                      children: [
+                        Positioned.fill(
+                          child: CourseGoosePathBackground(cefr: level.cefr),
                         ),
-                      ),
-                  ],
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            top: _kCourseCefrTabBandHeight,
+                          ),
+                          child: CourseGooseBoard(
+                            steps: categorySteps,
+                            locked: !isUnlocked,
+                            isCurrentLevel: isCurrentLevel,
+                            cefr: level.cefr,
+                            currentCategoryKey:
+                                isCurrentLevel && isUnlocked
+                                    ? courseCurrentCategoryKey(categorySteps)
+                                    : null,
+                            selectedFeatureId: widget.selectedFeatureId,
+                            onOpen: widget.onOpenFeature,
+                            onLockedTap: (tapContext) =>
+                                widget.onLockedTap(level.cefr, tapContext),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-              ),
-              CourseGooseBoard(
-                steps: categorySteps,
-                locked: !isUnlocked,
-                isCurrentLevel: isCurrentLevel,
-                cefr: selected.cefr,
-                currentCategoryKey: isCurrentLevel && isUnlocked
-                    ? courseCurrentCategoryKey(categorySteps)
-                    : null,
-                selectedFeatureId: selectedFeatureId,
-                onOpen: onOpenFeature,
-                onLockedTap: (tapContext) =>
-                    onLockedTap(selected!.cefr, tapContext),
-              ),
-            ],
-          ),
-        ],
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: _kCourseCefrTabBandHeight,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 18),
+                    child: Row(
+                      children: [
+                        for (final level in levels)
+                          Expanded(
+                            child: AppSnackbarAnchor(
+                              key: _tabKey(level.cefr),
+                              child: _CefrTabChip(
+                                cefr: level.cefr,
+                                selected: level.cefr == widget.selectedCefr,
+                                unlocked: courseCefrLevelUnlocked(
+                                  level.cefr,
+                                  levels,
+                                ),
+                                complete: level.isComplete,
+                                onTap: (tapContext) =>
+                                    _onTabTap(level, tapContext),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -174,16 +316,7 @@ class _CefrTabChip extends StatelessWidget {
                       color: labelColor,
                     ),
                   ),
-                  if (!unlocked) ...[
-                    const SizedBox(width: 3),
-                    Icon(
-                      Icons.lock_rounded,
-                      size: 12,
-                      color: selected
-                          ? Colors.white.withValues(alpha: 0.9)
-                          : colorScheme.onSurface.withValues(alpha: 0.45),
-                    ),
-                  ] else if (complete) ...[
+                  if (unlocked && complete) ...[
                     const SizedBox(width: 3),
                     Icon(
                       Icons.check_rounded,

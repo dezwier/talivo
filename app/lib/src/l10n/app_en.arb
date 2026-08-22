@@ -87,16 +87,6 @@
       }
     }
   },
-  "@courseLevelLocked": {
-    "placeholders": {
-      "level": {
-        "type": "String"
-      },
-      "nextLevel": {
-        "type": "String"
-      }
-    }
-  },
   "@courseLevelProgress": {
     "placeholders": {
       "read": {
@@ -588,7 +578,7 @@
   "courseCategoryMeaning": "The meaning",
   "courseCategoryContext": "The context",
   "courseCategoryConversations": "The conversation",
-  "courseLevelLocked": "Finish {level} to unlock {nextLevel}",
+  "courseLocked": "Locked",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "No articles for this language yet.",
   "guideCatalogLoadError": "Couldn't load articles.",
