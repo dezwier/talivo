@@ -27,7 +27,42 @@ GrammarCatalogFeature _feature({
 }
 
 void main() {
-  testWidgets('tabs switch the selected CEFR', (tester) async {
+  testWidgets('tabs switch the selected CEFR when unlocked', (tester) async {
+    String? selected;
+    final levels = buildCourseCefrLevels([
+      _feature(id: 1, cefr: 'A1', articleRead: true),
+      _feature(id: 2, cefr: 'A2'),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CourseCefrPathCard(
+            levels: levels,
+            selectedCefr: 'A1',
+            currentCefr: 'A2',
+            onSelectedCefr: (cefr) => selected = cefr,
+            onOpenFeature: (_) {},
+            onLockedTap: (_, __) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('course-tab-A1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-tab-A2')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('course-tab-A2')));
+    await tester.pumpAndSettle();
+
+    expect(selected, 'A2');
+  });
+
+  testWidgets('locked tap shows a Locked badge and does not switch CEFR',
+      (tester) async {
     String? selected;
     final levels = buildCourseCefrLevels([
       _feature(id: 1, cefr: 'A1'),
@@ -45,43 +80,11 @@ void main() {
             currentCefr: 'A1',
             onSelectedCefr: (cefr) => selected = cefr,
             onOpenFeature: (_) {},
-            onLockedTap: (_, __) {},
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const ValueKey('course-tab-A1')), findsOneWidget);
-    expect(find.byKey(const ValueKey('course-tab-A2')), findsOneWidget);
-
-    await tester.tap(find.byKey(const ValueKey('course-tab-A2')));
-    await tester.pump();
-
-    expect(selected, 'A2');
-  });
-
-  testWidgets('locked tap shows a neutral badge at the tap', (tester) async {
-    final levels = buildCourseCefrLevels([
-      _feature(id: 1, cefr: 'A1'),
-      _feature(id: 2, cefr: 'A2'),
-    ]);
-
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: CourseCefrPathCard(
-            levels: levels,
-            selectedCefr: 'A1',
-            currentCefr: 'A1',
-            onSelectedCefr: (_) {},
-            onOpenFeature: (_) {},
             onLockedTap: (cefr, tapContext) {
               AppSnackbar.showNeutralAt(
                 tapContext,
-                message: 'Finish A1 to unlock A2',
+                message: 'Locked',
+                preferBelow: true,
               );
             },
           ),
@@ -93,8 +96,15 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('course-tab-A2')));
     await tester.pump();
 
+    expect(selected, isNull);
     expect(find.byKey(AppSnackbar.inlineBadgeKey), findsOneWidget);
-    expect(find.text('Finish A1 to unlock A2'), findsOneWidget);
+    expect(find.text('Locked'), findsOneWidget);
+    final tabBottom =
+        tester.getBottomLeft(find.byKey(const ValueKey('course-tab-A2'))).dy;
+    final badgeTop =
+        tester.getTopLeft(find.byKey(AppSnackbar.inlineBadgeKey)).dy;
+    expect(badgeTop, greaterThan(tabBottom));
+    expect(badgeTop, lessThan(tabBottom + 24));
     await tester.pump(const Duration(seconds: 2));
   });
 
@@ -133,7 +143,7 @@ void main() {
     expect(_pathBackgroundAsset(tester), coursePathBackgroundAsset('C1'));
   });
 
-  testWidgets('locked level shows a lock on its tab', (tester) async {
+  testWidgets('locked level has no lock icon on its tab', (tester) async {
     final levels = buildCourseCefrLevels([
       _feature(id: 1, cefr: 'A1'),
       _feature(id: 2, cefr: 'A2'),
@@ -157,7 +167,88 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.lock_rounded), findsNothing);
+  });
+
+  testWidgets('swiping the path selects the next unlocked CEFR', (tester) async {
+    String? selected;
+    final levels = buildCourseCefrLevels([
+      _feature(id: 1, cefr: 'A1', articleRead: true),
+      _feature(id: 2, cefr: 'A2'),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CourseCefrPathCard(
+            levels: levels,
+            selectedCefr: 'A1',
+            currentCefr: 'A2',
+            onSelectedCefr: (cefr) => selected = cefr,
+            onOpenFeature: (_) {},
+            onLockedTap: (_, __) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.fling(
+      find.byKey(const ValueKey('course-path-pages')),
+      const Offset(-400, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(selected, 'A2');
+  });
+
+  testWidgets('swiping onto a locked CEFR snaps back and shows Locked',
+      (tester) async {
+    String? selected;
+    final levels = buildCourseCefrLevels([
+      _feature(id: 1, cefr: 'A1'),
+      _feature(id: 2, cefr: 'A2'),
+    ]);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: CourseCefrPathCard(
+            levels: levels,
+            selectedCefr: 'A1',
+            currentCefr: 'A1',
+            onSelectedCefr: (cefr) => selected = cefr,
+            onOpenFeature: (_) {},
+            onLockedTap: (cefr, tapContext) {
+              AppSnackbar.showNeutralAt(
+                tapContext,
+                message: 'Locked',
+                preferBelow: true,
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.fling(
+      find.byKey(const ValueKey('course-path-pages')),
+      const Offset(-400, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(selected, isNull);
+    expect(find.byKey(const ValueKey('course-tab-A1')), findsOneWidget);
+    expect(find.byKey(AppSnackbar.inlineBadgeKey), findsOneWidget);
+    expect(find.text('Locked'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('path card sizes to the path and does not scroll internally',

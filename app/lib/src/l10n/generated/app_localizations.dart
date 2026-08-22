@@ -2472,11 +2472,11 @@ abstract class AppLocalizations {
   /// **'The conversation'**
   String get courseCategoryConversations;
 
-  /// No description provided for @courseLevelLocked.
+  /// No description provided for @courseLocked.
   ///
   /// In en, this message translates to:
-  /// **'Finish {level} to unlock {nextLevel}'**
-  String courseLevelLocked(String level, String nextLevel);
+  /// **'Locked'**
+  String get courseLocked;
 
   /// No description provided for @courseLevelProgress.
   ///

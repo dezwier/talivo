@@ -1306,9 +1306,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get courseCategoryConversations => 'La conversación';
 
   @override
-  String courseLevelLocked(String level, String nextLevel) {
-    return 'Termina $level para desbloquear $nextLevel';
-  }
+  String get courseLocked => 'Bloqueado';
 
   @override
   String courseLevelProgress(int read, int total) {

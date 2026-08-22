@@ -579,7 +579,7 @@
   "courseCategoryMeaning": "Reikšmė",
   "courseCategoryContext": "Kontekstas",
   "courseCategoryConversations": "Pokalbis",
-  "courseLevelLocked": "Užbaikite {level}, kad atrakintumėte {nextLevel}",
+  "courseLocked": "Užrakinta",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Šiai kalbai dar nėra straipsnių.",
   "guideCatalogLoadError": "Nepavyko įkelti straipsnių.",

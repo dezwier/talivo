@@ -437,3 +437,20 @@ CourseGooseTrack courseGooseTrack({
     center: Offset(cx, pad + height / 2),
   );
 }
+
+double courseGooseBoardHeightFor({
+  required CourseCefrLevel level,
+  required double width,
+}) {
+  final steps = buildCourseCategorySteps(level.items);
+  final height = courseGooseTrack(
+    count: steps.length,
+    width: width,
+    seed: Object.hashAll([
+      level.cefr,
+      for (final step in steps) step.categoryKey,
+    ]),
+    startOnLeft: courseGooseStartsOnLeft(level.cefr),
+  ).size.height;
+  return height <= 0 ? 48.0 : height;
+}

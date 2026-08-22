@@ -266,14 +266,12 @@ class _CourseBodyState extends State<_CourseBody> {
     setState(() => _openArticle = display);
   }
 
-  void _onLockedTap(
-      List<CourseCefrLevel> levels, String cefr, BuildContext tapContext) {
-    final hint = courseUnlockHint(cefr, levels);
-    if (hint == null) return;
+  void _onLockedTap(BuildContext tapContext) {
     final l10n = AppLocalizations.of(context)!;
     AppSnackbar.showNeutralAt(
       tapContext,
-      message: l10n.courseLevelLocked(hint.level, hint.nextLevel),
+      message: l10n.courseLocked,
+      preferBelow: true,
     );
   }
 
@@ -284,7 +282,11 @@ class _CourseBodyState extends State<_CourseBody> {
     final colorScheme = theme.colorScheme;
     final levels = buildCourseCefrLevels(_features);
     final currentCefr = courseCurrentCefr(levels);
-    final selectedCefr = _selectedCefr ?? currentCefr;
+    final requestedCefr = _selectedCefr ?? currentCefr;
+    final selectedCefr =
+        requestedCefr != null && courseCefrLevelUnlocked(requestedCefr, levels)
+            ? requestedCefr
+            : currentCefr;
     final favs = favoriteGrammarCatalogFeaturesInGroupOrder(
       _features,
       GrammarCatalogGroupBy.cefr,
@@ -339,11 +341,11 @@ class _CourseBodyState extends State<_CourseBody> {
                   currentCefr: currentCefr,
                   selectedFeatureId: _selectedFeatureId,
                   onSelectedCefr: (cefr) {
+                    if (!courseCefrLevelUnlocked(cefr, levels)) return;
                     setState(() => _selectedCefr = cefr);
                   },
                   onOpenFeature: _openFeature,
-                  onLockedTap: (cefr, tapContext) =>
-                      _onLockedTap(levels, cefr, tapContext),
+                  onLockedTap: (_, tapContext) => _onLockedTap(tapContext),
                 ),
             ],
           ),

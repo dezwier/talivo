@@ -1314,9 +1314,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get courseCategoryConversations => 'Das Gespräch';
 
   @override
-  String courseLevelLocked(String level, String nextLevel) {
-    return 'Schließen Sie $level ab, um $nextLevel freizuschalten';
-  }
+  String get courseLocked => 'Gesperrt';
 
   @override
   String courseLevelProgress(int read, int total) {
