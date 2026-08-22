@@ -313,7 +313,8 @@ class AppSnackbar {
     bool preferBelow = false,
   }) {
     if (!anchor.mounted || message.isEmpty) return;
-    final overlay = Overlay.maybeOf(anchor, rootOverlay: true);
+    final overlay =
+        Overlay.maybeOf(anchor) ?? Overlay.maybeOf(anchor, rootOverlay: true);
     if (overlay == null) return;
 
     if (_inlineEntry != null && _inlineEntry!.mounted) {
@@ -346,6 +347,7 @@ class AppSnackbar {
       final box = anchor.findRenderObject() as RenderBox?;
       if (box == null || !box.hasSize) return;
       final layout = _inlineLayout(
+        overlay: overlay,
         anchor: anchor,
         theme: theme,
         message: message,
@@ -396,14 +398,16 @@ class AppSnackbar {
   }
 
   static ({double left, double top, double width}) _inlineLayout({
+    required OverlayState overlay,
     required BuildContext anchor,
     required ThemeData theme,
     required String message,
     required RenderBox box,
     required bool preferBelow,
   }) {
+    final overlayBox = overlay.context.findRenderObject() as RenderBox?;
     final mq = MediaQuery.of(anchor);
-    final screenW = mq.size.width;
+    final screenW = overlayBox?.size.width ?? mq.size.width;
     final maxBubbleW = (screenW * 0.78).clamp(160.0, 320.0);
     const horizontalPad = 12.0;
     const verticalPad = 8.0;
@@ -420,7 +424,8 @@ class AppSnackbar {
     final bubbleW =
         (textPainter.width + horizontalPad * 2).clamp(0.0, maxBubbleW);
     final bubbleH = textPainter.height + verticalPad * 2;
-    final pos = box.localToGlobal(Offset.zero);
+    final global = box.localToGlobal(Offset.zero);
+    final pos = overlayBox?.globalToLocal(global) ?? global;
     final size = box.size;
     final left = (pos.dx + size.width / 2 - bubbleW / 2)
         .clamp(8.0, screenW - bubbleW - 8.0);
@@ -429,9 +434,40 @@ class AppSnackbar {
       return (left: left, top: below, width: bubbleW);
     }
     var top = pos.dy - bubbleH - _inlineGap;
-    final minTop = mq.padding.top + 8.0;
+    final minTop = 8.0;
     if (top < minTop) top = below;
     return (left: left, top: top, width: bubbleW);
+  }
+}
+
+/// Nested overlay so [AppSnackbar.showNeutralAt] badges clip with [child]
+/// instead of painting over ancestor chrome such as the top app bar.
+class AppSnackbarHost extends StatefulWidget {
+  const AppSnackbarHost({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<AppSnackbarHost> createState() => _AppSnackbarHostState();
+}
+
+class _AppSnackbarHostState extends State<AppSnackbarHost> {
+  late final OverlayEntry _entry = OverlayEntry(
+    builder: (context) => widget.child,
+  );
+
+  @override
+  void didUpdateWidget(covariant AppSnackbarHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _entry.markNeedsBuild();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Overlay(
+      clipBehavior: Clip.hardEdge,
+      initialEntries: [_entry],
+    );
   }
 }
 

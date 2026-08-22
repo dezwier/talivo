@@ -45,11 +45,13 @@ class CourseScreen extends StatelessWidget {
           icon: Icons.route_rounded,
         ),
         Expanded(
-          child: _CourseBody(
-            learningLanguageCode: user?.langLearning,
-            nativeLanguageCode: user?.langNative,
-            isOnline: isOnline,
-            isCurrentTab: isCurrentTab,
+          child: AppSnackbarHost(
+            child: _CourseBody(
+              learningLanguageCode: user?.langLearning,
+              nativeLanguageCode: user?.langNative,
+              isOnline: isOnline,
+              isCurrentTab: isCurrentTab,
+            ),
           ),
         ),
       ],

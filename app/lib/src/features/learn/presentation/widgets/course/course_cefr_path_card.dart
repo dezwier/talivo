@@ -35,12 +35,13 @@ class CourseCefrPathCard extends StatefulWidget {
 class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
   late final PageController _pageController;
   final Map<String, GlobalKey> _tabKeys = {};
-  bool _snappingBack = false;
+  bool _lockedHintThisGesture = false;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController(initialPage: _indexOf(widget.selectedCefr));
+    _pageController =
+        PageController(initialPage: _indexOf(widget.selectedCefr));
   }
 
   @override
@@ -74,28 +75,45 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
     return last;
   }
 
-  GlobalKey _tabKey(String cefr) =>
-      _tabKeys.putIfAbsent(cefr, GlobalKey.new);
+  int get _pageCount {
+    if (widget.levels.isEmpty) return 0;
+    final lastUnlocked = _lastUnlockedIndex();
+    final selected = _indexOf(widget.selectedCefr);
+    return (lastUnlocked > selected ? lastUnlocked : selected) + 1;
+  }
+
+  CourseCefrLevel? get _nextLockedLevel {
+    for (final level in widget.levels) {
+      if (!courseCefrLevelUnlocked(level.cefr, widget.levels)) return level;
+    }
+    return null;
+  }
+
+  GlobalKey _tabKey(String cefr) => _tabKeys.putIfAbsent(cefr, GlobalKey.new);
+
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.horizontal) return false;
+    if (notification is ScrollStartNotification) {
+      _lockedHintThisGesture = false;
+      return false;
+    }
+    if (notification is OverscrollNotification &&
+        notification.overscroll > 0 &&
+        !_lockedHintThisGesture) {
+      final next = _nextLockedLevel;
+      if (next != null) {
+        _lockedHintThisGesture = true;
+        final tapContext = _tabKey(next.cefr).currentContext ?? context;
+        widget.onLockedTap(next.cefr, tapContext);
+      }
+    }
+    return false;
+  }
 
   void _onPageChanged(int index) {
-    if (_snappingBack || index < 0 || index >= widget.levels.length) return;
+    if (index < 0 || index >= widget.levels.length) return;
     final level = widget.levels[index];
-    if (!courseCefrLevelUnlocked(level.cefr, widget.levels)) {
-      _snappingBack = true;
-      final back = _lastUnlockedIndex();
-      final tapContext = _tabKey(level.cefr).currentContext ?? context;
-      widget.onLockedTap(level.cefr, tapContext);
-      _pageController
-          .animateToPage(
-            back,
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-          )
-          .whenComplete(() {
-        if (mounted) _snappingBack = false;
-      });
-      return;
-    }
+    if (!courseCefrLevelUnlocked(level.cefr, widget.levels)) return;
     if (level.cefr != widget.selectedCefr) {
       widget.onSelectedCefr(level.cefr);
     }
@@ -173,45 +191,50 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
             },
             child: Stack(
               children: [
-                PageView.builder(
-                  key: const ValueKey<String>('course-path-pages'),
-                  controller: _pageController,
-                  itemCount: levels.length,
-                  onPageChanged: _onPageChanged,
-                  itemBuilder: (context, index) {
-                    final level = levels[index];
-                    final isUnlocked =
-                        courseCefrLevelUnlocked(level.cefr, levels);
-                    final categorySteps =
-                        buildCourseCategorySteps(level.items);
-                    final isCurrentLevel = widget.currentCefr == level.cefr;
-                    return Stack(
-                      children: [
-                        Positioned.fill(
-                          child: CourseGoosePathBackground(cefr: level.cefr),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(
-                            top: _kCourseCefrTabBandHeight,
+                NotificationListener<ScrollNotification>(
+                  onNotification: _onScrollNotification,
+                  child: PageView.builder(
+                    key: const ValueKey<String>('course-path-pages'),
+                    controller: _pageController,
+                    physics: const PageScrollPhysics(
+                      parent: ClampingScrollPhysics(),
+                    ),
+                    itemCount: _pageCount,
+                    onPageChanged: _onPageChanged,
+                    itemBuilder: (context, index) {
+                      final level = levels[index];
+                      final isUnlocked =
+                          courseCefrLevelUnlocked(level.cefr, levels);
+                      final categorySteps =
+                          buildCourseCategorySteps(level.items);
+                      final isCurrentLevel = widget.currentCefr == level.cefr;
+                      return Stack(
+                        children: [
+                          Positioned.fill(
+                            child: CourseGoosePathBackground(cefr: level.cefr),
                           ),
-                          child: CourseGooseBoard(
-                            steps: categorySteps,
-                            locked: !isUnlocked,
-                            isCurrentLevel: isCurrentLevel,
-                            cefr: level.cefr,
-                            currentCategoryKey:
-                                isCurrentLevel && isUnlocked
-                                    ? courseCurrentCategoryKey(categorySteps)
-                                    : null,
-                            selectedFeatureId: widget.selectedFeatureId,
-                            onOpen: widget.onOpenFeature,
-                            onLockedTap: (tapContext) =>
-                                widget.onLockedTap(level.cefr, tapContext),
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              top: _kCourseCefrTabBandHeight,
+                            ),
+                            child: CourseGooseBoard(
+                              steps: categorySteps,
+                              locked: !isUnlocked,
+                              isCurrentLevel: isCurrentLevel,
+                              cefr: level.cefr,
+                              currentCategoryKey: isCurrentLevel && isUnlocked
+                                  ? courseCurrentCategoryKey(categorySteps)
+                                  : null,
+                              selectedFeatureId: widget.selectedFeatureId,
+                              onOpen: widget.onOpenFeature,
+                              onLockedTap: (tapContext) =>
+                                  widget.onLockedTap(level.cefr, tapContext),
+                            ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
                 Positioned(
                   top: 0,
