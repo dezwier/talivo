@@ -205,7 +205,7 @@ void main() {
     expect(selected, 'A2');
   });
 
-  testWidgets('swiping onto a locked CEFR snaps back and shows Locked',
+  testWidgets('dragging toward a locked CEFR does not peek it',
       (tester) async {
     String? selected;
     final levels = buildCourseCefrLevels([
@@ -237,18 +237,21 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.fling(
-      find.byKey(const ValueKey('course-path-pages')),
-      const Offset(-400, 0),
-      1000,
+    final controller =
+        tester.widget<PageView>(find.byType(PageView)).controller!;
+    expect(controller.page, closeTo(0, 0.01));
+
+    final pageRect =
+        tester.getRect(find.byKey(const ValueKey('course-path-pages')));
+    await tester.timedDragFrom(
+      Offset(pageRect.centerRight.dx - 24, pageRect.top + 90),
+      const Offset(-160, 0),
+      const Duration(milliseconds: 280),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
     expect(selected, isNull);
-    expect(find.byKey(const ValueKey('course-tab-A1')), findsOneWidget);
-    expect(find.byKey(AppSnackbar.inlineBadgeKey), findsOneWidget);
-    expect(find.text('Locked'), findsOneWidget);
-    await tester.pump(const Duration(seconds: 2));
+    expect(controller.page, closeTo(0, 0.01));
   });
 
   testWidgets('path card sizes to the path and does not scroll internally',
