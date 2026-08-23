@@ -80,6 +80,23 @@ def test_validate_quiz_payload_rejects_non_none_weight_with_no_valid_questions()
         validate_quiz_payload({"weight": "standard", "questions": []}, chapter_count=1)
 
 
+def test_quiz_prompt_requires_standalone_questions_not_article_references():
+    prompt = grammar_article_quiz._build_prompt(
+        t_name="Italian",
+        n_name="English",
+        feature_name="Definite articles",
+        feature_description="il, lo, la, i, gli, le",
+        cefr="A1",
+        article_title="Italian definite articles",
+        labeled_body="[chapter 1]\nla is feminine singular.",
+        chapter_count=1,
+    )
+    assert "standalone grammar item" in prompt
+    assert "what does the article say" in prompt
+    assert "Which Italian article is feminine singular?" in prompt
+    assert "no article on screen" in prompt
+
+
 def test_validate_quiz_payload_drops_unknown_types_and_duplicate_ids():
     quiz = validate_quiz_payload(
         {
