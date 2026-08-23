@@ -84,6 +84,8 @@ class _CourseBodyState extends State<_CourseBody> {
   String? _selectedCefr;
   int? _selectedFeatureId;
   GrammarArticleDisplay? _openArticle;
+  /// Bumped on every open so a slower first tap cannot replace a later article.
+  var _openArticleEpoch = 0;
 
   @override
   void initState() {
@@ -257,14 +259,20 @@ class _CourseBodyState extends State<_CourseBody> {
     final nativeCode = widget.nativeLanguageCode?.trim();
     if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
     final featureId = feature.id;
+    final epoch = ++_openArticleEpoch;
     setState(() => _selectedFeatureId = featureId);
-    final display = await loadGrammarArticleDisplay(
-      grammarCatalogId: featureId,
-      nativeLanguageCode: nativeCode,
-      learningLanguageCode: widget.learningLanguageCode,
-      feature: feature,
-    );
-    if (!mounted) return;
+    final GrammarArticleDisplay display;
+    try {
+      display = await loadGrammarArticleDisplay(
+        grammarCatalogId: featureId,
+        nativeLanguageCode: nativeCode,
+        learningLanguageCode: widget.learningLanguageCode,
+        feature: feature,
+      );
+    } catch (_) {
+      return;
+    }
+    if (!mounted || epoch != _openArticleEpoch) return;
     setState(() => _openArticle = display);
   }
 
@@ -354,6 +362,7 @@ class _CourseBodyState extends State<_CourseBody> {
         ),
         if (openArticle != null)
           GrammarArticleScreen(
+            key: ValueKey<int>(openArticle.feature?.id ?? openArticle.article.id),
             article: openArticle.article,
             feature: openArticle.feature,
             taggedLemmas: openArticle.taggedLemmas,

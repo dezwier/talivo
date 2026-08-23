@@ -219,4 +219,116 @@ void main() {
     expect(find.text('Finish'), findsNothing);
     expect(find.text('How the article works.'), findsOneWidget);
   });
+
+  testWidgets(
+      'paged view resplits when a later article replaces an in-flight one',
+      (tester) async {
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final firstFeature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    final secondFeature = GrammarCatalogFeature(
+      id: 8,
+      name: 'syntax.pronouns',
+      articleTitle: 'Pronouns',
+      articleDescription: 'How pronouns work.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 2,
+    );
+    final firstArticle = GrammarArticle(
+      id: 7,
+      title: 'Definite articles',
+      description: 'How the article works.',
+      text: '## Forms\n\nLe and la.',
+    );
+    final secondArticle = GrammarArticle(
+      id: 8,
+      title: 'Pronouns',
+      description: 'How pronouns work.',
+      text: '## Subject\n\nIo and tu.',
+    );
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: _SwappablePagedArticle(
+              article: firstArticle,
+              feature: firstFeature,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Forms'), findsOneWidget);
+
+    final hostState = tester.state<_SwappablePagedArticleState>(
+      find.byType(_SwappablePagedArticle),
+    );
+    hostState.show(secondArticle, secondFeature);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pronouns'), findsAtLeastNWidgets(1));
+    expect(find.text('How pronouns work.'), findsOneWidget);
+    expect(find.text('Forms'), findsNothing);
+    expect(find.text('Subject'), findsNothing);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Subject'), findsOneWidget);
+    expect(find.text('Forms'), findsNothing);
+  });
+}
+
+class _SwappablePagedArticle extends StatefulWidget {
+  const _SwappablePagedArticle({
+    required this.article,
+    required this.feature,
+  });
+
+  final GrammarArticle article;
+  final GrammarCatalogFeature feature;
+
+  @override
+  State<_SwappablePagedArticle> createState() => _SwappablePagedArticleState();
+}
+
+class _SwappablePagedArticleState extends State<_SwappablePagedArticle> {
+  late GrammarArticle _article = widget.article;
+  late GrammarCatalogFeature _feature = widget.feature;
+
+  void show(GrammarArticle article, GrammarCatalogFeature feature) {
+    setState(() {
+      _article = article;
+      _feature = feature;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GrammarArticleScreen(
+      article: _article,
+      feature: _feature,
+      taggedLemmas: const [],
+      learningLanguageCode: 'it',
+      nativeLanguageCode: 'en',
+      paged: true,
+      onDismiss: () {},
+    );
+  }
 }

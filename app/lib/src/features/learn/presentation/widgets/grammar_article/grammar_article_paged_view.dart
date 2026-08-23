@@ -41,7 +41,7 @@ class GrammarArticlePagedView extends StatefulWidget {
 
 class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
   late final PageController _pageController;
-  late final GrammarArticleChapterSplit _split;
+  late GrammarArticleChapterSplit _split;
   var _page = 0;
   var _finishing = false;
 
@@ -61,10 +61,31 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
   void initState() {
     super.initState();
     _pageController = PageController();
+    _resetForArticle();
+  }
+
+  @override
+  void didUpdateWidget(covariant GrammarArticlePagedView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.article.id == widget.article.id &&
+        oldWidget.article.text == widget.article.text &&
+        oldWidget.article.headingTitle(oldWidget.feature) ==
+            widget.article.headingTitle(widget.feature)) {
+      return;
+    }
+    _resetForArticle();
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(0);
+    }
+  }
+
+  void _resetForArticle() {
     _split = splitGrammarArticleChapters(
       widget.article.text,
       articleTitle: widget.article.headingTitle(widget.feature),
     );
+    _page = 0;
+    _finishing = false;
   }
 
   @override
