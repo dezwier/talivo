@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 
 /// Compact circular header control used by lesson and create screens.
 class CircularHeaderActionButton extends StatelessWidget {
-  static const double size = 30;
-  static const double iconSize = 18;
+  static const double size = HeaderChipButton.defaultSize;
+  static const double iconSize = HeaderChipButton.iconSize;
 
   final IconData icon;
   final VoidCallback? onPressed;
@@ -20,33 +21,12 @@ class CircularHeaderActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final foreground = colorScheme.onSurface.withValues(
-      alpha: muted ? 0.24 : 0.78,
-    );
-
-    return Tooltip(
-      message: tooltip,
-      child: FilledButton(
-        onPressed: onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: colorScheme.surfaceContainerHigh,
-          foregroundColor: foreground,
-          disabledBackgroundColor:
-              colorScheme.surfaceContainerHigh.withValues(alpha: 0.55),
-          disabledForegroundColor: foreground,
-          elevation: 0,
-          visualDensity: VisualDensity.standard,
-          padding: EdgeInsets.zero,
-          minimumSize: const Size(size, size),
-          maximumSize: const Size(size, size),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(size / 2),
-          ),
-        ),
-        child: Icon(icon, size: iconSize),
-      ),
+    return HeaderChipButton(
+      icon: icon,
+      onPressed: onPressed,
+      tooltip: tooltip,
+      muted: muted,
+      size: size,
     );
   }
 }

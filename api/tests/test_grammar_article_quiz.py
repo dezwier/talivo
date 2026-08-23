@@ -7,6 +7,7 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.crons.jobs import grammar_article_quiz, grammar_articles
 from app.models.models import GrammarCatalog, Language
+from app.services.grammar_catalog_service.pair import GrammarPair, rank_pairs_by_busyness
 from app.services.grammar_catalog_service.quiz import (
     QuizValidationError,
     validate_quiz_payload,
@@ -109,6 +110,104 @@ def test_validate_quiz_payload_drops_chapter_out_of_range():
     assert [q["id"] for q in quiz["questions"]] == ["ok"]
 
 
+def test_fetch_features_orders_cefr_then_busiest_pair(client, monkeypatch):
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.pair.user_counts_by_pair",
+        lambda _session: {"nl-it": 5, "en-it": 1},
+    )
+    with Session(engine) as session:
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        session.add_all(
+            [
+                GrammarCatalog(
+                    native_language_code="en",
+                    learning_language_code="it",
+                    name="syntax.en.a1",
+                    description="d",
+                    example="e",
+                    cefr="A1",
+                    step=1,
+                    text="## Forms\n\nIl.",
+                ),
+                GrammarCatalog(
+                    native_language_code="en",
+                    learning_language_code="it",
+                    name="syntax.en.a2",
+                    description="d",
+                    example="e",
+                    cefr="A2",
+                    step=1,
+                    text="## Forms\n\nGli.",
+                ),
+                GrammarCatalog(
+                    native_language_code="nl",
+                    learning_language_code="it",
+                    name="syntax.nl.a1",
+                    description="d",
+                    example="e",
+                    cefr="A1",
+                    step=4,
+                    text="## Forms\n\nDe.",
+                ),
+                GrammarCatalog(
+                    native_language_code="nl",
+                    learning_language_code="it",
+                    name="syntax.nl.a2",
+                    description="d",
+                    example="e",
+                    cefr="A2",
+                    step=1,
+                    text="## Forms\n\nHet.",
+                ),
+            ]
+        )
+        session.commit()
+        features = grammar_article_quiz._fetch_features(
+            session,
+            pairs=rank_pairs_by_busyness(
+                session,
+                [
+                    GrammarPair(native="en", learning="it"),
+                    GrammarPair(native="nl", learning="it"),
+                ],
+            ),
+        )
+
+    assert [f["name"] for f in features] == [
+        "syntax.nl.a1",
+        "syntax.en.a1",
+        "syntax.nl.a2",
+        "syntax.en.a2",
+    ]
+    candidates = [f for f in features if grammar_article_quiz._is_candidate(f, overwrite=False)]
+    assert grammar_article_quiz._queue_combo_lines(candidates) == [
+        "A1: nl-it (1), en-it (1)",
+        "A2: nl-it (1), en-it (1)",
+    ]
+
+
+def test_queue_stats_separates_no_article_from_already_present():
+    features = [
+        {"text": "## Forms\n\nIl.", "has_quiz": False},
+        {"text": "## Forms\n\nLa.", "has_quiz": True},
+        {"text": "", "has_quiz": False},
+        {"text": "   ", "has_quiz": True},
+    ]
+    candidates, already_present, no_article = grammar_article_quiz._queue_stats(
+        features, overwrite=False
+    )
+    assert len(candidates) == 1
+    assert already_present == 1
+    assert no_article == 2
+    assert grammar_article_quiz._queue_extra(
+        already_present=0, no_article=1853
+    ) == " (no article=1853)"
+    assert grammar_article_quiz._queue_extra(
+        already_present=12, no_article=1853
+    ) == " (already present=12, no article=1853)"
+
+
 def _ensure_lang(session: Session, code: str, name: str) -> None:
     if session.get(Language, code) is None:
         session.add(Language(code=code, name=name))
@@ -172,6 +271,7 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
 
     out = capsys.readouterr().out
     assert "Candidates: 1 missing quizzes; will generate 1" in out
+    assert "A1: en-it (1)" in out
     assert "OK [1/1] en-it A1 step=1 syntax.articles.quiz" in out
 
     with Session(engine) as session:

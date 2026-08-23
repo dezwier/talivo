@@ -11,6 +11,7 @@ import 'package:archipelago/src/common_widgets/lesson_counts_summary.dart';
 import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/common_widgets/offline_state_widgets.dart';
+import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 
 part 'lesson_start_widget_actions.dart';
@@ -233,46 +234,16 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                if (widget.isOnline && widget.onFilterPressed != null) ...[
-                  const SizedBox(width: 10),
-                  Align(
-                    alignment: Alignment.center,
-                    child: OutlinedButton.icon(
-                      key: _tutorialFiltersKey,
-                      onPressed: widget.onFilterPressed,
-                      style: OutlinedButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        minimumSize: const Size(0, 40),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        side: BorderSide(
-                          color: colorScheme.outline.withValues(alpha: 0.35),
-                          width: 0.8,
-                        ),
-                        backgroundColor:
-                            colorScheme.surface.withValues(alpha: 0.55),
-                        foregroundColor:
-                            colorScheme.onSurface.withValues(alpha: 0.82),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                      ),
-                      icon: Icon(
-                        Icons.filter_list,
-                        size: 16,
-                        color: colorScheme.onSurface.withValues(alpha: 0.8),
-                      ),
-                      label: Text(
-                        l10n.filterFiltersTitle,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
                 const Spacer(),
+                if (widget.isOnline && widget.onFilterPressed != null) ...[
+                  HeaderChipButton(
+                    key: _tutorialFiltersKey,
+                    icon: Icons.filter_list,
+                    label: l10n.filterFiltersTitle,
+                    onPressed: widget.onFilterPressed,
+                  ),
+                  const SizedBox(width: 8),
+                ],
                 TipsBadgeButton(
                   onPressed: _startLearnTutorial,
                   tooltip: l10n.learnHowToUseLearn,
