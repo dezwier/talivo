@@ -137,3 +137,14 @@ GrammarCatalogFeature? grammarCatalogResumeLearningTrackFeature(
   }
   return best;
 }
+
+/// Unread articles after the current (lowest-step unread) one are locked.
+bool grammarCatalogFeatureIsUpcomingLocked(
+  GrammarCatalogFeature feature, {
+  required List<GrammarCatalogFeature> progressFeatures,
+}) {
+  final current = grammarCatalogResumeLearningTrackFeature(progressFeatures);
+  if (current == null) return false;
+  if (feature.articleRead) return false;
+  return feature.id != current.id;
+}

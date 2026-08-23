@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_feature_row.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 OverlayEntry insertCourseListOverlay({
   required BuildContext context,
@@ -60,6 +62,7 @@ class CourseArticleList extends StatelessWidget {
     this.selectedFeatureId,
     this.emptyMessage,
     this.showReadCheck = false,
+    this.lockUpcoming = false,
     this.scrollController,
     this.backgroundColor,
     this.shrinkWrap = true,
@@ -70,6 +73,8 @@ class CourseArticleList extends StatelessWidget {
   final int? selectedFeatureId;
   final String? emptyMessage;
   final bool showReadCheck;
+  /// When true, articles after the first unread one are greyed out and locked.
+  final bool lockUpcoming;
   final ScrollController? scrollController;
   final Color? backgroundColor;
   final bool shrinkWrap;
@@ -99,22 +104,56 @@ class CourseArticleList extends StatelessWidget {
       ),
       shrinkWrap: scrollController == null && shrinkWrap,
       children: [
-        for (final feature in features)
-          GrammarCatalogFeatureRow(
-            onTap: () => onSelect(feature),
-            isSelected: feature.id == selectedFeatureId,
-            categoryLabel: grammarCatalogCategoryFromFeatureName(feature.name),
-            cefr: feature.cefr,
-            showCategoryIcon: false,
-            title: feature.displayTitle,
-            description: feature.articleDescription,
-            step: feature.step,
-            isRead: feature.articleRead,
-            dimWhenRead: false,
-            showReadCheck: showReadCheck,
-            backgroundColor: backgroundColor,
+        for (var i = 0; i < features.length; i++)
+          _courseArticleRow(
+            context,
+            feature: features[i],
+            locked: _isUpcomingLocked(i),
           ),
       ],
+    );
+  }
+
+  bool _isUpcomingLocked(int index) {
+    if (!lockUpcoming) return false;
+    final firstUnread = features.indexWhere((f) => !f.articleRead);
+    if (firstUnread < 0) return false;
+    return index > firstUnread;
+  }
+
+  Widget _courseArticleRow(
+    BuildContext context, {
+    required GrammarCatalogFeature feature,
+    required bool locked,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    return Builder(
+      builder: (rowContext) {
+        return GrammarCatalogFeatureRow(
+          onTap: () {
+            if (locked) {
+              AppSnackbar.showNeutralAt(
+                rowContext,
+                message: l10n.courseLocked,
+              );
+              return;
+            }
+            onSelect(feature);
+          },
+          isSelected: feature.id == selectedFeatureId,
+          categoryLabel: grammarCatalogCategoryFromFeatureName(feature.name),
+          cefr: feature.cefr,
+          showCategoryIcon: false,
+          title: feature.displayTitle,
+          description: feature.articleDescription,
+          step: feature.step,
+          isRead: feature.articleRead,
+          dimWhenRead: false,
+          showReadCheck: showReadCheck,
+          isLocked: locked,
+          backgroundColor: backgroundColor,
+        );
+      },
     );
   }
 }

@@ -12,6 +12,15 @@ MarkdownStyleSheet _grammarArticleMarkdownStyleSheet(ThemeData theme) {
     a: theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.primary,
     ),
+    h1: theme.textTheme.headlineMedium?.copyWith(
+      fontWeight: FontWeight.w800,
+    ),
+    h2: theme.textTheme.headlineSmall?.copyWith(
+      fontWeight: FontWeight.w800,
+    ),
+    h3: theme.textTheme.titleLarge?.copyWith(
+      fontWeight: FontWeight.w800,
+    ),
     h1Padding: const EdgeInsets.only(top: 16),
     h2Padding: const EdgeInsets.only(top: 16),
     h3Padding: const EdgeInsets.only(top: 12),

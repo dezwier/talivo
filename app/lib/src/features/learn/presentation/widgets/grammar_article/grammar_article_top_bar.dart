@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_meta_chips.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -17,12 +18,16 @@ class GrammarArticleTopBar extends StatefulWidget {
     required this.feature,
     required this.onDismiss,
     this.onFavoriteChanged,
+    this.showMetaChips = false,
   });
 
   final GrammarArticle article;
   final GrammarCatalogFeature? feature;
   final VoidCallback onDismiss;
   final ValueChanged<bool>? onFavoriteChanged;
+
+  /// Intro page: CEFR/category chips instead of the title (title is in the body).
+  final bool showMetaChips;
 
   @override
   State<GrammarArticleTopBar> createState() => _GrammarArticleTopBarState();
@@ -87,22 +92,35 @@ class _GrammarArticleTopBarState extends State<GrammarArticleTopBar> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(
-            grammarCatalogCategoryIcon(categoryLabel),
-            size: 20,
-            color: colorScheme.primary,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+          if (widget.showMetaChips)
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: GrammarArticleMetaChips(
+                  theme: theme,
+                  feature: widget.feature,
+                  compact: true,
+                ),
+              ),
+            )
+          else ...[
+            Icon(
+              grammarCatalogCategoryIcon(categoryLabel),
+              size: 20,
+              color: colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
+          ],
           if (_showFavorite) ...[
             _FavoriteStarButton(
               isFavorite: _favorite,

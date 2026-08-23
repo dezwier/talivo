@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/circular_header_action_button.dart';
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -115,6 +116,166 @@ void main() {
     expect(find.text('Info drawer'), findsNothing);
   });
 
+  testWidgets('paged article does not dismiss on left-edge swipe',
+      (tester) async {
+    var dismissed = false;
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    final article = GrammarArticle(
+      id: 7,
+      title: 'Definite articles',
+      description: 'How the article works.',
+      text: '## Forms\n\nLe and la.',
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: article,
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              paged: true,
+              onDismiss: () => dismissed = true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.dragFrom(const Offset(8, 400), const Offset(280, 0));
+    await tester.pumpAndSettle();
+
+    expect(dismissed, isFalse);
+    expect(find.text('Definite articles'), findsAtLeastNWidgets(1));
+  });
+
+  testWidgets('paged article left-edge swipe goes back to the previous chapter',
+      (tester) async {
+    var dismissed = false;
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    final article = GrammarArticle(
+      id: 7,
+      title: 'Definite articles',
+      description: 'How the article works.',
+      text: '## Forms\n\nLe and la.\n\n## Usage\n\nUse it with unique nouns.',
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: article,
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              paged: true,
+              onDismiss: () => dismissed = true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Forms'), findsOneWidget);
+
+    await tester.dragFrom(const Offset(8, 400), const Offset(280, 0));
+    await tester.pumpAndSettle();
+
+    expect(dismissed, isFalse);
+    expect(find.text('How the article works.'), findsOneWidget);
+    expect(find.text('Forms'), findsNothing);
+  });
+
+  testWidgets(
+      'paged article short left-edge drag snaps back without changing chapter',
+      (tester) async {
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    final article = GrammarArticle(
+      id: 7,
+      title: 'Definite articles',
+      description: 'How the article works.',
+      text: '## Forms\n\nLe and la.\n\n## Usage\n\nUse it with unique nouns.',
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: article,
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              paged: true,
+              onDismiss: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Forms'), findsOneWidget);
+
+    await tester.timedDragFrom(
+      const Offset(8, 400),
+      const Offset(40, 0),
+      const Duration(milliseconds: 400),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Forms'), findsOneWidget);
+    expect(find.text('How the article works.'), findsNothing);
+  });
+
   testWidgets(
       'paged article shows Continue then Finish and marks read on Finish',
       (tester) async {
@@ -161,20 +322,46 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('How the article works.'), findsOneWidget);
+    expect(find.text('A1'), findsOneWidget);
+    expect(find.text('Syntax'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
     expect(find.text('Forms'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('grammar-article-chapter-back')),
+      findsNothing,
+    );
 
-    await tester.tap(find.text('Continue'));
+    await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
     expect(find.text('Forms'), findsOneWidget);
+    expect(find.text('A1'), findsNothing);
+    expect(find.text('A1'), findsNothing);
     expect(find.text('Continue'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('grammar-article-chapter-back')),
+      findsOneWidget,
+    );
 
-    await tester.tap(find.text('Continue'));
+    await tester
+        .tap(find.byKey(const ValueKey('grammar-article-chapter-back')));
+    await tester.pumpAndSettle();
+    expect(find.text('How the article works.'), findsOneWidget);
+    expect(find.text('Forms'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('grammar-article-chapter-back')),
+      findsNothing,
+    );
+
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Forms'), findsOneWidget);
+
+    await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
     expect(find.text('Usage'), findsOneWidget);
     expect(find.text('Finish'), findsOneWidget);
 
-    await tester.tap(find.text('Finish'));
+    await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
     expect(dismissed, isTrue);
     expect(read, isTrue);
