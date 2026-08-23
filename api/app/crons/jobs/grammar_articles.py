@@ -45,6 +45,7 @@ from app.services.grammar_catalog_service.pair import (
     rank_pairs_by_busyness,
     DEFAULT_MAX_PER_RUN,
 )
+from app.services.grammar_catalog_service.quiz import clear_quiz_for_catalog
 from app.services.grammar_catalog_service.yaml_io import CEFR_LEVELS
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import (
@@ -346,8 +347,7 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
             catalog.title = feature_title
             catalog.article_description = desc
             catalog.text = text
-            catalog.quiz = None
-            session.add(catalog)
+            clear_quiz_for_catalog(session, catalog)
             session.commit()
         except Exception as e:
             session.rollback()

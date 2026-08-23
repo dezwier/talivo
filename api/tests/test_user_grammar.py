@@ -13,6 +13,7 @@ from app.models.models import (
     UserGrammar,
     UserGrammarReadEvent,
 )
+from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
 from app.services.user_grammar_service import GRAMMAR_ARTICLE_READ_SECONDS
 
 
@@ -179,8 +180,7 @@ def test_get_article_includes_quiz(client: TestClient, test_user: tuple):
         cid, aid = _seed_grammar_article(session)
         catalog = session.get(GrammarCatalog, cid)
         assert catalog is not None
-        catalog.quiz = quiz
-        session.add(catalog)
+        replace_quiz_for_catalog(session, catalog, quiz)
         session.commit()
 
     r = client.get(
@@ -192,7 +192,10 @@ def test_get_article_includes_quiz(client: TestClient, test_user: tuple):
     data = r.json()
     assert data["id"] == aid
     assert data["quiz"]["weight"] == "light"
-    assert data["quiz"]["questions"][0]["id"] == "it-def-art-c1-01"
+    question = data["quiz"]["questions"][0]
+    assert isinstance(question["id"], int)
+    assert question["slug"] == "it-def-art-c1-01"
+    assert question["correct_id"] == "b"
 
 
 def test_patch_grammar_article_read(client: TestClient, test_user: tuple):

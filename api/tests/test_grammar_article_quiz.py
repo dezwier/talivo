@@ -2,14 +2,16 @@
 from __future__ import annotations
 
 import pytest
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import grammar_article_quiz, grammar_articles
 from app.models.models import GrammarCatalog, Language
+from app.models.grammar_question import GrammarQuestion
 from app.services.grammar_catalog_service.pair import GrammarPair, rank_pairs_by_busyness
 from app.services.grammar_catalog_service.quiz import (
     QuizValidationError,
+    replace_quiz_for_catalog,
     validate_quiz_payload,
 )
 
@@ -227,11 +229,22 @@ def _seed_article_row(session: Session, *, quiz: dict | None = None) -> int:
         title="Definite articles",
         article_description="How the article works.",
         text="## Forms\n\nLe and la agree with gender.",
-        quiz=quiz,
     )
     session.add(catalog)
     session.commit()
+    if quiz is not None:
+        replace_quiz_for_catalog(session, catalog, quiz)
+        session.commit()
     return int(catalog.id)
+
+
+def _question_slugs(session: Session, catalog_id: int) -> list[str]:
+    rows = session.exec(
+        select(GrammarQuestion)
+        .where(GrammarQuestion.grammar_catalog_id == catalog_id)
+        .order_by(GrammarQuestion.sort_order, GrammarQuestion.id)
+    ).all()
+    return [row.slug for row in rows]
 
 
 def _valid_llm_quiz() -> dict:
@@ -277,9 +290,8 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
     with Session(engine) as session:
         catalog = session.get(GrammarCatalog, catalog_id)
         assert catalog is not None
-        assert catalog.quiz is not None
-        assert catalog.quiz["weight"] == "standard"
-        assert catalog.quiz["questions"][0]["id"] == "it-def-art-c1-01"
+        assert catalog.quiz_weight == "standard"
+        assert _question_slugs(session, catalog_id) == ["it-def-art-c1-01"]
 
     calls = {"n": 0}
 
@@ -325,7 +337,8 @@ def test_quiz_job_writes_quiz_skips_when_present_and_overwrite_replaces(
     with Session(engine) as session:
         catalog = session.get(GrammarCatalog, catalog_id)
         assert catalog is not None
-        assert catalog.quiz["questions"][0]["id"] == "replaced-01"
+        assert catalog.quiz_weight == "light"
+        assert _question_slugs(session, catalog_id) == ["replaced-01"]
 
 
 def test_grammar_articles_overwrite_clears_quiz(client, monkeypatch, capsys):
@@ -366,4 +379,5 @@ def test_grammar_articles_overwrite_clears_quiz(client, monkeypatch, capsys):
         catalog = session.get(GrammarCatalog, catalog_id)
         assert catalog is not None
         assert catalog.text == "New article body"
-        assert catalog.quiz is None
+        assert catalog.quiz_weight is None
+        assert _question_slugs(session, catalog_id) == []

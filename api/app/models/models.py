@@ -19,6 +19,7 @@ from app.models.lemma_script import LemmaScript
 from app.models.grammar_breakdown import GrammarBreakdown
 from app.models.grammar_catalog import GrammarCatalog  # noqa: F401 — re-exported via __all__
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma  # noqa: F401 — re-exported via __all__
+from app.models.grammar_question import GrammarQuestion  # noqa: F401 — re-exported via __all__
 from app.models.user import User
 from app.models.user_auth_identity import UserAuthIdentity
 from app.models.user_lemma_script import UserLemmaScript
@@ -37,6 +38,7 @@ from app.models.content_report import ContentReport
 from app.models.scheduled_cron_run import ScheduledCronRun
 from app.models.app_setting import AppSetting
 from app.models.user_grammar import UserGrammar
+from app.models.user_grammar_question import UserGrammarQuestion
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.models.user_user import UserUser
 from app.models.ai_conversation import AiConversation
@@ -58,6 +60,7 @@ __all__ = [
     'GrammarBreakdown',
     'GrammarCatalog',
     'GrammarCatalogLemma',
+    'GrammarQuestion',
     'User',
     'UserAuthIdentity',
     'UserLemmaScript',
@@ -76,6 +79,7 @@ __all__ = [
     'ScheduledCronRun',
     'AppSetting',
     'UserGrammar',
+    'UserGrammarQuestion',
     'UserGrammarReadEvent',
     'UserUser',
     'AiConversation',

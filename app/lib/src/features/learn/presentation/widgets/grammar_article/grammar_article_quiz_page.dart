@@ -1,5 +1,8 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
@@ -69,9 +72,19 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     }
   }
 
+  void _recordAttempt(bool succeeded) {
+    unawaited(
+      GrammarCatalogService.recordQuestionAnswer(
+        grammarQuestionId: widget.question.id,
+        succeeded: succeeded,
+      ),
+    );
+  }
+
   void _markSolved() {
     if (_solved) return;
     setState(() => _solved = true);
+    _recordAttempt(true);
     widget.onSolved(true);
   }
 
@@ -89,6 +102,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
       _selectedChoiceId = id;
       _wrongChoiceId = id;
     });
+    _recordAttempt(false);
   }
 
   void _onMatchLeft(String left) {
@@ -102,6 +116,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     final ok = _pairs.any((p) => p.left == left && p.right == right);
     if (!ok) {
       setState(() => _selectedLeft = null);
+      _recordAttempt(false);
       return;
     }
     setState(() {
@@ -142,6 +157,7 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
         ..shuffle();
       _built.clear();
     });
+    _recordAttempt(false);
   }
 
   @override

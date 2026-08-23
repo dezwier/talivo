@@ -9,7 +9,9 @@ from typing import Optional, Tuple
 from sqlmodel import Session, select
 
 from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
+from app.models.grammar_question import GrammarQuestion
 from app.models.user_grammar import UserGrammar
+from app.models.user_grammar_question import UserGrammarQuestion
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 
 # Total completed read time needed to count as "read" in the catalog.
@@ -284,6 +286,29 @@ def user_grammar_map_for_catalogs(
         )
     ).all()
     return {int(r.grammar_catalog_id): r for r in rows}
+
+
+def record_question_answer(
+    session: Session,
+    *,
+    user_id: int,
+    grammar_question_id: int,
+    succeeded: bool,
+) -> UserGrammarQuestion:
+    """Append one attempt event. Raises ValueError if the question is missing."""
+    question = session.get(GrammarQuestion, grammar_question_id)
+    if question is None:
+        raise ValueError("Grammar question not found")
+    event = UserGrammarQuestion(
+        user_id=user_id,
+        grammar_question_id=grammar_question_id,
+        succeeded=bool(succeeded),
+        answered_at=_utc_now(),
+    )
+    session.add(event)
+    session.commit()
+    session.refresh(event)
+    return event
 
 
 # Older name used by call sites during the article-table era.

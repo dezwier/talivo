@@ -2,6 +2,7 @@
 Schemas for grammar catalog endpoints.
 """
 
+from datetime import datetime
 from typing import Any, List, Optional
 
 from pydantic import BaseModel, Field
@@ -51,6 +52,17 @@ class GrammarReadingProgressResponse(BaseModel):
     grammar_article_id: int
     total_read_seconds: int
     article_read: bool
+
+
+class GrammarQuestionAnswerBody(BaseModel):
+    succeeded: bool
+
+
+class GrammarQuestionAnswerResponse(BaseModel):
+    id: int
+    grammar_question_id: int
+    succeeded: bool
+    answered_at: datetime
 
 
 class GrammarTaggedLemmaResponse(BaseModel):

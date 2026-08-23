@@ -14,6 +14,7 @@ from app.models.language import Language
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.services.grammar_catalog_service.pair import GrammarPair
+from app.services.grammar_catalog_service.quiz import _delete_questions_for_catalog_ids
 
 CatalogEntry = tuple[int, str, str, str, str]
 
@@ -62,6 +63,7 @@ def _delete_catalog_for_pair(session: Session, pair: GrammarPair) -> None:
     )
     if not catalog_ids:
         return
+    _delete_questions_for_catalog_ids(session, [int(cid) for cid in catalog_ids if cid is not None])
     session.exec(
         delete(UserGrammarReadEvent).where(
             UserGrammarReadEvent.grammar_catalog_id.in_(catalog_ids)
