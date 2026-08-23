@@ -16,7 +16,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_lemma_carousel.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
-/// Path-card article: intro page, then one markdown chapter at a time.
+/// Path-card article: intro, then each chapter, then sampled quizzes.
 class GrammarArticlePagedView extends StatefulWidget {
   const GrammarArticlePagedView({
     super.key,

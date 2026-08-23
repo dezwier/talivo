@@ -548,6 +548,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 conversations: _controller.conversations,
                 activeId: _controller.active?.id,
                 visible: widget.isCurrentTab,
+                showNewConversation: showThread,
                 onNew: _controller.closeActive,
                 onSelect: _controller.openConversation,
               ),
