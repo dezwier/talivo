@@ -106,6 +106,7 @@ class CourseArticlesDrawer extends StatelessWidget {
                   features: features,
                   selectedFeatureId: selectedFeatureId,
                   showReadCheck: true,
+                  lockUpcoming: true,
                   scrollController: scrollController,
                   backgroundColor: drawerColor,
                   onSelect: onSelect,

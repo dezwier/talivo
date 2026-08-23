@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
-import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
-import 'package:archipelago/src/common_widgets/tutorial_overlay.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
@@ -15,8 +13,6 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_cata
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_tile_drawer.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
-
-part 'learn_micro_articles_section_tutorial.dart';
 
 class LearnMicroArticlesSection extends StatefulWidget {
   const LearnMicroArticlesSection({
@@ -45,10 +41,6 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
   List<GrammarCatalogFeature> _features = const [];
   GrammarCatalogGroupBy _groupBy = GrammarCatalogGroupBy.category;
   String? _lastPairKey;
-  final GlobalKey _tutorialPersonalKey = GlobalKey();
-  final GlobalKey _tutorialCatalogKey = GlobalKey();
-  OverlayEntry? _tutorialOverlayEntry;
-  int _tutorialStep = 0;
 
   @override
   void initState() {
@@ -57,12 +49,6 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
       _isLoading = true;
       _loadFeaturesIfNeeded();
     }
-  }
-
-  @override
-  void dispose() {
-    _removeTutorialOverlay();
-    super.dispose();
   }
 
   @override
@@ -153,19 +139,7 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     });
   }
 
-  static const _resumeTileKey = 'personal:resume';
-  static const _favoritesTileKey = 'personal:favorites';
-
   List<GrammarCatalogFeature> _featuresForTileKey(String tileKey) {
-    if (tileKey == _favoritesTileKey) {
-      return favoriteGrammarCatalogFeaturesInGroupOrder(_features, _groupBy);
-    }
-    if (tileKey == _resumeTileKey) {
-      final resume = grammarCatalogResumeLearningTrackFeature(_features);
-      return resume == null
-          ? const <GrammarCatalogFeature>[]
-          : <GrammarCatalogFeature>[resume];
-    }
     final groups = buildGrammarCatalogFeatureGroups(_features, _groupBy);
     for (final group in groups) {
       if ('group:${group.key}' == tileKey) {
@@ -220,6 +194,8 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
                 tile: modalTile,
                 isOnline: widget.isOnline,
                 scrollController: scrollController,
+                lockUpcoming: true,
+                progressFeatures: _features,
                 onOpenFeature: (feature) async {
                   await _openFeature(
                     feature,
@@ -255,8 +231,6 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16.0),
           children: [
-            _buildGuideTitleRow(context),
-            const SizedBox(height: 12),
             if (_isLoading)
               const LearnMicroArticlesLoadingPlaceholder()
             else
@@ -280,9 +254,6 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     }
 
     final groups = buildGrammarCatalogFeatureGroups(_features, _groupBy);
-    final resumeFeature = grammarCatalogResumeLearningTrackFeature(_features);
-    final favorites =
-        favoriteGrammarCatalogFeaturesInGroupOrder(_features, _groupBy);
 
     final tiles = <LearnMicroArticlesTileData>[
       for (final group in groups)
@@ -314,50 +285,12 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
         ),
     ];
 
-    final catalogReadCount = _features.where((f) => f.articleRead).length;
-    final noReads = catalogReadCount == 0;
-    final resumeTitle =
-        (noReads && (resumeFeature == null || resumeFeature.step == 1))
-            ? l10n.grammarCatalogStartLearningSectionTitle
-            : l10n.grammarCatalogResumeLearningSectionTitle;
-    final resumeBg = grammarCatalogCategoryPastelBg('phonology', colorScheme);
-    final favoritesBg =
-        grammarCatalogCategoryPastelBg('introduction', colorScheme);
-    final resumeTile = LearnMicroArticlesTileData(
-      key: _resumeTileKey,
-      title: resumeTitle,
-      subtitle: resumeFeature?.displayTitle ??
-          l10n.grammarCatalogResumeLearningSectionTitle,
-      icon: Icons.play_circle_rounded,
-      iconBg: resumeBg,
-      iconColor: grammarCatalogOnPastelBg(resumeBg, colorScheme),
-      showCategoryIconOnRows: _groupBy == GrammarCatalogGroupBy.cefr,
-      features: resumeFeature == null
-          ? const <GrammarCatalogFeature>[]
-          : <GrammarCatalogFeature>[resumeFeature],
-      showReadProgress: false,
-    );
-    final favoritesTile = LearnMicroArticlesTileData(
-      key: _favoritesTileKey,
-      title: l10n.grammarCatalogFavoritesSectionTitle,
-      subtitle: l10n.grammarCatalogFavoritesSectionSubtitle,
-      icon: Icons.star_rounded,
-      iconBg: favoritesBg,
-      iconColor: grammarCatalogOnPastelBg(favoritesBg, colorScheme),
-      showCategoryIconOnRows: _groupBy == GrammarCatalogGroupBy.cefr,
-      features: favorites,
-      showReadProgress: false,
-      inlineCount: favorites.length,
-    );
-
     return AppRefreshIndicator(
       onRefresh: () => _loadFeaturesIfNeeded(force: true),
       child: ListView(
         padding: const EdgeInsets.all(16.0),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          _buildGuideTitleRow(context),
-          const SizedBox(height: 12),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -368,120 +301,65 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
                 ),
               ),
             ),
-          RepaintBoundary(
-            key: _tutorialPersonalKey,
-            child: _buildTileRow(
-              context: context,
-              left: resumeTile,
-              right: favoritesTile,
-              onTapLeft: resumeFeature == null
-                  ? null
-                  : () => unawaited(_openFeature(resumeFeature)),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 10, 8, 18),
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              color: colorScheme.outline.withValues(alpha: 0.22),
-            ),
-          ),
-          RepaintBoundary(
-            key: _tutorialCatalogKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildSectionTitle(
-                        context,
-                        icon: Icons.grid_view_outlined,
-                        title: l10n.guideCatalogSectionTitle,
-                      ),
-                    ),
-                    Text(
-                      'Category',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: _groupBy == GrammarCatalogGroupBy.category
-                            ? colorScheme.onSurface
-                            : colorScheme.onSurface.withValues(alpha: 0.55),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    Switch(
-                      value: _groupBy == GrammarCatalogGroupBy.cefr,
-                      activeColor: colorScheme.onSurface,
-                      activeTrackColor:
-                          colorScheme.outline.withValues(alpha: 0.35),
-                      inactiveThumbColor:
-                          colorScheme.onSurface.withValues(alpha: 0.75),
-                      inactiveTrackColor:
-                          colorScheme.outline.withValues(alpha: 0.2),
-                      trackOutlineColor: const WidgetStatePropertyAll<Color>(
-                          Colors.transparent),
-                      onChanged: (isCefr) {
-                        final next = isCefr
-                            ? GrammarCatalogGroupBy.cefr
-                            : GrammarCatalogGroupBy.category;
-                        if (next == _groupBy) return;
-                        setState(() {
-                          _groupBy = next;
-                        });
-                      },
-                    ),
-                    Text(
-                      'CEFR',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: _groupBy == GrammarCatalogGroupBy.cefr
-                            ? colorScheme.onSurface
-                            : colorScheme.onSurface.withValues(alpha: 0.55),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+          Row(
+            children: [
+              Expanded(
+                child: _buildSectionTitle(
+                  context,
+                  icon: Icons.grid_view_outlined,
+                  title: l10n.guideCatalogSectionTitle,
                 ),
-                const SizedBox(height: 10),
-                for (int i = 0; i < tiles.length; i += 2)
-                  _buildTileRow(
-                    context: context,
-                    left: tiles[i],
-                    right: i + 1 < tiles.length ? tiles[i + 1] : null,
-                  ),
-              ],
-            ),
+              ),
+              Text(
+                'Category',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: _groupBy == GrammarCatalogGroupBy.category
+                      ? colorScheme.onSurface
+                      : colorScheme.onSurface.withValues(alpha: 0.55),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Switch(
+                value: _groupBy == GrammarCatalogGroupBy.cefr,
+                activeColor: colorScheme.onSurface,
+                activeTrackColor:
+                    colorScheme.outline.withValues(alpha: 0.35),
+                inactiveThumbColor:
+                    colorScheme.onSurface.withValues(alpha: 0.75),
+                inactiveTrackColor:
+                    colorScheme.outline.withValues(alpha: 0.2),
+                trackOutlineColor: const WidgetStatePropertyAll<Color>(
+                    Colors.transparent),
+                onChanged: (isCefr) {
+                  final next = isCefr
+                      ? GrammarCatalogGroupBy.cefr
+                      : GrammarCatalogGroupBy.category;
+                  if (next == _groupBy) return;
+                  setState(() {
+                    _groupBy = next;
+                  });
+                },
+              ),
+              Text(
+                'CEFR',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: _groupBy == GrammarCatalogGroupBy.cefr
+                      ? colorScheme.onSurface
+                      : colorScheme.onSurface.withValues(alpha: 0.55),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ),
+          const SizedBox(height: 10),
+          for (int i = 0; i < tiles.length; i += 2)
+            _buildTileRow(
+              context: context,
+              left: tiles[i],
+              right: i + 1 < tiles.length ? tiles[i + 1] : null,
+            ),
         ],
       ),
-    );
-  }
-
-  Widget _buildGuideTitleRow(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(
-          Icons.menu_book_outlined,
-          size: 20,
-          color: colorScheme.primary,
-        ),
-        const SizedBox(width: 8),
-        Text(
-          l10n.navGuide,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const Spacer(),
-        TipsBadgeButton(
-          onPressed: _startGuideTutorial,
-          tooltip: l10n.guideHowToUseGuide,
-        ),
-      ],
     );
   }
 

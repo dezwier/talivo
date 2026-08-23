@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
+import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
 
 class GrammarArticleDisplay {
   const GrammarArticleDisplay({
@@ -78,7 +81,8 @@ Future<GrammarArticleDisplay> loadGrammarArticleDisplay({
   );
 }
 
-/// Catalog / dictionary: full-screen uncut article with favorite in the top bar.
+/// Catalog / dictionary: uncut article in a bottom sheet with favorite in the
+/// top bar. Path/course articles stay on [GrammarArticleScreen] (paged).
 Future<void> showGrammarArticleDrawer({
   required BuildContext context,
   required int grammarCatalogId,
@@ -95,21 +99,103 @@ Future<void> showGrammarArticleDrawer({
   );
 
   if (!context.mounted) return;
-  await Navigator.of(context, rootNavigator: true).push<void>(
-    MaterialPageRoute<void>(
-      fullscreenDialog: true,
-      builder: (ctx) {
-        return GrammarArticleScreen(
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    isDismissible: true,
+    enableDrag: true,
+    builder: (ctx) {
+      return DraggableSheetWrapper(
+        childBuilder: (scrollController) => GrammarArticleSheet(
           article: display.article,
           feature: display.feature,
           taggedLemmas: display.taggedLemmas,
           learningLanguageCode: learningLanguageCode,
           nativeLanguageCode: nativeLanguageCode,
-          paged: false,
+          scrollController: scrollController,
           onDismiss: () => Navigator.of(ctx).pop(),
           onFavoriteChanged: onFavoriteChanged,
+        ),
+      );
+    },
+  );
+}
+
+/// Rounded bottom-sheet chrome: drag handle, favorite/dismiss bar, full article.
+class GrammarArticleSheet extends StatelessWidget {
+  const GrammarArticleSheet({
+    super.key,
+    required this.article,
+    required this.feature,
+    required this.taggedLemmas,
+    required this.learningLanguageCode,
+    required this.nativeLanguageCode,
+    required this.scrollController,
+    required this.onDismiss,
+    this.onFavoriteChanged,
+  });
+
+  final GrammarArticle article;
+  final GrammarCatalogFeature? feature;
+  final List<GrammarTaggedLemma> taggedLemmas;
+  final String? learningLanguageCode;
+  final String? nativeLanguageCode;
+  final ScrollController scrollController;
+  final VoidCallback onDismiss;
+  final ValueChanged<bool>? onFavoriteChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return Container(
+          height: constraints.maxHeight,
+          decoration: BoxDecoration(
+            color: theme.brightness == Brightness.dark
+                ? AppColors.darkBackground
+                : AppColors.lightBackground,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  margin: const EdgeInsets.only(top: 12),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colorScheme.onSurface.withValues(alpha: 0.3),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              GrammarArticleTopBar(
+                article: article,
+                feature: feature,
+                onDismiss: onDismiss,
+                onFavoriteChanged: onFavoriteChanged,
+              ),
+              Expanded(
+                child: GrammarArticleDrawerView(
+                  article: article,
+                  feature: feature,
+                  taggedLemmas: taggedLemmas,
+                  isLoadingTaggedLemmas: false,
+                  learningLanguageCode: learningLanguageCode,
+                  nativeLanguageCode: nativeLanguageCode,
+                  scrollController: scrollController,
+                  isInlineNavigator: true,
+                  showHeadingTitle: true,
+                ),
+              ),
+            ],
+          ),
         );
       },
-    ),
-  );
+    );
+  }
 }

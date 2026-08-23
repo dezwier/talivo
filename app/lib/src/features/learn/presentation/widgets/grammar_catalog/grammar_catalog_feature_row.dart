@@ -16,6 +16,7 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
     this.isRead = false,
     this.dimWhenRead = true,
     this.showReadCheck = false,
+    this.isLocked = false,
     this.backgroundColor,
   });
 
@@ -34,6 +35,8 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
   final bool dimWhenRead;
   /// When true, a Talivo-green check is shown for read articles.
   final bool showReadCheck;
+  /// When true, the row is greyed out and shows a lock instead of a check.
+  final bool isLocked;
   final Color? backgroundColor;
 
   @override
@@ -58,7 +61,7 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Opacity(
-                opacity: (dimWhenRead && isRead) ? 0.45 : 1,
+                opacity: isLocked || (dimWhenRead && isRead) ? 0.45 : 1,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -127,7 +130,15 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (showReadCheck && isRead) ...[
+                    if (isLocked) ...[
+                      const SizedBox(width: 8),
+                      Icon(
+                        Icons.lock_rounded,
+                        key: const ValueKey<String>('grammar-catalog-feature-lock'),
+                        size: 18,
+                        color: colorScheme.onSurface.withValues(alpha: 0.55),
+                      ),
+                    ] else if (showReadCheck && isRead) ...[
                       const SizedBox(width: 8),
                       const Icon(
                         Icons.check_circle_rounded,
@@ -139,13 +150,16 @@ class GrammarCatalogFeatureRow extends StatelessWidget {
                 ),
               ),
               if (description.trim().isNotEmpty)
-                Text(
-                  description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurface.withValues(alpha: 0.7),
+                Opacity(
+                  opacity: isLocked ? 0.45 : 1,
+                  child: Text(
+                    description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurface.withValues(alpha: 0.7),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
             ],
           ),

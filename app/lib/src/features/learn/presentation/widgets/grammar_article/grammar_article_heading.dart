@@ -40,14 +40,17 @@ class GrammarArticleHeading extends StatelessWidget {
               fontWeight: FontWeight.w900,
             ),
           ),
-          const SizedBox(height: 10),
-        ],
-        Text(
-          trimmedDescription,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+          SizedBox(
+            height: trimmedDescription.isNotEmpty || !hasBody ? 10 : 4,
           ),
-        ),
+        ],
+        if (trimmedDescription.isNotEmpty)
+          Text(
+            trimmedDescription,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         if (!hasBody) ...[
           const SizedBox(height: 12),
           _GrammarArticleScheduledNotice(

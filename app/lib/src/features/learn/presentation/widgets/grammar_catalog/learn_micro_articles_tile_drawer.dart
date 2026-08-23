@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
+
+import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_feature_row.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_grouping.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_micro_articles_tile_data.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 class LearnMicroArticlesTileDrawer extends StatelessWidget {
   const LearnMicroArticlesTileDrawer({
@@ -12,12 +16,16 @@ class LearnMicroArticlesTileDrawer extends StatelessWidget {
     required this.isOnline,
     required this.scrollController,
     required this.onOpenFeature,
+    this.lockUpcoming = false,
+    this.progressFeatures,
   });
 
   final LearnMicroArticlesTileData tile;
   final bool isOnline;
   final ScrollController? scrollController;
   final Future<void> Function(GrammarCatalogFeature feature) onOpenFeature;
+  final bool lockUpcoming;
+  final List<GrammarCatalogFeature>? progressFeatures;
 
   @override
   Widget build(BuildContext context) {
@@ -91,22 +99,43 @@ class LearnMicroArticlesTileDrawer extends StatelessWidget {
                   ),
                   itemBuilder: (ctx, i) {
                     final feature = tile.features[i];
+                    final locked = lockUpcoming &&
+                        grammarCatalogFeatureIsUpcomingLocked(
+                          feature,
+                          progressFeatures: progressFeatures ?? tile.features,
+                        );
                     return IgnorePointer(
                       ignoring: !isOnline,
                       child: Opacity(
                         opacity: isOnline ? 1 : 0.6,
-                        child: GrammarCatalogFeatureRow(
-                          onTap: () => onOpenFeature(feature),
-                          isSelected: false,
-                          categoryLabel: grammarCatalogCategoryFromFeatureName(
-                            feature.name,
-                          ),
-                          cefr: feature.cefr,
-                          showCategoryIcon: tile.showCategoryIconOnRows,
-                          step: feature.step,
-                          title: feature.displayTitle,
-                          description: feature.articleDescription,
-                          isRead: feature.articleRead,
+                        child: Builder(
+                          builder: (rowContext) {
+                            final l10n = AppLocalizations.of(rowContext)!;
+                            return GrammarCatalogFeatureRow(
+                              onTap: () {
+                                if (locked) {
+                                  AppSnackbar.showNeutralAt(
+                                    rowContext,
+                                    message: l10n.courseLocked,
+                                  );
+                                  return;
+                                }
+                                onOpenFeature(feature);
+                              },
+                              isSelected: false,
+                              categoryLabel:
+                                  grammarCatalogCategoryFromFeatureName(
+                                feature.name,
+                              ),
+                              cefr: feature.cefr,
+                              showCategoryIcon: tile.showCategoryIconOnRows,
+                              step: feature.step,
+                              title: feature.displayTitle,
+                              description: feature.articleDescription,
+                              isRead: feature.articleRead,
+                              isLocked: locked,
+                            );
+                          },
                         ),
                       ),
                     );

@@ -44,6 +44,7 @@ class GrammarArticleScreen extends StatelessWidget {
             learningLanguageCode: learningLanguageCode,
             nativeLanguageCode: nativeLanguageCode,
             onDismiss: onDismiss,
+            onFavoriteChanged: onFavoriteChanged,
             onReadChanged: onReadChanged,
             onReadMutationApplied: onReadMutationApplied,
           )
@@ -58,26 +59,32 @@ class GrammarArticleScreen extends StatelessWidget {
             showHeadingTitle: true,
           );
 
-    return LockScaffoldDrawerDrag(
-      child: GrammarArticleInlineDragPop(
-        onPop: onDismiss,
-        child: Material(
-          key: const ValueKey<String>('grammar-article-screen'),
-          color: colorScheme.surface,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              GrammarArticleTopBar(
-                article: article,
-                feature: feature,
-                onDismiss: onDismiss,
-                onFavoriteChanged: onFavoriteChanged,
-              ),
-              Expanded(child: body),
-            ],
-          ),
-        ),
-      ),
+    Widget content = Material(
+      key: const ValueKey<String>('grammar-article-screen'),
+      color: colorScheme.surface,
+      child: paged
+          ? body
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GrammarArticleTopBar(
+                  article: article,
+                  feature: feature,
+                  onDismiss: onDismiss,
+                  onFavoriteChanged: onFavoriteChanged,
+                ),
+                Expanded(child: body),
+              ],
+            ),
     );
+    // Chapter (path) articles dismiss only via close/Finish — not a left-edge swipe.
+    if (!paged) {
+      content = GrammarArticleInlineDragPop(
+        onPop: onDismiss,
+        child: content,
+      );
+    }
+
+    return LockScaffoldDrawerDrag(child: content);
   }
 }
