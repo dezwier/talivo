@@ -2,7 +2,7 @@
 Schemas for grammar catalog endpoints.
 """
 
-from typing import List, Optional
+from typing import Any, List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -36,6 +36,7 @@ class GrammarArticleResponse(BaseModel):
     text: str
     total_read_seconds: int = 0
     article_read: bool = False
+    quiz: Optional[dict[str, Any]] = None
 
 
 class GrammarArticleFavoriteBody(BaseModel):

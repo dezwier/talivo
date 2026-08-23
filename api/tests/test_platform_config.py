@@ -391,6 +391,7 @@ def test_cron_jobs_default_matches_yaml():
         "grammar_import",
         "grammar_catalog",
         "grammar_articles",
+        "grammar_article_quiz",
         "grammar_tag_lemmas",
     ]
     assert jobs["notifications"]["enabled"] is True

@@ -150,6 +150,49 @@ def test_get_article_includes_id(client: TestClient, test_user: tuple):
     assert data["id"] == aid
     assert "total_read_seconds" in data
     assert "article_read" in data
+    assert data["quiz"] is None
+
+
+def test_get_article_includes_quiz(client: TestClient, test_user: tuple):
+    _, headers = test_user
+    quiz = {
+        "version": 1,
+        "weight": "light",
+        "questions": [
+            {
+                "id": "it-def-art-c1-01",
+                "chapter": 1,
+                "type": "mcq",
+                "prompt": "Which form is feminine?",
+                "explain": "la is feminine singular.",
+                "choices": [
+                    {"id": "a", "text": "il"},
+                    {"id": "b", "text": "la"},
+                    {"id": "c", "text": "i"},
+                    {"id": "d", "text": "gli"},
+                ],
+                "correct_id": "b",
+            }
+        ],
+    }
+    with Session(engine) as session:
+        cid, aid = _seed_grammar_article(session)
+        catalog = session.get(GrammarCatalog, cid)
+        assert catalog is not None
+        catalog.quiz = quiz
+        session.add(catalog)
+        session.commit()
+
+    r = client.get(
+        f"/api/v1/grammar-catalog/{cid}/article",
+        params={"language_code": "en"},
+        headers=headers,
+    )
+    assert r.status_code == 200
+    data = r.json()
+    assert data["id"] == aid
+    assert data["quiz"]["weight"] == "light"
+    assert data["quiz"]["questions"][0]["id"] == "it-def-art-c1-01"
 
 
 def test_patch_grammar_article_read(client: TestClient, test_user: tuple):

@@ -29,6 +29,7 @@ from app.services.scheduled_cron_run_service import (
     record_job_start,
 )
 from app.crons.jobs import (
+    grammar_article_quiz,
     grammar_articles,
     grammar_breakdown_prefill,
     grammar_catalog,
@@ -144,6 +145,22 @@ def _run_grammar_tag_lemmas(params: dict[str, Any]) -> int:
     )
 
 
+def _run_grammar_article_quiz(params: dict[str, Any]) -> int:
+    p = _coerce_params(params)
+    mf = p.get("max_features")
+    mp = p.get("max_pairs")
+    model = p.get("model_name") or p.get("model")
+    return grammar_article_quiz.run_quiz_job(
+        overwrite=bool(p.get("overwrite", False)),
+        pairs=_optional_str_list(p.get("pairs")),
+        native=_optional_str(p.get("native")),
+        learning=_optional_str(p.get("learning")),
+        model_name=str(model) if model else None,
+        max_features=int(mf) if mf is not None else None,
+        max_pairs=int(mp) if mp is not None else None,
+    )
+
+
 def _run_grammar_articles(params: dict[str, Any]) -> int:
     p = _coerce_params(params)
     mf = p.get("max_features")
@@ -216,6 +233,7 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "grammar_import": _run_grammar_import,
     "grammar_catalog": _run_grammar_catalog,
     "grammar_articles": _run_grammar_articles,
+    "grammar_article_quiz": _run_grammar_article_quiz,
     "grammar_tag_lemmas": _run_grammar_tag_lemmas,
 }
 
@@ -300,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--job",
         metavar="ID",
-        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, image_prefill, lemma_prefill, grammar_breakdown_prefill, grammar_import, grammar_catalog, grammar_articles, grammar_tag_lemmas.",
+        help="Run a single job by id (ignores schedule). E.g. notifications, trophies, image_prefill, lemma_prefill, grammar_breakdown_prefill, grammar_import, grammar_catalog, grammar_articles, grammar_article_quiz, grammar_tag_lemmas.",
     )
     args = parser.parse_args(argv)
 

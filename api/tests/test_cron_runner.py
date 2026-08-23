@@ -15,6 +15,7 @@ _CRON_JOB_ORDER = [
     "grammar_import",
     "grammar_catalog",
     "grammar_articles",
+    "grammar_article_quiz",
     "grammar_tag_lemmas",
 ]
 
@@ -41,6 +42,13 @@ def test_grammar_catalog_job_runs_nightly_with_max_one():
 
 def test_grammar_articles_job_runs_nightly_after_catalog_with_max_twenty():
     job = next(j for j in load_cron_config().jobs if j.id == "grammar_articles")
+    assert job.enabled is True
+    assert job.schedule == "0 1 * * *"
+    assert job.params.get("max_pairs") == 20
+
+
+def test_grammar_article_quiz_job_runs_nightly_after_articles_with_max_twenty():
+    job = next(j for j in load_cron_config().jobs if j.id == "grammar_article_quiz")
     assert job.enabled is True
     assert job.schedule == "0 1 * * *"
     assert job.params.get("max_pairs") == 20
@@ -109,6 +117,7 @@ def test_scheduled_pass_runs_lemma_prefill_only_in_0015_tick():
         "notifications",
         "grammar_catalog",
         "grammar_articles",
+        "grammar_article_quiz",
     ]
 
 

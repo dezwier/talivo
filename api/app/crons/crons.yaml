@@ -80,6 +80,17 @@ jobs:
       max_features: null
       max_pairs: 20
 
+  - id: grammar_article_quiz
+    enabled: true
+    schedule: "0 1 * * *"
+    params:
+      overwrite: false
+      pairs: null
+      native: null
+      learning: null
+      max_features: null
+      max_pairs: 20
+
   - id: grammar_tag_lemmas
     enabled: false
     schedule: "0 5 * * 0"

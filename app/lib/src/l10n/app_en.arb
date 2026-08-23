@@ -1021,6 +1021,8 @@
   "grammarArticleScheduledNotice": "This article is scheduled to be written. Come back in a few days.",
   "grammarArticleContinue": "Continue",
   "grammarArticleFinish": "Finish",
+  "grammarArticleQuizMatchHint": "Tap a form, then its meaning.",
+  "grammarArticleQuizOrderHint": "Tap the words in the correct order.",
   "offlineReconnectToContinue": "Reconnect to continue.",
   "offlineReconnectAndRetry": "Reconnect and try again.",
   "offlinePlaceholderTitle": "No connection",
