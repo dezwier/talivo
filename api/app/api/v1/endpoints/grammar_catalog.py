@@ -244,6 +244,7 @@ async def get_grammar_article(
         text=str(catalog.text or "").strip(),
         total_read_seconds=total_read,
         article_read=read_flag,
+        quiz=catalog.quiz if isinstance(catalog.quiz, dict) else None,
     )
 
 

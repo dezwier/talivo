@@ -1,0 +1,413 @@
+import 'package:flutter/material.dart';
+
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
+import 'package:archipelago/src/l10n/generated/app_localizations.dart';
+
+/// One sampled quiz item: mcq, match, or order. Continue stays with the pager.
+class GrammarArticleQuizPage extends StatefulWidget {
+  const GrammarArticleQuizPage({
+    super.key,
+    required this.question,
+    required this.alreadySolved,
+    required this.onSolved,
+    required this.bottomClearance,
+  });
+
+  final GrammarArticleQuizQuestion question;
+  final bool alreadySolved;
+  final ValueChanged<bool> onSolved;
+  final double bottomClearance;
+
+  @override
+  State<GrammarArticleQuizPage> createState() => _GrammarArticleQuizPageState();
+}
+
+class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
+  late bool _solved;
+  String? _selectedChoiceId;
+  String? _wrongChoiceId;
+  String? _selectedLeft;
+  late List<GrammarArticleQuizPair> _pairs;
+  late List<String> _rightOptions;
+  final Set<String> _matchedLefts = {};
+  late List<String> _bank;
+  final List<String> _built = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _solved = widget.alreadySolved;
+    _pairs = List<GrammarArticleQuizPair>.from(widget.question.pairs);
+    _rightOptions = [for (final pair in _pairs) pair.right]..shuffle();
+    _bank = List<String>.from(widget.question.tokens)..shuffle();
+    if (_solved && widget.question.type == GrammarArticleQuizType.match) {
+      _matchedLefts.addAll(_pairs.map((p) => p.left));
+    }
+    if (_solved && widget.question.type == GrammarArticleQuizType.order) {
+      _built
+        ..clear()
+        ..addAll(widget.question.correctTokens);
+      _bank.clear();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant GrammarArticleQuizPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.question.id != widget.question.id) {
+      _solved = widget.alreadySolved;
+      _selectedChoiceId = null;
+      _wrongChoiceId = null;
+      _selectedLeft = null;
+      _pairs = List<GrammarArticleQuizPair>.from(widget.question.pairs);
+      _rightOptions = [for (final pair in _pairs) pair.right]..shuffle();
+      _matchedLefts.clear();
+      _bank = List<String>.from(widget.question.tokens)..shuffle();
+      _built.clear();
+    } else if (widget.alreadySolved && !_solved) {
+      _solved = true;
+    }
+  }
+
+  void _markSolved() {
+    if (_solved) return;
+    setState(() => _solved = true);
+    widget.onSolved(true);
+  }
+
+  void _onMcqTap(String id) {
+    if (_solved) return;
+    if (id == widget.question.correctId) {
+      setState(() {
+        _selectedChoiceId = id;
+        _wrongChoiceId = null;
+      });
+      _markSolved();
+      return;
+    }
+    setState(() {
+      _selectedChoiceId = id;
+      _wrongChoiceId = id;
+    });
+  }
+
+  void _onMatchLeft(String left) {
+    if (_solved || _matchedLefts.contains(left)) return;
+    setState(() => _selectedLeft = left);
+  }
+
+  void _onMatchRight(String right) {
+    if (_solved || _selectedLeft == null) return;
+    final left = _selectedLeft!;
+    final ok = _pairs.any((p) => p.left == left && p.right == right);
+    if (!ok) {
+      setState(() => _selectedLeft = null);
+      return;
+    }
+    setState(() {
+      _matchedLefts.add(left);
+      _selectedLeft = null;
+    });
+    if (_matchedLefts.length == _pairs.length) {
+      _markSolved();
+    }
+  }
+
+  void _onOrderBankTap(String token) {
+    if (_solved) return;
+    setState(() {
+      _bank.remove(token);
+      _built.add(token);
+    });
+    _maybeCheckOrder();
+  }
+
+  void _onOrderBuiltTap(int index) {
+    if (_solved) return;
+    setState(() {
+      _bank.add(_built.removeAt(index));
+    });
+  }
+
+  void _maybeCheckOrder() {
+    if (_built.length != widget.question.correctTokens.length) return;
+    final ok = _built.join('\u0000') == widget.question.correctTokens.join('\u0000');
+    if (ok) {
+      _markSolved();
+      return;
+    }
+    setState(() {
+      _bank
+        ..addAll(_built)
+        ..shuffle();
+      _built.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(16, 12, 16, widget.bottomClearance),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            widget.question.prompt,
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 16),
+          switch (widget.question.type) {
+            GrammarArticleQuizType.mcq => _McqBody(
+                choices: widget.question.choices,
+                selectedId: _selectedChoiceId,
+                wrongId: _wrongChoiceId,
+                solved: _solved,
+                correctId: widget.question.correctId,
+                onTap: _onMcqTap,
+              ),
+            GrammarArticleQuizType.match => _MatchBody(
+                pairs: _pairs,
+                rightOptions: _rightOptions,
+                selectedLeft: _selectedLeft,
+                matchedLefts: _matchedLefts,
+                hint: l10n.grammarArticleQuizMatchHint,
+                onLeft: _onMatchLeft,
+                onRight: _onMatchRight,
+              ),
+            GrammarArticleQuizType.order => _OrderBody(
+                bank: _bank,
+                built: _built,
+                hint: l10n.grammarArticleQuizOrderHint,
+                onBankTap: _onOrderBankTap,
+                onBuiltTap: _onOrderBuiltTap,
+              ),
+          },
+          if (_solved && widget.question.explain.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(
+              widget.question.explain,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _McqBody extends StatelessWidget {
+  const _McqBody({
+    required this.choices,
+    required this.selectedId,
+    required this.wrongId,
+    required this.solved,
+    required this.correctId,
+    required this.onTap,
+  });
+
+  final List<GrammarArticleQuizChoice> choices;
+  final String? selectedId;
+  final String? wrongId;
+  final bool solved;
+  final String correctId;
+  final ValueChanged<String> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        for (final choice in choices) ...[
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Material(
+              color: _fill(scheme, choice.id),
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                key: ValueKey<String>('grammar-article-quiz-choice-${choice.id}'),
+                onTap: solved ? null : () => onTap(choice.id),
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(choice.text),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Color _fill(ColorScheme scheme, String id) {
+    if (solved && id == correctId) {
+      return scheme.primaryContainer;
+    }
+    if (wrongId == id) {
+      return scheme.errorContainer;
+    }
+    if (selectedId == id) {
+      return scheme.secondaryContainer;
+    }
+    return scheme.surfaceContainerHighest;
+  }
+}
+
+class _MatchBody extends StatelessWidget {
+  const _MatchBody({
+    required this.pairs,
+    required this.rightOptions,
+    required this.selectedLeft,
+    required this.matchedLefts,
+    required this.hint,
+    required this.onLeft,
+    required this.onRight,
+  });
+
+  final List<GrammarArticleQuizPair> pairs;
+  final List<String> rightOptions;
+  final String? selectedLeft;
+  final Set<String> matchedLefts;
+  final String hint;
+  final ValueChanged<String> onLeft;
+  final ValueChanged<String> onRight;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(hint, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                children: [
+                  for (final pair in pairs)
+                    _chip(
+                      context,
+                      label: pair.left,
+                      selected: selectedLeft == pair.left,
+                      done: matchedLefts.contains(pair.left),
+                      onTap: () => onLeft(pair.left),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                children: [
+                  for (final right in rightOptions)
+                    _chip(
+                      context,
+                      label: right,
+                      selected: false,
+                      done: pairs.any(
+                        (p) =>
+                            matchedLefts.contains(p.left) && p.right == right,
+                      ),
+                      onTap: () => onRight(right),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _chip(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required bool done,
+    required VoidCallback onTap,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: done
+            ? scheme.primaryContainer
+            : selected
+                ? scheme.secondaryContainer
+                : scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: done ? null : onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(label),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _OrderBody extends StatelessWidget {
+  const _OrderBody({
+    required this.bank,
+    required this.built,
+    required this.hint,
+    required this.onBankTap,
+    required this.onBuiltTap,
+  });
+
+  final List<String> bank;
+  final List<String> built;
+  final String hint;
+  final ValueChanged<String> onBankTap;
+  final ValueChanged<int> onBuiltTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(hint, style: theme.textTheme.bodySmall),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var i = 0; i < built.length; i++)
+              ActionChip(
+                label: Text(built[i]),
+                onPressed: () => onBuiltTap(i),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final token in bank)
+              ActionChip(
+                label: Text(token),
+                onPressed: () => onBankTap(token),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}

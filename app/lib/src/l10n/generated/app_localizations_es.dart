@@ -2462,6 +2462,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get grammarArticleFinish => 'Terminar';
 
   @override
+  String get grammarArticleQuizMatchHint => 'Tap a form, then its meaning.';
+
+  @override
+  String get grammarArticleQuizOrderHint =>
+      'Tap the words in the correct order.';
+
+  @override
   String get offlineReconnectToContinue =>
       'Vuelva a conectarse para continuar.';
 

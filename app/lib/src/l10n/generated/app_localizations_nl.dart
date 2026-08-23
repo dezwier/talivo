@@ -2440,6 +2440,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get grammarArticleFinish => 'Afronden';
 
   @override
+  String get grammarArticleQuizMatchHint => 'Tap a form, then its meaning.';
+
+  @override
+  String get grammarArticleQuizOrderHint =>
+      'Tap the words in the correct order.';
+
+  @override
   String get offlineReconnectToContinue =>
       'Maak opnieuw verbinding om door te gaan.';
 

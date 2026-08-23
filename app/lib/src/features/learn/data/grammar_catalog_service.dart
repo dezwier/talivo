@@ -1,5 +1,6 @@
 import 'package:archipelago/src/core/api/api_client.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 
 /// Title-case the last dotted YAML name segment when no LLM title exists.
 String grammarCatalogFallbackTitle(String featureName) {
@@ -138,6 +139,7 @@ class GrammarArticle {
     required this.text,
     this.totalReadSeconds = 0,
     this.articleRead = false,
+    this.quiz = GrammarArticleQuiz.empty,
   });
 
   final int id;
@@ -146,6 +148,7 @@ class GrammarArticle {
   final String text;
   final int totalReadSeconds;
   final bool articleRead;
+  final GrammarArticleQuiz quiz;
 
   factory GrammarArticle.fromJson(Map<String, dynamic> json) {
     return GrammarArticle(
@@ -155,6 +158,7 @@ class GrammarArticle {
       text: (json['text'] as String? ?? '').trim(),
       totalReadSeconds: (json['total_read_seconds'] as int?) ?? 0,
       articleRead: json['article_read'] as bool? ?? false,
+      quiz: GrammarArticleQuiz.fromJson(json['quiz']),
     );
   }
 
@@ -186,6 +190,7 @@ class GrammarArticle {
       text: text,
       totalReadSeconds: totalReadSeconds,
       articleRead: articleRead,
+      quiz: quiz,
     );
   }
 

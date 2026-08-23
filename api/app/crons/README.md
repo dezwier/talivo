@@ -33,6 +33,7 @@ python -m app.crons.runner --job grammar_breakdown_prefill
 python -m app.crons.runner --job grammar_import
 python -m app.crons.runner --job grammar_catalog
 python -m app.crons.runner --job grammar_articles
+python -m app.crons.runner --job grammar_article_quiz
 python -m app.crons.runner --job grammar_tag_lemmas
 ```
 
@@ -165,6 +166,19 @@ python -m app.crons.jobs.grammar_articles --pairs en-it --max-features 5 --max 1
 python -m app.crons.jobs.grammar_articles --overwrite --learning it
 ```
 
+### Grammar article quiz
+
+Generate a question bank onto `grammar_catalog.quiz` for rows that already have article text (Gemini Pro, same Article model as `grammar_articles`). Vague intros get `weight: none` and zero questions; dense chapters can get 10–15 items. The app later samples 2–3 per chapter.
+
+```bash
+python -m app.crons.jobs.grammar_article_quiz
+python -m app.crons.jobs.grammar_article_quiz --max 10
+python -m app.crons.jobs.grammar_article_quiz --pairs en-it --max-features 5 --max 10
+python -m app.crons.jobs.grammar_article_quiz --overwrite --learning it
+```
+
+Scheduled daily at 01:00 UTC after `grammar_articles` in the same tick (max 20).
+
 ### Grammar tag lemmas
 
 Tag sentence lemmas with catalog features for each native–learning pair (Gemini).
@@ -211,6 +225,7 @@ Run history: admin **Ops** tab (`GET /api/v1/admin/ops/cron-history`). Rows live
 | `grammar_import` | disabled | Sunday 04:00 |
 | `grammar_catalog` | enabled | 01:00 daily (max 1) |
 | `grammar_articles` | enabled | 01:00 daily (max 20), after catalog |
+| `grammar_article_quiz` | enabled | 01:00 daily (max 20), after articles |
 | `grammar_tag_lemmas` | disabled | Sunday 05:00 |
 
 Platform tick must stay at least as frequent as the finest job (`*/15` today). Changing a job’s schedule in YAML does not change Railway’s `cronSchedule`; keep them aligned.

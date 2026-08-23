@@ -59,32 +59,38 @@ class GrammarArticleScreen extends StatelessWidget {
             showHeadingTitle: true,
           );
 
-    Widget content = Material(
-      key: const ValueKey<String>('grammar-article-screen'),
-      color: colorScheme.surface,
-      child: paged
-          ? body
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                GrammarArticleTopBar(
-                  article: article,
-                  feature: feature,
-                  onDismiss: onDismiss,
-                  onFavoriteChanged: onFavoriteChanged,
-                ),
-                Expanded(child: body),
-              ],
+    Widget content;
+    if (paged) {
+      // No full-screen Material here: a long intro back-drag reveals the path
+      // card behind the overlay. The sliding chapter itself is opaque.
+      content = body;
+    } else {
+      content = Material(
+        color: colorScheme.surface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GrammarArticleTopBar(
+              article: article,
+              feature: feature,
+              onDismiss: onDismiss,
+              onFavoriteChanged: onFavoriteChanged,
             ),
-    );
-    // Chapter (path) articles dismiss only via close/Finish — not a left-edge swipe.
-    if (!paged) {
+            Expanded(child: body),
+          ],
+        ),
+      );
       content = GrammarArticleInlineDragPop(
         onPop: onDismiss,
         child: content,
       );
     }
 
-    return LockScaffoldDrawerDrag(child: content);
+    return LockScaffoldDrawerDrag(
+      child: KeyedSubtree(
+        key: const ValueKey<String>('grammar-article-screen'),
+        child: content,
+      ),
+    );
   }
 }

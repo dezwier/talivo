@@ -1,9 +1,9 @@
 """
 Grammar catalog model — YAML feature plus optional LLM article, per native–learning pair.
 """
-from typing import Optional
+from typing import Any, Optional
 
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import Column, JSON, UniqueConstraint
 from sqlmodel import SQLModel, Field
 
 
@@ -33,6 +33,11 @@ class GrammarCatalog(SQLModel, table=True):
     title: Optional[str] = None
     article_description: Optional[str] = None
     text: Optional[str] = None
+    # LLM question bank (native language). None until grammar_article_quiz has run.
+    quiz: Optional[dict[str, Any]] = Field(
+        default=None,
+        sa_column=Column(JSON, nullable=True),
+    )
 
 
 def catalog_has_article(feature: GrammarCatalog) -> bool:

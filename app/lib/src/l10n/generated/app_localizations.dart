@@ -4482,6 +4482,18 @@ abstract class AppLocalizations {
   /// **'Finish'**
   String get grammarArticleFinish;
 
+  /// No description provided for @grammarArticleQuizMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a form, then its meaning.'**
+  String get grammarArticleQuizMatchHint;
+
+  /// No description provided for @grammarArticleQuizOrderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the words in the correct order.'**
+  String get grammarArticleQuizOrderHint;
+
   /// No description provided for @offlineReconnectToContinue.
   ///
   /// In en, this message translates to:

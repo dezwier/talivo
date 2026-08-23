@@ -346,6 +346,7 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
             catalog.title = feature_title
             catalog.article_description = desc
             catalog.text = text
+            catalog.quiz = None
             session.add(catalog)
             session.commit()
         except Exception as e:
