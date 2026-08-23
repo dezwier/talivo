@@ -600,7 +600,7 @@ void main() {
   });
 
   testWidgets(
-      'paged article inserts a quiz after the chapter and blocks Continue until correct',
+      'paged article shows quizzes after chapters and blocks Continue until correct',
       (tester) async {
     var dismissed = false;
     var read = false;

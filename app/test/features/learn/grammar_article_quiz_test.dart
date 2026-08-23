@@ -23,32 +23,36 @@ GrammarArticleQuizQuestion _mcq(String id, {required int chapter}) {
 }
 
 void main() {
-  test('sampleGrammarArticleQuizQuestions keeps 1–2 and caps at 3', () {
-    final one = [_mcq('c1-a', chapter: 1)];
+  test('sampleGrammarArticleQuizQuestions keeps all when fewer than 5', () {
+    final few = [
+      _mcq('c0-a', chapter: 0),
+      _mcq('c1-a', chapter: 1),
+      _mcq('c2-a', chapter: 2),
+    ];
     expect(
-      sampleGrammarArticleQuizQuestions(one, chapter: 1),
-      hasLength(1),
+      sampleGrammarArticleQuizQuestions(few).map((q) => q.id),
+      ['c0-a', 'c1-a', 'c2-a'],
     );
+  });
 
-    final two = [_mcq('c1-a', chapter: 1), _mcq('c1-b', chapter: 1)];
-    expect(
-      sampleGrammarArticleQuizQuestions(two, chapter: 1),
-      hasLength(2),
-    );
-
+  test('sampleGrammarArticleQuizQuestions caps at 5 and keeps chapter order', () {
     final many = [
-      for (var i = 0; i < 10; i++) _mcq('c1-$i', chapter: 1),
+      for (var i = 0; i < 4; i++) _mcq('c0-$i', chapter: 0),
+      for (var i = 0; i < 4; i++) _mcq('c1-$i', chapter: 1),
+      for (var i = 0; i < 4; i++) _mcq('c2-$i', chapter: 2),
     ];
     final sampled = sampleGrammarArticleQuizQuestions(
       many,
-      chapter: 1,
       random: Random(1),
     );
-    expect(sampled, hasLength(3));
-    expect(sampled.map((q) => q.id).toSet(), hasLength(3));
+    expect(sampled, hasLength(5));
+    expect(sampled.map((q) => q.id).toSet(), hasLength(5));
+    final chapters = sampled.map((q) => q.chapter).toList();
+    expect(chapters, [...chapters]..sort());
+    expect(chapters.toSet(), {0, 1, 2});
   });
 
-  test('buildGrammarArticleFlowPages inserts sampled quizzes after each chapter', () {
+  test('buildGrammarArticleFlowPages puts sampled quizzes after every chapter', () {
     const markdown = '''
 ## Forms
 
@@ -75,14 +79,18 @@ Use it with unique nouns.
       [
         GrammarArticleFlowKind.intro,
         GrammarArticleFlowKind.chapter,
-        GrammarArticleFlowKind.quiz,
-        GrammarArticleFlowKind.quiz,
         GrammarArticleFlowKind.chapter,
+        GrammarArticleFlowKind.quiz,
+        GrammarArticleFlowKind.quiz,
         GrammarArticleFlowKind.quiz,
       ],
     );
     expect(pages[1].markdown, startsWith('## Forms'));
-    expect(pages[4].markdown, startsWith('## Usage'));
+    expect(pages[2].markdown, startsWith('## Usage'));
+    expect(
+      pages.skip(3).map((p) => p.question!.id),
+      ['c1-a', 'c1-b', 'c2-a'],
+    );
   });
 
   test('weight none with empty bank leaves the flow unchanged', () {

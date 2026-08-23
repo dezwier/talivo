@@ -268,6 +268,24 @@ class _CourseBodyState extends State<_CourseBody> {
     setState(() => _openArticle = display);
   }
 
+  /// Favorites reuse the catalog bottom sheet (full article, no quiz pager).
+  Future<void> _openFavorite(GrammarCatalogFeature feature) async {
+    final nativeCode = widget.nativeLanguageCode?.trim();
+    if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
+    final featureId = feature.id;
+    setState(() => _selectedFeatureId = featureId);
+    await showGrammarArticleDrawer(
+      context: context,
+      grammarCatalogId: featureId,
+      nativeLanguageCode: nativeCode,
+      learningLanguageCode: widget.learningLanguageCode,
+      feature: feature,
+      onFavoriteChanged: (favorite) {
+        _patchFeatureFavorite(featureId, favorite);
+      },
+    );
+  }
+
   void _onLockedTap(BuildContext tapContext) {
     final l10n = AppLocalizations.of(context)!;
     AppSnackbar.showNeutralAt(
@@ -309,7 +327,7 @@ class _CourseBodyState extends State<_CourseBody> {
                 selectedFeatureId: _selectedFeatureId,
                 onOpenCatalog: () =>
                     unawaited(GuideScreen.openAsRoute(context)),
-                onOpenFavorite: _openFeature,
+                onOpenFavorite: _openFavorite,
               ),
               const SizedBox(height: 12),
               if (_error != null)

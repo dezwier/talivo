@@ -118,21 +118,59 @@ class GrammarArticleQuiz {
   }
 }
 
-/// Pick up to [maxCount] questions for [chapter], shuffled once.
+/// How many quiz items the paged course flow shows after the article.
+const kGrammarArticleQuizSampleSize = 5;
+
+/// Pick up to [maxCount] questions across all chapters.
+///
+/// Result stays in chapter order. Extra slots are spread across chapters;
+/// when there are more chapters than [maxCount], a random subset is used.
 List<GrammarArticleQuizQuestion> sampleGrammarArticleQuizQuestions(
   List<GrammarArticleQuizQuestion> questions, {
-  required int chapter,
-  int maxCount = 3,
+  int maxCount = kGrammarArticleQuizSampleSize,
   Random? random,
 }) {
-  final pool = [
-    for (final question in questions)
-      if (question.chapter == chapter) question,
+  if (maxCount <= 0 || questions.isEmpty) return const [];
+
+  final byChapter = <int, List<GrammarArticleQuizQuestion>>{};
+  for (final question in questions) {
+    byChapter.putIfAbsent(question.chapter, () => []).add(question);
+  }
+  final chapters = byChapter.keys.toList()..sort();
+
+  if (questions.length <= maxCount) {
+    return [for (final chapter in chapters) ...byChapter[chapter]!];
+  }
+
+  final rng = random ?? Random();
+  for (final chapter in chapters) {
+    byChapter[chapter]!.shuffle(rng);
+  }
+
+  if (chapters.length > maxCount) {
+    final chosen = List<int>.from(chapters)..shuffle(rng);
+    final selected = chosen.take(maxCount).toList()..sort();
+    return [for (final chapter in selected) byChapter[chapter]!.first];
+  }
+
+  final take = {for (final chapter in chapters) chapter: 0};
+  var remaining = maxCount;
+  while (remaining > 0) {
+    var progressed = false;
+    for (final chapter in chapters) {
+      if (remaining <= 0) break;
+      if (take[chapter]! >= byChapter[chapter]!.length) continue;
+      take[chapter] = take[chapter]! + 1;
+      remaining--;
+      progressed = true;
+    }
+    if (!progressed) break;
+  }
+
+  return [
+    for (final chapter in chapters)
+      ...byChapter[chapter]!.take(take[chapter]!),
   ];
-  if (pool.length <= maxCount) return List<GrammarArticleQuizQuestion>.from(pool);
-  final shuffled = List<GrammarArticleQuizQuestion>.from(pool);
-  shuffled.shuffle(random ?? Random());
-  return shuffled.take(maxCount).toList();
 }
 
 enum GrammarArticleFlowKind { intro, chapter, quiz }
@@ -156,34 +194,22 @@ class GrammarArticleFlowPage {
   final GrammarArticleQuizQuestion? question;
 }
 
-/// Intro, optional chapter-0 quizzes, then each chapter followed by its sampled quizzes.
+/// Intro, every chapter, then sampled quizzes in chapter order.
 List<GrammarArticleFlowPage> buildGrammarArticleFlowPages({
   required GrammarArticleChapterSplit split,
   required List<GrammarArticleQuizQuestion> questions,
-  int samplePerChapter = 3,
+  int sampleCount = kGrammarArticleQuizSampleSize,
   Random? random,
 }) {
-  final rng = random ?? Random();
-  final pages = <GrammarArticleFlowPage>[
+  return [
     const GrammarArticleFlowPage.intro(),
+    for (final markdown in split.chapters)
+      GrammarArticleFlowPage.chapter(markdown),
     for (final question in sampleGrammarArticleQuizQuestions(
       questions,
-      chapter: 0,
-      maxCount: samplePerChapter,
-      random: rng,
+      maxCount: sampleCount,
+      random: random,
     ))
       GrammarArticleFlowPage.quiz(question),
   ];
-  for (var i = 0; i < split.chapters.length; i++) {
-    pages.add(GrammarArticleFlowPage.chapter(split.chapters[i]));
-    for (final question in sampleGrammarArticleQuizQuestions(
-      questions,
-      chapter: i + 1,
-      maxCount: samplePerChapter,
-      random: rng,
-    )) {
-      pages.add(GrammarArticleFlowPage.quiz(question));
-    }
-  }
-  return pages;
 }

@@ -81,8 +81,9 @@ Future<GrammarArticleDisplay> loadGrammarArticleDisplay({
   );
 }
 
-/// Catalog / dictionary: uncut article in a bottom sheet with favorite in the
-/// top bar. Path/course articles stay on [GrammarArticleScreen] (paged).
+/// Catalog, dictionary, and course favorites: uncut article in a bottom sheet
+/// with favorite in the top bar. Path/course CEFR articles stay on
+/// [GrammarArticleScreen] (paged).
 Future<void> showGrammarArticleDrawer({
   required BuildContext context,
   required int grammarCatalogId,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/chat/domain/ai_conversation.dart';
 import 'package:archipelago/src/features/chat/presentation/widgets/chat_style.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -11,6 +12,7 @@ class ChatTitleBar extends StatefulWidget {
     required this.onNew,
     required this.onSelect,
     this.visible = true,
+    this.showNewConversation = true,
   });
 
   final List<AiConversationSummary> conversations;
@@ -18,6 +20,7 @@ class ChatTitleBar extends StatefulWidget {
   final VoidCallback onNew;
   final ValueChanged<int> onSelect;
   final bool visible;
+  final bool showNewConversation;
 
   @override
   State<ChatTitleBar> createState() => _ChatTitleBarState();
@@ -55,8 +58,6 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
       return;
     }
     final width = MediaQuery.sizeOf(context).width;
-    final badgeBox = _badgeKey.currentContext?.findRenderObject() as RenderBox?;
-    final badgeHeight = badgeBox?.size.height ?? 36;
     _entry = OverlayEntry(
       builder: (context) {
         return Stack(
@@ -72,7 +73,9 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
             CompositedTransformFollower(
               link: _link,
               showWhenUnlinked: false,
-              offset: Offset(0, badgeHeight + 6),
+              targetAnchor: Alignment.bottomRight,
+              followerAnchor: Alignment.topRight,
+              offset: const Offset(0, 6),
               child: Material(
                 elevation: 10,
                 color: Theme.of(context).colorScheme.surface,
@@ -114,119 +117,42 @@ class _ChatTitleBarState extends State<ChatTitleBar> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 14, 8, 4),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Row(
         children: [
-          Flexible(
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: CompositedTransformTarget(
-                key: _badgeKey,
-                link: _link,
-                child: _HistoryBadge(
-                  label: l10n.chatHistory,
-                  open: _open,
-                  onTap: _toggle,
-                ),
-              ),
-            ),
+          Icon(
+            Icons.forum_outlined,
+            size: 20,
+            color: theme.colorScheme.primary,
           ),
           const SizedBox(width: 8),
-          _NewConversationButton(
-            tooltip: l10n.chatNewConversation,
-            onPressed: _onNew,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HistoryBadge extends StatelessWidget {
-  const _HistoryBadge({
-    required this.label,
-    required this.open,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool open;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Material(
-      color: ChatStyle.greenSoft.withValues(alpha: 0.42),
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 7, 8, 7),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: ChatStyle.onGreenSoft,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 2),
-              AnimatedRotation(
-                turns: open ? 0.5 : 0,
-                duration: const Duration(milliseconds: 180),
-                child: Icon(
-                  Icons.expand_more,
-                  size: 20,
-                  color: ChatStyle.greenDeep.withValues(alpha: 0.9),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _NewConversationButton extends StatelessWidget {
-  const _NewConversationButton({
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: ChatStyle.greenSoft.withValues(alpha: 0.42),
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const CircleBorder(),
-          child: const SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(
-              Icons.edit_square,
-              size: 20,
-              color: ChatStyle.greenDeep,
+          Text(
+            l10n.navChat,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w600,
             ),
           ),
-        ),
+          const Spacer(),
+          CompositedTransformTarget(
+            key: _badgeKey,
+            link: _link,
+            child: HeaderChipButton(
+              icon: Icons.history,
+              label: l10n.chatHistory,
+              onPressed: _toggle,
+            ),
+          ),
+          if (widget.showNewConversation) ...[
+            const SizedBox(width: 8),
+            HeaderChipButton(
+              icon: Icons.edit_square,
+              tooltip: l10n.chatNewConversation,
+              onPressed: _onNew,
+            ),
+          ],
+        ],
       ),
     );
   }
