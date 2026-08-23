@@ -49,6 +49,7 @@ import 'package:archipelago/src/features/topics/presentation/widgets/community_d
 import 'package:archipelago/src/features/topics/presentation/widgets/topic_deck_chips_row.dart';
 import 'package:archipelago/src/features/shared/data/topic_service.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/common_widgets/load_when_visible.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/core/logging/startup_trace.dart';

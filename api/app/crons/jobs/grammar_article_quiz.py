@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from collections import Counter
 from typing import Any
 from urllib.parse import urlparse
 
@@ -160,6 +161,60 @@ def _is_candidate(feat: dict[str, Any], *, overwrite: bool) -> bool:
     if overwrite:
         return True
     return not bool(feat.get("has_quiz"))
+
+
+def _queue_stats(
+    features: list[dict[str, Any]], *, overwrite: bool
+) -> tuple[list[dict[str, Any]], int, int]:
+    """Split catalog rows into quiz candidates vs already-quizzed vs no article."""
+    candidates: list[dict[str, Any]] = []
+    already_present = 0
+    no_article = 0
+    for feat in features:
+        if not str(feat.get("text") or "").strip():
+            no_article += 1
+            continue
+        if feat.get("has_quiz") and not overwrite:
+            already_present += 1
+            continue
+        candidates.append(feat)
+    return candidates, already_present, no_article
+
+
+def _queue_extra(*, already_present: int, no_article: int) -> str:
+    parts: list[str] = []
+    if already_present:
+        parts.append(f"already present={already_present}")
+    if no_article:
+        parts.append(f"no article={no_article}")
+    return f" ({', '.join(parts)})" if parts else ""
+
+
+def _queue_combo_lines(features: list[dict[str, Any]]) -> list[str]:
+    """One line per CEFR band: pair counts for that level (generation order)."""
+    combo: Counter[tuple[str, str]] = Counter()
+    pair_order: list[str] = []
+    seen_pairs: set[str] = set()
+    extra_cefr: list[str] = []
+    for feat in features:
+        cefr = str(feat.get("cefr") or "").strip().upper() or "?"
+        stem = _pair_stem(feat)
+        combo[(cefr, stem)] += 1
+        if stem not in seen_pairs:
+            seen_pairs.add(stem)
+            pair_order.append(stem)
+        if cefr not in _CEFR_ORDER and cefr not in extra_cefr:
+            extra_cefr.append(cefr)
+    lines: list[str] = []
+    for cefr in list(CEFR_LEVELS) + extra_cefr:
+        parts = [
+            f"{stem} ({combo[(cefr, stem)]})"
+            for stem in pair_order
+            if combo[(cefr, stem)]
+        ]
+        if parts:
+            lines.append(f"{cefr}: {', '.join(parts)}")
+    return lines
 
 
 def _planned_count(
@@ -315,22 +370,25 @@ def run(
         print("No grammar_catalog features found. Nothing to do.", flush=True)
         return
 
-    candidates = [f for f in features if _is_candidate(f, overwrite=overwrite)]
-    already_present = len(features) - len(candidates)
+    candidates, already_present, no_article = _queue_stats(
+        features, overwrite=overwrite
+    )
+    extra = _queue_extra(already_present=already_present, no_article=no_article)
     if not candidates:
         print(
-            f"Candidates: 0 missing quizzes (already present={already_present}). Nothing to do.",
+            f"Candidates: 0 missing quizzes{extra}. Nothing to do.",
             flush=True,
         )
         return
 
     queue = candidates if max_features is None else candidates[:max_features]
     will_do = _planned_count(len(candidates), max_features, max_pairs)
-    extra = f" (already present={already_present})" if already_present else ""
     print(
         f"Candidates: {len(candidates)} missing quizzes; will generate {will_do}{extra}",
         flush=True,
     )
+    for line in _queue_combo_lines(candidates[:will_do]):
+        print(line, flush=True)
 
     lang_name_cache: dict[str, str] = {}
     total_generated = 0

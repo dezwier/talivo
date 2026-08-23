@@ -11,6 +11,7 @@ import 'package:archipelago/src/features/dictionary/domain/paired_dictionary_ite
 import 'package:archipelago/src/features/dictionary/domain/dictionary_logged_out_dummy.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/common_widgets/tips_badge_button.dart';
 import 'package:archipelago/src/common_widgets/login_prompt_banner.dart';
 import 'package:archipelago/src/features/dictionary/presentation/widgets/common/dictionary_card_layout.dart';
 import 'package:archipelago/src/features/topics/presentation/widgets/community_decks_drawer.dart';
@@ -119,8 +120,7 @@ class DictionaryScreenBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final waitingForCards = deferConceptLoadUntilVisible &&
-        (!conceptsLoadStarted ||
-            (isLoggedIn && !conceptsLoadCompleted));
+        (!conceptsLoadStarted || (isLoggedIn && !conceptsLoadCompleted));
     final showPublicIslandsTail = compactHubLayout &&
         isLoggedIn &&
         !waitingForCards &&
@@ -200,22 +200,8 @@ class DictionaryScreenBody extends StatelessWidget {
                                 ),
                               ],
                               const Spacer(),
-                              IconButton(
-                                icon: Icon(
-                                  Icons.info_outline,
-                                  size: 20,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface
-                                      .withValues(alpha: 0.6),
-                                ),
+                              TipsBadgeButton(
                                 onPressed: onStartTutorial,
-                                style: IconButton.styleFrom(
-                                  padding: const EdgeInsets.all(4),
-                                  minimumSize: const Size(32, 32),
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
                                 tooltip: AppLocalizations.of(context)!
                                     .dictionaryHowToUseDictionary,
                               ),
@@ -224,8 +210,7 @@ class DictionaryScreenBody extends StatelessWidget {
                         ),
                       ),
                     ],
-                    if (hubHeader != null)
-                      SliverToBoxAdapter(child: hubHeader),
+                    if (hubHeader != null) SliverToBoxAdapter(child: hubHeader),
                     if (topicDeckStrip != null)
                       SliverToBoxAdapter(child: topicDeckStrip),
                     if (cardsSectionKey != null)
@@ -418,23 +403,24 @@ class DictionaryScreenBody extends StatelessWidget {
                   );
                 },
                 child: DictionaryFabButtons(
-                    filterButtonKey: filterButtonKey,
-                    exportButtonKey: tutorialExportKey,
-                    onFilteringPressed: onFilterPressed,
-                    showFilterFab: !compactHubLayout &&
-                        isLoggedIn &&
-                        onFilterPressed != null,
-                    showFlashcardStackFab: false,
-                    flashcardsTestingMode: flashcardsTestingMode,
-                    onFlashcardStackModePressed: onFlashcardStackModePressed,
-                    flashcardStackFabLearningTooltip:
-                        AppLocalizations.of(context)!.dictionaryCardsFabLearningMode,
-                    flashcardStackFabTestingTooltip:
-                        AppLocalizations.of(context)!.dictionaryCardsFabTestingMode,
-                    onExportPressed: onExportPressed,
-                    onBackToTopPressed: onBackToTopPressed,
-                    isLoadingExport: isLoadingExport,
-                  ),
+                  filterButtonKey: filterButtonKey,
+                  exportButtonKey: tutorialExportKey,
+                  onFilteringPressed: onFilterPressed,
+                  showFilterFab: !compactHubLayout &&
+                      isLoggedIn &&
+                      onFilterPressed != null,
+                  showFlashcardStackFab: false,
+                  flashcardsTestingMode: flashcardsTestingMode,
+                  onFlashcardStackModePressed: onFlashcardStackModePressed,
+                  flashcardStackFabLearningTooltip:
+                      AppLocalizations.of(context)!
+                          .dictionaryCardsFabLearningMode,
+                  flashcardStackFabTestingTooltip: AppLocalizations.of(context)!
+                      .dictionaryCardsFabTestingMode,
+                  onExportPressed: onExportPressed,
+                  onBackToTopPressed: onBackToTopPressed,
+                  isLoadingExport: isLoadingExport,
+                ),
               ),
             ),
           ],

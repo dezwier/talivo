@@ -168,7 +168,7 @@ python -m app.crons.jobs.grammar_articles --overwrite --learning it
 
 ### Grammar article quiz
 
-Generate a question bank onto `grammar_catalog.quiz` for rows that already have article text (Gemini Pro, same Article model as `grammar_articles`). Vague intros get `weight: none` and zero questions; dense chapters can get 10–15 items. The app later samples 2–3 per chapter.
+Generate a question bank onto `grammar_catalog.quiz` for rows that already have article text (Gemini Pro, same Article model as `grammar_articles`). Vague intros get `weight: none` and zero questions; dense chapters can get 10–15 items. The app later samples 2–3 per chapter. Queue order is CEFR ascending (A1 first), then busiest native–learning pair (most users first), among catalog pairs that already exist.
 
 ```bash
 python -m app.crons.jobs.grammar_article_quiz

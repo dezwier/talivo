@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_chapters.dart';
@@ -159,22 +160,17 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
                     top: false,
                     child: Row(
                       children: [
-                        SizedBox(
-                          height: kExerciseNextButtonHeight,
-                          width: kExerciseNextButtonHeight,
-                          child: Tooltip(
-                            message: MaterialLocalizations.of(context)
-                                .backButtonTooltip,
-                            child: IconButton.outlined(
-                              key: page == _page
-                                  ? const ValueKey<String>(
-                                      'grammar-article-chapter-back',
-                                    )
-                                  : null,
-                              onPressed: _finishing ? null : _onBack,
-                              icon: const Icon(Icons.arrow_back_rounded),
-                            ),
-                          ),
+                        HeaderChipButton(
+                          key: page == _page
+                              ? const ValueKey<String>(
+                                  'grammar-article-chapter-back',
+                                )
+                              : null,
+                          icon: Icons.arrow_back_rounded,
+                          onPressed: _finishing ? null : _onBack,
+                          tooltip: MaterialLocalizations.of(context)
+                              .backButtonTooltip,
+                          size: kExerciseNextButtonHeight,
                         ),
                         const SizedBox(width: 12),
                         Expanded(

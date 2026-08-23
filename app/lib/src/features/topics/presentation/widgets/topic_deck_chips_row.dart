@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
+import 'package:archipelago/src/common_widgets/header_chip_button.dart';
 import 'package:archipelago/src/constants/app_typography.dart';
 import 'package:archipelago/src/features/shared/domain/topic.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -68,16 +69,16 @@ class TopicDeckChipsRow extends StatelessWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          for (final action in titleActions) ...[
-            const SizedBox(width: 10),
-            action,
-          ],
           const Spacer(),
-          _ManageButton(
+          for (final action in titleActions) ...[
+            action,
+            const SizedBox(width: 8),
+          ],
+          HeaderChipButton(
+            icon: Icons.tune,
             label: l10n.commonManageButton,
-            enabled: enabled,
-            onPressed: onManagePressed,
-            selectedGreen: selectedGreen,
+            onPressed: enabled ? onManagePressed : null,
+            muted: !enabled,
           ),
         ],
       );
@@ -484,42 +485,6 @@ class TopicDeckBox extends StatelessWidget {
                   ),
                 ),
             ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ManageButton extends StatelessWidget {
-  final String label;
-  final bool enabled;
-  final VoidCallback onPressed;
-  final Color selectedGreen;
-
-  const _ManageButton({
-    required this.label,
-    required this.enabled,
-    required this.onPressed,
-    required this.selectedGreen,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selectedGreen.withValues(alpha: 0.14),
-      shape: const StadiumBorder(),
-      child: InkWell(
-        onTap: enabled ? onPressed : null,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Text(
-            label,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: selectedGreen,
-                  fontWeight: FontWeight.w600,
-                ),
           ),
         ),
       ),
