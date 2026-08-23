@@ -16,6 +16,8 @@ from app.schemas.grammar_catalog import (
     GrammarArticleReadBody,
     GrammarArticleResponse,
     GrammarCatalogListResponse,
+    GrammarQuestionAnswerBody,
+    GrammarQuestionAnswerResponse,
     GrammarReadingProgressResponse,
     GrammarTaggedLemmasResponse,
 )
@@ -27,11 +29,13 @@ from app.services.grammar_catalog_service.helpers import (
     feature_article_description,
     feature_article_title,
 )
+from app.services.grammar_catalog_service.quiz import assemble_quiz_for_catalog
 from app.services.lemma_service import validate_language_codes
 from app.services.user_grammar_service import (
     article_read_from_row,
     reading_start,
     reading_stop,
+    record_question_answer,
     set_article_read,
     set_favorite,
     user_grammar_map_for_catalogs,
@@ -244,7 +248,38 @@ async def get_grammar_article(
         text=str(catalog.text or "").strip(),
         total_read_seconds=total_read,
         article_read=read_flag,
-        quiz=catalog.quiz if isinstance(catalog.quiz, dict) else None,
+        quiz=assemble_quiz_for_catalog(session, catalog),
+    )
+
+
+@router.post(
+    "/questions/{grammar_question_id}/answers",
+    response_model=GrammarQuestionAnswerResponse,
+)
+async def post_grammar_question_answer(
+    grammar_question_id: int,
+    body: GrammarQuestionAnswerBody,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Record one quiz attempt (authenticated). Append-only; retries are extra rows."""
+    uid = int(current_user.id) if current_user.id is not None else None
+    if uid is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    try:
+        event = record_question_answer(
+            session,
+            user_id=uid,
+            grammar_question_id=grammar_question_id,
+            succeeded=body.succeeded,
+        )
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Grammar question not found") from None
+    return GrammarQuestionAnswerResponse(
+        id=int(event.id) if event.id is not None else 0,
+        grammar_question_id=int(event.grammar_question_id),
+        succeeded=bool(event.succeeded),
+        answered_at=event.answered_at,
     )
 
 

@@ -1,19 +1,21 @@
 """
-Generate grammar-article quizzes onto `grammar_catalog.quiz` via Gemini.
+Generate grammar-article quizzes onto `grammar_question` via Gemini.
 
 Model and temperature: platform config Article model / Article temperature
 (same as grammar_articles). Empty model → gemini-2.5-pro.
 
-Candidates are catalog rows that already have article text and a null `quiz`
-(or every row with --overwrite). One Gemini call per article; the model sizes
-the bank from the text (0 questions for vague intros, 10+ per dense chapter).
+Candidates are catalog rows that already have article text and a null
+`quiz_weight` (or every row with --overwrite). One Gemini call per article;
+the model sizes the bank from the text (0 questions for vague intros,
+10+ per dense chapter). Rows are stored on `grammar_question`; article-level
+weight lives on `grammar_catalog.quiz_weight`.
 
 Run from the api/ directory:
   python -m app.crons.jobs.grammar_article_quiz
   python -m app.crons.runner --job grammar_article_quiz
 
 Options:
-  --overwrite  When set, replaces quiz on each generated catalog row.
+  --overwrite  When set, replaces questions on each generated catalog row.
   --pairs      Only these pair stems (e.g. en-it).
   --native     Only pairs with this native language code.
   --learning   Only pairs with this learning language code.
@@ -47,6 +49,7 @@ from app.services.grammar_catalog_service.pair import (
 )
 from app.services.grammar_catalog_service.quiz import (
     QuizValidationError,
+    replace_quiz_for_catalog,
     validate_quiz_payload,
 )
 from app.services.grammar_catalog_service.yaml_io import CEFR_LEVELS
@@ -112,12 +115,12 @@ def _fetch_features(
         GrammarCatalog.learning_language_code,
         GrammarCatalog.title,
         GrammarCatalog.text,
-        GrammarCatalog.quiz,
+        GrammarCatalog.quiz_weight,
     ).where(or_(*pair_filters))
     rows = list(session.exec(stmt).all())
     features: list[dict[str, Any]] = []
     for row in rows:
-        fid, name, desc, cefr, step, native, learning, title, text, quiz = row
+        fid, name, desc, cefr, step, native, learning, title, text, quiz_weight = row
         features.append(
             {
                 "id": int(fid),
@@ -129,7 +132,7 @@ def _fetch_features(
                 "learning_language_code": str(learning or "").strip().lower(),
                 "title": str(title or "").strip(),
                 "text": str(text or "").strip(),
-                "has_quiz": quiz is not None,
+                "has_quiz": quiz_weight is not None,
             }
         )
 
@@ -422,7 +425,7 @@ def run(
 
         if not catalog_has_article(catalog):
             continue
-        if catalog.quiz is not None and not overwrite:
+        if catalog.quiz_weight is not None and not overwrite:
             continue
 
         prompt = _build_prompt(
@@ -464,8 +467,7 @@ def run(
             continue
 
         try:
-            catalog.quiz = quiz
-            session.add(catalog)
+            replace_quiz_for_catalog(session, catalog, quiz)
             session.commit()
         except Exception as exc:
             session.rollback()
@@ -533,7 +535,7 @@ def main() -> int:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Replace quiz on each generated catalog row.",
+        help="Replace questions on each generated catalog row.",
     )
     parser.add_argument(
         "--pairs",

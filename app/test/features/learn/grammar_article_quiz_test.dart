@@ -5,9 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_chapters.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 
-GrammarArticleQuizQuestion _mcq(String id, {required int chapter}) {
+GrammarArticleQuizQuestion _mcq(int id, {required int chapter}) {
   return GrammarArticleQuizQuestion(
     id: id,
+    slug: 'q$id',
     chapter: chapter,
     type: GrammarArticleQuizType.mcq,
     prompt: 'Prompt $id',
@@ -25,21 +26,21 @@ GrammarArticleQuizQuestion _mcq(String id, {required int chapter}) {
 void main() {
   test('sampleGrammarArticleQuizQuestions keeps all when fewer than 5', () {
     final few = [
-      _mcq('c0-a', chapter: 0),
-      _mcq('c1-a', chapter: 1),
-      _mcq('c2-a', chapter: 2),
+      _mcq(1, chapter: 0),
+      _mcq(2, chapter: 1),
+      _mcq(3, chapter: 2),
     ];
     expect(
       sampleGrammarArticleQuizQuestions(few).map((q) => q.id),
-      ['c0-a', 'c1-a', 'c2-a'],
+      [1, 2, 3],
     );
   });
 
   test('sampleGrammarArticleQuizQuestions caps at 5 and keeps chapter order', () {
     final many = [
-      for (var i = 0; i < 4; i++) _mcq('c0-$i', chapter: 0),
-      for (var i = 0; i < 4; i++) _mcq('c1-$i', chapter: 1),
-      for (var i = 0; i < 4; i++) _mcq('c2-$i', chapter: 2),
+      for (var i = 0; i < 4; i++) _mcq(10 + i, chapter: 0),
+      for (var i = 0; i < 4; i++) _mcq(20 + i, chapter: 1),
+      for (var i = 0; i < 4; i++) _mcq(30 + i, chapter: 2),
     ];
     final sampled = sampleGrammarArticleQuizQuestions(
       many,
@@ -64,9 +65,9 @@ Use it with unique nouns.
 ''';
     final split = splitGrammarArticleChapters(markdown);
     final questions = [
-      _mcq('c1-a', chapter: 1),
-      _mcq('c1-b', chapter: 1),
-      _mcq('c2-a', chapter: 2),
+      _mcq(11, chapter: 1),
+      _mcq(12, chapter: 1),
+      _mcq(21, chapter: 2),
     ];
     final pages = buildGrammarArticleFlowPages(
       split: split,
@@ -89,7 +90,7 @@ Use it with unique nouns.
     expect(pages[2].markdown, startsWith('## Usage'));
     expect(
       pages.skip(3).map((p) => p.question!.id),
-      ['c1-a', 'c1-b', 'c2-a'],
+      [11, 12, 21],
     );
   });
 
@@ -105,5 +106,26 @@ Use it with unique nouns.
       pages.map((p) => p.kind).toList(),
       [GrammarArticleFlowKind.intro, GrammarArticleFlowKind.chapter],
     );
+  });
+
+  test('GrammarArticleQuizQuestion.fromJson reads integer id and slug', () {
+    final question = GrammarArticleQuizQuestion.fromJson({
+      'id': 42,
+      'slug': 'it-def-art-c1-01',
+      'chapter': 1,
+      'type': 'mcq',
+      'prompt': 'Which form is feminine?',
+      'explain': 'la is feminine singular.',
+      'choices': [
+        {'id': 'a', 'text': 'il'},
+        {'id': 'b', 'text': 'la'},
+        {'id': 'c', 'text': 'i'},
+        {'id': 'd', 'text': 'gli'},
+      ],
+      'correct_id': 'b',
+    });
+    expect(question.id, 42);
+    expect(question.slug, 'it-def-art-c1-01');
+    expect(question.correctId, 'b');
   });
 }

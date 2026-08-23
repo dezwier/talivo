@@ -624,7 +624,8 @@ void main() {
         weight: 'light',
         questions: const [
           GrammarArticleQuizQuestion(
-            id: 'c1-01',
+            id: 101,
+            slug: 'c1-01',
             chapter: 1,
             type: GrammarArticleQuizType.mcq,
             prompt: 'Which form is feminine?',

@@ -3,6 +3,13 @@ from __future__ import annotations
 
 from typing import Any
 
+from sqlalchemy import delete
+from sqlmodel import Session, select
+
+from app.models.grammar_catalog import GrammarCatalog
+from app.models.grammar_question import GrammarQuestion
+from app.models.user_grammar_question import UserGrammarQuestion
+
 QUIZ_VERSION = 1
 QUIZ_WEIGHTS = frozenset({"none", "light", "standard", "heavy"})
 QUIZ_TYPES = frozenset({"mcq", "match", "order"})
@@ -165,3 +172,114 @@ def _parse_order(item: dict[str, Any]) -> dict[str, Any] | None:
     if sorted(tokens) != sorted(correct):
         return None
     return {"tokens": tokens, "correct": correct}
+
+
+_PAYLOAD_KEYS = ("choices", "correct_id", "pairs", "tokens", "correct")
+
+
+def payload_from_question(item: dict[str, Any]) -> dict[str, Any]:
+    """Type-specific fields stored on grammar_question.payload."""
+    return {key: item[key] for key in _PAYLOAD_KEYS if key in item}
+
+
+def _delete_questions_for_catalog_ids(session: Session, catalog_ids: list[int]) -> None:
+    if not catalog_ids:
+        return
+    question_ids = list(
+        session.exec(
+            select(GrammarQuestion.id).where(
+                GrammarQuestion.grammar_catalog_id.in_(catalog_ids)
+            )
+        ).all()
+    )
+    if question_ids:
+        session.exec(
+            delete(UserGrammarQuestion).where(
+                UserGrammarQuestion.grammar_question_id.in_(question_ids)
+            )
+        )
+    session.exec(
+        delete(GrammarQuestion).where(
+            GrammarQuestion.grammar_catalog_id.in_(catalog_ids)
+        )
+    )
+
+
+def clear_quiz_for_catalog(session: Session, catalog: GrammarCatalog) -> None:
+    """Drop generated quiz weight and questions so the quiz cron will refill."""
+    catalog_id = catalog.id
+    if catalog_id is not None:
+        _delete_questions_for_catalog_ids(session, [int(catalog_id)])
+    catalog.quiz_weight = None
+    session.add(catalog)
+
+
+def replace_quiz_for_catalog(
+    session: Session,
+    catalog: GrammarCatalog,
+    quiz: dict[str, Any],
+) -> None:
+    """Replace the question bank for one catalog row from a validated quiz dict."""
+    catalog_id = catalog.id
+    if catalog_id is None:
+        raise ValueError("catalog must be persisted before storing a quiz")
+    _delete_questions_for_catalog_ids(session, [int(catalog_id)])
+    catalog.quiz_weight = str(quiz.get("weight") or "standard")
+    session.add(catalog)
+    for index, item in enumerate(quiz.get("questions") or []):
+        if not isinstance(item, dict):
+            continue
+        slug = str(item.get("id") or "").strip()
+        if not slug:
+            continue
+        session.add(
+            GrammarQuestion(
+                grammar_catalog_id=int(catalog_id),
+                slug=slug,
+                sort_order=index,
+                chapter=int(item.get("chapter") or 0),
+                type=str(item.get("type") or ""),
+                prompt=str(item.get("prompt") or ""),
+                explain=str(item.get("explain") or ""),
+                payload=payload_from_question(item),
+            )
+        )
+
+
+def question_to_api_dict(row: GrammarQuestion) -> dict[str, Any]:
+    """Serialize a grammar_question row for the article quiz payload."""
+    out: dict[str, Any] = {
+        "id": row.id,
+        "slug": row.slug,
+        "chapter": row.chapter,
+        "type": row.type,
+        "prompt": row.prompt,
+        "explain": row.explain,
+    }
+    if isinstance(row.payload, dict):
+        out.update(row.payload)
+    return out
+
+
+def assemble_quiz_for_catalog(
+    session: Session,
+    catalog: GrammarCatalog,
+) -> dict[str, Any] | None:
+    """Rebuild the article `quiz` object, or None if the quiz cron has not run."""
+    if catalog.quiz_weight is None:
+        return None
+    catalog_id = catalog.id
+    if catalog_id is None:
+        return {"version": QUIZ_VERSION, "weight": catalog.quiz_weight, "questions": []}
+    rows = list(
+        session.exec(
+            select(GrammarQuestion)
+            .where(GrammarQuestion.grammar_catalog_id == int(catalog_id))
+            .order_by(GrammarQuestion.sort_order, GrammarQuestion.id)
+        ).all()
+    )
+    return {
+        "version": QUIZ_VERSION,
+        "weight": catalog.quiz_weight,
+        "questions": [question_to_api_dict(row) for row in rows],
+    }

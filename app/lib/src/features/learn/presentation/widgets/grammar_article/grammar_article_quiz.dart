@@ -39,6 +39,7 @@ class GrammarArticleQuizQuestion {
     required this.type,
     required this.prompt,
     required this.explain,
+    this.slug = '',
     this.choices = const [],
     this.correctId = '',
     this.pairs = const [],
@@ -46,7 +47,8 @@ class GrammarArticleQuizQuestion {
     this.correctTokens = const [],
   });
 
-  final String id;
+  final int id;
+  final String slug;
   final int chapter;
   final GrammarArticleQuizType type;
   final String prompt;
@@ -69,7 +71,8 @@ class GrammarArticleQuizQuestion {
     final tokensJson = json['tokens'] as List<dynamic>? ?? const [];
     final correctJson = json['correct'] as List<dynamic>? ?? const [];
     return GrammarArticleQuizQuestion(
-      id: (json['id'] as String? ?? '').trim(),
+      id: _readJsonInt(json['id']),
+      slug: (json['slug'] as String? ?? '').trim(),
       chapter: (json['chapter'] as num?)?.toInt() ?? 0,
       type: type,
       prompt: (json['prompt'] as String? ?? '').trim(),
@@ -88,6 +91,12 @@ class GrammarArticleQuizQuestion {
       correctTokens: [for (final item in correctJson) item.toString().trim()],
     );
   }
+}
+
+int _readJsonInt(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse('$value') ?? 0;
 }
 
 class GrammarArticleQuiz {

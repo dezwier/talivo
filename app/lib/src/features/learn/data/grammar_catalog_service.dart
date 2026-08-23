@@ -325,4 +325,24 @@ class GrammarCatalogService {
       return;
     }
   }
+
+  /// Record one quiz attempt (authenticated users only; no-op on failure).
+  static Future<void> recordQuestionAnswer({
+    required int grammarQuestionId,
+    required bool succeeded,
+  }) async {
+    if (grammarQuestionId <= 0) return;
+    try {
+      await ApiClient().post(
+        '/grammar-catalog/questions/$grammarQuestionId/answers',
+        body: {'succeeded': succeeded},
+      );
+    } on AuthenticationException {
+      return;
+    } on ApiException {
+      return;
+    } catch (_) {
+      return;
+    }
+  }
 }
