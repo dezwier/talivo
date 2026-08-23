@@ -281,38 +281,6 @@ class GrammarCatalogService {
     }
   }
 
-  /// Begin or continue a reading segment (authenticated users only; no-op on failure).
-  static Future<void> readingStart({required int grammarArticleId}) async {
-    if (grammarArticleId <= 0) return;
-    try {
-      await ApiClient().post(
-        '/grammar-catalog/articles/$grammarArticleId/reading/start',
-      );
-    } on AuthenticationException {
-      return;
-    } on ApiException {
-      return;
-    } catch (_) {
-      return;
-    }
-  }
-
-  /// End the current reading segment (authenticated users only; no-op on failure).
-  static Future<void> readingStop({required int grammarArticleId}) async {
-    if (grammarArticleId <= 0) return;
-    try {
-      await ApiClient().post(
-        '/grammar-catalog/articles/$grammarArticleId/reading/stop',
-      );
-    } on AuthenticationException {
-      return;
-    } on ApiException {
-      return;
-    } catch (_) {
-      return;
-    }
-  }
-
   /// Set favorite on a grammar article (authenticated users only; no-op on failure).
   static Future<void> setArticleFavorite({
     required int grammarArticleId,

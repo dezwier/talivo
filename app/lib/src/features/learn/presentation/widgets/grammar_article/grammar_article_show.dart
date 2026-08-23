@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'package:archipelago/src/common_widgets/draggable_sheet_wrapper.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_read_host.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 
 class GrammarArticleDisplay {
   const GrammarArticleDisplay({
@@ -80,15 +78,13 @@ Future<GrammarArticleDisplay> loadGrammarArticleDisplay({
   );
 }
 
+/// Catalog / dictionary: full-screen uncut article with favorite in the top bar.
 Future<void> showGrammarArticleDrawer({
   required BuildContext context,
   required int grammarCatalogId,
   required String nativeLanguageCode,
   String? learningLanguageCode,
   GrammarCatalogFeature? feature,
-  VoidCallback? onReadingStopped,
-  ValueChanged<bool>? onReadChanged,
-  VoidCallback? onReadMutationApplied,
   ValueChanged<bool>? onFavoriteChanged,
 }) async {
   final display = await loadGrammarArticleDisplay(
@@ -99,67 +95,21 @@ Future<void> showGrammarArticleDrawer({
   );
 
   if (!context.mounted) return;
-  await showGrammarArticleBottomSheet(
-    context: context,
-    article: display.article,
-    feature: display.feature,
-    taggedLemmas: display.taggedLemmas,
-    isLoadingTaggedLemmas: false,
-    learningLanguageCode: learningLanguageCode,
-    nativeLanguageCode: nativeLanguageCode,
-    onReadingStopped: onReadingStopped,
-    onReadChanged: onReadChanged,
-    onReadMutationApplied: onReadMutationApplied,
-    onFavoriteChanged: onFavoriteChanged,
-  );
-}
-
-Future<void> showGrammarArticleBottomSheet({
-  required BuildContext context,
-  required GrammarArticle article,
-  GrammarCatalogFeature? feature,
-  List<GrammarTaggedLemma> taggedLemmas = const [],
-  bool isLoadingTaggedLemmas = false,
-  String? learningLanguageCode,
-  String? nativeLanguageCode,
-  VoidCallback? onReadingStopped,
-  ValueChanged<bool>? onFavoriteChanged,
-  ValueChanged<bool>? onReadChanged,
-  VoidCallback? onReadMutationApplied,
-  GrammarCatalogFeature? nextFeature,
-  VoidCallback? onGoToNextArticle,
-}) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    isDismissible: true,
-    enableDrag: true,
-    builder: (ctx) {
-      final sheet = DraggableSheetWrapper(
-        childBuilder: (scrollController) => GrammarArticleDrawerView(
-          article: article,
-          feature: feature,
-          taggedLemmas: taggedLemmas,
-          isLoadingTaggedLemmas: isLoadingTaggedLemmas,
+  await Navigator.of(context, rootNavigator: true).push<void>(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (ctx) {
+        return GrammarArticleScreen(
+          article: display.article,
+          feature: display.feature,
+          taggedLemmas: display.taggedLemmas,
           learningLanguageCode: learningLanguageCode,
           nativeLanguageCode: nativeLanguageCode,
-          scrollController: scrollController,
-          nextFeature: nextFeature,
-          onGoToNextArticle: onGoToNextArticle,
+          paged: false,
+          onDismiss: () => Navigator.of(ctx).pop(),
           onFavoriteChanged: onFavoriteChanged,
-          onReadChanged: onReadChanged,
-          onReadMutationApplied: onReadMutationApplied,
-        ),
-      );
-      if (article.id <= 0 || !article.hasBody) {
-        return sheet;
-      }
-      return GrammarArticleReadHost(
-        grammarArticleId: article.id,
-        onReadingStopped: onReadingStopped,
-        child: sheet,
-      );
-    },
+        );
+      },
+    ),
   );
 }

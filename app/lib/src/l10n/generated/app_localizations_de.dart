@@ -2470,6 +2470,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Dieser Artikel ist zur Erstellung vorgesehen. Schau in ein paar Tagen wieder vorbei.';
 
   @override
+  String get grammarArticleContinue => 'Weiter';
+
+  @override
+  String get grammarArticleFinish => 'Fertig';
+
+  @override
   String get offlineReconnectToContinue =>
       'Stellen Sie die Verbindung wieder her, um fortzufahren.';
 

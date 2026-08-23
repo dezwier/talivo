@@ -1019,6 +1019,8 @@
     }
   },
   "grammarArticleScheduledNotice": "This article is scheduled to be written. Come back in a few days.",
+  "grammarArticleContinue": "Continue",
+  "grammarArticleFinish": "Finish",
   "offlineReconnectToContinue": "Reconnect to continue.",
   "offlineReconnectAndRetry": "Reconnect and try again.",
   "offlinePlaceholderTitle": "No connection",

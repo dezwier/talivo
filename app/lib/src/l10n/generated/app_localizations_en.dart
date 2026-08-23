@@ -2427,6 +2427,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'This article is scheduled to be written. Come back in a few days.';
 
   @override
+  String get grammarArticleContinue => 'Continue';
+
+  @override
+  String get grammarArticleFinish => 'Finish';
+
+  @override
   String get offlineReconnectToContinue => 'Reconnect to continue.';
 
   @override

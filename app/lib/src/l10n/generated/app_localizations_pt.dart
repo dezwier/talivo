@@ -2449,6 +2449,12 @@ class AppLocalizationsPt extends AppLocalizations {
       'Este artigo está previsto para ser escrito. Volte daqui a alguns dias.';
 
   @override
+  String get grammarArticleContinue => 'Continuar';
+
+  @override
+  String get grammarArticleFinish => 'Concluir';
+
+  @override
   String get offlineReconnectToContinue => 'Reconecte para continuar.';
 
   @override

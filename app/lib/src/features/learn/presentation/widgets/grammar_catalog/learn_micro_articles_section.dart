@@ -132,36 +132,10 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     }
   }
 
-  Future<void> _refreshReadFlagsOnly() async {
-    if (!mounted) return;
-    final learningCode = widget.learningLanguageCode?.trim();
-    final nativeCode = widget.nativeLanguageCode?.trim();
-    if (learningCode == null ||
-        learningCode.isEmpty ||
-        nativeCode == null ||
-        nativeCode.isEmpty ||
-        _features.isEmpty) {
-      return;
-    }
-
-    List<GrammarCatalogFeature> fresh;
-    try {
-      fresh = await GrammarCatalogService.getFeatures(
-        learningLanguageCode: learningCode,
-        nativeLanguageCode: nativeCode,
-      );
-    } catch (_) {
-      return;
-    }
-    if (!mounted) return;
-
-    final byId = {for (final f in fresh) f.id: f};
+  void _patchFeatureFavorite(int grammarCatalogFeatureId, bool isFavorite) {
     setState(() {
       _features = _features.map((f) {
-        final u = byId[f.id];
-        if (u == null) return f;
-        if (f.articleRead == u.articleRead &&
-            f.articleFavorite == u.articleFavorite) {
+        if (f.id != grammarCatalogFeatureId || f.articleFavorite == isFavorite) {
           return f;
         }
         return GrammarCatalogFeature(
@@ -172,29 +146,8 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
           cefr: f.cefr,
           lemmaCount: f.lemmaCount,
           step: f.step,
-          articleRead: u.articleRead,
-          articleFavorite: u.articleFavorite,
-        );
-      }).toList();
-    });
-  }
-
-  void _patchFeatureRead(int grammarCatalogFeatureId, bool articleRead) {
-    setState(() {
-      _features = _features.map((f) {
-        if (f.id != grammarCatalogFeatureId || f.articleRead == articleRead) {
-          return f;
-        }
-        return GrammarCatalogFeature(
-          id: f.id,
-          name: f.name,
-          articleTitle: f.articleTitle,
-          articleDescription: f.articleDescription,
-          cefr: f.cefr,
-          lemmaCount: f.lemmaCount,
-          step: f.step,
-          articleRead: articleRead,
-          articleFavorite: f.articleFavorite,
+          articleRead: f.articleRead,
+          articleFavorite: isFavorite,
         );
       }).toList();
     });
@@ -222,13 +175,6 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
     return const [];
   }
 
-  Future<void> _onArticleReadStateChanged([
-    VoidCallback? onAfterRefresh,
-  ]) async {
-    await _refreshReadFlagsOnly();
-    onAfterRefresh?.call();
-  }
-
   Future<void> _openFeature(
     GrammarCatalogFeature feature, {
     VoidCallback? onAfterReadStateChange,
@@ -242,15 +188,9 @@ class _LearnMicroArticlesSectionState extends State<LearnMicroArticlesSection> {
       nativeLanguageCode: nativeCode,
       learningLanguageCode: widget.learningLanguageCode,
       feature: feature,
-      onReadingStopped: () {
-        unawaited(_onArticleReadStateChanged(onAfterReadStateChange));
-      },
-      onReadChanged: (read) {
-        _patchFeatureRead(featureId, read);
+      onFavoriteChanged: (favorite) {
+        _patchFeatureFavorite(featureId, favorite);
         onAfterReadStateChange?.call();
-      },
-      onReadMutationApplied: () {
-        unawaited(_onArticleReadStateChanged(onAfterReadStateChange));
       },
     );
   }

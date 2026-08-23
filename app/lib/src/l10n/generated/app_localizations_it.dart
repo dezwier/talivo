@@ -2465,6 +2465,12 @@ class AppLocalizationsIt extends AppLocalizations {
       'Questo articolo è in programma. Torna tra qualche giorno.';
 
   @override
+  String get grammarArticleContinue => 'Continua';
+
+  @override
+  String get grammarArticleFinish => 'Fine';
+
+  @override
   String get offlineReconnectToContinue => 'Riconnettiti per continuare.';
 
   @override

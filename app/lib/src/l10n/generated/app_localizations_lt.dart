@@ -2435,6 +2435,12 @@ class AppLocalizationsLt extends AppLocalizations {
       'Šis straipsnis numatytas parašyti. Grįžkite po kelių dienų.';
 
   @override
+  String get grammarArticleContinue => 'Tęsti';
+
+  @override
+  String get grammarArticleFinish => 'Baigti';
+
+  @override
   String get offlineReconnectToContinue => 'Prisijunkite, kad tęstumėte.';
 
   @override

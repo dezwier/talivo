@@ -988,6 +988,8 @@
     }
   },
   "grammarArticleScheduledNotice": "Dit artikel wordt nog geschreven. Kom over een paar dagen terug.",
+  "grammarArticleContinue": "Doorgaan",
+  "grammarArticleFinish": "Afronden",
   "offlineReconnectToContinue": "Maak opnieuw verbinding om door te gaan.",
   "offlineReconnectAndRetry": "Maak opnieuw verbinding en probeer opnieuw.",
   "offlinePlaceholderTitle": "Geen verbinding",
