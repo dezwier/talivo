@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_drawer.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article_read_host.dart';
 
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_visuals.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/learn_pulsing_placeholder.dart';
@@ -123,8 +122,6 @@ class GrammarCatalogWideArticlePanel extends StatelessWidget {
                 ? grammarCatalogOnPastelBg(cefrBg, colorScheme)
                 : colorScheme.onSurface;
 
-            final nextInStep = nextFeatureInStep;
-
             final wideArticleColumn = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -188,35 +185,13 @@ class GrammarCatalogWideArticlePanel extends StatelessWidget {
                             data: art.text,
                           ),
                         ],
-                        GrammarArticleActionsBar(
-                          article: art,
-                          feature: feat,
-                          nextFeature: nextInStep,
-                          onGoToNextArticle: nextInStep != null
-                              ? () => onOpenFeatureWide(nextInStep)
-                              : null,
-                          onFavoriteChanged: feat != null
-                              ? (v) => onPatchFavorite(feat.id, v)
-                              : null,
-                          onReadChanged: feat != null
-                              ? (v) => onPatchRead(feat.id, v)
-                              : null,
-                          onReadMutationApplied: onReadMutationApplied,
-                        ),
                       ],
                     ),
                   ),
                 ),
               ],
             );
-            if (art.id <= 0 || !art.hasBody) {
-              return wideArticleColumn;
-            }
-            return GrammarArticleReadHost(
-              grammarArticleId: art.id,
-              onReadingStopped: onReadingStopped,
-              child: wideArticleColumn,
-            );
+            return wideArticleColumn;
           },
         ),
       ),

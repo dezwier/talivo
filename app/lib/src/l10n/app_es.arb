@@ -988,6 +988,8 @@
     }
   },
   "grammarArticleScheduledNotice": "Este artículo está programado para escribirse. Vuelve en unos días.",
+  "grammarArticleContinue": "Continuar",
+  "grammarArticleFinish": "Terminar",
   "offlineReconnectToContinue": "Vuelva a conectarse para continuar.",
   "offlineReconnectAndRetry": "Vuelve a conectarte y vuelve a intentarlo.",
   "offlinePlaceholderTitle": "Sin conexión",

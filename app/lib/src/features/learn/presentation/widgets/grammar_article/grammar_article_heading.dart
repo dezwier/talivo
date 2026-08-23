@@ -10,12 +10,14 @@ class GrammarArticleHeading extends StatelessWidget {
     required this.description,
     required this.hasBody,
     this.showTitle = true,
+    this.largeTitle = false,
   });
 
   final String title;
   final String description;
   final bool hasBody;
   final bool showTitle;
+  final bool largeTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +33,10 @@ class GrammarArticleHeading extends StatelessWidget {
         if (showTitle && trimmedTitle.isNotEmpty) ...[
           Text(
             trimmedTitle,
-            style: theme.textTheme.titleLarge?.copyWith(
+            style: (largeTitle
+                    ? theme.textTheme.headlineSmall
+                    : theme.textTheme.titleLarge)
+                ?.copyWith(
               fontWeight: FontWeight.w900,
             ),
           ),

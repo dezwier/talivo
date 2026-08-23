@@ -988,6 +988,8 @@
     }
   },
   "grammarArticleScheduledNotice": "Šis straipsnis numatytas parašyti. Grįžkite po kelių dienų.",
+  "grammarArticleContinue": "Tęsti",
+  "grammarArticleFinish": "Baigti",
   "offlineReconnectToContinue": "Prisijunkite, kad tęstumėte.",
   "offlineReconnectAndRetry": "Prisijunkite ir bandykite dar kartą.",
   "offlinePlaceholderTitle": "Nėra ryšio",

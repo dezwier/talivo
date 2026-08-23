@@ -4470,6 +4470,18 @@ abstract class AppLocalizations {
   /// **'This article is scheduled to be written. Come back in a few days.'**
   String get grammarArticleScheduledNotice;
 
+  /// No description provided for @grammarArticleContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get grammarArticleContinue;
+
+  /// No description provided for @grammarArticleFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish'**
+  String get grammarArticleFinish;
+
   /// No description provided for @offlineReconnectToContinue.
   ///
   /// In en, this message translates to:

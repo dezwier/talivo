@@ -2434,6 +2434,12 @@ class AppLocalizationsNl extends AppLocalizations {
       'Dit artikel wordt nog geschreven. Kom over een paar dagen terug.';
 
   @override
+  String get grammarArticleContinue => 'Doorgaan';
+
+  @override
+  String get grammarArticleFinish => 'Afronden';
+
+  @override
   String get offlineReconnectToContinue =>
       'Maak opnieuw verbinding om door te gaan.';
 

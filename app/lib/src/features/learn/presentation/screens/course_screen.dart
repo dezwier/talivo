@@ -359,10 +359,8 @@ class _CourseBodyState extends State<_CourseBody> {
             taggedLemmas: openArticle.taggedLemmas,
             learningLanguageCode: widget.learningLanguageCode,
             nativeLanguageCode: widget.nativeLanguageCode,
+            paged: true,
             onDismiss: () => setState(() => _openArticle = null),
-            onReadingStopped: () {
-              unawaited(_onArticleReadStateChanged());
-            },
             onReadChanged: (read) {
               _patchFeatureRead(openArticle.article.id, read);
             },
