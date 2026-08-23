@@ -288,10 +288,12 @@ Question types (pick the type that fits the claim):
 - "order": 3–6 tokens and correct (a permutation of tokens). Use only for sequence/word order.
 Mix types across a heavy chapter.
 
-Every question must be answerable after its chapter AND standalone later (spaced repetition):
+Every question must be a standalone grammar item. The bank is reused later in spaced repetition with no article on screen. Test the rule the chapter taught; write the claim into the prompt itself (form, meaning, contrast, or word order). Never treat this reading as the subject of the question.
 - Prompts and explain in language N.
 - Examples, tokens, and T forms in language T.
-- No "as you just read", "in this section", "in the article". Put enough context in the prompt.
+- Forbidden in prompt, choices, and explain: referring to this reading ("this article", "the text", "this chapter", "this section", "this lesson", "as you just read", "according to the article", "what does the article say"). "Article" is fine when it means a grammatical article (il, the, un).
+- Bad: "What does the article say about the feminine singular?"
+- Good: "Which Italian article is feminine singular?"
 
 JSON shape:
 {{
