@@ -24,8 +24,9 @@ import {
 export type GuidesPairSortKey =
   | "pair"
   | "user_count"
-  | "catalog_present"
+  | "lesson_count"
   | "article_count"
+  | "quiz_article_count"
   | "quiz_question_count";
 
 export function useGuidesAnalytics(chartForegroundColor: string) {
@@ -85,7 +86,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
   );
 
   const languageFeatureGrammarQueriesEnabled =
-    Boolean(resolvedPairKey) && selectedPair?.catalog_present === true;
+    Boolean(resolvedPairKey) && (selectedPair?.lesson_count ?? 0) > 0;
 
   const languageFeatureCountsQuery = useQuery({
     queryKey: adminQueryKeys.languageFeatureLemmaCounts(
@@ -250,7 +251,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
     languageFeatureCountsErr,
     languageFeatureReadStatsLoading,
     languageFeatureReadStatsErr,
-    languageFeatureNoCatalogForPair: Boolean(selectedPair) && !selectedPair?.catalog_present,
+    languageFeatureNoCatalogForPair: Boolean(selectedPair) && (selectedPair?.lesson_count ?? 0) === 0,
     languageFeatureGrammarChartHeight,
     languageFeatureBarData,
     languageFeatureBarOptions,
@@ -271,8 +272,6 @@ function sortPairRows(
     let cmp = 0;
     if (key === "pair") {
       cmp = pairLabel(a).localeCompare(pairLabel(b), undefined, { sensitivity: "base" });
-    } else if (key === "catalog_present") {
-      cmp = Number(a.catalog_present) - Number(b.catalog_present);
     } else {
       cmp = a[key] - b[key];
     }

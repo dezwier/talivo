@@ -357,7 +357,7 @@ def get_grammar_pair_overview(
     native_languages: List[str] | None = None,
     learning_languages: List[str] | None = None,
 ) -> Tuple[
-    List[Tuple[str, str, str, str, str, int, bool, int, int]],
+    List[Tuple[str, str, str, str, str, int, int, int, int, int]],
     List[str],
     List[Tuple[str, str]],
     List[Tuple[str, str]],
@@ -365,12 +365,12 @@ def get_grammar_pair_overview(
     """Language-pair coverage for the Guides tab.
 
     Rows are the union of user native–learning pairs and catalog pairs.
-    ``user_count`` is not CEFR-scoped. Catalog presence, article count, and quiz
-    question count respect ``cefr``. Default order is user_count descending.
+    ``user_count`` is not CEFR-scoped. Lesson, article, and quiz counts respect
+    ``cefr``. Default order is user_count descending.
 
     Returns (rows, cefr_levels, native_languages, learning_languages) where each
     row is (pair_key, native_code, native_name, learning_code, learning_name,
-    user_count, catalog_present, article_count, quiz_question_count).
+    user_count, lesson_count, article_count, quiz_article_count, quiz_question_count).
     """
     cefr_values = _normalize_filter_values(cefr)
     native_filter = {v.lower() for v in _normalize_filter_values(native_languages)}
@@ -412,6 +412,7 @@ def get_grammar_pair_overview(
         select(
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
+            func.count(func.distinct(GrammarCatalog.id)),
             func.count(GrammarQuestion.id),
         )
         .select_from(GrammarCatalog)
@@ -423,13 +424,16 @@ def get_grammar_pair_overview(
     )
     if cefr_values:
         quiz_stmt = quiz_stmt.where(GrammarCatalog.cefr.in_(cefr_values))
-    quiz_counts: dict[str, int] = {}
-    for native, learning, question_count in session.exec(quiz_stmt).all():
+    quiz_counts: dict[str, tuple[int, int]] = {}
+    for native, learning, article_with_quiz, question_count in session.exec(quiz_stmt).all():
         n = str(native or "").strip().lower()
         t = str(learning or "").strip().lower()
         if len(n) != 2 or len(t) != 2:
             continue
-        quiz_counts[format_grammar_pair_stem(n, t)] = int(question_count or 0)
+        quiz_counts[format_grammar_pair_stem(n, t)] = (
+            int(article_with_quiz or 0),
+            int(question_count or 0),
+        )
 
     all_catalog_pairs = session.exec(
         select(
@@ -447,7 +451,7 @@ def get_grammar_pair_overview(
     pair_keys = set(user_counts) | catalog_stems
     native_codes: set[str] = set()
     learning_codes: set[str] = set()
-    rows: List[Tuple[str, str, str, str, str, int, bool, int, int]] = []
+    rows: List[Tuple[str, str, str, str, str, int, int, int, int, int]] = []
     for stem in pair_keys:
         try:
             pair = parse_grammar_pair_stem(stem)
@@ -460,6 +464,7 @@ def get_grammar_pair_overview(
         if learning_filter and pair.learning not in learning_filter:
             continue
         feature_count, article_count = catalog_stats.get(stem, (0, 0))
+        quiz_article_count, quiz_question_count = quiz_counts.get(stem, (0, 0))
         rows.append(
             (
                 stem,
@@ -468,9 +473,10 @@ def get_grammar_pair_overview(
                 pair.learning,
                 names.get(pair.learning, pair.learning),
                 int(user_counts.get(stem, 0)),
-                feature_count > 0,
+                feature_count,
                 article_count,
-                int(quiz_counts.get(stem, 0)),
+                quiz_article_count,
+                quiz_question_count,
             )
         )
     rows.sort(key=lambda r: (-r[5], r[0]))

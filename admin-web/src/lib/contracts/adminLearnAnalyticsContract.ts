@@ -65,8 +65,9 @@ export type GrammarPairOverviewRow = {
   learning_language_code: string
   learning_language_name: string
   user_count: number
-  catalog_present: boolean
+  lesson_count: number
   article_count: number
+  quiz_article_count: number
   quiz_question_count: number
 }
 

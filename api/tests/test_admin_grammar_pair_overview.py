@@ -149,16 +149,19 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
         key=lambda row: (-row["user_count"], row["pair_key"]),
     )
     assert by_key["en-it"]["user_count"] == 2
-    assert by_key["en-it"]["catalog_present"] is True
+    assert by_key["en-it"]["lesson_count"] == 2
     assert by_key["en-it"]["article_count"] == 1
+    assert by_key["en-it"]["quiz_article_count"] == 1
     assert by_key["en-it"]["quiz_question_count"] == 2
     assert by_key["nl-it"]["user_count"] == 1
-    assert by_key["nl-it"]["catalog_present"] is True
+    assert by_key["nl-it"]["lesson_count"] == 1
     assert by_key["nl-it"]["article_count"] == 0
+    assert by_key["nl-it"]["quiz_article_count"] == 0
     assert by_key["nl-it"]["quiz_question_count"] == 0
     assert by_key["fr-it"]["user_count"] == 1
-    assert by_key["fr-it"]["catalog_present"] is False
+    assert by_key["fr-it"]["lesson_count"] == 0
     assert by_key["fr-it"]["article_count"] == 0
+    assert by_key["fr-it"]["quiz_article_count"] == 0
     assert by_key["fr-it"]["quiz_question_count"] == 0
     assert "A1" in data["cefr_levels"]
     native_codes = {row["language_code"] for row in data["native_languages"]}
@@ -173,8 +176,9 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     )
     assert a1.status_code == 200
     a1_rows = {row["pair_key"]: row for row in a1.json()["rows"]}
-    assert a1_rows["en-it"]["catalog_present"] is True
+    assert a1_rows["en-it"]["lesson_count"] == 1
     assert a1_rows["en-it"]["article_count"] == 1
+    assert a1_rows["en-it"]["quiz_article_count"] == 1
     assert a1_rows["en-it"]["quiz_question_count"] == 2
     assert a1_rows["en-it"]["user_count"] == 2
 
@@ -185,12 +189,13 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     )
     assert b1.status_code == 200
     b1_rows = {row["pair_key"]: row for row in b1.json()["rows"]}
-    assert b1_rows["en-it"]["catalog_present"] is True
+    assert b1_rows["en-it"]["lesson_count"] == 1
     assert b1_rows["en-it"]["article_count"] == 0
+    assert b1_rows["en-it"]["quiz_article_count"] == 0
     assert b1_rows["en-it"]["quiz_question_count"] == 0
     assert b1_rows["en-it"]["user_count"] == 2
-    assert b1_rows["nl-it"]["catalog_present"] is False
-    assert b1_rows["fr-it"]["catalog_present"] is False
+    assert b1_rows["nl-it"]["lesson_count"] == 0
+    assert b1_rows["fr-it"]["lesson_count"] == 0
 
     native_en = client.get(
         "/api/v1/admin/analytics/grammar-pair-overview",
