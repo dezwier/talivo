@@ -1290,28 +1290,28 @@ class AppLocalizationsNl extends AppLocalizations {
   String get courseContinue => 'Doorgaan';
 
   @override
-  String get courseCategoryBasics => 'De basis';
+  String get courseCategoryBasics => 'Basis';
 
   @override
-  String get courseCategoryLetters => 'De letters';
+  String get courseCategoryLetters => 'Letters';
 
   @override
-  String get courseCategorySounds => 'De klanken';
+  String get courseCategorySounds => 'Klanken';
 
   @override
-  String get courseCategoryWords => 'De woorden';
+  String get courseCategoryWords => 'Woorden';
 
   @override
-  String get courseCategorySentences => 'De zinnen';
+  String get courseCategorySentences => 'Zinnen';
 
   @override
-  String get courseCategoryMeaning => 'De betekenis';
+  String get courseCategoryMeaning => 'Betekenis';
 
   @override
-  String get courseCategoryContext => 'De context';
+  String get courseCategoryContext => 'Context';
 
   @override
-  String get courseCategoryConversations => 'Het gesprek';
+  String get courseCategoryConversations => 'Gesprek';
 
   @override
   String get courseLocked => 'Vergrendeld';

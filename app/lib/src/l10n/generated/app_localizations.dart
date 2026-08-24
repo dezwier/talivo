@@ -2457,49 +2457,49 @@ abstract class AppLocalizations {
   /// No description provided for @courseCategoryBasics.
   ///
   /// In en, this message translates to:
-  /// **'The basics'**
+  /// **'Basics'**
   String get courseCategoryBasics;
 
   /// No description provided for @courseCategoryLetters.
   ///
   /// In en, this message translates to:
-  /// **'The letters'**
+  /// **'Letters'**
   String get courseCategoryLetters;
 
   /// No description provided for @courseCategorySounds.
   ///
   /// In en, this message translates to:
-  /// **'The sounds'**
+  /// **'Sounds'**
   String get courseCategorySounds;
 
   /// No description provided for @courseCategoryWords.
   ///
   /// In en, this message translates to:
-  /// **'The words'**
+  /// **'Words'**
   String get courseCategoryWords;
 
   /// No description provided for @courseCategorySentences.
   ///
   /// In en, this message translates to:
-  /// **'The sentences'**
+  /// **'Sentences'**
   String get courseCategorySentences;
 
   /// No description provided for @courseCategoryMeaning.
   ///
   /// In en, this message translates to:
-  /// **'The meaning'**
+  /// **'Meaning'**
   String get courseCategoryMeaning;
 
   /// No description provided for @courseCategoryContext.
   ///
   /// In en, this message translates to:
-  /// **'The context'**
+  /// **'Context'**
   String get courseCategoryContext;
 
   /// No description provided for @courseCategoryConversations.
   ///
   /// In en, this message translates to:
-  /// **'The conversation'**
+  /// **'Conversation'**
   String get courseCategoryConversations;
 
   /// No description provided for @courseLocked.

@@ -363,9 +363,27 @@ void main() {
       find.byKey(ValueKey(CourseGooseStep.stepKey('morphology'))),
       findsOneWidget,
     );
-    expect(find.text('The sounds'), findsOneWidget);
-    expect(find.text('The letters'), findsOneWidget);
-    expect(find.text('The words'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey(CourseGooseStep.labelKey('phonology'))),
+        matching: find.text('Sounds'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey(CourseGooseStep.labelKey('orthography'))),
+        matching: find.text('Letters'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey(CourseGooseStep.labelKey('morphology'))),
+        matching: find.text('Words'),
+      ),
+      findsOneWidget,
+    );
 
     await tester
         .tap(find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))));

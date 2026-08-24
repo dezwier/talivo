@@ -38,7 +38,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Version'));
+    await tester.tap(find.byIcon(Icons.layers_rounded));
     await tester.pumpAndSettle();
 
     expect(find.text('gemini-3.1-pro-preview'), findsOneWidget);

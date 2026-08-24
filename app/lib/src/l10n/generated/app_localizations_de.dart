@@ -1306,28 +1306,28 @@ class AppLocalizationsDe extends AppLocalizations {
   String get courseContinue => 'Weiter';
 
   @override
-  String get courseCategoryBasics => 'Die Grundlagen';
+  String get courseCategoryBasics => 'Grundlagen';
 
   @override
-  String get courseCategoryLetters => 'Die Buchstaben';
+  String get courseCategoryLetters => 'Buchstaben';
 
   @override
-  String get courseCategorySounds => 'Die Laute';
+  String get courseCategorySounds => 'Laute';
 
   @override
-  String get courseCategoryWords => 'Die Wörter';
+  String get courseCategoryWords => 'Wörter';
 
   @override
-  String get courseCategorySentences => 'Die Sätze';
+  String get courseCategorySentences => 'Sätze';
 
   @override
-  String get courseCategoryMeaning => 'Die Bedeutung';
+  String get courseCategoryMeaning => 'Bedeutung';
 
   @override
-  String get courseCategoryContext => 'Der Kontext';
+  String get courseCategoryContext => 'Kontext';
 
   @override
-  String get courseCategoryConversations => 'Das Gespräch';
+  String get courseCategoryConversations => 'Gespräch';
 
   @override
   String get courseLocked => 'Gesperrt';
