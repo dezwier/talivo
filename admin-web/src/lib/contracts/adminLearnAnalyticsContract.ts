@@ -58,6 +58,30 @@ export type LanguageFeatureReadTotalsResponse = {
   rows: LanguageFeatureReadTotalRow[]
 }
 
+export type GrammarPairOverviewRow = {
+  pair_key: string
+  native_language_code: string
+  native_language_name: string
+  learning_language_code: string
+  learning_language_name: string
+  user_count: number
+  catalog_present: boolean
+  article_count: number
+  quiz_question_count: number
+}
+
+export type GrammarPairOverviewLanguageRow = {
+  language_code: string
+  language_name: string
+}
+
+export type GrammarPairOverviewResponse = {
+  rows: GrammarPairOverviewRow[]
+  cefr_levels: string[]
+  native_languages: GrammarPairOverviewLanguageRow[]
+  learning_languages: GrammarPairOverviewLanguageRow[]
+}
+
 function buildQuery(params: ListQuery): string {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(params)) {
@@ -118,7 +142,7 @@ export function getGrammarLemmaDimensions(): Promise<LanguageFeatureLemmaDimensi
 export function getGrammarFeatureLemmaCounts(params: {
   language: string
   isPrimary?: boolean
-  cefr?: string
+  cefr?: string | string[]
   category?: string
 }): Promise<LanguageFeatureLemmaCountsResponse> {
   const query = buildQuery({
@@ -132,7 +156,7 @@ export function getGrammarFeatureLemmaCounts(params: {
 
 export function getGrammarFeatureReadStats(params: {
   language: string
-  cefr?: string
+  cefr?: string | string[]
   category?: string
 }): Promise<LanguageFeatureReadTotalsResponse> {
   const query = buildQuery({
@@ -141,4 +165,19 @@ export function getGrammarFeatureReadStats(params: {
     category: params.category,
   })
   return apiFetch<LanguageFeatureReadTotalsResponse>(`/api/v1/admin/analytics/grammar-feature-read-stats?${query}`)
+}
+
+export function getGrammarPairOverview(params: {
+  cefr?: string[]
+  nativeLanguages?: string[]
+  learningLanguages?: string[]
+}): Promise<GrammarPairOverviewResponse> {
+  const query = buildQuery({
+    cefr: params.cefr,
+    native_language: params.nativeLanguages,
+    learning_language: params.learningLanguages,
+  })
+  return apiFetch<GrammarPairOverviewResponse>(
+    `/api/v1/admin/analytics/grammar-pair-overview?${query}`,
+  )
 }

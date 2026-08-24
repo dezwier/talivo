@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useState, type FormEvent } from 'react'
 import './App.css'
 import { AnalyticsTab } from './features/analytics/AnalyticsTab'
 import { LearnTab } from './features/learn/LearnTab'
+import { GuidesTab } from './features/guides/GuidesTab'
 import { ReportTab } from './features/report/ReportTab'
 import { UserTab } from './features/user/UserTab'
 import { ConfigTab } from './features/config/ConfigTab'
@@ -20,7 +21,7 @@ import {
   type ThemePreference,
 } from './lib/theme'
 
-type Tab = 'cards' | 'learn' | 'user' | 'report' | 'config' | 'ops'
+type Tab = 'cards' | 'learn' | 'guides' | 'user' | 'report' | 'config' | 'ops'
 
 function App() {
   const [token, setToken] = useState<string | null>(() => getStoredToken())
@@ -28,6 +29,7 @@ function App() {
   const [visited, setVisited] = useState<Record<Tab, boolean>>({
     cards: true,
     learn: false,
+    guides: false,
     user: false,
     report: false,
     config: false,
@@ -159,6 +161,13 @@ function App() {
           </button>
           <button
             type="button"
+            className={tab === 'guides' ? 'tab active' : 'tab'}
+            onClick={() => goToTab('guides')}
+          >
+            Guides
+          </button>
+          <button
+            type="button"
             className={tab === 'user' ? 'tab active' : 'tab'}
             onClick={() => goToTab('user')}
           >
@@ -217,6 +226,11 @@ function App() {
         {visited.learn && (
           <div className="tab-panel" hidden={tab !== 'learn'}>
             <LearnTab />
+          </div>
+        )}
+        {visited.guides && (
+          <div className="tab-panel" hidden={tab !== 'guides'}>
+            <GuidesTab />
           </div>
         )}
         {visited.user && (

@@ -1020,6 +1020,43 @@ select {
   border-bottom: none;
 }
 
+.guides-pair-table tbody tr {
+  cursor: pointer;
+}
+
+.guides-pair-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--tab-active-bg) 70%, transparent);
+}
+
+.guides-pair-table tbody tr.is-selected td {
+  background: var(--tab-active-bg);
+}
+
+.guides-pair-table .col-num,
+.guides-pair-table .col-catalog {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.guides-pair-table .col-catalog {
+  text-align: center;
+}
+
+.guides-catalog-check {
+  color: var(--success);
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
+.guides-pair-stem {
+  margin-left: 0.35rem;
+}
+
+.guides-pair-name {
+  font-weight: 500;
+}
+
 .concepts-table-panel {
   margin-top: 0;
 }
