@@ -25,6 +25,7 @@ import argparse
 import logging
 import sys
 from collections import Counter
+from datetime import datetime
 from typing import Any, Optional
 from urllib.parse import urlparse
 
@@ -89,6 +90,7 @@ def _fetch_features(
     session: Session,
     *,
     pairs: list[GrammarPair],
+    model: str,
 ) -> list[dict[str, Any]]:
     if not pairs:
         return []
@@ -118,6 +120,7 @@ def _fetch_features(
             GrammarCatalogLemma.grammar_catalog_id == GrammarCatalog.id,
         )
         .where(or_(*pair_filters))
+        .where(GrammarCatalog.model == model)
         .group_by(
             GrammarCatalog.id,
             GrammarCatalog.name,
@@ -264,7 +267,7 @@ def run(
     print(f"Using model: {model_name}", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
 
-    features = _fetch_features(session, pairs=selected)
+    features = _fetch_features(session, pairs=selected, model=model_name)
     if not features:
         print("No grammar_catalog features found (after grouping). Nothing to do.", flush=True)
         return
@@ -347,6 +350,8 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
             catalog.title = feature_title
             catalog.article_description = desc
             catalog.text = text
+            catalog.article_model = model_name
+            catalog.article_time_inserted = datetime.utcnow()
             clear_quiz_for_catalog(session, catalog)
             session.commit()
         except Exception as e:

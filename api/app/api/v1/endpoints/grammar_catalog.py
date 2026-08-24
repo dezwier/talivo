@@ -25,6 +25,10 @@ from app.services.grammar_catalog_service import (
     build_grammar_catalog_list_response,
     build_tagged_lemmas_response,
 )
+from app.services.grammar_catalog_service.catalog_version import (
+    article_source_for_catalog,
+    onboard_user_catalog,
+)
 from app.services.grammar_catalog_service.helpers import (
     feature_article_description,
     feature_article_title,
@@ -71,11 +75,46 @@ def get_grammar_catalog_features(
     validate_language_codes(session, [code, native_code])
 
     user_id = int(current_user.id) if current_user is not None and current_user.id is not None else None
-    return build_grammar_catalog_list_response(
+    response = build_grammar_catalog_list_response(
         session,
         learning_language_code=code,
         native_language_code=native_code,
         user_id=user_id,
+    )
+    if user_id is not None:
+        session.commit()
+    return response
+
+
+@router.post("/onboard", response_model=GrammarCatalogListResponse)
+def post_grammar_catalog_onboard(
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Pin the current user to the latest catalog model for their language pair."""
+    uid = int(current_user.id) if current_user.id is not None else None
+    if uid is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    native_code = str(current_user.lang_native or "").strip().lower()
+    learning_code = str(current_user.lang_learning or "").strip().lower()
+    if len(native_code) < 2 or len(learning_code) < 2:
+        raise HTTPException(status_code=400, detail="User languages not set")
+    validate_language_codes(session, [learning_code, native_code])
+    try:
+        onboard_user_catalog(
+            session,
+            user_id=uid,
+            native_language_code=native_code,
+            learning_language_code=learning_code,
+        )
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Grammar catalog not found") from None
+    session.commit()
+    return build_grammar_catalog_list_response(
+        session,
+        learning_language_code=learning_code,
+        native_language_code=native_code,
+        user_id=uid,
     )
 
 
@@ -130,7 +169,8 @@ async def post_grammar_reading_stop(
         raise HTTPException(status_code=404, detail="Grammar article not found") from None
     if row is None:
         catalog = session.get(GrammarCatalog, grammar_article_id)
-        if catalog is None or not catalog_has_article(catalog):
+        source = article_source_for_catalog(session, catalog) if catalog is not None else None
+        if catalog is None or source is None or not catalog_has_article(source):
             raise HTTPException(status_code=404, detail="Grammar article not found")
         return GrammarReadingProgressResponse(
             grammar_article_id=grammar_article_id,
@@ -241,14 +281,15 @@ async def get_grammar_article(
             total_read = int(ug.total_read_seconds)
             read_flag = article_read_from_row(ug)
 
+    source = article_source_for_catalog(session, catalog)
     return GrammarArticleResponse(
         id=int(catalog.id) if catalog.id is not None else 0,
-        title=feature_article_title(catalog),
-        description=feature_article_description(catalog),
-        text=str(catalog.text or "").strip(),
+        title=feature_article_title(source),
+        description=feature_article_description(source),
+        text=str(source.text or "").strip(),
         total_read_seconds=total_read,
         article_read=read_flag,
-        quiz=assemble_quiz_for_catalog(session, catalog),
+        quiz=assemble_quiz_for_catalog(session, source),
     )
 
 

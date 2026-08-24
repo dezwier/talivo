@@ -13,9 +13,10 @@ Run from the api/ directory:
   python -m app.crons.runner --job grammar_import
 
 Options:
-  --overwrite   If set, delete existing grammar_catalog rows for that pair
-                (including articles, lemma tags, and user article progress)
-                before import. Default: upsert+sync existing rows (by pair+name)
+  --overwrite   If set, delete existing grammar_catalog rows for that pair and
+                the current Article model (including articles, lemma tags, and
+                user article progress) before import. Other models are kept.
+                Default: upsert+sync existing rows (by pair+name+model)
                 so `step` matches YAML order.
   --pairs       Only these pair stems (e.g. en-it nl-it). Default: all *.yaml.
   --native      Only pairs with this native language code.
@@ -34,6 +35,7 @@ from app.core.database import engine
 from app.services.grammar_catalog_service.catalog_upsert import upsert_catalog_for_pair
 from app.services.grammar_catalog_service.pair import GrammarPair, parse_grammar_pair_stem
 from app.services.grammar_catalog_service.yaml_io import DEFAULT_YAML_DIR, parse_catalog_mapping
+from app.services.platform_config import get_gemini_grammar_article_model
 
 _DEFAULT_YAML_DIR = DEFAULT_YAML_DIR
 
@@ -78,6 +80,7 @@ def import_file(
             pair,
             rows,
             overwrite=overwrite,
+            model=get_gemini_grammar_article_model(),
         )
     except ValueError as exc:
         print(f"ERROR: {exc} (file {path.name})")
@@ -177,7 +180,7 @@ def main() -> int:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Delete existing rows for each pair before importing that file",
+        help="Delete existing rows for each pair and current model before importing that file",
     )
     parser.add_argument(
         "--pairs",

@@ -2418,6 +2418,30 @@ abstract class AppLocalizations {
   /// **'Catalog'**
   String get courseOpenCatalog;
 
+  /// Tooltip for the Course-tab icon that onboards a newer grammar catalog generation
+  ///
+  /// In en, this message translates to:
+  /// **'Update course catalog'**
+  String get courseCatalogUpdateTooltip;
+
+  /// No description provided for @courseCatalogUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update course catalog?'**
+  String get courseCatalogUpdateTitle;
+
+  /// No description provided for @courseCatalogUpdateMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer catalog is available. Your favorites and reading progress will carry over.'**
+  String get courseCatalogUpdateMessage;
+
+  /// No description provided for @courseCatalogUpdateConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get courseCatalogUpdateConfirm;
+
   /// No description provided for @courseContinue.
   ///
   /// In en, this message translates to:

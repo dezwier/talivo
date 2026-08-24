@@ -1271,6 +1271,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get courseOpenCatalog => 'Catalog';
 
   @override
+  String get courseCatalogUpdateTooltip => 'Update course catalog';
+
+  @override
+  String get courseCatalogUpdateTitle => 'Update course catalog?';
+
+  @override
+  String get courseCatalogUpdateMessage =>
+      'A newer catalog is available. Your favorites and reading progress will carry over.';
+
+  @override
+  String get courseCatalogUpdateConfirm => 'Update';
+
+  @override
   String get courseContinue => 'Continue';
 
   @override

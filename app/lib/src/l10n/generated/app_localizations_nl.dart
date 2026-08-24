@@ -1271,6 +1271,19 @@ class AppLocalizationsNl extends AppLocalizations {
   String get courseOpenCatalog => 'Catalogus';
 
   @override
+  String get courseCatalogUpdateTooltip => 'Cursuscatalogus bijwerken';
+
+  @override
+  String get courseCatalogUpdateTitle => 'Cursuscatalogus bijwerken?';
+
+  @override
+  String get courseCatalogUpdateMessage =>
+      'Er is een nieuwere catalogus. Favorieten en leesvoortgang blijven bewaard.';
+
+  @override
+  String get courseCatalogUpdateConfirm => 'Bijwerken';
+
+  @override
   String get courseContinue => 'Doorgaan';
 
   @override

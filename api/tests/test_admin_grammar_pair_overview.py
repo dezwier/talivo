@@ -1,6 +1,7 @@
 """Admin grammar pair overview for the Guides tab."""
 from __future__ import annotations
 
+from datetime import datetime
 import uuid
 
 from fastapi.testclient import TestClient
@@ -204,6 +205,55 @@ def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
     )
     assert native_en.status_code == 200
     assert {row["pair_key"] for row in native_en.json()["rows"]} == {"en-it"}
+
+
+def test_grammar_pair_overview_counts_only_latest_model(client: TestClient):
+    client.get("/health")
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        _ensure_lang(session, "en", "English (British)")
+        _ensure_lang(session, "it", "Italian")
+        session.add(
+            GrammarCatalog(
+                native_language_code="en",
+                learning_language_code="it",
+                name="syntax.articles",
+                description="d",
+                example="e",
+                cefr="A1",
+                step=1,
+                model="old-model",
+                time_inserted=datetime(2024, 1, 1),
+                text="Old body",
+            )
+        )
+        latest = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="syntax.articles",
+            description="d",
+            example="e",
+            cefr="A1",
+            step=1,
+            model="new-model",
+            time_inserted=datetime(2025, 1, 1),
+            text="New body",
+        )
+        session.add(latest)
+        session.flush()
+        replace_quiz_for_catalog(session, latest, _quiz_payload(2))
+        session.commit()
+
+    response = client.get(
+        "/api/v1/admin/analytics/grammar-pair-overview",
+        headers=headers,
+    )
+    assert response.status_code == 200
+    by_key = {row["pair_key"]: row for row in response.json()["rows"]}
+    assert by_key["en-it"]["lesson_count"] == 1
+    assert by_key["en-it"]["article_count"] == 1
+    assert by_key["en-it"]["quiz_article_count"] == 1
+    assert by_key["en-it"]["quiz_question_count"] == 2
 
 
 def test_grammar_pair_overview_requires_admin(client: TestClient):

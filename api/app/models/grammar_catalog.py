@@ -1,10 +1,13 @@
 """
 Grammar catalog model — YAML feature plus optional LLM article, per native–learning pair.
 """
+from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import UniqueConstraint
 from sqlmodel import SQLModel, Field
+
+DEFAULT_GRAMMAR_GENERATION_MODEL = "gemini-2.5-pro"
 
 
 class GrammarCatalog(SQLModel, table=True):
@@ -15,7 +18,8 @@ class GrammarCatalog(SQLModel, table=True):
             "native_language_code",
             "learning_language_code",
             "name",
-            name="uq_grammar_catalog_pair_name",
+            "model",
+            name="uq_grammar_catalog_pair_name_model",
         ),
     )
 
@@ -23,6 +27,9 @@ class GrammarCatalog(SQLModel, table=True):
     native_language_code: str = Field(foreign_key="languages.code", max_length=2, index=True)
     learning_language_code: str = Field(foreign_key="languages.code", max_length=2, index=True)
     name: str
+    # LLM that produced this catalog generation.
+    model: str = Field(default=DEFAULT_GRAMMAR_GENERATION_MODEL, max_length=128, index=True)
+    time_inserted: datetime = Field(default_factory=datetime.utcnow)
     # Order of this feature within the YAML file for a given pair (1..#features).
     # Backfilled from the YAML during import.
     step: Optional[int] = None
@@ -33,6 +40,8 @@ class GrammarCatalog(SQLModel, table=True):
     title: Optional[str] = None
     article_description: Optional[str] = None
     text: Optional[str] = None
+    article_model: Optional[str] = Field(default=None, max_length=128)
+    article_time_inserted: Optional[datetime] = None
     # LLM quiz density. None until grammar_article_quiz has run.
     quiz_weight: Optional[str] = Field(default=None, max_length=16)
 

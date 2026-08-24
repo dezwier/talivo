@@ -12,6 +12,11 @@ from app.schemas.grammar_catalog import (
     GrammarCatalogListResponse,
 )
 from app.services.filter_service import apply_user_id_filter
+from app.services.grammar_catalog_service.catalog_version import (
+    ensure_user_catalog_pin,
+    latest_catalog_model_for_pair,
+    overlay_article_by_name,
+)
 from app.services.grammar_catalog_service.helpers import (
     feature_article_description,
     feature_article_favorite,
@@ -32,12 +37,38 @@ def build_grammar_catalog_list_response(
     user_id: int | None,
 ) -> GrammarCatalogListResponse:
     """List grammar catalog features with article metadata and lemma counts."""
-    features = session.exec(
+    latest_model = latest_catalog_model_for_pair(
+        session,
+        native_language_code=native_language_code,
+        learning_language_code=learning_language_code,
+    )
+    catalog_model = latest_model
+    update_available = False
+    if user_id is not None:
+        pin = ensure_user_catalog_pin(
+            session,
+            user_id=user_id,
+            native_language_code=native_language_code,
+            learning_language_code=learning_language_code,
+        )
+        if pin is not None:
+            catalog_model = pin.model
+            update_available = bool(
+                latest_model and pin.model != latest_model
+            )
+            session.commit()
+
+    query = (
         select(GrammarCatalog)
         .where(GrammarCatalog.learning_language_code == learning_language_code)
         .where(GrammarCatalog.native_language_code == native_language_code)
         .order_by(func.coalesce(GrammarCatalog.step, 10**9).asc())
-    ).all()
+    )
+    if catalog_model:
+        query = query.where(GrammarCatalog.model == catalog_model)
+    elif latest_model is None:
+        query = query.where(False)
+    features = session.exec(query).all()
 
     feature_ids: list[int] = [int(f.id) for f in features if f.id is not None]
 
@@ -72,24 +103,36 @@ def build_grammar_catalog_list_response(
             grammar_catalog_ids=feature_ids,
         )
 
+    overlay_by_name = overlay_article_by_name(
+        session,
+        native_language_code=native_language_code,
+        learning_language_code=learning_language_code,
+        names=[f.name for f in features],
+    )
+
     return GrammarCatalogListResponse(
+        catalog_model=catalog_model,
+        latest_catalog_model=latest_model,
+        update_available=update_available,
         features=[
             GrammarCatalogFeatureResponse(
                 id=int(f.id),
                 name=f.name,
                 cefr=f.cefr,
                 step=f.step,
-                article_title=feature_article_title(f),
-                article_description=feature_article_description(f),
+                article_title=feature_article_title(overlay_by_name.get(f.name, f)),
+                article_description=feature_article_description(
+                    overlay_by_name.get(f.name, f)
+                ),
                 lemma_count=lemma_count_by_catalog_id.get(int(f.id), 0) if f.id is not None else 0,
                 article_read=feature_article_read(
                     f.id,
-                    catalog_has_article(f),
+                    catalog_has_article(overlay_by_name.get(f.name, f)),
                     user_grammar_by_catalog_id,
                 ),
                 article_favorite=feature_article_favorite(
                     f.id,
-                    catalog_has_article(f),
+                    catalog_has_article(overlay_by_name.get(f.name, f)),
                     user_grammar_by_catalog_id,
                 ),
             )

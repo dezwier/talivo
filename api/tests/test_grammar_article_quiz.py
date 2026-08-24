@@ -6,6 +6,7 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import grammar_article_quiz, grammar_articles
+from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
 from app.models.models import GrammarCatalog, Language
 from app.models.grammar_question import GrammarQuestion
 from app.services.grammar_catalog_service.pair import GrammarPair, rank_pairs_by_busyness
@@ -191,6 +192,7 @@ def test_fetch_features_orders_cefr_then_busiest_pair(client, monkeypatch):
                     GrammarPair(native="nl", learning="it"),
                 ],
             ),
+            model=DEFAULT_GRAMMAR_GENERATION_MODEL,
         )
 
     assert [f["name"] for f in features] == [
@@ -243,6 +245,7 @@ def _seed_article_row(session: Session, *, quiz: dict | None = None) -> int:
         example="Ciao.",
         cefr="A1",
         step=1,
+        model="test-model",
         title="Definite articles",
         article_description="How the article works.",
         text="## Forms\n\nLe and la agree with gender.",

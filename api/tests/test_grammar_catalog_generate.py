@@ -252,13 +252,7 @@ def test_generate_job_writes_yaml_and_upserts(tmp_path, monkeypatch):
     assert rows[0].description == "Nederlandse uitleg."
 
 
-def test_generate_job_skips_existing_yaml_without_gemini(tmp_path, monkeypatch):
-    yaml_file = tmp_path / "nl-it.yaml"
-    yaml_file.write_text(
-        "morphology.article.definite_forms:\n  description: existing\n  example: Ciao.\n  cefr: A1\n",
-        encoding="utf-8",
-    )
-
+def test_generate_job_skips_when_current_model_rows_exist(tmp_path, monkeypatch):
     def _boom(**_kwargs):
         raise AssertionError("Gemini should not be called")
 
@@ -267,6 +261,18 @@ def test_generate_job_skips_existing_yaml_without_gemini(tmp_path, monkeypatch):
     with Session(engine) as session:
         _ensure_lang(session, "it", "Italian")
         _ensure_lang(session, "nl", "Dutch")
+        session.add(
+            GrammarCatalog(
+                native_language_code="nl",
+                learning_language_code="it",
+                name="morphology.article.definite_forms",
+                description="existing",
+                example="Ciao.",
+                cefr="A1",
+                step=1,
+                model="test-model",
+            )
+        )
         session.commit()
         grammar_catalog_job.run(
             session,
@@ -280,7 +286,16 @@ def test_generate_job_skips_existing_yaml_without_gemini(tmp_path, monkeypatch):
             yaml_dir=tmp_path,
         )
 
-    assert "existing" in yaml_file.read_text(encoding="utf-8")
+    with Session(engine) as session:
+        rows = session.exec(
+            select(GrammarCatalog).where(
+                GrammarCatalog.native_language_code == "nl",
+                GrammarCatalog.learning_language_code == "it",
+                GrammarCatalog.model == "test-model",
+            )
+        ).all()
+    assert len(rows) == 1
+    assert rows[0].description == "existing"
 
 
 def test_generate_job_respects_max_pairs(tmp_path, monkeypatch, capsys):

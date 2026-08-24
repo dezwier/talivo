@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 
 from app.core.database import engine
 from app.crons.jobs import grammar_articles, grammar_import
-from app.models.grammar_catalog import GrammarCatalog
+from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL, GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.models import Concept, Language, Lemma, UserGrammar, UserGrammarReadEvent
 from app.services.admin_analytics_service.grammar import get_grammar_lemma_dimensions
@@ -273,6 +273,7 @@ def test_fetch_features_orders_cefr_then_busiest_pair_then_step(client, monkeypa
                     GrammarPair(native="nl", learning="it"),
                 ],
             ),
+            model=DEFAULT_GRAMMAR_GENERATION_MODEL,
         )
 
     assert [f["name"] for f in features] == [
@@ -330,6 +331,7 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, c
             example="Ciao.",
             cefr="A1",
             step=1,
+            model="test-model",
         )
         session.add(catalog)
         session.commit()
