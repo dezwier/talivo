@@ -384,6 +384,7 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('Practice'), findsWidgets);
 
     await tester
         .tap(find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))));

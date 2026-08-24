@@ -22,6 +22,7 @@ class CourseGooseStep extends StatefulWidget {
     this.lockedHint,
     this.tapNotice,
     required this.onOpen,
+    this.onOpenPractice,
     required this.onLockedTap,
   });
 
@@ -38,6 +39,7 @@ class CourseGooseStep extends StatefulWidget {
   /// When set, every tap shows this notice instead of opening articles.
   final String? tapNotice;
   final ValueChanged<GrammarCatalogFeature> onOpen;
+  final ValueChanged<CourseCategoryStep>? onOpenPractice;
   final ValueChanged<BuildContext>? onLockedTap;
 
   static String stepKey(String categoryKey) =>
@@ -68,13 +70,21 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
     widget.onLockedTap?.call(tapContext);
   }
 
+  void _openStep() {
+    if (widget.step.isPractice) {
+      widget.onOpenPractice?.call(widget.step);
+      return;
+    }
+    widget.onOpen(widget.step.openFeature);
+  }
+
   void _onContinueTap() {
     if (_showTapNotice(context)) return;
     if (widget.locked) {
       _onLockedTap(context);
       return;
     }
-    widget.onOpen(widget.step.openFeature);
+    _openStep();
   }
 
   void _onNodeTap() {
@@ -89,6 +99,10 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
     if (_showTapNotice(context)) return;
     if (widget.locked) {
       _onLockedTap(context);
+      return;
+    }
+    if (widget.step.isPractice) {
+      widget.onOpenPractice?.call(widget.step);
       return;
     }
     final l10n = AppLocalizations.of(context)!;
@@ -118,7 +132,9 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
     final continueLeft = continueOnRight
         ? widget.center.dx + size / 2 - tuck
         : widget.center.dx - size / 2 - continueWidth + tuck;
-    final nextTitle = widget.step.openFeature.displayTitle;
+    final nextTitle = widget.step.isPractice
+        ? label
+        : widget.step.openFeature.displayTitle;
     final fill = _courseGooseStepFill(
       isHere: widget.isHere,
       isComplete: widget.step.isComplete,

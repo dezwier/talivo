@@ -26,6 +26,8 @@ class GrammarArticlePagedView extends StatefulWidget {
     required this.learningLanguageCode,
     required this.nativeLanguageCode,
     required this.onDismiss,
+    this.quizOnly = false,
+    this.quizSampleCount,
     this.onFavoriteChanged,
     this.onReadChanged,
     this.onReadMutationApplied,
@@ -37,6 +39,8 @@ class GrammarArticlePagedView extends StatefulWidget {
   final String? learningLanguageCode;
   final String? nativeLanguageCode;
   final VoidCallback onDismiss;
+  final bool quizOnly;
+  final int? quizSampleCount;
   final ValueChanged<bool>? onFavoriteChanged;
   final ValueChanged<bool>? onReadChanged;
   final VoidCallback? onReadMutationApplied;
@@ -57,7 +61,7 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
 
   bool get _isLastPage => _page >= _pageCount - 1;
 
-  bool get _showContinue => _pageCount > 1;
+  bool get _showContinue => _pageCount > 1 || widget.quizOnly;
 
   bool _quizBlocksContinue(int page) {
     if (page < 0 || page >= _pages.length) return false;
@@ -76,6 +80,8 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
     _pages = buildGrammarArticleFlowPages(
       split: _split,
       questions: widget.article.quiz.questions,
+      sampleCount: widget.quizSampleCount ?? kGrammarArticleQuizSampleSize,
+      quizOnly: widget.quizOnly,
     );
   }
 

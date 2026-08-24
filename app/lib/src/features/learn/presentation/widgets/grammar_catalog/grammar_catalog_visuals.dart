@@ -54,6 +54,9 @@ IconData grammarCatalogCategoryIcon(String categoryLabel) {
   if (categoryLabel.trim().isEmpty) return Icons.book_rounded;
 
   final normalized = grammarCatalogNormalizeCategory(categoryLabel);
+  if (normalized.startsWith('practice')) {
+    return Icons.quiz_rounded;
+  }
   switch (normalized) {
     case 'introduction':
       return Icons.wb_sunny_rounded;

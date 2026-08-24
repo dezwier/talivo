@@ -14,6 +14,9 @@ import 'package:archipelago/src/features/learn/presentation/widgets/course/cours
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_header_action_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_loading_placeholder.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_progress_store.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_questions.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_catalog/grammar_catalog_group_by.dart';
@@ -87,6 +90,9 @@ class _CourseBodyState extends State<_CourseBody> {
   String? _selectedCefr;
   int? _selectedFeatureId;
   GrammarArticleDisplay? _openArticle;
+  bool _openArticleQuizOnly = false;
+  String? _openPracticeKey;
+  Set<String> _completedPracticeKeys = {};
 
   @override
   void initState() {
@@ -94,6 +100,7 @@ class _CourseBodyState extends State<_CourseBody> {
     if (widget.isCurrentTab) {
       _isLoading = true;
       _loadFeaturesIfNeeded();
+      unawaited(_loadPracticeProgress());
     }
   }
 
@@ -111,6 +118,7 @@ class _CourseBodyState extends State<_CourseBody> {
         _isLoading = true;
       }
       _loadFeaturesIfNeeded(force: languagesChanged);
+      unawaited(_loadPracticeProgress());
     }
   }
 
@@ -290,7 +298,75 @@ class _CourseBodyState extends State<_CourseBody> {
       feature: feature,
     );
     if (!mounted) return;
-    setState(() => _openArticle = display);
+    setState(() {
+      _openArticle = display;
+      _openArticleQuizOnly = false;
+      _openPracticeKey = null;
+    });
+  }
+
+  Future<void> _loadPracticeProgress() async {
+    final keys = await CoursePracticeProgressStore.load(
+      learningLanguageCode: widget.learningLanguageCode,
+      nativeLanguageCode: widget.nativeLanguageCode,
+    );
+    if (!mounted) return;
+    setState(() => _completedPracticeKeys = keys);
+  }
+
+  Future<void> _completePractice(String key) async {
+    final next = {..._completedPracticeKeys, key};
+    setState(() => _completedPracticeKeys = next);
+    final learning = widget.learningLanguageCode?.trim() ?? '';
+    final native = widget.nativeLanguageCode?.trim() ?? '';
+    if (learning.isEmpty || native.isEmpty) return;
+    await CoursePracticeProgressStore.save(
+      learningLanguageCode: learning,
+      nativeLanguageCode: native,
+      keys: next,
+    );
+  }
+
+  Future<void> _openPractice(CourseCategoryStep step) async {
+    final nativeCode = widget.nativeLanguageCode?.trim();
+    if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
+    final l10n = AppLocalizations.of(context)!;
+    final questions = await loadCoursePracticeQuestions(
+      features: step.items,
+      nativeLanguageCode: nativeCode,
+    );
+    if (!mounted) return;
+    if (questions.isEmpty) {
+      AppSnackbar.showNeutral(context, l10n.coursePracticeEmpty);
+      return;
+    }
+    final sampled = sampleGrammarArticleQuizQuestions(
+      questions,
+      maxCount: kCoursePracticeQuizSampleSize,
+    );
+    final title = l10n.courseCategoryPractice;
+    final cefr = step.items.isEmpty ? '' : step.items.first.cefr;
+    setState(() {
+      _openPracticeKey = step.categoryKey;
+      _openArticleQuizOnly = true;
+      _openArticle = GrammarArticleDisplay(
+        article: GrammarArticle(
+          id: 0,
+          title: title,
+          description: '',
+          text: '',
+          quiz: GrammarArticleQuiz(questions: sampled),
+        ),
+        feature: GrammarCatalogFeature(
+          id: 0,
+          name: 'practice.review',
+          articleTitle: title,
+          articleDescription: '',
+          cefr: cefr,
+          lemmaCount: 0,
+        ),
+      );
+    });
   }
 
   /// Favorites reuse the catalog bottom sheet (full article, no quiz pager).
@@ -388,6 +464,8 @@ class _CourseBodyState extends State<_CourseBody> {
                     setState(() => _selectedCefr = cefr);
                   },
                   onOpenFeature: usingPlaceholder ? (_) {} : _openFeature,
+                  onOpenPractice: usingPlaceholder ? (_) {} : _openPractice,
+                  completedPracticeKeys: _completedPracticeKeys,
                   onLockedTap: (_, tapContext) => _onLockedTap(
                     tapContext,
                     placeholder: usingPlaceholder,
@@ -404,8 +482,21 @@ class _CourseBodyState extends State<_CourseBody> {
             learningLanguageCode: widget.learningLanguageCode,
             nativeLanguageCode: widget.nativeLanguageCode,
             paged: true,
-            onDismiss: () => setState(() => _openArticle = null),
+            quizOnly: _openArticleQuizOnly,
+            quizSampleCount: _openArticleQuizOnly
+                ? openArticle.article.quiz.questions.length
+                : null,
+            onDismiss: () => setState(() {
+              _openArticle = null;
+              _openArticleQuizOnly = false;
+              _openPracticeKey = null;
+            }),
             onReadChanged: (read) {
+              final practiceKey = _openPracticeKey;
+              if (practiceKey != null && read) {
+                unawaited(_completePractice(practiceKey));
+                return;
+              }
               _patchFeatureRead(openArticle.article.id, read);
             },
             onReadMutationApplied: () {

@@ -94,6 +94,23 @@ Use it with unique nouns.
     );
   });
 
+  test('quiz-only flow is just sampled questions', () {
+    const markdown = '## Forms\n\nLe and la.';
+    final split = splitGrammarArticleChapters(markdown);
+    final questions = [
+      for (var i = 0; i < 12; i++) _mcq(100 + i, chapter: i % 3),
+    ];
+    final pages = buildGrammarArticleFlowPages(
+      split: split,
+      questions: questions,
+      sampleCount: 10,
+      quizOnly: true,
+      random: Random(1),
+    );
+    expect(pages, hasLength(10));
+    expect(pages.every((p) => p.kind == GrammarArticleFlowKind.quiz), isTrue);
+  });
+
   test('weight none with empty bank leaves the flow unchanged', () {
     const markdown = '## Forms\n\nLe and la.';
     final split = splitGrammarArticleChapters(markdown);

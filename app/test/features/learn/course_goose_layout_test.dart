@@ -307,6 +307,74 @@ void main() {
     });
   });
 
+  group('buildCoursePathSteps', () {
+    test('inserts practice after every two article steps and ends with practice',
+        () {
+      final features = [
+        _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
+        _feature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
+        _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+        _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+        _feature(id: 5, cefr: 'A1', step: 5, name: 'pragmatics.tone'),
+      ];
+      final steps = buildCoursePathSteps(features, cefr: 'A1');
+      expect(
+        steps.map((s) => s.isPractice ? 'P' : s.categoryKey).toList(),
+        [
+          'phonology',
+          'orthography',
+          'P',
+          'morphology',
+          'syntax',
+          'pragmatics',
+          'P',
+        ],
+      );
+      expect(steps.last.isPractice, isTrue);
+    });
+
+    test('folds a leftover article into the last run so the path ends A A A P',
+        () {
+      final features = [
+        _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
+        _feature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
+        _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+      ];
+      final steps = buildCoursePathSteps(features, cefr: 'A1');
+      expect(steps.where((s) => s.isPractice), hasLength(1));
+      expect(steps.last.isPractice, isTrue);
+      expect(
+        steps.take(3).map((s) => s.categoryKey).toList(),
+        ['phonology', 'orthography', 'morphology'],
+      );
+    });
+
+    test('never places fewer than two article steps between practices', () {
+      for (var n = 2; n <= 7; n++) {
+        final sizes = coursePracticeArticleGroupSizes(n);
+        expect(sizes.last, greaterThanOrEqualTo(2), reason: 'n=$n $sizes');
+        for (final size in sizes) {
+          expect(size, greaterThanOrEqualTo(2), reason: 'n=$n $sizes');
+        }
+        expect(sizes.fold<int>(0, (sum, size) => sum + size), n);
+      }
+    });
+
+    test('practice samples from all former article steps in the level', () {
+      final features = [
+        _feature(id: 1, cefr: 'A1', step: 1, name: 'phonology.vowels'),
+        _feature(id: 2, cefr: 'A1', step: 2, name: 'orthography.letters'),
+        _feature(id: 3, cefr: 'A1', step: 3, name: 'morphology.words'),
+        _feature(id: 4, cefr: 'A1', step: 4, name: 'syntax.order'),
+      ];
+      final steps = buildCoursePathSteps(features, cefr: 'A1');
+      final practices = steps.where((s) => s.isPractice).toList();
+      expect(practices, hasLength(2));
+      expect(practices[0].items.map((f) => f.id).toList(), [1, 2]);
+      expect(practices[1].items.map((f) => f.id).toList(), [1, 2, 3, 4]);
+    });
+  });
+
   group('courseNextCefr', () {
     test('returns the following CEFR, and null after C2', () {
       expect(courseNextCefr('A1'), 'A2');

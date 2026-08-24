@@ -1330,6 +1330,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get courseCategoryConversations => 'Gespräch';
 
   @override
+  String get courseCategoryPractice => 'Übung';
+
+  @override
+  String get coursePracticeEmpty =>
+      'Für diese Übung gibt es noch keine Fragen.';
+
+  @override
   String get courseLocked => 'Gesperrt';
 
   @override

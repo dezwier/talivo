@@ -15,6 +15,7 @@ class CourseGooseBoard extends StatelessWidget {
     this.currentCategoryKey,
     this.selectedFeatureId,
     required this.onOpen,
+    this.onOpenPractice,
     this.onLockedTap,
     this.tapNotice,
   });
@@ -28,6 +29,7 @@ class CourseGooseBoard extends StatelessWidget {
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
+  final ValueChanged<CourseCategoryStep>? onOpenPractice;
   final ValueChanged<BuildContext>? onLockedTap;
   final String? tapNotice;
 
@@ -41,6 +43,7 @@ class CourseGooseBoard extends StatelessWidget {
       currentCategoryKey: currentCategoryKey,
       selectedFeatureId: selectedFeatureId,
       onOpen: onOpen,
+      onOpenPractice: onOpenPractice,
       onLockedTap: onLockedTap,
       tapNotice: tapNotice,
     );
@@ -56,6 +59,7 @@ class _CourseGoosePathView extends StatelessWidget {
     required this.currentCategoryKey,
     required this.selectedFeatureId,
     required this.onOpen,
+    this.onOpenPractice,
     required this.onLockedTap,
     this.tapNotice,
   });
@@ -67,6 +71,7 @@ class _CourseGoosePathView extends StatelessWidget {
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
+  final ValueChanged<CourseCategoryStep>? onOpenPractice;
   final ValueChanged<BuildContext>? onLockedTap;
   final String? tapNotice;
 
@@ -97,6 +102,7 @@ class _CourseGoosePathView extends StatelessWidget {
             currentCategoryKey: currentCategoryKey,
             selectedFeatureId: selectedFeatureId,
             onOpen: onOpen,
+            onOpenPractice: onOpenPractice,
             onLockedTap: onLockedTap,
             tapNotice: tapNotice,
           ),
@@ -162,6 +168,7 @@ class _CourseGooseStepsLayer extends StatelessWidget {
     required this.currentCategoryKey,
     required this.selectedFeatureId,
     required this.onOpen,
+    this.onOpenPractice,
     required this.onLockedTap,
     this.tapNotice,
   });
@@ -173,6 +180,7 @@ class _CourseGooseStepsLayer extends StatelessWidget {
   final String? currentCategoryKey;
   final int? selectedFeatureId;
   final ValueChanged<GrammarCatalogFeature> onOpen;
+  final ValueChanged<CourseCategoryStep>? onOpenPractice;
   final ValueChanged<BuildContext>? onLockedTap;
   final String? tapNotice;
 
@@ -212,6 +220,7 @@ class _CourseGooseStepsLayer extends StatelessWidget {
             lockedHint: locked || isAhead(i) ? l10n.courseLocked : null,
             tapNotice: tapNotice,
             onOpen: onOpen,
+            onOpenPractice: onOpenPractice,
             onLockedTap: onLockedTap,
           ),
       ],

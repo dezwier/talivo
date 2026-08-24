@@ -1314,6 +1314,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get courseCategoryConversations => 'Gesprek';
 
   @override
+  String get courseCategoryPractice => 'Oefening';
+
+  @override
+  String get coursePracticeEmpty => 'Nog geen vragen voor deze oefening.';
+
+  @override
   String get courseLocked => 'Vergrendeld';
 
   @override
