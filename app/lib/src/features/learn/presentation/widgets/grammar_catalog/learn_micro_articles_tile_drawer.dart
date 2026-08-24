@@ -133,6 +133,7 @@ class LearnMicroArticlesTileDrawer extends StatelessWidget {
                               title: feature.displayTitle,
                               description: feature.articleDescription,
                               isRead: feature.articleRead,
+                              dimWhenRead: false,
                               isLocked: locked,
                             );
                           },

@@ -123,7 +123,9 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
       case GrammarArticleFlowKind.quiz:
         final question = flow.question!;
         return GrammarArticleQuizPage(
-          key: ValueKey<String>('grammar-article-quiz-${question.id}'),
+          key: ValueKey<String>(
+            'grammar-article-quiz-page-$page-${question.id}',
+          ),
           question: question,
           alreadySolved: _solvedQuizPages.contains(page),
           onSolved: (_) {
@@ -137,69 +139,73 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
   Widget _shellForPage(int page, {required double buttonClearance}) {
     final l10n = AppLocalizations.of(context)!;
     final isLastPage = page >= _pageCount - 1;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GrammarArticleTopBar(
-          article: widget.article,
-          feature: widget.feature,
-          onDismiss: widget.onDismiss,
-          onFavoriteChanged: widget.onFavoriteChanged,
-          showMetaChips: _pages[page].kind == GrammarArticleFlowKind.intro,
-        ),
-        Expanded(
-          child: Stack(
-            children: [
-              _pageBody(page, buttonClearance),
-              if (_showContinue)
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 16,
-                  child: SafeArea(
-                    top: false,
-                    child: Row(
-                      children: [
-                        HeaderChipButton(
-                          key: page == _page
-                              ? const ValueKey<String>(
-                                  'grammar-article-chapter-back',
-                                )
-                              : null,
-                          icon: Icons.arrow_back_rounded,
-                          onPressed: _finishing ? null : _onBack,
-                          tooltip: MaterialLocalizations.of(context)
-                              .backButtonTooltip,
-                          size: kExerciseNextButtonHeight,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ExerciseNextButton(
-                            onPressed: _finishing || _quizBlocksContinue(page)
-                                ? null
-                                : _onContinue,
-                            label: isLastPage
-                                ? l10n.grammarArticleFinish
-                                : l10n.grammarArticleContinue,
-                            icon:
-                                isLastPage ? Icons.check : Icons.arrow_forward,
-                            style: isLastPage
-                                ? FilledButton.styleFrom(
-                                    backgroundColor:
-                                        kGrammarArticleFavoriteGold,
-                                    foregroundColor: const Color(0xFF3E2723),
+    return KeyedSubtree(
+      key: ValueKey<String>('grammar-article-shell-$page'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GrammarArticleTopBar(
+            article: widget.article,
+            feature: widget.feature,
+            onDismiss: widget.onDismiss,
+            onFavoriteChanged: widget.onFavoriteChanged,
+            showMetaChips: _pages[page].kind == GrammarArticleFlowKind.intro,
+          ),
+          Expanded(
+            child: Stack(
+              children: [
+                _pageBody(page, buttonClearance),
+                if (_showContinue)
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 16,
+                    child: SafeArea(
+                      top: false,
+                      child: Row(
+                        children: [
+                          HeaderChipButton(
+                            key: page == _page
+                                ? const ValueKey<String>(
+                                    'grammar-article-chapter-back',
                                   )
                                 : null,
+                            icon: Icons.arrow_back_rounded,
+                            onPressed: _finishing ? null : _onBack,
+                            tooltip: MaterialLocalizations.of(context)
+                                .backButtonTooltip,
+                            size: kExerciseNextButtonHeight,
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ExerciseNextButton(
+                              onPressed: _finishing || _quizBlocksContinue(page)
+                                  ? null
+                                  : _onContinue,
+                              label: isLastPage
+                                  ? l10n.grammarArticleFinish
+                                  : l10n.grammarArticleContinue,
+                              icon: isLastPage
+                                  ? Icons.check
+                                  : Icons.arrow_forward,
+                              style: isLastPage
+                                  ? FilledButton.styleFrom(
+                                      backgroundColor:
+                                          kGrammarArticleFavoriteGold,
+                                      foregroundColor: const Color(0xFF3E2723),
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

@@ -179,6 +179,7 @@ class GrammarArticleSheet extends StatelessWidget {
                 feature: feature,
                 onDismiss: onDismiss,
                 onFavoriteChanged: onFavoriteChanged,
+                showMetaChips: true,
               ),
               Expanded(
                 child: GrammarArticleDrawerView(
@@ -191,6 +192,7 @@ class GrammarArticleSheet extends StatelessWidget {
                   scrollController: scrollController,
                   isInlineNavigator: true,
                   showHeadingTitle: true,
+                  showMetaChips: false,
                 ),
               ),
             ],
