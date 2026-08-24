@@ -377,6 +377,7 @@ def test_grammar_articles_job_uses_catalog_pair_not_users(client, monkeypatch, c
         assert catalog.title == "Job title"
         assert catalog.text == "Article body"
         assert catalog.article_description == "Short EN"
+        assert catalog.article_model == "test-model"
         assert catalog.quiz_weight is None
 
 

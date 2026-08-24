@@ -817,15 +817,20 @@ async def admin_grammar_pair_overview(
         None,
         description="Repeat per learning language code; omit = all",
     ),
+    model: list[str] | None = Query(
+        None,
+        description="Repeat per grammar_catalog.model; omit = latest generation",
+    ),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
     """Per native–learning pair: users, lessons, articles, articles with quizzes, and questions."""
-    rows, cefr_levels, native_langs, learning_langs = get_grammar_pair_overview(
+    rows, cefr_levels, native_langs, learning_langs, models = get_grammar_pair_overview(
         session,
         cefr=cefr,
         native_languages=native_language,
         learning_languages=learning_language,
+        models=model,
     )
     return GrammarPairOverviewResponse(
         rows=[
@@ -863,6 +868,7 @@ async def admin_grammar_pair_overview(
             GrammarPairOverviewLanguageRow(language_code=code, language_name=name)
             for code, name in learning_langs
         ],
+        models=models,
     )
 
 
@@ -884,6 +890,10 @@ async def admin_grammar_feature_lemma_counts(
         None,
         description="First segment of feature name before '.'; omit = all",
     ),
+    model: list[str] | None = Query(
+        None,
+        description="Repeat per grammar_catalog.model; omit = latest generation",
+    ),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
@@ -894,6 +904,7 @@ async def admin_grammar_feature_lemma_counts(
         primary_only=is_primary,
         cefr=cefr,
         category=category,
+        models=model,
     )
     return GrammarFeatureLemmaCountsResponse(
         rows=[
@@ -924,6 +935,10 @@ async def admin_grammar_feature_read_stats(
         None,
         description="First segment of feature name before '.'; omit = all",
     ),
+    model: list[str] | None = Query(
+        None,
+        description="Repeat per grammar_catalog.model; omit = latest generation",
+    ),
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
@@ -933,6 +948,7 @@ async def admin_grammar_feature_read_stats(
         languages=language,
         cefr=cefr,
         category=category,
+        models=model,
     )
     return GrammarFeatureReadTotalsResponse(
         rows=[

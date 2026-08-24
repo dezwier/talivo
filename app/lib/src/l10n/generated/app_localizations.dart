@@ -2418,6 +2418,12 @@ abstract class AppLocalizations {
   /// **'Catalog'**
   String get courseOpenCatalog;
 
+  /// No description provided for @courseCatalogVersionsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get courseCatalogVersionsLabel;
+
   /// Tooltip for the Course-tab icon that onboards a newer grammar catalog generation
   ///
   /// In en, this message translates to:

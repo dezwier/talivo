@@ -1,7 +1,9 @@
 """
 Generate localized grammar articles onto `grammar_catalog` via Gemini.
 
-Model and temperature: platform config Article model / Article temperature; empty model → gemini-2.5-pro.
+Each call uses the same Gemini model that generated that catalog row. Default
+queue is the latest catalog generation per pair; `--model` filters to one
+generation. Temperature still comes from platform Article temperature.
 
 Each grammar_catalog row is already a native–learning pair. For each row that
 is missing article text (or with --overwrite), the script calls Gemini once and
@@ -16,6 +18,7 @@ Options:
   --pairs      Only these pair stems (e.g. en-it).
   --native     Only pairs with this native language code.
   --learning   Only pairs with this learning language code.
+  --model      Only this catalog generation (default: latest per pair).
   --max        Max articles to write this run (default 50; 0 = unlimited).
 """
 
@@ -34,9 +37,16 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.core.database import engine
-from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
+from app.models.grammar_catalog import (
+    DEFAULT_GRAMMAR_GENERATION_MODEL,
+    GrammarCatalog,
+    catalog_has_article,
+)
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
+from app.services.grammar_catalog_service.catalog_version import (
+    latest_catalog_model_for_pair,
+)
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
     filter_catalog_pairs,
@@ -49,10 +59,7 @@ from app.services.grammar_catalog_service.pair import (
 from app.services.grammar_catalog_service.quiz import clear_quiz_for_catalog
 from app.services.grammar_catalog_service.yaml_io import CEFR_LEVELS
 from app.services.llm_service import call_gemini_api
-from app.services.platform_config import (
-    get_gemini_grammar_article_model,
-    get_gemini_grammar_article_temperature,
-)
+from app.services.platform_config import get_gemini_grammar_article_temperature
 
 logger = logging.getLogger(__name__)
 _CEFR_ORDER = {level: i for i, level in enumerate(CEFR_LEVELS)}
@@ -86,11 +93,43 @@ def _language_name(session: Session, code: str, cache: dict[str, str]) -> str:
     return name
 
 
+def _normalize_model_arg(model_name: str | None) -> str | None:
+    model = str(model_name or "").strip()
+    return model or None
+
+
+def _generation_model(value: str | None) -> str:
+    return str(value or "").strip() or DEFAULT_GRAMMAR_GENERATION_MODEL
+
+
+def _restrict_to_latest_generation(
+    session: Session, features: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    latest: dict[tuple[str, str], str] = {}
+    for feat in features:
+        key = (feat["native_language_code"], feat["learning_language_code"])
+        if key in latest:
+            continue
+        model = latest_catalog_model_for_pair(
+            session,
+            native_language_code=key[0],
+            learning_language_code=key[1],
+        )
+        if model:
+            latest[key] = model
+    return [
+        feat
+        for feat in features
+        if feat.get("model")
+        == latest.get((feat["native_language_code"], feat["learning_language_code"]))
+    ]
+
+
 def _fetch_features(
     session: Session,
     *,
     pairs: list[GrammarPair],
-    model: str,
+    model: str | None = None,
 ) -> list[dict[str, Any]]:
     if not pairs:
         return []
@@ -111,6 +150,7 @@ def _fetch_features(
             GrammarCatalog.step,
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
+            GrammarCatalog.model,
             GrammarCatalog.text,
             occurrences.label("occurrences"),
         )
@@ -120,7 +160,6 @@ def _fetch_features(
             GrammarCatalogLemma.grammar_catalog_id == GrammarCatalog.id,
         )
         .where(or_(*pair_filters))
-        .where(GrammarCatalog.model == model)
         .group_by(
             GrammarCatalog.id,
             GrammarCatalog.name,
@@ -130,13 +169,16 @@ def _fetch_features(
             GrammarCatalog.text,
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
+            GrammarCatalog.model,
         )
     )
+    if model:
+        stmt = stmt.where(GrammarCatalog.model == model)
 
     rows = list(session.exec(stmt).all())
     features: list[dict[str, Any]] = []
     for row in rows:
-        fid, name, desc, cefr, step, native, learning, text, occ = row
+        fid, name, desc, cefr, step, native, learning, catalog_model, text, occ = row
         features.append(
             {
                 "id": int(fid),
@@ -146,6 +188,7 @@ def _fetch_features(
                 "step": int(step) if step is not None else None,
                 "native_language_code": str(native or "").strip().lower(),
                 "learning_language_code": str(learning or "").strip().lower(),
+                "model": _generation_model(catalog_model),
                 "text": str(text or "").strip(),
                 "occurrences": int(occ or 0),
             }
@@ -244,7 +287,7 @@ def run(
     pairs: list[str] | None,
     native: str | None,
     learning: str | None,
-    model_name: str,
+    model_name: str | None = None,
     max_features: int | None = None,
     max_pairs: int | None = None,
 ) -> None:
@@ -263,11 +306,22 @@ def run(
         return
 
     selected = rank_pairs_by_busyness(session, selected)
+    model_filter = _normalize_model_arg(model_name)
 
-    print(f"Using model: {model_name}", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
 
-    features = _fetch_features(session, pairs=selected, model=model_name)
+    features = _fetch_features(session, pairs=selected, model=model_filter)
+    if model_filter is None:
+        features = _restrict_to_latest_generation(session, features)
+    models_used = sorted({_generation_model(feat.get("model")) for feat in features})
+    if model_filter:
+        print(f"Using catalog generation: {model_filter}", flush=True)
+    else:
+        print(
+            "Using latest catalog generation per pair: "
+            f"{', '.join(models_used) or '(none)'}",
+            flush=True,
+        )
     if not features:
         print("No grammar_catalog features found (after grouping). Nothing to do.", flush=True)
         return
@@ -311,6 +365,8 @@ def run(
         if catalog_has_article(catalog) and not overwrite:
             continue
 
+        generation_model = _generation_model(catalog.model or feat.get("model"))
+
         prompt = f"""Language T (full name): {t_name}
 Feature name: {feat['name']}
 Feature description: {feat['description']}
@@ -330,7 +386,7 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
             llm_data, usage = call_gemini_api(
                 prompt=prompt,
                 system_instruction=None,
-                model_name=model_name,
+                model_name=generation_model,
                 temperature=get_gemini_grammar_article_temperature(),
             )
         except Exception as e:
@@ -350,7 +406,7 @@ Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
             catalog.title = feature_title
             catalog.article_description = desc
             catalog.text = text
-            catalog.article_model = model_name
+            catalog.article_model = generation_model
             catalog.article_time_inserted = datetime.utcnow()
             clear_quiz_for_catalog(session, catalog)
             session.commit()
@@ -387,9 +443,7 @@ def run_articles_job(
     if pairs is not None and len(pairs) == 0:
         print("ERROR: pairs list must be non-empty when provided", file=sys.stderr)
         return 1
-    m = model_name
-    if m is None or not str(m).strip():
-        m = get_gemini_grammar_article_model()
+    m = _normalize_model_arg(model_name)
     try:
         parsed_pairs = _parse_cli_pairs(pairs)
     except ValueError as exc:
@@ -438,6 +492,11 @@ def main() -> int:
         help="Only pairs with this learning language code.",
     )
     parser.add_argument(
+        "--model",
+        default=None,
+        help="Only this catalog generation (default: latest generation per pair).",
+    )
+    parser.add_argument(
         "--max-features",
         type=int,
         default=None,
@@ -463,7 +522,7 @@ def main() -> int:
         pairs=args.pairs,
         native=args.native,
         learning=args.learning,
-        model_name=get_gemini_grammar_article_model(),
+        model_name=args.model,
         max_features=args.max_features,
         max_pairs=args.max_pairs,
     )

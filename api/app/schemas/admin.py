@@ -246,6 +246,7 @@ class GrammarPairOverviewResponse(BaseModel):
     cefr_levels: List[str]
     native_languages: List[GrammarPairOverviewLanguageRow]
     learning_languages: List[GrammarPairOverviewLanguageRow]
+    models: List[str] = []
 
 
 class ContentReportAdminItem(BaseModel):

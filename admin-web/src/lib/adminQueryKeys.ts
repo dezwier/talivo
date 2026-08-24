@@ -73,6 +73,7 @@ export const adminQueryKeys = {
     primaryOnly: boolean,
     cefr: string,
     category: string,
+    modelSorted: string,
   ) =>
     [
       'admin',
@@ -82,9 +83,10 @@ export const adminQueryKeys = {
       String(primaryOnly),
       cefr,
       category,
+      modelSorted,
     ] as const,
 
-  languageFeatureReadStats: (lang: string, cefr: string, category: string) =>
+  languageFeatureReadStats: (lang: string, cefr: string, category: string, modelSorted: string) =>
     [
       'admin',
       'analytics',
@@ -92,10 +94,16 @@ export const adminQueryKeys = {
       lang,
       cefr,
       category,
+      modelSorted,
     ] as const,
 
-  grammarPairOverview: (cefrSorted: string, nativeSorted: string, learningSorted: string) =>
-    ['admin', 'analytics', 'grammar-pair-overview', cefrSorted, nativeSorted, learningSorted] as const,
+  grammarPairOverview: (
+    cefrSorted: string,
+    nativeSorted: string,
+    learningSorted: string,
+    modelSorted: string,
+  ) =>
+    ['admin', 'analytics', 'grammar-pair-overview', cefrSorted, nativeSorted, learningSorted, modelSorted] as const,
 
   reportDimensions: () => ['admin', 'content-reports', 'dimensions'] as const,
 

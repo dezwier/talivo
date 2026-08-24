@@ -569,6 +569,7 @@
   "guideScreenDescription": "Short articles on sounds, writing, grammar, meaning, and how the language is used.",
   "courseScreenDescription": "Follow the CEFR path and read articles one step at a time. Open the catalog anytime to browse freely.",
   "courseOpenCatalog": "Catalog",
+  "courseCatalogVersionsLabel": "Version",
   "courseCatalogUpdateTooltip": "Update course catalog",
   "@courseCatalogUpdateTooltip": {
     "description": "Tooltip for the Course-tab icon that onboards a newer grammar catalog generation"

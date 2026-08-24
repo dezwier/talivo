@@ -50,6 +50,18 @@ export function GuidesTab() {
             selected={a.selectedLearning}
             onChange={a.setSelectedLearning}
           />
+          <MultiSelectDropdown
+            title="Model"
+            loading={overviewLoading}
+            emptyText="No models"
+            allSummary="Latest"
+            options={a.catalogModels.map((model) => ({
+              value: model,
+              label: model,
+            }))}
+            selected={a.selectedModels}
+            onChange={a.setSelectedModels}
+          />
           <label className="learn-filter-field learn-filter-select-label">
             <span className="learn-filter-select-title">Category</span>
             <select

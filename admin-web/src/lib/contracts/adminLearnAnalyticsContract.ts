@@ -81,6 +81,7 @@ export type GrammarPairOverviewResponse = {
   cefr_levels: string[]
   native_languages: GrammarPairOverviewLanguageRow[]
   learning_languages: GrammarPairOverviewLanguageRow[]
+  models: string[]
 }
 
 function buildQuery(params: ListQuery): string {
@@ -145,12 +146,14 @@ export function getGrammarFeatureLemmaCounts(params: {
   isPrimary?: boolean
   cefr?: string | string[]
   category?: string
+  models?: string[]
 }): Promise<LanguageFeatureLemmaCountsResponse> {
   const query = buildQuery({
     language: params.language,
     is_primary: params.isPrimary ? 'true' : undefined,
     cefr: params.cefr,
     category: params.category,
+    model: params.models,
   })
   return apiFetch<LanguageFeatureLemmaCountsResponse>(`/api/v1/admin/analytics/grammar-feature-lemma-counts?${query}`)
 }
@@ -159,11 +162,13 @@ export function getGrammarFeatureReadStats(params: {
   language: string
   cefr?: string | string[]
   category?: string
+  models?: string[]
 }): Promise<LanguageFeatureReadTotalsResponse> {
   const query = buildQuery({
     language: params.language,
     cefr: params.cefr,
     category: params.category,
+    model: params.models,
   })
   return apiFetch<LanguageFeatureReadTotalsResponse>(`/api/v1/admin/analytics/grammar-feature-read-stats?${query}`)
 }
@@ -172,11 +177,13 @@ export function getGrammarPairOverview(params: {
   cefr?: string[]
   nativeLanguages?: string[]
   learningLanguages?: string[]
+  models?: string[]
 }): Promise<GrammarPairOverviewResponse> {
   const query = buildQuery({
     cefr: params.cefr,
     native_language: params.nativeLanguages,
     learning_language: params.learningLanguages,
+    model: params.models,
   })
   return apiFetch<GrammarPairOverviewResponse>(
     `/api/v1/admin/analytics/grammar-pair-overview?${query}`,

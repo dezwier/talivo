@@ -254,6 +254,19 @@ def test_grammar_pair_overview_counts_only_latest_model(client: TestClient):
     assert by_key["en-it"]["article_count"] == 1
     assert by_key["en-it"]["quiz_article_count"] == 1
     assert by_key["en-it"]["quiz_question_count"] == 2
+    assert response.json()["models"] == ["new-model", "old-model"]
+
+    old = client.get(
+        "/api/v1/admin/analytics/grammar-pair-overview",
+        params=[("model", "old-model")],
+        headers=headers,
+    )
+    assert old.status_code == 200
+    old_rows = {row["pair_key"]: row for row in old.json()["rows"]}
+    assert old_rows["en-it"]["lesson_count"] == 1
+    assert old_rows["en-it"]["article_count"] == 1
+    assert old_rows["en-it"]["quiz_article_count"] == 0
+    assert old_rows["en-it"]["quiz_question_count"] == 0
 
 
 def test_grammar_pair_overview_requires_admin(client: TestClient):

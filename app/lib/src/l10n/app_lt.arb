@@ -570,6 +570,7 @@
   "guideScreenDescription": "Trumpi straipsniai apie garsus, rašybą, gramatiką, reikšmę ir kalbos vartoseną.",
   "courseScreenDescription": "Eikite CEFR keliu ir skaitykite straipsnius po vieną žingsnį. Katalogą galite atidaryti bet kada ir naršyti laisvai.",
   "courseOpenCatalog": "Katalogas",
+  "courseCatalogVersionsLabel": "Versija",
   "courseCatalogUpdateTooltip": "Atnaujinti kurso katalogą",
   "courseCatalogUpdateTitle": "Atnaujinti kurso katalogą?",
   "courseCatalogUpdateMessage": "Yra naujesnis katalogas. Mėgstami ir skaitymo eiga išliks.",

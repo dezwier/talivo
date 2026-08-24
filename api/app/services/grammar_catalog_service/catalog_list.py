@@ -13,6 +13,7 @@ from app.schemas.grammar_catalog import (
 )
 from app.services.filter_service import apply_user_id_filter
 from app.services.grammar_catalog_service.catalog_version import (
+    catalog_models_for_pair,
     ensure_user_catalog_pin,
     latest_catalog_model_for_pair,
     overlay_article_by_name,
@@ -109,10 +110,16 @@ def build_grammar_catalog_list_response(
         learning_language_code=learning_language_code,
         names=[f.name for f in features],
     )
+    catalog_models = catalog_models_for_pair(
+        session,
+        native_language_code=native_language_code,
+        learning_language_code=learning_language_code,
+    )
 
     return GrammarCatalogListResponse(
         catalog_model=catalog_model,
         latest_catalog_model=latest_model,
+        catalog_models=catalog_models,
         update_available=update_available,
         features=[
             GrammarCatalogFeatureResponse(

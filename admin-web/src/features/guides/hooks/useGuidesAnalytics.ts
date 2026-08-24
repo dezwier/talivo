@@ -33,6 +33,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
   const [selectedCefr, setSelectedCefr] = useState<string[]>([]);
   const [selectedNative, setSelectedNative] = useState<string[]>([]);
   const [selectedLearning, setSelectedLearning] = useState<string[]>([]);
+  const [selectedModels, setSelectedModels] = useState<string[]>([]);
   const [selectedPairKey, setSelectedPairKey] = useState("");
   const [pairSortKey, setPairSortKey] = useState<GuidesPairSortKey>("user_count");
   const [pairSortDir, setPairSortDir] = useState<"asc" | "desc">("desc");
@@ -46,14 +47,16 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
   const cefrKey = useMemo(() => [...selectedCefr].sort().join(","), [selectedCefr]);
   const nativeKey = useMemo(() => [...selectedNative].sort().join(","), [selectedNative]);
   const learningKey = useMemo(() => [...selectedLearning].sort().join(","), [selectedLearning]);
+  const modelKey = useMemo(() => [...selectedModels].sort().join(","), [selectedModels]);
 
   const overviewQuery = useQuery({
-    queryKey: adminQueryKeys.grammarPairOverview(cefrKey, nativeKey, learningKey),
+    queryKey: adminQueryKeys.grammarPairOverview(cefrKey, nativeKey, learningKey, modelKey),
     queryFn: () =>
       getGrammarPairOverview({
         cefr: selectedCefr,
         nativeLanguages: selectedNative,
         learningLanguages: selectedLearning,
+        models: selectedModels,
       }),
   });
 
@@ -94,6 +97,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
       languageFeaturePrimaryOnly,
       cefrKey,
       languageFeatureCategory,
+      modelKey,
     ),
     enabled: languageFeatureGrammarQueriesEnabled,
     queryFn: async () =>
@@ -102,6 +106,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
         isPrimary: languageFeaturePrimaryOnly,
         cefr: selectedCefr.length ? selectedCefr : undefined,
         category: languageFeatureCategory.trim() || undefined,
+        models: selectedModels,
       }),
   });
 
@@ -110,6 +115,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
       resolvedPairKey,
       cefrKey,
       languageFeatureCategory,
+      modelKey,
     ),
     enabled: languageFeatureGrammarQueriesEnabled,
     queryFn: async () =>
@@ -117,6 +123,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
         language: resolvedPairKey,
         cefr: selectedCefr.length ? selectedCefr : undefined,
         category: languageFeatureCategory.trim() || undefined,
+        models: selectedModels,
       }),
   });
 
@@ -128,6 +135,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
   const languageFeatureCefrLevels = overviewQuery.data?.cefr_levels ?? [];
   const nativeLanguages = overviewQuery.data?.native_languages ?? [];
   const learningLanguages = overviewQuery.data?.learning_languages ?? [];
+  const catalogModels = overviewQuery.data?.models ?? [];
   const languageFeatureCategories = languageFeatureDimQuery.data?.categories ?? [];
   const languageFeatureRows = useMemo(
     () => languageFeatureCountsQuery.data?.rows ?? [],
@@ -224,6 +232,8 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
     setSelectedNative,
     selectedLearning,
     setSelectedLearning,
+    selectedModels,
+    setSelectedModels,
     resolvedPairKey,
     setSelectedPairKey,
     pairSortKey,
@@ -243,6 +253,7 @@ export function useGuidesAnalytics(chartForegroundColor: string) {
     languageFeatureCefrLevels,
     nativeLanguages,
     learningLanguages,
+    catalogModels,
     languageFeatureCategories,
     languageFeatureDimLoading: languageFeatureDimQuery.isPending,
     languageFeatureCountsQuery,

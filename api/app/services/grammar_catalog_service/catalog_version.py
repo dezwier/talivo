@@ -17,6 +17,7 @@ _DATETIME_MIN = datetime(1970, 1, 1)
 __all__ = [
     "article_source_for_catalog",
     "catalog_is_latest_generation",
+    "catalog_models_for_pair",
     "ensure_user_catalog_pin",
     "latest_catalog_model_for_pair",
     "onboard_user_catalog",
@@ -45,6 +46,32 @@ def latest_catalog_model_for_pair(
     if isinstance(row, str):
         return row
     return str(row)
+
+
+def catalog_models_for_pair(
+    session: Session,
+    *,
+    native_language_code: str,
+    learning_language_code: str,
+) -> list[str]:
+    """Distinct catalog models for a pair, newest generation first."""
+    native = native_language_code.strip().lower()
+    learning = learning_language_code.strip().lower()
+    newest = func.max(GrammarCatalog.time_inserted)
+    rows = session.exec(
+        select(GrammarCatalog.model, newest)
+        .where(GrammarCatalog.native_language_code == native)
+        .where(GrammarCatalog.learning_language_code == learning)
+        .group_by(GrammarCatalog.model)
+        .order_by(newest.desc(), GrammarCatalog.model.asc())
+    ).all()
+    models: list[str] = []
+    for row in rows:
+        raw = row[0] if not isinstance(row, str) else row
+        model = str(raw or "").strip()
+        if model and model not in models:
+            models.append(model)
+    return models
 
 
 def catalog_is_latest_generation():
@@ -200,16 +227,26 @@ def onboard_user_catalog(
     user_id: int,
     native_language_code: str,
     learning_language_code: str,
+    model: str | None = None,
 ) -> UserGrammarCatalog:
-    """Pin the user to the latest catalog model and remap progress by name."""
+    """Pin the user to a catalog model (latest if omitted) and remap progress by name."""
     native = native_language_code.strip().lower()
     learning = learning_language_code.strip().lower()
-    latest = latest_catalog_model_for_pair(
+    available = catalog_models_for_pair(
         session,
         native_language_code=native,
         learning_language_code=learning,
     )
-    if latest is None:
+    if not available:
+        raise ValueError("Grammar catalog not found")
+    target = (model or "").strip()
+    if not target:
+        target = latest_catalog_model_for_pair(
+            session,
+            native_language_code=native,
+            learning_language_code=learning,
+        ) or available[0]
+    if target not in available:
         raise ValueError("Grammar catalog not found")
     pin = session.exec(
         select(UserGrammarCatalog).where(
@@ -218,18 +255,8 @@ def onboard_user_catalog(
             UserGrammarCatalog.learning_language_code == learning,
         )
     ).first()
-    other_models = list(
-        session.exec(
-            select(GrammarCatalog.model)
-            .where(GrammarCatalog.native_language_code == native)
-            .where(GrammarCatalog.learning_language_code == learning)
-            .where(GrammarCatalog.model != latest)
-            .distinct()
-        ).all()
-    )
-    for raw in other_models:
-        old_model = raw if isinstance(raw, str) else str(raw)
-        if not old_model:
+    for old_model in available:
+        if old_model == target:
             continue
         _remap_progress_by_name(
             session,
@@ -237,7 +264,7 @@ def onboard_user_catalog(
             native_language_code=native,
             learning_language_code=learning,
             old_model=old_model,
-            new_model=latest,
+            new_model=target,
         )
     now = datetime.utcnow()
     if pin is None:
@@ -245,12 +272,12 @@ def onboard_user_catalog(
             user_id=user_id,
             native_language_code=native,
             learning_language_code=learning,
-            model=latest,
+            model=target,
             time_inserted=now,
         )
         session.add(pin)
     else:
-        pin.model = latest
+        pin.model = target
         pin.time_inserted = now
         session.add(pin)
     session.flush()

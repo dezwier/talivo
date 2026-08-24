@@ -4,7 +4,7 @@ Grammar catalog endpoints for listing grammar features and fetching localized ar
 This is used by the Learn tab Grammar catalog UI.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from sqlmodel import Session
 
 from app.core.database import get_session
@@ -16,6 +16,7 @@ from app.schemas.grammar_catalog import (
     GrammarArticleReadBody,
     GrammarArticleResponse,
     GrammarCatalogListResponse,
+    GrammarCatalogOnboardBody,
     GrammarQuestionAnswerBody,
     GrammarQuestionAnswerResponse,
     GrammarReadingProgressResponse,
@@ -88,10 +89,11 @@ def get_grammar_catalog_features(
 
 @router.post("/onboard", response_model=GrammarCatalogListResponse)
 def post_grammar_catalog_onboard(
+    payload: GrammarCatalogOnboardBody = Body(default_factory=GrammarCatalogOnboardBody),
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    """Pin the current user to the latest catalog model for their language pair."""
+    """Pin the current user to a catalog model (latest if omitted) for their language pair."""
     uid = int(current_user.id) if current_user.id is not None else None
     if uid is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
@@ -106,6 +108,7 @@ def post_grammar_catalog_onboard(
             user_id=uid,
             native_language_code=native_code,
             learning_language_code=learning_code,
+            model=payload.model,
         )
     except ValueError:
         raise HTTPException(status_code=404, detail="Grammar catalog not found") from None

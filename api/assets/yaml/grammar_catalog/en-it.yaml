@@ -1,776 +1,474 @@
-phonology.intonation.information_question:
-  description: Recognising and producing the rising/interrogative contour used to ask for information in simple questions (often paired with a question mark in writing).
-  example: Scusi, dov'è l'ufficio?
+phonology.consonants.double_consonants:
+  description: Distinguishing single and double consonants, as lengthening the consonant changes the word's
+    meaning entirely.
+  example: Ho comprato una palla, non una pala.
   cefr: A1
-phonology.intonation.statement:
-  description: Recognising and producing the default declarative (statement) intonation contour for short, simple affirmations.
-  example: Va bene.
+phonology.vowels.pure_sounds:
+  description: Producing pure, unglided vowel sounds, avoiding the diphthongisation typical of English
+    vowels.
+  example: La mela è molto buona.
   cefr: A1
-phonology.segmentals.italian_phoneme_basics:
-  description: Core awareness of Italian sound categories (vowels/consonants) sufficient for intelligibility at beginner level, even with L1 interference.
-  example: Mi chiamo Paolo.
+orthography.c_and_g.hard_soft:
+  description: Recognising that 'c' and 'g' are hard before a, o, u, but soft (like 'ch' and 'j' in English)
+    before e and i. Adding an 'h' keeps them hard.
+  example: Che bella chiesa in centro.
   cefr: A1
-phonology.gemination.double_consonants_basic:
-  description: Understanding that consonant length (single vs double) is meaningful in Italian and is typically reflected in spelling (e.g., scempie vs doppie).
-  example: Ho una palla.
+orthography.digraphs.gli_gn:
+  description: Mastering the unique Italian digraphs 'gli' (similar to the 'lli' in million) and 'gn'
+    (similar to the 'ni' in onion).
+  example: La mia famiglia mangia gli gnocchi.
   cefr: A1
-orthography.graphemes.basic_spelling_system:
-  description: Basic familiarity with Italian graphemes and letter-to-sound expectations needed to read and copy simple words and phrases.
-  example: Casa, lavoro, famiglia.
+morphology.adjectives.agreement_regular:
+  description: Ensuring adjectives agree in both gender and number with the noun they modify.
+  example: Le case rosse sono belle.
   cefr: A1
-orthography.digraphs.ch_gh_hard_c_g:
-  description: Using <ch>/<gh> to keep C/G ‘hard’ before <e,i> (e.g., che, ghiro), a core spelling–pronunciation interface rule.
-  example: Che cosa cerchi?
-  cefr: A1
-orthography.digraphs.ci_gi_soft_c_g:
-  description: Using <ci>/<gi> to represent ‘soft’ C/G before <a,o,u> (e.g., ciuffo, giacca), and recognising variants before <e>.
-  example: Ho una giacca.
-  cefr: A1
-orthography.digraphs.gn_palatal_nasal:
-  description: Recognising <gn> as the spelling for the palatal nasal /ɲ/ across vowels (e.g., bagno, gnocchi).
-  example: Vado in bagno.
-  cefr: A1
-orthography.trigraphs.gli_palatal_lateral:
-  description: Recognising <gli> (and <gl> + i) as standard spelling for the palatal lateral /ʎ/ (e.g., famiglia, figlio).
-  example: Ho due figli.
-  cefr: A1
-orthography.sc_sci_sh_sound:
-  description: Recognising <sc> before <e,i> and <sci> before <a,o,u> as a standard way to spell /ʃ/ (e.g., scimmia, sciarpa).
-  example: Mi piace la sciarpa.
-  cefr: A1
-orthography.accent_marks.word_final_stress:
-  description: Recognising that written accents typically mark final stress (parole tronche) and some monosyllables (e.g., città, virtù).
-  example: Vivo in una città grande.
-  cefr: A1
-orthography.apostrophe.elision_basic:
-  description: Using the apostrophe to mark vowel elision before a vowel or h (e.g., l'amica), a core Italian orthographic convention.
-  example: L'amica di Marco è qui.
-  cefr: A1
-orthography.punctuation.basic_sentence_endings:
-  description: Using basic punctuation to signal sentence type and boundaries (., ?, !), supporting readability and question recognition.
-  example: Come stai?
-  cefr: A1
-morphology.noun.gender_and_number_core:
-  description: 'Noun inflection and agreement targets: grammatical gender (masc/fem) and number (sing/pl) as foundational morphology for Italian noun phrases.'
-  example: La casa è piccola.
-  cefr: A1
-morphology.article.definite_forms:
-  description: Using definite articles (il/lo/l’, la, i/gli, le) with common nouns and recognising their main selection contexts.
+morphology.articles.definite_basic:
+  description: Using the basic definite articles (il, la, i, le) which must agree in gender and number
+    with the noun, unlike the invariable English 'the'.
   example: Il libro è sul tavolo.
   cefr: A1
-morphology.article.indefinite_forms:
-  description: Using indefinite articles (un/uno/un’, una) to introduce non-specific referents.
-  example: Ho un problema.
+morphology.articles.definite_special:
+  description: Selecting the special definite articles (lo, gli, l') required before vowels, s+consonant,
+    z, and certain other clusters.
+  example: Lo studente legge l'orologio.
   cefr: A1
-morphology.adjective.agreement_basic:
-  description: Adjective agreement with the noun in gender and number in simple noun phrases.
-  example: Ho due sorelle simpatiche.
+morphology.articles.indefinite:
+  description: Choosing the correct indefinite article (un, uno, una, un') based on the noun's gender
+    and starting letters.
+  example: Ho un cane e un'amica.
   cefr: A1
-morphology.adjective.position_basic:
-  description: Basic awareness that many adjectives can appear before or after the noun, with common beginner patterns.
-  example: Una bella giornata.
+morphology.nouns.gender_number_regular:
+  description: Categorising nouns into masculine (-o/-i) and feminine (-a/-e) forms, a concept absent
+    in English.
+  example: Il gatto nero e la gatta bianca.
   cefr: A1
-morphology.determiners.possessives_basic:
-  description: Using possessives (mio/tuo/suo/nostro/vostro/loro) with agreement to the possessed noun, typically with article (il mio libro).
-  example: Questa è la mia casa.
+morphology.prepositions.articulated_in_a:
+  description: Combining the prepositions 'in' and 'a' with definite articles to form single words (nel,
+    al, alla, etc.).
+  example: Vado al supermercato nel pomeriggio.
   cefr: A1
-morphology.determiners.demonstratives_basic:
-  description: Using demonstratives (questo/quello) to anchor reference deictically (this/that) in simple contexts.
-  example: Questa macchina è nuova.
+morphology.verbs.essere_avere:
+  description: Memorising the highly irregular but essential verbs 'essere' (to be) and 'avere' (to have).
+  example: Io sono stanco ma ho tempo.
   cefr: A1
-morphology.pronoun.personal_subject:
-  description: 'Personal subject pronouns (io, tu, lui/lei, noi, voi, loro): forms and basic use, including optionality due to pro-drop.'
-  example: Io sono stanco.
+morphology.verbs.present_regular_are:
+  description: Conjugating regular verbs ending in -are in the present tense.
+  example: Noi parliamo italiano.
   cefr: A1
-morphology.pronoun.personal_object_tonic:
-  description: Strong/tonic object pronouns (me, te, lui, lei, noi, voi, loro) used after prepositions and for emphasis.
-  example: Con me va bene.
+morphology.verbs.present_regular_ere_ire:
+  description: Conjugating regular verbs ending in -ere and -ire, including those that insert -isc-.
+  example: Lui capisce tutto quando legge.
   cefr: A1
-morphology.pronoun.clitic_objects_fixed_chunks:
-  description: High-frequency fixed chunks with clitic object pronouns (e.g., lo so, mi piace) without full productive control yet.
-  example: Lo so.
+syntax.adjectives.post_nominal_placement:
+  description: Placing descriptive adjectives after the noun, contrary to standard English word order.
+  example: Bevo un tè caldo.
   cefr: A1
-morphology.quantifiers.basic_quantity_words:
-  description: Core quantity expressions (poco, molto, tutto, niente) used as quantifiers in everyday talk.
-  example: Ho poco tempo.
+syntax.negation.basic_non:
+  description: Forming negative sentences by placing 'non' directly before the verb, without needing an
+    auxiliary like English 'do not'.
+  example: Non mangio la carne.
   cefr: A1
-morphology.verb.conjugation_classes_are_ere_ire:
-  description: Recognising the three main Italian conjugation classes (-are, -ere, -ire) as a foundation for present-tense patterns.
-  example: Parlo, prendo, dormo.
+syntax.pronouns.subject_omission:
+  description: Omitting subject pronouns (pro-drop) because the verb ending already indicates who is performing
+    the action.
+  example: Vado al cinema stasera.
   cefr: A1
-morphology.verb.present_indicative_regular:
-  description: Present indicative of regular verbs for stating facts, routines, and immediate intentions.
-  example: Lavoro a Bruxelles.
+lexicon_semantics.expressions.avere_feelings:
+  description: Using 'avere' (to have) instead of 'essere' (to be) for physical states like age, hunger,
+    thirst, and cold.
+  example: Ho vent'anni e ho molta fame.
   cefr: A1
-morphology.verb.present_indicative_high_frequency_irregulars:
-  description: High-frequency irregular present forms (essere, avere, fare, andare, stare, dare, dire) crucial for beginners.
-  example: Ho fame e vado a casa.
+lexicon_semantics.verbs.piacere_basic:
+  description: Expressing likes using 'piacere', which functions backwards for English speakers (the thing
+    liked is the subject).
+  example: Mi piace la pizza.
   cefr: A1
-morphology.verb.modal_verbs_basic:
-  description: Using modals (dovere, potere, volere) to express obligation, ability/permission, and desire, commonly with an infinitive.
-  example: Posso entrare?
+pragmatics.formality.tu_vs_lei:
+  description: Distinguishing between the informal 'tu' and the formal 'Lei' (capitalised, taking 3rd
+    person singular verbs) when addressing someone.
+  example: Scusi, Lei sa dov'è la stazione?
   cefr: A1
-morphology.verb.infinitive_after_modals:
-  description: Infinitive complements after modal verbs (voglio andare, devo lavorare) as a core verb-combination pattern.
-  example: Devo studiare.
+discourse.greetings.contextual_use:
+  description: Selecting appropriate greetings based on time of day and formality, avoiding 'ciao' in
+    formal settings.
+  example: Buongiorno, signor Rossi.
   cefr: A1
-morphology.verb.imperative.tu_affirmative:
-  description: Second-person singular (tu) imperative for simple instructions and requests (e.g., apri, vieni), common in daily interaction.
-  example: Apri la porta.
-  cefr: A1
-morphology.verb.past_compound.passato_prossimo_intro:
-  description: Initial ability to refer to completed past events with passato prossimo, often in formulaic or high-frequency patterns.
-  example: Ho perso l'autobus.
-  cefr: A1
-syntax.pro_drop.subject_omission:
-  description: 'Italian as a pro-drop language: subject pronouns are often omitted when verbal morphology provides person/number.'
-  example: Vado a casa.
-  cefr: A1
-syntax.negation.non_simple:
-  description: Clause negation with non placed before the finite verb (basic sentential negation).
-  example: Non capisco.
-  cefr: A1
-syntax.copular_predication.essere:
-  description: Copular sentences with essere for identification and properties (X è Y / X è aggettivo).
-  example: Lei è mia sorella.
-  cefr: A1
-syntax.existential.ci_essere:
-  description: Existential ‘there is/are’ with esserci (c’è / ci sono) to introduce entities in a place/situation.
-  example: C'è qualcuno in casa?
-  cefr: A1
-syntax.questions.direct_yes_no:
-  description: Direct polar (yes/no) questions, relying on intonation in speech and a question mark in writing.
-  example: Hai tempo?
-  cefr: A1
-syntax.questions.direct_wh:
-  description: Direct wh-questions with interrogative words (chi, che cosa, dove, quando, quanto, perché, come).
-  example: Quanto costa?
-  cefr: A1
-syntax.prepositions.simple_high_frequency:
-  description: High-frequency simple prepositions (a, in, di, con, per, su) in basic spatial/temporal and relational uses.
-  example: Vado a scuola in metro.
-  cefr: A1
-syntax.coordination.basic_conjunctions:
-  description: Basic coordination with e/ma/o to join short clauses and phrases.
-  example: Vengo, ma sono in ritardo.
-  cefr: A1
-lexicon_semantics.time_expressions.core_deictics:
-  description: Core temporal deictics (oggi, ieri, domani, adesso/ora) for locating events around the speech time.
-  example: Domani lavoro.
-  cefr: A1
-lexicon_semantics.valency.piacere_dative_experiencer:
-  description: Dative experiencer construction with piacere (mi piace X) where the experiencer is an indirect object rather than the grammatical subject.
-  example: La pizza mi piace.
-  cefr: A1
-pragmatics.greetings.opening_and_closing:
-  description: Routine greetings and leave-takings for everyday encounters (formal/informal basics).
-  example: Buongiorno, arrivederci.
-  cefr: A1
-pragmatics.self_introduction.basic_formulas:
-  description: Formulaic self-introduction and personal data exchange (name, origin, age) in simple interaction.
-  example: Mi chiamo Sara, sono inglese.
-  cefr: A1
-pragmatics.requesting_information.basic:
-  description: Simple information requests in everyday contexts (where, what, how much), including attention-getters like scusi.
-  example: Scusi, dov'è la stazione?
-  cefr: A1
-pragmatics.thanking_and_responding:
-  description: Thanking and basic responses (grazie / prego) as high-frequency politeness routines.
-  example: Grazie mille! Prego.
-  cefr: A1
-pragmatics.apologies_and_attention_getters:
-  description: Basic apologies and attention-getting (scusi/scusa) in short face-management moves.
-  example: Scusi, mi dispiace.
-  cefr: A1
-pragmatics.asking_for_clarification.repetition:
-  description: Repair/clarification strategies (Come? Non ho capito. Può ripetere?) to manage breakdowns.
-  example: Può ripetere, per favore?
-  cefr: A1
-discourse.turn_taking.basic_contact_management:
-  description: Opening/maintaining/closing brief contacts, including telephone-style openings and minimal turn-taking cues.
-  example: Pronto? A presto.
-  cefr: A1
-discourse.reference_tracking.basic_pronouns:
-  description: Using simple pronouns to maintain reference to people/things already introduced, supporting basic cohesion.
-  example: Marco è qui. Lui è stanco.
-  cefr: A1
-discourse.basic_thematic_continuity:
-  description: Keeping to a single topic in very short exchanges and linking utterances loosely by adjacency.
-  example: Io lavoro qui. E tu?
-  cefr: A1
-phonology.word_stress.recognition_and_spelling_support:
-  description: Recognising stress placement as a cue for meaning and spelling (especially where stress contrasts exist or affects accent marking).
-  example: Perché? / Il perché.
+phonology.intonation.questions:
+  description: Using rising intonation to form yes/no questions, as Italian does not use inverted word
+    order or auxiliary verbs for this.
+  example: Vieni alla festa stasera?
   cefr: A2
-phonology.intonation.request_vs_statement_control:
-  description: More reliable use of intonation to signal communicative actions (requesting information vs stating), reducing reliance on explicit interlocutor help.
-  example: Mi può aiutare?
+morphology.adjectives.possessive:
+  description: Using possessive adjectives, which in Italian must agree with the object possessed and
+    usually require a definite article.
+  example: La mia macchina è nuova.
   cefr: A2
-phonology.gemination.production_accuracy:
-  description: Improving production and perception of single vs double consonants in frequent words, reducing risk of misunderstanding.
-  example: Voglio una penna, non una pena.
+morphology.nouns.irregular_e_i:
+  description: Identifying nouns that end in -e in the singular and -i in the plural, which can be either
+    masculine or feminine.
+  example: Il fiore è bello, la notte è scura.
   cefr: A2
-orthography.accent_type.acute_vs_grave_on_e_o:
-  description: Understanding the norm distinction between acute and grave on e/o (e.g., perché vs caffè), even if many writers do not mark it consistently.
-  example: Perché sì, ma caffè no.
+morphology.prepositions.articulated_di_da:
+  description: Forming articulated prepositions with 'di' (del, della) and 'da' (dal, dalla).
+  example: Vengo dal cinema con il fratello del mio amico.
   cefr: A2
-orthography.homograph_accents.si_sì_e_è_ne_né:
-  description: Using/recognising diacritics to disambiguate frequent forms (e/è, si/sì, ne/né, se/sé, da/dà).
-  example: Sì, è vero.
+morphology.pronouns.direct_object:
+  description: Using direct object pronouns (lo, la, li, le) to replace nouns and avoid repetition.
+  example: Il libro? Lo leggo domani.
   cefr: A2
-orthography.apostrophe.common_forms:
-  description: Producing common apostrophe forms in everyday writing (un’amica, c’è, ce l’ho, un po’).
-  example: C'è un po' di pane.
+morphology.pronouns.indirect_object:
+  description: Using indirect object pronouns (mi, ti, gli, le, ci, vi, gli) for 'to/for someone'.
+  example: Gli parlo domani.
   cefr: A2
-morphology.prepositions.articulated_forms:
-  description: Articulated prepositions (di+il=del, a+la=alla, in+lo=nello, etc.) as a core morphophonological fusion in Italian.
-  example: Vado al mercato.
+morphology.verbs.imperfetto_regular:
+  description: Conjugating verbs in the imperfect tense to describe ongoing past actions, habits, and
+    descriptions.
+  example: Da bambino giocavo sempre in giardino.
   cefr: A2
-morphology.article.partitive_del:
-  description: Partitive article (del/della/dei/degli/delle) for ‘some’ with mass/plural nouns, and basic distribution.
-  example: Vorrei del formaggio.
+morphology.verbs.passato_prossimo_avere:
+  description: Forming the recent past tense using 'avere' and the past participle.
+  example: Ho mangiato una mela.
   cefr: A2
-morphology.pronoun.object_clitic.direct_basic:
-  description: Direct-object clitic pronouns (lo, la, li, le) in simple clauses.
-  example: Lo vedo.
+morphology.verbs.passato_prossimo_essere:
+  description: Using 'essere' as the auxiliary for verbs of motion and state in the past tense, requiring
+    the past participle to agree with the subject.
+  example: Maria è andata a Roma.
   cefr: A2
-morphology.pronoun.object_clitic.indirect_basic:
-  description: Indirect-object clitic pronouns (mi, ti, gli/le, ci, vi) for recipients/experiencers in high-frequency patterns.
-  example: Mi dice il prezzo?
+morphology.verbs.reflexive_present:
+  description: Conjugating reflexive verbs, which require a reflexive pronoun before the verb.
+  example: Mi sveglio alle sette ogni mattina.
   cefr: A2
-morphology.pronoun.reflexive_basic:
-  description: Reflexive clitic si (and mi/ti/ci/vi) with everyday reflexive verbs (lavarsi, chiamarsi) for routine actions.
-  example: Mi sveglio presto.
+morphology.verbs.stare_gerund:
+  description: Forming the present continuous using 'stare' + gerund to emphasise an action happening
+    right now.
+  example: Sto mangiando, ti chiamo dopo.
   cefr: A2
-morphology.verb.passato_prossimo.productive:
-  description: Productive passato prossimo formation for completed past events, using present of auxiliary + past participle.
-  example: Ho mangiato alle due.
+syntax.adverbs.frequency_placement:
+  description: Placing adverbs of frequency (sempre, mai, spesso) correctly, usually after the verb.
+  example: Non vado mai in palestra.
   cefr: A2
-morphology.verb.auxiliary_selection.basic_essere_avere:
-  description: Basic selection of essere vs avere in compound tenses, especially with common motion/change-of-state verbs and reflexives.
-  example: Sono andato a casa.
+syntax.possessives.family_members:
+  description: Dropping the definite article before possessives when referring to singular, unmodified
+    family members.
+  example: Mio padre lavora in banca.
   cefr: A2
-morphology.verb.past_participle_agreement_with_essere:
-  description: Agreement of the past participle with the subject when the auxiliary is essere (gender/number).
-  example: Siamo arrivati tardi.
+syntax.pronouns.direct_object_placement:
+  description: Placing direct object pronouns immediately before the conjugated verb, unlike English where
+    they follow the verb.
+  example: Non la vedo da ieri.
   cefr: A2
-morphology.verb.imperfetto.basic_uses:
-  description: Imperfetto for background, habitual past, and ongoing past states/actions; contrast begins with passato prossimo.
-  example: Da bambino giocavo qui.
+syntax.tense_usage.passato_vs_imperfetto:
+  description: Choosing between the passato prossimo (completed events) and the imperfetto (background,
+    habits), a major hurdle for English speakers.
+  example: Mentre guardavo la TV, è squillato il telefono.
   cefr: A2
-morphology.verb.progressive.stare_gerundio:
-  description: Periphrastic progressive with stare + gerundio (sto lavorando) to foreground an ongoing action.
-  example: Sto studiando.
+lexicon_semantics.false_friends.basic:
+  description: Recognising common false friends that mislead English speakers, such as 'camera' (bedroom)
+    and 'fattoria' (farm).
+  example: Dormo nella mia camera.
   cefr: A2
-morphology.verb.near_future.andare_a_infinitive:
-  description: Near-future periphrasis with andare (a) + infinitive for planned immediate actions (vado a comprare...).
-  example: Vado a comprare il pane.
+lexicon_semantics.verbs.sapere_vs_conoscere:
+  description: Distinguishing between 'sapere' (to know a fact/how to do something) and 'conoscere' (to
+    be acquainted with a person/place).
+  example: So cucinare, ma non conosco quel ristorante.
   cefr: A2
-morphology.verb.conditional_polite_formula:
-  description: Conditional used in fixed polite-request formulas (vorrei...) before full conditional mastery.
-  example: Vorrei un caffè.
+lexicon_semantics.verbs.stare_vs_essere:
+  description: Differentiating 'stare' (health, exact location, continuous actions) from 'essere' (identity,
+    origin, general location).
+  example: Come stai? Io sono italiano.
   cefr: A2
-morphology.verb.imperative.polite_lei_basic:
-  description: Basic polite directives with Lei forms in high-frequency situations (e.g., vada, venga), often as set phrases.
-  example: Mi scusi, venga qui.
+pragmatics.politeness.vorrei:
+  description: Using 'vorrei' (I would like) instead of 'voglio' (I want) to make polite requests.
+  example: Vorrei un caffè, per favore.
   cefr: A2
-morphology.adjectives.comparative_basic:
-  description: Basic comparative structures (più/meno ... di/che) for simple comparisons.
-  example: Questo è più caro di quello.
+discourse.connectors.basic:
+  description: Linking simple sentences using basic conjunctions like ma (but), però (however), quindi
+    (therefore), and perché (because).
+  example: Sono stanco, quindi vado a letto.
   cefr: A2
-syntax.clitic_placement.proclitic_basic:
-  description: Default placement of clitic pronouns before the finite verb in simple clauses.
-  example: Mi chiama domani.
-  cefr: A2
-syntax.negation.negative_concord_intro:
-  description: 'Negative concord: combining non with negative words (niente, mai, nessuno) without yielding logical double negation.'
-  example: Non ho visto nessuno.
-  cefr: A2
-syntax.subordination.causal_perche:
-  description: Using perché to express explicit causality in simple subordinate clauses.
-  example: Sono in ritardo perché ho perso il treno.
-  cefr: A2
-syntax.subordination.temporal_quando_mentre:
-  description: Temporal subordination with quando/mentre for sequencing and simultaneity in straightforward clauses.
-  example: Quando torno, ti chiamo.
-  cefr: A2
-syntax.subordination.conditional_real_se:
-  description: Real/likely conditionals introduced by se in routine predictions and plans.
-  example: Se piove, non vengo.
-  cefr: A2
-syntax.relative_clause.che_basic:
-  description: Basic relative clause use of che to identify/describe a noun (il ragazzo che...).
-  example: È il libro che cerco.
-  cefr: A2
-syntax.impersonal.weather_and_zero_valency:
-  description: Impersonal/zero-argument constructions, especially meteorological verbs (piove, fa caldo) used in everyday talk.
-  example: Oggi fa freddo.
-  cefr: A2
-lexicon_semantics.aspect.passato_prossimo_vs_imperfetto_intro:
-  description: Beginner control of the aspectual contrast between passato prossimo (bounded/completed) and imperfetto (ongoing/habitual/background).
-  example: Ieri ho studiato; da piccolo studiavo poco.
-  cefr: A2
-lexicon_semantics.spatial_deixis_and_prepositions:
-  description: Core place expressions and deictics (qui/lì; davanti a, dietro a, vicino a) for locating entities in space.
-  example: La farmacia è davanti alla stazione.
-  cefr: A2
-pragmatics.giving_directions.basic:
-  description: Giving/understanding simple directions using imperatives, prepositions, and landmarks.
-  example: Vai a destra e poi dritto.
-  cefr: A2
-pragmatics.describing_people_objects_places_basic:
-  description: Simple descriptions of people/objects/places using basic noun phrases, adjectives, and esserci/essere.
-  example: La mia casa è piccola ma luminosa.
-  cefr: A2
-pragmatics.expressing_preferences_and_tastes:
-  description: Expressing likes/dislikes and simple evaluations (mi piace, non mi piace, è buono/brutto).
-  example: La carne non mi piace.
-  cefr: A2
-pragmatics.expressing_desire_and_intentions:
-  description: Stating wishes/intentions using volere and early conditional politeness (vorrei...).
-  example: Vorrei trovare un lavoro.
-  cefr: A2
-pragmatics.asking_permission_and_granting:
-  description: Permission routines (posso...? va bene / no) with modals and imperatives in daily contexts.
-  example: Posso uscire prima?
-  cefr: A2
-pragmatics.giving_instructions_commands_prohibitions:
-  description: Directives (do this / don’t do that) via imperatives and negation, common in practical situations.
-  example: Non andare via!
-  cefr: A2
-pragmatics.time_and_date_scheduling:
-  description: Asking/telling time and dates and making simple arrangements (che ora è?, domani alle...).
-  example: Che ora è? Sono le sette.
-  cefr: A2
-discourse.sequence_markers.prima_poi_dopo:
-  description: Ordering events with basic sequencing markers (prima, poi, dopo) for short narratives and instructions.
-  example: Prima mangio, poi esco.
-  cefr: A2
-discourse.short_messages.basic_sms_email:
-  description: Short written interaction (very brief emails/sms) with simple sentence linking and routine openings/closings.
-  example: Ciao, arrivo tra dieci minuti. A dopo!
-  cefr: A2
-discourse.simple_narration.past_personal_events:
-  description: Telling brief personal past events with basic temporal anchoring and minimal elaboration.
-  example: Ieri sono arrivato tardi.
-  cefr: A2
-phonology.intonation.confirmation_and_disagreement:
-  description: Controlling intonation contours used for confirmation, affirmation, and signalling disagreement in interaction.
-  example: Davvero? No, non è così.
+phonology.elision.vowel_dropping:
+  description: Recognising and producing elision (dropping the final vowel before another vowel) with
+    articles and pronouns.
+  example: C'è un'amica che ti aspetta.
   cefr: B1
-phonology.prosodic_chunking.pause_groups:
-  description: Using pauses to indicate ‘sense groups’ (units of meaning), improving comprehensibility in longer utterances.
-  example: Prima di venire in Italia, studiavo all'università.
+morphology.adjectives.comparative_superlative:
+  description: Forming comparatives (più... di/che) and relative superlatives (il più...).
+  example: Marco è più alto di Luca, è il più alto della classe.
   cefr: B1
-orthography.punctuation.baseline_control:
-  description: Orthography and punctuation sufficiently accurate to remain readable (basic comma/period/question usage) in short texts.
-  example: Quando arrivi, chiamami.
+morphology.adjectives.irregular_comparatives:
+  description: Using irregular comparative and superlative forms like migliore, peggiore, maggiore, minore.
+  example: Questo vino è migliore di quello.
   cefr: B1
-morphology.pronoun.clitic_ne_fixed_expressions:
-  description: Using ne in fixed or semi-fixed expressions (e.g., me ne vado) without full range mastery.
-  example: Me ne vado.
+morphology.pronouns.ci_location:
+  description: Using the particle 'ci' to replace a location previously mentioned (meaning 'there').
+  example: A Roma? Ci vado domani.
   cefr: B1
-morphology.pronoun.clitic_clusters.basic:
-  description: Basic clitic combinations (me lo, te la, glielo) and their fixed ordering in common patterns.
-  example: Te lo dico domani.
+morphology.pronouns.ne_partitive:
+  description: Using the particle 'ne' to mean 'of it/of them', especially when specifying quantities.
+  example: Quanti caffè bevi? Ne bevo tre.
   cefr: B1
-morphology.verb.futuro_semplice_core:
-  description: Future simple for plans and predictions, including modal nuances in context.
-  example: Domani partirò.
+morphology.verbs.condizionale_presente:
+  description: Forming the present conditional to express wishes, polite requests, or hypothetical situations.
+  example: Mangerei una pizza volentieri.
   cefr: B1
-morphology.verb.conditional_simple_core:
-  description: Conditional simple to express polite requests, hypotheses, and reported/uncertain information (beyond set phrases).
-  example: Mi daresti una mano?
+morphology.verbs.congiuntivo_presente:
+  description: Conjugating verbs in the present subjunctive, a mood heavily used in Italian but rare in
+    English.
+  example: Penso che lui sia a casa.
   cefr: B1
-morphology.verb.trapassato_prossimo_pluperfect:
-  description: Trapassato prossimo to express anteriority relative to a past reference point (had done).
-  example: Ero già uscito quando mi hai chiamato.
+morphology.verbs.futuro_semplice:
+  description: Conjugating verbs in the future tense, noting the vowel change in -are verbs (parlerò).
+  example: L'anno prossimo andrò in Italia.
   cefr: B1
-morphology.adjective.superlative_absolute:
-  description: Absolute superlative (bellissimo, carissimo) for intensified evaluation.
-  example: È una giornata bellissima!
+morphology.verbs.imperativo_direct:
+  description: Forming informal commands (tu, noi, voi), noting the irregular -a ending for -are verbs
+    in the 'tu' form.
+  example: Mangia tutto e non parlare!
   cefr: B1
-morphology.conjunctions.high_frequency_subordinators:
-  description: High-frequency conjunctions for coordination and basic subordination (ma, invece, quando, mentre, perché).
-  example: Resto a casa perché piove.
+syntax.clauses.subjunctive_opinion:
+  description: Triggering the subjunctive mood after verbs expressing opinion, belief, or thought (credere,
+    pensare, ritenere).
+  example: Credo che Maria parli bene l'inglese.
   cefr: B1
-syntax.sentence_types.exclamatives:
-  description: Exclamative sentences expressing surprise/evaluation (Quanto è caro!, Come è bella!).
-  example: Quanto è caro!
+syntax.pronouns.double_object:
+  description: Combining indirect and direct object pronouns into a single cluster (e.g., glielo, me la)
+    before the verb.
+  example: Il libro? Glielo do domani.
   cefr: B1
-syntax.sentence_types.impersonal_zero_valency:
-  description: Impersonal structures with zero-valency verbs and weather expressions used productively.
-  example: Fa caldo.
+syntax.pronouns.imperative_attachment:
+  description: Attaching object pronouns to the end of affirmative imperatives, but placing them before
+    negative imperatives.
+  example: Fallo subito, ma non dirlo a nessuno.
   cefr: B1
-syntax.word_order.postverbal_subject_basic:
-  description: Post-verbal subjects in certain contexts (often presentational/new information), as a marked-but-common word order option.
-  example: È stato lui.
+syntax.relative_pronouns.che_vs_cui:
+  description: Distinguishing between 'che' (who/whom/that) as subject/direct object, and 'cui' used after
+    prepositions.
+  example: L'amico di cui ti parlavo è qui.
   cefr: B1
-syntax.coordination.asyndetic_vs_syndetic:
-  description: Coordinating clauses with or without conjunctions (juxtaposition vs e/ma), enabling longer utterances.
-  example: Io cucino, tu guardi la TV.
+syntax.tense_usage.future_for_probability:
+  description: Using the future tense to express probability, doubt, or guesses in the present, a usage
+    unfamiliar to English speakers.
+  example: Che ore sono? Saranno le tre.
   cefr: B1
-syntax.reported_speech.direct:
-  description: Direct speech reporting using reporting verbs and appropriate segmentation (often with punctuation/quotes in writing).
-  example: 'Ha detto: Vengo alle tre.'
+lexicon_semantics.false_friends.intermediate:
+  description: Navigating intermediate false friends like 'attualmente' (currently, not actually) and
+    'educazione' (politeness, not just schooling).
+  example: Attualmente vivo a Milano.
   cefr: B1
-syntax.reported_speech.indirect_basic:
-  description: Indirect speech with che (Ha detto che...), including basic tense adjustments where needed.
-  example: Luis ha detto che domani non può venire.
+lexicon_semantics.verbs.mancare:
+  description: Using 'mancare' to express 'to miss', which structures the sentence so the missed person/thing
+    is the subject.
+  example: Mi mancano i miei amici.
   cefr: B1
-syntax.subordination.causal_temporal_explicit:
-  description: Using explicit causal/temporal subordinates to connect events and reasons in longer sentences.
-  example: Vado via perché ho finito.
+pragmatics.formality.imperativo_formale:
+  description: Using the present subjunctive to give formal commands (Lei/Loro).
+  example: Prenda questa medicina, signora.
   cefr: B1
-syntax.subordination.final_implicit_infinitive:
-  description: Purpose/final meaning with implicit (non-finite) clauses (e.g., per + infinitive) to express goals.
-  example: Vado in farmacia per comprare le medicine.
+discourse.fillers.allora_cioe:
+  description: Employing common conversational fillers like 'allora' (so/then) and 'cioè' (that is/I mean)
+    to structure speech naturally.
+  example: Allora, cioè, non so cosa dire.
   cefr: B1
-syntax.questions.indirect_interrogatives:
-  description: Indirect questions embedded under verbs/nouns/adjectives (Mi chiedo..., Non so se...).
-  example: Non so dove sia.
-  cefr: B1
-syntax.negation.multiple_negation_system:
-  description: Systematic negative concord, including placement and acceptability of multiple negative elements in one clause.
-  example: Non ho mai detto niente.
-  cefr: B1
-lexicon_semantics.register.signs_and_notices:
-  description: Understanding routine formal/bureaucratic phrasing in public notices (vietato, si prega di...).
-  example: È severamente vietato fumare.
-  cefr: B1
-lexicon_semantics.discourse_connectors.basic_argumentation:
-  description: Using basic connectors to express relations in talk/text (poi, allora, quindi, però) as a step toward organised discourse.
-  example: Non posso; quindi resto a casa.
-  cefr: B1
-pragmatics.formal_thanking_short_text:
-  description: Thanking formally in short written messages (email/sms) with appropriate tone.
-  example: Grazie per la bella serata.
-  cefr: B1
-pragmatics.obligations_and_prohibitions:
-  description: Expressing/understanding obligations and prohibitions in routine institutional contexts.
-  example: Si prega di gettare i rifiuti negli appositi contenitori.
-  cefr: B1
-pragmatics.summarising_and_recounting:
-  description: Giving a brief informal summary of a story/film/text, typically with simple sequencing and focus on key events.
-  example: C'è una ragazza che... poi... alla fine...
-  cefr: B1
-discourse.cohesion.pronouns_as_reference_devices:
-  description: Using pronouns (including clitics) to maintain referential continuity and avoid repetition, supporting text cohesion.
-  example: Ho visto Maria e le ho parlato.
-  cefr: B1
-discourse.temporal_relations.narrative_ordering:
-  description: Expressing anteriority/posteriority/contemporaneity (prima, dopo, mentre) to organise narrative time.
-  example: Mentre lavoravo, mi hai chiamato.
-  cefr: B1
-discourse.text_types.forms_and_short_applications:
-  description: Handling brief form-filling tasks and short standard text types (simple requests, basic applications) with predictable structure.
-  example: 'Nome: Marco. Indirizzo: Via Roma 10.'
-  cefr: B1
-phonology.sandhi.raddoppiamento_sintattico:
-  description: Syntactic gemination (raddoppiamento sintattico) as connected-speech sandhi in many varieties, affecting pronunciation across word boundaries.
-  example: A casa (pron. spesso con geminazione iniziale).
+orthography.accents.meaning_differentiation:
+  description: Recognising how written accents distinguish entirely different words (e/è, da/dà, la/là,
+    si/sì).
+  example: Sì, lui mi dà la chiave che è là.
   cefr: B2
-phonology.sibilants.s_voicing_variation_awareness:
-  description: Awareness of /s/ vs /z/ distribution and regional variation (especially intervocalic s), supporting listening and pronunciation choices.
-  example: Casa, rosa.
+morphology.adverbs.mente_formation:
+  description: Forming adverbs by adding '-mente' to the feminine singular form of an adjective.
+  example: Ha risposto onestamente alla domanda.
   cefr: B2
-orthography.elision_and_apostrophe_mastery:
-  description: Accurate use of apostrophe for elision (and recognising contexts where it is not used), including articles and common contractions.
-  example: L'albero è alto.
+morphology.pronouns.relative_il_quale:
+  description: Using the variable relative pronoun 'il quale' (and its forms) for clarity in complex sentences
+    or formal writing.
+  example: Ho incontrato la sorella di Marco, la quale vive a Parigi.
   cefr: B2
-orthography.troncamento_vs_elisione:
-  description: Distinguishing troncamento (no apostrophe) from elisione (apostrophe) in standard orthography (e.g., qual è).
-  example: Qual è il problema?
+morphology.verbs.congiuntivo_imperfetto:
+  description: Forming the imperfect subjunctive, characterised by the double 's' in its endings.
+  example: Volevo che tu venissi alla festa.
   cefr: B2
-orthography.apostrophe_vs_accent_in_imperatives:
-  description: Using apostrophe in clipped imperatives (fa’, va’, sta’, da’) and avoiding confusion with accented forms (e.g., dà).
-  example: Va’ pure!
+morphology.verbs.passato_remoto_recognition:
+  description: Recognising the forms of the passato remoto (historical past), essential for reading Italian
+    literature and history.
+  example: Dante nacque a Firenze nel 1265.
   cefr: B2
-orthography.punctuation.semicolon_usage:
-  description: Using the semicolon as an intermediate boundary in longer sentences, especially in formal/edited writing.
-  example: Sono stanco; domani riposo.
+morphology.verbs.trapassato_prossimo:
+  description: Forming the past perfect (pluperfect) to describe an action completed before another past
+    action.
+  example: Quando sono arrivato, il treno era già partito.
   cefr: B2
-orthography.accent_marks.norms_and_conventions:
-  description: Applying standard rules for accent placement (especially on tronche and certain monosyllables) and understanding common conventions.
-  example: Però, già, sì, né.
+syntax.clauses.subjunctive_emotion_doubt:
+  description: Using the subjunctive after verbs expressing emotion, doubt, fear, or hope.
+  example: Spero che il tempo sia bello domani.
   cefr: B2
-morphology.noun.derivational_suffixes_productive:
-  description: Using and recognising productive derivational suffixes to form new nouns (e.g., agent nouns, abstracts), a key word-formation pathway.
-  example: Lavoratore, elettricista.
+syntax.clauses.subjunctive_impersonal:
+  description: Triggering the subjunctive after impersonal expressions (è importante che, bisogna che).
+  example: È necessario che tu studi di più.
   cefr: B2
-morphology.noun.alteratives_diminutive_augmentative_pejorative:
-  description: Alterative morphology (diminutives/augmentatives/pejoratives/affective) as meaning-shading without category change.
-  example: Un cagnolino bellissimo.
+syntax.conditionals.periodo_ipotetico_2:
+  description: Constructing Type 2 conditional sentences (unlikely/hypothetical present) using 'se' +
+    imperfect subjunctive + present conditional.
+  example: Se avessi soldi, comprerei una Ferrari.
   cefr: B2
-morphology.adjective.degrees_comparative_superlative_irregular:
-  description: Comparatives and superlatives, including irregular patterns (buono/cattivo/grande/piccolo) and their common uses.
-  example: Questo è il migliore di tutti.
-  cefr: B2
-morphology.verb.passato_remoto_receptive:
-  description: Receptive competence with passato remoto (especially in reading/listening), even if not used productively in everyday speech.
-  example: Ieri lesse il giornale.
-  cefr: B2
-morphology.verb.future_anterior:
-  description: Future perfect (futuro anteriore) for anteriority relative to a future point and for conjecture in some uses.
-  example: Quando avrai finito, chiamami.
-  cefr: B2
-morphology.verb.subjunctive_system_overview:
-  description: Subjunctive (congiuntivo) as a mood system with present/imperfect and compound tenses, and its core functions in subordination.
-  example: Penso che venga.
-  cefr: B2
-morphology.verb.conditional_courtesy:
-  description: Conditional for politeness/mitigation (condizionale di cortesia) in requests and interaction.
-  example: Mi darebbe una mano?
-  cefr: B2
-morphology.verb.conditional_journalistic:
-  description: Journalistic/reportive conditional to mark unverified information (condizionale giornalistico).
-  example: Il Governo starebbe per cadere.
-  cefr: B2
-morphology.verb.conditional_uncertainty:
-  description: Conditional expressing uncertainty/probability (often in reporting or conjecture), distinct from politeness.
-  example: Sarebbero cinque le ore di straordinario.
-  cefr: B2
-morphology.verb.indicative_instead_of_subjunctive_informal:
-  description: Register-sensitive alternation where indicative may appear in place of subjunctive in informal spoken Italian.
-  example: Penso che viene.
-  cefr: B2
-morphology.verb.aspect_and_narration_choices:
-  description: Managing tense/aspect choices in narration (presente, imperfetto, passato prossimo, presente storico) to structure foreground/background.
-  example: E lui arriva e mi dice tutto.
-  cefr: B2
-morphology.verb.fraseologici_aspectual_periphrases:
-  description: Aspectual ‘verbi fraseologici’ (mettersi, cominciare, continuare, finire, stare...) + non-finite verb to express phase/modality of events.
-  example: Ha cominciato a piovere.
-  cefr: B2
-morphology.verb.causative_fare_lasciare:
-  description: Causative constructions with fare/lasciare + infinitive for ‘make/let someone do’.
-  example: Mi ha fatto aspettare.
-  cefr: B2
-morphology.pronoun.ne_functions_partitive_and_argumental:
-  description: 'Core functions of ne: partitive (ne prendo un chilo), pronominal ‘di ciò/di lui’, and idiomatic intensifying uses in pronominal verbs.'
-  example: Ne prendo un chilo.
-  cefr: B2
-morphology.pronoun.ci_functions_locative_and_clitic:
-  description: 'Core functions of ci: 1PL object/indirect object, locative ‘there/here’, and uses in pronominal/impersonal constructions.'
-  example: Ci vado spesso.
-  cefr: B2
-morphology.pronoun.si_impersonal_and_generic:
-  description: Si impersonale for generic human subjects (‘one/people’), distinguishing it from passive uses.
+syntax.impersonal.si_impersonale:
+  description: Using 'si' + 3rd person singular to express impersonal subjects like 'one', 'people', or
+    'we' in general.
   example: In Italia si mangia bene.
   cefr: B2
-syntax.si_passivante_and_agreement:
-  description: Si passivante where the verb agrees with a postverbal object that behaves like a subject (si leggono pochi giornali).
-  example: Si leggono pochi giornali.
+syntax.impersonal.si_passivante:
+  description: Using 'si' with a transitive verb and a direct object, requiring the verb to agree with
+    the object (acting as a passive).
+  example: Qui si vendono scarpe.
   cefr: B2
-morphology.pronoun.relative_il_quale:
-  description: Using il/la quale (and variants) as a variable relative pronoun in more formal registers for clarity and disambiguation.
-  example: Il documento, il quale è firmato, è valido.
+syntax.passive.venire_vs_essere:
+  description: Using 'venire' instead of 'essere' as a passive auxiliary to emphasise the action rather
+    than the state.
+  example: La porta viene chiusa alle otto.
   cefr: B2
-syntax.relative_pronoun.cui_functional:
-  description: Using cui (often with a preposition) for relatives in formal style (di cui, a cui, per cui).
-  example: La città di cui parlo è Firenze.
+syntax.tense_usage.passato_remoto_vs_prossimo:
+  description: Understanding the regional and stylistic differences between the passato remoto and passato
+    prossimo.
+  example: Ieri ho visto un film, ma anni fa vidi un capolavoro.
   cefr: B2
-morphology.prepositions.reggenza_verb_patterns:
-  description: 'Verb–preposition government (reggenza): knowing which verbs select a/di/per/etc. and associated meaning differences.'
-  example: Mi sono abituato a vivere qui.
+lexicon_semantics.prepositions.time_da_vs_per:
+  description: Distinguishing 'da' (action started in the past and continuing) from 'per' (duration of
+    a completed or future action).
+  example: Studio italiano da due anni.
   cefr: B2
-syntax.periodo_ipotetico.core_system:
-  description: 'Hypothetical period (periodo ipotetico): protasis/apodosis structure and standard tense–mood pairings for real/potential/unreal conditions.'
-  example: Se avessi tempo, verrei volentieri.
+lexicon_semantics.verbs.andare_vs_venire:
+  description: Mastering the deictic motion verbs 'andare' (to go away from speaker/listener) and 'venire'
+    (to come towards speaker/listener).
+  example: Vengo con te al cinema stasera.
   cefr: B2
-syntax.passive.voice_auxiliaries:
-  description: Passive formation and meaning differences with essere/venire/andare (restrictions and semantic nuances).
-  example: Il libro viene letto da molti.
+pragmatics.softening.imperfect_for_politeness:
+  description: Using the imperfect indicative instead of the conditional to soften requests or state intentions
+    politely in spoken Italian.
+  example: Volevo chiederti un favore.
   cefr: B2
-lexicon_semantics.collocations_intermediate:
-  description: 'Building collocational competence: frequent word pairings that sound natural (fare una domanda, prendere una decisione, ecc.).'
-  example: Devo prendere una decisione.
+discourse.connectors.concession:
+  description: Using concessive conjunctions like 'sebbene', 'benché', and 'nonostante', which require
+    the subjunctive.
+  example: Sebbene piova, usciamo a fare una passeggiata.
   cefr: B2
-lexicon_semantics.idioms_and_modi_di_dire_core:
-  description: Understanding and using common idiomatic expressions whose meaning is not fully compositional.
-  example: In bocca al lupo!
+discourse.particles.mica:
+  description: Using the particle 'mica' to deny an assumption or soften a negation, translating roughly
+    to 'it's not as if'.
+  example: Non sono mica scemo!
   cefr: B2
-lexicon_semantics.proverbs_and_sayings:
-  description: Recognising and interpreting proverbs/sayings (detti e proverbi) in text types and everyday cultural discourse.
-  example: Chi dorme non piglia pesci.
-  cefr: B2
-lexicon_semantics.register.formal_vs_informal_choices:
-  description: Choosing vocabulary and constructions appropriate to register (informal conversation vs formal/public/institutional contexts).
-  example: La ringrazio per la disponibilità.
-  cefr: B2
-lexicon_semantics.pronominal_verbs.procomplementari:
-  description: Procomplementary/pronominal verbs where clitics form part of the lexical item (farcela, cavarsela, andarsene).
-  example: Non ce la faccio.
-  cefr: B2
-pragmatics.address_system.tu_vs_lei:
-  description: Managing the allocutive system (tu vs Lei) according to social distance, formality, and context.
-  example: Lei come si chiama?
-  cefr: B2
-pragmatics.politeness_strategies.mitigation:
-  description: Mitigating requests and impositions with modal/conditional forms and softeners to maintain politeness.
-  example: Potrebbe aiutarmi, per favore?
-  cefr: B2
-pragmatics.managing_disagreement_politely:
-  description: Expressing disagreement without offence using hedges, partial agreement, and calibrated tone (pragmatic ‘facework’).
-  example: Capisco, però non sono d'accordo.
-  cefr: B2
-discourse.connectors.logical_relations_explicit:
-  description: Using connectives to express cause, contrast, concession, conclusion, exemplification (però, infatti, dunque, infatti, per esempio).
-  example: Non è facile; tuttavia ci provo.
-  cefr: B2
-discourse.discourse_markers.core_set:
-  description: Using discourse markers (segnali discorsivi) to structure talk, manage turns, and signal stance (allora, quindi, però, cioè).
-  example: Allora, quindi, che facciamo?
-  cefr: B2
-discourse.cohesion.anaphora_basics:
-  description: Using anaphoric expressions to refer back to prior discourse, supporting cohesion across sentences.
-  example: Ho visto un film. Mi è piaciuto molto.
-  cefr: B2
-discourse.thematic_development.expanding_points:
-  description: Developing a description/narration by expanding salient points with relevant details and examples.
-  example: 'È successo ieri: prima..., poi..., infine...'
-  cefr: B2
-phonology.prosody.focus_and_emphasis:
-  description: Using prosodic prominence (stress/intonation) to highlight focus and contrast in extended speech.
-  example: L'ho detto IO, non lui.
+phonology.rhythm.syntactic_doubling:
+  description: Recognising raddoppiamento fonosintattico, where the initial consonant of a word is doubled
+    in pronunciation after certain words (e.g., a, da, e, o).
+  example: 'Vado a casa. (Pronounced: a ccasa)'
   cefr: C1
-orthography.politeness_capitalisation.Lei_and_related_forms:
-  description: Conventional capitalisation of courtesy allocutives (Lei, Le, Loro, Voi) in formal writing and its pragmatic signalling.
-  example: Le scrivo per informarLa.
+morphology.verbs.congiuntivo_trapassato:
+  description: Forming the pluperfect subjunctive to express hypothetical or unrealised actions in the
+    past.
+  example: Se avessi saputo, non sarei venuto.
   cefr: C1
-orthography.punctuation.quotation_and_reporting_style:
-  description: Advanced punctuation and reporting conventions (quotes, commas, segmentation) to integrate citations and reported speech in formal texts.
-  example: 'Ha scritto: «Grazie per tutto».'
+morphology.verbs.passato_remoto_production:
+  description: Producing irregular forms of the passato remoto, essential for advanced writing and storytelling.
+  example: Egli prese la spada e corse via.
   cefr: C1
-morphology.verb.sequence_of_tenses.concordanza:
-  description: Sequence of tenses across main/subordinate clauses to maintain temporal perspective in complex narration and reporting.
-  example: Pensavo che fosse già partito.
+syntax.conditionals.mixed_conditionals:
+  description: Mixing conditional types to express a past unreal condition with a present result.
+  example: Se non avessi perso il treno, ora sarei a casa.
   cefr: C1
-morphology.verb.subjunctive_independent_values:
-  description: Subjunctive in independent clauses for exhortation, concession, doubt, wishes (non only subordination).
-  example: Venga pure!
+syntax.conditionals.periodo_ipotetico_3:
+  description: Constructing Type 3 conditional sentences (impossible past) using 'se' + pluperfect subjunctive
+    + past conditional.
+  example: Se avessi studiato, avrei superato l'esame.
   cefr: C1
-morphology.verb.futuro_of_conjecture:
-  description: Using futuro (and related forms) for conjecture/epistemic stance, not just future time reference.
-  example: Sarà a casa, penso.
+syntax.gerund.absolute_constructions:
+  description: Using absolute gerund constructions to compress clauses of time, cause, or concession.
+  example: Essendo tardi, abbiamo deciso di tornare.
   cefr: C1
-syntax.subordination.concessive_conjunctions:
-  description: Concessive subordination with benché/sebbene/nonostante/malgrado and appropriate mood selections for higher-register control.
-  example: Benché sia tardi, resto.
+syntax.infinitive.past_infinitive:
+  description: Using the past infinitive (avere/essere + past participle) after prepositions like 'dopo'
+    or 'per' to indicate prior action.
+  example: Dopo aver mangiato, siamo usciti.
   cefr: C1
-syntax.subordination.purpose_affinche:
-  description: Purpose clauses with affinché/perché (final clauses), typically requiring subjunctive in standard usage.
-  example: Te lo spiego affinché tu capisca.
+syntax.word_order.cleft_sentences:
+  description: Using cleft sentences (frasi scisse) to emphasise a specific element of the sentence.
+  example: È lui che ha rotto il vaso.
   cefr: C1
-syntax.subordination.formal_conditionals_qualora:
-  description: Formal conditional linkers (qualora, nel caso in cui) for institutional/academic register.
-  example: Qualora avesse bisogno, mi contatti.
+syntax.word_order.left_dislocation:
+  description: Moving the object to the beginning of the sentence for topicalisation, requiring a resumptive
+    clitic pronoun.
+  example: Il giornale, lo legge mio padre.
   cefr: C1
-syntax.subordination.exceptions_limits.a_meno_che:
-  description: Exception/limitation clauses (a meno che, salvo che, tranne che) and their mood behaviour in standard Italian.
-  example: Vengo, a meno che tu non mi dica di no.
+lexicon_semantics.false_friends.advanced:
+  description: Identifying subtle false friends like 'delusione' (disappointment, not delusion) and 'suggestivo'
+    (charming/evocative, not suggestive).
+  example: Quel paesaggio al tramonto è molto suggestivo.
   cefr: C1
-syntax.dislocation.left_and_right_with_clitic_resumption:
-  description: Dislocations (left/right) and resumptive clitics for topic management and information structure in spoken and written Italian.
-  example: Il giornale, lo compro tutti i giorni.
+lexicon_semantics.idioms.body_parts:
+  description: Understanding advanced idiomatic expressions involving body parts, which rarely translate
+    literally into English.
+  example: In bocca al lupo per l'esame!
   cefr: C1
-syntax.cleft_and_pseudocleft_structures:
-  description: Cleft structures (è X che...) to focus information and manage theme–rheme packaging.
-  example: È Maria che ha chiamato.
+pragmatics.register.bureaucratic_italian:
+  description: Recognising 'burocratese', the highly formal, passive-heavy register used in Italian administration
+    and legal texts.
+  example: Si prega di voler provvedere alla compilazione del modulo.
   cefr: C1
-syntax.nominalisation_and_dense_noun_phrases:
-  description: Nominalisation as a stylistic-grammatical resource (pagare→pagamento; produrre→produzione) enabling denser academic/bureaucratic style.
-  example: La produzione è aumentata.
+discourse.connectors.advanced_textual:
+  description: Structuring complex arguments using advanced connectors like 'nonché' (as well as), 'peraltro'
+    (moreover), and 'd'altronde' (on the other hand).
+  example: È un'ottima idea, d'altronde non avevamo alternative.
   cefr: C1
-lexicon_semantics.collocations_advanced_precision:
-  description: Advanced collocational precision to avoid ‘grammatical but unnatural’ combinations and to sound idiomatic in formal contexts.
-  example: Presentare una domanda (non fare una domanda in certi registri).
+discourse.particles.macche:
+  description: Using 'macché' as an emphatic, dismissive response to reject a statement or assumption
+    entirely.
+  example: Macché! Non è assolutamente vero.
   cefr: C1
-lexicon_semantics.idioms_extended_range:
-  description: Broader command of idioms and semi-fixed phraseology, including pragmatic constraints (who/when you can say it).
-  example: Non vedo l'ora.
-  cefr: C1
-lexicon_semantics.metaphor_in_academic_and_public_discourse:
-  description: Interpreting and deploying metaphorical language in abstract discussion, argumentation, and academic-style prose.
-  example: Questo punto è il cuore dell'argomentazione.
-  cefr: C1
-lexicon_semantics.bureaucratic_and_institutional_lexis:
-  description: Understanding high-frequency bureaucratic/administrative lexical choices and their conventional phrasing.
-  example: In riferimento alla Sua richiesta...
-  cefr: C1
-pragmatics.register_shifting_and_style_adaptation:
-  description: Adapting style and register flexibly (informal ↔ formal) while maintaining appropriateness and interpersonal alignment.
-  example: Ti va un caffè? / Le andrebbe un caffè?
-  cefr: C1
-pragmatics.irony_humour_allusion:
-  description: Expressing and recognising irony, humour, and allusion without explicit signalling; managing risk of misinterpretation.
-  example: Certo, come no.
-  cefr: C1
-pragmatics.indirect_speech_acts:
-  description: Indirect speech acts where form and function diverge (e.g., questions used as requests), requiring pragmatic inference.
-  example: Mi passi il sale?
-  cefr: C1
-pragmatics.negotiation_and_mediation:
-  description: Mediating between viewpoints and negotiating outcomes using language that manages face, stance, and interpersonal goals.
-  example: Capisco entrambi i punti di vista; troviamo un compromesso.
-  cefr: C1
-discourse.cohesion.procedures_full_range:
-  description: Systematic use of cohesive procedures (reference, substitution, ellipsis, connectors) to build well-knit texts.
-  example: Da ciò ne consegue che...
-  cefr: C1
-discourse.coherence.global_text_logic:
-  description: 'Ensuring global coherence: a text forms a meaningful whole with a consistent interpretive structure, not just linked sentences.'
-  example: 'In sintesi, la tesi è questa: ...'
-  cefr: C1
-discourse.discourse_markers.reformulation_and_precision:
-  description: Reformulation markers (cioè, ossia, in altre parole) to clarify, refine, and restructure discourse.
-  example: Cioè, intendo dire che...
-  cefr: C1
-discourse.argumentative_structure:
-  description: Building arguments with explicit premises, counterarguments, and conclusions, using appropriate connectors and thematic development.
-  example: Da un lato..., dall'altro...; tuttavia...; quindi...
-  cefr: C1
-phonology.regional_varieties.recognition:
-  description: Recognising salient regional pronunciation patterns (diatopic variation) to improve comprehension and sociolinguistic awareness.
-  example: Gli stessi (pronuncia variabile per area).
+orthography.punctuation.speech_marks:
+  description: Understanding the use of 'caporali' (« ») versus standard quotation marks in Italian literary
+    and journalistic texts.
+  example: «Non ci credo», disse Marco.
   cefr: C2
-phonology.connected_speech.fluent_reductions_and_linking:
-  description: Near-native control of connected-speech phenomena (sandhi, reductions, prosodic integration) for effortless listening/speaking.
-  example: Come stai? Tutto bene.
+morphology.nouns.defective_and_overabundant:
+  description: Mastering nouns with multiple plurals that change meaning (e.g., i bracci vs le braccia,
+    i muri vs le mura).
+  example: Le braccia dell'uomo e i bracci della gru.
   cefr: C2
-orthography.editorial_conventions.advanced:
-  description: Mastery of editorial conventions (quotation styles, punctuation choices, stylistic marks) in extended formal writing.
-  example: Secondo l'autore, «la questione è complessa».
+syntax.passive.andare_passive:
+  description: Using 'andare' + past participle to form a passive that implies necessity or obligation
+    (must be done).
+  example: Questo modulo va compilato in stampatello.
   cefr: C2
-morphology.verb.literary_and_rare_compound_tenses:
-  description: Understanding (and where appropriate using) low-frequency/literary tense–mood forms and their stylistic effect in texts.
-  example: Allorché giunse, tutto tacque.
+syntax.subjunctive.independent_clauses:
+  description: Using the subjunctive in independent clauses to express strong wishes, curses, or concessions
+    without a triggering verb.
+  example: Magari fosse vero!
   cefr: C2
-syntax.periodic_sentence.long_distance_dependencies:
-  description: Handling very long, nested sentence structures (‘periodo’) with multiple subordinates and clear information-structure control.
-  example: Benché..., dal momento che..., ciò nonostante..., ne consegue che...
+lexicon_semantics.nuance.alterati_suffixes:
+  description: Manipulating meaning and tone using a wide range of suffixes (-one, -uccio, -accio, -ino)
+    instead of separate adjectives.
+  example: Che caratteraccio che ha quel ragazzone!
   cefr: C2
-syntax.ellipsis_and_implied_content:
-  description: Strategic ellipsis and implied meaning in discourse, maintaining clarity while increasing stylistic sophistication.
-  example: Io sì; loro, no.
+lexicon_semantics.verbs.procomplementary:
+  description: Mastering verbs with fixed clitic pronouns that completely change the verb's meaning (farsela,
+    cavarsela, prendersela).
+  example: Non te la prendere, me la cavo da solo.
   cefr: C2
-lexicon_semantics.culturally_loaded_phraseology:
-  description: High-level command of culturally grounded sayings, set phrases, and idioms, including pragmatic appropriateness and nuance.
-  example: Ogni promessa è debito.
+pragmatics.irony.intonation_and_particles:
+  description: Employing particles like 'sai' or 'figurati' combined with specific intonation to convey
+    irony or sarcasm.
+  example: Figurati se mi ha chiamato per scusarsi.
   cefr: C2
-lexicon_semantics.wordplay_puns_and_double_entendre:
-  description: Understanding and producing wordplay (puns, ambiguity, double meanings) relying on polysemy, homophony, and cultural knowledge.
-  example: Non è il massimo, ma è già qualcosa.
+discourse.cohesion.anaphoric_encapsulation:
+  description: Using phrases like 'il che' or 'la qual cosa' to refer back to an entire preceding clause
+    in formal writing.
+  example: Ha rifiutato l'offerta, il che mi sorprende molto.
   cefr: C2
-pragmatics.implicature_and_presupposition_control:
-  description: Near-native control of implicature, presupposition, and indirectness to convey subtle attitudes without stating them explicitly.
-  example: Non dico che sia sbagliato, però...
+discourse.particles.anzi_recalibration:
+  description: Using 'anzi' to self-correct, escalate a point, or contradict a negative statement (meaning
+    'rather' or 'in fact').
+  example: Non è stupido, anzi, è un genio.
   cefr: C2
-discourse.rhetorical_devices.stylistic_effects:
-  description: Using rhetorical devices (contrast, parallelism, anaphoric repetition, framing) to achieve deliberate stylistic impact.
-  example: Non per me, ma per noi.
-  cefr: C2
-discourse.genre_mastery.academic_professional_literary:
-  description: 'Genre mastery across academic, professional, and literary discourse: tailoring cohesion, register, stance, and structure to audience and purpose.'
-  example: In conclusione, si propone quanto segue...
+discourse.registers.literary_inversion:
+  description: Recognising Object-Verb-Subject (OVS) or other highly inverted word orders used for poetic
+    or rhetorical effect in high literature.
+  example: Molti anni dopo, di fronte al plotone di esecuzione, il colonnello Aureliano Buendía si sarebbe
+    ricordato...
   cefr: C2

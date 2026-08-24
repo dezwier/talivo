@@ -30,7 +30,12 @@ class GrammarCatalogListResponse(BaseModel):
     features: List[GrammarCatalogFeatureResponse]
     catalog_model: Optional[str] = None
     latest_catalog_model: Optional[str] = None
+    catalog_models: List[str] = Field(default_factory=list)
     update_available: bool = False
+
+
+class GrammarCatalogOnboardBody(BaseModel):
+    model: Optional[str] = None
 
 
 class GrammarArticleResponse(BaseModel):

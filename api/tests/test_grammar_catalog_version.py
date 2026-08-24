@@ -130,6 +130,7 @@ def test_first_authenticated_list_pins_latest_and_anonymous_uses_latest(
     anon_body = anon.json()
     assert anon_body["catalog_model"] == "new-model"
     assert anon_body["latest_catalog_model"] == "new-model"
+    assert anon_body["catalog_models"] == ["new-model", "old-model"]
     assert anon_body["update_available"] is False
     assert {f["id"] for f in anon_body["features"]} == {new_id}
 
@@ -203,6 +204,7 @@ def test_list_stays_on_pinned_model_until_onboard(client, test_user):
     body = listed.json()
     assert body["catalog_model"] == "old-model"
     assert body["latest_catalog_model"] == "new-model"
+    assert body["catalog_models"] == ["new-model", "old-model"]
     assert body["update_available"] is True
     features = body["features"]
     assert len(features) == 1
@@ -262,6 +264,16 @@ def test_list_stays_on_pinned_model_until_onboard(client, test_user):
             )
         ).first()
         assert leftover is None
+
+    back = client.post(
+        "/api/v1/grammar-catalog/onboard",
+        headers=headers,
+        json={"model": "old-model"},
+    )
+    assert back.status_code == 200
+    back_body = back.json()
+    assert back_body["catalog_model"] == "old-model"
+    assert {f["id"] for f in back_body["features"]} == {old_id}
 
 
 def test_article_overlay_uses_latest_quiz(client, test_user):
@@ -392,4 +404,73 @@ def test_article_candidates_are_current_model_only(client):
             session, pairs=[pair], model="new-model"
         )
         assert {f["id"] for f in features} == {int(current.id)}
+        assert features[0]["model"] == "new-model"
         assert grammar_articles._is_candidate(features[0], overwrite=False) is True
+        all_models = {
+            f["model"]
+            for f in grammar_articles._fetch_features(
+                session, pairs=[pair], model=None
+            )
+        }
+        assert all_models == {"old-model", "new-model"}
+
+
+def test_article_job_calls_catalog_generation_model(client, monkeypatch):
+    client.get("/health")
+    with Session(engine) as session:
+        _ensure_lang(session, "en", "English")
+        _ensure_lang(session, "it", "Italian")
+        old = _add_catalog(
+            session,
+            name="syntax.old",
+            model="old-model",
+            time_inserted=datetime(2024, 1, 1),
+        )
+        new = _add_catalog(
+            session,
+            name="syntax.new",
+            model="gemini-3.1-pro-preview",
+            time_inserted=datetime(2026, 1, 1),
+        )
+        session.commit()
+        old_id = int(old.id)
+        new_id = int(new.id)
+
+    seen: dict[str, str] = {}
+
+    def _fake(**kwargs):
+        seen["model"] = kwargs["model_name"]
+        return (
+            {
+                "description": "Short EN",
+                "text": "Article body",
+                "feature_title": "Job title",
+            },
+            {"total_tokens": 3, "cost_usd": 0.0},
+        )
+
+    monkeypatch.setattr(grammar_articles, "call_gemini_api", _fake)
+    monkeypatch.setattr(
+        grammar_articles,
+        "get_gemini_grammar_article_temperature",
+        lambda: 0.0,
+    )
+
+    with Session(engine) as session:
+        grammar_articles.run(
+            session,
+            overwrite=False,
+            pairs=["en-it"],
+            native=None,
+            learning=None,
+            model_name=None,
+        )
+
+    assert seen["model"] == "gemini-3.1-pro-preview"
+    with Session(engine) as session:
+        old_row = session.get(GrammarCatalog, old_id)
+        new_row = session.get(GrammarCatalog, new_id)
+        assert old_row is not None and not (old_row.text or "").strip()
+        assert new_row is not None
+        assert new_row.text == "Article body"
+        assert new_row.article_model == "gemini-3.1-pro-preview"
