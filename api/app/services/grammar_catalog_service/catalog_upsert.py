@@ -5,27 +5,46 @@ should call ``upsert_catalog_for_pair`` instead of writing table rows ad hoc.
 """
 from __future__ import annotations
 
+from datetime import datetime
+
 from sqlalchemy import delete, func
 from sqlmodel import Session, select
 
-from app.models.grammar_catalog import GrammarCatalog
+from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL, GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
 from app.models.language import Language
 from app.models.user_grammar import UserGrammar
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.services.grammar_catalog_service.pair import GrammarPair
 from app.services.grammar_catalog_service.quiz import _delete_questions_for_catalog_ids
+from app.services.platform_config import get_gemini_grammar_article_model
 
 CatalogEntry = tuple[int, str, str, str, str]
 
 
-def count_catalog_for_pair(session: Session, pair: GrammarPair) -> int:
+def _resolve_model(model: str | None) -> str:
+    if model is not None and str(model).strip():
+        return str(model).strip()
+    try:
+        return get_gemini_grammar_article_model()
+    except Exception:
+        return DEFAULT_GRAMMAR_GENERATION_MODEL
+
+
+def count_catalog_for_pair(
+    session: Session,
+    pair: GrammarPair,
+    *,
+    model: str | None = None,
+) -> int:
     stmt = (
         select(func.count())
         .select_from(GrammarCatalog)
         .where(GrammarCatalog.native_language_code == pair.native)
         .where(GrammarCatalog.learning_language_code == pair.learning)
     )
+    if model:
+        stmt = stmt.where(GrammarCatalog.model == model)
     row = session.exec(stmt).one()
     try:
         val = row[0]  # type: ignore[index]
@@ -47,23 +66,39 @@ def ensure_pair_languages(session: Session, pair: GrammarPair) -> None:
         )
 
 
-def _delete_catalog_for_pair(session: Session, pair: GrammarPair) -> None:
-    """Drop catalog rows for a pair, including articles and FK dependents.
-
-    Articles live on ``grammar_catalog`` (title/text). Tags and per-user
-    read/favorite rows must go first or Postgres rejects the catalog DELETE.
-    """
-    catalog_ids = list(
-        session.exec(
-            select(GrammarCatalog.id).where(
-                GrammarCatalog.native_language_code == pair.native,
-                GrammarCatalog.learning_language_code == pair.learning,
-            )
-        ).all()
+def _pair_model_rows(
+    session: Session,
+    pair: GrammarPair,
+    model: str,
+) -> list[GrammarCatalog]:
+    stmt = select(GrammarCatalog).where(
+        GrammarCatalog.native_language_code == pair.native,
+        GrammarCatalog.learning_language_code == pair.learning,
+        GrammarCatalog.model == model,
     )
+    return list(session.exec(stmt).all())
+
+
+def _generation_time(rows: list[GrammarCatalog]) -> datetime:
+    times = [r.time_inserted for r in rows if r.time_inserted is not None]
+    return min(times) if times else datetime.utcnow()
+
+
+def _delete_catalog_for_pair(
+    session: Session,
+    pair: GrammarPair,
+    *,
+    model: str,
+) -> None:
+    """Drop catalog rows for a pair+model, including articles and FK dependents."""
+    catalog_ids = [
+        int(row.id)
+        for row in _pair_model_rows(session, pair, model)
+        if row.id is not None
+    ]
     if not catalog_ids:
         return
-    _delete_questions_for_catalog_ids(session, [int(cid) for cid in catalog_ids if cid is not None])
+    _delete_questions_for_catalog_ids(session, catalog_ids)
     session.exec(
         delete(UserGrammarReadEvent).where(
             UserGrammarReadEvent.grammar_catalog_id.in_(catalog_ids)
@@ -81,6 +116,7 @@ def _delete_catalog_for_pair(session: Session, pair: GrammarPair) -> None:
         delete(GrammarCatalog).where(
             GrammarCatalog.native_language_code == pair.native,
             GrammarCatalog.learning_language_code == pair.learning,
+            GrammarCatalog.model == model,
         )
     )
 
@@ -91,22 +127,23 @@ def upsert_catalog_for_pair(
     entries: list[CatalogEntry],
     *,
     overwrite: bool = False,
+    model: str | None = None,
 ) -> tuple[str, int]:
-    """Insert or sync catalog rows for one pair.
+    """Insert or sync catalog rows for one pair and model.
 
     ``entries`` are ``(step, name, description, example, cefr)``.
-    ``description`` is native-language text about the learning-language feature.
-
-    Returns ``(status, rows_inserted)`` where status is
-    ``imported`` (fresh or overwrite insert) or ``synced`` (update + insert).
-    ``overwrite`` replaces the pair: articles, lemma tags, and user article
-    progress are deleted with the old catalog rows.
+    ``overwrite`` replaces only this pair+model: articles, lemma tags, and user
+    article progress for those rows are deleted with the old catalog rows.
+    Other models for the pair are left intact.
     """
     ensure_pair_languages(session, pair)
-    existing = count_catalog_for_pair(session, pair)
+    model_name = _resolve_model(model)
+    existing_rows = _pair_model_rows(session, pair, model_name)
+    existing = len(existing_rows)
+    generation_time = _generation_time(existing_rows)
 
     if existing > 0 and overwrite:
-        _delete_catalog_for_pair(session, pair)
+        _delete_catalog_for_pair(session, pair, model=model_name)
         session.commit()
         session.expunge_all()
 
@@ -121,16 +158,13 @@ def upsert_catalog_for_pair(
                     description=description,
                     example=example,
                     cefr=cefr,
+                    model=model_name,
+                    time_inserted=generation_time,
                 )
             )
         session.commit()
         return ("imported", len(entries))
 
-    existing_stmt = select(GrammarCatalog).where(
-        GrammarCatalog.native_language_code == pair.native,
-        GrammarCatalog.learning_language_code == pair.learning,
-    )
-    existing_rows = list(session.scalars(existing_stmt))
     existing_by_name: dict[str, GrammarCatalog] = {
         r.name: r for r in existing_rows if r.name is not None
     }
@@ -148,6 +182,8 @@ def upsert_catalog_for_pair(
                     description=description,
                     example=example,
                     cefr=cefr,
+                    model=model_name,
+                    time_inserted=generation_time,
                 )
             )
             inserted += 1

@@ -8,6 +8,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_catalog_update_chip.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_favorites_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
@@ -80,6 +81,7 @@ class _CourseBodyState extends State<_CourseBody> {
   bool _isLoading = false;
   String? _error;
   List<GrammarCatalogFeature> _features = const [];
+  bool _updateAvailable = false;
   String? _lastPairKey;
   String? _selectedCefr;
   int? _selectedFeatureId;
@@ -122,6 +124,7 @@ class _CourseBodyState extends State<_CourseBody> {
       if (!mounted) return;
       setState(() {
         _features = const [];
+        _updateAvailable = false;
         _error = null;
         _lastPairKey = null;
         _isLoading = false;
@@ -141,20 +144,23 @@ class _CourseBodyState extends State<_CourseBody> {
       _lastPairKey = pairKey;
     });
     try {
-      final features = await GrammarCatalogService.getFeatures(
+      final catalog = await GrammarCatalogService.getCatalog(
         learningLanguageCode: learningCode,
         nativeLanguageCode: nativeCode,
       );
       if (!mounted) return;
       setState(() {
-        _features = features;
-        _selectedCefr = courseCurrentCefr(buildCourseCefrLevels(features));
+        _features = catalog.features;
+        _updateAvailable = catalog.updateAvailable;
+        _selectedCefr =
+            courseCurrentCefr(buildCourseCefrLevels(catalog.features));
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _error = e.toString();
         _features = const [];
+        _updateAvailable = false;
       });
     } finally {
       if (mounted) {
@@ -202,6 +208,20 @@ class _CourseBodyState extends State<_CourseBody> {
       }).toList();
       _followCurrentLevelIfSelectedCompleted();
     });
+  }
+
+  Future<void> _onboardLatestCatalog() async {
+    try {
+      await GrammarCatalogService.onboardLatestCatalog();
+      await _loadFeaturesIfNeeded(force: true);
+    } catch (e) {
+      if (!mounted) return;
+      AppSnackbar.showNeutralAt(
+        context,
+        message: e.toString(),
+        preferBelow: true,
+      );
+    }
   }
 
   void _followCurrentLevelIfSelectedCompleted() {
@@ -329,9 +349,11 @@ class _CourseBodyState extends State<_CourseBody> {
               _CourseTitleRow(
                 favorites: favs,
                 selectedFeatureId: _selectedFeatureId,
+                updateAvailable: _updateAvailable,
                 onOpenCatalog: () =>
                     unawaited(GuideScreen.openAsRoute(context)),
                 onOpenFavorite: _openFavorite,
+                onUpdateCatalog: _onboardLatestCatalog,
               ),
               const SizedBox(height: 12),
               if (_error != null)
@@ -396,14 +418,18 @@ class _CourseTitleRow extends StatelessWidget {
   const _CourseTitleRow({
     required this.favorites,
     required this.selectedFeatureId,
+    required this.updateAvailable,
     required this.onOpenCatalog,
     required this.onOpenFavorite,
+    required this.onUpdateCatalog,
   });
 
   final List<GrammarCatalogFeature> favorites;
   final int? selectedFeatureId;
+  final bool updateAvailable;
   final VoidCallback onOpenCatalog;
   final ValueChanged<GrammarCatalogFeature> onOpenFavorite;
+  final Future<void> Function() onUpdateCatalog;
 
   @override
   Widget build(BuildContext context) {
@@ -427,6 +453,10 @@ class _CourseTitleRow extends StatelessWidget {
             ),
           ),
         ),
+        if (updateAvailable) ...[
+          CourseCatalogUpdateChip(onConfirmed: onUpdateCatalog),
+          const SizedBox(width: 8),
+        ],
         CourseFavoritesButton(
           favorites: favorites,
           selectedFeatureId: selectedFeatureId,

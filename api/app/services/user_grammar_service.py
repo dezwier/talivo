@@ -36,8 +36,15 @@ def article_read_from_row(row: UserGrammar) -> bool:
 
 
 def _require_catalog_article(session: Session, grammar_catalog_id: int) -> GrammarCatalog:
+    from app.services.grammar_catalog_service.catalog_version import (
+        article_source_for_catalog,
+    )
+
     catalog = session.get(GrammarCatalog, grammar_catalog_id)
-    if catalog is None or not catalog_has_article(catalog):
+    if catalog is None:
+        raise ValueError("Grammar article not found")
+    source = article_source_for_catalog(session, catalog)
+    if not catalog_has_article(source):
         raise ValueError("Grammar article not found")
     return catalog
 

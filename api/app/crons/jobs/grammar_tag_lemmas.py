@@ -51,6 +51,9 @@ from app.models.language import Language
 from app.models.lemma import Lemma
 from app.models.concept import Concept
 from app.models.user_lemma_script import UserLemmaScript
+from app.services.grammar_catalog_service.catalog_version import (
+    latest_catalog_model_for_pair,
+)
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
     filter_catalog_pairs,
@@ -243,6 +246,13 @@ def _load_catalog_maps(
         GrammarCatalog.native_language_code == pair.native,
         GrammarCatalog.learning_language_code == pair.learning,
     )
+    latest = latest_catalog_model_for_pair(
+        session,
+        native_language_code=pair.native,
+        learning_language_code=pair.learning,
+    )
+    if latest:
+        stmt = stmt.where(GrammarCatalog.model == latest)
     rows = list(session.scalars(stmt))
     name_to_id: dict[str, int] = {}
     id_to_step: dict[int, int] = {}

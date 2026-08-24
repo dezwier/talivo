@@ -122,8 +122,10 @@ python -m app.crons.jobs.grammar_import --learning it
 python -m app.crons.jobs.grammar_import --overwrite --pairs en-it
 ```
 
-`--overwrite` deletes existing catalog rows for that pair (articles, lemma tags,
-and user article progress) before import. Default is upsert + sync step order.
+`--overwrite` deletes existing catalog rows for that pair **and the current
+Article model** (articles, lemma tags, and user article progress). Older-model
+generations are left intact. Default is upsert + sync step order into the
+current model.
 
 ### Grammar catalog (generate)
 
@@ -137,10 +139,14 @@ text about that feature of the learning language. Names use dotted categories
 
 A pair may be given (`--pairs nl-it` or `--native nl --learning it`). With no pair
 filter, the job walks user language pairs, busiest first (most users with that
-native–learning pair). Existing YAML or DB rows are left alone unless `--overwrite`. Overwrite also
-drops articles, lemma tags, and user article progress for that pair so the catalog
-DELETE is not blocked by foreign keys. Each run generates at most 1 catalog (`--max`;
-`0` = unlimited). Local runs write a file you can commit; a
+native–learning pair). Skip/overwrite is per **pair + current Article model**:
+existing rows for that model are left alone unless `--overwrite` (which deletes
+only that generation’s articles, lemma tags, questions, and user progress).
+Older-model catalog rows are never deleted. YAML is the latest snapshot and is
+rewritten when a new model generates. After a platform model change, day 1
+inserts new catalog lines for one pair; the same tick can fill articles/quizzes
+on any current-model rows that are still empty. Each run generates at most 1
+catalog (`--max`; `0` = unlimited). Local runs write a file you can commit; a
 Railway container filesystem is ephemeral, so the DB upsert is what production keeps.
 
 Scheduled daily at 01:00 UTC (max 1 catalog), before `grammar_articles` in the same tick.
@@ -157,7 +163,7 @@ Uses the Article Gemini model (gemini-2.5-pro unless overridden).
 
 ### Grammar articles
 
-Generate one localized grammar article per catalog row (Gemini Pro). N and T come from the catalog pair; missing articles are the demand signal. Generation order is CEFR ascending (A1 then A2 …), then busiest language pair (most users with that native–learning pair), then lower `step` (missing step last). The scheduled job writes at most 20 articles; the CLI default `--max` is 50 (`0` = unlimited).
+Generate one localized grammar article per **current-model** catalog row (Gemini Pro). N and T come from the catalog pair; missing articles on that model are the demand signal. Generation order is CEFR ascending (A1 then A2 …), then busiest language pair (most users with that native–learning pair), then lower `step` (missing step last). `--overwrite` rewrites articles on current-model rows only. The scheduled job writes at most 20 articles; the CLI default `--max` is 50 (`0` = unlimited).
 
 ```bash
 python -m app.crons.jobs.grammar_articles
@@ -168,7 +174,7 @@ python -m app.crons.jobs.grammar_articles --overwrite --learning it
 
 ### Grammar article quiz
 
-Generate a question bank onto `grammar_question` for rows that already have article text (Gemini Pro, same Article model as `grammar_articles`). Questions test what the article taught, but must be standalone (no "what does the article say") so they can be reused later without the article on screen. Article-level `grammar_catalog.quiz_weight` is `none` / `light` / `standard` / `heavy` (`NULL` means the cron has not run). Vague intros get `weight: none` and zero questions; dense chapters can get 10–15 items. The app later samples 5 questions across the article (chapter order, after every chapter). Queue order is CEFR ascending (A1 first), then busiest native–learning pair (most users first), among catalog pairs that already exist.
+Generate a question bank onto `grammar_question` for **current-model** rows that already have article text (Gemini Pro, same Article model as `grammar_articles`). Questions test what the article taught, but must be standalone (no "what does the article say") so they can be reused later without the article on screen. Article-level `grammar_catalog.quiz_weight` is `none` / `light` / `standard` / `heavy` (`NULL` means the cron has not run). Vague intros get `weight: none` and zero questions; dense chapters can get 10–15 items. The app later samples 5 questions across the article (chapter order, after every chapter). Queue order is CEFR ascending (A1 first), then busiest native–learning pair (most users first), among catalog pairs that already exist. `--overwrite` replaces that row’s question bank only.
 
 ```bash
 python -m app.crons.jobs.grammar_article_quiz
@@ -183,6 +189,7 @@ Scheduled daily at 01:00 UTC after `grammar_articles` in the same tick (max 20).
 
 Tag sentence lemmas with catalog features for each native–learning pair (Gemini).
 Word and phrase lemmas are skipped. Default skips lemmas already tagged for that pair.
+Feature names come from the **latest catalog model** for the pair (tags stay per `catalog_id`).
 
 ```bash
 python -m app.crons.jobs.grammar_tag_lemmas

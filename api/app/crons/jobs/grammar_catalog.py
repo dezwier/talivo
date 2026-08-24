@@ -11,13 +11,16 @@ Run from the api/ directory:
 The scheduled job runs daily at 01:00 UTC (max 1 catalog). Without --pairs it
 generates for user language pairs, busiest first (most users with that
 native–learning pair).
-Existing YAML or DB rows are left alone unless --overwrite.
-Each run generates at most 1 catalog (`--max`; `0` = unlimited).
+Existing DB rows for the current Article model are left alone unless --overwrite
+(scoped to that pair+model; older-model generations are kept). YAML is the latest
+snapshot and is rewritten when a new model generates. Each run generates at most
+1 catalog (`--max`; `0` = unlimited).
 
 Options:
   --pairs / --native --learning   Optional pair filter(s). Default: user pairs.
-  --overwrite   Replace existing YAML and catalog rows for that pair.
-                Also deletes articles, lemma tags, and user article progress.
+  --overwrite   Replace YAML and catalog rows for this pair and current model.
+                Also deletes articles, lemma tags, and user article progress
+                for that generation only.
   --dry-run     Print the pair/path/prompt; do not call Gemini or write.
   --count       Target lesson count (default 100).
   --max         Max catalogs to generate this run (default 1; 0 = unlimited).
@@ -115,18 +118,13 @@ def resolve_generate_pairs(
     return rank_pairs_by_busyness(session, selected)
 
 
-def _already_present(session: Session, pair: GrammarPair, yaml_path: Path) -> str | None:
-    yaml_exists = yaml_path.is_file()
-    row_count = count_catalog_for_pair(session, pair)
-    if yaml_exists and row_count > 0:
-        return (
-            f"SKIP {pair.stem}: YAML exists ({yaml_path.name}) and catalog has "
-            f"{row_count} row(s); use --overwrite"
-        )
-    if yaml_exists:
-        return f"SKIP {pair.stem}: YAML already exists at {yaml_path}; use --overwrite"
+def _already_present(session: Session, pair: GrammarPair, model_name: str) -> str | None:
+    row_count = count_catalog_for_pair(session, pair, model=model_name)
     if row_count > 0:
-        return f"SKIP {pair.stem}: catalog already has {row_count} row(s); use --overwrite"
+        return (
+            f"SKIP {pair.stem}: catalog already has {row_count} row(s) for "
+            f"model {model_name}; use --overwrite"
+        )
     return None
 
 
@@ -142,7 +140,7 @@ def _generate_one(
 ) -> str:
     yaml_path = yaml_path_for_pair(pair.stem, yaml_dir)
     if not overwrite:
-        skip = _already_present(session, pair, yaml_path)
+        skip = _already_present(session, pair, model_name)
         if skip:
             print(skip, flush=True)
             return "skipped"
@@ -189,6 +187,7 @@ def _generate_one(
         pair,
         entries,
         overwrite=overwrite,
+        model=model_name,
     )
     print(
         f"  OK db {status} inserted={inserted} lessons={len(entries)} "
@@ -228,7 +227,7 @@ def run(
         candidates = [
             p
             for p in resolved
-            if _already_present(session, p, yaml_path_for_pair(p.stem, directory)) is None
+            if _already_present(session, p, model_name) is None
         ]
         already_present = len(resolved) - len(candidates)
     if not candidates:
@@ -338,7 +337,7 @@ def main() -> int:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="Replace existing YAML and grammar_catalog rows for the pair.",
+        help="Replace YAML and grammar_catalog rows for this pair and current model.",
     )
     parser.add_argument(
         "--dry-run",

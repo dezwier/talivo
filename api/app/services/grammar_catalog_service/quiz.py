@@ -1,12 +1,13 @@
 """Validate and normalize grammar-article quiz JSON from Gemini."""
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from sqlalchemy import delete
 from sqlmodel import Session, select
 
-from app.models.grammar_catalog import GrammarCatalog
+from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL, GrammarCatalog
 from app.models.grammar_question import GrammarQuestion
 from app.models.user_grammar_question import UserGrammarQuestion
 
@@ -236,6 +237,8 @@ def replace_quiz_for_catalog(
             GrammarQuestion(
                 grammar_catalog_id=int(catalog_id),
                 slug=slug,
+                model=str(catalog.model or DEFAULT_GRAMMAR_GENERATION_MODEL),
+                time_inserted=datetime.utcnow(),
                 sort_order=index,
                 chapter=int(item.get("chapter") or 0),
                 type=str(item.get("type") or ""),

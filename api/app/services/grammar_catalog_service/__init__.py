@@ -6,6 +6,9 @@ from app.services.grammar_catalog_service.catalog_list import (
 from app.services.grammar_catalog_service.catalog_upsert import (
     upsert_catalog_for_pair,
 )
+from app.services.grammar_catalog_service.catalog_version import (
+    onboard_user_catalog,
+)
 from app.services.grammar_catalog_service.helpers import (
     feature_article_favorite,
     feature_article_read,
@@ -28,6 +31,7 @@ __all__ = [
     "GrammarPair",
     "build_grammar_catalog_list_response",
     "build_tagged_lemmas_response",
+    "onboard_user_catalog",
     "feature_article_favorite",
     "feature_article_read",
     "filter_catalog_pairs",

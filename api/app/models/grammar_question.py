@@ -1,10 +1,13 @@
 """
 One quiz item for a grammar catalog article.
 """
+from datetime import datetime
 from typing import Any, Optional
 
 from sqlalchemy import Column, JSON, UniqueConstraint
 from sqlmodel import Field, SQLModel
+
+from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL
 
 
 class GrammarQuestion(SQLModel, table=True):
@@ -22,6 +25,8 @@ class GrammarQuestion(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     grammar_catalog_id: int = Field(foreign_key="grammar_catalog.id", index=True)
     slug: str = Field(max_length=128)
+    model: str = Field(default=DEFAULT_GRAMMAR_GENERATION_MODEL, max_length=128)
+    time_inserted: datetime = Field(default_factory=datetime.utcnow)
     sort_order: int = Field(default=0)
     chapter: int = Field(default=0)
     type: str = Field(max_length=16)

@@ -96,6 +96,7 @@ def _fetch_features(
     session: Session,
     *,
     pairs: list[GrammarPair],
+    model: str,
 ) -> list[dict[str, Any]]:
     if not pairs:
         return []
@@ -116,7 +117,7 @@ def _fetch_features(
         GrammarCatalog.title,
         GrammarCatalog.text,
         GrammarCatalog.quiz_weight,
-    ).where(or_(*pair_filters))
+    ).where(or_(*pair_filters)).where(GrammarCatalog.model == model)
     rows = list(session.exec(stmt).all())
     features: list[dict[str, Any]] = []
     for row in rows:
@@ -370,7 +371,7 @@ def run(
     print(f"Using model: {model_name}", flush=True)
     print(_db_target_line(settings.database_url), flush=True)
 
-    features = _fetch_features(session, pairs=selected)
+    features = _fetch_features(session, pairs=selected, model=model_name)
     if not features:
         print("No grammar_catalog features found. Nothing to do.", flush=True)
         return

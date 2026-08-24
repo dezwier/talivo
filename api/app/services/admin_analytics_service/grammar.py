@@ -12,6 +12,9 @@ from app.models.language import Language
 from app.models.models import Lemma
 from app.models.user_grammar import UserGrammar
 from app.services.admin_analytics_service._shared import first_scalar_column
+from app.services.grammar_catalog_service.catalog_version import (
+    catalog_is_latest_generation,
+)
 from app.services.grammar_catalog_service.pair import (
     format_grammar_pair_stem,
     parse_grammar_pair_stem,
@@ -89,6 +92,7 @@ def get_grammar_lemma_dimensions(session: Session) -> Tuple[List[Tuple[str, str,
         .join(learning_lang, GrammarCatalog.learning_language_code == learning_lang.code)
         .outerjoin(GrammarCatalogLemma, tag_on)
         .outerjoin(Lemma, lemma_on)
+        .where(catalog_is_latest_generation())
         .group_by(
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
@@ -113,7 +117,12 @@ def get_grammar_lemma_dimensions(session: Session) -> Tuple[List[Tuple[str, str,
         display = f"{native_name} → {learning_name}"
         languages.append((pair_key, display, int(c_raw or 0)))
 
-    stmt_cefr = select(GrammarCatalog.cefr).distinct().order_by(GrammarCatalog.cefr)
+    stmt_cefr = (
+        select(GrammarCatalog.cefr)
+        .where(catalog_is_latest_generation())
+        .distinct()
+        .order_by(GrammarCatalog.cefr)
+    )
     cefr_rows = session.exec(stmt_cefr).all()
     cefr_levels: List[str] = []
     for r in cefr_rows:
@@ -122,7 +131,9 @@ def get_grammar_lemma_dimensions(session: Session) -> Tuple[List[Tuple[str, str,
         if v and v not in cefr_levels:
             cefr_levels.append(v)
 
-    stmt_names = select(GrammarCatalog.name).distinct()
+    stmt_names = (
+        select(GrammarCatalog.name).where(catalog_is_latest_generation()).distinct()
+    )
     name_rows = session.exec(stmt_names).all()
     cat_set: set[str] = set()
     for r in name_rows:
@@ -150,7 +161,7 @@ def _catalog_filter_conditions(
     cefr: str | List[str] | None = None,
     category: str | None = None,
 ) -> list:
-    conditions: list = []
+    conditions: list = [catalog_is_latest_generation()]
     keys = [str(x).strip().lower() for x in (pair_keys or []) if str(x).strip()]
     pair_cond = _pair_filter_condition(keys) if keys else None
     if pair_cond is not None:
@@ -336,7 +347,7 @@ def _language_name_map(session: Session) -> dict[str, str]:
 
 def _ordered_cefr_levels(session: Session) -> List[str]:
     rank = {level: i for i, level in enumerate(_CEFR_ORDER)}
-    stmt = select(GrammarCatalog.cefr).distinct()
+    stmt = select(GrammarCatalog.cefr).where(catalog_is_latest_generation()).distinct()
     found: set[str] = set()
     for row in session.exec(stmt).all():
         v = first_scalar_column(row) if not isinstance(row, str) else row
@@ -390,6 +401,7 @@ def get_grammar_pair_overview(
             func.coalesce(func.sum(case((has_article, 1), else_=0)), 0),
         )
         .select_from(GrammarCatalog)
+        .where(catalog_is_latest_generation())
         .group_by(
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
@@ -417,6 +429,7 @@ def get_grammar_pair_overview(
         )
         .select_from(GrammarCatalog)
         .join(GrammarQuestion, GrammarQuestion.grammar_catalog_id == GrammarCatalog.id)
+        .where(catalog_is_latest_generation())
         .group_by(
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,

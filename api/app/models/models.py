@@ -38,6 +38,7 @@ from app.models.content_report import ContentReport
 from app.models.scheduled_cron_run import ScheduledCronRun
 from app.models.app_setting import AppSetting
 from app.models.user_grammar import UserGrammar
+from app.models.user_grammar_catalog import UserGrammarCatalog
 from app.models.user_grammar_question import UserGrammarQuestion
 from app.models.user_grammar_read_event import UserGrammarReadEvent
 from app.models.user_user import UserUser
@@ -79,6 +80,7 @@ __all__ = [
     'ScheduledCronRun',
     'AppSetting',
     'UserGrammar',
+    'UserGrammarCatalog',
     'UserGrammarQuestion',
     'UserGrammarReadEvent',
     'UserUser',

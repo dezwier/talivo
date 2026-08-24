@@ -28,6 +28,9 @@ class GrammarCatalogFeatureResponse(BaseModel):
 
 class GrammarCatalogListResponse(BaseModel):
     features: List[GrammarCatalogFeatureResponse]
+    catalog_model: Optional[str] = None
+    latest_catalog_model: Optional[str] = None
+    update_available: bool = False
 
 
 class GrammarArticleResponse(BaseModel):

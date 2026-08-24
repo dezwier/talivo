@@ -200,9 +200,35 @@ class GrammarArticle {
   }
 }
 
+class GrammarCatalogList {
+  GrammarCatalogList({
+    required this.features,
+    this.catalogModel,
+    this.latestCatalogModel,
+    this.updateAvailable = false,
+  });
+
+  final List<GrammarCatalogFeature> features;
+  final String? catalogModel;
+  final String? latestCatalogModel;
+  final bool updateAvailable;
+
+  factory GrammarCatalogList.fromJson(Map<String, dynamic> json) {
+    final featuresJson = json['features'] as List<dynamic>? ?? const [];
+    return GrammarCatalogList(
+      features: featuresJson
+          .map((e) =>
+              GrammarCatalogFeature.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      catalogModel: json['catalog_model'] as String?,
+      latestCatalogModel: json['latest_catalog_model'] as String?,
+      updateAvailable: json['update_available'] as bool? ?? false,
+    );
+  }
+}
+
 class GrammarCatalogService {
-  static final Map<String, Future<List<GrammarCatalogFeature>>>
-      _featuresInFlight = {};
+  static final Map<String, Future<GrammarCatalogList>> _catalogInFlight = {};
 
   static String _featuresKey(String learning, String native) =>
       '${learning.trim().toLowerCase()}|${native.trim().toLowerCase()}';
@@ -214,9 +240,21 @@ class GrammarCatalogService {
   static Future<List<GrammarCatalogFeature>> getFeatures({
     required String learningLanguageCode,
     required String nativeLanguageCode,
+  }) async {
+    final catalog = await getCatalog(
+      learningLanguageCode: learningLanguageCode,
+      nativeLanguageCode: nativeLanguageCode,
+    );
+    return catalog.features;
+  }
+
+  /// Fetch the catalog list plus generation metadata (`update_available`).
+  static Future<GrammarCatalogList> getCatalog({
+    required String learningLanguageCode,
+    required String nativeLanguageCode,
   }) {
     final key = _featuresKey(learningLanguageCode, nativeLanguageCode);
-    final existing = _featuresInFlight[key];
+    final existing = _catalogInFlight[key];
     if (existing != null) return existing;
     final task = () async {
       try {
@@ -227,12 +265,7 @@ class GrammarCatalogService {
             'native_language_code': nativeLanguageCode.trim().toLowerCase(),
           },
         ) as Map<String, dynamic>;
-
-        final featuresJson = data['features'] as List<dynamic>? ?? const [];
-        return featuresJson
-            .map((e) =>
-                GrammarCatalogFeature.fromJson(e as Map<String, dynamic>))
-            .toList();
+        return GrammarCatalogList.fromJson(data);
       } on ApiException {
         rethrow;
       } catch (e) {
@@ -240,11 +273,24 @@ class GrammarCatalogService {
           'Failed to load language features catalog: ${e.toString()}',
         );
       } finally {
-        _featuresInFlight.remove(key);
+        _catalogInFlight.remove(key);
       }
     }();
-    _featuresInFlight[key] = task;
+    _catalogInFlight[key] = task;
     return task;
+  }
+
+  /// Pin the current user to the latest catalog generation for their pair.
+  static Future<void> onboardLatestCatalog() async {
+    try {
+      await ApiClient().post('/grammar-catalog/onboard');
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        'Failed to update grammar catalog: ${e.toString()}',
+      );
+    }
   }
 
   /// Fetch the localized grammar article for one catalog feature.
