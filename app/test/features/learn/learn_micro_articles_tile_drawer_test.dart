@@ -121,6 +121,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
 
     await tester.tap(find.textContaining('Past article').first);
     await tester.pumpAndSettle();
