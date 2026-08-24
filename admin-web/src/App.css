@@ -1032,21 +1032,10 @@ select {
   background: var(--tab-active-bg);
 }
 
-.guides-pair-table .col-num,
-.guides-pair-table .col-catalog {
+.guides-pair-table .col-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.guides-pair-table .col-catalog {
-  text-align: center;
-}
-
-.guides-catalog-check {
-  color: var(--success);
-  font-weight: 700;
-  font-size: 1.15rem;
 }
 
 .guides-pair-stem {

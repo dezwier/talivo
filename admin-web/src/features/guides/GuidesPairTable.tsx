@@ -5,8 +5,9 @@ import { pairLabel } from "./hooks/useGuidesAnalytics";
 const SORT_COLUMNS: { key: GuidesPairSortKey; label: string; className: string }[] = [
   { key: "pair", label: "Language pair", className: "col-pair" },
   { key: "user_count", label: "Users", className: "col-num" },
-  { key: "catalog_present", label: "Catalog", className: "col-catalog" },
+  { key: "lesson_count", label: "Lessons", className: "col-num" },
   { key: "article_count", label: "Articles", className: "col-num" },
+  { key: "quiz_article_count", label: "Articles covered", className: "col-num" },
   { key: "quiz_question_count", label: "Quiz questions", className: "col-num" },
 ];
 
@@ -38,9 +39,9 @@ export function GuidesPairTable(a: GuidesAnalyticsState) {
             </button>
           </div>
           <p className="muted">
-            Users per native–learning pair, plus grammar catalog, article, and quiz coverage.
-            Select a row to load language features below. Article and quiz counts follow the CEFR
-            filter; user counts do not.
+            Users per native–learning pair, plus catalog lessons, articles, articles with a quiz,
+            and total quiz questions. Select a row to load language features below. Lesson,
+            article, and quiz counts follow the CEFR filter; user counts do not.
           </p>
         </div>
       </div>
@@ -123,18 +124,9 @@ function PairRow({
         <span className="muted guides-pair-stem"> {row.pair_key}</span>
       </td>
       <td className="col-num">{row.user_count.toLocaleString()}</td>
-      <td className="col-catalog">
-        {row.catalog_present ? (
-          <span className="guides-catalog-check" aria-label="Catalog present">
-            ✓
-          </span>
-        ) : (
-          <span className="muted" aria-label="Catalog missing">
-            —
-          </span>
-        )}
-      </td>
+      <td className="col-num">{row.lesson_count.toLocaleString()}</td>
       <td className="col-num">{row.article_count.toLocaleString()}</td>
+      <td className="col-num">{row.quiz_article_count.toLocaleString()}</td>
       <td className="col-num">{row.quiz_question_count.toLocaleString()}</td>
     </tr>
   );
