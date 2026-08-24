@@ -221,6 +221,32 @@ class GrammarFeatureReadTotalsResponse(BaseModel):
     rows: List[GrammarFeatureReadTotalRow]
 
 
+class GrammarPairOverviewLanguageRow(BaseModel):
+    language_code: str
+    language_name: str
+
+
+class GrammarPairOverviewRow(BaseModel):
+    pair_key: str
+    native_language_code: str
+    native_language_name: str
+    learning_language_code: str
+    learning_language_name: str
+    user_count: int = Field(..., ge=0)
+    catalog_present: bool
+    article_count: int = Field(..., ge=0)
+    quiz_question_count: int = Field(..., ge=0)
+
+
+class GrammarPairOverviewResponse(BaseModel):
+    """Guides tab language-pair coverage (users, catalog, articles, quiz questions)."""
+
+    rows: List[GrammarPairOverviewRow]
+    cefr_levels: List[str]
+    native_languages: List[GrammarPairOverviewLanguageRow]
+    learning_languages: List[GrammarPairOverviewLanguageRow]
+
+
 class ContentReportAdminItem(BaseModel):
     """One content report row for the report queue."""
 

@@ -1,0 +1,206 @@
+"""Admin grammar pair overview for the Guides tab."""
+from __future__ import annotations
+
+import uuid
+
+from fastapi.testclient import TestClient
+from sqlmodel import Session
+
+from app.core.database import engine
+from app.core.security import create_access_token
+from app.models.grammar_catalog import GrammarCatalog
+from app.models.language import Language
+from app.models.models import User
+from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
+
+
+def _admin_headers(session: Session) -> dict:
+    suf = uuid.uuid4().hex[:8]
+    admin = User(
+        username=f"admin_gpo_{suf}",
+        email=f"admin_gpo_{suf}@example.com",
+        password=User.hash_password("password123"),
+        lang_native="en",
+        lang_learning="",
+        is_admin=True,
+    )
+    session.add(admin)
+    session.commit()
+    session.refresh(admin)
+    token = create_access_token(data={"sub": str(admin.id)})
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _ensure_lang(session: Session, code: str, name: str) -> None:
+    if session.get(Language, code) is None:
+        session.add(Language(code=code, name=name))
+        session.flush()
+
+
+def _add_user(session: Session, *, native: str, learning: str) -> None:
+    suf = uuid.uuid4().hex[:8]
+    session.add(
+        User(
+            username=f"gpo_u_{suf}",
+            email=f"gpo_u_{suf}@test.local",
+            password=User.hash_password("pw"),
+            lang_native=native,
+            lang_learning=learning,
+            is_admin=False,
+        )
+    )
+
+
+def _add_catalog(
+    session: Session,
+    *,
+    native: str,
+    learning: str,
+    name: str,
+    cefr: str,
+    text: str | None = None,
+) -> GrammarCatalog:
+    row = GrammarCatalog(
+        native_language_code=native,
+        learning_language_code=learning,
+        name=name,
+        description="d",
+        example="e",
+        cefr=cefr,
+        step=1,
+        title="T" if text else None,
+        article_description="D" if text else None,
+        text=text,
+    )
+    session.add(row)
+    session.flush()
+    return row
+
+
+def _quiz_payload(question_count: int) -> dict:
+    questions = [
+        {
+            "id": f"mcq-{i}",
+            "chapter": 1,
+            "type": "mcq",
+            "prompt": f"Prompt {i}",
+            "explain": "Because.",
+            "choices": [
+                {"id": "a", "text": "il"},
+                {"id": "b", "text": "la"},
+                {"id": "c", "text": "i"},
+                {"id": "d", "text": "gli"},
+            ],
+            "correct_id": "b",
+        }
+        for i in range(question_count)
+    ]
+    return {"weight": "standard", "questions": questions}
+
+
+def test_grammar_pair_overview_counts_and_cefr_filter(client: TestClient):
+    client.get("/health")
+    with Session(engine) as session:
+        headers = _admin_headers(session)
+        _ensure_lang(session, "en", "English (British)")
+        _ensure_lang(session, "it", "Italian")
+        _ensure_lang(session, "nl", "Dutch")
+        _ensure_lang(session, "fr", "French")
+        _add_user(session, native="en", learning="it")
+        _add_user(session, native="en", learning="it")
+        _add_user(session, native="nl", learning="it")
+        _add_user(session, native="fr", learning="it")
+        en_it_a1 = _add_catalog(
+            session,
+            native="en",
+            learning="it",
+            name="syntax.articles.a1",
+            cefr="A1",
+            text="Article body",
+        )
+        _add_catalog(
+            session,
+            native="en",
+            learning="it",
+            name="syntax.articles.b1",
+            cefr="B1",
+            text=None,
+        )
+        _add_catalog(
+            session,
+            native="nl",
+            learning="it",
+            name="syntax.articles.nl",
+            cefr="A1",
+            text=None,
+        )
+        replace_quiz_for_catalog(session, en_it_a1, _quiz_payload(2))
+        session.commit()
+
+    response = client.get(
+        "/api/v1/admin/analytics/grammar-pair-overview",
+        headers=headers,
+    )
+    assert response.status_code == 200
+    data = response.json()
+    by_key = {row["pair_key"]: row for row in data["rows"]}
+    assert list(data["rows"]) == sorted(
+        data["rows"],
+        key=lambda row: (-row["user_count"], row["pair_key"]),
+    )
+    assert by_key["en-it"]["user_count"] == 2
+    assert by_key["en-it"]["catalog_present"] is True
+    assert by_key["en-it"]["article_count"] == 1
+    assert by_key["en-it"]["quiz_question_count"] == 2
+    assert by_key["nl-it"]["user_count"] == 1
+    assert by_key["nl-it"]["catalog_present"] is True
+    assert by_key["nl-it"]["article_count"] == 0
+    assert by_key["nl-it"]["quiz_question_count"] == 0
+    assert by_key["fr-it"]["user_count"] == 1
+    assert by_key["fr-it"]["catalog_present"] is False
+    assert by_key["fr-it"]["article_count"] == 0
+    assert by_key["fr-it"]["quiz_question_count"] == 0
+    assert "A1" in data["cefr_levels"]
+    native_codes = {row["language_code"] for row in data["native_languages"]}
+    learning_codes = {row["language_code"] for row in data["learning_languages"]}
+    assert {"en", "nl", "fr"} <= native_codes
+    assert "it" in learning_codes
+
+    a1 = client.get(
+        "/api/v1/admin/analytics/grammar-pair-overview",
+        params=[("cefr", "A1")],
+        headers=headers,
+    )
+    assert a1.status_code == 200
+    a1_rows = {row["pair_key"]: row for row in a1.json()["rows"]}
+    assert a1_rows["en-it"]["catalog_present"] is True
+    assert a1_rows["en-it"]["article_count"] == 1
+    assert a1_rows["en-it"]["quiz_question_count"] == 2
+    assert a1_rows["en-it"]["user_count"] == 2
+
+    b1 = client.get(
+        "/api/v1/admin/analytics/grammar-pair-overview",
+        params=[("cefr", "B1")],
+        headers=headers,
+    )
+    assert b1.status_code == 200
+    b1_rows = {row["pair_key"]: row for row in b1.json()["rows"]}
+    assert b1_rows["en-it"]["catalog_present"] is True
+    assert b1_rows["en-it"]["article_count"] == 0
+    assert b1_rows["en-it"]["quiz_question_count"] == 0
+    assert b1_rows["en-it"]["user_count"] == 2
+    assert b1_rows["nl-it"]["catalog_present"] is False
+    assert b1_rows["fr-it"]["catalog_present"] is False
+
+    native_en = client.get(
+        "/api/v1/admin/analytics/grammar-pair-overview",
+        params=[("native_language", "en")],
+        headers=headers,
+    )
+    assert native_en.status_code == 200
+    assert {row["pair_key"] for row in native_en.json()["rows"]} == {"en-it"}
+
+
+def test_grammar_pair_overview_requires_admin(client: TestClient):
+    response = client.get("/api/v1/admin/analytics/grammar-pair-overview")
+    assert response.status_code in (401, 403)

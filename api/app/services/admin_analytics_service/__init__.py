@@ -24,6 +24,7 @@ from app.services.admin_analytics_service.grammar import (
     get_grammar_feature_lemma_counts,
     get_grammar_feature_user_grammar_read_seconds,
     get_grammar_lemma_dimensions,
+    get_grammar_pair_overview,
     grammar_category_key,
 )
 from app.services.admin_analytics_service.users import (
@@ -40,6 +41,7 @@ __all__ = [
     "get_grammar_feature_lemma_counts",
     "get_grammar_feature_user_grammar_read_seconds",
     "get_grammar_lemma_dimensions",
+    "get_grammar_pair_overview",
     "get_lemmas_by_language",
     "get_user_filter_dimensions",
     "get_users_over_time",

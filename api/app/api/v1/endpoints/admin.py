@@ -42,6 +42,9 @@ from app.schemas.admin import (
     GrammarFeatureReadTotalsResponse,
     GrammarLemmaDimensionsLanguageRow,
     GrammarLemmaDimensionsResponse,
+    GrammarPairOverviewLanguageRow,
+    GrammarPairOverviewResponse,
+    GrammarPairOverviewRow,
     LanguageCatalogResponse,
     LanguageCatalogRow,
     LanguageCountRow,
@@ -61,6 +64,7 @@ from app.services.admin_analytics_service import (
     get_grammar_feature_lemma_counts,
     get_grammar_feature_user_grammar_read_seconds,
     get_grammar_lemma_dimensions,
+    get_grammar_pair_overview,
     get_lemmas_by_language,
     get_user_filter_dimensions,
     get_users_over_time,
@@ -783,7 +787,7 @@ async def admin_grammar_lemma_dimensions(
     _current_user: User = Depends(get_current_admin_user),
     session: Session = Depends(get_session),
 ):
-    """Native–learning pairs, CEFR levels, and category keys for Learn tab Grammar chart filters."""
+    """Native–learning pairs, CEFR levels, and category keys for Guides tab Grammar chart filters."""
     langs, cefr_levels, categories = get_grammar_lemma_dimensions(session)
     return GrammarLemmaDimensionsResponse(
         languages=[
@@ -799,6 +803,67 @@ async def admin_grammar_lemma_dimensions(
     )
 
 
+@router.get("/analytics/grammar-pair-overview", response_model=GrammarPairOverviewResponse)
+async def admin_grammar_pair_overview(
+    cefr: list[str] | None = Query(
+        None,
+        description="Repeat to filter catalog/article/quiz counts by grammar_catalog.cefr; omit = all",
+    ),
+    native_language: list[str] | None = Query(
+        None,
+        description="Repeat per native language code; omit = all",
+    ),
+    learning_language: list[str] | None = Query(
+        None,
+        description="Repeat per learning language code; omit = all",
+    ),
+    _current_user: User = Depends(get_current_admin_user),
+    session: Session = Depends(get_session),
+):
+    """Per native–learning pair: users, catalog presence, articles, and quiz questions."""
+    rows, cefr_levels, native_langs, learning_langs = get_grammar_pair_overview(
+        session,
+        cefr=cefr,
+        native_languages=native_language,
+        learning_languages=learning_language,
+    )
+    return GrammarPairOverviewResponse(
+        rows=[
+            GrammarPairOverviewRow(
+                pair_key=pair_key,
+                native_language_code=native_code,
+                native_language_name=native_name,
+                learning_language_code=learning_code,
+                learning_language_name=learning_name,
+                user_count=user_count,
+                catalog_present=catalog_present,
+                article_count=article_count,
+                quiz_question_count=quiz_question_count,
+            )
+            for (
+                pair_key,
+                native_code,
+                native_name,
+                learning_code,
+                learning_name,
+                user_count,
+                catalog_present,
+                article_count,
+                quiz_question_count,
+            ) in rows
+        ],
+        cefr_levels=cefr_levels,
+        native_languages=[
+            GrammarPairOverviewLanguageRow(language_code=code, language_name=name)
+            for code, name in native_langs
+        ],
+        learning_languages=[
+            GrammarPairOverviewLanguageRow(language_code=code, language_name=name)
+            for code, name in learning_langs
+        ],
+    )
+
+
 @router.get("/analytics/grammar-feature-lemma-counts", response_model=GrammarFeatureLemmaCountsResponse)
 async def admin_grammar_feature_lemma_counts(
     language: list[str] | None = Query(
@@ -809,7 +874,10 @@ async def admin_grammar_feature_lemma_counts(
         False,
         description="If true, count only grammar_tag rows with is_primary",
     ),
-    cefr: str | None = Query(None, description="Filter by grammar_catalog.cefr; omit = all"),
+    cefr: list[str] | None = Query(
+        None,
+        description="Repeat to filter by grammar_catalog.cefr; omit = all",
+    ),
     category: str | None = Query(
         None,
         description="First segment of feature name before '.'; omit = all",
@@ -846,7 +914,10 @@ async def admin_grammar_feature_read_stats(
         None,
         description="Repeat per selected native–learning pair stem (e.g. en-it); omit = all",
     ),
-    cefr: str | None = Query(None, description="Filter by grammar_catalog.cefr; omit = all"),
+    cefr: list[str] | None = Query(
+        None,
+        description="Repeat to filter by grammar_catalog.cefr; omit = all",
+    ),
     category: str | None = Query(
         None,
         description="First segment of feature name before '.'; omit = all",

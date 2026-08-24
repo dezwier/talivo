@@ -7,12 +7,19 @@ from sqlmodel import Session, select
 
 from app.models.grammar_catalog import GrammarCatalog
 from app.models.grammar_catalog_lemma import GrammarCatalogLemma
+from app.models.grammar_question import GrammarQuestion
 from app.models.language import Language
 from app.models.models import Lemma
 from app.models.user_grammar import UserGrammar
 from app.services.admin_analytics_service._shared import first_scalar_column
-from app.services.grammar_catalog_service.pair import parse_grammar_pair_stem
+from app.services.grammar_catalog_service.pair import (
+    format_grammar_pair_stem,
+    parse_grammar_pair_stem,
+    user_counts_by_pair,
+)
 from app.services.lemma_script_service import build_default_script_text_subquery
+
+_CEFR_ORDER = ("A1", "A2", "B1", "B2", "C1", "C2")
 
 
 def grammar_category_key(feature_name: str) -> str:
@@ -128,10 +135,19 @@ def get_grammar_lemma_dimensions(session: Session) -> Tuple[List[Tuple[str, str,
     return languages, cefr_levels, categories
 
 
+def _normalize_filter_values(value: str | List[str] | None) -> List[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        trimmed = value.strip()
+        return [trimmed] if trimmed else []
+    return [str(item).strip() for item in value if str(item).strip()]
+
+
 def _catalog_filter_conditions(
     *,
     pair_keys: List[str] | None = None,
-    cefr: str | None = None,
+    cefr: str | List[str] | None = None,
     category: str | None = None,
 ) -> list:
     conditions: list = []
@@ -139,10 +155,12 @@ def _catalog_filter_conditions(
     pair_cond = _pair_filter_condition(keys) if keys else None
     if pair_cond is not None:
         conditions.append(pair_cond)
-    cefr_f = str(cefr).strip() if cefr is not None else ""
+    cefr_values = _normalize_filter_values(cefr)
     cat_f = str(category).strip() if category is not None else ""
-    if cefr_f:
-        conditions.append(GrammarCatalog.cefr == cefr_f)
+    if len(cefr_values) == 1:
+        conditions.append(GrammarCatalog.cefr == cefr_values[0])
+    elif cefr_values:
+        conditions.append(GrammarCatalog.cefr.in_(cefr_values))
     if cat_f:
         pattern = _like_prefix_after_category(cat_f)
         conditions.append(
@@ -159,7 +177,7 @@ def get_grammar_feature_lemma_counts(
     *,
     languages: List[str] | None = None,
     primary_only: bool = False,
-    cefr: str | None = None,
+    cefr: str | List[str] | None = None,
     category: str | None = None,
 ) -> List[Tuple[int, str, int, str, int | None, str]]:
     """Per grammar_catalog row: distinct lemma count (global, no user visibility filter).
@@ -241,7 +259,7 @@ def get_grammar_feature_user_grammar_read_seconds(
     session: Session,
     *,
     languages: List[str] | None = None,
-    cefr: str | None = None,
+    cefr: str | List[str] | None = None,
     category: str | None = None,
 ) -> List[Tuple[int, int, int, int]]:
     """Per grammar_catalog row: sum of user_grammar.total_read_seconds for all rows
@@ -304,3 +322,168 @@ def get_grammar_feature_user_grammar_read_seconds(
         favs = int(row[3] or 0)
         out.append((int(gid), sec, readers, favs))
     return out
+
+
+def _language_name_map(session: Session) -> dict[str, str]:
+    stmt = select(Language.code, Language.name)
+    out: dict[str, str] = {}
+    for code, name in session.exec(stmt).all():
+        c = str(code or "").strip().lower()
+        if c:
+            out[c] = str(name or c)
+    return out
+
+
+def _ordered_cefr_levels(session: Session) -> List[str]:
+    rank = {level: i for i, level in enumerate(_CEFR_ORDER)}
+    stmt = select(GrammarCatalog.cefr).distinct()
+    found: set[str] = set()
+    for row in session.exec(stmt).all():
+        v = first_scalar_column(row) if not isinstance(row, str) else row
+        v = str(v or "").strip()
+        if v:
+            found.add(v)
+    levels = list(_CEFR_ORDER) + sorted(
+        (lv for lv in found if lv not in rank),
+        key=str.lower,
+    )
+    return levels
+
+
+def get_grammar_pair_overview(
+    session: Session,
+    *,
+    cefr: str | List[str] | None = None,
+    native_languages: List[str] | None = None,
+    learning_languages: List[str] | None = None,
+) -> Tuple[
+    List[Tuple[str, str, str, str, str, int, bool, int, int]],
+    List[str],
+    List[Tuple[str, str]],
+    List[Tuple[str, str]],
+]:
+    """Language-pair coverage for the Guides tab.
+
+    Rows are the union of user native–learning pairs and catalog pairs.
+    ``user_count`` is not CEFR-scoped. Catalog presence, article count, and quiz
+    question count respect ``cefr``. Default order is user_count descending.
+
+    Returns (rows, cefr_levels, native_languages, learning_languages) where each
+    row is (pair_key, native_code, native_name, learning_code, learning_name,
+    user_count, catalog_present, article_count, quiz_question_count).
+    """
+    cefr_values = _normalize_filter_values(cefr)
+    native_filter = {v.lower() for v in _normalize_filter_values(native_languages)}
+    learning_filter = {v.lower() for v in _normalize_filter_values(learning_languages)}
+    names = _language_name_map(session)
+    user_counts = user_counts_by_pair(session)
+
+    has_article = and_(
+        GrammarCatalog.text.isnot(None),
+        func.length(func.trim(GrammarCatalog.text)) > 0,
+    )
+    catalog_stmt = (
+        select(
+            GrammarCatalog.native_language_code,
+            GrammarCatalog.learning_language_code,
+            func.count(GrammarCatalog.id),
+            func.coalesce(func.sum(case((has_article, 1), else_=0)), 0),
+        )
+        .select_from(GrammarCatalog)
+        .group_by(
+            GrammarCatalog.native_language_code,
+            GrammarCatalog.learning_language_code,
+        )
+    )
+    if cefr_values:
+        catalog_stmt = catalog_stmt.where(GrammarCatalog.cefr.in_(cefr_values))
+    catalog_stats: dict[str, tuple[int, int]] = {}
+    for native, learning, feature_count, article_count in session.exec(catalog_stmt).all():
+        n = str(native or "").strip().lower()
+        t = str(learning or "").strip().lower()
+        if len(n) != 2 or len(t) != 2:
+            continue
+        catalog_stats[format_grammar_pair_stem(n, t)] = (
+            int(feature_count or 0),
+            int(article_count or 0),
+        )
+
+    quiz_stmt = (
+        select(
+            GrammarCatalog.native_language_code,
+            GrammarCatalog.learning_language_code,
+            func.count(GrammarQuestion.id),
+        )
+        .select_from(GrammarCatalog)
+        .join(GrammarQuestion, GrammarQuestion.grammar_catalog_id == GrammarCatalog.id)
+        .group_by(
+            GrammarCatalog.native_language_code,
+            GrammarCatalog.learning_language_code,
+        )
+    )
+    if cefr_values:
+        quiz_stmt = quiz_stmt.where(GrammarCatalog.cefr.in_(cefr_values))
+    quiz_counts: dict[str, int] = {}
+    for native, learning, question_count in session.exec(quiz_stmt).all():
+        n = str(native or "").strip().lower()
+        t = str(learning or "").strip().lower()
+        if len(n) != 2 or len(t) != 2:
+            continue
+        quiz_counts[format_grammar_pair_stem(n, t)] = int(question_count or 0)
+
+    all_catalog_pairs = session.exec(
+        select(
+            GrammarCatalog.native_language_code,
+            GrammarCatalog.learning_language_code,
+        ).distinct()
+    ).all()
+    catalog_stems: set[str] = set()
+    for native, learning in all_catalog_pairs:
+        n = str(native or "").strip().lower()
+        t = str(learning or "").strip().lower()
+        if len(n) == 2 and len(t) == 2:
+            catalog_stems.add(format_grammar_pair_stem(n, t))
+
+    pair_keys = set(user_counts) | catalog_stems
+    native_codes: set[str] = set()
+    learning_codes: set[str] = set()
+    rows: List[Tuple[str, str, str, str, str, int, bool, int, int]] = []
+    for stem in pair_keys:
+        try:
+            pair = parse_grammar_pair_stem(stem)
+        except ValueError:
+            continue
+        native_codes.add(pair.native)
+        learning_codes.add(pair.learning)
+        if native_filter and pair.native not in native_filter:
+            continue
+        if learning_filter and pair.learning not in learning_filter:
+            continue
+        feature_count, article_count = catalog_stats.get(stem, (0, 0))
+        rows.append(
+            (
+                stem,
+                pair.native,
+                names.get(pair.native, pair.native),
+                pair.learning,
+                names.get(pair.learning, pair.learning),
+                int(user_counts.get(stem, 0)),
+                feature_count > 0,
+                article_count,
+                int(quiz_counts.get(stem, 0)),
+            )
+        )
+    rows.sort(key=lambda r: (-r[5], r[0]))
+
+    def _lang_options(codes: set[str]) -> List[Tuple[str, str]]:
+        return sorted(
+            ((code, names.get(code, code)) for code in codes),
+            key=lambda item: (item[1].lower(), item[0]),
+        )
+
+    return (
+        rows,
+        _ordered_cefr_levels(session),
+        _lang_options(native_codes),
+        _lang_options(learning_codes),
+    )
