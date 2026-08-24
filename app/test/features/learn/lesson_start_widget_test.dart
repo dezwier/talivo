@@ -101,6 +101,11 @@ void main() {
         tester.getSize(createButtonFinder).height,
         tester.getSize(newCardsButtonFinder).height,
       );
+      expect(
+        tester.getTopLeft(createButtonFinder).dy,
+        lessThan(tester.getTopLeft(newCardsButtonFinder).dy),
+      );
+      expect(find.text(l10n.navCards), findsOneWidget);
     },
   );
 }

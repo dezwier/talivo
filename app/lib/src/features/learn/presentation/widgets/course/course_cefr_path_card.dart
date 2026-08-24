@@ -18,6 +18,7 @@ class CourseCefrPathCard extends StatefulWidget {
     required this.onSelectedCefr,
     required this.onOpenFeature,
     required this.onLockedTap,
+    this.tapNotice,
   });
 
   final List<CourseCefrLevel> levels;
@@ -27,6 +28,7 @@ class CourseCefrPathCard extends StatefulWidget {
   final ValueChanged<String> onSelectedCefr;
   final ValueChanged<GrammarCatalogFeature> onOpenFeature;
   final void Function(String cefr, BuildContext tapContext) onLockedTap;
+  final String? tapNotice;
 
   @override
   State<CourseCefrPathCard> createState() => _CourseCefrPathCardState();
@@ -229,6 +231,7 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
                               onOpen: widget.onOpenFeature,
                               onLockedTap: (tapContext) =>
                                   widget.onLockedTap(level.cefr, tapContext),
+                              tapNotice: widget.tapNotice,
                             ),
                           ),
                         ],

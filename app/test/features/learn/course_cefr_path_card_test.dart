@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_board.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_step.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
 
 GrammarCatalogFeature _feature({
@@ -172,7 +173,8 @@ void main() {
     expect(find.byIcon(Icons.lock_rounded), findsNothing);
   });
 
-  testWidgets('swiping the path selects the next unlocked CEFR', (tester) async {
+  testWidgets('swiping the path selects the next unlocked CEFR',
+      (tester) async {
     String? selected;
     final levels = buildCourseCefrLevels([
       _feature(id: 1, cefr: 'A1', articleRead: true),
@@ -207,8 +209,7 @@ void main() {
     expect(selected, 'A2');
   });
 
-  testWidgets('dragging toward a locked CEFR does not peek it',
-      (tester) async {
+  testWidgets('dragging toward a locked CEFR does not peek it', (tester) async {
     String? selected;
     final levels = buildCourseCefrLevels([
       _feature(id: 1, cefr: 'A1'),
@@ -304,6 +305,80 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets(
+      'placeholder path shows CEFR tabs, category steps, and scheduled notice',
+      (tester) async {
+    tester.view.physicalSize = const Size(400, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const notice =
+        'This article is scheduled to be written. Come back in a few days.';
+    final levels = buildCourseCefrLevels(buildPlaceholderCourseFeatures());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ListView(
+            children: [
+              CourseCefrPathCard(
+                levels: levels,
+                selectedCefr: 'A1',
+                currentCefr: 'A1',
+                tapNotice: notice,
+                onSelectedCefr: (_) {},
+                onOpenFeature: (_) {},
+                onLockedTap: (_, tapContext) {
+                  AppSnackbar.showNeutralAt(
+                    tapContext,
+                    message: notice,
+                    preferBelow: true,
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('course-tab-A1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-tab-A2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-tab-C2')), findsOneWidget);
+    expect(
+      find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey(CourseGooseStep.stepKey('orthography'))),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(ValueKey(CourseGooseStep.stepKey('morphology'))),
+      findsOneWidget,
+    );
+    expect(find.text('The sounds'), findsOneWidget);
+    expect(find.text('The letters'), findsOneWidget);
+    expect(find.text('The words'), findsOneWidget);
+
+    await tester
+        .tap(find.byKey(ValueKey(CourseGooseStep.stepKey('phonology'))));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byKey(AppSnackbar.inlineBadgeKey), findsOneWidget);
+    expect(find.text(notice), findsOneWidget);
+    final badge = tester.getRect(find.byKey(AppSnackbar.inlineBadgeKey));
+    expect(badge.left, greaterThanOrEqualTo(0));
+    expect(badge.right, lessThanOrEqualTo(400));
+    expect(badge.top, greaterThanOrEqualTo(0));
+    await tester.pump(const Duration(seconds: 2));
   });
 }
 

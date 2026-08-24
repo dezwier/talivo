@@ -8,6 +8,17 @@ const kCourseCefrOrder = <String>['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const kCourseMaxCategorySteps = 7;
 
+/// Typical category steps shown on an empty-catalog path placeholder.
+const kCoursePlaceholderCategories = <String>[
+  'phonology',
+  'orthography',
+  'morphology',
+  'syntax',
+  'lexicon_semantics',
+  'pragmatics',
+  'discourse',
+];
+
 const kCourseGooseStepSize = 66.0;
 const kCourseGooseCurrentStepSize = 80.0;
 const kCourseGooseBoardPad = kCourseGooseCurrentStepSize / 2 + 6;
@@ -432,6 +443,39 @@ CourseGooseTrack courseGooseTrack({
     steps: steps,
     center: Offset(cx, pad + height / 2),
   );
+}
+
+/// Synthetic CEFR path used when a language has no catalog articles yet.
+List<GrammarCatalogFeature> buildPlaceholderCourseFeatures() {
+  const leaves = <String, String>{
+    'phonology': 'sounds',
+    'orthography': 'letters',
+    'morphology': 'words',
+    'syntax': 'sentences',
+    'lexicon_semantics': 'meaning',
+    'pragmatics': 'context',
+    'discourse': 'conversations',
+  };
+  final features = <GrammarCatalogFeature>[];
+  var id = -1;
+  var step = 1;
+  for (final cefr in kCourseCefrOrder) {
+    for (final category in kCoursePlaceholderCategories) {
+      final leaf = leaves[category] ?? 'placeholder';
+      features.add(
+        GrammarCatalogFeature(
+          id: id--,
+          name: '$category.$leaf',
+          articleTitle: '',
+          articleDescription: '',
+          cefr: cefr,
+          lemmaCount: 0,
+          step: step++,
+        ),
+      );
+    }
+  }
+  return features;
 }
 
 double courseGooseBoardHeightFor({

@@ -20,6 +20,7 @@ class CourseGooseStep extends StatefulWidget {
     required this.isSelected,
     required this.selectedFeatureId,
     this.lockedHint,
+    this.tapNotice,
     required this.onOpen,
     required this.onLockedTap,
   });
@@ -33,6 +34,9 @@ class CourseGooseStep extends StatefulWidget {
   final bool isSelected;
   final int? selectedFeatureId;
   final String? lockedHint;
+
+  /// When set, every tap shows this notice instead of opening articles.
+  final String? tapNotice;
   final ValueChanged<GrammarCatalogFeature> onOpen;
   final ValueChanged<BuildContext>? onLockedTap;
 
@@ -47,7 +51,15 @@ class CourseGooseStep extends StatefulWidget {
 }
 
 class _CourseGooseStepState extends State<CourseGooseStep> {
+  bool _showTapNotice(BuildContext tapContext) {
+    final notice = widget.tapNotice;
+    if (notice == null || notice.isEmpty) return false;
+    AppSnackbar.showNeutralAt(tapContext, message: notice);
+    return true;
+  }
+
   void _onLockedTap(BuildContext tapContext) {
+    if (_showTapNotice(tapContext)) return;
     final hint = widget.lockedHint;
     if (hint != null && hint.isNotEmpty) {
       AppSnackbar.showNeutralAt(tapContext, message: hint);
@@ -57,6 +69,7 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
   }
 
   void _onContinueTap() {
+    if (_showTapNotice(context)) return;
     if (widget.locked) {
       _onLockedTap(context);
       return;
@@ -73,6 +86,7 @@ class _CourseGooseStepState extends State<CourseGooseStep> {
   }
 
   void _showArticlesDrawer() {
+    if (_showTapNotice(context)) return;
     if (widget.locked) {
       _onLockedTap(context);
       return;

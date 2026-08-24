@@ -1,7 +1,80 @@
 part of 'lesson_start_widget.dart';
 
 extension _LessonStartWidgetActions on _LessonStartWidgetState {
-  Widget _buildFilterAndStartRow(BuildContext context,
+  Widget _buildLearnHubCard({
+    required Widget leitnerChart,
+    required bool isWideScreen,
+  }) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final buttons = _buildHubActionButtons(context, isWideScreen: isWideScreen);
+    final content = isWideScreen
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: RepaintBoundary(
+                  key: _tutorialLeitnerKey,
+                  child: leitnerChart,
+                ),
+              ),
+              Expanded(child: buttons),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              RepaintBoundary(
+                key: _tutorialLeitnerKey,
+                child: leitnerChart,
+              ),
+              buttons,
+            ],
+          );
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: colorScheme.surface.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: colorScheme.outline.withValues(alpha: 0.2),
+          width: 1,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 14,
+            spreadRadius: 0.5,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Opacity(
+                opacity: 0.24,
+                child: Transform.scale(
+                  scale: 1.12,
+                  alignment: const Alignment(0.0, -0.55),
+                  child: Image.asset(
+                    _learnHubBackgroundAsset,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0.0, -0.55),
+                  ),
+                ),
+              ),
+            ),
+            content,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHubActionButtons(BuildContext context,
       {required bool isWideScreen}) {
     const buttonHeight = 58.0;
     const rowSpacing = 10.0;
@@ -41,7 +114,7 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     const baseShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(10)),
     );
-    // Same rim + shadow as funnel / Leitner cards on this screen.
+    // Nested inside the hub card: keep a light rim, skip the outer-card shadow.
     BoxDecoration learnHubButtonShell(Color fillColor) {
       return BoxDecoration(
         color: fillColor,
@@ -52,10 +125,9 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 14,
-            spreadRadius: 0.5,
-            offset: const Offset(0, 5),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
           ),
         ],
       );
@@ -133,17 +205,29 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     Widget buildHubButton({
       required Key? tutorialKey,
       required VoidCallback? onPressed,
-      required Color tintColor,
+      Color? tintColor,
       required bool isEnabled,
       required bool isStarting,
       required Widget Function(Color foregroundColor) child,
     }) {
-      final backgroundColor = isEnabled
-          ? Color.alphaBlend(
-              tintColor.withValues(alpha: 0.38),
-              colorScheme.surface,
-            )
-          : colorScheme.surfaceContainerHighest;
+      final Color backgroundColor;
+      if (!isEnabled) {
+        backgroundColor = colorScheme.surfaceContainerHighest;
+      } else if (tintColor == null) {
+        backgroundColor = Color.alphaBlend(
+          colorScheme.onSurface.withValues(
+            alpha: theme.brightness == Brightness.light ? 0.12 : 0.16,
+          ),
+          theme.brightness == Brightness.light
+              ? Colors.white
+              : colorScheme.surface,
+        );
+      } else {
+        backgroundColor = Color.alphaBlend(
+          tintColor.withValues(alpha: 0.38),
+          colorScheme.surface,
+        );
+      }
       final foregroundColor = isEnabled
           ? colorScheme.onSurface
           : colorScheme.onSurface.withValues(alpha: 0.45);
@@ -231,13 +315,11 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
     }
 
     Widget buildCreateButton() {
-      const tintColor = Color(0xFF97B68A);
       final isEnabled =
           widget.onCreatePressed != null && _startingScenario == null;
       return buildHubButton(
         tutorialKey: null,
         onPressed: isEnabled ? widget.onCreatePressed : null,
-        tintColor: tintColor,
         isEnabled: isEnabled,
         isStarting: false,
         child: (foregroundColor) => buildButtonLabel(
@@ -249,112 +331,60 @@ extension _LessonStartWidgetActions on _LessonStartWidgetState {
       );
     }
 
-    final combinedCard = RepaintBoundary(
+    return RepaintBoundary(
       key: _tutorialCountersKey,
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: colorScheme.surface.withValues(alpha: 0.9),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: colorScheme.outline.withValues(alpha: 0.2),
-            width: 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.14),
-              blurRadius: 14,
-              spreadRadius: 0.5,
-              offset: const Offset(0, 5),
-            ),
-          ],
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          isWideScreen ? 16.0 : 12.0,
+          isWideScreen ? 14.0 : 4.0,
+          isWideScreen ? 16.0 : 12.0,
+          isWideScreen ? 14.0 : 12.0,
         ),
-        child: Stack(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Positioned.fill(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Opacity(
-                  opacity: 0.14,
-                  child: Align(
-                    alignment: Alignment.bottomCenter,
-                    child: Image.asset(
-                      _learnHubBackgroundAsset,
-                      width: double.infinity,
-                      fit: BoxFit.fitWidth,
-                      alignment: Alignment.bottomCenter,
-                    ),
-                  ),
-                ),
+            if (widget.onCreatePressed != null) ...[
+              buildCreateButton(),
+              const SizedBox(height: rowSpacing),
+            ],
+            buildScenarioButton(
+              tutorialKey: _tutorialStartKey,
+              scenario: LessonScenario.newCards,
+              label: l10n.learnStartNewCards,
+              subtitle: l10n.learnStartNewCardsSmallPrint(
+                newCardsLessonSize,
               ),
+              icon: Icons.view_carousel_rounded,
+              scenarioCount: newCardsCount,
+              tintColor: const Color(0xFF97B68A),
             ),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: isWideScreen ? 16.0 : 12.0,
-                vertical: isWideScreen ? 14.0 : 12.0,
+            const SizedBox(height: rowSpacing),
+            buildScenarioButton(
+              tutorialKey: _tutorialPracticeKey,
+              scenario: LessonScenario.practiceCards,
+              label: l10n.learnStartPracticeLearnedCards,
+              subtitle: l10n.learnStartPracticeLearnedCardsSmallPrint(
+                practiceLessonSize,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  buildScenarioButton(
-                    tutorialKey: _tutorialStartKey,
-                    scenario: LessonScenario.newCards,
-                    label: l10n.learnStartNewCards,
-                    subtitle: l10n.learnStartNewCardsSmallPrint(
-                      newCardsLessonSize,
-                    ),
-                    icon: Icons.view_carousel_rounded,
-                    scenarioCount: newCardsCount,
-                    tintColor: const Color(0xFF97B68A),
-                  ),
-                  const SizedBox(height: rowSpacing),
-                  buildScenarioButton(
-                    tutorialKey: _tutorialPracticeKey,
-                    scenario: LessonScenario.practiceCards,
-                    label: l10n.learnStartPracticeLearnedCards,
-                    subtitle: l10n.learnStartPracticeLearnedCardsSmallPrint(
-                      practiceLessonSize,
-                    ),
-                    icon: Icons.fitness_center_rounded,
-                    scenarioCount: learningCardsCount,
-                    tintColor: const Color(0xFF9CC8DB),
-                  ),
-                  const SizedBox(height: rowSpacing),
-                  buildScenarioButton(
-                    tutorialKey: _tutorialDueKey,
-                    scenario: LessonScenario.reviewCards,
-                    label: l10n.learnStartReviewDueCards,
-                    subtitle: l10n.learnStartReviewDueCardsSmallPrint,
-                    icon: Icons.school_rounded,
-                    scenarioCount: dueCardsCount,
-                    titleTimeSuffix: reviewDueTitleTimeSuffix,
-                    tintColor: const Color(0xFFEACB79),
-                  ),
-                  if (widget.onCreatePressed != null) ...[
-                    const SizedBox(height: rowSpacing),
-                    buildCreateButton(),
-                  ],
-                ],
-              ),
+              icon: Icons.fitness_center_rounded,
+              scenarioCount: learningCardsCount,
+              tintColor: const Color(0xFF9CC8DB),
+            ),
+            const SizedBox(height: rowSpacing),
+            buildScenarioButton(
+              tutorialKey: _tutorialDueKey,
+              scenario: LessonScenario.reviewCards,
+              label: l10n.learnStartReviewDueCards,
+              subtitle: l10n.learnStartReviewDueCardsSmallPrint,
+              icon: Icons.school_rounded,
+              scenarioCount: dueCardsCount,
+              titleTimeSuffix: reviewDueTitleTimeSuffix,
+              tintColor: const Color(0xFFEACB79),
             ),
           ],
         ),
       ),
-    );
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        combinedCard,
-        if (!widget.isOnline) ...[
-          const SizedBox(height: 12),
-          OfflineInlineHint(
-            message: AppLocalizations.of(context)!.offlineReconnectToContinue,
-          ),
-        ],
-      ],
     );
   }
 }

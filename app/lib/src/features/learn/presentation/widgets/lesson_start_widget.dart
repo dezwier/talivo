@@ -28,7 +28,7 @@ class LessonStartWidget extends StatefulWidget {
   final int dueCardsCount;
   final int cardsToLearn;
   final String cardMode; // 'new', 'learned', or 'practice'
-  /// When true, shows the "Cards per Bin" heading + info icon above the Leitner chart.
+  /// When true, shows the "Cards" heading + info icon above the Leitner chart.
   final bool showReadyToLearnHeader;
 
   /// Monotonic run id used to trigger the tutorial overlay from outside.
@@ -229,7 +229,7 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  l10n.learnCardsPerBinTitle,
+                  l10n.navCards,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -252,161 +252,45 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
             ),
             const SizedBox(height: 12),
           ],
-          // Responsive layout: Leitner, funnel counts (same numbers as filter sheet), filter/start
+          // One hub card: Leitner chart + start actions, shared background image.
           Builder(
             builder: (context) {
               final screenWidth = MediaQuery.of(context).size.width;
               final isWideScreen = screenWidth >= 1024;
 
-              // Keep the Leitner card footprint stable between placeholder and loaded states.
-              // Match the real card's intrinsic footprint to avoid tiny overflows
-              // while still keeping size fixed between loading and loaded states.
-              const leitnerCardFixedHeight = 352.0;
-              final showLeitnerPlaceholder = widget.leitnerDistribution == null;
-              final leitnerCard = SizedBox(
-                height: leitnerCardFixedHeight,
+              // Keep the Leitner chart footprint stable between placeholder and loaded states.
+              const leitnerChartFixedHeight = 352.0;
+              final leitnerChart = SizedBox(
+                height: leitnerChartFixedHeight,
                 child: widget.leitnerDistribution != null
                     ? LeitnerDistributionCard(
                         distribution: widget.leitnerDistribution!,
                         userId: widget.userId ?? 0,
                         onBinTap: widget.onLeitnerBinTap,
                       )
-                    : showLeitnerPlaceholder
-                        ? Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 0.0),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.surface,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .outline
-                                    .withValues(alpha: 0.2),
-                                width: 1,
+                    : widget.isLoadingLeitner
+                        ? const Center(
+                            child: Opacity(
+                              opacity: 0.35,
+                              child: SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.14),
-                                  blurRadius: 14,
-                                  spreadRadius: 0.5,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: Stack(
-                              children: [
-                                Positioned.fill(
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Opacity(
-                                      opacity: 0.24,
-                                      child: Transform.scale(
-                                        scale: 1.12,
-                                        alignment: const Alignment(0.0, -0.55),
-                                        child: Image.asset(
-                                          _learnHubBackgroundAsset,
-                                          fit: BoxFit.cover,
-                                          alignment:
-                                              const Alignment(0.0, -0.55),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                      16.0, 12.0, 16.0, 4.0),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      // Keep a fixed chart footprint while data loads.
-                                      // Show a subtle loading cue without changing layout.
-                                      SizedBox(
-                                        height: 330,
-                                        child: widget.isLoadingLeitner
-                                            ? const Center(
-                                                child: Opacity(
-                                                  opacity: 0.35,
-                                                  child: SizedBox(
-                                                    width: 16,
-                                                    height: 16,
-                                                    child:
-                                                        CircularProgressIndicator(
-                                                      strokeWidth: 2,
-                                                    ),
-                                                  ),
-                                                ),
-                                              )
-                                            : const SizedBox.expand(),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
                             ),
                           )
-                        : const SizedBox.shrink(),
+                        : const SizedBox.expand(),
               );
 
-              if (isWideScreen) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: RepaintBoundary(
-                        key: _tutorialLeitnerKey,
-                        child: leitnerCard,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _buildFilterAndStartRow(context, isWideScreen: true),
-                          if (widget.userId == null) ...[
-                            const SizedBox(height: 16),
-                            Center(
-                              child: LoginPromptBanner(
-                                message: AppLocalizations.of(context)!
-                                    .learnLogInToSeeProgress,
-                                onTap: widget.onNavigateToProfile,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              } else {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    RepaintBoundary(
-                      key: _tutorialLeitnerKey,
-                      child: leitnerCard,
-                    ),
-                  ],
-                );
-              }
-            },
-          ),
-          const SizedBox(height: 16),
-          // Filter and Start Lesson row: below counters on wide screen (already in right column), here on narrow
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isWideScreen = constraints.maxWidth >= 1024;
-              if (isWideScreen) {
-                return const SizedBox.shrink();
-              }
               return Column(
-                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildFilterAndStartRow(context, isWideScreen: false),
+                  _buildLearnHubCard(
+                    leitnerChart: leitnerChart,
+                    isWideScreen: isWideScreen,
+                  ),
                   if (widget.userId == null) ...[
                     const SizedBox(height: 16),
                     Center(
@@ -415,6 +299,13 @@ class _LessonStartWidgetState extends State<LessonStartWidget> {
                             .learnLogInToSeeProgress,
                         onTap: widget.onNavigateToProfile,
                       ),
+                    ),
+                  ],
+                  if (!widget.isOnline) ...[
+                    const SizedBox(height: 12),
+                    OfflineInlineHint(
+                      message: AppLocalizations.of(context)!
+                          .offlineReconnectToContinue,
                     ),
                   ],
                 ],
