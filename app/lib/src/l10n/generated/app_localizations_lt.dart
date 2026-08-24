@@ -1273,6 +1273,9 @@ class AppLocalizationsLt extends AppLocalizations {
   String get courseOpenCatalog => 'Katalogas';
 
   @override
+  String get courseCatalogVersionsLabel => 'Versija';
+
+  @override
   String get courseCatalogUpdateTooltip => 'Atnaujinti kurso katalogą';
 
   @override

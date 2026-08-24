@@ -144,10 +144,11 @@ existing rows for that model are left alone unless `--overwrite` (which deletes
 only that generation’s articles, lemma tags, questions, and user progress).
 Older-model catalog rows are never deleted. YAML is the latest snapshot and is
 rewritten when a new model generates. After a platform model change, day 1
-inserts new catalog lines for one pair; the same tick can fill articles/quizzes
-on any current-model rows that are still empty. Each run generates at most 1
-catalog (`--max`; `0` = unlimited). Local runs write a file you can commit; a
-Railway container filesystem is ephemeral, so the DB upsert is what production keeps.
+inserts new catalog lines for one pair; the same tick fills articles and quizzes
+on the **latest catalog generation**, calling that generation's Gemini model.
+Each run generates at most 1 catalog (`--max`; `0` = unlimited). Local runs write
+a file you can commit; a Railway container filesystem is ephemeral, so the DB
+upsert is what production keeps.
 
 Scheduled daily at 01:00 UTC (max 1 catalog), before `grammar_articles` in the same tick.
 
@@ -163,23 +164,43 @@ Uses the Article Gemini model (gemini-2.5-pro unless overridden).
 
 ### Grammar articles
 
-Generate one localized grammar article per **current-model** catalog row (Gemini Pro). N and T come from the catalog pair; missing articles on that model are the demand signal. Generation order is CEFR ascending (A1 then A2 …), then busiest language pair (most users with that native–learning pair), then lower `step` (missing step last). `--overwrite` rewrites articles on current-model rows only. The scheduled job writes at most 20 articles; the CLI default `--max` is 50 (`0` = unlimited).
+Generate one localized grammar article per catalog row, calling the **same Gemini
+model that generated that catalog**. Default queue is the **latest catalog
+generation** per pair (`--model` targets one generation). N and T come from the
+catalog pair; missing articles on that generation are the demand signal.
+Generation order is CEFR ascending (A1 then A2 …), then busiest language pair
+(most users with that native–learning pair), then lower `step` (missing step last).
+`--overwrite` rewrites articles on the selected generation only. The scheduled
+job writes at most 20 articles; the CLI default `--max` is 50 (`0` = unlimited).
 
 ```bash
 python -m app.crons.jobs.grammar_articles
 python -m app.crons.jobs.grammar_articles --max 10
 python -m app.crons.jobs.grammar_articles --pairs en-it --max-features 5 --max 10
+python -m app.crons.jobs.grammar_articles --model gemini-3.1-pro-preview --pairs en-it
 python -m app.crons.jobs.grammar_articles --overwrite --learning it
 ```
 
 ### Grammar article quiz
 
-Generate a question bank onto `grammar_question` for **current-model** rows that already have article text (Gemini Pro, same Article model as `grammar_articles`). Questions test what the article taught, but must be standalone (no "what does the article say") so they can be reused later without the article on screen. Article-level `grammar_catalog.quiz_weight` is `none` / `light` / `standard` / `heavy` (`NULL` means the cron has not run). Vague intros get `weight: none` and zero questions; dense chapters can get 10–15 items. The app later samples 5 questions across the article (chapter order, after every chapter). Queue order is CEFR ascending (A1 first), then busiest native–learning pair (most users first), among catalog pairs that already exist. `--overwrite` replaces that row’s question bank only.
+Generate a question bank onto `grammar_question` for catalog rows that already
+have article text, calling the **same Gemini model that generated that catalog**.
+Default queue is the latest catalog generation per pair (`--model` targets one
+generation). Questions test what the article taught, but must be standalone
+(no "what does the article say") so they can be reused later without the article
+on screen. Article-level `grammar_catalog.quiz_weight` is `none` / `light` /
+`standard` / `heavy` (`NULL` means the cron has not run). Vague intros get
+`weight: none` and zero questions; dense chapters can get 10–15 items. The app
+later samples 5 questions across the article (chapter order, after every
+chapter). Queue order is CEFR ascending (A1 first), then busiest native–learning
+pair (most users first), among catalog pairs that already exist. `--overwrite`
+replaces that row’s question bank only.
 
 ```bash
 python -m app.crons.jobs.grammar_article_quiz
 python -m app.crons.jobs.grammar_article_quiz --max 10
 python -m app.crons.jobs.grammar_article_quiz --pairs en-it --max-features 5 --max 10
+python -m app.crons.jobs.grammar_article_quiz --model gemini-3.1-pro-preview --pairs en-it
 python -m app.crons.jobs.grammar_article_quiz --overwrite --learning it
 ```
 

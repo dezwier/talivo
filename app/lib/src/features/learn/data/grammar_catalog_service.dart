@@ -205,16 +205,19 @@ class GrammarCatalogList {
     required this.features,
     this.catalogModel,
     this.latestCatalogModel,
+    this.catalogModels = const [],
     this.updateAvailable = false,
   });
 
   final List<GrammarCatalogFeature> features;
   final String? catalogModel;
   final String? latestCatalogModel;
+  final List<String> catalogModels;
   final bool updateAvailable;
 
   factory GrammarCatalogList.fromJson(Map<String, dynamic> json) {
     final featuresJson = json['features'] as List<dynamic>? ?? const [];
+    final modelsJson = json['catalog_models'] as List<dynamic>? ?? const [];
     return GrammarCatalogList(
       features: featuresJson
           .map((e) =>
@@ -222,6 +225,7 @@ class GrammarCatalogList {
           .toList(),
       catalogModel: json['catalog_model'] as String?,
       latestCatalogModel: json['latest_catalog_model'] as String?,
+      catalogModels: modelsJson.map((e) => e.toString()).toList(),
       updateAvailable: json['update_available'] as bool? ?? false,
     );
   }
@@ -280,10 +284,16 @@ class GrammarCatalogService {
     return task;
   }
 
-  /// Pin the current user to the latest catalog generation for their pair.
-  static Future<void> onboardLatestCatalog() async {
+  /// Pin the current user to a catalog generation for their pair.
+  /// Omitting [model] selects the latest generation.
+  static Future<void> onboardCatalog({String? model}) async {
     try {
-      await ApiClient().post('/grammar-catalog/onboard');
+      await ApiClient().post(
+        '/grammar-catalog/onboard',
+        body: {
+          if (model != null && model.trim().isNotEmpty) 'model': model.trim(),
+        },
+      );
     } on ApiException {
       rethrow;
     } catch (e) {

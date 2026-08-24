@@ -570,6 +570,7 @@
   "guideScreenDescription": "Korte artikelen over klanken, schrift, grammatica, betekenis en taalgebruik.",
   "courseScreenDescription": "Volg het CEFR-pad en lees artikelen stap voor stap. Open wanneer je wilt de catalogus om vrij te bladeren.",
   "courseOpenCatalog": "Catalogus",
+  "courseCatalogVersionsLabel": "Versie",
   "courseCatalogUpdateTooltip": "Cursuscatalogus bijwerken",
   "courseCatalogUpdateTitle": "Cursuscatalogus bijwerken?",
   "courseCatalogUpdateMessage": "Er is een nieuwere catalogus. Favorieten en leesvoortgang blijven bewaard.",

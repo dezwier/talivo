@@ -8,7 +8,7 @@ import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
-import 'package:archipelago/src/features/learn/presentation/widgets/course/course_catalog_update_chip.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/course/course_catalog_versions_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_cefr_path_card.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_favorites_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_goose_layout.dart';
@@ -81,7 +81,8 @@ class _CourseBodyState extends State<_CourseBody> {
   bool _isLoading = false;
   String? _error;
   List<GrammarCatalogFeature> _features = const [];
-  bool _updateAvailable = false;
+  List<String> _catalogModels = const [];
+  String? _catalogModel;
   String? _lastPairKey;
   String? _selectedCefr;
   int? _selectedFeatureId;
@@ -124,7 +125,8 @@ class _CourseBodyState extends State<_CourseBody> {
       if (!mounted) return;
       setState(() {
         _features = const [];
-        _updateAvailable = false;
+        _catalogModels = const [];
+        _catalogModel = null;
         _error = null;
         _lastPairKey = null;
         _isLoading = false;
@@ -151,7 +153,8 @@ class _CourseBodyState extends State<_CourseBody> {
       if (!mounted) return;
       setState(() {
         _features = catalog.features;
-        _updateAvailable = catalog.updateAvailable;
+        _catalogModels = catalog.catalogModels;
+        _catalogModel = catalog.catalogModel;
         _selectedCefr =
             courseCurrentCefr(buildCourseCefrLevels(catalog.features));
       });
@@ -160,7 +163,8 @@ class _CourseBodyState extends State<_CourseBody> {
       setState(() {
         _error = e.toString();
         _features = const [];
-        _updateAvailable = false;
+        _catalogModels = const [];
+        _catalogModel = null;
       });
     } finally {
       if (mounted) {
@@ -210,9 +214,10 @@ class _CourseBodyState extends State<_CourseBody> {
     });
   }
 
-  Future<void> _onboardLatestCatalog() async {
+  Future<void> _selectCatalogModel(String model) async {
+    if (model == _catalogModel) return;
     try {
-      await GrammarCatalogService.onboardLatestCatalog();
+      await GrammarCatalogService.onboardCatalog(model: model);
       await _loadFeaturesIfNeeded(force: true);
     } catch (e) {
       if (!mounted) return;
@@ -349,11 +354,12 @@ class _CourseBodyState extends State<_CourseBody> {
               _CourseTitleRow(
                 favorites: favs,
                 selectedFeatureId: _selectedFeatureId,
-                updateAvailable: _updateAvailable,
+                catalogModels: _catalogModels,
+                catalogModel: _catalogModel,
                 onOpenCatalog: () =>
                     unawaited(GuideScreen.openAsRoute(context)),
                 onOpenFavorite: _openFavorite,
-                onUpdateCatalog: _onboardLatestCatalog,
+                onSelectCatalogModel: _selectCatalogModel,
               ),
               const SizedBox(height: 12),
               if (_error != null)
@@ -418,18 +424,20 @@ class _CourseTitleRow extends StatelessWidget {
   const _CourseTitleRow({
     required this.favorites,
     required this.selectedFeatureId,
-    required this.updateAvailable,
+    required this.catalogModels,
+    required this.catalogModel,
     required this.onOpenCatalog,
     required this.onOpenFavorite,
-    required this.onUpdateCatalog,
+    required this.onSelectCatalogModel,
   });
 
   final List<GrammarCatalogFeature> favorites;
   final int? selectedFeatureId;
-  final bool updateAvailable;
+  final List<String> catalogModels;
+  final String? catalogModel;
   final VoidCallback onOpenCatalog;
   final ValueChanged<GrammarCatalogFeature> onOpenFavorite;
-  final Future<void> Function() onUpdateCatalog;
+  final ValueChanged<String> onSelectCatalogModel;
 
   @override
   Widget build(BuildContext context) {
@@ -453,8 +461,12 @@ class _CourseTitleRow extends StatelessWidget {
             ),
           ),
         ),
-        if (updateAvailable) ...[
-          CourseCatalogUpdateChip(onConfirmed: onUpdateCatalog),
+        if (catalogModels.length > 1) ...[
+          CourseCatalogVersionsButton(
+            models: catalogModels,
+            selectedModel: catalogModel,
+            onSelectModel: onSelectCatalogModel,
+          ),
           const SizedBox(width: 8),
         ],
         CourseFavoritesButton(

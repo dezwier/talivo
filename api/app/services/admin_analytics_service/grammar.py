@@ -155,13 +155,37 @@ def _normalize_filter_values(value: str | List[str] | None) -> List[str]:
     return [str(item).strip() for item in value if str(item).strip()]
 
 
+def _generation_filter(models: List[str] | None):
+    values = [str(item).strip() for item in (models or []) if str(item).strip()]
+    if values:
+        return GrammarCatalog.model.in_(values)
+    return catalog_is_latest_generation()
+
+
+def _ordered_models(session: Session) -> List[str]:
+    newest = func.max(GrammarCatalog.time_inserted)
+    stmt = (
+        select(GrammarCatalog.model, newest)
+        .group_by(GrammarCatalog.model)
+        .order_by(newest.desc(), GrammarCatalog.model.asc())
+    )
+    models: List[str] = []
+    for row in session.exec(stmt).all():
+        raw = row[0] if not isinstance(row, str) else row
+        model = str(raw or "").strip()
+        if model and model not in models:
+            models.append(model)
+    return models
+
+
 def _catalog_filter_conditions(
     *,
     pair_keys: List[str] | None = None,
     cefr: str | List[str] | None = None,
     category: str | None = None,
+    models: List[str] | None = None,
 ) -> list:
-    conditions: list = [catalog_is_latest_generation()]
+    conditions: list = [_generation_filter(models)]
     keys = [str(x).strip().lower() for x in (pair_keys or []) if str(x).strip()]
     pair_cond = _pair_filter_condition(keys) if keys else None
     if pair_cond is not None:
@@ -190,6 +214,7 @@ def get_grammar_feature_lemma_counts(
     primary_only: bool = False,
     cefr: str | List[str] | None = None,
     category: str | None = None,
+    models: List[str] | None = None,
 ) -> List[Tuple[int, str, int, str, int | None, str]]:
     """Per grammar_catalog row: distinct lemma count (global, no user visibility filter).
 
@@ -202,6 +227,7 @@ def get_grammar_feature_lemma_counts(
         pair_keys=languages,
         cefr=cefr,
         category=category,
+        models=models,
     )
 
     default_text_subquery = build_default_script_text_subquery()
@@ -272,6 +298,7 @@ def get_grammar_feature_user_grammar_read_seconds(
     languages: List[str] | None = None,
     cefr: str | List[str] | None = None,
     category: str | None = None,
+    models: List[str] | None = None,
 ) -> List[Tuple[int, int, int, int]]:
     """Per grammar_catalog row: sum of user_grammar.total_read_seconds for all rows
     (all time), count of distinct users with total_read_seconds > 0, and count of
@@ -284,6 +311,7 @@ def get_grammar_feature_user_grammar_read_seconds(
         pair_keys=languages,
         cefr=cefr,
         category=category,
+        models=models,
     )
 
     ug_on = UserGrammar.grammar_catalog_id == GrammarCatalog.id
@@ -367,27 +395,31 @@ def get_grammar_pair_overview(
     cefr: str | List[str] | None = None,
     native_languages: List[str] | None = None,
     learning_languages: List[str] | None = None,
+    models: List[str] | None = None,
 ) -> Tuple[
     List[Tuple[str, str, str, str, str, int, int, int, int, int]],
     List[str],
     List[Tuple[str, str]],
     List[Tuple[str, str]],
+    List[str],
 ]:
     """Language-pair coverage for the Guides tab.
 
     Rows are the union of user native–learning pairs and catalog pairs.
     ``user_count`` is not CEFR-scoped. Lesson, article, and quiz counts respect
-    ``cefr``. Default order is user_count descending.
+    ``cefr`` and optional ``models``. Empty ``models`` means the latest generation.
 
-    Returns (rows, cefr_levels, native_languages, learning_languages) where each
-    row is (pair_key, native_code, native_name, learning_code, learning_name,
-    user_count, lesson_count, article_count, quiz_article_count, quiz_question_count).
+    Returns (rows, cefr_levels, native_languages, learning_languages, models)
+    where each row is (pair_key, native_code, native_name, learning_code,
+    learning_name, user_count, lesson_count, article_count, quiz_article_count,
+    quiz_question_count).
     """
     cefr_values = _normalize_filter_values(cefr)
     native_filter = {v.lower() for v in _normalize_filter_values(native_languages)}
     learning_filter = {v.lower() for v in _normalize_filter_values(learning_languages)}
     names = _language_name_map(session)
     user_counts = user_counts_by_pair(session)
+    generation = _generation_filter(models)
 
     has_article = and_(
         GrammarCatalog.text.isnot(None),
@@ -401,7 +433,7 @@ def get_grammar_pair_overview(
             func.coalesce(func.sum(case((has_article, 1), else_=0)), 0),
         )
         .select_from(GrammarCatalog)
-        .where(catalog_is_latest_generation())
+        .where(generation)
         .group_by(
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
@@ -429,7 +461,7 @@ def get_grammar_pair_overview(
         )
         .select_from(GrammarCatalog)
         .join(GrammarQuestion, GrammarQuestion.grammar_catalog_id == GrammarCatalog.id)
-        .where(catalog_is_latest_generation())
+        .where(generation)
         .group_by(
             GrammarCatalog.native_language_code,
             GrammarCatalog.learning_language_code,
@@ -505,4 +537,5 @@ def get_grammar_pair_overview(
         _ordered_cefr_levels(session),
         _lang_options(native_codes),
         _lang_options(learning_codes),
+        _ordered_models(session),
     )

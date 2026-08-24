@@ -1,6 +1,8 @@
 """Validator and grammar_article_quiz cron: write / skip / overwrite."""
 from __future__ import annotations
 
+from datetime import datetime
+
 import pytest
 from sqlmodel import Session, select
 
@@ -401,3 +403,80 @@ def test_grammar_articles_overwrite_clears_quiz(client, monkeypatch, capsys):
         assert catalog.text == "New article body"
         assert catalog.quiz_weight is None
         assert _question_slugs(session, catalog_id) == []
+
+
+def test_quiz_job_calls_catalog_generation_model(client, monkeypatch):
+    client.get("/health")
+    with Session(engine) as session:
+        _ensure_lang(session, "en", "English")
+        _ensure_lang(session, "it", "Italian")
+        old = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="syntax.old",
+            description="old",
+            example="Ciao.",
+            cefr="A1",
+            step=1,
+            model="old-model",
+            time_inserted=datetime(2024, 1, 1),
+            title="Old title",
+            article_description="Old desc",
+            text="## Forms\n\nIl.",
+        )
+        new = GrammarCatalog(
+            native_language_code="en",
+            learning_language_code="it",
+            name="syntax.new",
+            description="new",
+            example="Ciao.",
+            cefr="A1",
+            step=1,
+            model="gemini-3.1-pro-preview",
+            time_inserted=datetime(2026, 1, 1),
+            title="New title",
+            article_description="New desc",
+            text="## Forms\n\nLa.",
+        )
+        session.add(old)
+        session.add(new)
+        session.commit()
+        old_id = int(old.id)
+        new_id = int(new.id)
+
+    seen: dict[str, str] = {}
+
+    def _fake(**kwargs):
+        seen["model"] = kwargs["model_name"]
+        return (
+            _valid_llm_quiz(),
+            {"total_tokens": 4, "cost_usd": 0.0},
+        )
+
+    monkeypatch.setattr(grammar_article_quiz, "call_gemini_api", _fake)
+    monkeypatch.setattr(
+        grammar_article_quiz,
+        "get_gemini_grammar_article_temperature",
+        lambda: 0.0,
+    )
+
+    with Session(engine) as session:
+        grammar_article_quiz.run(
+            session,
+            overwrite=False,
+            pairs=["en-it"],
+            native=None,
+            learning=None,
+            model_name=None,
+        )
+
+    assert seen["model"] == "gemini-3.1-pro-preview"
+    with Session(engine) as session:
+        old_row = session.get(GrammarCatalog, old_id)
+        new_row = session.get(GrammarCatalog, new_id)
+        assert old_row is not None
+        assert old_row.quiz_weight is None
+        assert _question_slugs(session, old_id) == []
+        assert new_row is not None
+        assert new_row.quiz_weight == "standard"
+        assert _question_slugs(session, new_id) == ["it-def-art-c1-01"]

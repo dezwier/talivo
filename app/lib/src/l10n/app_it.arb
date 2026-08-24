@@ -559,6 +559,7 @@
   "guideScreenDescription": "Brevi articoli su suoni, scrittura, grammatica, significato e uso della lingua.",
   "courseScreenDescription": "Segui il percorso QCER e leggi gli articoli un passo alla volta. Apri il catalogo in qualsiasi momento per esplorare liberamente.",
   "courseOpenCatalog": "Catalogo",
+  "courseCatalogVersionsLabel": "Versione",
   "courseCatalogUpdateTooltip": "Aggiorna il catalogo del corso",
   "courseCatalogUpdateTitle": "Aggiornare il catalogo del corso?",
   "courseCatalogUpdateMessage": "È disponibile un catalogo più recente. Preferiti e progresso di lettura verranno mantenuti.",
