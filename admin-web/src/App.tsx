@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useState, type FormEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useState, type FormEvent } from 'react'
 import './App.css'
 import { AnalyticsTab } from './features/analytics/AnalyticsTab'
 import { LearnTab } from './features/learn/LearnTab'
@@ -15,31 +15,43 @@ import {
 } from './lib/auth'
 import { getApiBaseUrlForDisplay } from './lib/config'
 import {
+  emptyVisitedTabs,
+  pathForTab,
+  tabFromPathname,
+  type AdminTab,
+} from './lib/tabRoute'
+import {
   applyTheme,
   getThemePreference,
   setThemePreference,
   type ThemePreference,
 } from './lib/theme'
 
-type Tab = 'cards' | 'learn' | 'guides' | 'user' | 'report' | 'config' | 'ops'
-
 function App() {
   const [token, setToken] = useState<string | null>(() => getStoredToken())
-  const [tab, setTab] = useState<Tab>('cards')
-  const [visited, setVisited] = useState<Record<Tab, boolean>>({
-    cards: true,
-    learn: false,
-    guides: false,
-    user: false,
-    report: false,
-    config: false,
-    ops: false,
-  })
+  const [tab, setTab] = useState<AdminTab>(() => tabFromPathname(window.location.pathname))
+  const [visited, setVisited] = useState<Record<AdminTab, boolean>>(() =>
+    emptyVisitedTabs(tabFromPathname(window.location.pathname)),
+  )
 
-  function goToTab(next: Tab) {
+  function goToTab(next: AdminTab) {
     setTab(next)
     setVisited((v) => ({ ...v, [next]: true }))
+    const path = pathForTab(next)
+    if (window.location.pathname !== path) {
+      window.history.pushState(null, '', path)
+    }
   }
+
+  useEffect(() => {
+    function onPopState() {
+      const next = tabFromPathname(window.location.pathname)
+      setTab(next)
+      setVisited((v) => ({ ...v, [next]: true }))
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
 
   const [user, setUser] = useState('')
   const [pass, setPass] = useState('')
