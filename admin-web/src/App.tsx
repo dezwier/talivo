@@ -37,7 +37,7 @@ function App() {
   function goToTab(next: AdminTab) {
     setTab(next)
     setVisited((v) => ({ ...v, [next]: true }))
-    const path = pathForTab(next)
+    const path = pathForTab(next, window.location.pathname)
     if (window.location.pathname !== path) {
       window.history.pushState(null, '', path)
     }

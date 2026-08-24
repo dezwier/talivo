@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  adminPathPrefix,
   emptyVisitedTabs,
   isAdminTab,
   pathForTab,
@@ -17,10 +18,28 @@ describe('tabRoute', () => {
     expect(tabFromPathname('/unknown')).toBe('cards')
   })
 
+  it('maps /admin-prefixed pathnames used on www.talivo.org', () => {
+    expect(tabFromPathname('/admin')).toBe('cards')
+    expect(tabFromPathname('/admin/')).toBe('cards')
+    expect(tabFromPathname('/admin/cards')).toBe('cards')
+    expect(tabFromPathname('/admin/ops')).toBe('ops')
+    expect(tabFromPathname('/admin/ops/')).toBe('ops')
+    expect(tabFromPathname('/admin/guides')).toBe('guides')
+  })
+
   it('builds paths for tabs', () => {
-    expect(pathForTab('cards')).toBe('/')
-    expect(pathForTab('ops')).toBe('/ops')
-    expect(pathForTab('config')).toBe('/config')
+    expect(pathForTab('cards', '/')).toBe('/')
+    expect(pathForTab('ops', '/')).toBe('/ops')
+    expect(pathForTab('config', '/learn')).toBe('/config')
+  })
+
+  it('keeps the /admin prefix when the dashboard is under that mount', () => {
+    expect(adminPathPrefix('/admin')).toBe('/admin')
+    expect(adminPathPrefix('/admin/ops')).toBe('/admin')
+    expect(adminPathPrefix('/ops')).toBe('')
+    expect(pathForTab('cards', '/admin/ops')).toBe('/admin/')
+    expect(pathForTab('ops', '/admin/')).toBe('/admin/ops')
+    expect(pathForTab('guides', '/admin')).toBe('/admin/guides')
   })
 
   it('narrows known tab ids', () => {
