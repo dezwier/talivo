@@ -262,8 +262,20 @@ void main() {
 
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     expect(find.byKey(const ValueKey('course-continue')), findsOneWidget);
-    expect(find.text('The sounds'), findsOneWidget);
-    expect(find.text('The letters'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey(CourseGooseStep.labelKey('phonology'))),
+        matching: find.text('Sounds'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(ValueKey(CourseGooseStep.labelKey('orthography'))),
+        matching: find.text('Letters'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Article 2'), findsOneWidget);
   });
 
@@ -315,7 +327,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final text = tester.widget<Text>(find.text('The conversation'));
+    final text = tester.widget<Text>(find.text('Conversation'));
     expect(text.maxLines, isNull);
     expect(text.overflow, TextOverflow.visible);
     expect(text.softWrap, isFalse);

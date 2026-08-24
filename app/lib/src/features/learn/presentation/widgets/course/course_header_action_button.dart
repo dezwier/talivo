@@ -5,13 +5,15 @@ class CourseHeaderActionButton extends StatelessWidget {
   const CourseHeaderActionButton({
     super.key,
     required this.icon,
-    required this.label,
     required this.onPressed,
+    this.label,
+    this.tooltip,
     this.iconColor,
   });
 
   final IconData icon;
-  final String label;
+  final String? label;
+  final String? tooltip;
   final VoidCallback onPressed;
   final Color? iconColor;
 
@@ -20,6 +22,7 @@ class CourseHeaderActionButton extends StatelessWidget {
     return HeaderChipButton(
       icon: icon,
       label: label,
+      tooltip: tooltip,
       onPressed: onPressed,
       iconColor: iconColor,
     );

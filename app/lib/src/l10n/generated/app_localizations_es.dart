@@ -1298,28 +1298,28 @@ class AppLocalizationsEs extends AppLocalizations {
   String get courseContinue => 'Continuar';
 
   @override
-  String get courseCategoryBasics => 'Lo básico';
+  String get courseCategoryBasics => 'Básico';
 
   @override
-  String get courseCategoryLetters => 'Las letras';
+  String get courseCategoryLetters => 'Letras';
 
   @override
-  String get courseCategorySounds => 'Los sonidos';
+  String get courseCategorySounds => 'Sonidos';
 
   @override
-  String get courseCategoryWords => 'Las palabras';
+  String get courseCategoryWords => 'Palabras';
 
   @override
-  String get courseCategorySentences => 'Las oraciones';
+  String get courseCategorySentences => 'Oraciones';
 
   @override
-  String get courseCategoryMeaning => 'El significado';
+  String get courseCategoryMeaning => 'Significado';
 
   @override
-  String get courseCategoryContext => 'El contexto';
+  String get courseCategoryContext => 'Contexto';
 
   @override
-  String get courseCategoryConversations => 'La conversación';
+  String get courseCategoryConversations => 'Conversación';
 
   @override
   String get courseLocked => 'Bloqueado';

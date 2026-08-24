@@ -82,7 +82,7 @@ class _CourseCatalogVersionsButtonState
     return CourseHeaderActionButton(
       key: _buttonKey,
       icon: Icons.layers_rounded,
-      label: l10n.courseCatalogVersionsLabel,
+      tooltip: l10n.courseCatalogVersionsLabel,
       onPressed: _toggle,
     );
   }
