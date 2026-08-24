@@ -107,12 +107,17 @@ def upgrade() -> None:
     )
 
     rows = bind.execute(sa.text("SELECT id, quiz FROM grammar_catalog WHERE quiz IS NOT NULL"))
+    payload_sql = (
+        "CAST(:payload AS jsonb)"
+        if bind.dialect.name == "postgresql"
+        else ":payload"
+    )
     insert_question = sa.text(
-        """
+        f"""
         INSERT INTO grammar_question (
             grammar_catalog_id, slug, sort_order, chapter, type, prompt, explain, payload
         ) VALUES (
-            :grammar_catalog_id, :slug, :sort_order, :chapter, :type, :prompt, :explain, :payload
+            :grammar_catalog_id, :slug, :sort_order, :chapter, :type, :prompt, :explain, {payload_sql}
         )
         """
     )
@@ -135,9 +140,6 @@ def upgrade() -> None:
             if not slug:
                 continue
             payload = _payload_from_question(item)
-            payload_value: Any = payload
-            if bind.dialect.name != "postgresql":
-                payload_value = json.dumps(payload)
             bind.execute(
                 insert_question,
                 {
@@ -148,7 +150,7 @@ def upgrade() -> None:
                     "type": str(item.get("type") or "mcq")[:16],
                     "prompt": str(item.get("prompt") or ""),
                     "explain": str(item.get("explain") or ""),
-                    "payload": payload_value,
+                    "payload": json.dumps(payload),
                 },
             )
 
@@ -185,15 +187,16 @@ def downgrade() -> None:
         item.update(payload_dict)
         questions_by_catalog.setdefault(int(catalog_id), []).append(item)
 
-    update_quiz = sa.text("UPDATE grammar_catalog SET quiz = :quiz WHERE id = :id")
+    quiz_sql = "CAST(:quiz AS jsonb)" if bind.dialect.name == "postgresql" else ":quiz"
+    update_quiz = sa.text(f"UPDATE grammar_catalog SET quiz = {quiz_sql} WHERE id = :id")
     for catalog_id, weight in catalogs:
-        blob: Any = {
-            "version": 1,
-            "weight": weight,
-            "questions": questions_by_catalog.get(int(catalog_id), []),
-        }
-        if bind.dialect.name != "postgresql":
-            blob = json.dumps(blob)
+        blob = json.dumps(
+            {
+                "version": 1,
+                "weight": weight,
+                "questions": questions_by_catalog.get(int(catalog_id), []),
+            }
+        )
         bind.execute(update_quiz, {"quiz": blob, "id": catalog_id})
 
     op.drop_index(
