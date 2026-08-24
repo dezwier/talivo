@@ -8,6 +8,7 @@ import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
 import 'package:archipelago/src/features/shared/providers/auth_provider.dart';
 import 'package:archipelago/src/l10n/generated/app_localizations.dart';
@@ -51,12 +52,63 @@ void main() {
     expect(
         find.byKey(const ValueKey('grammar-article-screen')), findsOneWidget);
     expect(find.byType(CircularHeaderActionButton), findsOneWidget);
-    expect(find.text('Definite articles'), findsAtLeastNWidgets(1));
+    expect(find.text('A1'), findsOneWidget);
+    expect(find.text('Syntax'), findsOneWidget);
+    expect(find.text('Definite articles'), findsOneWidget);
     expect(find.text('How the article works.'), findsOneWidget);
 
     await tester.tap(find.byType(CircularHeaderActionButton));
     await tester.pump();
     expect(dismissed, isTrue);
+  });
+
+  testWidgets(
+      'article sheet header shows level and category instead of the title',
+      (tester) async {
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleSheet(
+              article: GrammarArticle(
+                id: 7,
+                title: 'Definite articles',
+                description: 'How the article works.',
+                text: 'Article body.',
+              ),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              scrollController: scrollController,
+              onDismiss: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('A1'), findsOneWidget);
+    expect(find.text('Syntax'), findsOneWidget);
+    expect(find.text('Definite articles'), findsOneWidget);
+    expect(find.text('How the article works.'), findsOneWidget);
   });
 
   testWidgets(
@@ -672,7 +724,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Which form is feminine?'), findsOneWidget);
     expect(
-      tester.widget<ExerciseNextButton>(find.byType(ExerciseNextButton)).onPressed,
+      tester
+          .widget<ExerciseNextButton>(find.byType(ExerciseNextButton))
+          .onPressed,
       isNull,
     );
 
@@ -681,7 +735,9 @@ void main() {
     );
     await tester.pump();
     expect(
-      tester.widget<ExerciseNextButton>(find.byType(ExerciseNextButton)).onPressed,
+      tester
+          .widget<ExerciseNextButton>(find.byType(ExerciseNextButton))
+          .onPressed,
       isNull,
     );
 
@@ -691,7 +747,9 @@ void main() {
     await tester.pump();
     expect(find.text('la is feminine singular.'), findsOneWidget);
     expect(
-      tester.widget<ExerciseNextButton>(find.byType(ExerciseNextButton)).onPressed,
+      tester
+          .widget<ExerciseNextButton>(find.byType(ExerciseNextButton))
+          .onPressed,
       isNotNull,
     );
 
@@ -701,7 +759,132 @@ void main() {
     expect(read, isTrue);
   });
 
-  testWidgets('paged article with weight none has no quiz pages', (tester) async {
+  testWidgets('second quiz question starts unsolved and Continue stays locked',
+      (tester) async {
+    var dismissed = false;
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    final article = GrammarArticle(
+      id: 7,
+      title: 'Definite articles',
+      description: 'How the article works.',
+      text: '## Forms\n\nLe and la.',
+      quiz: GrammarArticleQuiz(
+        weight: 'light',
+        questions: const [
+          GrammarArticleQuizQuestion(
+            id: 101,
+            slug: 'c1-01',
+            chapter: 1,
+            type: GrammarArticleQuizType.mcq,
+            prompt: 'Which form is feminine?',
+            explain: 'la is feminine singular.',
+            choices: [
+              GrammarArticleQuizChoice(id: 'a', text: 'il'),
+              GrammarArticleQuizChoice(id: 'b', text: 'la'),
+              GrammarArticleQuizChoice(id: 'c', text: 'i'),
+              GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+            ],
+            correctId: 'b',
+          ),
+          GrammarArticleQuizQuestion(
+            id: 102,
+            slug: 'c1-02',
+            chapter: 1,
+            type: GrammarArticleQuizType.mcq,
+            prompt: 'Which form is masculine plural?',
+            explain: 'i is masculine plural.',
+            choices: [
+              GrammarArticleQuizChoice(id: 'a', text: 'il'),
+              GrammarArticleQuizChoice(id: 'b', text: 'la'),
+              GrammarArticleQuizChoice(id: 'c', text: 'i'),
+              GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+            ],
+            correctId: 'c',
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleScreen(
+              article: article,
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              paged: true,
+              onDismiss: () => dismissed = true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Which form is feminine?'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-choice-b')),
+    );
+    await tester.pump();
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Which form is masculine plural?'), findsOneWidget);
+    expect(find.text('i is masculine plural.'), findsNothing);
+    expect(
+      tester
+          .widget<InkWell>(
+            find.byKey(const ValueKey<String>('grammar-article-quiz-choice-c')),
+          )
+          .onTap,
+      isNotNull,
+    );
+    expect(
+      tester
+          .widget<ExerciseNextButton>(find.byType(ExerciseNextButton))
+          .onPressed,
+      isNull,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-choice-c')),
+    );
+    await tester.pump();
+    expect(find.text('i is masculine plural.'), findsOneWidget);
+    expect(
+      tester
+          .widget<ExerciseNextButton>(find.byType(ExerciseNextButton))
+          .onPressed,
+      isNotNull,
+    );
+
+    await tester.tap(find.byType(ExerciseNextButton));
+    await tester.pumpAndSettle();
+    expect(dismissed, isTrue);
+  });
+
+  testWidgets('paged article with weight none has no quiz pages',
+      (tester) async {
     var read = false;
     final auth = AuthProvider();
     addTearDown(auth.dispose);

@@ -39,36 +39,48 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
   @override
   void initState() {
     super.initState();
-    _solved = widget.alreadySolved;
-    _pairs = List<GrammarArticleQuizPair>.from(widget.question.pairs);
-    _rightOptions = [for (final pair in _pairs) pair.right]..shuffle();
-    _bank = List<String>.from(widget.question.tokens)..shuffle();
-    if (_solved && widget.question.type == GrammarArticleQuizType.match) {
-      _matchedLefts.addAll(_pairs.map((p) => p.left));
-    }
-    if (_solved && widget.question.type == GrammarArticleQuizType.order) {
-      _built
-        ..clear()
-        ..addAll(widget.question.correctTokens);
-      _bank.clear();
-    }
+    _bindQuestion();
   }
 
   @override
   void didUpdateWidget(covariant GrammarArticleQuizPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.question.id != widget.question.id) {
-      _solved = widget.alreadySolved;
-      _selectedChoiceId = null;
-      _wrongChoiceId = null;
-      _selectedLeft = null;
-      _pairs = List<GrammarArticleQuizPair>.from(widget.question.pairs);
-      _rightOptions = [for (final pair in _pairs) pair.right]..shuffle();
-      _matchedLefts.clear();
-      _bank = List<String>.from(widget.question.tokens)..shuffle();
-      _built.clear();
+    // Page shells can reuse this State when ids collide (or the parent
+    // updates in place). Always rebind when the question instance changes.
+    if (!identical(oldWidget.question, widget.question) ||
+        oldWidget.question.id != widget.question.id) {
+      _bindQuestion();
     } else if (widget.alreadySolved && !_solved) {
       _solved = true;
+      _markAlreadySolvedVisuals();
+    }
+  }
+
+  void _bindQuestion() {
+    _solved = widget.alreadySolved;
+    _selectedChoiceId = null;
+    _wrongChoiceId = null;
+    _selectedLeft = null;
+    _pairs = List<GrammarArticleQuizPair>.from(widget.question.pairs);
+    _rightOptions = [for (final pair in _pairs) pair.right]..shuffle();
+    _matchedLefts.clear();
+    _bank = List<String>.from(widget.question.tokens)..shuffle();
+    _built.clear();
+    _markAlreadySolvedVisuals();
+  }
+
+  void _markAlreadySolvedVisuals() {
+    if (!_solved) return;
+    if (widget.question.type == GrammarArticleQuizType.match) {
+      _matchedLefts
+        ..clear()
+        ..addAll(_pairs.map((p) => p.left));
+    }
+    if (widget.question.type == GrammarArticleQuizType.order) {
+      _built
+        ..clear()
+        ..addAll(widget.question.correctTokens);
+      _bank.clear();
     }
   }
 
@@ -146,7 +158,8 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
 
   void _maybeCheckOrder() {
     if (_built.length != widget.question.correctTokens.length) return;
-    final ok = _built.join('\u0000') == widget.question.correctTokens.join('\u0000');
+    final ok =
+        _built.join('\u0000') == widget.question.correctTokens.join('\u0000');
     if (ok) {
       _markSolved();
       return;
@@ -244,11 +257,13 @@ class _McqBody extends StatelessWidget {
               color: _fill(scheme, choice.id),
               borderRadius: BorderRadius.circular(12),
               child: InkWell(
-                key: ValueKey<String>('grammar-article-quiz-choice-${choice.id}'),
+                key: ValueKey<String>(
+                    'grammar-article-quiz-choice-${choice.id}'),
                 onTap: solved ? null : () => onTap(choice.id),
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   child: Align(
                     alignment: Alignment.centerLeft,
                     child: Text(choice.text),

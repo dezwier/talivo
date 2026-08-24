@@ -19,6 +19,7 @@ class GrammarArticleDrawerView extends StatelessWidget {
     this.scrollController,
     this.isInlineNavigator = false,
     this.showHeadingTitle = true,
+    this.showMetaChips = true,
   });
 
   final GrammarArticle article;
@@ -33,6 +34,9 @@ class GrammarArticleDrawerView extends StatelessWidget {
   final bool isInlineNavigator;
   final bool showHeadingTitle;
 
+  /// When false, CEFR/category chips live in the header instead.
+  final bool showMetaChips;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -40,15 +44,17 @@ class GrammarArticleDrawerView extends StatelessWidget {
     final articleColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerLeft,
-          child: GrammarArticleMetaChips(
-            theme: theme,
-            feature: feature,
-            isRead: article.articleRead,
+        if (showMetaChips) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: GrammarArticleMetaChips(
+              theme: theme,
+              feature: feature,
+              isRead: article.articleRead,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
+          const SizedBox(height: 12),
+        ],
         GrammarLemmaCarousel(
           lemmas: taggedLemmas,
           isLoading: isLoadingTaggedLemmas,

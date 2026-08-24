@@ -57,6 +57,7 @@ class GrammarArticleScreen extends StatelessWidget {
             nativeLanguageCode: nativeLanguageCode,
             isInlineNavigator: true,
             showHeadingTitle: true,
+            showMetaChips: false,
           );
 
     Widget content;
@@ -75,6 +76,7 @@ class GrammarArticleScreen extends StatelessWidget {
               feature: feature,
               onDismiss: onDismiss,
               onFavoriteChanged: onFavoriteChanged,
+              showMetaChips: true,
             ),
             Expanded(child: body),
           ],

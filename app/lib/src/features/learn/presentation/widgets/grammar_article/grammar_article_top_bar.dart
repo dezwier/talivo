@@ -26,7 +26,7 @@ class GrammarArticleTopBar extends StatefulWidget {
   final VoidCallback onDismiss;
   final ValueChanged<bool>? onFavoriteChanged;
 
-  /// Intro page: CEFR/category chips instead of the title (title is in the body).
+  /// CEFR/category chips instead of the title (title stays in the body).
   final bool showMetaChips;
 
   @override

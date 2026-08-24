@@ -96,7 +96,7 @@ void main() {
   });
 
   testWidgets(
-      'guide drawer greys later articles and blocks opening them',
+      'guide drawer greys only later articles; past and current stay open',
       (tester) async {
     final opened = <int>[];
     await tester.pumpWidget(
@@ -122,14 +122,32 @@ void main() {
 
     expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
 
+    await tester.tap(find.textContaining('Past article').first);
+    await tester.pumpAndSettle();
+    expect(opened, [1]);
+
     await tester.tap(find.textContaining('Current article').first);
     await tester.pumpAndSettle();
-    expect(opened, [2]);
+    expect(opened, [1, 2]);
 
     await tester.tap(find.textContaining('Later article').first);
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
-    expect(opened, [2]);
+    expect(opened, [1, 2]);
+
+    double? _titleOpacity(String title) {
+      final titleFinder = find.textContaining(title);
+      final opacities = find.ancestor(
+        of: titleFinder.first,
+        matching: find.byType(Opacity),
+      );
+      expect(opacities, findsWidgets);
+      return tester.widget<Opacity>(opacities.first).opacity;
+    }
+
+    expect(_titleOpacity('Past article'), 1);
+    expect(_titleOpacity('Current article'), 1);
+    expect(_titleOpacity('Later article'), 0.45);
   });
 
   testWidgets(
