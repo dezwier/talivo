@@ -376,6 +376,21 @@ void main() {
       expect(hint.nextLevel, 'A2');
     });
   });
+
+  group('buildPlaceholderCourseFeatures', () {
+    test('covers every CEFR level with sounds, letters, and words', () {
+      final features = buildPlaceholderCourseFeatures();
+      final levels = buildCourseCefrLevels(features);
+      expect(levels.map((l) => l.cefr).toList(), kCourseCefrOrder);
+      for (final level in levels) {
+        final keys = buildCourseCategorySteps(level.items)
+            .map((s) => s.categoryKey)
+            .toList();
+        expect(keys, containsAll(['phonology', 'orthography', 'morphology']));
+        expect(keys.length, kCourseMaxCategorySteps);
+      }
+    });
+  });
 }
 
 double _arcLengthAt(List<Offset> path, Offset point) {

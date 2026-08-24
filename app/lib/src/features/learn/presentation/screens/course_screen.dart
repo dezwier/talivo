@@ -286,11 +286,12 @@ class _CourseBodyState extends State<_CourseBody> {
     );
   }
 
-  void _onLockedTap(BuildContext tapContext) {
+  void _onLockedTap(BuildContext tapContext, {required bool placeholder}) {
     final l10n = AppLocalizations.of(context)!;
     AppSnackbar.showNeutralAt(
       tapContext,
-      message: l10n.courseLocked,
+      message:
+          placeholder ? l10n.grammarArticleScheduledNotice : l10n.courseLocked,
       preferBelow: true,
     );
   }
@@ -300,7 +301,10 @@ class _CourseBodyState extends State<_CourseBody> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final levels = buildCourseCefrLevels(_features);
+    final usingPlaceholder = !_isLoading && _features.isEmpty && _error == null;
+    final pathFeatures =
+        usingPlaceholder ? buildPlaceholderCourseFeatures() : _features;
+    final levels = buildCourseCefrLevels(pathFeatures);
     final currentCefr = courseCurrentCefr(levels);
     final requestedCefr = _selectedCefr ?? currentCefr;
     final selectedCefr =
@@ -342,30 +346,24 @@ class _CourseBodyState extends State<_CourseBody> {
                 ),
               if (_isLoading && _features.isEmpty)
                 const CourseLoadingPlaceholder()
-              else if (_features.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 48),
-                  child: Center(
-                    child: Text(
-                      l10n.guideCatalogEmpty,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurface.withValues(alpha: 0.7),
-                      ),
-                    ),
-                  ),
-                )
-              else
+              else if (usingPlaceholder || _features.isNotEmpty)
                 CourseCefrPathCard(
                   levels: levels,
                   selectedCefr: selectedCefr,
                   currentCefr: currentCefr,
                   selectedFeatureId: _selectedFeatureId,
+                  tapNotice: usingPlaceholder
+                      ? l10n.grammarArticleScheduledNotice
+                      : null,
                   onSelectedCefr: (cefr) {
                     if (!courseCefrLevelUnlocked(cefr, levels)) return;
                     setState(() => _selectedCefr = cefr);
                   },
-                  onOpenFeature: _openFeature,
-                  onLockedTap: (_, tapContext) => _onLockedTap(tapContext),
+                  onOpenFeature: usingPlaceholder ? (_) {} : _openFeature,
+                  onLockedTap: (_, tapContext) => _onLockedTap(
+                    tapContext,
+                    placeholder: usingPlaceholder,
+                  ),
                 ),
             ],
           ),

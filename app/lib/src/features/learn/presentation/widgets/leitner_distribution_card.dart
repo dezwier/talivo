@@ -7,9 +7,6 @@ class LeitnerDistributionCard extends StatefulWidget {
   final LeitnerDistribution distribution;
   final int userId;
   final ValueChanged<LeitnerBinData>? onBinTap;
-  static const _leitnerBackgroundAsset =
-      'assets/images/learn_hub_background.png';
-
   const LeitnerDistributionCard({
     super.key,
     required this.distribution,
@@ -92,46 +89,9 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
     const dueOrange = Color.fromARGB(255, 255, 199, 94);
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 0.0),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.2),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 14,
-            spreadRadius: 0.5,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Opacity(
-                opacity: 0.24,
-                child: Transform.scale(
-                  scale: 1.12,
-                  alignment: const Alignment(0.0, -0.55),
-                  child: Image.asset(
-                    LeitnerDistributionCard._leitnerBackgroundAsset,
-                    fit: BoxFit.cover,
-                    alignment: const Alignment(0.0, -0.55),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 4.0),
-            child: Column(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16.0, 12.0, 16.0, 4.0),
+      child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
@@ -443,9 +403,6 @@ class _LeitnerDistributionCardState extends State<LeitnerDistributionCard> {
                 ),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }

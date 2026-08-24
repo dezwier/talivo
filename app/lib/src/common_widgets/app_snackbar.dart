@@ -300,6 +300,9 @@ class AppSnackbar {
 
   static const inlineBadgeKey = ValueKey<String>('app-snackbar-inline');
   static const _inlineGap = 8.0;
+  static const _inlineMargin = 8.0;
+  static const _inlineHPad = 12.0;
+  static const _inlineVPad = 8.0;
 
   /// Compact neutral badge next to [anchor], used for tap-local hints.
   ///
@@ -323,25 +326,39 @@ class AppSnackbar {
     _inlineEntry = null;
 
     final theme = Theme.of(anchor);
-    final badge = _inlineBadge(theme, message);
     final link = AppSnackbarAnchor.maybeLinkOf(anchor);
     late final OverlayEntry entry;
     if (link != null) {
       entry = OverlayEntry(
-        builder: (_) => Positioned(
-          left: 0,
-          top: 0,
-          child: CompositedTransformFollower(
-            link: link,
-            showWhenUnlinked: false,
-            targetAnchor:
-                preferBelow ? Alignment.bottomCenter : Alignment.topCenter,
-            followerAnchor:
-                preferBelow ? Alignment.topCenter : Alignment.bottomCenter,
-            offset: Offset(0, preferBelow ? _inlineGap : -_inlineGap),
-            child: IgnorePointer(child: badge),
-          ),
-        ),
+        builder: (overlayContext) {
+          final maxWidth = _inlineMaxWidth(
+            overlayContext,
+            Overlay.of(overlayContext),
+          );
+          return Positioned(
+            left: 0,
+            top: 0,
+            child: CompositedTransformFollower(
+              link: link,
+              showWhenUnlinked: false,
+              targetAnchor:
+                  preferBelow ? Alignment.bottomCenter : Alignment.topCenter,
+              followerAnchor:
+                  preferBelow ? Alignment.topCenter : Alignment.bottomCenter,
+              offset: Offset(0, preferBelow ? _inlineGap : -_inlineGap),
+              child: IgnorePointer(
+                child: _ViewportClamped(
+                  margin: _inlineMargin,
+                  child: _inlineBadge(
+                    theme,
+                    message,
+                    maxWidth: maxWidth,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
       );
     } else {
       final box = anchor.findRenderObject() as RenderBox?;
@@ -359,7 +376,11 @@ class AppSnackbar {
           left: layout.left,
           top: layout.top,
           width: layout.width,
-          child: badge,
+          child: _inlineBadge(
+            theme,
+            message,
+            maxWidth: layout.width,
+          ),
         ),
       );
     }
@@ -374,27 +395,57 @@ class AppSnackbar {
     });
   }
 
-  static Widget _inlineBadge(ThemeData theme, String message) {
+  static Widget _inlineBadge(
+    ThemeData theme,
+    String message, {
+    double? maxWidth,
+  }) {
     final textStyle = theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurface.withValues(alpha: 0.88),
           fontWeight: FontWeight.w600,
         ) ??
         TextStyle(color: theme.colorScheme.onSurface);
+    Widget content = Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: _inlineHPad,
+        vertical: _inlineVPad,
+      ),
+      child: Text(
+        message,
+        style: textStyle,
+        textAlign: TextAlign.center,
+        softWrap: true,
+      ),
+    );
+    if (maxWidth != null) {
+      content = ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: content,
+      );
+    }
     return Material(
       key: inlineBadgeKey,
       color: theme.colorScheme.surfaceContainerHighest,
       elevation: 3,
       shadowColor: Colors.black.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Text(
-          message,
-          style: textStyle,
-          textAlign: TextAlign.center,
-        ),
-      ),
+      child: content,
     );
+  }
+
+  static double _overlaySize(OverlayState overlay, {required bool width}) {
+    final box = overlay.context.findRenderObject() as RenderBox?;
+    if (box != null && box.hasSize) {
+      return width ? box.size.width : box.size.height;
+    }
+    return 0;
+  }
+
+  static double _inlineMaxWidth(BuildContext context, OverlayState overlay) {
+    final overlayW = _overlaySize(overlay, width: true);
+    final screenW = MediaQuery.sizeOf(context).width;
+    final width = overlayW > 0 ? overlayW : screenW;
+    return (width - _inlineMargin * 2).clamp(0.0, width);
   }
 
   static ({double left, double top, double width}) _inlineLayout({
@@ -407,10 +458,9 @@ class AppSnackbar {
   }) {
     final overlayBox = overlay.context.findRenderObject() as RenderBox?;
     final mq = MediaQuery.of(anchor);
-    final screenW = overlayBox?.size.width ?? mq.size.width;
-    final maxBubbleW = (screenW * 0.78).clamp(160.0, 320.0);
-    const horizontalPad = 12.0;
-    const verticalPad = 8.0;
+    final overlayW = overlayBox?.size.width ?? mq.size.width;
+    final overlayH = overlayBox?.size.height ?? mq.size.height;
+    final maxBubbleW = _inlineMaxWidth(anchor, overlay);
     final textStyle = theme.textTheme.bodySmall?.copyWith(
           color: theme.colorScheme.onSurface.withValues(alpha: 0.88),
           fontWeight: FontWeight.w600,
@@ -419,24 +469,94 @@ class AppSnackbar {
     final textPainter = TextPainter(
       text: TextSpan(text: message, style: textStyle),
       textDirection: Directionality.of(anchor),
-      maxLines: 4,
-    )..layout(maxWidth: maxBubbleW - horizontalPad * 2);
+    )..layout(maxWidth: maxBubbleW - _inlineHPad * 2);
     final bubbleW =
-        (textPainter.width + horizontalPad * 2).clamp(0.0, maxBubbleW);
-    final bubbleH = textPainter.height + verticalPad * 2;
+        (textPainter.width + _inlineHPad * 2).clamp(0.0, maxBubbleW);
+    final bubbleH = textPainter.height + _inlineVPad * 2;
     final global = box.localToGlobal(Offset.zero);
     final pos = overlayBox?.globalToLocal(global) ?? global;
     final size = box.size;
-    final left = (pos.dx + size.width / 2 - bubbleW / 2)
-        .clamp(8.0, screenW - bubbleW - 8.0);
+    final maxLeft = (overlayW - bubbleW - _inlineMargin).clamp(
+      _inlineMargin,
+      overlayW,
+    );
+    final left =
+        (pos.dx + size.width / 2 - bubbleW / 2).clamp(_inlineMargin, maxLeft);
     final below = pos.dy + size.height + _inlineGap;
-    if (preferBelow) {
-      return (left: left, top: below, width: bubbleW);
-    }
-    var top = pos.dy - bubbleH - _inlineGap;
-    final minTop = 8.0;
-    if (top < minTop) top = below;
+    var top = preferBelow ? below : pos.dy - bubbleH - _inlineGap;
+    if (!preferBelow && top < _inlineMargin) top = below;
+    final maxTop = (overlayH - bubbleH - _inlineMargin).clamp(
+      _inlineMargin,
+      overlayH,
+    );
+    top = top.clamp(_inlineMargin, maxTop);
     return (left: left, top: top, width: bubbleW);
+  }
+}
+
+/// Shifts [child] so its painted bounds stay inside the nearest overlay.
+class _ViewportClamped extends StatefulWidget {
+  const _ViewportClamped({
+    required this.child,
+    required this.margin,
+  });
+
+  final Widget child;
+  final double margin;
+
+  @override
+  State<_ViewportClamped> createState() => _ViewportClampedState();
+}
+
+class _ViewportClampedState extends State<_ViewportClamped> {
+  Offset _shift = Offset.zero;
+  bool _didClamp = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _clampToOverlay());
+  }
+
+  void _clampToOverlay() {
+    if (!mounted || _didClamp) return;
+    _didClamp = true;
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final overlay = Overlay.maybeOf(context);
+    final overlayBox = overlay?.context.findRenderObject() as RenderBox?;
+    final origin = overlayBox?.localToGlobal(Offset.zero) ?? Offset.zero;
+    final viewSize = overlayBox?.size ?? MediaQuery.sizeOf(context);
+    final local = box.localToGlobal(Offset.zero) - origin;
+    final size = box.size;
+    final margin = widget.margin;
+    var dx = 0.0;
+    var dy = 0.0;
+    if (size.width >= viewSize.width - margin * 2) {
+      dx = margin - local.dx;
+    } else if (local.dx < margin) {
+      dx = margin - local.dx;
+    } else if (local.dx + size.width > viewSize.width - margin) {
+      dx = viewSize.width - margin - (local.dx + size.width);
+    }
+    if (size.height >= viewSize.height - margin * 2) {
+      dy = margin - local.dy;
+    } else if (local.dy < margin) {
+      dy = margin - local.dy;
+    } else if (local.dy + size.height > viewSize.height - margin) {
+      dy = viewSize.height - margin - (local.dy + size.height);
+    }
+    if (dx != 0 || dy != 0) {
+      setState(() => _shift = Offset(dx, dy));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.translate(
+      offset: _shift,
+      child: widget.child,
+    );
   }
 }
 
