@@ -584,6 +584,8 @@
   "courseCategoryMeaning": "Reikšmė",
   "courseCategoryContext": "Kontekstas",
   "courseCategoryConversations": "Pokalbis",
+  "courseCategoryPractice": "Pratimas",
+  "coursePracticeEmpty": "Šiam pratimui dar nėra klausimų.",
   "courseLocked": "Užrakinta",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Šiai kalbai dar nėra straipsnių.",

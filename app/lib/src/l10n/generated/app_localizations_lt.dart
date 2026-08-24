@@ -1316,6 +1316,12 @@ class AppLocalizationsLt extends AppLocalizations {
   String get courseCategoryConversations => 'Pokalbis';
 
   @override
+  String get courseCategoryPractice => 'Pratimas';
+
+  @override
+  String get coursePracticeEmpty => 'Šiam pratimui dar nėra klausimų.';
+
+  @override
   String get courseLocked => 'Užrakinta';
 
   @override

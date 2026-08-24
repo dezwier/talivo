@@ -204,21 +204,28 @@ class GrammarArticleFlowPage {
 }
 
 /// Intro, every chapter, then sampled quizzes in chapter order.
+/// When [quizOnly] is true, skips the article pages.
 List<GrammarArticleFlowPage> buildGrammarArticleFlowPages({
   required GrammarArticleChapterSplit split,
   required List<GrammarArticleQuizQuestion> questions,
   int sampleCount = kGrammarArticleQuizSampleSize,
   Random? random,
+  bool quizOnly = false,
 }) {
+  final sampled = sampleGrammarArticleQuizQuestions(
+    questions,
+    maxCount: sampleCount,
+    random: random,
+  );
+  if (quizOnly) {
+    return [
+      for (final question in sampled) GrammarArticleFlowPage.quiz(question),
+    ];
+  }
   return [
     const GrammarArticleFlowPage.intro(),
     for (final markdown in split.chapters)
       GrammarArticleFlowPage.chapter(markdown),
-    for (final question in sampleGrammarArticleQuizQuestions(
-      questions,
-      maxCount: sampleCount,
-      random: random,
-    ))
-      GrammarArticleFlowPage.quiz(question),
+    for (final question in sampled) GrammarArticleFlowPage.quiz(question),
   ];
 }

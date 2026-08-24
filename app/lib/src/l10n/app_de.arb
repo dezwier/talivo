@@ -573,6 +573,8 @@
   "courseCategoryMeaning": "Bedeutung",
   "courseCategoryContext": "Kontext",
   "courseCategoryConversations": "Gespräch",
+  "courseCategoryPractice": "Übung",
+  "coursePracticeEmpty": "Für diese Übung gibt es noch keine Fragen.",
   "courseLocked": "Gesperrt",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Für diese Sprache gibt es noch keine Artikel.",

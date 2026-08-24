@@ -2502,6 +2502,18 @@ abstract class AppLocalizations {
   /// **'Conversation'**
   String get courseCategoryConversations;
 
+  /// No description provided for @courseCategoryPractice.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice'**
+  String get courseCategoryPractice;
+
+  /// No description provided for @coursePracticeEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No questions yet for this practice.'**
+  String get coursePracticeEmpty;
+
   /// No description provided for @courseLocked.
   ///
   /// In en, this message translates to:

@@ -17,6 +17,8 @@ class GrammarArticleScreen extends StatelessWidget {
     required this.nativeLanguageCode,
     required this.onDismiss,
     this.paged = false,
+    this.quizOnly = false,
+    this.quizSampleCount,
     this.onFavoriteChanged,
     this.onReadChanged,
     this.onReadMutationApplied,
@@ -29,6 +31,8 @@ class GrammarArticleScreen extends StatelessWidget {
   final String? nativeLanguageCode;
   final VoidCallback onDismiss;
   final bool paged;
+  final bool quizOnly;
+  final int? quizSampleCount;
   final ValueChanged<bool>? onFavoriteChanged;
   final ValueChanged<bool>? onReadChanged;
   final VoidCallback? onReadMutationApplied;
@@ -44,6 +48,8 @@ class GrammarArticleScreen extends StatelessWidget {
             learningLanguageCode: learningLanguageCode,
             nativeLanguageCode: nativeLanguageCode,
             onDismiss: onDismiss,
+            quizOnly: quizOnly,
+            quizSampleCount: quizSampleCount,
             onFavoriteChanged: onFavoriteChanged,
             onReadChanged: onReadChanged,
             onReadMutationApplied: onReadMutationApplied,

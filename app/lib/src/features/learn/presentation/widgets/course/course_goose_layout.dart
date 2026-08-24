@@ -114,12 +114,18 @@ class CourseCategoryStep {
   const CourseCategoryStep({
     required this.categoryKey,
     required this.items,
+    this.isPractice = false,
+    this.practiceComplete = false,
   });
 
   final String categoryKey;
   final List<GrammarCatalogFeature> items;
+  final bool isPractice;
+  final bool practiceComplete;
 
-  bool get isComplete => items.isNotEmpty && items.every((f) => f.articleRead);
+  bool get isComplete => isPractice
+      ? practiceComplete
+      : items.isNotEmpty && items.every((f) => f.articleRead);
 
   GrammarCatalogFeature get openFeature {
     for (final f in items) {
@@ -129,7 +135,7 @@ class CourseCategoryStep {
   }
 
   bool containsFeatureId(int? id) {
-    if (id == null) return false;
+    if (isPractice || id == null) return false;
     for (final f in items) {
       if (f.id == id) return true;
     }
@@ -312,6 +318,90 @@ List<CourseCategoryStep> buildCourseCategorySteps(
   return steps;
 }
 
+const kCoursePracticeQuizSampleSize = 10;
+
+String coursePracticeCategoryKey(String cefr, int index) {
+  return 'practice-${courseNormalizeCefr(cefr)}-$index';
+}
+
+bool courseCategoryKeyIsPractice(String categoryKey) {
+  return categoryKey.trim().toLowerCase().startsWith('practice');
+}
+
+/// Article-run lengths before each practice. Always ends with a practice after
+/// at least two articles when possible; a leftover article is folded into the
+/// last run so the path never has a single article between practices.
+List<int> coursePracticeArticleGroupSizes(int articleCount) {
+  if (articleCount <= 0) return const [];
+  final groups = <int>[];
+  var remaining = articleCount;
+  while (remaining > 0) {
+    if (remaining == 1) {
+      if (groups.isEmpty) {
+        groups.add(1);
+      } else {
+        groups[groups.length - 1] += 1;
+      }
+      remaining = 0;
+    } else if (remaining == 3) {
+      groups.add(3);
+      remaining = 0;
+    } else {
+      groups.add(2);
+      remaining -= 2;
+    }
+  }
+  return groups;
+}
+
+List<CourseCategoryStep> insertCoursePracticeSteps(
+  List<CourseCategoryStep> articleSteps, {
+  required String cefr,
+  Set<String> completedPracticeKeys = const {},
+}) {
+  final articleOnly = [
+    for (final step in articleSteps)
+      if (!step.isPractice) step,
+  ];
+  if (articleOnly.isEmpty) return articleOnly;
+
+  final sizes = coursePracticeArticleGroupSizes(articleOnly.length);
+  final out = <CourseCategoryStep>[];
+  var offset = 0;
+  var practiceIndex = 0;
+  for (final size in sizes) {
+    final chunk = articleOnly.sublist(offset, offset + size);
+    offset += size;
+    out.addAll(chunk);
+    final sourceItems = [
+      for (final step in articleOnly.take(offset)) ...step.items,
+    ];
+    final key = coursePracticeCategoryKey(cefr, practiceIndex);
+    practiceIndex += 1;
+    out.add(
+      CourseCategoryStep(
+        categoryKey: key,
+        items: sourceItems,
+        isPractice: true,
+        practiceComplete: completedPracticeKeys.contains(key),
+      ),
+    );
+  }
+  return out;
+}
+
+List<CourseCategoryStep> buildCoursePathSteps(
+  List<GrammarCatalogFeature> features, {
+  required String cefr,
+  Set<String> completedPracticeKeys = const {},
+}) {
+  return insertCoursePracticeSteps(
+    buildCourseCategorySteps(features),
+    cefr: cefr,
+    completedPracticeKeys: completedPracticeKeys,
+  );
+}
+
 String? courseCurrentCategoryKey(List<CourseCategoryStep> steps) {
   for (final step in steps) {
     if (!step.isComplete) return step.categoryKey;
@@ -481,8 +571,13 @@ List<GrammarCatalogFeature> buildPlaceholderCourseFeatures() {
 double courseGooseBoardHeightFor({
   required CourseCefrLevel level,
   required double width,
+  Set<String> completedPracticeKeys = const {},
 }) {
-  final steps = buildCourseCategorySteps(level.items);
+  final steps = buildCoursePathSteps(
+    level.items,
+    cefr: level.cefr,
+    completedPracticeKeys: completedPracticeKeys,
+  );
   final height = courseGooseTrack(
     count: steps.length,
     width: width,

@@ -5,7 +5,11 @@ String courseCategoryAccessibleName(
   AppLocalizations l10n,
   String categoryKey,
 ) {
-  switch (grammarCatalogNormalizeCategory(categoryKey)) {
+  final normalized = grammarCatalogNormalizeCategory(categoryKey);
+  if (normalized.startsWith('practice')) {
+    return l10n.courseCategoryPractice;
+  }
+  switch (normalized) {
     case 'introduction':
       return l10n.courseCategoryBasics;
     case 'orthography':

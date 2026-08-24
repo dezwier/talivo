@@ -586,6 +586,8 @@
   "courseCategoryMeaning": "Meaning",
   "courseCategoryContext": "Context",
   "courseCategoryConversations": "Conversation",
+  "courseCategoryPractice": "Practice",
+  "coursePracticeEmpty": "No questions yet for this practice.",
   "courseLocked": "Locked",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "No articles for this language yet.",

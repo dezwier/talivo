@@ -573,6 +573,8 @@
   "courseCategoryMeaning": "Significato",
   "courseCategoryContext": "Contesto",
   "courseCategoryConversations": "Conversazione",
+  "courseCategoryPractice": "Pratica",
+  "coursePracticeEmpty": "Non ci sono ancora domande per questa pratica.",
   "courseLocked": "Bloccato",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Nessun articolo per questa lingua al momento.",

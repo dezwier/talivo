@@ -17,8 +17,10 @@ class CourseCefrPathCard extends StatefulWidget {
     this.selectedFeatureId,
     required this.onSelectedCefr,
     required this.onOpenFeature,
+    this.onOpenPractice,
     required this.onLockedTap,
     this.tapNotice,
+    this.completedPracticeKeys = const {},
   });
 
   final List<CourseCefrLevel> levels;
@@ -27,8 +29,10 @@ class CourseCefrPathCard extends StatefulWidget {
   final int? selectedFeatureId;
   final ValueChanged<String> onSelectedCefr;
   final ValueChanged<GrammarCatalogFeature> onOpenFeature;
+  final ValueChanged<CourseCategoryStep>? onOpenPractice;
   final void Function(String cefr, BuildContext tapContext) onLockedTap;
   final String? tapNotice;
+  final Set<String> completedPracticeKeys;
 
   @override
   State<CourseCefrPathCard> createState() => _CourseCefrPathCardState();
@@ -207,8 +211,11 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
                       final level = levels[index];
                       final isUnlocked =
                           courseCefrLevelUnlocked(level.cefr, levels);
-                      final categorySteps =
-                          buildCourseCategorySteps(level.items);
+                      final categorySteps = buildCoursePathSteps(
+                        level.items,
+                        cefr: level.cefr,
+                        completedPracticeKeys: widget.completedPracticeKeys,
+                      );
                       final isCurrentLevel = widget.currentCefr == level.cefr;
                       return Stack(
                         children: [
@@ -229,6 +236,7 @@ class _CourseCefrPathCardState extends State<CourseCefrPathCard> {
                                   : null,
                               selectedFeatureId: widget.selectedFeatureId,
                               onOpen: widget.onOpenFeature,
+                              onOpenPractice: widget.onOpenPractice,
                               onLockedTap: (tapContext) =>
                                   widget.onLockedTap(level.cefr, tapContext),
                               tapNotice: widget.tapNotice,

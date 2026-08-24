@@ -1322,6 +1322,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get courseCategoryConversations => 'Conversación';
 
   @override
+  String get courseCategoryPractice => 'Práctica';
+
+  @override
+  String get coursePracticeEmpty => 'Aún no hay preguntas para esta práctica.';
+
+  @override
   String get courseLocked => 'Bloqueado';
 
   @override
