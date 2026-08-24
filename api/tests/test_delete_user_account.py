@@ -5,7 +5,18 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.models import Concept, ContentReport, Lemma, User, UserLemmaScript
+from app.models.grammar_question import GrammarQuestion
+from app.models.models import (
+    Concept,
+    ContentReport,
+    GrammarCatalog,
+    Language,
+    Lemma,
+    User,
+    UserGrammarQuestion,
+    UserLemmaScript,
+)
+from app.services.grammar_catalog_service.quiz import replace_quiz_for_catalog
 from app.services.user_service import delete_user_account
 from conftest import _create_user
 from tests.lessons.helpers import _create_concept_unit, _ensure_learning_language_and_script
@@ -135,3 +146,101 @@ def test_delete_account_endpoint_succeeds_with_concept_audit_refs(
         assert concept is not None
         assert concept.user_id is None
         assert concept.updated_by_user_id is None
+
+
+def _seed_quiz_attempt(session: Session, user_id: int) -> tuple[int, int]:
+    """Returns (grammar_question_id, attempt_id) for a catalog quiz answer."""
+    if session.exec(select(Language).where(Language.code == "en")).first() is None:
+        session.add(Language(code="en", name="English (British)"))
+        session.flush()
+    catalog = GrammarCatalog(
+        native_language_code="en",
+        learning_language_code="en",
+        name="g.quiz.delete.feature",
+        description="d",
+        example="e",
+        cefr="A1",
+        step=1,
+        title="T",
+        article_description="D",
+        text="body",
+    )
+    session.add(catalog)
+    session.commit()
+    session.refresh(catalog)
+    replace_quiz_for_catalog(
+        session,
+        catalog,
+        {
+            "weight": "light",
+            "questions": [
+                {
+                    "id": "mcq-1",
+                    "chapter": 1,
+                    "type": "mcq",
+                    "prompt": "Which form is feminine?",
+                    "explain": "la is feminine singular.",
+                    "choices": [
+                        {"id": "a", "text": "il"},
+                        {"id": "b", "text": "la"},
+                        {"id": "c", "text": "i"},
+                        {"id": "d", "text": "gli"},
+                    ],
+                    "correct_id": "b",
+                }
+            ],
+        },
+    )
+    session.commit()
+    question = session.exec(
+        select(GrammarQuestion).where(
+            GrammarQuestion.grammar_catalog_id == int(catalog.id)
+        )
+    ).first()
+    assert question is not None and question.id is not None
+    attempt = UserGrammarQuestion(
+        user_id=user_id,
+        grammar_question_id=int(question.id),
+        succeeded=True,
+    )
+    session.add(attempt)
+    session.commit()
+    session.refresh(attempt)
+    assert attempt.id is not None
+    return int(question.id), int(attempt.id)
+
+
+def test_delete_user_account_removes_grammar_question_attempts(client: TestClient):
+    """Quiz attempts FK to user.id; leftover rows block account delete on Postgres."""
+    suffix = uuid.uuid4().hex[:8]
+    with Session(engine) as session:
+        owner = _create_user(
+            session, f"del_quiz_{suffix}", f"del_quiz_{suffix}@example.com"
+        )
+        question_id, attempt_id = _seed_quiz_attempt(session, owner.id)
+        owner_id = owner.id
+
+    with Session(engine) as session:
+        delete_user_account(session, owner_id)
+
+    with Session(engine) as session:
+        assert session.get(User, owner_id) is None
+        assert session.get(UserGrammarQuestion, attempt_id) is None
+        question = session.get(GrammarQuestion, question_id)
+        assert question is not None
+
+
+def test_delete_account_endpoint_succeeds_with_quiz_attempts(
+    client: TestClient, test_user
+):
+    user, headers = test_user
+    with Session(engine) as session:
+        question_id, attempt_id = _seed_quiz_attempt(session, user.id)
+
+    response = client.delete("/api/v1/auth/account", headers=headers)
+    assert response.status_code == 204
+
+    with Session(engine) as session:
+        assert session.get(User, user.id) is None
+        assert session.get(UserGrammarQuestion, attempt_id) is None
+        assert session.get(GrammarQuestion, question_id) is not None
