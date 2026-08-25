@@ -78,6 +78,7 @@ class GrammarArticleMarkdownBody extends StatelessWidget {
     required this.data,
     this.selectable = true,
     this.style,
+    this.centered = false,
   });
 
   final String data;
@@ -86,15 +87,22 @@ class GrammarArticleMarkdownBody extends StatelessWidget {
   /// When set, render compact inline markdown in this style (quiz prompts).
   final TextStyle? style;
 
+  /// Center inline quiz text (prompt, choices, explanation).
+  final bool centered;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    var styleSheet = style == null
+        ? _grammarArticleMarkdownStyleSheet(theme)
+        : _grammarInlineMarkdownStyleSheet(theme, style!);
+    if (centered) {
+      styleSheet = styleSheet.copyWith(textAlign: WrapAlignment.center);
+    }
     return _RoundedTableMarkdownBody(
       data: data,
       selectable: selectable,
-      styleSheet: style == null
-          ? _grammarArticleMarkdownStyleSheet(theme)
-          : _grammarInlineMarkdownStyleSheet(theme, style!),
+      styleSheet: styleSheet,
       builders: <String, MarkdownElementBuilder>{
         'code': _GrammarInlineCodeBuilder(),
       },

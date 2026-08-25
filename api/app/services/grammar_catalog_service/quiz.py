@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL, GrammarCatalog
 from app.models.grammar_question import GrammarQuestion
 from app.models.user_grammar_question import UserGrammarQuestion
+from app.services.grammar_catalog_service.helpers import feature_article_title
 
 QUIZ_VERSION = 1
 QUIZ_WEIGHTS = frozenset({"none", "light", "standard", "heavy"})
@@ -402,11 +403,32 @@ def serialize_questions_for_user(
             user_id=int(user_id),
             question_ids=[int(row.id) for row in rows if row.id is not None],
         )
+    titles = _article_titles_for_questions(session, rows)
     out: list[dict[str, Any]] = []
     for row in rows:
         liked, disliked = feedback.get(int(row.id or 0), (False, False))
-        out.append(question_to_api_dict(row, liked=liked, disliked=disliked))
+        item = question_to_api_dict(row, liked=liked, disliked=disliked)
+        title = titles.get(int(row.grammar_catalog_id), "")
+        if title:
+            item["article_title"] = title
+        out.append(item)
     return out
+
+
+def _article_titles_for_questions(
+    session: Session, rows: list[GrammarQuestion]
+) -> dict[int, str]:
+    catalog_ids = {int(row.grammar_catalog_id) for row in rows}
+    if not catalog_ids:
+        return {}
+    catalogs = session.exec(
+        select(GrammarCatalog).where(GrammarCatalog.id.in_(catalog_ids))
+    ).all()
+    return {
+        int(catalog.id): feature_article_title(catalog)
+        for catalog in catalogs
+        if catalog.id is not None
+    }
 
 
 def assemble_quiz_for_catalog(

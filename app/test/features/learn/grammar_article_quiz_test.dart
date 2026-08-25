@@ -147,11 +147,13 @@ Use it with unique nouns.
         {'id': 'd', 'text': 'gli'},
       ],
       'correct_id': 'b',
+      'article_title': 'Italian definite articles',
     });
     expect(question.id, 42);
     expect(question.slug, 'it-def-art-c1-01');
     expect(question.correctId, 'b');
     expect(question.kind, GrammarArticleQuizKind.theory);
+    expect(question.articleTitle, 'Italian definite articles');
   });
 
   test('GrammarArticleQuizQuestion.fromJson reads practice kind', () {
@@ -269,5 +271,6 @@ Use it with unique nouns.
       GrammarArticleQuizKind.practice,
       GrammarArticleQuizKind.theory,
     ]);
+    expect(pooled.map((q) => q.articleTitle), ['A', 'B']);
   });
 }
