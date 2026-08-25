@@ -39,6 +39,8 @@ from app.models.models import (
     UserAuthIdentity,
     UserDeviceToken,
     UserGrammar,
+    UserGrammarCatalog,
+    UserGrammarQuestion,
     UserGrammarReadEvent,
     UserNotification,
     UserTopic,
@@ -279,6 +281,16 @@ def delete_user_account(session: Session, user_id: int) -> None:
 
     for row in session.exec(
         select(UserGrammarReadEvent).where(UserGrammarReadEvent.user_id == user_id)
+    ).all():
+        session.delete(row)
+
+    for row in session.exec(
+        select(UserGrammarCatalog).where(UserGrammarCatalog.user_id == user_id)
+    ).all():
+        session.delete(row)
+
+    for row in session.exec(
+        select(UserGrammarQuestion).where(UserGrammarQuestion.user_id == user_id)
     ).all():
         session.delete(row)
 
