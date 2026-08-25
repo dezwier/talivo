@@ -16,9 +16,6 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
   bool _forceInitialProfileLoad = false;
   bool _forceInitialLearnLoad = false;
   _StartupPreloadPhase _startupPreloadPhase = _StartupPreloadPhase.idle;
-  bool _startupCycleColdRestart = false;
-  bool _didRunColdRestartCycle = false;
-  bool _wasAuthInitializing = true;
   final List<Timer> _startupLoadTimers = <Timer>[];
   StreamSubscription<RemoteMessage>? _foregroundPushSub;
   final GlobalKey<ScaffoldState> _wideScreenScaffoldKey =
@@ -198,10 +195,9 @@ class _TalivoAppHomeState extends State<TalivoAppHome> {
     setState(() => _currentIndex = AppHomeTabIndex.profile);
   }
 
-  void _startStartupLoadingCycle({required bool coldRestart}) {
+  void _startStartupLoadingCycle() {
     if (!mounted) return;
     _clearStartupPreloadTimers();
-    _startupCycleColdRestart = coldRestart;
     // Only the visible tab loads now. Guide / Talks / Profile otherwise wait
     // until the user opens them, so app-open does not stampede the API.
     _setStartupPreloadPhase(_StartupPreloadPhase.initial);

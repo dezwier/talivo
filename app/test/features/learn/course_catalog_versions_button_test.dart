@@ -8,10 +8,10 @@ void main() {
   testWidgets('versions button is hidden when the title row does not include it',
       (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: SizedBox.shrink()),
+        home: Scaffold(body: SizedBox.shrink()),
       ),
     );
 

@@ -74,7 +74,8 @@ class AuthLanguageDropdown extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         DropdownButtonFormField<_AuthLangChoice?>(
-          value: selectedChoice,
+          key: ValueKey(selectedChoice),
+          initialValue: selectedChoice,
           decoration: InputDecoration(
             border: outlineBorder,
             enabledBorder: outlineBorder,

@@ -4,7 +4,7 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
   Future<void> _showLearnFilterSheet() async {
     final learn = _controller;
     await learn.refreshTotalConceptsWithoutTopic();
-    if (!context.mounted) return;
+    if (!mounted) return;
     final topicsProvider = Provider.of<TopicsProvider>(context, listen: false);
     final userId = learn.currentUser?.id;
     if (userId != null &&
@@ -112,7 +112,7 @@ extension _LearnScreenFilterSheet on _LearnScreenState {
             },
           );
 
-    if (!context.mounted) return;
+    if (!mounted) return;
     showHydratingFilterSheet(
       context: context,
       filterState: learn,

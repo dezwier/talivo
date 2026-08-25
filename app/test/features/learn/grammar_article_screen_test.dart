@@ -672,9 +672,9 @@ void main() {
       title: 'Definite articles',
       description: 'How the article works.',
       text: '## Forms\n\nLe and la.',
-      quiz: GrammarArticleQuiz(
+      quiz: const GrammarArticleQuiz(
         weight: 'light',
-        questions: const [
+        questions: [
           GrammarArticleQuizQuestion(
             id: 101,
             slug: 'c1-01',
@@ -778,9 +778,9 @@ void main() {
       title: 'Definite articles',
       description: 'How the article works.',
       text: '## Forms\n\nLe and la.',
-      quiz: GrammarArticleQuiz(
+      quiz: const GrammarArticleQuiz(
         weight: 'light',
-        questions: const [
+        questions: [
           GrammarArticleQuizQuestion(
             id: 101,
             slug: 'c1-01',

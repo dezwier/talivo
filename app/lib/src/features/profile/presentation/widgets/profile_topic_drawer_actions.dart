@@ -247,7 +247,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
           false;
     }
 
-    if (!proceed || !context.mounted) return;
+    if (!proceed || !mounted || !sheetContext.mounted) return;
     _editVisibility = newVal;
     await _handleUpdateTopic(
       sheetContext,
@@ -337,21 +337,21 @@ extension _TopicDrawerActions on _TopicDrawerState {
     });
 
     if (result['success'] == true) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       final topicsProvider =
           Provider.of<TopicsProvider>(context, listen: false);
       await topicsProvider.refresh();
 
       if (!dialogContext.mounted) return;
       Navigator.of(dialogContext).pop();
-      if (!context.mounted) return;
+      if (!mounted) return;
       Navigator.of(context).pop();
 
-      if (!context.mounted) return;
+      if (!mounted) return;
       AppSnackbar.showSuccess(
           context, AppLocalizations.of(context)!.topicsTopicDeletedSuccess);
     } else {
-      if (!context.mounted) return;
+      if (!mounted) return;
       final errorMessage = result['error'] as String? ??
           AppLocalizations.of(context)!.topicsTopicDeleteFailed;
       AppSnackbar.showError(context, errorMessage);
@@ -409,7 +409,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
           _editTitleController.text = updatedTopic.name;
         });
 
-        if (!context.mounted) return;
+        if (!mounted) return;
         final topicsProvider =
             Provider.of<TopicsProvider>(context, listen: false);
         await topicsProvider.refresh();
@@ -420,7 +420,7 @@ extension _TopicDrawerActions on _TopicDrawerState {
         }
         widget.onTopicUpdated?.call(updatedTopic);
 
-        if (!context.mounted) return;
+        if (!mounted) return;
         if (subtleSuccessFeedback) {
           AppSnackbar.showSuccessShort(
             context,
@@ -433,13 +433,13 @@ extension _TopicDrawerActions on _TopicDrawerState {
           );
         }
       } else {
-        if (!context.mounted) return;
+        if (!mounted) return;
         final errorMessage = result['error'] as String? ??
             AppLocalizations.of(context)!.topicsTopicUpdateFailed;
         AppSnackbar.showError(context, errorMessage);
       }
     } catch (e) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       AppSnackbar.showError(
         context,
         toFriendlyNetworkMessage(

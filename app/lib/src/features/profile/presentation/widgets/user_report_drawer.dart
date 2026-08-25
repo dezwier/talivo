@@ -135,12 +135,12 @@ class _UserReportDrawerState extends State<UserReportDrawer> {
     setState(() => _submitting = true);
     try {
       await ContentReportService.cancelMyReport(reportId: me.id);
-      if (!context.mounted) return;
+      if (!mounted) return;
       await _bootstrap();
-      if (!context.mounted) return;
+      if (!mounted) return;
       AppSnackbar.showSuccess(context, 'Report cancelled');
     } catch (e) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       AppSnackbar.showError(context, e.toString());
     } finally {
       if (mounted) setState(() => _submitting = false);

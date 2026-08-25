@@ -136,7 +136,7 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     expect(opened, [1, 2]);
 
-    double? _titleOpacity(String title) {
+    double? titleOpacity(String title) {
       final titleFinder = find.textContaining(title);
       final opacities = find.ancestor(
         of: titleFinder.first,
@@ -146,9 +146,9 @@ void main() {
       return tester.widget<Opacity>(opacities.first).opacity;
     }
 
-    expect(_titleOpacity('Past article'), 1);
-    expect(_titleOpacity('Current article'), 1);
-    expect(_titleOpacity('Later article'), 0.45);
+    expect(titleOpacity('Past article'), 1);
+    expect(titleOpacity('Current article'), 1);
+    expect(titleOpacity('Later article'), 0.45);
   });
 
   testWidgets(

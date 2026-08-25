@@ -63,8 +63,9 @@ class ProfileFilter with BaseFilterStateMixin implements FilterState {
     Set<String>? cardKinds,
   }) {
     if (topicIds != null) _selectedTopicIds = topicIds;
-    if (showLemmasWithoutTopic != null)
+    if (showLemmasWithoutTopic != null) {
       _showLemmasWithoutTopic = showLemmasWithoutTopic;
+    }
     if (hasImages != null) _hasImages = hasImages;
     if (hasNoImages != null) _hasNoImages = hasNoImages;
     if (hasAudio != null) _hasAudio = hasAudio;

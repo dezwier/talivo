@@ -70,8 +70,9 @@ mixin BaseFilterStateMixin implements FilterState {
   ///
   /// [maxBins] - Maximum number of bins (from user's Leitner config)
   String? getEffectiveLeitnerBins(int maxBins) {
-    if (selectedLeitnerBins.isEmpty)
+    if (selectedLeitnerBins.isEmpty) {
       return null; // All bins selected (empty set means all)
+    }
 
     // Generate all bins from 1 to maxBins
     final allBins = Set<int>.from(List.generate(maxBins, (index) => index + 1));

@@ -112,7 +112,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
     if (_quotaLoading || _quotaLoadedForPhraseChange || !mounted) return;
     setState(() => _quotaLoading = true);
     final result = await ConceptService.getDailyQuota();
-    if (!context.mounted) return;
+    if (!mounted) return;
     setState(() {
       _quotaLoading = false;
       _quotaLoadedForPhraseChange = true;
@@ -158,7 +158,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
           previousImageUrl: widget.item.imageUrl ?? widget.item.imagePath1,
         );
         if (imageResult['success'] != true) {
-          if (!context.mounted) return;
+          if (!mounted) return;
           final message = imageResult['message'] as String? ??
               AppLocalizations.of(context)!.createImageUploadFailed;
           throw Exception(message);
@@ -200,13 +200,13 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
         }
       }
     } catch (e) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       AppSnackbar.showError(context, e.toString());
       setState(() => _isApplyingChanges = false);
       return;
     }
 
-    if (!context.mounted) return;
+    if (!mounted) return;
 
     setState(() => _isApplyingChanges = false);
     if (success) {
@@ -255,13 +255,13 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
       context: context,
       builder: (_) => const DeleteDictionaryDialog(),
     );
-    if (confirmed != true || !context.mounted) return;
+    if (confirmed != true || !mounted) return;
 
     try {
       final conceptId = widget.item.conceptId;
       final userId = context.read<AuthProvider?>()?.currentUser?.id;
       await DictionaryService.instance.deleteConcept(conceptId: conceptId);
-      if (!context.mounted) return;
+      if (!mounted) return;
       final processingStore =
           Provider.of<CardProcessingStore>(context, listen: false);
       await DictionaryLocalConceptSync.onConceptDeleted(
@@ -269,19 +269,19 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
         userId: userId,
         processingStore: processingStore,
       );
-      if (!context.mounted) return;
+      if (!mounted) return;
       final navigator = Navigator.of(context);
       // When opened from concept drawer, close edit + concept drawers.
       await navigator.maybePop();
-      if (!context.mounted) return;
+      if (!mounted) return;
       await navigator.maybePop();
-      if (!context.mounted) return;
+      if (!mounted) return;
       AppSnackbar.showSuccess(
         context,
         AppLocalizations.of(context)!.createConceptDeletedSuccessfully,
       );
     } catch (e) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       AppSnackbar.showError(
         context,
         AppLocalizations.of(context)!.createFailedToDeleteConcept(e.toString()),
@@ -306,7 +306,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
             : _controller.descriptionController.text.trim(),
         topicDescription: null,
       );
-      if (!context.mounted) return;
+      if (!mounted) return;
       if (generated['success'] != true) {
         final message = generated['message'] as String? ??
             AppLocalizations.of(context)!.createImageUploadFailed;
@@ -332,7 +332,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
         ),
       );
     } catch (e) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       AppSnackbar.showError(context, e.toString());
     } finally {
       if (mounted) setState(() => _isGeneratingImage = false);
@@ -358,7 +358,7 @@ class _EditConceptScreenState extends State<EditConceptScreen> {
         ),
       );
     } catch (e) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       AppSnackbar.showError(
           context, '${AppLocalizations.of(context)!.createImagePickError}: $e');
     } finally {

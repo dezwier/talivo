@@ -342,14 +342,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _endKeyboardDrag(event.position.dy);
   }
 
-  void _jumpToLatest() {
-    if (!mounted || !_scroll.hasClients) return;
-    final position = _scroll.position;
-    final target = position.minScrollExtent;
-    if ((target - position.pixels).abs() < 0.5) return;
-    position.jumpTo(target);
-  }
-
   void _dismissKeyboard() {
     if (_draggingKeyboard || _interactiveKeyboardActive) return;
     _pendingFocus = false;
@@ -445,7 +437,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _showMicDenied(l10n);
       return;
     }
-    final encoder = kIsWeb ? AudioEncoder.wav : AudioEncoder.aacLc;
+    const encoder = kIsWeb ? AudioEncoder.wav : AudioEncoder.aacLc;
     if (!await _recorder.isEncoderSupported(encoder)) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -460,7 +452,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         : '${(await getTemporaryDirectory()).path}/talivo_chat_${DateTime.now().millisecondsSinceEpoch}.m4a';
     try {
       await _recorder.start(
-        RecordConfig(encoder: encoder, numChannels: 1),
+        const RecordConfig(encoder: encoder, numChannels: 1),
         path: path,
       );
     } catch (_) {
