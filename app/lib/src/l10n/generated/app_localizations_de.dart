@@ -2520,6 +2520,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Du hast heute alle Übungen zu diesem Artikel gemacht.';
 
   @override
+  String get grammarArticleQuizLike => 'Diese Frage ist hilfreich';
+
+  @override
+  String get grammarArticleQuizDislike => 'Diese Frage ist nicht hilfreich';
+
+  @override
   String get offlineReconnectToContinue =>
       'Stellen Sie die Verbindung wieder her, um fortzufahren.';
 

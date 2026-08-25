@@ -2483,6 +2483,12 @@ class AppLocalizationsNl extends AppLocalizations {
       'Je hebt alle oefeningen voor dit artikel vandaag al gedaan.';
 
   @override
+  String get grammarArticleQuizLike => 'Deze vraag is nuttig';
+
+  @override
+  String get grammarArticleQuizDislike => 'Deze vraag is niet nuttig';
+
+  @override
   String get offlineReconnectToContinue =>
       'Maak opnieuw verbinding om door te gaan.';
 

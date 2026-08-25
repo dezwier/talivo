@@ -36,6 +36,8 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
   final Set<String> _matchedLefts = {};
   late List<String> _bank;
   final List<String> _built = [];
+  late bool _liked;
+  late bool _disliked;
 
   @override
   void initState() {
@@ -67,6 +69,8 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
     _matchedLefts.clear();
     _bank = List<String>.from(widget.question.tokens)..shuffle();
     _built.clear();
+    _liked = widget.question.liked;
+    _disliked = widget.question.disliked;
     _markAlreadySolvedVisuals();
   }
 
@@ -83,6 +87,24 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
         ..addAll(widget.question.correctTokens);
       _bank.clear();
     }
+  }
+
+  void _onFeedback({required bool liked}) {
+    if (!_solved) return;
+    final nextLiked = liked;
+    final nextDisliked = !liked;
+    if (_liked == nextLiked && _disliked == nextDisliked) return;
+    setState(() {
+      _liked = nextLiked;
+      _disliked = nextDisliked;
+    });
+    unawaited(
+      GrammarCatalogService.setQuestionFeedback(
+        grammarQuestionId: widget.question.id,
+        liked: nextLiked,
+        disliked: nextDisliked,
+      ),
+    );
   }
 
   void _recordAttempt(bool succeeded) {
@@ -214,13 +236,24 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
                 onBuiltTap: _onOrderBuiltTap,
               ),
           },
-          if (_solved && widget.question.explain.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            _QuizMarkdown(
-              widget.question.explain,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+          if (_solved) ...[
+            if (widget.question.explain.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _QuizMarkdown(
+                widget.question.explain,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
+            ],
+            const SizedBox(height: 8),
+            _QuestionFeedbackRow(
+              liked: _liked,
+              disliked: _disliked,
+              likeTooltip: l10n.grammarArticleQuizLike,
+              dislikeTooltip: l10n.grammarArticleQuizDislike,
+              onLike: () => _onFeedback(liked: true),
+              onDislike: () => _onFeedback(liked: false),
             ),
           ],
         ],
@@ -438,6 +471,55 @@ class _OrderBody extends StatelessWidget {
                 onPressed: () => onBankTap(token),
               ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+class _QuestionFeedbackRow extends StatelessWidget {
+  const _QuestionFeedbackRow({
+    required this.liked,
+    required this.disliked,
+    required this.likeTooltip,
+    required this.dislikeTooltip,
+    required this.onLike,
+    required this.onDislike,
+  });
+
+  final bool liked;
+  final bool disliked;
+  final String likeTooltip;
+  final String dislikeTooltip;
+  final VoidCallback onLike;
+  final VoidCallback onDislike;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        IconButton(
+          key: const ValueKey<String>('grammar-article-quiz-thumb-down'),
+          onPressed: onDislike,
+          tooltip: dislikeTooltip,
+          visualDensity: VisualDensity.compact,
+          iconSize: 20,
+          color: disliked ? scheme.error : scheme.onSurfaceVariant,
+          icon: Icon(
+            disliked ? Icons.thumb_down : Icons.thumb_down_outlined,
+          ),
+        ),
+        IconButton(
+          key: const ValueKey<String>('grammar-article-quiz-thumb-up'),
+          onPressed: onLike,
+          tooltip: likeTooltip,
+          visualDensity: VisualDensity.compact,
+          iconSize: 20,
+          color: liked ? scheme.primary : scheme.onSurfaceVariant,
+          icon: Icon(
+            liked ? Icons.thumb_up : Icons.thumb_up_outlined,
+          ),
         ),
       ],
     );

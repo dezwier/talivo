@@ -361,7 +361,12 @@ def append_practice_questions_for_catalog(
     return inserted
 
 
-def question_to_api_dict(row: GrammarQuestion) -> dict[str, Any]:
+def question_to_api_dict(
+    row: GrammarQuestion,
+    *,
+    liked: bool = False,
+    disliked: bool = False,
+) -> dict[str, Any]:
     """Serialize a grammar_question row for the article quiz payload."""
     out: dict[str, Any] = {
         "id": row.id,
@@ -376,12 +381,39 @@ def question_to_api_dict(row: GrammarQuestion) -> dict[str, Any]:
         out["kind"] = kind
     if isinstance(row.payload, dict):
         out.update(row.payload)
+    out["liked"] = bool(liked)
+    out["disliked"] = bool(disliked)
+    return out
+
+
+def serialize_questions_for_user(
+    session: Session,
+    rows: list[GrammarQuestion],
+    *,
+    user_id: int | None = None,
+) -> list[dict[str, Any]]:
+    """Serialize questions and attach this user's latest liked/disliked flags."""
+    feedback: dict[int, tuple[bool, bool]] = {}
+    if user_id is not None:
+        from app.services.user_grammar_service import latest_question_feedback
+
+        feedback = latest_question_feedback(
+            session,
+            user_id=int(user_id),
+            question_ids=[int(row.id) for row in rows if row.id is not None],
+        )
+    out: list[dict[str, Any]] = []
+    for row in rows:
+        liked, disliked = feedback.get(int(row.id or 0), (False, False))
+        out.append(question_to_api_dict(row, liked=liked, disliked=disliked))
     return out
 
 
 def assemble_quiz_for_catalog(
     session: Session,
     catalog: GrammarCatalog,
+    *,
+    user_id: int | None = None,
 ) -> dict[str, Any] | None:
     """Rebuild the article `quiz` object, or None if the quiz cron has not run."""
     if catalog.quiz_weight is None:
@@ -399,5 +431,7 @@ def assemble_quiz_for_catalog(
     return {
         "version": QUIZ_VERSION,
         "weight": catalog.quiz_weight,
-        "questions": [question_to_api_dict(row) for row in rows],
+        "questions": serialize_questions_for_user(
+            session, rows, user_id=user_id
+        ),
     }

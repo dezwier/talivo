@@ -306,13 +306,92 @@ def record_question_answer(
     question = session.get(GrammarQuestion, grammar_question_id)
     if question is None:
         raise ValueError("Grammar question not found")
+    previous = session.exec(
+        select(UserGrammarQuestion)
+        .where(UserGrammarQuestion.user_id == user_id)
+        .where(UserGrammarQuestion.grammar_question_id == grammar_question_id)
+        .order_by(UserGrammarQuestion.id.desc())
+    ).first()
     event = UserGrammarQuestion(
         user_id=user_id,
         grammar_question_id=grammar_question_id,
         succeeded=bool(succeeded),
+        liked=bool(previous.liked) if previous is not None else False,
+        disliked=bool(previous.disliked) if previous is not None else False,
         answered_at=_utc_now(),
     )
     session.add(event)
+    session.commit()
+    session.refresh(event)
+    return event
+
+
+def latest_question_feedback(
+    session: Session,
+    *,
+    user_id: int,
+    question_ids: list[int],
+) -> dict[int, tuple[bool, bool]]:
+    """Latest liked/disliked per question for this user (id desc)."""
+    ids = [int(qid) for qid in question_ids if int(qid) > 0]
+    if not ids:
+        return {}
+    rows = session.exec(
+        select(UserGrammarQuestion)
+        .where(UserGrammarQuestion.user_id == user_id)
+        .where(UserGrammarQuestion.grammar_question_id.in_(ids))
+        .order_by(UserGrammarQuestion.id.desc())
+    ).all()
+    out: dict[int, tuple[bool, bool]] = {}
+    for row in rows:
+        qid = int(row.grammar_question_id)
+        if qid in out:
+            continue
+        out[qid] = (bool(row.liked), bool(row.disliked))
+    return out
+
+
+def set_question_feedback(
+    session: Session,
+    *,
+    user_id: int,
+    grammar_question_id: int,
+    liked: bool,
+    disliked: bool,
+) -> UserGrammarQuestion:
+    """Store thumbs on the latest attempt row (or insert one if missing).
+
+    Liked and disliked are mutually exclusive.
+    """
+    question = session.get(GrammarQuestion, grammar_question_id)
+    if question is None:
+        raise ValueError("Grammar question not found")
+    liked_flag = bool(liked)
+    disliked_flag = bool(disliked)
+    if liked_flag:
+        disliked_flag = False
+    elif disliked_flag:
+        liked_flag = False
+    event = session.exec(
+        select(UserGrammarQuestion)
+        .where(UserGrammarQuestion.user_id == user_id)
+        .where(UserGrammarQuestion.grammar_question_id == grammar_question_id)
+        .order_by(UserGrammarQuestion.id.desc())
+    ).first()
+    if event is None:
+        event = UserGrammarQuestion(
+            user_id=user_id,
+            grammar_question_id=grammar_question_id,
+            succeeded=True,
+            liked=liked_flag,
+            disliked=disliked_flag,
+            answered_at=_utc_now(),
+        )
+        session.add(event)
+    else:
+        event.liked = liked_flag
+        event.disliked = disliked_flag
+        session.add(event)
     session.commit()
     session.refresh(event)
     return event

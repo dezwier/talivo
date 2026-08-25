@@ -69,4 +69,80 @@ void main() {
     expect(find.textContaining('*la*', findRichText: true), findsNothing);
     expect(_hasItalicSpan(tester, 'la'), isTrue);
   });
+
+  testWidgets('solved question shows thumbs and tapping one selects it',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: GrammarArticleQuizPage(
+            question: const GrammarArticleQuizQuestion(
+              id: 1,
+              chapter: 1,
+              type: GrammarArticleQuizType.mcq,
+              prompt: 'Choose the feminine article',
+              explain: 'Use la before feminine nouns.',
+              choices: [
+                GrammarArticleQuizChoice(id: 'a', text: 'il'),
+                GrammarArticleQuizChoice(id: 'b', text: 'la'),
+                GrammarArticleQuizChoice(id: 'c', text: 'i'),
+                GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+              ],
+              correctId: 'b',
+            ),
+            alreadySolved: false,
+            onSolved: (_) {},
+            bottomClearance: 24,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-choice-b')),
+    );
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-down')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
+    );
+    await tester.pump();
+
+    final up = tester.widget<IconButton>(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
+    );
+    expect(up.icon, isA<Icon>());
+    expect((up.icon as Icon).icon, Icons.thumb_up);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-down')),
+    );
+    await tester.pump();
+
+    final down = tester.widget<IconButton>(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-down')),
+    );
+    expect((down.icon as Icon).icon, Icons.thumb_down);
+    final upAfter = tester.widget<IconButton>(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
+    );
+    expect((upAfter.icon as Icon).icon, Icons.thumb_up_outlined);
+  });
 }

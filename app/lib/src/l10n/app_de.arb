@@ -1001,6 +1001,8 @@
   "grammarArticleFinish": "Fertig",
   "grammarArticlePracticeGenerating": "Eine neue Übungssitzung ist bald fertig.",
   "grammarArticlePracticeExhausted": "Du hast heute alle Übungen zu diesem Artikel gemacht.",
+  "grammarArticleQuizLike": "Diese Frage ist hilfreich",
+  "grammarArticleQuizDislike": "Diese Frage ist nicht hilfreich",
   "offlineReconnectToContinue": "Stellen Sie die Verbindung wieder her, um fortzufahren.",
   "offlineReconnectAndRetry": "Stellen Sie die Verbindung wieder her und versuchen Sie es erneut.",
   "offlinePlaceholderTitle": "Keine Verbindung",

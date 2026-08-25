@@ -2506,6 +2506,12 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ya has hecho toda la práctica de este artículo hoy.';
 
   @override
+  String get grammarArticleQuizLike => 'Esta pregunta es útil';
+
+  @override
+  String get grammarArticleQuizDislike => 'Esta pregunta no es útil';
+
+  @override
   String get offlineReconnectToContinue =>
       'Vuelva a conectarse para continuar.';
 

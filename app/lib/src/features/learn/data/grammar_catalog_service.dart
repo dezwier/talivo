@@ -398,6 +398,27 @@ class GrammarCatalogService {
     }
   }
 
+  /// Persist thumbs-up / thumbs-down on a grammar question (no-op on failure).
+  static Future<void> setQuestionFeedback({
+    required int grammarQuestionId,
+    required bool liked,
+    required bool disliked,
+  }) async {
+    if (grammarQuestionId <= 0) return;
+    try {
+      await ApiClient().patch(
+        '/grammar-catalog/questions/$grammarQuestionId/feedback',
+        body: {'liked': liked, 'disliked': disliked},
+      );
+    } on AuthenticationException {
+      return;
+    } on ApiException {
+      return;
+    } catch (_) {
+      return;
+    }
+  }
+
   /// Sample unused-today practice questions from every read course article.
   static Future<GrammarPracticeSession> startCoursePracticeSession() async {
     try {

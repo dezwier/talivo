@@ -1001,6 +1001,8 @@
   "grammarArticleFinish": "Afronden",
   "grammarArticlePracticeGenerating": "Er komt zo een nieuwe oefensessie. Probeer het zo opnieuw.",
   "grammarArticlePracticeExhausted": "Je hebt alle oefeningen voor dit artikel vandaag al gedaan.",
+  "grammarArticleQuizLike": "Deze vraag is nuttig",
+  "grammarArticleQuizDislike": "Deze vraag is niet nuttig",
   "offlineReconnectToContinue": "Maak opnieuw verbinding om door te gaan.",
   "offlineReconnectAndRetry": "Maak opnieuw verbinding en probeer opnieuw.",
   "offlinePlaceholderTitle": "Geen verbinding",

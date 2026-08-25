@@ -16,4 +16,6 @@ class UserGrammarQuestion(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id", index=True)
     grammar_question_id: int = Field(foreign_key="grammar_question.id", index=True)
     succeeded: bool
+    liked: bool = Field(default=False)
+    disliked: bool = Field(default=False)
     answered_at: datetime = Field(default_factory=datetime.utcnow, index=True)

@@ -23,6 +23,8 @@ from app.schemas.grammar_catalog import (
     GrammarPracticeSessionResponse,
     GrammarQuestionAnswerBody,
     GrammarQuestionAnswerResponse,
+    GrammarQuestionFeedbackBody,
+    GrammarQuestionFeedbackResponse,
     GrammarReadingProgressResponse,
     GrammarTaggedLemmasResponse,
 )
@@ -53,6 +55,7 @@ from app.services.user_grammar_service import (
     record_question_answer,
     set_article_read,
     set_favorite,
+    set_question_feedback,
     user_grammar_map_for_catalogs,
 )
 
@@ -304,7 +307,13 @@ async def get_grammar_article(
         text=str(source.text or "").strip(),
         total_read_seconds=total_read,
         article_read=read_flag,
-        quiz=assemble_quiz_for_catalog(session, source),
+        quiz=assemble_quiz_for_catalog(
+            session,
+            source,
+            user_id=int(current_user.id)
+            if current_user is not None and current_user.id is not None
+            else None,
+        ),
     )
 
 
@@ -410,6 +419,38 @@ async def post_grammar_question_answer(
         grammar_question_id=int(event.grammar_question_id),
         succeeded=bool(event.succeeded),
         answered_at=event.answered_at,
+    )
+
+
+@router.patch(
+    "/questions/{grammar_question_id}/feedback",
+    response_model=GrammarQuestionFeedbackResponse,
+)
+async def patch_grammar_question_feedback(
+    grammar_question_id: int,
+    body: GrammarQuestionFeedbackBody,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """Set liked/disliked on the user's latest attempt for this question."""
+    uid = int(current_user.id) if current_user.id is not None else None
+    if uid is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    try:
+        event = set_question_feedback(
+            session,
+            user_id=uid,
+            grammar_question_id=grammar_question_id,
+            liked=body.liked,
+            disliked=body.disliked,
+        )
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Grammar question not found") from None
+    return GrammarQuestionFeedbackResponse(
+        id=int(event.id) if event.id is not None else 0,
+        grammar_question_id=int(event.grammar_question_id),
+        liked=bool(event.liked),
+        disliked=bool(event.disliked),
     )
 
 

@@ -2485,6 +2485,12 @@ class AppLocalizationsLt extends AppLocalizations {
       'Šiandien jau atlikote visus šio straipsnio pratimus.';
 
   @override
+  String get grammarArticleQuizLike => 'Šis klausimas naudingas';
+
+  @override
+  String get grammarArticleQuizDislike => 'Šis klausimas nenaudingas';
+
+  @override
   String get offlineReconnectToContinue => 'Prisijunkite, kad tęstumėte.';
 
   @override

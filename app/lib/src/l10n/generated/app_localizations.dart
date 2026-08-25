@@ -4560,6 +4560,18 @@ abstract class AppLocalizations {
   /// **'You\'ve done all practice for this article today.'**
   String get grammarArticlePracticeExhausted;
 
+  /// No description provided for @grammarArticleQuizLike.
+  ///
+  /// In en, this message translates to:
+  /// **'This question is helpful'**
+  String get grammarArticleQuizLike;
+
+  /// No description provided for @grammarArticleQuizDislike.
+  ///
+  /// In en, this message translates to:
+  /// **'This question is not helpful'**
+  String get grammarArticleQuizDislike;
+
   /// No description provided for @offlineReconnectToContinue.
   ///
   /// In en, this message translates to:
