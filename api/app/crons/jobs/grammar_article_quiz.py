@@ -61,6 +61,7 @@ from app.services.grammar_catalog_service.quiz import (
     replace_quiz_for_catalog,
     validate_quiz_payload,
 )
+from app.services.grammar_catalog_service.quiz_prompt import QuestionKinds, build_quiz_prompt
 from app.services.grammar_catalog_service.yaml_io import CEFR_LEVELS
 from app.services.llm_service import call_gemini_api
 from app.services.platform_config import get_gemini_grammar_article_temperature
@@ -312,79 +313,19 @@ def _build_prompt(
     article_title: str,
     labeled_body: str,
     chapter_count: int,
+    question_kinds: QuestionKinds = "both",
 ) -> str:
-    last_chapter = chapter_count or 0
-    return f"""Language T (full name): {t_name}
-Language N (full name): {n_name}
-Feature name: {feature_name}
-Feature description: {feature_description}
-CEFR (hint only): {cefr}
-Article title: {article_title}
-
-The article is already split into chapters. Chapter 0 is the intro/preamble (may be empty).
-Chapters 1–{last_chapter} are the body sections. Use these chapter numbers in every question.
-
-Labeled article:
-{labeled_body}
-
-Instruction:
-Write a quiz question bank for this article, for native speakers of language N who are learning language T.
-
-Judge testability from the ACTUAL TEXT, not from CEFR alone:
-- Vague overviews, "coming next", cultural intros, or untestable waffle → weight "none" and questions [].
-- A thin chapter that states one small fact → 0–3 questions for that chapter.
-- A medium chapter with a few rules → 4–8 questions for that chapter.
-- A dense chapter (paradigms, contrasts, tables, many forms) → 10–15 questions for that chapter.
-Never pad. Never write 12 paraphrases of one rule. Cover distinct claims.
-Cap 15 questions per chapter and 40 for the whole article.
-
-Question types (pick the type that fits the claim):
-- "mcq": four choices, one correct_id. Use for contrasts, correct sentence, error spotting.
-- "match": 3–4 pairs {{left, right}}. left = T form, right = N gloss/use. Use for form↔use tables.
-- "order": 3–6 tokens and correct (a permutation of tokens). Use only for sequence/word order.
-Mix types across a heavy chapter.
-
-Every question must be a standalone grammar item. The bank is reused later in spaced repetition with no article on screen. Test the rule the chapter taught; write the claim into the prompt itself (form, meaning, contrast, or word order). Never treat this reading as the subject of the question.
-- Prompts and explain in language N.
-- Examples, tokens, and T forms in language T.
-- Forbidden in prompt, choices, and explain: referring to this reading ("this article", "the text", "this chapter", "this section", "this lesson", "as you just read", "according to the article", "what does the article say"). "Article" is fine when it means a grammatical article (il, the, un).
-- Bad: "What does the article say about the feminine singular?"
-- Good: "Which Italian article is feminine singular?"
-
-JSON shape:
-{{
-  "weight": "none" | "light" | "standard" | "heavy",
-  "questions": [
-    {{
-      "id": "stable-slug",
-      "chapter": 0,
-      "type": "mcq",
-      "prompt": "...",
-      "explain": "one or two sentences, standalone",
-      "choices": [{{"id": "a", "text": "..."}}, {{"id": "b", "text": "..."}}, {{"id": "c", "text": "..."}}, {{"id": "d", "text": "..."}}],
-      "correct_id": "a"
-    }},
-    {{
-      "id": "another-slug",
-      "chapter": 1,
-      "type": "match",
-      "prompt": "...",
-      "explain": "...",
-      "pairs": [{{"left": "T form", "right": "N gloss"}}, {{"left": "...", "right": "..."}}, {{"left": "...", "right": "..."}}]
-    }},
-    {{
-      "id": "order-slug",
-      "chapter": 2,
-      "type": "order",
-      "prompt": "...",
-      "explain": "...",
-      "tokens": ["une", "voiture", "rouge"],
-      "correct": ["une", "voiture", "rouge"]
-    }}
-  ]
-}}
-
-Return ONLY valid JSON (no markdown, no code fences, no extra text)."""
+    return build_quiz_prompt(
+        t_name=t_name,
+        n_name=n_name,
+        feature_name=feature_name,
+        feature_description=feature_description,
+        cefr=cefr,
+        article_title=article_title,
+        labeled_body=labeled_body,
+        chapter_count=chapter_count,
+        question_kinds=question_kinds,
+    )
 
 
 def _parse_cli_pairs(raw: list[str] | None) -> list[str] | None:
@@ -512,6 +453,7 @@ def run(
             article_title=article_title,
             labeled_body=labeled_body,
             chapter_count=chapter_count,
+            question_kinds="both",
         )
 
         try:

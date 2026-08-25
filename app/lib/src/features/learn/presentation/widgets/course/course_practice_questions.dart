@@ -15,6 +15,7 @@ List<GrammarArticleQuizQuestion> collectCoursePracticeQuestions(
           slug: question.slug,
           chapter: i + 1,
           type: question.type,
+          kind: question.kind,
           prompt: question.prompt,
           explain: question.explain,
           choices: question.choices,

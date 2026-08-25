@@ -4,6 +4,8 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 
 enum GrammarArticleQuizType { mcq, match, order }
 
+enum GrammarArticleQuizKind { theory, practice }
+
 class GrammarArticleQuizChoice {
   const GrammarArticleQuizChoice({required this.id, required this.text});
 
@@ -40,6 +42,7 @@ class GrammarArticleQuizQuestion {
     required this.prompt,
     required this.explain,
     this.slug = '',
+    this.kind = GrammarArticleQuizKind.theory,
     this.choices = const [],
     this.correctId = '',
     this.pairs = const [],
@@ -51,6 +54,7 @@ class GrammarArticleQuizQuestion {
   final String slug;
   final int chapter;
   final GrammarArticleQuizType type;
+  final GrammarArticleQuizKind kind;
   final String prompt;
   final String explain;
   final List<GrammarArticleQuizChoice> choices;
@@ -75,6 +79,7 @@ class GrammarArticleQuizQuestion {
       slug: (json['slug'] as String? ?? '').trim(),
       chapter: (json['chapter'] as num?)?.toInt() ?? 0,
       type: type,
+      kind: _kindFromJson(json['kind']),
       prompt: (json['prompt'] as String? ?? '').trim(),
       explain: (json['explain'] as String? ?? '').trim(),
       choices: [
@@ -97,6 +102,12 @@ int _readJsonInt(Object? value) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   return int.tryParse('$value') ?? 0;
+}
+
+GrammarArticleQuizKind _kindFromJson(Object? value) {
+  final name = '$value'.trim().toLowerCase();
+  if (name == 'practice') return GrammarArticleQuizKind.practice;
+  return GrammarArticleQuizKind.theory;
 }
 
 class GrammarArticleQuiz {
@@ -130,14 +141,73 @@ class GrammarArticleQuiz {
 /// How many quiz items the paged course flow shows after the article.
 const kGrammarArticleQuizSampleSize = 5;
 
-/// Pick up to [maxCount] questions across all chapters.
+/// Pick up to [maxCount] questions, theory first then practice.
 ///
-/// Result stays in chapter order. Extra slots are spread across chapters;
-/// when there are more chapters than [maxCount], a random subset is used.
+/// Within each kind the result stays in chapter order. Extra slots are spread
+/// across chapters; when there are more chapters than the kind's slot count,
+/// a random subset is used. When both kinds exist, leftover slots go to
+/// practice (5 → 2 theory + 3 practice; 10 → 5 + 5).
 List<GrammarArticleQuizQuestion> sampleGrammarArticleQuizQuestions(
   List<GrammarArticleQuizQuestion> questions, {
   int maxCount = kGrammarArticleQuizSampleSize,
   Random? random,
+}) {
+  if (maxCount <= 0 || questions.isEmpty) return const [];
+
+  final theory = <GrammarArticleQuizQuestion>[];
+  final practice = <GrammarArticleQuizQuestion>[];
+  for (final question in questions) {
+    if (question.kind == GrammarArticleQuizKind.practice) {
+      practice.add(question);
+    } else {
+      theory.add(question);
+    }
+  }
+
+  final slots = _allocateKindSlots(
+    maxCount: maxCount,
+    theoryCount: theory.length,
+    practiceCount: practice.length,
+  );
+  final rng = random ?? Random();
+  return [
+    ..._sampleQuestionsByChapter(theory, maxCount: slots.theory, random: rng),
+    ..._sampleQuestionsByChapter(practice, maxCount: slots.practice, random: rng),
+  ];
+}
+
+({int theory, int practice}) _allocateKindSlots({
+  required int maxCount,
+  required int theoryCount,
+  required int practiceCount,
+}) {
+  if (maxCount <= 0) return (theory: 0, practice: 0);
+  if (theoryCount <= 0) {
+    return (theory: 0, practice: min(maxCount, practiceCount));
+  }
+  if (practiceCount <= 0) {
+    return (theory: min(maxCount, theoryCount), practice: 0);
+  }
+  if (maxCount == 1) return (theory: 1, practice: 0);
+
+  var theorySlots = maxCount ~/ 2;
+  var practiceSlots = maxCount - theorySlots;
+  if (theorySlots > theoryCount) {
+    practiceSlots += theorySlots - theoryCount;
+    theorySlots = theoryCount;
+  }
+  if (practiceSlots > practiceCount) {
+    theorySlots += practiceSlots - practiceCount;
+    practiceSlots = practiceCount;
+    if (theorySlots > theoryCount) theorySlots = theoryCount;
+  }
+  return (theory: theorySlots, practice: practiceSlots);
+}
+
+List<GrammarArticleQuizQuestion> _sampleQuestionsByChapter(
+  List<GrammarArticleQuizQuestion> questions, {
+  required int maxCount,
+  required Random random,
 }) {
   if (maxCount <= 0 || questions.isEmpty) return const [];
 
@@ -151,13 +221,12 @@ List<GrammarArticleQuizQuestion> sampleGrammarArticleQuizQuestions(
     return [for (final chapter in chapters) ...byChapter[chapter]!];
   }
 
-  final rng = random ?? Random();
   for (final chapter in chapters) {
-    byChapter[chapter]!.shuffle(rng);
+    byChapter[chapter]!.shuffle(random);
   }
 
   if (chapters.length > maxCount) {
-    final chosen = List<int>.from(chapters)..shuffle(rng);
+    final chosen = List<int>.from(chapters)..shuffle(random);
     final selected = chosen.take(maxCount).toList()..sort();
     return [for (final chapter in selected) byChapter[chapter]!.first];
   }
@@ -177,8 +246,7 @@ List<GrammarArticleQuizQuestion> sampleGrammarArticleQuizQuestions(
   }
 
   return [
-    for (final chapter in chapters)
-      ...byChapter[chapter]!.take(take[chapter]!),
+    for (final chapter in chapters) ...byChapter[chapter]!.take(take[chapter]!),
   ];
 }
 
@@ -203,8 +271,8 @@ class GrammarArticleFlowPage {
   final GrammarArticleQuizQuestion? question;
 }
 
-/// Intro, every chapter, then sampled quizzes in chapter order.
-/// When [quizOnly] is true, skips the article pages.
+/// Intro, every chapter, then sampled quizzes (theory then practice, chapter
+/// order within each kind). When [quizOnly] is true, skips the article pages.
 List<GrammarArticleFlowPage> buildGrammarArticleFlowPages({
   required GrammarArticleChapterSplit split,
   required List<GrammarArticleQuizQuestion> questions,
