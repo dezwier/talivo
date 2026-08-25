@@ -1037,6 +1037,8 @@
   "grammarArticleQuizOrderHint": "Tap the words in the correct order.",
   "grammarArticlePracticeGenerating": "A new practice session will be ready soon.",
   "grammarArticlePracticeExhausted": "You've done all practice for this article today.",
+  "grammarArticleQuizLike": "This question is helpful",
+  "grammarArticleQuizDislike": "This question is not helpful",
   "offlineReconnectToContinue": "Reconnect to continue.",
   "offlineReconnectAndRetry": "Reconnect and try again.",
   "offlinePlaceholderTitle": "No connection",

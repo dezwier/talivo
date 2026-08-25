@@ -73,6 +73,18 @@ class GrammarQuestionAnswerResponse(BaseModel):
     answered_at: datetime
 
 
+class GrammarQuestionFeedbackBody(BaseModel):
+    liked: bool = False
+    disliked: bool = False
+
+
+class GrammarQuestionFeedbackResponse(BaseModel):
+    id: int
+    grammar_question_id: int
+    liked: bool
+    disliked: bool
+
+
 class GrammarPracticeSessionResponse(BaseModel):
     status: str
     questions: list[dict[str, Any]] = Field(default_factory=list)

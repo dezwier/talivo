@@ -1001,6 +1001,8 @@
   "grammarArticleFinish": "Terminar",
   "grammarArticlePracticeGenerating": "Una nueva sesión de práctica estará lista pronto.",
   "grammarArticlePracticeExhausted": "Ya has hecho toda la práctica de este artículo hoy.",
+  "grammarArticleQuizLike": "Esta pregunta es útil",
+  "grammarArticleQuizDislike": "Esta pregunta no es útil",
   "offlineReconnectToContinue": "Vuelva a conectarse para continuar.",
   "offlineReconnectAndRetry": "Vuelve a conectarte y vuelve a intentarlo.",
   "offlinePlaceholderTitle": "Sin conexión",

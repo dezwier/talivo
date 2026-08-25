@@ -36,7 +36,7 @@ from app.services.grammar_catalog_service.quiz import (
     append_practice_questions_for_catalog,
     compact_question_for_prompt,
     count_practice_questions,
-    question_to_api_dict,
+    serialize_questions_for_user,
     validate_quiz_payload,
 )
 from app.services.grammar_catalog_service.quiz_prompt import build_quiz_prompt
@@ -117,7 +117,9 @@ def start_practice_session(
         should_generate = len(eligible) < PRACTICE_SESSION_SIZE and not at_cap
         return PracticeSessionResult(
             status="ready",
-            questions=[question_to_api_dict(row) for row in sampled],
+            questions=serialize_questions_for_user(
+                session, sampled, user_id=user_id
+            ),
             should_generate=should_generate,
         )
 
@@ -214,7 +216,9 @@ def start_course_practice_session(
     sampled = _sample_across_catalogs(eligible, PRACTICE_SESSION_SIZE, picker)
     return PracticeSessionResult(
         status="ready",
-        questions=[question_to_api_dict(row) for row in sampled],
+        questions=serialize_questions_for_user(
+            session, sampled, user_id=user_id
+        ),
     )
 
 

@@ -118,3 +118,83 @@ def test_question_answer_appends_events(client: TestClient, test_user: tuple):
         ).all()
     assert len(rows) == 2
     assert [row.succeeded for row in rows] == [False, True]
+
+
+def test_question_feedback_requires_auth(client: TestClient):
+    r = client.patch(
+        "/api/v1/grammar-catalog/questions/1/feedback",
+        json={"liked": True, "disliked": False},
+    )
+    assert r.status_code in (401, 403)
+
+
+def test_question_feedback_404(client: TestClient, auth_headers: dict):
+    r = client.patch(
+        "/api/v1/grammar-catalog/questions/999999/feedback",
+        headers=auth_headers,
+        json={"liked": True, "disliked": False},
+    )
+    assert r.status_code == 404
+
+
+def test_question_feedback_sets_liked_on_latest_attempt(
+    client: TestClient, test_user: tuple
+):
+    user, headers = test_user
+    with Session(engine) as session:
+        _catalog_id, question_id = _seed_article_with_question(session)
+
+    r_answer = client.post(
+        f"/api/v1/grammar-catalog/questions/{question_id}/answers",
+        headers=headers,
+        json={"succeeded": True},
+    )
+    assert r_answer.status_code == 200
+    attempt_id = r_answer.json()["id"]
+
+    r_up = client.patch(
+        f"/api/v1/grammar-catalog/questions/{question_id}/feedback",
+        headers=headers,
+        json={"liked": True, "disliked": False},
+    )
+    assert r_up.status_code == 200
+    assert r_up.json()["id"] == attempt_id
+    assert r_up.json()["liked"] is True
+    assert r_up.json()["disliked"] is False
+
+    r_down = client.patch(
+        f"/api/v1/grammar-catalog/questions/{question_id}/feedback",
+        headers=headers,
+        json={"liked": False, "disliked": True},
+    )
+    assert r_down.status_code == 200
+    assert r_down.json()["id"] == attempt_id
+    assert r_down.json()["liked"] is False
+    assert r_down.json()["disliked"] is True
+
+    with Session(engine) as session:
+        rows = session.exec(
+            select(UserGrammarQuestion)
+            .where(UserGrammarQuestion.user_id == user.id)
+            .where(UserGrammarQuestion.grammar_question_id == question_id)
+        ).all()
+    assert len(rows) == 1
+    assert rows[0].liked is False
+    assert rows[0].disliked is True
+
+
+def test_question_feedback_inserts_when_no_attempt(
+    client: TestClient, test_user: tuple
+):
+    _user, headers = test_user
+    with Session(engine) as session:
+        _catalog_id, question_id = _seed_article_with_question(session)
+
+    r = client.patch(
+        f"/api/v1/grammar-catalog/questions/{question_id}/feedback",
+        headers=headers,
+        json={"liked": True, "disliked": False},
+    )
+    assert r.status_code == 200
+    assert r.json()["liked"] is True
+    assert r.json()["disliked"] is False
