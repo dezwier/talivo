@@ -41,6 +41,10 @@ const CRON_COPY: Record<string, { label: string; what: string }> = {
     label: 'Grammar articles',
     what: 'Generates grammar articles.',
   },
+  grammar_article_quiz: {
+    label: 'Grammar article quiz',
+    what: 'Generates quizzes for grammar articles.',
+  },
   grammar_tag_lemmas: {
     label: 'Grammar tags',
     what: 'Tags lemmas with grammar features.',

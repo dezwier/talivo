@@ -144,13 +144,14 @@ existing rows for that model are left alone unless `--overwrite` (which deletes
 only that generation’s articles, lemma tags, questions, and user progress).
 Older-model catalog rows are never deleted. YAML is the latest snapshot and is
 rewritten when a new model generates. After a platform model change, day 1
-inserts new catalog lines for one pair; the same tick fills articles and quizzes
+inserts new catalog lines for one pair; later hours fill articles and quizzes
 on the **latest catalog generation**, calling that generation's Gemini model.
 Each run generates at most 1 catalog (`--max`; `0` = unlimited). Local runs write
 a file you can commit; a Railway container filesystem is ephemeral, so the DB
 upsert is what production keeps.
 
-Scheduled daily at 01:00 UTC (max 1 catalog), before `grammar_articles` in the same tick.
+Scheduled daily at 02:00 UTC (max 1 catalog), after `lemma_prefill` and before
+`grammar_articles`.
 
 ```bash
 python -m app.crons.jobs.grammar_catalog --pairs nl-it
@@ -172,6 +173,7 @@ Generation order is CEFR ascending (A1 then A2 …), then busiest language pair
 (most users with that native–learning pair), then lower `step` (missing step last).
 `--overwrite` rewrites articles on the selected generation only. The scheduled
 job writes at most 20 articles; the CLI default `--max` is 50 (`0` = unlimited).
+Scheduled daily at 03:00 UTC (max 20), after `grammar_catalog`.
 
 ```bash
 python -m app.crons.jobs.grammar_articles
@@ -204,7 +206,7 @@ python -m app.crons.jobs.grammar_article_quiz --model gemini-3.1-pro-preview --p
 python -m app.crons.jobs.grammar_article_quiz --overwrite --learning it
 ```
 
-Scheduled daily at 01:00 UTC after `grammar_articles` in the same tick (max 20).
+Scheduled daily at 04:00 UTC after `grammar_articles` (max 20).
 
 ### Grammar tag lemmas
 
@@ -248,12 +250,12 @@ Run history: admin **Ops** tab (`GET /api/v1/admin/ops/cron-history`). Rows live
 | `notifications` | enabled | every 15 min |
 | `trophies` | enabled | 00:15 daily |
 | `image_prefill` | disabled | Sunday 09:00 |
-| `lemma_prefill` | enabled | 00:15 daily |
+| `lemma_prefill` | enabled | 01:00 daily |
 | `grammar_breakdown_prefill` | disabled | Sunday 07:00 |
 | `grammar_import` | disabled | Sunday 04:00 |
-| `grammar_catalog` | enabled | 01:00 daily (max 1) |
-| `grammar_articles` | enabled | 01:00 daily (max 20), after catalog |
-| `grammar_article_quiz` | enabled | 01:00 daily (max 20), after articles |
+| `grammar_catalog` | enabled | 02:00 daily (max 1) |
+| `grammar_articles` | enabled | 03:00 daily (max 20), after catalog |
+| `grammar_article_quiz` | enabled | 04:00 daily (max 20), after articles |
 | `grammar_tag_lemmas` | disabled | Sunday 05:00 |
 
 Platform tick must stay at least as frequent as the finest job (`*/15` today). Changing a job’s schedule in YAML does not change Railway’s `cronSchedule`; keep them aligned.

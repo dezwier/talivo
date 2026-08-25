@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 
 # Must match `cronSchedule` in api/railway.cron.toml. Railway starts this process on
 # that cadence, but the container is often ready 1+ minutes late. Exact-minute matching
-# then skips daily jobs such as lemma_prefill (`15 0 * * *`).
+# then skips daily jobs such as trophies (`15 0 * * *`).
 PLATFORM_TICK = timedelta(minutes=15)
 
 

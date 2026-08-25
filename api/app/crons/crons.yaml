@@ -5,9 +5,10 @@
 # If you add jobs that need specific minutes, use a platform cron that runs at least
 # as often as the finest schedule below (currently every 15 minutes).
 # The platform tick is not the job schedule: each job below still has to match
-# `schedule` in UTC (e.g. lemma_prefill is once daily at 00:15, not every 15 minutes).
+# `schedule` in UTC (e.g. trophies is once daily at 00:15, not every 15 minutes).
 # Matching uses a 15-minute catch-up window, so a container that becomes ready at
 # 00:16 still runs the 00:15 jobs once and does not run them again at 00:30.
+# Long jobs are staggered so one Gemini batch cannot skip the next hour's tick.
 
 jobs:
   - id: notifications
@@ -30,7 +31,7 @@ jobs:
 
   - id: lemma_prefill
     enabled: true
-    schedule: "15 0 * * *"
+    schedule: "0 1 * * *"
     params:
       max_items: 200
       languages: null
@@ -59,7 +60,7 @@ jobs:
 
   - id: grammar_catalog
     enabled: true
-    schedule: "0 1 * * *"
+    schedule: "0 2 * * *"
     params:
       overwrite: false
       pairs: null
@@ -71,7 +72,7 @@ jobs:
 
   - id: grammar_articles
     enabled: true
-    schedule: "0 1 * * *"
+    schedule: "0 3 * * *"
     params:
       overwrite: false
       pairs: null
@@ -82,7 +83,7 @@ jobs:
 
   - id: grammar_article_quiz
     enabled: true
-    schedule: "0 1 * * *"
+    schedule: "0 4 * * *"
     params:
       overwrite: false
       pairs: null
