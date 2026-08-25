@@ -70,6 +70,54 @@ void main() {
     expect(_hasItalicSpan(tester, 'la'), isTrue);
   });
 
+  testWidgets('quiz prompt renders learning-language backticks as badges',
+      (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: GrammarArticleQuizPage(
+            question: const GrammarArticleQuizQuestion(
+              id: 1,
+              chapter: 1,
+              type: GrammarArticleQuizType.mcq,
+              prompt: 'Choose the feminine article `la`',
+              explain: 'Use `la` before feminine nouns.',
+              choices: [
+                GrammarArticleQuizChoice(id: 'a', text: 'il'),
+                GrammarArticleQuizChoice(id: 'b', text: 'la'),
+                GrammarArticleQuizChoice(id: 'c', text: 'i'),
+                GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+              ],
+              correctId: 'b',
+            ),
+            alreadySolved: false,
+            onSolved: (_) {},
+            bottomClearance: 24,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-code-badge:la')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('`la`', findRichText: true), findsNothing);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-choice-b')),
+    );
+    await tester.pump();
+
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-code-badge:la')),
+      findsNWidgets(2),
+    );
+  });
+
   testWidgets('solved question shows thumbs and tapping one selects it',
       (tester) async {
     await tester.pumpWidget(

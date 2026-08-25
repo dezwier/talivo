@@ -9,9 +9,11 @@ _STANDALONE = """\
 Every question must be a standalone grammar item. The bank is reused later in spaced repetition with no article on screen. Test the rule the chapter taught; write the claim into the prompt itself (form, meaning, contrast, or word order). Never treat this reading as the subject of the question.
 - Prompts and explain in language N.
 - Examples, tokens, and T forms in language T.
+- In prompt, explain, and mixed N+T choice text, wrap every language-T word, form, or short phrase in single backticks (example: `la`, `gli`). Never mark T with italics or quotation marks.
+- match left, order tokens, and T-only choices are already T: write them as plain T, no backticks.
 - Forbidden in prompt, choices, and explain: referring to this reading ("this article", "the text", "this chapter", "this section", "this lesson", "as you just read", "according to the article", "what does the article say"). "Article" is fine when it means a grammatical article (il, the, un).
 - Bad: "What does the article say about the feminine singular?"
-- Good: "Which Italian article is feminine singular?"
+- Good: "Which Italian article is feminine singular, `la` or `il`?"
 """
 
 _TYPES = """\
@@ -218,8 +220,8 @@ def _json_shape(kinds: QuestionKinds) -> str:
       "chapter": 0,
       "type": "mcq",
       {mcq_kind},
-      "prompt": "...",
-      "explain": "one or two sentences, standalone",
+      "prompt": "Which Italian article is feminine singular, `la` or `il`?",
+      "explain": "`la` marks feminine singular.",
       "choices": [{{"id": "a", "text": "..."}}, {{"id": "b", "text": "..."}}, {{"id": "c", "text": "..."}}, {{"id": "d", "text": "..."}}],
       "correct_id": "a"
     }},

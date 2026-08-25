@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:markdown/markdown.dart' as md;
 
 const double _kArticleTableRadius = 12;
+const String kGrammarArticleCodeBadgeKeyPrefix = 'grammar-article-code-badge';
 
 MarkdownStyleSheet _grammarArticleMarkdownStyleSheet(ThemeData theme) {
   final tableBorderColor = theme.colorScheme.outlineVariant;
@@ -31,6 +33,10 @@ MarkdownStyleSheet _grammarArticleMarkdownStyleSheet(ThemeData theme) {
       color: tableBorderColor,
       borderRadius: BorderRadius.circular(_kArticleTableRadius),
     ),
+    code: theme.textTheme.bodyMedium?.copyWith(
+      fontWeight: FontWeight.w600,
+      backgroundColor: Colors.transparent,
+    ),
   );
 }
 
@@ -46,8 +52,8 @@ MarkdownStyleSheet _grammarInlineMarkdownStyleSheet(
     strong: style.copyWith(fontWeight: FontWeight.w700),
     del: style.copyWith(decoration: TextDecoration.lineThrough),
     code: style.copyWith(
-      fontFamily: 'monospace',
-      backgroundColor: theme.colorScheme.surfaceContainerHighest,
+      fontWeight: FontWeight.w600,
+      backgroundColor: Colors.transparent,
     ),
     a: style.copyWith(color: theme.colorScheme.primary),
     listBullet: style,
@@ -89,6 +95,72 @@ class GrammarArticleMarkdownBody extends StatelessWidget {
       styleSheet: style == null
           ? _grammarArticleMarkdownStyleSheet(theme)
           : _grammarInlineMarkdownStyleSheet(theme, style!),
+      builders: <String, MarkdownElementBuilder>{
+        'code': _GrammarInlineCodeBuilder(),
+      },
+    );
+  }
+}
+
+class _GrammarInlineCodeBuilder extends MarkdownElementBuilder {
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    final text = element.textContent;
+    if (text.isEmpty || text.contains('\n')) return null;
+    return Text.rich(
+      TextSpan(
+        children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: _GrammarInlineCodeBadge(
+              text: text,
+              style: parentStyle ?? preferredStyle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GrammarInlineCodeBadge extends StatelessWidget {
+  const _GrammarInlineCodeBadge({required this.text, this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fill = Color.alphaBlend(
+      scheme.primary.withValues(alpha: 0.12),
+      scheme.surfaceContainerHighest,
+    );
+    return DecoratedBox(
+      key: ValueKey<String>('$kGrammarArticleCodeBadgeKeyPrefix:$text'),
+      decoration: BoxDecoration(
+        color: fill,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.16)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+        child: Text(
+          text,
+          style: (style ?? DefaultTextStyle.of(context).style).copyWith(
+            fontFamily: null,
+            fontWeight: FontWeight.w600,
+            height: 1.15,
+            backgroundColor: Colors.transparent,
+            color: scheme.onSurface,
+          ),
+        ),
+      ),
     );
   }
 }
@@ -98,6 +170,7 @@ class _RoundedTableMarkdownBody extends MarkdownBody {
     required super.data,
     required super.selectable,
     required super.styleSheet,
+    super.builders,
   });
 
   @override
