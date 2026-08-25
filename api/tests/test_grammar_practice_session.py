@@ -453,6 +453,7 @@ def test_course_practice_session_samples_read_articles_only(
     assert "unread-p" not in slugs
     assert "a1-theory" not in slugs
     assert all(q.get("kind") == "practice" for q in body["questions"])
+    assert all(q.get("article_title") == "Definite articles" for q in body["questions"])
     assert slugs <= {"a1-p1", "a1-p2", "a2-p1"}
     assert "a2-p1" in slugs
     assert len(body["questions"]) == 2

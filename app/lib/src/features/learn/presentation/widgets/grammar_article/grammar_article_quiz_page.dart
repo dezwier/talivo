@@ -31,12 +31,14 @@ class GrammarArticleQuizPage extends StatefulWidget {
     required this.alreadySolved,
     required this.onSolved,
     required this.bottomClearance,
+    this.articleTitle = '',
   });
 
   final GrammarArticleQuizQuestion question;
   final bool alreadySolved;
   final ValueChanged<bool> onSolved;
   final double bottomClearance;
+  final String articleTitle;
 
   @override
   State<GrammarArticleQuizPage> createState() => _GrammarArticleQuizPageState();
@@ -216,14 +218,50 @@ class _GrammarArticleQuizPageState extends State<GrammarArticleQuizPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final fromQuestion = widget.question.articleTitle.trim();
+    final articleTitle = fromQuestion.isNotEmpty
+        ? fromQuestion
+        : widget.articleTitle.trim();
     return SingleChildScrollView(
-      padding: EdgeInsets.fromLTRB(16, 12, 16, widget.bottomClearance),
+      padding: EdgeInsets.fromLTRB(24, 28, 24, widget.bottomClearance),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _QuizMarkdown(
-            widget.question.prompt,
-            style: theme.textTheme.titleMedium,
+          Material(
+            key: const ValueKey<String>('grammar-article-quiz-prompt-card'),
+            color: scheme.surface,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (articleTitle.isNotEmpty) ...[
+                    Text(
+                      articleTitle,
+                      key: const ValueKey<String>(
+                        'grammar-article-quiz-article-title',
+                      ),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  _QuizMarkdown(
+                    widget.question.prompt,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 16),
           switch (widget.question.type) {
@@ -299,6 +337,7 @@ class _McqBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final choice in choices) ...[
           Padding(
@@ -314,8 +353,8 @@ class _McqBody extends StatelessWidget {
                 child: Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: double.infinity,
                     child: _QuizMarkdown(choice.text),
                   ),
                 ),
@@ -366,13 +405,18 @@ class _MatchBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(hint, style: theme.textTheme.bodySmall),
+        Text(
+          hint,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodySmall,
+        ),
         const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final pair in pairs)
                     _chip(
@@ -388,6 +432,7 @@ class _MatchBody extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (final right in rightOptions)
                     _chip(
@@ -431,8 +476,8 @@ class _MatchBody extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: double.infinity,
               child: _QuizMarkdown(label),
             ),
           ),
@@ -463,11 +508,12 @@ class _OrderBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(hint, style: theme.textTheme.bodySmall),
+        Text(hint, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
+          alignment: WrapAlignment.center,
           children: [
             for (var i = 0; i < built.length; i++)
               ActionChip(
@@ -480,6 +526,7 @@ class _OrderBody extends StatelessWidget {
         Wrap(
           spacing: 8,
           runSpacing: 8,
+          alignment: WrapAlignment.center,
           children: [
             for (final token in bank)
               ActionChip(
@@ -514,6 +561,7 @@ class _QuestionFeedbackRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final grey = Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.38);
     return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         IconButton(
           key: const ValueKey<String>('grammar-article-quiz-thumb-down'),
@@ -553,6 +601,7 @@ class _QuizMarkdown extends StatelessWidget {
     return GrammarArticleMarkdownBody(
       data: data,
       selectable: false,
+      centered: true,
       style: style ?? DefaultTextStyle.of(context).style,
     );
   }

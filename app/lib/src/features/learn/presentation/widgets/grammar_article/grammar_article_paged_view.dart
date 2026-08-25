@@ -135,6 +135,7 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
             'grammar-article-quiz-page-$page-${question.id}',
           ),
           question: question,
+          articleTitle: widget.article.headingTitle(widget.feature),
           alreadySolved: _solvedQuizPages.contains(page),
           onSolved: (_) {
             setState(() => _solvedQuizPages.add(page));

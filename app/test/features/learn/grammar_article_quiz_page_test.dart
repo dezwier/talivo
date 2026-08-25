@@ -139,7 +139,9 @@ void main() {
                 GrammarArticleQuizChoice(id: 'd', text: 'gli'),
               ],
               correctId: 'b',
+              articleTitle: 'Italian definite articles',
             ),
+            articleTitle: 'Practice',
             alreadySolved: false,
             onSolved: (_) {},
             bottomClearance: 24,
@@ -149,6 +151,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Italian definite articles'), findsOneWidget);
+    expect(find.text('Practice'), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-article-title')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-quiz-prompt-card')),
+      findsOneWidget,
+    );
     expect(
       find.byKey(const ValueKey<String>('grammar-article-quiz-thumb-up')),
       findsNothing,

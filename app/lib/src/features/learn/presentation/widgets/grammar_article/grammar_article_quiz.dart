@@ -50,6 +50,7 @@ class GrammarArticleQuizQuestion {
     this.correctTokens = const [],
     this.liked = false,
     this.disliked = false,
+    this.articleTitle = '',
   });
 
   final int id;
@@ -66,6 +67,7 @@ class GrammarArticleQuizQuestion {
   final List<String> correctTokens;
   final bool liked;
   final bool disliked;
+  final String articleTitle;
 
   factory GrammarArticleQuizQuestion.fromJson(Map<String, dynamic> json) {
     final typeName = (json['type'] as String? ?? '').trim().toLowerCase();
@@ -100,6 +102,7 @@ class GrammarArticleQuizQuestion {
       correctTokens: [for (final item in correctJson) item.toString().trim()],
       liked: json['liked'] as bool? ?? false,
       disliked: json['disliked'] as bool? ?? false,
+      articleTitle: (json['article_title'] as String? ?? '').trim(),
     );
   }
 }
