@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_practice_questions.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_chapters.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_practice_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -165,6 +166,12 @@ Use it with unique nouns.
       'correct': ['la', 'casa'],
     });
     expect(question.kind, GrammarArticleQuizKind.practice);
+  });
+
+  test('startPracticeSession matches the Practice footer loader typedef', () {
+    const GrammarPracticeSessionLoader loader =
+        GrammarCatalogService.startPracticeSession;
+    expect(loader, isNotNull);
   });
 
   test('GrammarPracticeSession.fromJson reads ready questions', () {

@@ -185,6 +185,36 @@ def test_practice_session_samples_unused_today_and_skips_theory(
     assert enqueued == [catalog_id]
 
 
+def test_practice_session_ready_when_enqueue_fails(
+    client: TestClient, test_user: tuple, monkeypatch
+):
+    _user, headers = test_user
+
+    async def boom(_redis, catalog_id: int) -> str:
+        raise RuntimeError("redis down")
+
+    monkeypatch.setattr(
+        "app.api.v1.endpoints.grammar_catalog.jq.enqueue_grammar_practice_quiz_job",
+        boom,
+    )
+    monkeypatch.setattr(
+        "app.api.v1.endpoints.grammar_catalog.generate_and_append_practice_questions",
+        lambda catalog_id: 0,
+    )
+    with Session(engine) as session:
+        catalog_id = _seed_article(session, questions=[_mcq(qid="p1")])
+
+    r = client.post(
+        f"/api/v1/grammar-catalog/{catalog_id}/practice-session",
+        headers=headers,
+        json={},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ready"
+    assert len(body["questions"]) == 1
+
+
 def test_practice_session_generating_when_all_done_today(
     client: TestClient, test_user: tuple, monkeypatch
 ):
