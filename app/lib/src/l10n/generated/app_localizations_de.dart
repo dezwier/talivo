@@ -2506,6 +2506,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Tap the words in the correct order.';
 
   @override
+  String get grammarArticlePracticeGenerating =>
+      'Eine neue Übungssitzung ist bald fertig.';
+
+  @override
+  String get grammarArticlePracticeExhausted =>
+      'Du hast heute alle Übungen zu diesem Artikel gemacht.';
+
+  @override
   String get offlineReconnectToContinue =>
       'Stellen Sie die Verbindung wieder her, um fortzufahren.';
 

@@ -997,6 +997,8 @@
   "grammarArticleScheduledNotice": "Este artigo está previsto para ser escrito. Volte daqui a alguns dias.",
   "grammarArticleContinue": "Continuar",
   "grammarArticleFinish": "Concluir",
+  "grammarArticlePracticeGenerating": "Uma nova sessão de prática estará pronta em breve.",
+  "grammarArticlePracticeExhausted": "Já fizeste toda a prática deste artigo hoje.",
   "offlineReconnectToContinue": "Reconecte para continuar.",
   "offlineReconnectAndRetry": "Reconecte e tente novamente.",
   "offlinePlaceholderTitle": "Sem conexão",

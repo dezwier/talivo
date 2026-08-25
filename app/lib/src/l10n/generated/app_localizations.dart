@@ -4536,6 +4536,18 @@ abstract class AppLocalizations {
   /// **'Tap the words in the correct order.'**
   String get grammarArticleQuizOrderHint;
 
+  /// No description provided for @grammarArticlePracticeGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'A new practice session will be ready soon.'**
+  String get grammarArticlePracticeGenerating;
+
+  /// No description provided for @grammarArticlePracticeExhausted.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve done all practice for this article today.'**
+  String get grammarArticlePracticeExhausted;
+
   /// No description provided for @offlineReconnectToContinue.
   ///
   /// In en, this message translates to:

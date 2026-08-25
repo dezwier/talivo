@@ -2469,6 +2469,14 @@ class AppLocalizationsNl extends AppLocalizations {
       'Tap the words in the correct order.';
 
   @override
+  String get grammarArticlePracticeGenerating =>
+      'Er komt zo een nieuwe oefensessie. Probeer het zo opnieuw.';
+
+  @override
+  String get grammarArticlePracticeExhausted =>
+      'Je hebt alle oefeningen voor dit artikel vandaag al gedaan.';
+
+  @override
   String get offlineReconnectToContinue =>
       'Maak opnieuw verbinding om door te gaan.';
 

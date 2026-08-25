@@ -73,6 +73,11 @@ class GrammarQuestionAnswerResponse(BaseModel):
     answered_at: datetime
 
 
+class GrammarPracticeSessionResponse(BaseModel):
+    status: str
+    questions: list[dict[str, Any]] = Field(default_factory=list)
+
+
 class GrammarTaggedLemmaResponse(BaseModel):
     lemma_id: int
     concept_id: int

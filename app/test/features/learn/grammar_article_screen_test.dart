@@ -6,6 +6,7 @@ import 'package:archipelago/src/common_widgets/circular_header_action_button.dar
 import 'package:archipelago/src/common_widgets/scaffold_drawer_drag_lock.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/common/exercise_next_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_paged_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_show.dart';
@@ -935,5 +936,219 @@ void main() {
     await tester.tap(find.byType(ExerciseNextButton));
     await tester.pumpAndSettle();
     expect(read, isTrue);
+  });
+
+  testWidgets('full article drawer shows Practice when the article has a body',
+      (tester) async {
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleSheet(
+              article: GrammarArticle(
+                id: 7,
+                title: 'Definite articles',
+                description: 'How the article works.',
+                text: 'Article body.',
+              ),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              scrollController: scrollController,
+              onDismiss: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-practice')),
+      findsOneWidget,
+    );
+    expect(find.text('Practice'), findsOneWidget);
+  });
+
+  testWidgets('Practice is hidden when the article has no body', (tester) async {
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleSheet(
+              article: GrammarArticle.fromFeature(feature),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              scrollController: scrollController,
+              onDismiss: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('grammar-article-practice')),
+      findsNothing,
+    );
+  });
+
+  testWidgets('Practice generating stays on the article with a notice',
+      (tester) async {
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleSheet(
+              article: GrammarArticle(
+                id: 7,
+                title: 'Definite articles',
+                description: 'How the article works.',
+                text: 'Article body.',
+              ),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              scrollController: scrollController,
+              onDismiss: () {},
+              practiceSessionLoader: (_) async =>
+                  const GrammarPracticeSession(status: 'generating'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-practice')),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.text('A new practice session will be ready soon.'),
+      findsOneWidget,
+    );
+    expect(find.byType(GrammarArticlePagedView), findsNothing);
+    await tester.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('Practice ready opens the quiz-only lesson', (tester) async {
+    final auth = AuthProvider();
+    addTearDown(auth.dispose);
+    final scrollController = ScrollController();
+    addTearDown(scrollController.dispose);
+    final feature = GrammarCatalogFeature(
+      id: 7,
+      name: 'syntax.articles',
+      articleTitle: 'Definite articles',
+      articleDescription: 'How the article works.',
+      cefr: 'A1',
+      lemmaCount: 0,
+      step: 1,
+    );
+    const question = GrammarArticleQuizQuestion(
+      id: 11,
+      slug: 'p1',
+      chapter: 1,
+      type: GrammarArticleQuizType.mcq,
+      kind: GrammarArticleQuizKind.practice,
+      prompt: 'Which form is feminine?',
+      explain: 'la is feminine singular.',
+      choices: [
+        GrammarArticleQuizChoice(id: 'a', text: 'il'),
+        GrammarArticleQuizChoice(id: 'b', text: 'la'),
+        GrammarArticleQuizChoice(id: 'c', text: 'i'),
+        GrammarArticleQuizChoice(id: 'd', text: 'gli'),
+      ],
+      correctId: 'b',
+    );
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: GrammarArticleSheet(
+              article: GrammarArticle(
+                id: 7,
+                title: 'Definite articles',
+                description: 'How the article works.',
+                text: 'Article body.',
+              ),
+              feature: feature,
+              taggedLemmas: const [],
+              learningLanguageCode: 'it',
+              nativeLanguageCode: 'en',
+              scrollController: scrollController,
+              onDismiss: () {},
+              practiceSessionLoader: (_) async => const GrammarPracticeSession(
+                status: 'ready',
+                questions: [question],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('grammar-article-practice')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(GrammarArticlePagedView), findsOneWidget);
+    expect(find.text('Which form is feminine?'), findsOneWidget);
+    expect(find.text('Article body.'), findsNothing);
   });
 }

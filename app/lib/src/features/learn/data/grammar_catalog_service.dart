@@ -10,14 +10,11 @@ String grammarCatalogFallbackTitle(String featureName) {
         part.trim().replaceAll(RegExp(r'[_-]+'), ' ').trim(),
   ].where((part) => part.isNotEmpty).toList();
   if (parts.isEmpty) return '';
-  return parts.last
-      .split(RegExp(r'\s+'))
-      .map((word) {
-        if (word.isEmpty) return word;
-        final lower = word.toLowerCase();
-        return '${lower[0].toUpperCase()}${lower.substring(1)}';
-      })
-      .join(' ');
+  return parts.last.split(RegExp(r'\s+')).map((word) {
+    if (word.isEmpty) return word;
+    final lower = word.toLowerCase();
+    return '${lower[0].toUpperCase()}${lower.substring(1)}';
+  }).join(' ');
 }
 
 /// One language-features catalog feature (e.g. YAML entry), returned from `/grammar-catalog`.
@@ -220,8 +217,7 @@ class GrammarCatalogList {
     final modelsJson = json['catalog_models'] as List<dynamic>? ?? const [];
     return GrammarCatalogList(
       features: featuresJson
-          .map((e) =>
-              GrammarCatalogFeature.fromJson(e as Map<String, dynamic>))
+          .map((e) => GrammarCatalogFeature.fromJson(e as Map<String, dynamic>))
           .toList(),
       catalogModel: json['catalog_model'] as String?,
       latestCatalogModel: json['latest_catalog_model'] as String?,
@@ -400,5 +396,49 @@ class GrammarCatalogService {
     } catch (_) {
       return;
     }
+  }
+
+  /// Sample unused-today practice questions, or ask the server to generate more.
+  static Future<GrammarPracticeSession> startPracticeSession({
+    required int grammarCatalogId,
+  }) async {
+    try {
+      final data = await ApiClient().post(
+        '/grammar-catalog/$grammarCatalogId/practice-session',
+      ) as Map<String, dynamic>;
+      return GrammarPracticeSession.fromJson(data);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        'Failed to start grammar practice: ${e.toString()}',
+      );
+    }
+  }
+}
+
+class GrammarPracticeSession {
+  const GrammarPracticeSession({
+    required this.status,
+    this.questions = const [],
+  });
+
+  final String status;
+  final List<GrammarArticleQuizQuestion> questions;
+
+  bool get isReady => status == 'ready' && questions.isNotEmpty;
+  bool get isGenerating => status == 'generating';
+  bool get isExhausted => status == 'exhausted';
+
+  factory GrammarPracticeSession.fromJson(Map<String, dynamic> json) {
+    final questionsJson = json['questions'] as List<dynamic>? ?? const [];
+    return GrammarPracticeSession(
+      status: (json['status'] as String? ?? '').trim(),
+      questions: [
+        for (final item in questionsJson)
+          if (item is Map<String, dynamic>)
+            GrammarArticleQuizQuestion.fromJson(item),
+      ],
+    );
   }
 }

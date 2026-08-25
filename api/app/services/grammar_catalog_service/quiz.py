@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import delete
+from sqlalchemy import delete, func
 from sqlmodel import Session, select
 
 from app.models.grammar_catalog import DEFAULT_GRAMMAR_GENERATION_MODEL, GrammarCatalog
@@ -17,6 +17,7 @@ QUIZ_TYPES = frozenset({"mcq", "match", "order"})
 QUIZ_KINDS = frozenset({"theory", "practice"})
 MAX_QUESTIONS_PER_CHAPTER = 15
 MAX_QUESTIONS_PER_ARTICLE = 40
+MAX_PRACTICE_QUESTIONS_PER_ARTICLE = 80
 
 
 class QuizValidationError(ValueError):
@@ -274,6 +275,90 @@ def replace_quiz_for_catalog(
                 payload=payload_from_question(item),
             )
         )
+
+
+def compact_question_for_prompt(row: GrammarQuestion) -> dict[str, Any]:
+    """Slug/type/kind/chapter/prompt only — enough to avoid duplicate top-ups."""
+    return {
+        "slug": row.slug,
+        "type": row.type,
+        "kind": str(row.kind or "").strip() or "theory",
+        "chapter": row.chapter,
+        "prompt": row.prompt,
+    }
+
+
+def count_practice_questions(session: Session, catalog_id: int) -> int:
+    value = session.exec(
+        select(func.count())
+        .select_from(GrammarQuestion)
+        .where(
+            GrammarQuestion.grammar_catalog_id == int(catalog_id),
+            GrammarQuestion.kind == "practice",
+        )
+    ).one()
+    return int(value or 0)
+
+
+def append_practice_questions_for_catalog(
+    session: Session,
+    catalog: GrammarCatalog,
+    quiz: dict[str, Any],
+    *,
+    max_practice: int = MAX_PRACTICE_QUESTIONS_PER_ARTICLE,
+) -> int:
+    """Append practice questions onto the shared bank. Does not replace or change quiz_weight.
+
+    Skips duplicate slugs and stops at ``max_practice`` practice rows. Returns inserts.
+    """
+    catalog_id = catalog.id
+    if catalog_id is None:
+        raise ValueError("catalog must be persisted before storing a quiz")
+    cid = int(catalog_id)
+    existing_slugs = set(
+        session.exec(
+            select(GrammarQuestion.slug).where(GrammarQuestion.grammar_catalog_id == cid)
+        ).all()
+    )
+    practice_count = count_practice_questions(session, cid)
+    room = max(0, int(max_practice) - practice_count)
+    if room <= 0:
+        return 0
+    max_sort = session.exec(
+        select(func.max(GrammarQuestion.sort_order)).where(
+            GrammarQuestion.grammar_catalog_id == cid
+        )
+    ).one()
+    next_order = int(max_sort if max_sort is not None else -1) + 1
+    inserted = 0
+    model_name = str(catalog.model or DEFAULT_GRAMMAR_GENERATION_MODEL)
+    for item in quiz.get("questions") or []:
+        if inserted >= room:
+            break
+        if not isinstance(item, dict):
+            continue
+        slug = str(item.get("id") or "").strip()
+        if not slug or slug in existing_slugs:
+            continue
+        session.add(
+            GrammarQuestion(
+                grammar_catalog_id=cid,
+                slug=slug,
+                model=model_name,
+                time_inserted=datetime.utcnow(),
+                sort_order=next_order,
+                chapter=int(item.get("chapter") or 0),
+                type=str(item.get("type") or ""),
+                kind="practice",
+                prompt=str(item.get("prompt") or ""),
+                explain=str(item.get("explain") or ""),
+                payload=payload_from_question(item),
+            )
+        )
+        existing_slugs.add(slug)
+        next_order += 1
+        inserted += 1
+    return inserted
 
 
 def question_to_api_dict(row: GrammarQuestion) -> dict[str, Any]:

@@ -112,3 +112,22 @@ def make_pending_image_status(
         "result": None,
         "error": None,
     }
+
+
+def make_pending_grammar_practice_quiz_status(
+    *,
+    job_id: str,
+    catalog_id: int,
+    created_at: datetime,
+) -> Dict[str, Any]:
+    return {
+        "job_id": job_id,
+        "status": "pending",
+        "job_type": "grammar_practice_quiz",
+        "catalog_id": catalog_id,
+        "created_at": created_at.isoformat(),
+        "started_at": None,
+        "completed_at": None,
+        "result": None,
+        "error": None,
+    }

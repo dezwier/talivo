@@ -1,0 +1,347 @@
+"""Practice-session sampling, append, and generation enqueue."""
+from __future__ import annotations
+
+from datetime import timedelta
+
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from app.core.database import engine
+from app.models.grammar_question import GrammarQuestion
+from app.models.models import GrammarCatalog, Language, User, UserGrammarQuestion
+from app.services.concept_service.time_windows import user_today_utc_range
+from app.services.grammar_catalog_service.practice_quiz import (
+    generate_and_append_practice_questions,
+)
+from app.services.grammar_catalog_service.quiz import (
+    append_practice_questions_for_catalog,
+    assemble_quiz_for_catalog,
+    count_practice_questions,
+    replace_quiz_for_catalog,
+)
+from app.services.user_grammar_service import record_question_answer
+
+
+def _ensure_lang(session: Session, code: str, name: str) -> None:
+    if session.get(Language, code) is None:
+        session.add(Language(code=code, name=name))
+        session.flush()
+
+
+def _mcq(*, qid: str, chapter: int = 1, kind: str = "practice") -> dict:
+    return {
+        "id": qid,
+        "chapter": chapter,
+        "type": "mcq",
+        "kind": kind,
+        "prompt": f"Prompt {qid}",
+        "explain": "la is feminine singular.",
+        "choices": [
+            {"id": "a", "text": "il"},
+            {"id": "b", "text": "la"},
+            {"id": "c", "text": "i"},
+            {"id": "d", "text": "gli"},
+        ],
+        "correct_id": "b",
+    }
+
+
+def _seed_article(
+    session: Session,
+    *,
+    questions: list[dict] | None = None,
+    text: str = "## Forms\n\nLe and la agree with gender.",
+) -> int:
+    _ensure_lang(session, "it", "Italian")
+    _ensure_lang(session, "en", "English (British)")
+    catalog = GrammarCatalog(
+        native_language_code="en",
+        learning_language_code="it",
+        name="syntax.articles.practice",
+        description="Feature blurb",
+        example="Ciao.",
+        cefr="A1",
+        step=1,
+        title="Definite articles",
+        article_description="How the article works.",
+        text=text,
+        quiz_weight="standard" if questions else None,
+    )
+    session.add(catalog)
+    session.commit()
+    session.refresh(catalog)
+    if questions:
+        replace_quiz_for_catalog(
+            session,
+            catalog,
+            {"weight": "standard", "questions": questions},
+        )
+        session.commit()
+    return int(catalog.id)
+
+
+def _patch_enqueue(monkeypatch, enqueued: list[int]) -> None:
+    async def fake_enqueue(_redis, catalog_id: int) -> str:
+        enqueued.append(catalog_id)
+        return f"grammar-practice-quiz-{catalog_id}"
+
+    monkeypatch.setattr(
+        "app.api.v1.endpoints.grammar_catalog.jq.enqueue_grammar_practice_quiz_job",
+        fake_enqueue,
+    )
+
+
+def test_append_practice_keeps_old_rows_skips_slug_and_caps(client: TestClient):
+    client.get("/health")
+    with Session(engine) as session:
+        catalog_id = _seed_article(
+            session,
+            questions=[_mcq(qid="theory-1", kind="theory"), _mcq(qid="p-old")],
+        )
+        catalog = session.get(GrammarCatalog, catalog_id)
+        assert catalog is not None
+        inserted = append_practice_questions_for_catalog(
+            session,
+            catalog,
+            {
+                "weight": "standard",
+                "questions": [
+                    _mcq(qid="p-old"),
+                    _mcq(qid="p-new"),
+                    _mcq(qid="p-new-2"),
+                ],
+            },
+            max_practice=2,
+        )
+        session.commit()
+        assert inserted == 1
+        slugs = session.exec(
+            select(GrammarQuestion.slug)
+            .where(GrammarQuestion.grammar_catalog_id == catalog_id)
+            .order_by(GrammarQuestion.sort_order)
+        ).all()
+        assert slugs == ["theory-1", "p-old", "p-new"]
+        assert catalog.quiz_weight == "standard"
+        assembled = assemble_quiz_for_catalog(session, catalog)
+        assert assembled is not None
+        kinds = {q["slug"]: q.get("kind") for q in assembled["questions"]}
+        assert kinds["p-new"] == "practice"
+
+
+def test_practice_session_requires_auth(client: TestClient):
+    r = client.post("/api/v1/grammar-catalog/1/practice-session")
+    assert r.status_code in (401, 403)
+
+
+def test_practice_session_404_without_article(client: TestClient, auth_headers: dict):
+    r = client.post(
+        "/api/v1/grammar-catalog/999999/practice-session",
+        headers=auth_headers,
+    )
+    assert r.status_code == 404
+
+
+def test_practice_session_samples_unused_today_and_skips_theory(
+    client: TestClient, test_user: tuple, monkeypatch
+):
+    user, headers = test_user
+    enqueued: list[int] = []
+    _patch_enqueue(monkeypatch, enqueued)
+    with Session(engine) as session:
+        catalog_id = _seed_article(
+            session,
+            questions=[
+                _mcq(qid="t1", kind="theory"),
+                _mcq(qid="p1"),
+                _mcq(qid="p2"),
+                _mcq(qid="p3"),
+            ],
+        )
+        p_rows = session.exec(
+            select(GrammarQuestion).where(
+                GrammarQuestion.grammar_catalog_id == catalog_id,
+                GrammarQuestion.kind == "practice",
+            )
+        ).all()
+        done_id = int(p_rows[0].id)
+        record_question_answer(
+            session,
+            user_id=int(user.id),
+            grammar_question_id=done_id,
+            succeeded=True,
+        )
+
+    r = client.post(
+        f"/api/v1/grammar-catalog/{catalog_id}/practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ready"
+    ids = {q["id"] for q in body["questions"]}
+    assert done_id not in ids
+    assert all(q.get("kind") == "practice" for q in body["questions"])
+    assert len(body["questions"]) == 2
+    assert enqueued == [catalog_id]
+
+
+def test_practice_session_generating_when_all_done_today(
+    client: TestClient, test_user: tuple, monkeypatch
+):
+    user, headers = test_user
+    enqueued: list[int] = []
+    _patch_enqueue(monkeypatch, enqueued)
+    with Session(engine) as session:
+        catalog_id = _seed_article(session, questions=[_mcq(qid="p1")])
+        question = session.exec(
+            select(GrammarQuestion).where(
+                GrammarQuestion.grammar_catalog_id == catalog_id
+            )
+        ).first()
+        assert question is not None and question.id is not None
+        record_question_answer(
+            session,
+            user_id=int(user.id),
+            grammar_question_id=int(question.id),
+            succeeded=False,
+        )
+
+    r = client.post(
+        f"/api/v1/grammar-catalog/{catalog_id}/practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    assert r.json() == {"status": "generating", "questions": []}
+    assert enqueued == [catalog_id]
+
+
+def test_practice_session_exhausted_at_cap(
+    client: TestClient, test_user: tuple, monkeypatch
+):
+    user, headers = test_user
+    enqueued: list[int] = []
+    _patch_enqueue(monkeypatch, enqueued)
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.practice_quiz.MAX_PRACTICE_QUESTIONS_PER_ARTICLE",
+        1,
+    )
+    with Session(engine) as session:
+        catalog_id = _seed_article(session, questions=[_mcq(qid="p1")])
+        question = session.exec(
+            select(GrammarQuestion).where(
+                GrammarQuestion.grammar_catalog_id == catalog_id
+            )
+        ).first()
+        assert question is not None and question.id is not None
+        record_question_answer(
+            session,
+            user_id=int(user.id),
+            grammar_question_id=int(question.id),
+            succeeded=True,
+        )
+
+    r = client.post(
+        f"/api/v1/grammar-catalog/{catalog_id}/practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    assert r.json()["status"] == "exhausted"
+    assert enqueued == []
+
+
+def test_practice_session_respects_user_timezone_day(
+    client: TestClient, test_user: tuple, monkeypatch
+):
+    user, headers = test_user
+    enqueued: list[int] = []
+    _patch_enqueue(monkeypatch, enqueued)
+    with Session(engine) as session:
+        db_user = session.get(User, user.id)
+        assert db_user is not None
+        db_user.timezone = "Europe/Brussels"
+        session.add(db_user)
+        catalog_id = _seed_article(
+            session, questions=[_mcq(qid="p-yes"), _mcq(qid="p-no")]
+        )
+        rows = list(
+            session.exec(
+                select(GrammarQuestion)
+                .where(GrammarQuestion.grammar_catalog_id == catalog_id)
+                .order_by(GrammarQuestion.sort_order)
+            ).all()
+        )
+        yesterday_id = int(rows[0].id)
+        today_id = int(rows[1].id)
+        day_start, _day_end = user_today_utc_range("Europe/Brussels")
+        session.add(
+            UserGrammarQuestion(
+                user_id=int(user.id),
+                grammar_question_id=yesterday_id,
+                succeeded=True,
+                answered_at=day_start - timedelta(seconds=30),
+            )
+        )
+        session.add(
+            UserGrammarQuestion(
+                user_id=int(user.id),
+                grammar_question_id=today_id,
+                succeeded=True,
+                answered_at=day_start + timedelta(seconds=30),
+            )
+        )
+        session.commit()
+
+    r = client.post(
+        f"/api/v1/grammar-catalog/{catalog_id}/practice-session",
+        headers=headers,
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ready"
+    ids = [q["id"] for q in body["questions"]]
+    assert ids == [yesterday_id]
+
+
+def test_generate_and_append_uses_practice_prompt(client: TestClient, monkeypatch):
+    client.get("/health")
+    seen: dict = {}
+
+    def fake_gemini(**kwargs):
+        seen["prompt"] = kwargs["prompt"]
+        return (
+            {
+                "weight": "standard",
+                "questions": [_mcq(qid="fresh-1"), _mcq(qid="p-old")],
+            },
+            {"total_tokens": 1, "cost_usd": 0},
+        )
+
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.practice_quiz.call_gemini_api",
+        fake_gemini,
+    )
+    monkeypatch.setattr(
+        "app.services.grammar_catalog_service.practice_quiz.get_gemini_grammar_article_temperature",
+        lambda: 0.0,
+    )
+    with Session(engine) as session:
+        catalog_id = _seed_article(
+            session,
+            questions=[_mcq(qid="t1", kind="theory"), _mcq(qid="p-old")],
+        )
+
+    inserted = generate_and_append_practice_questions(catalog_id)
+    assert inserted == 1
+    prompt = seen["prompt"]
+    assert "Write 10 new practice-only questions" in prompt
+    assert "p-old" in prompt
+    assert "t1" in prompt
+    with Session(engine) as session:
+        slugs = session.exec(
+            select(GrammarQuestion.slug).where(
+                GrammarQuestion.grammar_catalog_id == catalog_id
+            )
+        ).all()
+        assert "fresh-1" in slugs
+        assert slugs.count("p-old") == 1
+        assert count_practice_questions(session, catalog_id) == 2

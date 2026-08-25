@@ -4,10 +4,11 @@ Grammar catalog endpoints for listing grammar features and fetching localized ar
 This is used by the Learn tab Grammar catalog UI.
 """
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, HTTPException, Query, status
 from sqlmodel import Session
 
 from app.core.database import get_session
+from app.core.dependencies import get_redis
 from app.core.security import get_current_user, get_current_user_optional
 from app.models.grammar_catalog import GrammarCatalog, catalog_has_article
 from app.models.models import User
@@ -17,6 +18,7 @@ from app.schemas.grammar_catalog import (
     GrammarArticleResponse,
     GrammarCatalogListResponse,
     GrammarCatalogOnboardBody,
+    GrammarPracticeSessionResponse,
     GrammarQuestionAnswerBody,
     GrammarQuestionAnswerResponse,
     GrammarReadingProgressResponse,
@@ -35,6 +37,11 @@ from app.services.grammar_catalog_service.helpers import (
     feature_article_title,
 )
 from app.services.grammar_catalog_service.quiz import assemble_quiz_for_catalog
+from app.services.grammar_catalog_service.practice_quiz import (
+    generate_and_append_practice_questions,
+    start_practice_session,
+)
+from app.services import job_queue as jq
 from app.services.lemma_service import validate_language_codes
 from app.services.user_grammar_service import (
     article_read_from_row,
@@ -293,6 +300,42 @@ async def get_grammar_article(
         total_read_seconds=total_read,
         article_read=read_flag,
         quiz=assemble_quiz_for_catalog(session, source),
+    )
+
+
+@router.post(
+    "/{grammar_catalog_id}/practice-session",
+    response_model=GrammarPracticeSessionResponse,
+)
+async def post_grammar_practice_session(
+    grammar_catalog_id: int,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+    redis=Depends(get_redis),
+):
+    """Start a practice-only quiz session, or enqueue a shared practice top-up."""
+    uid = int(current_user.id) if current_user.id is not None else None
+    if uid is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
+    try:
+        result = start_practice_session(
+            session,
+            user_id=uid,
+            catalog_id=grammar_catalog_id,
+            timezone_str=current_user.timezone,
+        )
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Grammar article not found") from None
+    if result.should_generate:
+        job_id = await jq.enqueue_grammar_practice_quiz_job(redis, grammar_catalog_id)
+        if job_id is None:
+            background_tasks.add_task(
+                generate_and_append_practice_questions, grammar_catalog_id
+            )
+    return GrammarPracticeSessionResponse(
+        status=result.status,
+        questions=result.questions,
     )
 
 
