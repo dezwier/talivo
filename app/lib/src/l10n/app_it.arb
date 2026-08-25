@@ -997,6 +997,8 @@
   "grammarArticleScheduledNotice": "Questo articolo è in programma. Torna tra qualche giorno.",
   "grammarArticleContinue": "Continua",
   "grammarArticleFinish": "Fine",
+  "grammarArticlePracticeGenerating": "Una nuova sessione di pratica sarà pronta a breve.",
+  "grammarArticlePracticeExhausted": "Hai già fatto tutta la pratica di questo articolo per oggi.",
   "offlineReconnectToContinue": "Riconnettiti per continuare.",
   "offlineReconnectAndRetry": "Riconnettiti e riprova.",
   "offlinePlaceholderTitle": "Nessuna connessione",

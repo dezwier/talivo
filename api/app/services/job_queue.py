@@ -17,6 +17,7 @@ from app.services.job_status_contract import (
     make_pending_image_status,
     make_pending_lemma_audio_status,
     make_pending_lemma_status,
+    make_pending_grammar_practice_quiz_status,
 )
 
 logger = logging.getLogger(__name__)
@@ -158,6 +159,77 @@ async def enqueue_lemma_audio_job(
         force,
     )
     logger.info("Enqueued lemma audio job %s lemma_id=%s", job_id, lemma_id)
+    return job_id
+
+
+async def enqueue_grammar_practice_quiz_job(
+    redis: Any,
+    catalog_id: int,
+) -> Optional[str]:
+    """Enqueue a practice-only quiz top-up. Dedupes in-flight jobs per catalog.
+
+    Returns the job_id when Redis handled it (new or already running).
+    Returns None when Redis is unset so the caller can run a background task.
+    """
+    from app.services.grammar_catalog_service.practice_quiz import (
+        PRACTICE_GENERATION_LOCK_TTL_SECONDS,
+        practice_generation_job_id,
+        practice_generation_lock_key,
+        try_acquire_in_process_generation_lock,
+    )
+
+    job_id = practice_generation_job_id(catalog_id)
+    if redis is None:
+        if try_acquire_in_process_generation_lock(catalog_id):
+            return None
+        return job_id
+    lock_key = practice_generation_lock_key(catalog_id)
+    acquired = await redis.set(
+        lock_key,
+        job_id,
+        nx=True,
+        ex=PRACTICE_GENERATION_LOCK_TTL_SECONDS,
+    )
+    if not acquired:
+        return job_id
+    now = datetime.utcnow()
+    status_data = make_pending_grammar_practice_quiz_status(
+        job_id=job_id,
+        catalog_id=catalog_id,
+        created_at=now,
+    )
+    key = job_status_key(job_id)
+    await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+    try:
+        queued = await redis.enqueue_job(
+            "grammar_practice_quiz_task",
+            job_id,
+            catalog_id,
+            _job_id=job_id,
+        )
+        if queued is None:
+            await redis.delete(f"arq:result:{job_id}")
+            queued = await redis.enqueue_job(
+                "grammar_practice_quiz_task",
+                job_id,
+                catalog_id,
+                _job_id=job_id,
+            )
+        if queued is None:
+            await redis.delete(lock_key)
+            logger.warning(
+                "Could not enqueue grammar practice quiz catalog_id=%s",
+                catalog_id,
+            )
+            return job_id
+    except Exception:
+        await redis.delete(lock_key)
+        raise
+    logger.info(
+        "Enqueued grammar practice quiz job %s catalog_id=%s",
+        job_id,
+        catalog_id,
+    )
     return job_id
 
 

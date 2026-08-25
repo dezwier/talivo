@@ -1,7 +1,7 @@
 """Gemini prompt for a grammar-article quiz question bank."""
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal, Sequence
 
 QuestionKinds = Literal["both", "theory", "practice"]
 
@@ -60,6 +60,34 @@ Every question's kind must be "practice". Do not write theory questions.
 These are extra drills, not a recap of the reading. Invent fresh examples every time. Do not reuse sentences, tables, or dialogues from the article.
 """
 
+_TARGET_COUNT_SIZING = """\
+Write exactly {n} new practice questions. Spread them across chapters when the text supports it.
+Never pad. Never paraphrase one rule into many items. Cap 15 questions per chapter.
+"""
+
+_EXISTING_HEADER = """\
+Existing items (do not repeat or lightly paraphrase). Each new question needs a new "id" slug not in this list:
+"""
+
+
+def compact_existing_question_lines(items: Sequence[dict[str, Any]]) -> str:
+    """One compact line per existing question (slug, type, kind, chapter, prompt)."""
+    lines: list[str] = []
+    for item in items:
+        slug = str(item.get("slug") or item.get("id") or "").strip()
+        prompt = str(item.get("prompt") or "").strip()
+        if not slug and not prompt:
+            continue
+        qtype = str(item.get("type") or "").strip() or "?"
+        kind = str(item.get("kind") or "").strip() or "?"
+        chapter = item.get("chapter")
+        try:
+            chapter_s = str(int(chapter))
+        except (TypeError, ValueError):
+            chapter_s = "?"
+        lines.append(f"- [{kind} {qtype} ch{chapter_s}] {slug} | {prompt}")
+    return "\n".join(lines)
+
 
 def build_quiz_prompt(
     *,
@@ -72,12 +100,18 @@ def build_quiz_prompt(
     labeled_body: str,
     chapter_count: int,
     question_kinds: QuestionKinds = "both",
+    existing_questions: Sequence[dict[str, Any]] | None = None,
+    target_count: int | None = None,
 ) -> str:
     """Build the Gemini user prompt for one article quiz.
 
     ``question_kinds`` selects which instruction blocks to include so a later
     on-demand generator can ask for practice-only items without paying for
     unused theory rules.
+
+    ``existing_questions`` is a compact list (slug, type, kind, chapter, prompt)
+    omitted entirely when empty so the first-bank cron prompt stays small.
+    ``target_count`` replaces density-based sizing for practice top-ups.
     """
     kinds: QuestionKinds
     if question_kinds in ("both", "theory", "practice"):
@@ -85,6 +119,9 @@ def build_quiz_prompt(
     else:
         kinds = "both"
     last_chapter = chapter_count or 0
+    count = int(target_count) if target_count else None
+    if count is not None and count <= 0:
+        count = None
     header = f"""Language T (full name): {t_name}
 Language N (full name): {n_name}
 Feature name: {feature_name}
@@ -99,9 +136,12 @@ Labeled article:
 {labeled_body}
 
 Instruction:
-{_task_line(kinds)}
+{_task_line(kinds, target_count=count)}
 """
-    blocks = [header.strip(), _SIZING.strip()]
+    if count is not None:
+        blocks = [header.strip(), _TARGET_COUNT_SIZING.format(n=count).strip()]
+    else:
+        blocks = [header.strip(), _SIZING.strip()]
     if kinds in ("both", "theory"):
         blocks.append(_THEORY.strip())
     if kinds in ("both", "practice"):
@@ -112,6 +152,9 @@ Instruction:
         blocks.append(_THEORY_ONLY.strip())
     else:
         blocks.append(_PRACTICE_ONLY.strip())
+    existing_block = _existing_questions_block(existing_questions)
+    if existing_block:
+        blocks.append(existing_block)
     blocks.append(_TYPES.strip())
     blocks.append(_STANDALONE.strip())
     blocks.append(_json_shape(kinds))
@@ -119,13 +162,27 @@ Instruction:
     return "\n\n".join(blocks)
 
 
-def _task_line(kinds: QuestionKinds) -> str:
+def _existing_questions_block(items: Sequence[dict[str, Any]] | None) -> str:
+    if not items:
+        return ""
+    lines = compact_existing_question_lines(items)
+    if not lines:
+        return ""
+    return f"{_EXISTING_HEADER.strip()}\n{lines}"
+
+
+def _task_line(kinds: QuestionKinds, *, target_count: int | None = None) -> str:
     if kinds == "theory":
         return (
             "Write a theory-only quiz question bank for this article, "
             "for native speakers of language N who are learning language T."
         )
     if kinds == "practice":
+        if target_count:
+            return (
+                f"Write {target_count} new practice-only questions for this article, "
+                "for native speakers of language N who are learning language T."
+            )
         return (
             "Write a practice-only quiz question bank for this article, "
             "for native speakers of language N who are learning language T."

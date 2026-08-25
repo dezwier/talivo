@@ -87,3 +87,19 @@ def _strip_duplicate_title_heading(preamble: str, *, article_title: str) -> str:
             continue
         kept.append(line)
     return "\n".join(kept).strip()
+
+
+def format_chapters_for_prompt(
+    text: str,
+    *,
+    article_title: str,
+) -> tuple[str, int]:
+    """Label preamble as chapter 0 and body sections as 1..n for the quiz prompt."""
+    split = split_grammar_article_chapters(text, article_title=article_title)
+    parts: list[str] = []
+    if split.preamble.strip():
+        parts.append(f"Chapter 0 (intro/preamble):\n{split.preamble.strip()}")
+    for i, chapter in enumerate(split.chapters, start=1):
+        parts.append(f"Chapter {i}:\n{chapter.strip()}")
+    body = "\n\n".join(parts) if parts else (text or "").strip()
+    return body, len(split.chapters)

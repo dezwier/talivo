@@ -47,7 +47,7 @@ from app.models.language import Language
 from app.services.grammar_catalog_service.catalog_version import (
     latest_catalog_model_for_pair,
 )
-from app.services.grammar_catalog_service.chapters import split_grammar_article_chapters
+from app.services.grammar_catalog_service.chapters import format_chapters_for_prompt
 from app.services.grammar_catalog_service.pair import (
     GrammarPair,
     filter_catalog_pairs,
@@ -288,21 +288,6 @@ def _planned_count(
     return n
 
 
-def _format_chapters_for_prompt(
-    text: str,
-    *,
-    article_title: str,
-) -> tuple[str, int]:
-    split = split_grammar_article_chapters(text, article_title=article_title)
-    parts: list[str] = []
-    if split.preamble.strip():
-        parts.append(f"Chapter 0 (intro/preamble):\n{split.preamble.strip()}")
-    for i, chapter in enumerate(split.chapters, start=1):
-        parts.append(f"Chapter {i}:\n{chapter.strip()}")
-    body = "\n\n".join(parts) if parts else text.strip()
-    return body, len(split.chapters)
-
-
 def _build_prompt(
     *,
     t_name: str,
@@ -423,7 +408,7 @@ def run(
         step = feat["step"]
         stem = _pair_stem(feat)
         article_title = feat["title"] or feat["name"]
-        labeled_body, chapter_count = _format_chapters_for_prompt(
+        labeled_body, chapter_count = format_chapters_for_prompt(
             feat["text"],
             article_title=article_title,
         )

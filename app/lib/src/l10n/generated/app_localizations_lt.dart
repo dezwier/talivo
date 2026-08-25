@@ -2470,6 +2470,14 @@ class AppLocalizationsLt extends AppLocalizations {
       'Tap the words in the correct order.';
 
   @override
+  String get grammarArticlePracticeGenerating =>
+      'Nauja praktikos sesija netrukus bus paruošta.';
+
+  @override
+  String get grammarArticlePracticeExhausted =>
+      'Šiandien jau atlikote visus šio straipsnio pratimus.';
+
+  @override
   String get offlineReconnectToContinue => 'Prisijunkite, kad tęstumėte.';
 
   @override

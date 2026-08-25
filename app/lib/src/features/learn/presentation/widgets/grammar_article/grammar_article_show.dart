@@ -5,6 +5,7 @@ import 'package:archipelago/src/constants/app_colors.dart';
 import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_practice_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
 
 class GrammarArticleDisplay {
@@ -135,6 +136,7 @@ class GrammarArticleSheet extends StatelessWidget {
     required this.scrollController,
     required this.onDismiss,
     this.onFavoriteChanged,
+    this.practiceSessionLoader,
   });
 
   final GrammarArticle article;
@@ -145,6 +147,7 @@ class GrammarArticleSheet extends StatelessWidget {
   final ScrollController scrollController;
   final VoidCallback onDismiss;
   final ValueChanged<bool>? onFavoriteChanged;
+  final GrammarPracticeSessionLoader? practiceSessionLoader;
 
   @override
   Widget build(BuildContext context) {
@@ -194,6 +197,15 @@ class GrammarArticleSheet extends StatelessWidget {
                   showHeadingTitle: true,
                   showMetaChips: false,
                 ),
+              ),
+              GrammarArticlePracticeFooter(
+                article: article,
+                feature: feature,
+                taggedLemmas: taggedLemmas,
+                learningLanguageCode: learningLanguageCode,
+                nativeLanguageCode: nativeLanguageCode,
+                onFavoriteChanged: onFavoriteChanged,
+                sessionLoader: practiceSessionLoader,
               ),
             ],
           ),

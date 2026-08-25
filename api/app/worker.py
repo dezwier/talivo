@@ -308,6 +308,69 @@ async def lemma_audio_task(
         await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
 
 
+async def grammar_practice_quiz_task(
+    ctx: dict,
+    job_id: str,
+    catalog_id: int,
+) -> None:
+    """ARQ task: generate practice-only questions and append them to the shared bank."""
+    from app.services.grammar_catalog_service.practice_quiz import (
+        generate_and_append_practice_questions,
+        practice_generation_job_id,
+        practice_generation_lock_key,
+    )
+
+    redis: ArqRedis = ctx["redis"]
+    key = job_status_key(job_id)
+    lock_key = practice_generation_lock_key(catalog_id)
+    result_key = f"arq:result:{practice_generation_job_id(catalog_id)}"
+    started_at = datetime.utcnow()
+    try:
+        raw = await redis.get(key)
+        previous_status = decode_job_status(raw)
+        if previous_status:
+            status_data = dict(previous_status)
+            status_data["status"] = "processing"
+            status_data["started_at"] = started_at.isoformat()
+            await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+        inserted = await asyncio.to_thread(
+            generate_and_append_practice_questions, catalog_id
+        )
+        completed_at = datetime.utcnow()
+        created_at_str = coalesce_created_at(previous_status, completed_at)
+        status_data = {
+            "job_id": job_id,
+            "status": "completed",
+            "job_type": "grammar_practice_quiz",
+            "catalog_id": catalog_id,
+            "created_at": created_at_str,
+            "started_at": started_at.isoformat(),
+            "completed_at": completed_at.isoformat(),
+            "result": {"inserted": inserted},
+            "error": None,
+        }
+        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+    except Exception as e:
+        logger.exception("grammar_practice_quiz_task %s failed", job_id)
+        completed_at = datetime.utcnow()
+        status_data = {
+            "job_id": job_id,
+            "status": "failed",
+            "job_type": "grammar_practice_quiz",
+            "catalog_id": catalog_id,
+            "created_at": datetime.utcnow().isoformat(),
+            "started_at": started_at.isoformat(),
+            "completed_at": completed_at.isoformat(),
+            "result": None,
+            "error": str(e),
+        }
+        await redis.set(key, json.dumps(status_data), ex=JOB_STATUS_TTL)
+    finally:
+        await redis.delete(lock_key)
+        # Allow a later top-up to reuse the catalog-scoped ARQ job id.
+        await redis.delete(result_key)
+
+
 async def admin_cron_prefill_task(ctx: dict, run_id: str) -> None:
     """ARQ task: execute an admin-triggered prefill run by run_id."""
     from app.services.admin_cron_run_service import execute_admin_cron_run
@@ -318,7 +381,7 @@ async def admin_cron_prefill_task(ctx: dict, run_id: str) -> None:
 class WorkerSettings:
     """ARQ worker settings. Run with: arq app.worker.WorkerSettings"""
     redis_settings = RedisSettings.from_dsn(settings.redis_url or "redis://localhost:6379")
-    functions = [lemma_task, image_task, grammar_breakdown_task, lemma_audio_task]
+    functions = [lemma_task, image_task, grammar_breakdown_task, lemma_audio_task, grammar_practice_quiz_task]
 
 
 class AdminCronWorkerSettings:

@@ -28,6 +28,7 @@ class GrammarArticlePagedView extends StatefulWidget {
     required this.onDismiss,
     this.quizOnly = false,
     this.quizSampleCount,
+    this.markReadOnFinish = true,
     this.onFavoriteChanged,
     this.onReadChanged,
     this.onReadMutationApplied,
@@ -41,6 +42,7 @@ class GrammarArticlePagedView extends StatefulWidget {
   final VoidCallback onDismiss;
   final bool quizOnly;
   final int? quizSampleCount;
+  final bool markReadOnFinish;
   final ValueChanged<bool>? onFavoriteChanged;
   final ValueChanged<bool>? onReadChanged;
   final VoidCallback? onReadMutationApplied;
@@ -220,7 +222,7 @@ class _GrammarArticlePagedViewState extends State<GrammarArticlePagedView> {
     setState(() => _finishing = true);
     widget.onReadChanged?.call(true);
     widget.onDismiss();
-    if (widget.article.id <= 0) return;
+    if (!widget.markReadOnFinish || widget.article.id <= 0) return;
     unawaited(() async {
       await GrammarCatalogService.setArticleRead(
         grammarArticleId: widget.article.id,

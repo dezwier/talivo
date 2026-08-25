@@ -167,6 +167,32 @@ Use it with unique nouns.
     expect(question.kind, GrammarArticleQuizKind.practice);
   });
 
+  test('GrammarPracticeSession.fromJson reads ready questions', () {
+    final session = GrammarPracticeSession.fromJson({
+      'status': 'ready',
+      'questions': [
+        {
+          'id': 11,
+          'kind': 'practice',
+          'type': 'mcq',
+          'chapter': 1,
+          'prompt': 'Which form is feminine?',
+          'explain': 'la',
+          'choices': [
+            {'id': 'a', 'text': 'il'},
+            {'id': 'b', 'text': 'la'},
+            {'id': 'c', 'text': 'i'},
+            {'id': 'd', 'text': 'gli'},
+          ],
+          'correct_id': 'b',
+        },
+      ],
+    });
+    expect(session.isReady, isTrue);
+    expect(session.questions, hasLength(1));
+    expect(session.questions.first.kind, GrammarArticleQuizKind.practice);
+  });
+
   test('sampleGrammarArticleQuizQuestions orders theory then practice by chapter',
       () {
     final mixed = [

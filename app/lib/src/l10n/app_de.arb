@@ -997,6 +997,8 @@
   "grammarArticleScheduledNotice": "Dieser Artikel ist zur Erstellung vorgesehen. Schau in ein paar Tagen wieder vorbei.",
   "grammarArticleContinue": "Weiter",
   "grammarArticleFinish": "Fertig",
+  "grammarArticlePracticeGenerating": "Eine neue Übungssitzung ist bald fertig.",
+  "grammarArticlePracticeExhausted": "Du hast heute alle Übungen zu diesem Artikel gemacht.",
   "offlineReconnectToContinue": "Stellen Sie die Verbindung wieder her, um fortzufahren.",
   "offlineReconnectAndRetry": "Stellen Sie die Verbindung wieder her und versuchen Sie es erneut.",
   "offlinePlaceholderTitle": "Keine Verbindung",

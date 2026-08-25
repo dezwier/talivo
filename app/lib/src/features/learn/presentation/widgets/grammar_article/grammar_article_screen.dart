@@ -5,6 +5,7 @@ import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_inline_drag_pop.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_paged_view.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_practice_button.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
 
 class GrammarArticleScreen extends StatelessWidget {
@@ -19,9 +20,11 @@ class GrammarArticleScreen extends StatelessWidget {
     this.paged = false,
     this.quizOnly = false,
     this.quizSampleCount,
+    this.markReadOnFinish = true,
     this.onFavoriteChanged,
     this.onReadChanged,
     this.onReadMutationApplied,
+    this.practiceSessionLoader,
   });
 
   final GrammarArticle article;
@@ -33,9 +36,11 @@ class GrammarArticleScreen extends StatelessWidget {
   final bool paged;
   final bool quizOnly;
   final int? quizSampleCount;
+  final bool markReadOnFinish;
   final ValueChanged<bool>? onFavoriteChanged;
   final ValueChanged<bool>? onReadChanged;
   final VoidCallback? onReadMutationApplied;
+  final GrammarPracticeSessionLoader? practiceSessionLoader;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +55,7 @@ class GrammarArticleScreen extends StatelessWidget {
             onDismiss: onDismiss,
             quizOnly: quizOnly,
             quizSampleCount: quizSampleCount,
+            markReadOnFinish: markReadOnFinish,
             onFavoriteChanged: onFavoriteChanged,
             onReadChanged: onReadChanged,
             onReadMutationApplied: onReadMutationApplied,
@@ -85,6 +91,15 @@ class GrammarArticleScreen extends StatelessWidget {
               showMetaChips: true,
             ),
             Expanded(child: body),
+            GrammarArticlePracticeFooter(
+              article: article,
+              feature: feature,
+              taggedLemmas: taggedLemmas,
+              learningLanguageCode: learningLanguageCode,
+              nativeLanguageCode: nativeLanguageCode,
+              onFavoriteChanged: onFavoriteChanged,
+              sessionLoader: practiceSessionLoader,
+            ),
           ],
         ),
       );

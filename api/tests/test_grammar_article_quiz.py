@@ -144,6 +144,37 @@ def test_quiz_prompt_theory_omits_practice_block():
     assert "Do not write practice questions" in prompt
 
 
+def test_quiz_prompt_omits_existing_and_target_count_by_default():
+    prompt = build_quiz_prompt(**_PROMPT_KW, question_kinds="practice")
+    assert "Existing items" not in prompt
+    assert "Write exactly" not in prompt
+    assert "Judge testability from the ACTUAL TEXT" in prompt
+
+
+def test_quiz_prompt_includes_existing_questions_and_target_count():
+    prompt = build_quiz_prompt(
+        **_PROMPT_KW,
+        question_kinds="practice",
+        existing_questions=[
+            {
+                "slug": "old-1",
+                "type": "mcq",
+                "kind": "practice",
+                "chapter": 1,
+                "prompt": "Which form is feminine?",
+            }
+        ],
+        target_count=10,
+    )
+    assert "Existing items" in prompt
+    assert "old-1" in prompt
+    assert "Which form is feminine?" in prompt
+    assert "[practice mcq ch1] old-1" in prompt
+    assert "Write exactly 10 new practice questions" in prompt
+    assert "Write 10 new practice-only questions" in prompt
+    assert "Judge testability from the ACTUAL TEXT" not in prompt
+
+
 def test_validate_quiz_payload_sorts_theory_then_practice_then_chapter():
     quiz = validate_quiz_payload(
         {
