@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_screen.dart';
 
-/// Pushed inside the grammar [Navigator] (slide from right); back returns to the catalog list.
+/// Full-article screen (catalog / favorites). Swipe or close pops the route.
 class GrammarArticleRoutePage extends StatelessWidget {
   const GrammarArticleRoutePage({
     super.key,
@@ -39,15 +39,20 @@ class GrammarArticleRoutePage extends StatelessWidget {
       Navigator.of(context, rootNavigator: false).pop();
     }
 
-    return GrammarArticleScreen(
-      article: article,
-      feature: feature,
-      taggedLemmas: taggedLemmas,
-      learningLanguageCode: learningLanguageCode,
-      nativeLanguageCode: nativeLanguageCode,
-      paged: false,
-      onDismiss: popArticle,
-      onFavoriteChanged: onFavoriteChanged,
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        child: GrammarArticleScreen(
+          article: article,
+          feature: feature,
+          taggedLemmas: taggedLemmas,
+          learningLanguageCode: learningLanguageCode,
+          nativeLanguageCode: nativeLanguageCode,
+          paged: false,
+          onDismiss: popArticle,
+          onFavoriteChanged: onFavoriteChanged,
+        ),
+      ),
     );
   }
 }

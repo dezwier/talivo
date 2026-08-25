@@ -6,6 +6,7 @@ import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_drawer_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_practice_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_route_page.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
 
 class GrammarArticleDisplay {
@@ -82,9 +83,46 @@ Future<GrammarArticleDisplay> loadGrammarArticleDisplay({
   );
 }
 
-/// Catalog, dictionary, and course favorites: uncut article in a bottom sheet
-/// with favorite in the top bar. Path/course CEFR articles stay on
-/// [GrammarArticleScreen] (paged).
+/// Favorites and the guide catalog: uncut article as a full screen, same chrome
+/// as a course step overlay but without the chapter pager.
+Future<void> openGrammarArticleScreen({
+  required BuildContext context,
+  required int grammarCatalogId,
+  required String nativeLanguageCode,
+  String? learningLanguageCode,
+  GrammarCatalogFeature? feature,
+  ValueChanged<bool>? onFavoriteChanged,
+}) async {
+  final display = await loadGrammarArticleDisplay(
+    grammarCatalogId: grammarCatalogId,
+    nativeLanguageCode: nativeLanguageCode,
+    learningLanguageCode: learningLanguageCode,
+    feature: feature,
+  );
+
+  if (!context.mounted) return;
+  await Navigator.of(context).push<void>(
+    PageRouteBuilder<void>(
+      opaque: false,
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (ctx, _, __) => GrammarArticleRoutePage(
+        article: display.article,
+        feature: display.feature,
+        taggedLemmas: display.taggedLemmas,
+        isLoadingTaggedLemmas: false,
+        learningLanguageCode: learningLanguageCode,
+        nativeLanguageCode: nativeLanguageCode,
+        grammarNavigator: Navigator.of(ctx),
+        onFavoriteChanged: onFavoriteChanged,
+      ),
+    ),
+  );
+}
+
+/// Dictionary grammar tags: uncut article in a bottom sheet with favorite in
+/// the top bar. Path/course CEFR articles stay on [GrammarArticleScreen]
+/// (paged). Catalog and favorites use [openGrammarArticleScreen].
 Future<void> showGrammarArticleDrawer({
   required BuildContext context,
   required int grammarCatalogId,

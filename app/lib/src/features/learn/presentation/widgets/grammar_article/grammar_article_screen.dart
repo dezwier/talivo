@@ -6,6 +6,7 @@ import 'package:archipelago/src/features/learn/presentation/widgets/grammar_arti
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_inline_drag_pop.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_paged_view.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_practice_button.dart';
+import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_top_bar.dart';
 
 class GrammarArticleScreen extends StatelessWidget {
@@ -44,76 +45,153 @@ class GrammarArticleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final body = paged
-        ? GrammarArticlePagedView(
-            article: article,
-            feature: feature,
-            taggedLemmas: taggedLemmas,
-            learningLanguageCode: learningLanguageCode,
-            nativeLanguageCode: nativeLanguageCode,
-            onDismiss: onDismiss,
-            quizOnly: quizOnly,
-            quizSampleCount: quizSampleCount,
-            markReadOnFinish: markReadOnFinish,
-            onFavoriteChanged: onFavoriteChanged,
-            onReadChanged: onReadChanged,
-            onReadMutationApplied: onReadMutationApplied,
-          )
-        : GrammarArticleDrawerView(
-            article: article,
-            feature: feature,
-            taggedLemmas: taggedLemmas,
-            isLoadingTaggedLemmas: false,
-            learningLanguageCode: learningLanguageCode,
-            nativeLanguageCode: nativeLanguageCode,
-            isInlineNavigator: true,
-            showHeadingTitle: true,
-            showMetaChips: false,
-          );
-
-    Widget content;
+    final Widget body;
     if (paged) {
-      // No full-screen Material here: a long intro back-drag reveals the path
-      // card behind the overlay. The sliding chapter itself is opaque.
-      content = body;
-    } else {
-      content = Material(
-        color: colorScheme.surface,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            GrammarArticleTopBar(
-              article: article,
-              feature: feature,
-              onDismiss: onDismiss,
-              onFavoriteChanged: onFavoriteChanged,
-              showMetaChips: true,
-            ),
-            Expanded(child: body),
-            GrammarArticlePracticeFooter(
-              article: article,
-              feature: feature,
-              taggedLemmas: taggedLemmas,
-              learningLanguageCode: learningLanguageCode,
-              nativeLanguageCode: nativeLanguageCode,
-              onFavoriteChanged: onFavoriteChanged,
-              sessionLoader: practiceSessionLoader,
-            ),
-          ],
-        ),
+      body = GrammarArticlePagedView(
+        article: article,
+        feature: feature,
+        taggedLemmas: taggedLemmas,
+        learningLanguageCode: learningLanguageCode,
+        nativeLanguageCode: nativeLanguageCode,
+        onDismiss: onDismiss,
+        quizOnly: quizOnly,
+        quizSampleCount: quizSampleCount,
+        markReadOnFinish: markReadOnFinish,
+        onFavoriteChanged: onFavoriteChanged,
+        onReadChanged: onReadChanged,
+        onReadMutationApplied: onReadMutationApplied,
       );
-      content = GrammarArticleInlineDragPop(
-        onPop: onDismiss,
-        child: content,
+    } else {
+      body = _FullArticlePracticeHost(
+        article: article,
+        feature: feature,
+        taggedLemmas: taggedLemmas,
+        learningLanguageCode: learningLanguageCode,
+        nativeLanguageCode: nativeLanguageCode,
+        onDismiss: onDismiss,
+        onFavoriteChanged: onFavoriteChanged,
+        practiceSessionLoader: practiceSessionLoader,
       );
     }
 
     return LockScaffoldDrawerDrag(
       child: KeyedSubtree(
         key: const ValueKey<String>('grammar-article-screen'),
-        child: content,
+        child: body,
       ),
+    );
+  }
+}
+
+/// Uncut article with Practice overlaying the quiz the same way course steps do.
+class _FullArticlePracticeHost extends StatefulWidget {
+  const _FullArticlePracticeHost({
+    required this.article,
+    required this.feature,
+    required this.taggedLemmas,
+    required this.learningLanguageCode,
+    required this.nativeLanguageCode,
+    required this.onDismiss,
+    this.onFavoriteChanged,
+    this.practiceSessionLoader,
+  });
+
+  final GrammarArticle article;
+  final GrammarCatalogFeature? feature;
+  final List<GrammarTaggedLemma> taggedLemmas;
+  final String? learningLanguageCode;
+  final String? nativeLanguageCode;
+  final VoidCallback onDismiss;
+  final ValueChanged<bool>? onFavoriteChanged;
+  final GrammarPracticeSessionLoader? practiceSessionLoader;
+
+  @override
+  State<_FullArticlePracticeHost> createState() =>
+      _FullArticlePracticeHostState();
+}
+
+class _FullArticlePracticeHostState extends State<_FullArticlePracticeHost> {
+  List<GrammarArticleQuizQuestion>? _practiceQuestions;
+
+  GrammarArticle _quizArticle(List<GrammarArticleQuizQuestion> questions) {
+    return GrammarArticle(
+      id: widget.article.id,
+      title: widget.article.title,
+      description: widget.article.description,
+      text: widget.article.text,
+      totalReadSeconds: widget.article.totalReadSeconds,
+      articleRead: widget.article.articleRead,
+      quiz: GrammarArticleQuiz(questions: questions),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final article = GrammarArticleInlineDragPop(
+      onPop: widget.onDismiss,
+      child: Material(
+        color: colorScheme.surface,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            GrammarArticleTopBar(
+              article: widget.article,
+              feature: widget.feature,
+              onDismiss: widget.onDismiss,
+              onFavoriteChanged: widget.onFavoriteChanged,
+              showMetaChips: true,
+            ),
+            Expanded(
+              child: GrammarArticleDrawerView(
+                article: widget.article,
+                feature: widget.feature,
+                taggedLemmas: widget.taggedLemmas,
+                isLoadingTaggedLemmas: false,
+                learningLanguageCode: widget.learningLanguageCode,
+                nativeLanguageCode: widget.nativeLanguageCode,
+                isInlineNavigator: true,
+                showHeadingTitle: true,
+                showMetaChips: false,
+              ),
+            ),
+            GrammarArticlePracticeFooter(
+              article: widget.article,
+              feature: widget.feature,
+              taggedLemmas: widget.taggedLemmas,
+              learningLanguageCode: widget.learningLanguageCode,
+              nativeLanguageCode: widget.nativeLanguageCode,
+              onFavoriteChanged: widget.onFavoriteChanged,
+              sessionLoader: widget.practiceSessionLoader,
+              onOpenPractice: (questions) {
+                setState(() => _practiceQuestions = questions);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+
+    final questions = _practiceQuestions;
+    if (questions == null) return article;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        article,
+        GrammarArticlePagedView(
+          article: _quizArticle(questions),
+          feature: widget.feature,
+          taggedLemmas: widget.taggedLemmas,
+          learningLanguageCode: widget.learningLanguageCode,
+          nativeLanguageCode: widget.nativeLanguageCode,
+          onDismiss: () => setState(() => _practiceQuestions = null),
+          quizOnly: true,
+          quizSampleCount: questions.length,
+          markReadOnFinish: false,
+          onFavoriteChanged: widget.onFavoriteChanged,
+        ),
+      ],
     );
   }
 }
