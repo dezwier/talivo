@@ -29,7 +29,13 @@ from app.services.platform_config import get_gemini_model
 logger = logging.getLogger(__name__)
 
 _BATCH_SIZE = 40
-_MAX_OUTPUT_TOKENS = 4096
+_MAX_OUTPUT_TOKENS = 8192
+_KIND_ALIASES = {
+    "theory": "theory",
+    "t": "theory",
+    "practice": "practice",
+    "p": "practice",
+}
 
 
 def _payload_snippet(row: GrammarQuestion) -> dict[str, Any]:
@@ -56,10 +62,8 @@ def _payload_snippet(row: GrammarQuestion) -> dict[str, Any]:
 
 
 def build_classify_prompt(items: list[dict[str, Any]]) -> str:
-    numbered = "\n".join(
-        f"- {item}" for item in items
-    )
-    return f"""Classify each grammar quiz question as "theory" or "practice".
+    numbered = "\n".join(f"- {item}" for item in items)
+    return f"""Classify each grammar quiz question as theory or practice.
 
 theory: tests recall of a rule — terminology, paradigms, form↔use, when to pick X vs Y.
 practice: tests applying the rule in an example — correct sentence, error spot, word order, fill a phrase.
@@ -69,17 +73,20 @@ Use only the question text (prompt, type, choices/pairs/tokens). Do not invent i
 Questions:
 {numbered}
 
-Return ONLY valid JSON:
-{{"items": [{{"id": 123, "kind": "theory"}}, {{"id": 124, "kind": "practice"}}]}}
+Return compact JSON with no extra whitespace or pretty-print:
+{{"items":[{{"id":123,"kind":"theory"}},{{"id":124,"kind":"practice"}}]}}
 """
 
 
 def parse_classifications(
     data: object, *, allowed_ids: set[int]
 ) -> dict[int, str]:
-    if not isinstance(data, dict):
+    if isinstance(data, list):
+        raw = data
+    elif isinstance(data, dict):
+        raw = data.get("items")
+    else:
         return {}
-    raw = data.get("items")
     if not isinstance(raw, list):
         return {}
     out: dict[int, str] = {}
@@ -92,7 +99,7 @@ def parse_classifications(
             continue
         if qid not in allowed_ids or qid in out:
             continue
-        kind = str(item.get("kind") or "").strip().lower()
+        kind = _KIND_ALIASES.get(str(item.get("kind") or "").strip().lower())
         if kind not in QUIZ_KINDS:
             continue
         out[qid] = kind
@@ -140,6 +147,7 @@ def run(
                 temperature=0.0,
                 max_output_tokens=_MAX_OUTPUT_TOKENS,
                 response_mime_type_json=True,
+                thinking_level="low",
             )
         except Exception as exc:
             stats["failed_batches"] += 1

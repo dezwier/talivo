@@ -2,7 +2,7 @@ import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart
 import 'package:archipelago/src/features/learn/presentation/widgets/grammar_article/grammar_article_quiz.dart';
 
 /// Pool quiz items from [articles], treating each article as one chapter so
-/// sampling spreads across former path steps.
+/// sampling spreads across the preceding article group.
 List<GrammarArticleQuizQuestion> collectCoursePracticeQuestions(
   List<GrammarArticle> articles,
 ) {
