@@ -586,6 +586,8 @@
   "courseCategoryConversations": "Gesprek",
   "courseCategoryPractice": "Oefening",
   "coursePracticeEmpty": "Nog geen vragen voor deze oefening.",
+  "courseLearnSmallPrint": "Ga verder met het volgende artikel",
+  "coursePracticeSmallPrint": "{count} vragen uit gelezen artikelen",
   "courseLocked": "Vergrendeld",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Nog geen artikelen voor deze taal.",

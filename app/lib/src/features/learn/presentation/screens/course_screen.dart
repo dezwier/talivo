@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:archipelago/src/common_widgets/app_refresh_indicator.dart';
 import 'package:archipelago/src/common_widgets/app_snackbar.dart';
 import 'package:archipelago/src/common_widgets/screen_header.dart';
+import 'package:archipelago/src/core/api/api_exceptions.dart';
 import 'package:archipelago/src/features/learn/data/grammar_catalog_service.dart';
 import 'package:archipelago/src/features/learn/presentation/screens/guide_screen.dart';
 import 'package:archipelago/src/features/learn/presentation/widgets/course/course_catalog_versions_button.dart';
@@ -94,6 +95,8 @@ class _CourseBodyState extends State<_CourseBody> {
   bool _openArticleQuizOnly = false;
   String? _openPracticeKey;
   Set<String> _completedPracticeKeys = {};
+  String? _startingHub;
+  int _startHubToken = 0;
 
   @override
   void initState() {
@@ -329,6 +332,82 @@ class _CourseBodyState extends State<_CourseBody> {
     );
   }
 
+  Future<void> _startHubAction({
+    required String action,
+    required Future<void> Function() run,
+  }) async {
+    final token = ++_startHubToken;
+    final spinnerDelay = Timer(const Duration(milliseconds: 120), () {
+      if (!mounted || token != _startHubToken) return;
+      setState(() => _startingHub = action);
+    });
+    try {
+      await run();
+    } finally {
+      spinnerDelay.cancel();
+      if (mounted && token == _startHubToken) {
+        setState(() => _startingHub = null);
+      }
+    }
+  }
+
+  Future<void> _openNextLesson() async {
+    final next = courseNextUnreadFeature(buildCourseCefrLevels(_features));
+    if (next == null) return;
+    await _openFeature(next);
+  }
+
+  Future<void> _openCoursePractice() async {
+    final nativeCode = widget.nativeLanguageCode?.trim();
+    if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final session = await GrammarCatalogService.startCoursePracticeSession();
+      if (!mounted) return;
+      if (session.isReady) {
+        final title = l10n.courseCategoryPractice;
+        final cefr = courseCurrentCefr(buildCourseCefrLevels(_features)) ?? '';
+        setState(() {
+          _openPracticeKey = null;
+          _openArticlePaged = true;
+          _openArticleQuizOnly = true;
+          _openArticle = GrammarArticleDisplay(
+            article: GrammarArticle(
+              id: 0,
+              title: title,
+              description: '',
+              text: '',
+              quiz: GrammarArticleQuiz(questions: session.questions),
+            ),
+            feature: GrammarCatalogFeature(
+              id: 0,
+              name: 'practice.course',
+              articleTitle: title,
+              articleDescription: '',
+              cefr: cefr,
+              lemmaCount: 0,
+            ),
+          );
+        });
+        return;
+      }
+      if (session.isExhausted) {
+        AppSnackbar.showNeutral(context, l10n.coursePracticeEmpty);
+        return;
+      }
+      AppSnackbar.showNeutral(context, l10n.grammarArticlePracticeGenerating);
+    } on AuthenticationException {
+      if (!mounted) return;
+      AppSnackbar.showError(context, l10n.offlineReconnectToContinue);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      AppSnackbar.showError(context, e.message);
+    } catch (_) {
+      if (!mounted) return;
+      AppSnackbar.showError(context, l10n.offlineReconnectAndRetry);
+    }
+  }
+
   Future<void> _openPractice(CourseCategoryStep step) async {
     final nativeCode = widget.nativeLanguageCode?.trim();
     if (nativeCode == null || nativeCode.isEmpty || !widget.isOnline) return;
@@ -427,11 +506,10 @@ class _CourseBodyState extends State<_CourseBody> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        AppRefreshIndicator(
-          onRefresh: () => _loadFeaturesIfNeeded(force: true),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _CourseTitleRow(
                 favorites: favs,
@@ -454,29 +532,63 @@ class _CourseBodyState extends State<_CourseBody> {
                     ),
                   ),
                 ),
-              if (_isLoading && _features.isEmpty)
-                const CourseLoadingPlaceholder()
-              else if (usingPlaceholder || _features.isNotEmpty)
-                CourseCefrPathCard(
-                  levels: levels,
-                  selectedCefr: selectedCefr,
-                  currentCefr: currentCefr,
-                  selectedFeatureId: _selectedFeatureId,
-                  tapNotice: usingPlaceholder
-                      ? l10n.grammarArticleScheduledNotice
-                      : null,
-                  onSelectedCefr: (cefr) {
-                    if (!courseCefrLevelUnlocked(cefr, levels)) return;
-                    setState(() => _selectedCefr = cefr);
-                  },
-                  onOpenFeature: usingPlaceholder ? (_) {} : _openFeature,
-                  onOpenPractice: usingPlaceholder ? (_) {} : _openPractice,
-                  completedPracticeKeys: _completedPracticeKeys,
-                  onLockedTap: (_, tapContext) => _onLockedTap(
-                    tapContext,
-                    placeholder: usingPlaceholder,
-                  ),
-                ),
+              Expanded(
+                child: _isLoading && _features.isEmpty
+                    ? AppRefreshIndicator(
+                        onRefresh: () => _loadFeaturesIfNeeded(force: true),
+                        child: const CourseLoadingPlaceholder(),
+                      )
+                    : usingPlaceholder || _features.isNotEmpty
+                        ? CourseCefrPathCard(
+                            levels: levels,
+                            selectedCefr: selectedCefr,
+                            currentCefr: currentCefr,
+                            selectedFeatureId: _selectedFeatureId,
+                            tapNotice: usingPlaceholder
+                                ? l10n.grammarArticleScheduledNotice
+                                : null,
+                            onSelectedCefr: (cefr) {
+                              if (!courseCefrLevelUnlocked(cefr, levels)) {
+                                return;
+                              }
+                              setState(() => _selectedCefr = cefr);
+                            },
+                            onOpenFeature:
+                                usingPlaceholder ? (_) {} : _openFeature,
+                            onOpenPractice:
+                                usingPlaceholder ? (_) {} : _openPractice,
+                            onLearn: !widget.isOnline
+                                ? null
+                                : usingPlaceholder
+                                    ? () => _onLockedTap(
+                                          context,
+                                          placeholder: true,
+                                        )
+                                    : () => unawaited(
+                                          _startHubAction(
+                                            action: 'learn',
+                                            run: _openNextLesson,
+                                          ),
+                                        ),
+                            onPractice: usingPlaceholder || !widget.isOnline
+                                ? null
+                                : () => unawaited(
+                                      _startHubAction(
+                                        action: 'practice',
+                                        run: _openCoursePractice,
+                                      ),
+                                    ),
+                            onRefresh: () => _loadFeaturesIfNeeded(force: true),
+                            isLearnStarting: _startingHub == 'learn',
+                            isPracticeStarting: _startingHub == 'practice',
+                            completedPracticeKeys: _completedPracticeKeys,
+                            onLockedTap: (_, tapContext) => _onLockedTap(
+                              tapContext,
+                              placeholder: usingPlaceholder,
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+              ),
             ],
           ),
         ),

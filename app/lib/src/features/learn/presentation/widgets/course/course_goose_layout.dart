@@ -224,6 +224,31 @@ String? courseCurrentCefr(List<CourseCefrLevel> levels) {
   return levels.last.cefr;
 }
 
+/// First unread article along the CEFR path, including later levels.
+GrammarCatalogFeature? courseNextUnreadFeature(List<CourseCefrLevel> levels) {
+  for (final level in levels) {
+    final next = level.nextUnread;
+    if (next != null) return next;
+  }
+  return null;
+}
+
+int courseUnreadArticleCount(List<CourseCefrLevel> levels) {
+  var count = 0;
+  for (final level in levels) {
+    count += level.totalCount - level.readCount;
+  }
+  return count;
+}
+
+int courseReadArticleCount(List<CourseCefrLevel> levels) {
+  var count = 0;
+  for (final level in levels) {
+    count += level.readCount;
+  }
+  return count;
+}
+
 CourseUnlockHint? courseUnlockHint(
   String tappedCefr,
   List<CourseCefrLevel> levels,

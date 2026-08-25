@@ -2514,6 +2514,18 @@ abstract class AppLocalizations {
   /// **'No questions yet for this practice.'**
   String get coursePracticeEmpty;
 
+  /// No description provided for @courseLearnSmallPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with the next article'**
+  String get courseLearnSmallPrint;
+
+  /// No description provided for @coursePracticeSmallPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} questions from read articles'**
+  String coursePracticeSmallPrint(int count);
+
   /// No description provided for @courseLocked.
   ///
   /// In en, this message translates to:

@@ -588,6 +588,15 @@
   "courseCategoryConversations": "Conversation",
   "courseCategoryPractice": "Practice",
   "coursePracticeEmpty": "No questions yet for this practice.",
+  "courseLearnSmallPrint": "Continue with the next article",
+  "coursePracticeSmallPrint": "{count} questions from read articles",
+  "@coursePracticeSmallPrint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "courseLocked": "Locked",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "No articles for this language yet.",

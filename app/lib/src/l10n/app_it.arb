@@ -575,6 +575,8 @@
   "courseCategoryConversations": "Conversazione",
   "courseCategoryPractice": "Pratica",
   "coursePracticeEmpty": "Non ci sono ancora domande per questa pratica.",
+  "courseLearnSmallPrint": "Continua con il prossimo articolo",
+  "coursePracticeSmallPrint": "{count} domande dagli articoli letti",
   "courseLocked": "Bloccato",
   "courseLevelProgress": "{read}/{total}",
   "guideCatalogEmpty": "Nessun articolo per questa lingua al momento.",
